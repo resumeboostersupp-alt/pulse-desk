@@ -12847,6 +12847,94 @@
      "limits": "It catches only gross cases. A copy holding, say, half of a company's revenue passes. The cure is in the reader of the filings.",
      "data": "Store only (kv sec-fundamentals, the figures already kept). No outside request. The dry route prints how many companies are left out.",
      "kill": "The rule is not tuned on what it leaves out. Any change is a new entry."
+    },
+    {
+     "id": "2026-12-28-sig19-revenue-not-known-when-wrong",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T06:53Z",
+     "family": "sig19-2026-12-28",
+     "planItem": "sig19 brief item 1: until a company's copy of its filings is read again, a sales figure that cannot be right is not shown as fact or scored. Entered before its code.",
+     "amends": "the revenue of a kept SEC copy (kv sec-fundamentals) as every reader of the copy sees it. Changes no pass rule, line, cost, placebo, horizon, cell, multiple-testing family or judging date of any covered entry.",
+     "defect": "The reader of the filings takes sales from the first tag a company files out of a fixed order that starts with revenue from contracts with customers. Rent, interest and insurance premiums are outside that tag, so a landlord, a lender or an insurer can be kept with a small part of its sales (research/audit29/audit.md, section 6; research/buys10/audit.md, fault 1).",
+     "rule": [
+      "1. A copy's revenue is NOT KNOWN when any of these holds. (a) CASH: at least four quarters are on file with revenue, and operating cash flow is above revenue in every quarter kept; a missing cash figure in any quarter means this does not hold. (b) MARGIN: at least two fiscal years are on file with revenue and net income, and net income is above revenue in every one of them. (c) SECOND SOURCE: on the newest quarter that both the copy and the stored Nasdaq figures hold (ends within 10 days), the copy is more than 20% below the low edge or more than 20% above the high edge of the Nasdaq figure.",
+      "2. For such a copy, revenue, and the figures worked out from it (margins, gross profit worked out from cost, twelve months' revenue, past years' revenue, and the F-score, two parts of which use revenue), read as not known everywhere the copy is read. The filed figures are set aside in the copy with the reason, never deleted.",
+      "3. Where the stored Nasdaq figures hold revenue for the company, a page may show them with that source's name. They are never scored in place of the copy's.",
+      "4. Undervalued: outside the Finance sector a company whose revenue is not known is not ranked, and the reason is given. In Finance no yield uses revenue, so the company stays, with its F-score not known.",
+      "5. The check is applied again at each read of a company's file, and once to the copies already kept."
+     ],
+     "notCovered": [
+      "2026-12-28-buys7-ten-fastest-forward-60 and -120: they read the figures as filed, set aside or not, so 2026-12-28-audit29-accel-partial-revenue-left-out stays their only input rule.",
+      "2026-12-26-sig15-blank-check-corpus: it asks only whether a company has any revenue, so it reads the figures set aside too.",
+      "2026-12-27-buys2-quality-value-buy and its addenda: their figures come from table filing_history, which this entry does not touch.",
+      "2026-12-07-sec-fundamentals-history and the revgrowth history entries: they read their own copies by their own fixed tag order."
+     ],
+     "coversNamed": [
+      "2026-12-14-value1-value-score-forward",
+      "2026-12-20-value1-value-score-forward-december-marks",
+      "2026-12-20-value1-value-score-forward-common-shares-only",
+      "2026-12-20-screener3-opportunities-forward",
+      "2026-12-21-screener4-best-buys-forward",
+      "2026-12-21-ratings2-undervalued-sell-other-listings",
+      "2026-12-21-learn8-rating-base-rates",
+      "2026-12-08-explosive-board-forward-v2",
+      "2026-12-06-explosive-board-forward",
+      "2026-12-07-drivers-ensemble-forward",
+      "2026-12-05-breakout-rules-forward",
+      "2026-12-08-revgrowth-forward"
+     ],
+     "coversByCode": [
+      "src/lib/company-fundamentals.server.ts",
+      "src/lib/sec-figures.ts",
+      "src/lib/value/score.ts"
+     ],
+     "expected": "EXPECTED ANSWER, written first: 5% to 15% of the kept copies with a second source to compare are set aside. Most are in Finance and Real Estate. 60 to 200 companies leave the Undervalued list, Real Estate the most. Fewer than 10 of them were BUYs by the list's own value check.",
+     "limits": "A copy that holds, say, 85% of the sales passes. The Nasdaq figures stopped on 2026-12-08, so (c) compares an older quarter as time goes on. Where the Nasdaq figure is the wrong one, a right copy is set aside.",
+     "effective": "The first pass of the figures step after the deploy; the copies already kept are worked through over the next passes. No recorded list, mark, entry or grade is rewritten or re-scored.",
+     "knownBefore": "The published counts of audit29 (32 of 2,069 companies on one Undervalued list with profit or cash above sales, 15 of them landlords) and buys10 (42 of 255). No return of any company was read for this entry.",
+     "mustAlsoReport": "The counts of copies set aside by reason and sector, and of companies that left the Undervalued list, from the owner-only read after the deploy.",
+     "kill": "20%, four quarters and two years are not tuned on what they set aside. Any change is a new entry.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-sig19-revenue-not-known-when-wrong' (an amendment; no verdict of its own)."
+    },
+    {
+     "id": "2026-12-28-sig19-total-revenue-tag-rule",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T06:53Z",
+     "family": "sig19-2026-12-28",
+     "planItem": "sig19 brief item 2: choose a company's total sales from the tags it files. The rule is written here before any file is scored by it.",
+     "claim": "Read by the rule below, a company's kept revenue agrees with the second stored source (the Nasdaq figures) more often than it does when read by today's fixed tag order.",
+     "rule": [
+      "ONE measure is chosen for a company at each read of its file and used for every quarter and year shown. A period the chosen measure does not hold is left empty; it is never filled from another tag.",
+      "NEWEST: a measure can be chosen only if it holds the newest quarter that any measure below holds (the newest fiscal year, for a company with no quarters).",
+      "PARTS: contract revenue without sales tax (RevenueFromContractWithCustomerExcludingAssessedTax), lease income (the first of OperatingLeaseLeaseIncome, LeaseIncome, OperatingLeasesIncomeStatementLeaseRevenue that holds the newest period), PremiumsEarnedNet, NoninterestIncome.",
+      "1. A TOTAL THE COMPANY STATES: the first of Revenues, RevenuesNetOfInterestExpense, RegulatedAndUnregulatedOperatingRevenue, RealEstateRevenueNet, SalesRevenueNet that holds the newest period and is nowhere in the newest four periods it states below 99% of a part stated for the same period (a total cannot be smaller than its own part).",
+      "2. ELSE A TOTAL ADDED UP FROM PARTS, the first that applies. BANK: InterestAndDividendIncomeOperating plus NoninterestIncome, both holding the newest period. INSURER: PremiumsEarnedNet plus NetInvestmentIncome, both holding the newest period, plus contract revenue when it holds the newest period. LANDLORD: lease income, plus contract revenue when it holds the newest period, if lease income over the newest four shared periods is at least 10% of contract revenue. A period lacking any chosen part is left empty.",
+      "3. ELSE contract revenue without sales tax, then RevenueFromContractWithCustomerIncludingAssessedTax.",
+      "4. The result still has to pass 2026-12-28-sig19-revenue-not-known-when-wrong; otherwise revenue is not known."
+     ],
+     "data": "Store only: each read keeps, beside the figures, what the company filed under every tag named here for the periods shown. No file is asked for on this entry's account beyond the reader's ordinary pace. Second source: kv cheap-growth-figs and growth-any-figs.",
+     "corpus": "Every kept copy that holds both the tag figures and a second-source quarter to compare. Halves by FNV-1a of the symbol (seed 20261228): even is the work half, odd is held out. Judged once, when at least 80% of the kept copies with a second source hold the tag figures, and never on fewer than 300 companies in the held-out half. Before that only the number of companies read is looked at in the held-out half.",
+     "measure": "AGREES: on the newest quarter both hold (ends within 10 days), revenue within 20% of the Nasdaq figure's near edge. A measure that gives no figure for a quarter today's order fills counts as not agreeing. GETS WORSE: agrees today, does not by the rule. GETS BETTER: the reverse.",
+     "passRule": "On the held-out half, all of: agreement by the rule is higher than today's; companies that get worse are at most one for every five that get better; and in no sector with 20 or more compared companies does agreement fall by more than 2 points. The work half may be looked at sooner. If it shows a fault, a changed rule is a new entry and is judged on the same held-out half, which must still be unread.",
+     "mustAlsoReport": "Agreement by sector, before and after, both halves; which measure was chosen, by sector; every company that gets worse; periods lost because no single measure holds them.",
+     "display": "Until it passes, no page and no score uses the rule; companies whose revenue is not known show the second source by name or nothing. After a pass one constant switches it on, and the figures already kept beside each copy are used, so the SEC is not asked again.",
+     "expected": "EXPECTED ANSWER, written first: overall agreement rises by 4 to 12 points. Real Estate and Finance gain most. Lenders stay worst, because the second source may state their sales net of interest paid. Under 1% of companies get worse.",
+     "knownBefore": "No file has been read by this rule. The tag names are from the SEC's published taxonomy; which tag holds each affected company's total was not known when this was written.",
+     "multipleTesting": "One comparison, descriptive of a reader's accuracy. No return is read.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-sig19-total-revenue-tag-rule' (running until judged)."
+    },
+    {
+     "id": "2026-12-28-sig19-records-on-wrong-revenue-note",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T06:53Z",
+     "family": "sig19-2026-12-28",
+     "planItem": "sig19 brief item 4: a dated note on records already written. Descriptive only.",
+     "claim": "Records written before 2026-12-28-sig19-revenue-not-known-when-wrong took effect may rest on a company's part-only revenue. They stay as written.",
+     "rule": "No stored row, mark, list or grade is rewritten, dropped or scored again. An owner-only read counts, per record, the rows whose company's revenue is set aside today: monthly Undervalued records (estimates kind value1-month), the ten-fastest lists (buys7-accel-list) and the revenue-growth estimates (revgrowth-est). When a covered record is judged, that count is printed beside its verdict, which it cannot change.",
+     "limits": "The count uses today's copies, so a company whose copy was right on the day and is set aside now is counted too, and the reverse.",
+     "expected": "EXPECTED ANSWER, written first: 1% to 6% of the December 2026 Undervalued record's names; no buys7 list exists yet; the revenue-growth estimates are written from the Nasdaq figures, so none of them rests on the fault, though a grade read from the copy could.",
+     "knownBefore": "No outcome of any of these records was read.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-sig19-records-on-wrong-revenue-note' (descriptive)."
     }
   ]
 }
