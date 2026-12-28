@@ -19,7 +19,7 @@ export const PARSERS: Readonly<Record<string, readonly [v: number, print: string
   "feed:algo6-air": [1, "ff7610070c"],
   "feed:algo8-runs": [1, "be48bca3b5"],
   "feed:atlanta-mpt": [1, "b849634651"],
-  "feed:bea-fred": [1, "e2ae9cef35"],
+  "feed:bea-fred": [1, "af7d8c988d"],
   "feed:bis-canada": [1, "773528e4c4"],
   "feed:bitfinex-margin": [1, "974666143e"],
   "feed:bitfinex-oi-days": [1, "e1f4279fd9"],
