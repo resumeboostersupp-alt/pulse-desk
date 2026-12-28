@@ -21,9 +21,9 @@ export async function algo11Store(sql: Sql, now: number = Date.now(), open?: Nig
   const n = open ?? (await openNight(sql, now));
   return storeBlock(sql, n, A.summaryKey, async () => {
     const t0 = Date.now();
-    const entries = (await algo11Looks(sql, now)).entries as AnyLook[];
+    const entries: AnyLook[] = (await algo11Looks(sql, now, { withinDays: A.nightDays })).entries;
     const looks = entries.map((e) => ({ registerId: e.registerId, ...(e.part ? { part: e.part } : {}), units: e.counts.units, graded: e.counts.graded, dueDays: e.counts.dueDays, gate: e.gate, kept: e.look ? { date: e.look.date, rows: e.look.cell.rows } : null }));
     const kept = looks.filter((l) => l.kept).length;
-    return { block: { version: A.version, night: n.night, at: new Date(now).toISOString(), looks, self: selfNotes11(entries), ms: Date.now() - t0 }, note: `algo11: ${looks.length} more looks watched, ${kept} kept` };
+    return { block: { version: A.version, night: n.night, at: new Date(now).toISOString(), looks, self: selfNotes11(entries), ms: Date.now() - t0 }, note: `algo11: ${looks.length} looks near, ${kept} kept` };
   });
 }

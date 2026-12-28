@@ -77,7 +77,7 @@ for (const s of OLD) test(`${name(s)}: shut before its day, then a pass, a fail 
   assert.deepEqual([early.counts.graded, early.counts.dueDays, early.look, early.gate.why], [days * n, days, null, `counts only until ${s.date}`]);
   assert.equal((await pick(spy, s, at(s.date, 1), { dry: true })).look, null);
   assert.ok(asked.length > 1 && !asked.some(joinsSettlement), "no statement reads how a contract settled");
-  const good = (await pick(sql, s, at(s.date, 1))).look as Kept;
+  const good = (await pick(sql, s, at(s.date, 1))).look as unknown as Kept;
   assert.deepEqual([good.cell.rows, good.cell.dueDays, good.cell.enough, good.cell.barsOk, finishOnce(good.cell, []).verdict], [days * n, days, true, true, "PASSES"], JSON.stringify(good.cell));
   const also = good.also as { againstOurs: { gap: number; n: number }; againstPrice: unknown; everyRow: { n: number } | null; next: Record<string, { n: number }>; byCell: unknown[] };
   assert.ok(also.againstOurs.gap < 0 && also.againstOurs.n === days * n && also.byCell.length === 3);
@@ -88,13 +88,13 @@ for (const s of OLD) test(`${name(s)}: shut before its day, then a pass, a fail 
 
   await sql`delete from kv where key like 'algo7-look:%'`;
   await settle(sql, s, true);
-  const bad = (await pick(sql, s, at(s.date, 1))).look as Kept;
+  const bad = (await pick(sql, s, at(s.date, 1))).look as unknown as Kept;
   assert.deepEqual([bad.cell.enough, bad.cell.meanD! < 0, finishOnce(bad.cell, []).verdict], [true, true, "DID NOT PASS"]);
 
   const few = await migratedDb();
   await store(few, rowsFor(s, s.days - 1, Math.ceil((s.rows / (s.days - 1) + 1) / 18) * 18));
   await settle(few, s, false);
-  const c = ((await pick(few, s, at(s.date, 1))).look as Kept).cell;
+  const c = ((await pick(few, s, at(s.date, 1))).look as unknown as Kept).cell;
   assert.ok(c.rows >= s.rows);
   assert.equal(finishOnce(c, []).verdict, "TOO FEW TO TELL", "enough rows, too few days");
 });
@@ -138,7 +138,7 @@ test("the injury record: opens at sixty cases or after 02-15, and the late repor
   assert.equal((await get(spy, id2, at("2027-01-10"))).look, null);
   assert.ok(!asked.some((q) => /outcome/.test(q)));
   await store(sql, [injury(70, 16, 0.06, false)]);
-  const [one, two] = [(await get(sql, id1, at("2027-01-11"))).look as Kept, (await get(sql, id2, at("2027-01-11"))).look as Kept];
+  const [one, two] = [(await get(sql, id1, at("2027-01-11"))).look as unknown as Kept, (await get(sql, id2, at("2027-01-11"))).look as unknown as Kept];
   assert.deepEqual([one.cell.rows, finishOnce(one.cell, []).verdict], [60, "a, the player ranked first: passed; b, the estimated share: passed"]);
   assert.deepEqual([two.cell.rows, two.cell.own!["a, the player ranked first"]], [24, "did not pass"]);
   // The page's own tally leaves the late rows out too.
@@ -148,7 +148,7 @@ test("the injury record: opens at sixty cases or after 02-15, and the late repor
   const few = await migratedDb();
   await store(few, core(12));
   assert.equal((await get(few, id1, at("2027-02-15", 12))).look, null);
-  assert.equal(((await get(few, id1, at("2027-02-16", 1))).look as Kept).cell.own!["a, the player ranked first"], "too few to tell");
+  assert.equal(((await get(few, id1, at("2027-02-16", 1))).look as unknown as Kept).cell.own!["a, the player ranked first"], "too few to tell");
 });
 
 test("Sleeper's drop list: forty priced rows from four days, or after 02-16", async () => {
@@ -160,9 +160,9 @@ test("Sleeper's drop list: forty priced rows from four days, or after 02-16", as
   const look = async (r: Row[], now: number) => { const sql = await migratedDb(); await store(sql, r); return (await algo11Looks(sql, now, { only: id })).entries[0]; };
   assert.equal((await look(rows(39, 1, 5), at("2027-01-20"))).look, null);
   assert.equal((await look(rows(44, 1, 3), at("2027-01-20"))).look, null, "three days are not four");
-  assert.equal(((await look(rows(44, 1, 5), at("2027-01-20"))).look as Kept).cell.own!["players on the drop list"], "passes");
-  assert.equal(((await look(rows(44, 9, 5), at("2027-01-20"))).look as Kept).cell.own!["players on the drop list"], "does not pass");
-  assert.equal(((await look(rows(12, 1, 5), at("2027-02-17", 1))).look as Kept).cell.own!["players on the drop list"], "too few to tell");
+  assert.equal(((await look(rows(44, 1, 5), at("2027-01-20"))).look as unknown as Kept).cell.own!["players on the drop list"], "passes");
+  assert.equal(((await look(rows(44, 9, 5), at("2027-01-20"))).look as unknown as Kept).cell.own!["players on the drop list"], "does not pass");
+  assert.equal(((await look(rows(12, 1, 5), at("2027-02-17", 1))).look as unknown as Kept).cell.own!["players on the drop list"], "too few to tell");
 });
 
 test("one route: every look by date, the older names answer their part, one entry alone, and a part that fails is named", async () => {
@@ -180,5 +180,25 @@ test("one route: every look by date, the older names answer their part, one entr
   const { spy } = spied(sql);
   const broken = Object.assign((s: TemplateStringsArray, ...v: unknown[]) => (s.join("").includes("algo_rule_blend") ? Promise.reject(new Error("no such table")) : spy(s, ...v)), { query: (t: string, v?: unknown[]) => (t.includes("algo_rule_blend") ? Promise.reject(new Error("no such table")) : spy.query(t, v)) }) as unknown as Sql;
   const r = await allLooks(broken, at("2027-01-05"), { dry: true });
-  assert.deepEqual([r.ok, r.failed, r.entries.length > 5], [false, ["algo11: no such table"], true]);
+  assert.deepEqual([r.ok, r.failed, r.entries.length > 5], [false, ["looks: no such table"], true]);
+});
+
+test("the night's block: only looks a week away or open early are counted, a due one is read and kept that night, no figure is stored", async () => {
+  const { algo11Store } = await import("./engine.server.ts");
+  const s = OLD.find((x) => x.id === "2026-12-24-models1-weather-nws-blend-forward")!, sql = await migratedDb();
+  await store(sql, rowsFor(s, 11, 36));
+  await settle(sql, s, false);
+  const block = async (day: string) => {
+    const now = at(day, 1);
+    await sql`insert into algo_nightly (night, version, summary) values (${day}::date, 'v', '{}'::jsonb)`;
+    const r = await algo11Store(sql, now);
+    const [row] = await sql<{ b: { looks: Array<{ registerId: string; kept: { rows: number } | null }>; self: Array<{ kind: string; look: string }> } }>`select summary->'algo11' as b from algo_nightly where night = ${day}::date`;
+    return { r, b: row.b };
+  };
+  const quiet = await block("2027-01-03");
+  assert.deepEqual([quiet.b.looks.length, quiet.b.self], [3, []], JSON.stringify(quiet.r));
+  const day = await block("2027-02-15");
+  const mine = day.b.looks.find((l) => l.registerId === s.id)!;
+  assert.deepEqual([mine.kept, day.b.self.some((n) => n.kind === "attention" && n.look.startsWith(s.id))], [{ date: "2027-02-15", rows: 396 }, true]);
+  assert.doesNotMatch(JSON.stringify(day.b), /meanD|barsOk|againstOurs/);
 });

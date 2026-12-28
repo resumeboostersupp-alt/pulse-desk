@@ -23,4 +23,4 @@ export const bars = {
   coverageP: 0.025,
 } as const;
 
-export const algo11Params = { version: "algo11-v1", summaryKey: "algo11", /** the one key every first reading is kept under */ keyPrefix: "algo7-look:" } as const;
+export const algo11Params = { version: "algo11-v1", summaryKey: "algo11", /** the night counts a look from this many days before it */ nightDays: 7, /** the one key every first reading is kept under */ keyPrefix: "algo7-look:" } as const;
