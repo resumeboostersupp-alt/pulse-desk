@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Accurate BUY ratings, round 3: holding longer and leaving funds out were tested, and the BUY still shows no skill",
+    changes: [
+      { kind: "model", text: "Tested on 2012 to 2026: holding the Signal card's BUY or STRONG BUY for 120 or 250 sessions on easily traded companies did not beat SPY clear of chance, even before costs, so no rating changes." },
+      { kind: "data", text: "The BUY's past record was rechecked against companies only, with funds taken out: 42.6% of its calls beat SPY against 42.8% of other companies, so it still shows no skill." },
+      { kind: "data", text: "Counted from company filings: 4.5% of filers vanish without a stored price within 120 sessions, enough to erase any past gain over SPY at long holds." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "The Likely laggard warning now covers every list that calls a stock a BUY",
     changes: [
       { kind: "feature", text: "From the first list in January, a stock on our likely-laggard list shows a \"Likely laggard\" warning on Every stock, Undervalued, Swing setups, Under $10 and Picks, as it does on its own page. The warning is not proven and changes no BUY." },
