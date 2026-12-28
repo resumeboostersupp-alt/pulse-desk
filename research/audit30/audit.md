@@ -33,3 +33,27 @@ Read at 12:30Z from the stored copies, as the stock pages read them, with this r
 - The false hits come from comparing one quarter only.
 
 **Misses.** 60 companies not set aside tripped one of the written tests. Most are true (one-off gains, coin holdings, royalty and drug companies). At least eight are small banks showing fees only. They pass because the checks ask for every quarter or every year, and one weak period lets the company through.
+
+The twelve-month fault found while reading these copies has its own patch and audit: `audit-s.md`.
+
+## 5. Wording
+
+Read in the source of r1228w, not in a browser.
+
+**One thing, two names.** The badge of a stock BUY reads LEANS UP, because the site keeps the word BUY for a rule whose live record has passed. The sentences around it say BUY: the line on SPY and the close, the rule and record notes, "The 41 stock BUYs have moved like...", the column notes "BUY or NOT A BUY", the "Buys only" button, and the changelog, which uses both. It is one thing. **Proposed name: LEANS UP**, everywhere a stock's unproven answer is meant, because it is the word that does not claim proof. "NOT A BUY" would then need a partner word, so this is a decision for the owner. Nothing was changed about it.
+
+**Reworded in audit30-b** (words only; the tests that pin them follow):
+
+| Where | Was | Now |
+|---|---|---|
+| Stock lists, while a close is checked | "it keeps its 2026-12-24 word" | "each stock shows its answer from the 2026-12-24 close" |
+| Stock lists, SPY line | "at or below it no stock is a BUY" | "When SPY closes at or below that average, no stock is a BUY" |
+| Past figures | "how sure this is was not worked out" | "we have not worked out how sure this is" |
+| BUY note | "trailed SPY by 6.8 points" | "trailed SPY by 6.8 points on average" |
+| BUY list | "(any 41 easily traded stocks: usually about 4)" | "(any 41 easily traded stocks usually move like about 4)" |
+| Revenue comparison | "only part of its sales" | "a revenue figure we set aside because it may be wrong or only part of its sales" |
+| Weekly progress | "a t past the 5% point for that many days (2.8 on 5 days, 2.4 on 7)" | "only when chance alone would give a gap that clear less than 1 time in 20" |
+| SEC pause | three clauses, the end date last | the end date first |
+| Bets board with no BUY | "no price we hold leaves a gap after fees that our written rule accepts" | "no price clears our rule after fees" |
+
+**Listed, not changed.** The note under a stock BUY runs to five or six sentences; its rule and record could sit behind a tap. "t 1.3" beside a past figure means nothing to a first-time visitor. "Sales not read in full" on the key figures does not cover every reason a figure is set aside.
