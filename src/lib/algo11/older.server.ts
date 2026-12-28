@@ -179,8 +179,8 @@ function ownRules(sql: Sql, now: number): OnceEntry[] {
     return { rows: t.a.n, dueDays: c.dueDays, meanD: rd(t.a.mean), t: rd(t.a.t, 3), z: null, halves: [], p: null, enough: t.a.n >= (late ? 20 : 30), barsOk: t.verdict.a === "passed", own: { "a, the player ranked first": t.verdict.a, "b, the estimated share": t.verdict.b } };
   };
   const drops = async (): Promise<Counts> => {
-    const [r] = await sql<{ units: number; graded: number; days: number }>`select count(*)::int as units, count(*) filter (where l.hit is not null and l.priced)::int as graded, count(distinct l.slot) filter (where l.hit is not null and l.priced)::int as days from (
-      select e.slot, e.hit, exists (select 1 from estimates c where c.kind = 'crowd' and c.subject = e.subject and c.made_at <= e.made_at and c.quoted is not null) as priced from estimates e where e.kind = 'props-sleeper' and e.quoted is not null and e.detail->>'list' = 'drop') l`;
+    const [r] = await sql<{ units: number; graded: number; days: number }>`select count(*)::int as units, count(*) filter (where l.settled and l.priced)::int as graded, count(distinct l.slot) filter (where l.settled and l.priced)::int as days from (
+      select e.slot, e.hit is not null as settled, exists (select 1 from estimates c where c.kind = 'crowd' and c.subject = e.subject and c.made_at <= e.made_at and c.quoted is not null) as priced from estimates e where e.kind = 'props-sleeper' and e.quoted is not null and e.detail->>'list' = 'drop') l`;
     return { units: Number(r?.units ?? 0), graded: Number(r?.graded ?? 0), dueDays: Number(r?.days ?? 0) };
   };
   const sleeper = once(async () => (await import("../src4/sleeper-props.server.ts")).readSleeperProps(sql, now));

@@ -10,22 +10,25 @@ import type { Gate } from "../algo7/looks.ts";
 import { algo7Looks, readLooks, type Counts, type LookOpts } from "../algo7/looks.server.ts";
 import { algo8Looks } from "../algo8/looks.server.ts";
 import { algo9Looks } from "../algo9/looks.server.ts";
-import { eightJudges, type EightCounts } from "./eight.server.ts";
+import { eightJudges } from "./eight.server.ts";
 import { olderJudges, type OlderDeps } from "./older.server.ts";
 import { readOnce } from "./once.server.ts";
 
 const NOTE = "Counts only until a look is due; a due look is read once and kept. Next step: save this answer and run scripts/algo7-look.mjs <file>; it gives the row or the verdict to commit.";
-export type AnyLook = { registerId: string; part?: string; counts: Counts & Partial<EightCounts>; gate: Gate; look: { date: string; cell: { rows: number } } | null };
+export type AnyLook = { registerId: string; part?: string; counts: Counts; gate: Gate; look: { date: string; cell: { rows: number } } | null };
 
-/** This round's part: the eight and the older ones. */
-export async function algo11Looks(sql: Sql, now: number = Date.now(), opts: LookOpts & OlderDeps = {}) {
-  const eight = eightJudges(sql, now);
-  const { today, entries } = await readLooks(sql, eight.looks, now, opts);
-  const judged = await readOnce(sql, [...eight.once, ...olderJudges(sql, now, opts)], now, opts);
+/** This round's part: the eight and the older ones. `withinDays` (the night's step): only looks that near, or that may open early, so far-off entries cost no read. */
+export async function algo11Looks(sql: Sql, now: number = Date.now(), opts: LookOpts & OlderDeps & { withinDays?: number } = {}) {
+  const eight = eightJudges(sql, now), until = opts.withinDays == null ? "9" : new Date(now + opts.withinDays * 86_400_000).toISOString().slice(0, 10);
+  const { today, entries } = await readLooks(sql, eight.looks.filter((l) => l.entry.sequential.checkpoints[0].date <= until), now, opts);
+  const judged = await readOnce(sql, [...eight.once, ...olderJudges(sql, now, opts)].filter((e) => e.date <= until || e.early), now, opts);
   return { ok: true, dry: opts.dry === true, today, entries: [...entries, ...judged] as Array<(typeof entries)[number] | (typeof judged)[number]>, note: NOTE };
 }
 
 export const LOOK_ROUTES = { "algo7-looks": algo7Looks, "algo8-looks": algo8Looks, "algo9-looks": algo9Looks } as const;
+/** Every part, under the name that reads it. */
+type Reader = (sql: Sql, now?: number, opts?: LookOpts & OlderDeps) => Promise<{ entries: readonly AnyLook[]; family?: unknown }>;
+export const LOOK_PARTS: ReadonlyArray<readonly [route: string, read: Reader]> = [["algo7-looks", algo7Looks], ["algo8-looks", algo8Looks], ["algo9-looks", algo9Looks], ["looks", algo11Looks]];
 export type LookRoute = keyof typeof LOOK_ROUTES | "looks";
 export const isLookRoute = (mode: string): mode is LookRoute => mode === "looks" || Object.hasOwn(LOOK_ROUTES, mode);
 
@@ -33,11 +36,11 @@ export const isLookRoute = (mode: string): mode is LookRoute => mode === "looks"
 export async function allLooks(sql: Sql, now: number = Date.now(), opts: LookOpts & OlderDeps = {}) {
   const entries: AnyLook[] = [], failed: string[] = [];
   let family: unknown = null;
-  for (const [name, read] of [...Object.entries(LOOK_ROUTES), ["algo11", algo11Looks]] as Array<[string, typeof algo11Looks]>) {
+  for (const [name, read] of LOOK_PARTS) {
     try {
       const r = await read(sql, now, opts);
-      entries.push(...(r.entries as AnyLook[]));
-      if ("family" in r) family = r.family;
+      entries.push(...r.entries);
+      if (r.family !== undefined) family = r.family;
     } catch (e) {
       failed.push(`${name}: ${e instanceof Error ? e.message.slice(0, 200) : "unknown"}`);
     }

@@ -7,7 +7,7 @@
 // IMPORTS: relative ".ts" paths, so the node test runs this file.
 import type { Sql } from "../db.ts";
 import { JUDGE_FENCE } from "../algo1/params.ts";
-import { algo11Looks, LOOK_ROUTES } from "../algo11/looks.server.ts";
+import { LOOK_PARTS } from "../algo11/looks.server.ts";
 import { ownFees } from "../bp13/own-fees.ts";
 import { src7Params } from "../src7/params.ts";
 import { chanceReady, looksIn, type Entry, type SoFar } from "./calendar.ts";
@@ -59,7 +59,7 @@ export async function algo10Calendar(sql: Sql, now: number = Date.now(), year = 
   const counts = await gradedByDay(sql);
   const routes = new Map<string, { route: string; graded: number }>();
   // algo11: `looks` reads all of these; an older name is kept where it has one. Of an entry's several cells the scarcest counts.
-  for (const [route, read] of [...Object.entries(LOOK_ROUTES), ["looks", algo11Looks]] as Array<[string, typeof algo11Looks]>)
+  for (const [route, read] of LOOK_PARTS)
     for (const e of (await read(sql, now, { dry: true })).entries) routes.set(e.registerId, { route, graded: Math.min(e.counts.graded, routes.get(e.registerId)?.graded ?? Infinity) });
   const looks = named.looks.filter((l) => isOpen.get(l.id)).map((l) => {
     const r = routes.get(l.id), c = counts.get(l.id);

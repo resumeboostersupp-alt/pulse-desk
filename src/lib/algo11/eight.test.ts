@@ -25,7 +25,7 @@ const register = (JSON.parse(readFileSync(new URL("../../../research/register.js
 const entry = (id: string) => register.find((e) => e.id === id)!;
 const read = (sql: Sql, id: string, now: number, dry = false) => algo11Looks(sql, now, { only: id, dry });
 type Kept = { cell: Cell & { p?: number | null; enough?: boolean }; also: Record<string, unknown> };
-const lookOf = (r: Awaited<ReturnType<typeof read>>, i = 0) => r.entries[i].look as Kept | null;
+const lookOf = (r: Awaited<ReturnType<typeof read>>, i = 0) => r.entries[i].look as unknown as Kept | null;
 const verdict = (id: string, checkpoint: number, date: string, cell: Cell, others: number[] = [], prior: Parameters<typeof finishLook>[1] = []) => finishLook(entry(id), prior, { checkpoint, date, cell }, others, date).outcome.verdict;
 /** Before the day: counts, no look, and no statement that reads a settlement; on the day with dry, the same. */
 async function shut(sql: Sql, id: string, day: string, want: { graded: number; dueDays?: number }) {
@@ -96,7 +96,7 @@ test("01-18, nine more stations: the first row only, shut before the day, a pass
   await store(sql, [{ ...silent, slot: "a", made_at: iso(at("2027-01-03")), detail: { ours: 0.2, oursNbm: null, oursNbmWhy: "no bulletin block for the station", station: "KDEN", series: "KXHIGHDEN", kind: "high" } }, { ...silent, slot: "b", made_at: iso(at("2027-01-04")), detail: { ours: 0.2, oursNbm: 0.9, station: "KDEN", series: "KXHIGHDEN", kind: "high" } }]);
   await shut(sql, id, "2027-01-18", { graded: 408, dueDays: 17 });
   const r = await read(sql, id, at("2027-01-18", 1)), look = lookOf(r)!;
-  const c = r.entries[0].counts as { otherReading: number; silent: Record<string, number> };
+  const c = r.entries[0].counts as unknown as { otherReading: number; silent: Record<string, number> };
   assert.deepEqual([c.otherReading, c.silent], [409, { "no bulletin block for the station": 1 }]);
   assert.deepEqual([look.cell.rows, look.cell.barsOk, verdict(id, 0, "2027-01-18", look.cell)], [408, true, "PASSES"]);
   const also = look.also as { withoutDenverAndPhiladelphia: { rows: number }; alone: Record<string, { rows: number; silent: Record<string, number> }>; everyRowOursAgainstPrice: { all: { n: number }; byStation: Record<string, unknown> }; blendAgainstPrice: { gap: number } };

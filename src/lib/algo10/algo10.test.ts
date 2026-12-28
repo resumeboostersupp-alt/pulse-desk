@@ -62,7 +62,7 @@ async function fill(sql: Sql) {
     const hit = done ? rnd() < 0.3 : null;
     for (const [j, made] of [d0 - 24 * H, d0 - 8 * H].entries())
       await sql`insert into estimates (kind, subject, slot, made_at, due_at, quoted, detail, graded_at, hit) values ('crowd', ${`${c}-${ticker(d0)}-T${40 + 2 * i}`}, ${iso(made)}, ${iso(made)}::timestamptz, ${iso(due)}::timestamptz,
-        ${Math.round((0.1 + 0.8 * rnd()) * 100) / 100}, ${JSON.stringify({ group: "Weather", ours, oursJoint: ours, oursNbm: ours, feesCost: 0.4, hoursLeft: (due - made) / H, label: `${39 + 2 * i}° to ${40 + 2 * i}°`, ...(j ? { oursNws: ours } : {}) })}::jsonb, ${done ? iso(due + H) : null}::timestamptz, ${hit})`;
+        ${Math.round((0.1 + 0.8 * rnd()) * 100) / 100}, ${JSON.stringify({ group: "Weather", ours, oursJoint: ours, oursNbm: ours, feesSide: "yes", feesCost: 0.4, hoursLeft: (due - made) / H, label: `${39 + 2 * i}° to ${40 + 2 * i}°`, ...(j ? { oursNws: ours } : {}) })}::jsonb, ${done ? iso(due + H) : null}::timestamptz, ${hit})`;
   }
   for (const c of ["all", "KXHIGHCHI"])
     await sql`insert into algo_proposals (key, family, grp, dim, cell, rule, params, evidence, expected, first_night, last_night) values (${`shrink|Weather|${c}`}, 'shrink', 'Weather', ${c === "all" ? "all" : "sub"}, ${c}, 'r', '{"w":0.8,"base":0.3}'::jsonb, ${JSON.stringify({ splitDay: iso(TODAY - 5 * DAY).slice(0, 10), testT: 2.2 })}::jsonb, 'e', ${iso(TODAY - 4 * DAY).slice(0, 10)}::date, ${iso(TODAY - 4 * DAY).slice(0, 10)}::date)`;
