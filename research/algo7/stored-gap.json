@@ -1,0 +1,176 @@
+{
+ "unsolvedRows": 225,
+ "leftOutOnADayUnderWay": 17,
+ "first write": {
+  "all": {
+   "contracts": 1113,
+   "meanGap": 0.0487,
+   "over5Points": 0.3055
+  },
+  "before 12-14: centre and spread only": {
+   "contracts": 465,
+   "stationDays": 93,
+   "meanGap": 0.0499,
+   "leftWhenAllSwapped": 0.0,
+   "shares": {
+    "centre": 0.0399,
+    "spread": 0.01
+   },
+   "aloneRemoves": {
+    "centre": 0.0379,
+    "spread": 0.008
+   },
+   "meanAbsF": {
+    "centre": 0.6459,
+    "spread": 0.2259,
+    "spreadStoredOverRebuilt": 1.1239
+   }
+  },
+  "from 12-14: three parts": {
+   "contracts": 431,
+   "stationDays": 82,
+   "meanGap": 0.0453,
+   "leftWhenAllSwapped": 0.0,
+   "shares": {
+    "forecast": 0.0383,
+    "correction": 0.0053,
+    "spread": 0.0016
+   },
+   "aloneRemoves": {
+    "forecast": 0.0371,
+    "correction": 0.0042,
+    "spread": 0.0012
+   },
+   "meanAbsF": {
+    "centre": 0.7091,
+    "spread": 0.0491,
+    "spreadStoredOverRebuilt": 1.0228,
+    "forecast": 0.6114,
+    "correction": 0.1619
+   },
+   "signedF": {
+    "forecast": 0.0764,
+    "correction": -0.1455
+   },
+   "correctionByDay": {
+    "12-14 to 12-22": {
+     "stationDays": 56,
+     "against all 21 days": 0.0853,
+     "against the readings held": 0.0853
+    },
+    "from 12-23": {
+     "stationDays": 26,
+     "against all 21 days": 0.3268,
+     "against the readings held": 0.2609
+    }
+   },
+   "ageSlope": {
+    "all": {
+     "stationDays": 82,
+     "days": 12,
+     "b": 0.446,
+     "se": 0.185
+    },
+    "highs": {
+     "stationDays": 72,
+     "days": 12,
+     "b": 0.504,
+     "se": 0.191
+    },
+    "New York low": {
+     "stationDays": 10,
+     "days": 10,
+     "b": -0.07,
+     "se": 0.048
+    }
+   }
+  },
+  "hoursBeforeTheDay": 8.4881
+ },
+ "overnight write": {
+  "all": {
+   "contracts": 1091,
+   "meanGap": 0.0322,
+   "over5Points": 0.1522
+  },
+  "before 12-14: centre and spread only": {
+   "contracts": 609,
+   "stationDays": 103,
+   "meanGap": 0.0362,
+   "leftWhenAllSwapped": 0.0,
+   "shares": {
+    "centre": 0.0313,
+    "spread": 0.0049
+   },
+   "aloneRemoves": {
+    "centre": 0.0292,
+    "spread": 0.0029
+   },
+   "meanAbsF": {
+    "centre": 0.5473,
+    "spread": 0.1084,
+    "spreadStoredOverRebuilt": 1.0573
+   }
+  },
+  "from 12-14: three parts": {
+   "contracts": 478,
+   "stationDays": 80,
+   "meanGap": 0.0272,
+   "leftWhenAllSwapped": 0.0,
+   "shares": {
+    "forecast": 0.0248,
+    "correction": 0.0016,
+    "spread": 0.0008
+   },
+   "aloneRemoves": {
+    "forecast": 0.024,
+    "correction": 0.0008,
+    "spread": 0.0006
+   },
+   "meanAbsF": {
+    "centre": 0.4323,
+    "spread": 0.0199,
+    "spreadStoredOverRebuilt": 1.0076,
+    "forecast": 0.42,
+    "correction": 0.0431
+   },
+   "signedF": {
+    "forecast": 0.2733,
+    "correction": -0.0276
+   },
+   "correctionByDay": {
+    "12-14 to 12-22": {
+     "stationDays": 53,
+     "against all 21 days": 0.0033,
+     "against the readings held": 0.0033
+    },
+    "from 12-23": {
+     "stationDays": 27,
+     "against all 21 days": 0.1214,
+     "against the readings held": 0.0501
+    }
+   },
+   "ageSlope": {
+    "all": {
+     "stationDays": 80,
+     "days": 12,
+     "b": 0.362,
+     "se": 0.231
+    },
+    "highs": {
+     "stationDays": 70,
+     "days": 12,
+     "b": 0.401,
+     "se": 0.254
+    },
+    "New York low": {
+     "stationDays": 10,
+     "days": 10,
+     "b": 0.033,
+     "se": 0.085
+    }
+   }
+  },
+  "hoursBeforeTheDay": -0.0181
+ }
+}

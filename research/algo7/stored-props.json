@@ -1,0 +1,126 @@
+{
+ "contracts": 3457,
+ "days": 13,
+ "leftOut": {
+  "written before the site's line": 144,
+  "no chance of ours": 115,
+  "not graded": 80,
+  "due after 2026-12-26": 916
+ },
+ "ours": {
+  "all": {
+   "n": 3457,
+   "said": 0.3893,
+   "happened": 0.4212,
+   "brier": 0.21537
+  },
+  "ours 0 to 0.2": {
+   "n": 776,
+   "said": 0.1124,
+   "happened": 0.1611,
+   "brier": 0.13605
+  },
+  "ours 0.2 to 0.4": {
+   "n": 868,
+   "said": 0.3109,
+   "happened": 0.3525,
+   "brier": 0.22567
+  },
+  "ours 0.4 to 0.6": {
+   "n": 1315,
+   "said": 0.4966,
+   "happened": 0.5452,
+   "brier": 0.24675
+  },
+  "ours 0.6 to 0.8": {
+   "n": 473,
+   "said": 0.6657,
+   "happened": 0.611,
+   "brier": 0.24081
+  },
+  "ours 0.8 to 1": {
+   "n": 25,
+   "said": 0.8337,
+   "happened": 0.76,
+   "brier": 0.18831
+  }
+ },
+ "lines": {
+  "weekly, after 2026 week 12": {
+   "line": [
+    -0.30053743458516313,
+    1.0120788329095018
+   ],
+   "all": {
+    "n": 3457,
+    "said": 0.3649,
+    "happened": 0.4212,
+    "brier": 0.2192
+   },
+   "brierGainOverOurs": {
+    "n": 3457,
+    "days": 13,
+    "mean": -0.003835,
+    "t": -4.08
+   },
+   "byStat": {
+    "rush": {
+     "n": 973,
+     "days": 13,
+     "mean": -0.002732,
+     "t": -2.28
+    },
+    "recyds": {
+     "n": 1808,
+     "days": 12,
+     "mean": -0.003581,
+     "t": -3.51
+    },
+    "rec": {
+     "n": 676,
+     "days": 13,
+     "mean": -0.0061,
+     "t": -5.07
+    }
+   }
+  },
+  "refitted once (oursLine)": {
+   "line": [
+    -0.28999332056107213,
+    1.0209600233729925
+   ],
+   "all": {
+    "n": 3457,
+    "said": 0.3667,
+    "happened": 0.4212,
+    "brier": 0.21913
+   },
+   "brierGainOverOurs": {
+    "n": 3457,
+    "days": 13,
+    "mean": -0.00376,
+    "t": -3.94
+   },
+   "byStat": {
+    "rush": {
+     "n": 973,
+     "days": 13,
+     "mean": -0.002741,
+     "t": -2.41
+    },
+    "recyds": {
+     "n": 1808,
+     "days": 12,
+     "mean": -0.003436,
+     "t": -3.3
+    },
+    "rec": {
+     "n": 676,
+     "days": 13,
+     "mean": -0.006093,
+     "t": -4.92
+    }
+   }
+  }
+ }
+}

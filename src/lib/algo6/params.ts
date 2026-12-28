@@ -51,6 +51,8 @@ export const judgedIdeas: readonly JudgedIdea[] = [
   { registerId: "2026-12-28-models11-props-role-change-history", group: "Props", kind: "new information", on: "history", parts: 1, passed: 0 },
   { registerId: "2026-12-28-algo6-weather-joint-history", group: "Weather", kind: "new information", on: "history", parts: 1, passed: 1 },
   { registerId: "2026-12-28-algo6-props-shape-history", group: "Props", kind: "reshaping our own chance", on: "history", parts: 4, passed: 4 },
+  { registerId: "2026-12-28-algo7-weather-run-age-history", group: "Weather", kind: "reshaping our own chance", on: "history", parts: 2, passed: 1 },
+  { registerId: "2026-12-28-algo7-props-line-refresh-history", group: "Props", kind: "reshaping our own chance", on: "history", parts: 3, passed: 1 },
   { registerId: "2026-12-28-models11-previous-season-2024-read", group: "Props", kind: "more of the same history", on: "history", parts: 1, passed: 0 },
   { registerId: "2026-12-12-m5-calibration-weather-history", group: "Weather", kind: "reshaping our own chance", on: "history", parts: 1, passed: 0 },
   { registerId: "2026-12-23-models8-bet-pick-pooled-held-out", group: "all bets", kind: "reshaping our own chance", on: "history", parts: 1, passed: 0 },

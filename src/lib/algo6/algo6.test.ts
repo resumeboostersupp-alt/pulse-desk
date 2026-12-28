@@ -90,8 +90,8 @@ test("the notes name the kind that passes, the engine's unjudged proposals and a
   const quiet = watchList([list("2026-12-28")], Date.parse("2026-12-29T12:00:00Z"));
   const p = { made: 14, cleared: 0, registered: 0, judged: 0 };
   const notes = selfNotes6({ kinds: kindTable(), proposals: p, list: quiet, inputs: [{ kind: "k", name: "best buys", slot: "2026-12-24", companies: 10, checked: 9, flagged: 1, by: { "earns more than it sells": 1 }, symbols: ["AAA"] }] });
-  assert.match(notes[0].look, /"reshaping our own chance" first: 4 of 8 judged passed/);
-  assert.match(notes[0].why, /Props 4 of 4, .*one by one: none forward yet/);
+  assert.match(notes[0].look, /"reshaping our own chance" first: 6 of 13 judged passed/);
+  assert.match(notes[0].why, /Props 5 of 7, .*one by one: none forward yet/);
   assert.match(notes[1].look, /never passed: more of the same history \(0 of 1\), correcting the price \(0 of 6\)/);
   assert.equal(notes[2].look, "none of its own 14 proposals has been judged");
   assert.match(notes[3].look, /"best buys": inputs look impossible for 1 of 9/);

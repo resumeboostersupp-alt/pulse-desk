@@ -1,0 +1,312 @@
+{
+ "fit": {
+  "units": 9324,
+  "curve": {
+   "high 3": {
+    "units": 4662,
+    "times": 0.75,
+    "missF": 1.342,
+    "scatterF": 1.735,
+    "biasF": -0.112
+   },
+   "low 3": {
+    "units": 4662,
+    "times": 0.96,
+    "missF": 1.603,
+    "scatterF": 2.006,
+    "biasF": -0.529
+   },
+   "high 27": {
+    "units": 4662,
+    "times": 1.02,
+    "missF": 1.882,
+    "scatterF": 2.596,
+    "biasF": -0.021
+   },
+   "low 27": {
+    "units": 4662,
+    "times": 1.07,
+    "missF": 1.861,
+    "scatterF": 2.453,
+    "biasF": -0.002
+   },
+   "high 51": {
+    "units": 4662,
+    "times": 1.23,
+    "missF": 2.251,
+    "scatterF": 3.124,
+    "biasF": -0.244
+   },
+   "low 51": {
+    "units": 4662,
+    "times": 1.45,
+    "missF": 2.323,
+    "scatterF": 2.762,
+    "biasF": -1.142
+   }
+  },
+  "r": {
+   "high": {
+    "3": 0.7353,
+    "27": 1.0,
+    "51": 1.2059
+   },
+   "low": {
+    "3": 0.8972,
+    "27": 1.0,
+    "51": 1.3551
+   }
+  }
+ },
+ "check": {
+  "51": {
+   "all": {
+    "n": 8602,
+    "days": 478,
+    "gain": 0.087508,
+    "t": 12.795,
+    "p": 1.959301746943666e-32,
+    "ci95": [
+     0.07407,
+     0.100946
+    ]
+   },
+   "halves": [
+    {
+     "n": 4302,
+     "days": 239,
+     "gain": 0.087526,
+     "t": 9.168,
+     "p": 2.341805246793427e-17,
+     "ci95": [
+      0.068719,
+      0.106333
+     ]
+    },
+    {
+     "n": 4300,
+     "days": 239,
+     "gain": 0.08749,
+     "t": 8.936,
+     "p": 1.1357789244067882e-16,
+     "ci95": [
+      0.068203,
+      0.106777
+     ]
+    }
+   ],
+   "byKind": {
+    "high": {
+     "n": 4301,
+     "days": 478,
+     "gain": 0.035877,
+     "t": 7.181,
+     "p": 2.6675775088825118e-12,
+     "ci95": [
+      0.02606,
+      0.045694
+     ]
+    },
+    "low": {
+     "n": 4301,
+     "days": 478,
+     "gain": 0.139139,
+     "t": 10.925,
+     "p": 5.9585235814443095e-25,
+     "ci95": [
+      0.114115,
+      0.164163
+     ]
+    }
+   },
+   "byStation": {
+    "KNYC": 0.02645,
+    "KPHL": 0.04776,
+    "KMIA": 0.14807,
+    "KMDW": 0.09607,
+    "KAUS": 0.06632,
+    "KBOS": 0.01242,
+    "KDCA": 0.03663,
+    "KLAX": 0.33649,
+    "KDEN": 0.01748
+   }
+  },
+  "3": {
+   "all": {
+    "n": 8602,
+    "days": 478,
+    "gain": 0.026187,
+    "t": 4.796,
+    "p": 2.1635704318675827e-06,
+    "ci95": [
+     0.015459,
+     0.036914
+    ]
+   },
+   "halves": [
+    {
+     "n": 4302,
+     "days": 239,
+     "gain": 0.031289,
+     "t": 3.755,
+     "p": 0.00021791493601330358,
+     "ci95": [
+      0.014874,
+      0.047704
+     ]
+    },
+    {
+     "n": 4300,
+     "days": 239,
+     "gain": 0.021082,
+     "t": 3.04,
+     "p": 0.0026303741755855305,
+     "ci95": [
+      0.00742,
+      0.034743
+     ]
+    }
+   ],
+   "byKind": {
+    "high": {
+     "n": 4301,
+     "days": 478,
+     "gain": 0.04873,
+     "t": 5.394,
+     "p": 1.0882547622591265e-07,
+     "ci95": [
+      0.030978,
+      0.066483
+     ]
+    },
+    "low": {
+     "n": 4301,
+     "days": 478,
+     "gain": 0.003643,
+     "t": 1.114,
+     "p": 0.2660544655079773,
+     "ci95": [
+      -0.002785,
+      0.010071
+     ]
+    }
+   },
+   "byStation": {
+    "KNYC": 0.00138,
+    "KPHL": 0.03268,
+    "KMIA": -0.03146,
+    "KMDW": 0.0303,
+    "KAUS": 0.05259,
+    "KBOS": 0.03611,
+    "KDCA": 0.05779,
+    "KLAX": -0.00571,
+    "KDEN": 0.06186
+   }
+  },
+  "scatterF": {
+   "high 3": 1.554,
+   "high 27": 2.295,
+   "high 51": 2.751,
+   "low 3": 2.078,
+   "low 27": 2.54,
+   "low 51": 2.841
+  },
+  "bestTimesOnCheck (seen after, never used)": {
+   "high 3": 0.76,
+   "high 27": 1.04,
+   "high 51": 1.23,
+   "low 3": 0.93,
+   "low 27": 1.09,
+   "low 51": 1.5
+  }
+ },
+ "atOurWrites": {
+  "first write": {
+   "cards": {
+    "KMDW high": {
+     "ageHours": 37.4,
+     "times": 1.0892,
+     "expectedBrierGain": 0.000328
+    },
+    "KMIA high": {
+     "ageHours": 36.4,
+     "times": 1.0806,
+     "expectedBrierGain": 0.000295
+    },
+    "KAUS high": {
+     "ageHours": 37.4,
+     "times": 1.0892,
+     "expectedBrierGain": 0.000326
+    },
+    "KBOS high": {
+     "ageHours": 36.4,
+     "times": 1.0806,
+     "expectedBrierGain": 0.00027
+    },
+    "KDCA high": {
+     "ageHours": 36.4,
+     "times": 1.0806,
+     "expectedBrierGain": 0.000265
+    },
+    "KLAX high": {
+     "ageHours": 39.4,
+     "times": 1.1064,
+     "expectedBrierGain": 0.000423
+    },
+    "KNYC low": {
+     "ageHours": 27.4,
+     "times": 1.0059,
+     "expectedBrierGain": 2.5e-05
+    }
+   },
+   "meanDistanceFrom1": 0.0761,
+   "expectedBrierGain": 0.000276
+  },
+  "overnight write": {
+   "cards": {
+    "KMDW high": {
+     "ageHours": 28.9,
+     "times": 1.016,
+     "expectedBrierGain": 2.7e-05
+    },
+    "KMIA high": {
+     "ageHours": 27.9,
+     "times": 1.0075,
+     "expectedBrierGain": 1.1e-05
+    },
+    "KAUS high": {
+     "ageHours": 28.9,
+     "times": 1.016,
+     "expectedBrierGain": 2.7e-05
+    },
+    "KBOS high": {
+     "ageHours": 27.9,
+     "times": 1.0075,
+     "expectedBrierGain": 1.1e-05
+    },
+    "KDCA high": {
+     "ageHours": 27.9,
+     "times": 1.0075,
+     "expectedBrierGain": 1e-05
+    },
+    "KLAX high": {
+     "ageHours": 30.9,
+     "times": 1.0332,
+     "expectedBrierGain": 7.1e-05
+    },
+    "KNYC low": {
+     "ageHours": 18.9,
+     "times": 0.9652,
+     "expectedBrierGain": -0.000106
+    }
+   },
+   "meanDistanceFrom1": 0.0175,
+   "expectedBrierGain": 7e-06
+  }
+ },
+ "conditions": {
+  "1 age 51 gains": true,
+  "2 at least 0.05 from 1": true,
+  "4 worth 0.0002 or more": true
+ }
+}
