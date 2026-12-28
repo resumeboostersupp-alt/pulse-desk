@@ -213,6 +213,9 @@ test("wx-width-v1 widens on a day the models disagree more than usual and leaves
   // GFS 4 F above the mean against its usual 0.5, ECMWF at the mean as usual: -0.04153 x 3.5 spreads of 2 F.
   assert.ok(Math.abs((wide.centreModels as number) - (41 - 0.04153 * 3.5 * 2)) < 1e-3);
   assert.equal(wxShadow(cityOf("high"), dayOf([41, 81, 41]), AT).centreModels, 41 - 1.5 * 2, "held to 1.5 spreads");
+  assert.equal(wxShadow(cityOf("high"), dayOf([41, 1, 41]), AT).centreModels, 41 + 1.5 * 2, "on both sides");
+  const usually = wxShadow(cityOf("high", { voices: { n: 20, logGap: 1, apart: [1, -2, 1] } }), dayOf([42, 39, 42]), AT);
+  assert.equal(usually.centreModels, 41, "ECMWF 2 F under the mean, as it usually is: no move");
   const sum = [...wide.rows.values()].reduce((a, r) => [a[0] + r.oursWidth, a[1] + r.oursModels], [0, 0]);
   assert.ok(sum.every((v) => Math.abs(v - 1) < 1e-5), "the ranges still add to one");
 });
