@@ -14476,6 +14476,23 @@
       "multipleTesting": "A second try at one question. Both entries count in the register.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo17-drift-alarm-v2-own-chance'.",
       "entered": "2026-12-28 by the algo17 builder, alone in its commit, after v1's run on made-up series and before any stored outcome was read."
+    },
+    {
+      "id": "2026-12-28-weak46-own-chance-version",
+      "registered": "2026-12-28",
+      "registeredAt": "2026-12-28T20:09Z",
+      "family": "weak46-2026-12-28",
+      "planItem": "weak46 item 2: buys14 found that no stored row names the version of the formula behind our own Weather or Props chance, so a formula changed after a pass would go unnoticed. Entered alone with its test-ledger row, before any stored row carries a version.",
+      "describes": "DESCRIPTIVE, no pass or fail: what names the formula behind our own chance, and two more reasons that keep 2026-12-28-buys14-own-chance-buy-shown shut. It only shuts: nothing here opens a group, and every condition of that entry stands as written.",
+      "versions": "wx-ours-v1 (hash b14aba14b2b5352a) is the formula behind 'ours' on the Weather rows, the more-stations rows included; props-ours-v1 (hash 31d36a274a8e01fb) the one on the Props rows. A hash is taken from the source of every function and constant the chance is worked out with (scripts/weak46-formula.mjs, kept in research/weak46/formulas.json): comments and spacing do not count, everything else does. A changed formula needs a new version, its kept source hashes and a new register entry that names both; a test fails until it has them. Data the formula reads (forecasts, readings, the season record) are not part of it; the fitted correction of the Props chance is. A station may be added without a new version; a present station's row may not change.",
+      "stored": "From the deploy on, each new row of kinds 'crowd' (groups Weather and Props), 'wx-more' and 'props-news' carries oursV, the version its chance was made with. Rows written before have none and are never filled in. No other field, unit, flag or grade of any row changes.",
+      "shuts": "After a pass, a group stays shut unless ALL hold: (1) the flagged rows due on or before the day of the passing look name exactly one version; a row without one counts as that version only when it was written before the group's first row that names one, or within an hour after it while one release takes over from another, because the formula did not change between the entry of the after-fee tests and this one; (2) the version the site runs today is that version. A contract is called only from rows, its first flagged and its newest, that name that version. Two versions among the test's rows, none, or a different one now: shut, and the reason says so. Returning to the version that passed satisfies (2) again; a close by a loss under the older entry stays final.",
+      "expected": "EXPECTED ANSWER, written first: neither test passes, so nothing is ever shown and these reasons are never met. No row written before the deploy names a version.",
+      "limits": "The hash sees the site's own code, not a change at a forecast provider. A tidy-up that changes no figure still needs a new version, and if made during a test it leaves two versions among that test's rows, which keeps the group shut after a pass: the careful side is the one chosen.",
+      "unchanged": "Both after-fee entries, their unit, bars, looks and hashes; every other gate, record and rule; no stored row.",
+      "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-weak46-own-chance-version' (descriptive record).",
+      "entered": "2026-12-28 by the weak46 builder, alone in its commit, before the code that stores or reads a version. No look of either test has been read."
     }
   ]
 }
