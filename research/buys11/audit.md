@@ -2,11 +2,11 @@
 
 Answer: it loses in many separate spells, about three a year, and none of the ten things we checked explains most of them. Its names move like about 3 separate stocks, whatever the list's length. The list goes off and on often, but BUYs given just after a return did no worse. The page of a stock BUY now says the first, Best buys says the second. No BUY changes and no forward test was started.
 
-Runs: Actions 52255510540, then @RUN2@ with two extra counts (section 5). Three descriptive entries were registered and pushed before the script existed. History ends 2026-12-01. Today's listings only.
+Runs: Actions 52255510540, then 52258373160 with two extra counts (section 5). Three descriptive entries were registered and pushed before the script existed. History ends 2026-12-01. Today's listings only.
 
 ## 1. New since round 10
 
-- What the owner can now see: beside a stock BUY, how it has lost and where its record stands; on Best buys, how many separate stocks the list really is.
+- What the owner can now see: beside a stock BUY, how it has lost and where its record stands (0.48% behind SPY over every session, not only the 0.26% shown before); on Best buys, how many separate stocks the list really is.
 - What the owner can now trust: "a momentum bet that fails when past winners fall behind" is not supported well enough to print. It was the expected answer, and it held in 11 of 41 bad stretches.
 
 ## 2. How it has lost (item 1)
@@ -61,7 +61,12 @@ Count = n / (1 + (n - 1) x r), r the average correlation of 60 daily returns. 2,
 
 ## 4. In and out at the line (item 3)
 
-@FLIPS@
+From 2012-12-14 to 2026-12-01 SPY crossed its line 78 times, in 22 separate stretches. The list was off on 567 of 3,511 sessions.
+
+- 39 offs. 28 of them (72%) were over within 10 sessions; 12 lasted one session; the middle one lasted 4.
+- 22 of 38 returns were gone again within 10 sessions.
+- Worst years: 13 crossings each in 2015, 2022 and 2023. None in 2013, 2017, 2021 and 2024.
+- Expected 40 to 70 crossings in 10 to 15 stretches, half the offs short: it flips more than expected.
 
 | BUYs given | Stretches | Against stocks as easy to trade | Against SPY |
 |---|---|---|---|
@@ -72,29 +77,31 @@ Count = n / (1 + (n - 1) x r), r the average correlation of 60 daily returns. 2,
 | SPY within 0.5% above the line | 14 | +1.2 (+3.1, then -0.6) | +0.6 |
 | Every other session | 143 | +0.1 | -0.5 |
 
-Points over 20 sessions; costs are charged against SPY only. **No forward shadow is registered:** the entry allowed one only if the first 10 sessions back trailed by 1 point in both halves. They led. Waiting for five closes above the line has nothing behind it. A forward test here would also have been weak: about one stretch every eight months, so a decade or more to see even a 2.6-point gain.
+Points over 20 sessions; costs are charged against SPY only. **No forward shadow is registered:** the entry allowed one only if the first 10 sessions back trailed by 1 point in both halves. They led. Waiting for five closes above the line has nothing behind it. A forward test here would also have been weak: about three stretches every two years, far too few to see a gain of under 2.6 points in any useful time.
 
-**On 2026-12-24 SPY stood 0.43% above the line.** From 0.3% to 0.6% above, the whole list was off within 10 sessions on 61% of 84 sessions (46 stretches, since 1993), within one session on 24%.
+**On 2026-12-24 SPY stood 0.43% above the line.** From 0.3% to 0.6% above, the whole list was off within 10 sessions on 61% of 84 sessions (46 stretches, since 1993), within one session on 24%. Since 2012: 64% of 22 sessions.
 
 ## 5. Added after the first reading
 
-Two counts were added once the first results had been seen, and change no rule or verdict: flips for the stock years alone (the site's SPY dividend steps start in 2011, so earlier years use closes with dividends in), and the check line for the other four fifths of sessions. buys1's figure is -0.26%. @FIFTHS@ All are behind SPY; the page keeps buys1's registered figure.
+Two counts were added once the first results had been seen, and change no rule or verdict: flips for the stock years alone (the site's SPY dividend steps start in 2011, so earlier years use closes with dividends in), and the check line for the other four fifths of sessions.
+
+**That check matters.** buys1's registered figure is -0.26% against SPY, reading every fifth session from April 2020. The same sessions read here give -0.53% (companies only, no laggard list). The other four fifths give -0.96%, -0.43%, -1.19% and -0.88%. So -0.26% is at the kind end, and which sessions are read moves it by most of a point. The page now shows both: 0.26% in the registered test and 0.48% over every session since 2012 (0.48% uses SPY without dividends, as the stocks' closes have none; the check figures here have SPY's in).
 
 ## 6. What the pages say now (item 4)
 
 Only where a stock reads BUY (its Signal card, and the Best buys note), in place of the old one-sentence past line:
 
-> How it has lost: in the worst tenth of past sessions its BUYs trailed SPY by 6.8 points over the next 20, and nothing we checked explains most of those. About half of its worst money losses came while SPY itself fell 3% or more. Its record: 0.26% behind SPY after costs on past dates; its forward test starts in January 2027, with a first look on 2028-01-31.
+> How it has lost: in the worst tenth of past sessions its BUYs trailed SPY by 6.8 points over the next 20, and nothing we checked explains most of those. About half of its worst money losses came while SPY itself fell 3% or more. Its record: behind SPY after costs, by 0.26% in its test on past dates and by 0.48% over every session since December 2012. Its forward test starts in January 2027, with a first look on 2028-01-31.
 
 On Best buys, one line (figures live; this is an example):
 
 > The 41 stock BUYs have moved like about 3 separate stocks over the last 60 sessions (any 41 easily traded stocks: usually about 4), so they tend to rise and fall together. The largest sector is Technology: 15 of 41.
 
-It adds about 40 words to the note and one line to Best buys, and removes the old sentence there. Tests compare every figure with the stored runs. Other pages keep the shorter note.
+It adds about 60 words to the note and one line to Best buys, and removes the old sentence there. Tests compare every figure with the stored runs. Other pages keep the shorter note.
 
 ## Changelog lines
 
-1. data: A stock rated LEANS UP now says how that call has lost in the past, and how its record stands today: behind SPY after costs, with its own forward test starting in January 2027.
+1. data: A stock rated LEANS UP now says how that call has lost in the past, and how its record stands today: behind SPY after costs, by 0.26% in its test and 0.48% over every session since 2012.
 2. data: Best buys now says how many separate stocks its list has really moved like. Long lists of these calls have usually moved like about three.
 3. model: We checked ten things that might explain the stricter call's worst spells since 2012. None explains most of them, so the page says so.
 4. model: Calls given just after SPY climbs back over its 200-day average did no worse than other stocks, so the rule stays as it is.
