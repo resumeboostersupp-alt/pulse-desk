@@ -92,7 +92,25 @@ Beside each cell the run prints how far companies missing from the prices could 
 
 ## 6. What kind of bet the stricter list is
 
-LEAN_SECTION
+**It is a momentum bet, not a sector or size bet.** Described only: no return after any date was read (`lean.json`, run 52240857164).
+
+The 41 names of 12-24 could not be read here. The stored closes a run can use reach 12-24 for 433 of about 1,900 easily traded stocks, mostly the largest; 11 names come out of those. So the rule was worked out again on 12-01, the newest session nearly every stock has (39 names), and on ten earlier months' first sessions. April 1 is out: SPY was under its average and the list was empty.
+
+| Average of 11 sessions, January to December 2026 | Stricter BUY | Every BUY as easy to trade | Every stock as easy to trade |
+|---|---|---|---|
+| Names | 32 | 195 | 1,859 |
+| Typical past year's return | +67% | +50% | +14% (SPY +19%) |
+| Up over 50% / over 100% on the year | 53% / 27% | 46% / 24% | 24% / 11% |
+| Down on the year | 2% | 8% | 35% |
+| Over $200B / $10B to $200B / $2B to $10B / under $2B | 4 / 42 / 44 / 9% | 5 / 44 / 42 / 9% | 4 / 42 / 43 / 11% |
+| Technology / consumer discretionary / industrials | 20 / 17 / 16% | 18 / 17 / 15% | 16 / 20 / 14% |
+| Finance / energy | 8 / 9% | 12 / 7% | 14 / 4% |
+| Yearly swing of a typical name | 42% | 40% | 39% |
+
+- **Size and swing are those of any easily traded stock.** Sizes are November 2026's on every date, so past winners look a little larger than they were.
+- **Over a year the sectors are close to the market's; on one day they are not.** The largest sector held 12 of 39 on 12-01, 20 of 51 (energy) on 05-01 and 12 of 24 (technology) on 10-01.
+- What that means: these are stocks that have already risen a lot, often several from one trade. If past winners fall together, most of the list falls together. That is a risk of the kind, not a forecast.
+- After the deploy, `mode=buys10-figures` gives the live list's sectors and sizes (`strictList`).
 
 ## 7. Looking back over rounds 1 to 10
 
@@ -125,14 +143,14 @@ Judged scores only. "Moved" means a registered test passed.
 Database calls inside minutes 0 to 9 of each half hour.
 
 1. `/api/jobs?filings=history-dry`: `companiesWithNone` is present. From 2026-12-29T05:30Z `requestsLeft` falls by about 40 a half hour. If it stays the same over two half hours with no pause, loading is stuck.
-2. `/api/jobs?mode=buys10-figures`: `ok` true, `largest` has 30 rows, `figures` above 95% the same outside sales. Read `differ`.
+2. `/api/jobs?mode=buys10-figures`: `ok` true, `largest` has 30 rows, `figures` above 95% the same outside sales. Read `differ`. `strictList` gives the live BUY list by sector and size.
 3. `/api/jobs?mode=buys10-fails-trial`: answers that it is built and off, `asked` false.
 4. Test ledger: two rows named 2026-12-28-buys10-*, both "descriptive record".
 
 ## 10. Not verified
 
 - The 30-company comparison (section 2) and everything in section 9.
-- The live list of 41 names: opening the page needed an approval that was not given, so section 6 is worked out again from stored closes.
+- The live list of 41 names: opening the page needed an approval that was not given, and stored closes give 11 of them (section 6).
 - The 40 largest companies' figures were looked over by eye only, with no second source.
 - Whether the full history meets rule 1 in every year.
 
