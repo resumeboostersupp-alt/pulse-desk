@@ -171,6 +171,8 @@ export function useAssetVerdict(kind: MarketKind, id: string, chartBars: readonl
   const waitingForChart = !read && !(answer?.bars && answer.bars.length >= 2) && !chartBars;
   const card = useMemo(() => {
     if (!read && (!answer || waitingForChart)) return null;
+    // buys6: a stock's word waits for the stored answer, so it never flashes NOT A BUY first.
+    if (kind === "equity" && !answer) return null;
     const rule = read ? indicatorRule(read.r.facts, read.r.bars) : null;
     const c = cardReading(rule, answer?.firing ?? [], answer?.ruleRecord);
     const verdict = verdictOf(c, rule, read?.r.facts ?? null);
