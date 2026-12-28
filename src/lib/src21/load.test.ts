@@ -174,6 +174,28 @@ test("another address, or none, reads as before: no shared copy, no read time", 
   assert.equal(sharedOrigin(`${SITE}/`), SITE);
 });
 
+test("a silent source is not asked twice, a refusing edge is left alone for a while, a strange name turns nothing off", async () => {
+  const { sharedCopy, NoAnswer, forgetCopiesForTests } = await import("./copies.server.ts");
+  forgetCopiesForTests();
+  const real = globalThis.fetch;
+  let outside = 0;
+  globalThis.fetch = (async () => (outside++, new Response("", { status: 404 }))) as typeof fetch;
+  try {
+    let edge = 0;
+    const says = (status: number) => (async () => (edge++, new Response("{}", { status }))) as typeof fetch;
+    await assert.rejects(sharedCopy("chart:SPY", SITE, says(502)), NoAnswer);
+    await assert.rejects(sharedCopy("chart:SPY", SITE, says(504)), /did not answer/);
+    assert.deepEqual([edge, outside], [2, 0]);
+    await assert.rejects(sharedCopy("chart:A/B", SITE, says(400)), NoAnswer);
+    assert.deepEqual([edge, outside], [3, 0]);
+    for (let i = 0; i < 2; i++) await assert.rejects(sharedCopy("chart:SPY", SITE, says(404)), /Upstream 404/);
+    assert.deepEqual([edge, outside], [4, 2]);
+  } finally {
+    globalThis.fetch = real;
+    forgetCopiesForTests();
+  }
+});
+
 test("the collector's readers do not touch a shared copy", async () => {
   const { readFileSync } = await import("node:fs");
   const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
