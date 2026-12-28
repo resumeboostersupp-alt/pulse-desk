@@ -3,7 +3,7 @@
 Focus: G1 (beat the price). Not advice: no orders, no sizing. No shown chance changes this round, and the engine still
 only proposes.
 
-Four entries were added to the register (append-only, 0 removed lines), all before any script or code and with the expected
+The register goes 643 -> 647 (append-only, 0 removed lines). Four entries, all before any script or code and with the expected
 answers written first: `2026-12-28-algo7-weather-base-gap-read`, `-weather-run-age-history`, `-props-line-refresh-history` and
 `-weather-family-one-count`. **No test version was registered**: neither study met its own rule for one.
 
