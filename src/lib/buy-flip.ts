@@ -27,10 +27,10 @@ export function verdictFromAnswer(answer: AssetSignalAnswer | null | undefined, 
   const rule = indicatorRule(r.facts, r.bars);
   const card = cardReading(rule, answer.firing ?? [], answer.ruleRecord);
   const v = verdictOf(card, rule, r.facts);
-  // buys6: a stock is a BUY only by the stricter rule the pages show; a session not checked yet keeps the last word.
+  // buys6: a stock is a BUY only by the stricter rule the pages show; a close not checked yet keeps the last word.
   if (kind !== "equity") return v.word;
-  const shown = shownVerdict(v, { symbol, day: r.asOf, kind: answer.strict?.kind }, answer.strict?.days);
-  return shown.code === NOT_CHECKED ? null : shown.word;
+  const shown = shownVerdict(v, { symbol, day: r.asOf, kind: answer.strict?.kind, closes: answer.bars.map((b) => b.close), spy: (answer.bench ?? []).map((b) => b.close) }, answer.strict?.days);
+  return shown.code === NOT_CHECKED || (shown.wordDay && r.asOf && shown.wordDay < r.asOf) ? null : shown.word;
 }
 
 /**

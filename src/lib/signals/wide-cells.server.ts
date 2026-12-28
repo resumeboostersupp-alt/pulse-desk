@@ -22,11 +22,11 @@ export async function wideReadings(sql: Sql, symbols: readonly string[], strict?
   const rows: Record<string, WideReading> = {};
   const notRead: Record<string, string> = {};
   for (const raw of got) {
-    const r = strict ? shownRow({ ...raw, symbol: String(raw.symbol), day: dayText(raw.day), verdict: raw.verdict == null ? null : Number(raw.verdict), rank: raw.rank == null ? null : Number(raw.rank) }, strict) : raw;
+    const r: typeof raw & { wordDay?: string } = strict ? shownRow({ ...raw, symbol: String(raw.symbol), day: dayText(raw.day), verdict: raw.verdict == null ? null : Number(raw.verdict), rank: raw.rank == null ? null : Number(raw.rank) }, strict) : raw;
     for (const s of spelled.get(String(r.symbol)) ?? []) {
       if (r.verdict != null && r.reading) {
         const thin = r.liquidity === "thin" || r.liquidity === "very-thin" ? 1 : 0;
-        rows[s] = [r.reading as Reading, Number(r.rank ?? 0), Number(r.verdict) as VerdictCode, dayText(r.day), thin];
+        rows[s] = [r.reading as Reading, Number(r.rank ?? 0), Number(r.verdict) as VerdictCode, dayText(r.day), thin, ...(r.wordDay ? [r.wordDay] as const : [])];
       } else if (r.why) notRead[s] = `Screener: ${r.why}`;
     }
   }

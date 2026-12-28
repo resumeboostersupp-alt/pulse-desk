@@ -430,9 +430,9 @@ export async function loadValuePage(sql: Sql, q: import("./view.ts").ValueQuery)
   if (q.quality) where.push(`tier = 'passes'`);
   if (q.buy) where.push(`not_buy = 0`);
   // buys6: the BUY word is the stricter rule's (one stored answer a session); not_buy is the value check, for the record.
-  const [{ readStrictDays }, { emptyLine, strictNote, strictOn }, { shownWordOf }] = await Promise.all([import("../buys6/shown.server.ts"), import("../buys6/shown.ts"), import("../buys6/shown-views.ts")]);
+  const [{ readStrictDays }, { emptyLine, shownNames, strictNote }, { shownWordOf }] = await Promise.all([import("../buys6/shown.server.ts"), import("../buys6/shown.ts"), import("../buys6/shown-views.ts")]);
   const strict = await readStrictDays(sql);
-  const names = (strictOn(strict, meta?.day)?.names ?? []).map((x) => x[0]);
+  const names = shownNames(strict, meta?.day ?? null).map((x) => x.symbol);
   if (q.buys) where.push(`symbol = any(${arg(names)}::text[])`);
   // tabs26: from the Screener's stored row, as the column beside it; a stock without 52 weeks of closes matches no band.
   if (q.near) {

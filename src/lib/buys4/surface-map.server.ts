@@ -1,12 +1,16 @@
 // buys4 item 1: can a likely laggard carry a BUY today, and where would a reader see it? /api/jobs?mode=buys4-map reads
 // each surface's newest stored names and counts those on the likely-laggard list in force (register
 // 2026-12-20-learn2-laggard-forward). Before the first list (January 2027), or with fresh=1, it works the list out for
-// the newest stored session and says so. Reads only: nothing is written, shown on a page or graded.
+// the newest stored session and says so. buys9: `names` and `laggards` are the BUYs the page shows (the stricter rule,
+// buys6/shown.ts); `older` keeps the count under the older rule, which the registered records grade. Reads only: nothing is
+// written, shown on a page or graded.
 import type { Sql } from "../db.ts";
 import { LIST_KIND, type Frozen } from "../learn/laggard.ts";
 import { FORMULA_KIND } from "../learn/learn5.ts";
 import { WL_DAY_KIND } from "../learn/ratings.server.ts";
-import { BEST_KIND } from "../screener-best.ts";
+import { BEST_KIND, BEST_TOP } from "../screener-best.ts";
+import { listDay, shownNames } from "../buys6/shown.ts";
+import { readStrictDays } from "../buys6/shown.server.ts";
 import { OPPS_KIND } from "../screener-opps.ts";
 import { armGroups, SETUP_KIND, type SetupRec } from "../under10-setup.ts";
 import { STRICT_KIND } from "../buys1/strict.ts";
@@ -16,7 +20,7 @@ const page = (s: string) => s.toUpperCase().replace(/\./g, "-");
 
 /** What a reader sees on that surface when a name is on the list. Checked against the pages' own code by the test. */
 export type Handling = "warned" | "counts against it" | "left out" | "nothing";
-export type SurfaceCount = { id: string; surface: string; handling: Handling; day: string | null; names: number; laggards: number; share: number | null; examples: string[] };
+export type SurfaceCount = { id: string; surface: string; handling: Handling; day: string | null; names: number; laggards: number; share: number | null; examples: string[]; /** The same surface under the older rule, the one its record keeps. */ older: { rule: string; day: string | null; names: number; laggards: number; share: number | null } };
 export type SurfaceMap = { ok: true; list: { day: string; source: "in force" | "worked out now, not stored"; names: number; eligible: number | null } | null; why: string | null; surfaces: SurfaceCount[] };
 
 export const HANDLING: ReadonlyArray<{ id: string; surface: string; handling: Handling }> = [
@@ -53,7 +57,7 @@ async function listFor(sql: Sql, fresh: boolean, model?: Frozen): Promise<{ list
   return { list: { day, source: "worked out now, not stored", names: got.list.length, eligible: got.eligible }, symbols: new Set(got.list.map((r) => page(r[0]))), why: null };
 }
 
-export async function surfaceMap(sql: Sql, opts: { fresh?: boolean; model?: Frozen } = {}): Promise<SurfaceMap> {
+export async function surfaceMap(sql: Sql, opts: { fresh?: boolean; model?: Frozen; now?: number } = {}): Promise<SurfaceMap> {
   const { list, symbols, why } = await listFor(sql, opts.fresh === true, opts.model);
   const names = new Map<string, { day: string | null; names: string[] }>();
   const every = await sql<{ symbol: string; day: string; in_scan: boolean; liquidity: string | null }>`
@@ -78,11 +82,34 @@ export async function surfaceMap(sql: Sql, opts: { fresh?: boolean; model?: Froz
   names.set("undervalued", { day: value[0] ? String(value[0].day).slice(0, 10) : null, names: value.map((r) => r.symbol) });
   const picks = await sql<{ subject: string; slot: string }>`select subject, slot::text as slot from estimates where kind = 'picks-buy' and slot = (select max(slot) from estimates where kind = 'picks-buy')`;
   names.set("picks", { day: picks[0]?.slot ?? null, names: picks.map((r) => r.subject) });
+  // buys9: what each page shows. A list that names BUYs shows only the stricter rule's; the formula's top ten and the
+  // shadow record are lists of their own and are drawn as they are kept.
+  const strict = await readStrictDays(sql), now = opts.now ?? Date.now();
+  const buys = new Set(shownNames(strict, day).map((x) => page(x.symbol))), on = day && listDay(strict, day);
+  const [best, opps] = await Promise.all([
+    import("../screener-best.server.ts").then((m) => m.bestPage(sql, now)).catch(() => null),
+    import("../screener-opps.server.ts").then((m) => m.opportunitiesPage(sql, now)).catch(() => null),
+  ]);
+  const value2 = await sql<{ symbol: string }>`select symbol from value_rows`;
+  const lists: Record<string, { day: string | null; names: string[] }> = {
+    "best-buys": { day: best?.last ?? null, names: (best?.rows ?? []).slice(0, BEST_TOP).map((r) => r.symbol) },
+    opportunities: { day: opps?.last ?? null, names: (opps?.rows ?? []).filter((r) => r.evidence >= 2).map((r) => r.symbol) },
+    undervalued: { day: names.get("undervalued")!.day, names: value2.map((r) => r.symbol).filter((s) => buys.has(page(s))) },
+  };
+  const shownOn = (id: string): { day: string | null; names: string[] } => {
+    const x = names.get(id)!;
+    if (id === "formula" || id === "strict") return x;
+    return lists[id] ?? { day: ["signal-card", "every-stock", "every-stock-liquid"].includes(id) ? on : x.day, names: x.names.filter((s) => buys.has(page(s))) };
+  };
+  const count = (x: { day: string | null; names: string[] }) => {
+    const all = [...new Set(x.names.map(page))], bad = all.filter((s) => symbols.has(s)).sort();
+    return { day: x.day, names: all.length, laggards: bad.length, share: list && all.length ? Math.round((bad.length / all.length) * 1e4) / 1e4 : null, examples: bad.slice(0, 8) };
+  };
   return {
     ok: true, list, why,
     surfaces: HANDLING.map((h) => {
-      const x = names.get(h.id)!, all = [...new Set(x.names.map(page))], bad = all.filter((s) => symbols.has(s)).sort();
-      return { ...h, day: x.day, names: all.length, laggards: bad.length, share: list && all.length ? Math.round((bad.length / all.length) * 1e4) / 1e4 : null, examples: bad.slice(0, 8) };
+      const { examples: _, ...older } = count(names.get(h.id)!);
+      return { ...h, ...count(shownOn(h.id)), older: { rule: h.id === "undervalued" ? "value check" : "older rule", ...older } };
     }),
   };
 }
