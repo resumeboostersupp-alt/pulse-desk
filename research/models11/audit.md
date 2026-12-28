@@ -103,8 +103,10 @@ contracts models10 measured +0.0035 with t 0.5.
 | 12-27 11:09, 17:39 | Kalshi cooling off, nothing read |
 | 12-28 00:11 | 26 units |
 
-- **Cause:** the step claims its six-hour turn before it asks Kalshi. If an earlier step has just been told to wait (usually a
-  15-minute pause), the freezer stops at its first request, and the turn is gone.
+- **Cause:** the step claims its six-hour turn before it asks Kalshi. When any reader has been refused, all Kalshi reads pause
+  (15 minutes unless Kalshi names another time), so the freezer stops before its first request, and the turn is gone.
+- **Whose refusal it was is not known.** `runs=graders` (01:33Z, 48 hours): the three graders 67 clean and 0 waits each, the
+  freezer 3 clean and 3 waits. So it was not a grader; the stored notes do not name the reader.
 - **Fix** (`src/lib/models11/gate-turn.ts`): a turn that met the wait before reading a single candle is given back and is due again in 30
   minutes. A turn that read anything is spent, as before. No unit, quote, rule or bar changes.
 - **Pace, counts only:** 105 units after 7 turns, about 26 a working turn. At the old rate about 57 a day, near 3,000 by 2027-02-16
@@ -150,6 +152,7 @@ Four, not ten. Skipped as low value: storing depth and snaps in the site (the fi
 ## Not verified
 
 - The give-back on the deployed server: it shows only when a turn next meets a wait.
+- Which reader's refusal starts the pause.
 - That fewer idle turns bring the gate to 2,850 in time; the number of games left also limits it.
 - Why the contracts' thin rows happen more often than said: listing or luck. The next round's first item.
 - The depth file's publish time: only the snapshot's own time is known, hence the 24-hour allowance.
