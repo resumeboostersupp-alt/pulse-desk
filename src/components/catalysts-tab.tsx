@@ -15,13 +15,12 @@ import { CsvButton } from "@/components/ui/csv-button";
 import { WhatMovesStocks } from "@/components/catalyst-study";
 import { CourtDockets } from "@/components/sources5-readings";
 import { loadCatalysts5CalendarFn, loadCatalysts5JustFn, loadCatalysts5TallyFn, loadCatalysts5TimelineFn, type CalendarView, type ForwardTally, type JustRow, type TimelineItem } from "@/lib/catalysts5.functions";
-import { CSV_HEADER, DEFAULT_FILTERS, KIND_LABEL, calendarGrid, csvRows, filterRows, sortRows, type CapBand, type Filters, type PriceBand, type SortKey, type UpcomingRow } from "@/lib/catalysts5/calendar";
+import { CSV_HEADER, DEFAULT_FILTERS, KIND_LABEL, calendarGrid, catalystCall, csvRows, filterRows, sortRows, type CapBand, type Filters, type PriceBand, type SortKey, type UpcomingRow } from "@/lib/catalysts5/calendar";
 import type { CompanyKind } from "@/lib/catalysts5/study-view";
 import { catalysts5Study } from "@/lib/catalysts5/study-results";
 import { RULE } from "@/lib/catalysts5/study";
 import { weekView } from "@/lib/catalysts6/calendar6";
 import { VerdictLines } from "@/components/verdict-line";
-import { isBuyCode } from "@/lib/signals/asset-signal";
 import { CALENDAR_FORWARD_ID, RUNUP_SESSIONS, SETUP_LIFT_ID, SIZE_ID } from "@/lib/catboll/catalyst-extras";
 
 type Open = (symbol: string) => void;
@@ -119,7 +118,7 @@ function EventFacts({ r }: { r: UpcomingRow }) {
   return (
     <div className="mt-1 flex flex-wrap items-start gap-x-3 gap-y-1">
       {/* buys6: a catalyst rule is not the stock's BUY word (its market page and every list show that one). */}
-      {r.v != null ? <span className="text-muted" title={r.why ?? undefined} data-catalyst-rule="">{isBuyCode(r.v) ? "catalyst rule met, not a BUY call" : "no direction call"}</span> : null}
+      {r.v != null ? <span className="text-muted" title={r.why ?? undefined} data-catalyst-rule="">{catalystCall(r.v)}</span> : null}
       {r.daysUntil != null ? <span className="font-mono tabular-nums" title={`${r.sessionsAway} trading session${r.sessionsAway === 1 ? "" : "s"} after the last close`}>{r.daysUntil === 0 ? "today" : r.daysUntil === 1 ? "in 1 day" : `in ${r.daysUntil} days`} <span className="text-muted">({r.sessionsAway} session{r.sessionsAway === 1 ? "" : "s"})</span></span> : null}
       {r.opt ? (
         <span className="rounded border border-border px-1.5 py-0.5 font-mono" title={`At-the-money straddle over the price, to the first expiry after the event (${r.opt.expiry}): it covers every day to that expiry, so it is at most what options price for the event itself. Source: ${r.opt.source === "alpaca" ? "Alpaca's indicative option feed (the stock page's hourly copy)" : "the options collector's stored monthly summary"}, read ${r.opt.readAt.slice(0, 16).replace("T", " ")} UTC. A size, not a direction.`}>

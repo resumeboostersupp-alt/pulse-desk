@@ -4,7 +4,7 @@
 // writes take the time handed in, so the clock-ahead runner changes nothing.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { migratedDb } from "../test-pglite.ts";
+import { storeShownBuys, migratedDb } from "../test-pglite.ts";
 import { moreLiquid, oneClassLine, oneClassPerCompany, secKey } from "./one-class.ts";
 
 const row = (symbol: string, liquidity: string | null, dollarVol: number | null) => ({ symbol, liquidity, dollarVol });
@@ -68,24 +68,27 @@ test("Best buys and Opportunities: the page and the session's record hold one cl
     ('BH-A', 'Biglari A', 'listed', 'nyse', 'stock', 'small', 900, ${day}::date, 1, 'liquid', 2000000, 'usual', null, false, null),
     ('BH', 'Biglari B', 'listed', 'nyse', 'stock', 'small', 180, ${day}::date, 1, 'liquid', 6000000, 'usual', null, false, null),
     ('ALN', 'Alone Co', 'listed', 'nasdaq', 'stock', 'mid', 10, ${day}::date, 2, 'liquid', 9000000, 'usual', null, true, null)`;
+  // buys6: the page draws the stricter rule's names, which the stored answer holds after the one-class cut.
+  await storeShownBuys(sql, day, ["ALN", "BH"]);
   await sql`insert into kv (key, value, at) values ('sec-tickers', ${JSON.stringify({ at: Date.now(), map: { BH: "1726173", "BH-A": "1726173", ALN: "1" } })}::jsonb, now())`;
   const at = (sessionCloseMs(day) ?? 0) + 9 * 3600_000;
   const p = await bestPage(sql, at);
   assert.deepEqual(p.rows.map((b) => b.symbol), ["ALN", "BH"]);
-  assert.deepEqual(p.oneClass, [["BH-A", "BH"]]);
+  assert.deepEqual(p.oneClass, [], "the stored answer already holds one class per company");
   assert.match(await writeBest(sql, day, at), /best buys report card written \(2 names, pool 2\)/);
   const [best] = await sql<{ detail: { top: unknown[][]; pool: unknown[][]; oneClass: unknown } }>`select detail from estimates where kind = 'screener4-best-day'`;
   assert.deepEqual(best.detail.pool.map((r) => r[0]).sort(), ["ALN", "BH"]);
   assert.deepEqual(best.detail.oneClass, [["BH-A", "BH"]]);
   const o = await opportunitiesPage(sql, at);
   assert.equal(o.total, 2);
-  assert.deepEqual(o.oneClass, [["BH-A", "BH"]]);
+  assert.deepEqual(o.oneClass, []);
   assert.match(await writeOpps(sql, day, at), /opportunities record written \(2 BUYs\)/);
   const [opps] = await sql<{ detail: { rows: unknown[][]; oneClass: unknown } }>`select detail from estimates where kind = 'screener3-opps-day'`;
   assert.deepEqual(opps.detail.rows.map((r) => r[0]).sort(), ["ALN", "BH"]);
   // Without the SEC list both classes stay, as before.
   await sql`delete from kv where key = 'sec-tickers'`;
-  assert.deepEqual((await bestPage(sql, at)).rows.map((b) => b.symbol).sort(), ["ALN", "BH", "BH-A"]);
+  // buys6: the page keeps the stored names; the record's own cut is what loses the list.
+  assert.deepEqual((await bestPage(sql, at)).rows.map((b) => b.symbol).sort(), ["ALN", "BH"]);
 });
 
 test("the closed-window list says which windows opened before the buying-windows record began", async () => {

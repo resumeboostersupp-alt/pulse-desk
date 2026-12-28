@@ -53,6 +53,9 @@ async function answer(): Promise<LaggardAnswer> {
   return out;
 }
 
+/** A class share is BRK.B in one store and BRK-B in another: one spelling before two symbols are compared. */
+const dash = (s: string) => s.toUpperCase().replace(/\./g, "-");
+
 export const loadLaggards = createServerFn({ method: "POST" }).handler(async (): Promise<LaggardAnswer> => answer());
 
 export const loadLaggardFor = createServerFn({ method: "POST" })
@@ -60,5 +63,5 @@ export const loadLaggardFor = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<(Omit<LaggardAnswer, "symbols"> & { listed: boolean }) | null> => {
     const a = await answer();
     const { symbols, ...rest } = a;
-    return { ...rest, listed: symbols.includes(data.symbol) };
+    return { ...rest, listed: symbols.some((s) => dash(s) === dash(data.symbol)) };
   });

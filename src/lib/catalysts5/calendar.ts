@@ -8,7 +8,6 @@
 import type { HistoryLine, CompanyKind, StoredStudy } from "./study-view.ts";
 import { historyLine, testedReadings } from "./study-view.ts";
 import { signedFixed } from "../signed-text.ts";
-import { verdictWord } from "../rating-words.ts";
 
 export const UPCOMING_DAYS = 90;
 export const FORWARD_SESSIONS = 10;
@@ -240,7 +239,10 @@ export function calendarGrid(rows: readonly UpcomingRow[], from: string, weeks: 
   return out;
 }
 
-export const CSV_HEADER = ["date", "symbol", "name", "event", "confidence", "price", "sector", "market cap ($M)", "history", "history N", "tested", "expected size", "readings on (untested unless marked)", "source", "verdict", "reason", "days until", "options move to expiry", "options expiry", "run-up since 10 sessions before"] as const;
+/** buys6: a catalyst rule's own result, on the page and in the download; it is not the stock's BUY word. */
+export const catalystCall = (v: number): string => (v === 1 || v === 2 ? "catalyst rule met, not a BUY call" : "no direction call");
+
+export const CSV_HEADER = ["date", "symbol", "name", "event", "confidence", "price", "sector", "market cap ($M)", "history", "history N", "tested", "expected size", "readings on (untested unless marked)", "source", "catalyst rule", "reason", "days until", "options move to expiry", "options expiry", "run-up since 10 sessions before"] as const;
 export function csvRows(rows: readonly UpcomingRow[]): Array<Array<string | number | null>> {
-  return rows.map((r) => [r.date, r.symbol, r.name, KIND_LABEL[r.kind] + (r.title ? `: ${r.title}` : ""), r.confidence, r.price, r.sector, r.capM, r.history.short, r.history.n, r.history.tested, r.setup != null ? Number((r.setup * 100).toFixed(1)) : null, r.readings.filter((x) => x.on).map((x) => `${x.label}${x.tested ? " (tested)" : ""}`).join("; "), r.source, r.v == null ? null : verdictWord("stocks-indicator", r.v === 1 || r.v === 2), r.why ?? null, r.daysUntil ?? null, r.opt ? Number((r.opt.move * 100).toFixed(1)) : null, r.opt?.expiry ?? null, r.runUp?.change != null ? Number((r.runUp.change * 100).toFixed(1)) : null]);
+  return rows.map((r) => [r.date, r.symbol, r.name, KIND_LABEL[r.kind] + (r.title ? `: ${r.title}` : ""), r.confidence, r.price, r.sector, r.capM, r.history.short, r.history.n, r.history.tested, r.setup != null ? Number((r.setup * 100).toFixed(1)) : null, r.readings.filter((x) => x.on).map((x) => `${x.label}${x.tested ? " (tested)" : ""}`).join("; "), r.source, r.v == null ? null : catalystCall(r.v), r.why ?? null, r.daysUntil ?? null, r.opt ? Number((r.opt.move * 100).toFixed(1)) : null, r.opt?.expiry ?? null, r.runUp?.change != null ? Number((r.runUp.change * 100).toFixed(1)) : null]);
 }

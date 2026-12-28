@@ -1,3 +1,4 @@
+import { LaggardMark } from "@/components/laggard-mark";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { SignalCellView, useSignalCells } from "@/components/signals-today";
 import { tradeResultWord } from "@/lib/gap-words";
@@ -246,6 +247,7 @@ function CandidatesTable({ rows, onOpen }: { rows: Candidate[]; onOpen: (c: Cand
                 <td>
                   <TickerLink symbol={c.s} name={c.n} />
                   <span className="ml-1.5 hidden text-xs text-muted sm:inline">{c.n.length > 22 ? `${c.n.slice(0, 21)}…` : c.n}</span>
+                  <LaggardMark symbol={c.s} />
                 </td>
                 <td className="whitespace-nowrap"><SignalCellView cell={read.cells.get(c.s)} notRead={read.notRead.get(c.s)} /></td>
                 <td className="num whitespace-nowrap text-right"><NowCell id={c.s} /></td>
@@ -350,7 +352,7 @@ function Drawer({ c, sectors, median20, onClose }: { c: Candidate; sectors: Reco
       <div className="h-full w-full max-w-xl overflow-y-auto border-l border-border bg-bg p-4 shadow-xl sm:p-5" onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold"><TickerLink symbol={c.s} name={c.n} /> <span className="text-sm font-normal text-muted">{c.n}</span></h2>
+            <h2 className="text-lg font-semibold"><TickerLink symbol={c.s} name={c.n} /> <span className="text-sm font-normal text-muted">{c.n}</span><LaggardMark symbol={c.s} /></h2>
             <p className="text-sm text-muted">{fam?.name} · triggered at the close of {c.day} · hold {fam?.hold} sessions</p>
           </div>
           <button ref={closeRef} type="button" onClick={onClose} className="min-h-9 rounded-md border border-border px-3 text-sm hover:border-primary">Close</button>

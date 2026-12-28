@@ -3,6 +3,7 @@
 // correction across every idea the register tried; its past record as ranges, the falls beside the rises, the live
 // record's state, and on every row the risks on file (or "not read") and what buying and selling once costs.
 // Rules and words: src/lib/under10-today.ts. Not advice: no buy or sell words, no sizing, no orders.
+import { LaggardMark } from "@/components/laggard-mark";
 import { SessionAsOf } from "@/components/ui/session-as-of";
 import { useServerFn } from "@tanstack/react-start";
 import { loadUnder10Today, type U10TodayLoad } from "@/lib/under10-today.functions";
@@ -47,6 +48,7 @@ function Row({ r, onOpen, context }: { r: U10Row; onOpen?: OpenStock; context: C
         </button>
         <LiveQuote id={r.s} kind="equity" fallback={{ price: r.close, asOf: null }} prefix="$" digits={r.close < 1 ? 4 : 2} staleAge={false} className="text-xs" />
         <SymbolCatalystTypeChip symbol={r.s} price={r.close} />
+        <LaggardMark symbol={r.s} className="" />
         {r.alsoA ? <Pill tone="muted" title="Also flagged today by the breakout rule (a 63-day closing high on 3 times the usual dollar volume).">also a breakout</Pill> : null}
         {serious.length ? <Pill tone="down" title="One of the four facts the register's avoid flag is made of: shares up 50% or more in a year, going-concern doubt, cash under 2 quarters, or a listing notice.">serious risk</Pill> : null}
       </div>

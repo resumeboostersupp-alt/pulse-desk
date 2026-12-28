@@ -1,6 +1,7 @@
 // "All stocks under $10" (under10all stage B, 2026-12-12): the Under $10 tab's wide list. Every US common stock and
 // ADR whose last close is under $10, one row each in the shared windowed table; a row opens the growth card (the one
 // component, growth-card.tsx) in the drawer. A separate list from the tab's tested lists: rules in src/lib/under10-wide.ts.
+import { LaggardMark } from "@/components/laggard-mark";
 import { DayNote } from "@/components/day-note";
 import { SymbolCatalystTypeChip } from "@/components/catalyst-id-chips";
 import { useEffect, useMemo, useState } from "react";
@@ -184,6 +185,7 @@ export function Under10Wide() {
                         <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(r.s); }} aria-label={`${r.s}: open the growth card`} className="cell-tap font-mono font-semibold text-fg underline decoration-border underline-offset-2 hover:decoration-fg">{r.s}</button>
                         <span className="ml-1"><StockLinks symbol={r.s} /></span>
                         <SymbolCatalystTypeChip symbol={r.s} className="ml-1" price={r.p} />
+                        <LaggardMark symbol={r.s} />
                         {securityKindOf(r.s) ? <span className={`ml-1 rounded bg-warn/10 px-1 text-[10px] ${AMBER}`} title="Nasdaq's fifth letter marks this as a warrant (W), right (R) or unit (U), not a common share: it can expire worthless and trades on the share's price. Hide these with the filter above.">{securityKindOf(r.s)}</span> : null}
                         {r.isNew && <span className="ml-1 rounded bg-primary/15 px-1 text-[10px] text-fg" title={`First closed under $10 on ${r.since}`}>new under $10 since {r.since}</span>}
                         {r.above && <span className={`ml-1 rounded bg-warn/10 px-1 text-[10px] ${AMBER}`} title={`Closed at $10 or more since ${r.above}; it stays on this list for ${ABOVE_SESSIONS} sessions, then leaves.`}>now above $10</span>}

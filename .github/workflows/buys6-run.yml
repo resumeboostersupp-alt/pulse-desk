@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: buys6-run
+  cancel-in-progress: true
+
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -28,5 +32,7 @@ jobs:
         if: matrix.shard == 1 && matrix.clock == 'now'
       - run: node scripts/test-shard.mjs ${{ matrix.shard }} 4 || true
         if: matrix.clock == 'now'
-      - run: node scripts/clock-ahead-run.mjs ${{ matrix.shard }} 4 || true
+      - run: node scripts/clock-ahead-run.mjs || true
+        env:
+          TEST_SHARD: ${{ matrix.shard }}/4
         if: matrix.clock == 'ahead'

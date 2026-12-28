@@ -9,6 +9,31 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Accurate BUY ratings, round 3: holding longer and leaving funds out were tested, and the BUY still shows no skill",
+    changes: [
+      { kind: "model", text: "Tested on 2012 to 2026: holding the Signal card's BUY or STRONG BUY for 120 or 250 sessions on easily traded companies did not beat SPY clear of chance, even before costs, so no rating changes." },
+      { kind: "data", text: "The BUY's past record was rechecked against companies only, with funds taken out: 42.6% of its calls beat SPY against 42.8% of other companies, so it still shows no skill." },
+      { kind: "data", text: "Counted from company filings: 4.5% of filers vanish without a stored price within 120 sessions, enough to erase any past gain over SPY at long holds." },
+    ],
+  },
+  {
+    date: "2026-12-28",
+    title: "The Likely laggard warning now covers every list that calls a stock a BUY",
+    changes: [
+      { kind: "feature", text: "From the first list in January, a stock on our likely-laggard list shows a \"Likely laggard\" warning on Every stock, Undervalued, Swing setups, Under $10 and Picks, as it does on its own page. The warning is not proven and changes no BUY." },
+    ],
+  },
+  {
+    date: "2026-12-28",
+    title: "Accurate BUY ratings, round 4: leaving likely losers out and staying silent were tested, and neither passed",
+    changes: [
+      { kind: "data", text: "We tested leaving likely laggards out of the stock BUYs. Over 120 sessions it helped by about 0.2 points a BUY, too little to matter, so the BUY rule stays as it is." },
+      { kind: "data", text: "We tested eight rules for saying \"no BUY today\". The best one, staying silent while SPY is under its 200-day average, was not clearly better than luck, so none is used." },
+      { kind: "fix", text: "The likely-laggard warning on a stock's Signal card now also finds class shares such as BRK.B, whichever way the symbol is written." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Data end to end, round 13: Kraken coins' 24-hour change on a new server's first answer",
     changes: [
       { kind: "fix", text: "The 18 Kraken-priced coins (Monero, Kaspa and others) now show a true 24-hour change from a server's first answer whenever the price from a day ago arrives in time; before, many answers still said \"since 00:00 UTC\"." },

@@ -11,12 +11,15 @@ Register: `2026-12-28-buys6-strict-buy-shown` (descriptive, no pass), committed 
 - **Undervalued** had its own BUY from the value score. It now shows the same BUY word as everywhere, and its own result is a "value check". Its "Signal" column went, since the verdict now says it.
 - **The chart's history band** on a stock is still the older rule replayed, and now says so and that it is not a BUY call.
 - **The model rating** reads HOLD when its own BUY falls on a stock that is not a BUY.
-- **Catalysts** showed a NOT A BUY badge from a catalyst rule. It now says "no direction call", so it cannot disagree with the stock's own page.
+- **Catalysts** showed a NOT A BUY badge from a catalyst rule. It now says "no direction call", on the page and in its download, so it cannot disagree with the stock's own page.
+- **The "Untested" tag** said no registered test had an outcome. The stricter rule has one on past dates, so the tag now says no forward test has one yet.
 - **Not a stock or ADR:** funds, preferreds, warrants, coins, futures and currencies keep the older rule, and the shared lists say so.
 - **No laggard list before January 2027:** the other conditions apply and the page says the check starts then. The shadow record still waits for the list.
 - **Not known is not a BUY:** under a year of clean closes, a split inside it, or no usual volume each say so.
 
 Between a session's nightly read and the end of its Screener lap, a stock says it is not in the stricter check for this close yet. It is not called a BUY in that gap.
+
+- **The likely-laggard mark** (r1228c) stays on every list it was added to. Its hover text now says a stock on the list is not shown as a BUY, which is true from the first list on.
 
 ## Records
 
@@ -40,6 +43,7 @@ Not measured. The database address is not set for this repository's Actions, so 
 
 ## Left out
 
+- `mode=buys4-map` still counts likely laggards among the older rule's BUYs, which the records grade. It is not a count of what pages show; `buys6-check` is.
 - The kept BUY days (kv `screener-buy-days`) are still written but no page reads them now. Dropping the writer saves almost nothing.
 - Past Scans comparisons do not carry over: new and dropped BUYs start once two sessions are stored under the stricter rule.
 

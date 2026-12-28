@@ -1,6 +1,6 @@
 // learn2 stage 2 (owner 2026-12-20, "Yes, register it"): the likely-laggard list as a sell-side warning, on Stocks and
 // on each listed stock's Signal card, with its live record beside it (register 2026-12-20-learn2-laggard-forward).
-// Never a BUY, an order or a size, and it does not enter the BUY / NOT A BUY verdict.
+// Never a BUY, an order or a size. buys6: the shown BUY leaves these stocks out (buys6/shown.ts).
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadLaggardFor, loadLaggards, type LaggardAnswer } from "@/lib/learn/laggard.functions";

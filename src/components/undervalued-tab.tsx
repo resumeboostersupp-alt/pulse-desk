@@ -4,6 +4,7 @@
 // row with one verdict, BUY or NOT A BUY, and its reason (src/lib/value/view.ts valueVerdict). Every figure carries its
 // date and source on hover, and a missing figure says why. The score and the verdict are not tested yet: a forward
 // record is registered (2026-12-14-value1-value-score-forward) and the page says so on one small line.
+import { LaggardMark } from "@/components/laggard-mark";
 import { TabLead } from "@/components/ui/tab-lead";
 import { valueLead } from "@/lib/tab-leads";
 import { SinceCall } from "@/components/since-call";
@@ -108,7 +109,7 @@ const COLS: Col[] = [
   { key: "verdict", group: "", label: "Verdict", title: `${BUY_WORDS.word}: the stock meets the stricter rule every page uses. The value check under it (top fifth of the list, quality passes, no Sell signal) is a separate, untested reading.`, cell: (r) => <span className="flex flex-col gap-0.5"><VerdictBadge v={r.shown ?? UNREAD} /><span className="text-[11px] text-muted">{(r.shown ?? UNREAD).reason}</span><span className="text-[11px] text-muted" title={`Value check ${checkLine(r.verdict)}`} data-value-check="">{r.verdict.buy ? <span className="text-up">value check met</span> : `value check: ${r.verdict.reason}`}</span></span> },
   { key: "rank", group: "", label: "#", title: "The list's own order: quality passes, then unclear, then value trap risk; within each, value score high to low", cell: (r) => r.rank },
   { key: null, group: "", label: "Since last list", title: "Places moved up or down the list since the previous session's list; a change of quality tier moves a stock as well as its score", cell: (r) => <RankMove r={r} /> },
-  { key: null, group: "", label: "Stock", title: "Opens the stock's page", cell: (r) => <a className="font-medium hover:underline" href={marketHref(r.s, "equity")} title={r.n}>{r.s}<span className="ml-1 hidden font-normal text-muted xl:inline">{r.n.slice(0, 24)}</span></a> },
+  { key: null, group: "", label: "Stock", title: "Opens the stock's page", cell: (r) => <><a className="font-medium hover:underline" href={marketHref(r.s, "equity")} title={r.n}>{r.s}<span className="ml-1 hidden font-normal text-muted xl:inline">{r.n.slice(0, 24)}</span></a><LaggardMark symbol={r.s} /></> },
   { key: "score", group: "Score", label: "Value score", title: "Valuation plus the momentum tilt, 0 to 100 (higher = cheaper on these measures). Not tested yet.", cell: (r) => <span title={`Valuation ${r.valuation}, tilt ${r.tilt > 0 ? "+" : ""}${r.tilt}`}>{r.score.toFixed(1)}</span> },
   // tabs21: under the close the score was worked on, the price now and the move since, once the stream has a newer print.
   { key: "close", group: "", label: "Price", title: "The session close the score was worked on; under it, the price now and the move since when the stream has a newer print", cell: (r) => <><span title={`The ${r.day} close; source: ${SOURCES.close}`}>${r.close.toFixed(2)}</span><SinceCall symbol={r.s} kind="equity" close={r.close} day={r.day} compact /></> },
@@ -272,7 +273,7 @@ export function UndervaluedTab() {
         </>
       )}
       <details className="rounded-lg border border-border bg-surface p-3 text-xs" open={false}>
-        <summary className="cursor-pointer font-medium">How the value score and the value check are worked out</summary>
+        <summary className="cursor-pointer font-medium">How the value score and the verdict are worked out</summary>
         <ol className="mt-2 list-decimal space-y-1 pl-4">
           {METHOD_WORDS.map((w, i) => <li key={i}>{w}</li>)}
           <li>Value check: met when the stock is in the top fifth of the list (the same names the forward record grades), its quality passes and the indicator rule does not read Sell signal. Otherwise the first reason that applies: value trap risk, quality unclear, sell signal, not cheap enough.</li>

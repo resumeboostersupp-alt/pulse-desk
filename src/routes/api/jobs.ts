@@ -55,6 +55,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  kv learn1-survivor); write window only (learn1-ratings.yml, input survivor).
 //   /api/jobs?mode=ratings5-survivor               ratings5: the survivorship measurement on the Tiingo store, once (totals only,
 //                                                  kv ratings5-survivor; a later call returns them); write window only.
+//   /api/jobs?mode=buys4-map                      buys4: which BUY surfaces hold a likely laggard now (the list in force, else one
+//                                                 worked out and not stored; fresh=1 always works it out). Reads only.
 //   /api/jobs?mode=learn2-laggards                learn2: the month's likely-laggard list (register 2026-12-20-learn2-laggard-forward,
 //                                                 frozen model src/lib/learn/laggard-model.ts) into estimates and kv
 //                                                 learn2-laggards; write window only (learn2-laggards.yml).
@@ -1054,6 +1056,14 @@ export const Route = createFileRoute("/api/jobs")({
               ? await (await import("@/lib/ratings6/lag-short.server")).runLagShortGrade(sql, { dry, budgetMs: 30_000 })
               : await (await import("@/lib/ratings6/insider-grade.server")).runInsiderGrade(sql, { dry, budgetMs: 40_000 });
             return Response.json(out, { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "buys4-map") {
+            // buys4: which BUY surfaces hold a likely laggard today, and what each says about it. Reads only; inside the
+            // database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { surfaceMap }] = await Promise.all([import("@/lib/db"), import("@/lib/buys4/surface-map.server")]);
+            return Response.json(await surfaceMap(await getSql(), { fresh: params.get("fresh") === "1" }), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "learn2-laggard-grade" || modeArg === "learn2-laggards") {
             // learn2 stage 2: the likely-laggard list (2026-12-20-learn2-laggard-forward): grade each list 120 sessions on
