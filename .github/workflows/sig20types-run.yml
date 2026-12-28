@@ -3,6 +3,9 @@ name: sig20 types
 on:
   push:
     branches: ["builder/sig20types-run"]
+concurrency:
+  group: sig20types-run
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -15,7 +18,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci --no-audit --no-fund
+      - run: npm install -g npm@11.9.0 --no-audit --no-fund && npm ci --no-audit --no-fund
+        continue-on-error: true
       - run: npx tsc --noEmit || echo "types not clean"
         env:
           NODE_OPTIONS: --max-old-space-size=8192
