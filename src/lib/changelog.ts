@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Kalshi's daily prices now keep how many contracts were on offer",
+    changes: [
+      { kind: "model", text: "We tried to check whether one kind of Kalshi contract is priced wrong by more than its costs. Our own records cannot answer yet: too few contracts have a known number on offer, so no result was read." },
+      { kind: "data", text: "Each Kalshi price we write down once a day now keeps how many contracts were on offer at that price. Older entries stay blank. This lets us check later whether some kinds of contract are priced wrong at prices someone could really have bought at." },
+      { kind: "fix", text: "Two tests of past Kalshi and Polymarket prices were listed as not yet run, though both were judged on December 21. One did not pass and the other had too few days to tell." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Fewer requests to Yahoo, Federal Register notices back, and plainer notes",
     changes: [
       { kind: "data", text: "Prices on exchanges that are closed are read once after the close and kept until they open, and all our servers share one read of each price list, chart and card. That should cut the requests we send to Yahoo by a lot; we will measure it over a full weekday. \"Updated\" shows when prices were really read." },
