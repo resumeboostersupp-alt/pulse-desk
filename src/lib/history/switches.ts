@@ -12,6 +12,8 @@ export const SWITCHES = {
   filings: { key: "filings-mode", name: "Company filings reader", step: "filings", why: "about 40,000 SEC requests a day at 2 a second inside the database window until the 2001-onward backfill is done, then about 400 a day" },
   // buys2 (src/lib/filings/history.ts, migration 0365): needs the filings switch on as well.
   "filings-history": { key: "filings-history-mode", name: "Company figures back to 2009", step: "filings history", why: "about 4,300 SEC reads once, one a company, at the filings reader's own pace and in its place in the queue; none after that beyond what the reader already asks" },
+  // buys10 (src/lib/buys10/fails-trial.server.ts; register 2026-12-28-buys8-fails-file-prices-dry): one file, counts only.
+  "fails-trial": { key: "buys10-fails-trial-mode", name: "One SEC fails-to-deliver file, counted once", step: "fails trial", why: "one read of www.sec.gov, to see whether the file holds prices of companies that no longer trade" },
   "smalldeals-sample": { key: "smalldeals-sample-mode", name: "Small-company deals labelling sample", step: "small deals sample", why: "about 560 SEC requests once: 225 band filings' papers kept for hand labelling" },
 } as const;
 export type SwitchId = keyof typeof SWITCHES;
