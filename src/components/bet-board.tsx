@@ -759,6 +759,7 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
                 </button>
               ))}
             </div>
+            {board.bets?.why && <p className="px-1 text-xs text-muted">{board.bets.why}</p>}
           </div>
           <div className="flex flex-wrap items-end gap-2">
             <label className="flex min-w-0 flex-1 flex-col text-xs text-muted sm:max-w-xs">
