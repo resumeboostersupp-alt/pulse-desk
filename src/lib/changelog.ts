@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Revenue figures that cannot be right are no longer shown or ranked",
+    changes: [
+      { kind: "fix", text: "Some landlords, lenders and insurers were shown with only a small part of their sales. Where the figure cannot be right, the stock page now says \"not known\" and shows the sales on Nasdaq's company page, by name, when we have them." },
+      { kind: "fix", text: "Outside the finance sector, a company whose sales are not known is no longer ranked on the Undervalued list, and its page says why. The wrong figure is no longer used on the Explosive, growth and Breakout lists either." },
+      { kind: "data", text: "Each company's filing now also gives us the other headings its sales can be under. A better way to add them up will be used only if it proves more accurate on companies it has not seen." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Our algorithm learns from new weather information, and watches the stock BUYs every night",
     changes: [
       { kind: "model", text: "The learning engine tested 21 inputs our Props and Weather chances do not use. Four Weather inputs helped on past station readings; none of the 11 Props inputs did." },
