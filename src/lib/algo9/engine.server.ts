@@ -36,6 +36,11 @@ export async function algo9Check(sql: Sql) {
     select 'station' as what, detail->>'why' as why, count(*)::int as n from estimates where kind = ${P.kind} and detail ? 'why' group by 2
     union all select 'bulletin', detail->>'nbmWhy', count(*)::int from estimates where kind = ${P.kind} and detail ? 'nbmWhy' group by 2
     union all select 'reading so far', detail->>'obsWhy', count(*)::int from estimates where kind = ${P.kind} and detail ? 'obsWhy' group by 2 order by 3 desc limit 20`;
+  // algo14: which kept bulletin spoke on each day and how old its cycle was at the write (counts and ages only).
+  const bulletins = await sql<{ day: string; from: string; rows: number; stations: number; cycle: string; ageHours: number }>`
+    select detail->>'day' as day, detail->>'nbmFrom' as "from", count(*)::int as rows, count(distinct detail->>'station')::int as stations, min(detail->>'nbmCycle') as cycle,
+      round(max(extract(epoch from made_at - (detail->>'nbmCycle')::timestamptz)) / 3600)::int as "ageHours"
+    from estimates where kind = ${P.kind} and detail ? 'nbmFrom' group by 1, 2 order by 1 desc, 2 limit 21`;
   const props = await sql<{ day: string; label: string; avg: unknown; games: unknown; rungs: unknown; bytes: number; all: number }>`
     select to_char(made_at at time zone 'UTC', 'YYYY-MM-DD') as day, detail->>'label' as label, detail->'pastAverage' as avg, detail->'pastGames' as games, detail->'rungs' as rungs, length((detail->'rungs')::text)::int as bytes, length(detail::text)::int as all
     from estimates where kind = 'crowd' and detail->>'group' = 'Props' and detail->>'rungsV' = ${R.version} order by made_at desc limit 1500`;
@@ -47,5 +52,5 @@ export async function algo9Check(sql: Sql) {
     return { day, rows: mine.length, withRungs: held.length, underThreeGames: mine.filter((r) => Number(r.games) < R.minGames).length, rungsARow: avg(held.map((r) => r.rungs.length)), lettersARow: avg(held.map((r) => r.bytes)), rowLetters: avg(mine.map((r) => r.all)), fairRungIsAnother: fair.filter(Boolean).length };
   });
   const nights = await sql<{ night: string; block: unknown }>`select night::text as night, summary->'algo9' as block from algo_nightly where (summary -> 'algo9') is not null order by night desc limit 3`;
-  return { ok: true, version: A.version, morning, whys, props: days, nightsWithBlock: nights, note: "counts only: no outcome is selected" };
+  return { ok: true, version: A.version, morning, bulletins, whys, props: days, nightsWithBlock: nights, note: "counts only: no outcome is selected" };
 }

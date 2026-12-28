@@ -104,7 +104,9 @@ Read at 17:30Z on 2026-12-28. No outcome is in these reads.
 
 **Cause, from the kept evidence.** The board's copy is read once a day from 14:30Z and holds the 13Z cycle; the rows are written at 15Z and 16Z. NOAA's own 13Z text, kept in research/sources4-verdicts.md, starts 23 hours ahead, with tomorrow morning's low. Today's high is not in it. A test reads that text and holds the fact. So the field could never have spoken at its hour. The last word is the read of the two stored copies (`mode=algo14-check`), due after this hand-back.
 
-The mend is the last commit of this branch, so that the rest can ship without it.
+**Mend, under an amendment registered first** (`2026-12-28-algo14-weather-morning-bulletin-copy`). New rows take the newest kept cycle that gives the day: the board copy, the research reader's copy (07Z), or the board copy of the day before, now set aside when a new one is read. The row stores the cycle, its read time and which copy it was. No request is added. The guards are the old ones: read before the write, cycle at most 36 hours old. If the board copy ever does give the day, it is the newest and it is used, so the mend is right in both cases.
+
+Expected: Miami, Chicago, Austin and Los Angeles speak from the first morning; Boston and Washington from the first morning after a copy has been set aside, on a run 26 hours old. Rows of 12-28 stay silent. Our own morning chance, the test, its bars and its days do not move.
 
 ## 8. What can now be trusted
 
@@ -116,6 +118,7 @@ On a judging day, none of these records can be called a pass by the site before 
 |---|---|
 | `mode=algo14-check` | the 13Z copy's first high is tomorrow's, the 07Z copy's is today's; which kept answers exist |
 | `mode=bets13-maker&dry=1`, after the first 2 pm New York read | `cap.wholeDaySince` is that day; `sample.waiting` above 0 only while series are unread; no mean in `status` |
+| `mode=algo9-check`, after 16:20Z on the first full day | `bulletins`: "research", 4 stations, 8 to 9 hours old; from the next day also "read before", KBOS and KDCA, 26 hours old |
 | `/api/sentiment3?part=live` | counts, no mean or t |
 | Research, rating report card | no hit rate on the indicator rule's rows |
 
@@ -136,3 +139,4 @@ On a judging day, none of these records can be called a pass by the site before 
 ## Changelog lines
 
 - fix: Several tests could have been called passed one step too early, or shown a hit rate while still running. Now nothing is called a pass before every step written down in advance is done.
+- model: The morning Weather chance now also keeps NOAA's own reading for the day, taken from the newest forecast that still covers it. On its first morning that reading was missing on every row.

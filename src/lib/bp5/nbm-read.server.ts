@@ -229,6 +229,8 @@ export async function warmBp5Nbm(sql: Sql, deps: Bp5Deps & { now?: number } = {}
     await sql`insert into kv (key, value, at) values (${TRIED_KEY}, ${JSON.stringify({ at: now })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
     const seeds = seedOffsets(keptValue, await kvValue(sql, "feed:s4-nbm-nbp").catch(() => null));
     const fetchImpl = deps.fetch ?? RAW_FETCH;
+    // algo14: the copy this read replaces is set aside for the morning Weather rows; this job's own rows never read it.
+    await (await import("../algo14/morning-nbm.server.ts")).keepPrior(sql, keptValue);
     return await safeFeed(runReader<NbmRow[], NbmRow>({
       id: "noaa:nbm-nbp-board", key: P.key, source: SOURCE, host: NBM_HOST, lane: "feeds",
       cadenceMs: nbmRefreshMs(kept.readAt, now), budgetMs: 25_000, timeoutMs: 6000,

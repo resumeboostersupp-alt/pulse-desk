@@ -1,15 +1,16 @@
 // algo9: the collector step "weather morning" (register 2026-12-28-algo9-weather-morning-forward). Outside the stations'
 // write hours it reads nothing. Inside, it takes the Weather board's stored answer (the step before it in the same lane
-// has just asked for it), the kept bulletin, the stored airport reading and the kept run times: no request of its own.
+// has just asked for it), the kept bulletins, the stored airport reading and the kept run times: no request of its own.
 // The first run inside a station's hour stands. Store only; never throws.
 import type { Sql } from "@/lib/db";
+import type { NbmCopy } from "@/lib/algo14/morning-nbm";
 import type { NbmKept } from "@/lib/bp5/nbm-centre";
 import type { SdayMetar } from "@/lib/bp4/settlement-day";
 import { runFields, type RunsKept } from "@/lib/algo8/run-age";
 import { morningHour, morningRows, type MorningCity } from "./morning.ts";
 import { morningParams as P } from "./params.ts";
 
-export type MorningDeps = { board: () => Promise<MorningCity[]>; metar: (sql: Sql) => Promise<{ at: number | null; rows: SdayMetar[] }>; nbm: (sql: Sql) => Promise<NbmKept>; runs: (sql: Sql) => Promise<RunsKept>; now?: () => number };
+export type MorningDeps = { board: () => Promise<MorningCity[]>; metar: (sql: Sql) => Promise<{ at: number | null; rows: SdayMetar[] }>; nbm: (sql: Sql) => Promise<NbmKept | readonly NbmCopy[]>; runs: (sql: Sql) => Promise<RunsKept>; now?: () => number };
 
 const live: MorningDeps = {
   board: async () => (await import("@/lib/weather.functions")).loadWeather(),
@@ -17,7 +18,7 @@ const live: MorningDeps = {
     const { storedMetar } = await import("@/lib/weak4/weather-obs");
     return sql<{ value: unknown }>`select value from kv where key = 'weather-live:metar'`.then((r) => storedMetar(r[0]?.value), () => storedMetar(null));
   },
-  nbm: async (sql) => (await import("@/lib/bp5/nbm-read.server")).storedBoardNbm(sql),
+  nbm: async (sql) => (await import("@/lib/algo14/morning-nbm.server")).storedNbmCopies(sql),
   runs: async (sql) => (await import("@/lib/algo8/run-read.server")).storedRuns(sql),
 };
 
