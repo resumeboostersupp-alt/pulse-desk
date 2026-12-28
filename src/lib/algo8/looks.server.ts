@@ -138,6 +138,6 @@ export async function algo8Looks(sql: Sql, now: number = Date.now(), opts: LookO
     },
   ];
   const { today, entries } = await readLooks(sql, list, now, opts);
-  const family = await familyRead(sql, wx, wxSettled, now, opts.dry === true);
+  const family = await familyRead(sql, wx, wxSettled, now, opts.dry === true || opts.only != null);
   return { ok: true, dry: opts.dry === true, today, entries: entries.map((e) => ({ ...e, counts: e.counts as ShadowCounts })), family, note: "Counts only until a look is due; a due look is read once and kept. Next step: scripts/algo7-look.mjs <this answer> gives the rows to commit. The family changes no entry's verdict." };
 }

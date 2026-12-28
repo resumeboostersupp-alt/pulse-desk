@@ -180,7 +180,8 @@ export function units(contracts: ClvContract[], graded: ReadonlyMap<string, 0 | 
     const [sub, day] = k.split("|");
     const clv = mean(xs.map((x) => x.c.clvOurs as number));
     const gapGain = mean(xs.map((x) => (x.c.open - x.y) ** 2 - ((x.c.ours as number) - x.y) ** 2));
-    const tie = clv === 0 || gapGain === 0;
+    // Prices are whole or half cents: a mean this near 0 is a sum that cancels, left over by the arithmetic (algo11).
+    const tie = Math.abs(clv) < 1e-9 || Math.abs(gapGain) < 1e-12;
     out.push({ group, sub, day, rows: xs.length, clv: rd(clv, 6) ?? 0, gapGain: rd(gapGain, 6) ?? 0, tie, agree: tie ? null : Math.sign(clv) === Math.sign(gapGain) ? 1 : 0 });
   }
   return out;

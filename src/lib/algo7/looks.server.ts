@@ -51,7 +51,7 @@ const ENTRIES: LookEntry[] = [
 
 /** One sequential entry's way to its look. */
 export type LookEntry = { entry: Parameters<typeof designOf>[0]; counts: (sql: Sql) => Promise<Counts>; cell: (sql: Sql) => Promise<Cell>; also?: (sql: Sql) => Promise<unknown> };
-export type LookOpts = { dry?: boolean; looks?: Readonly<Record<string, readonly Look[]>> };
+export type LookOpts = { dry?: boolean; looks?: Readonly<Record<string, readonly Look[]>>; /** algo11: only this register entry */ only?: string };
 /** A kept first reading, by its kv key. */
 export async function keptLook<T>(sql: Sql, key: string): Promise<T | null> {
   const [row] = await sql<{ value: unknown }>`select value from kv where key = ${key}`;
@@ -69,16 +69,22 @@ export async function readLooks(sql: Sql, list: readonly LookEntry[], now: numbe
   const looks = opts.looks ?? SEQUENTIAL_LOOKS;
   const out = [];
   for (const e of list) {
+    if (opts.only && e.entry.id !== opts.only) continue;
     const design = designOf(e.entry);
     const prior = looks[e.entry.id] ?? [];
     const counts = await e.counts(sql);
     const ended = prior.length > 0 && judgeSequential(design, [...prior], today).verdict !== "CONTINUE";
-    const gate: Gate = ended ? { checkpoint: null, date: null, target: null, open: false, why: "the entry has its verdict: no further look" } : gateOf(design, prior.length, counts.graded, today);
+    let gate: Gate = ended ? { checkpoint: null, date: null, target: null, open: false, why: "the entry has its verdict: no further look" } : gateOf(design, prior.length, counts.graded, today);
     let kept: Kept | null = null;
     if (gate.checkpoint != null) {
       const key = `${J.keyPrefix}${e.entry.id}:${gate.checkpoint}`;
       kept = await keptLook<Kept>(sql, key);
-      if (!kept && gate.open && !opts.dry) kept = await keepOnce<Kept>(sql, key, { registerId: e.entry.id, checkpoint: gate.checkpoint, date: today, readAt: new Date(now).toISOString(), cell: await e.cell(sql), ...(e.also ? { also: await e.also(sql) } : {}) });
+      if (!kept && gate.open && !opts.dry) {
+        const cell = await e.cell(sql);
+        // algo11: a cell that ends under the look's target (a unit that only its outcome rules out) is not a look: nothing of it is kept or said.
+        if (gate.target != null && cell.rows < gate.target) gate = { ...gate, open: false, why: `the date has come but the cell holds under ${gate.target} units: not a look yet, counts only` };
+        else kept = await keepOnce<Kept>(sql, key, { registerId: e.entry.id, checkpoint: gate.checkpoint, date: today, readAt: new Date(now).toISOString(), cell, ...(e.also ? { also: await e.also(sql) } : {}) });
+      }
     }
     out.push({ registerId: e.entry.id, counts, gate, look: kept });
   }
