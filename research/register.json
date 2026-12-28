@@ -12897,6 +12897,26 @@
      "promotion": "None.",
      "multipleTesting": "No claim about returns, so no cell.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys8-fails-file-prices-dry'."
+    },
+    {
+     "id": "2026-12-28-buys10-quality-value-readiness-addendum",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T05:29Z",
+     "family": "buys2-2026-12-27",
+     "amends": [
+      "2026-12-27-buys2-quality-value-buy"
+     ],
+     "planItem": "buys10 brief item 1: when the quality and value test may score. The company history back to 2009 began loading at 2026-12-28T02:00Z, about 80 companies each half hour, and loads for about two days.",
+     "defect": "The entry's trigger (both scores on at least half of the liquid company-dates in every year 2013 to 2025) can be met by a history that is only about two thirds loaded. The first run that meets it is the result, so the one scoring could be spent on whichever companies were read first, and which those are would depend on the hour the run was started.",
+     "rule": "The run scores only when the entry's own trigger is met AND the history has finished loading, both read before any return: (1) the figures come from filing_history; (2) by the history reader's own count at the export (/api/jobs?filings=history-dry), at most 1% of the companies with filed figures still wait for their history; (3) the export holds at least 99% of the companies kept; (4) the table is under its size cap, so loading has not stopped early. A company read and found to have nothing to keep counts as read. Otherwise only the coverage table and the reasons are written, which is not a result.",
+     "effective": "Before the entry's first run.",
+     "unchanged": "Every arm, input, weight, cut, universe, horizon, period, statistic, bar, multiple-testing count and expected answer. The entry's trigger still has to be met. Inputs stay as the entry and its history-source addendum define them, with the faults named under describedOnly left in.",
+     "describedOnly": "Printed beside the cells, never judged, and unable to change a verdict: (a) buys3's bound for failed companies missing from the prices, from the rates stored in research/buys3/failed.json; (b) the smallest true gain each cell would have found four times in five, at t of 2 and at the register-wide bar, from its own standard error; (c) the three arms again with two known input faults taken out: a stock split between the two share counts removed from share_chg_12m (as filed, a split reads as shares issued), and no market value where the share count is dated more than 400 days before the decision date. The entry's own alsoReported list is printed too.",
+     "lookahead": "None. Loading order is not read as a signal, and no return is read before all conditions hold.",
+     "expected": "EXPECTED ANSWER, written first: the history finishes about 2026-12-30 and the entry's trigger is then met for quality in every year and for value in every year or all but the first one or two. The entry's expected answer stands: no cell passes. Reading (c) moves no cell's gap by more than about half a point.",
+     "knownBefore": "No return of any arm. The code of the reader and the published results of every earlier entry. Written after the guard's code and its made-up-data proof, and before any count from the loading history was seen.",
+     "multipleTesting": "No new cell.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys10-quality-value-readiness-addendum' (amendment, descriptive)."
     }
   ]
 }
