@@ -8,9 +8,8 @@ import { politeRequest } from "../polite-fetch.ts";
 import { readSecret } from "../outside/keyed-sources.ts";
 import { noteProviderQuota, takeQuota } from "../ingest/quota.server.ts";
 import { periods, QUOTA_RULES } from "../ingest/quota.ts";
-import { schoolOf } from "../outside/college-hoops.ts";
-import { CBB_ON, cbbSeason, eloMoved, eloUrl, fieldNames, gamesUrl, mayAsk, parseElo, parseGames, parseTeams, POOL, teamsUrl, type CbbGame } from "./cbb.ts";
-import { unmatched } from "./names.ts";
+import { CBB_ON, cbbSeason, eloUrl, fieldNames, gamesUrl, mayAsk, parseGames, parseTeams, POOL, teamsUrl, type CbbGame } from "./cbb.ts";
+import { betweenReads, eloRecord, gamesSeen, keptGames, keptTeams, namesSeen, ratingChecks, type DryCopy } from "./cbb-dry.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
@@ -19,7 +18,9 @@ export type CbbAnswer = { ok: true; json: unknown } | { ok: false; status: numbe
 
 const DAY = 86_400_000;
 export const PAUSE_KEY = "cbbd-pause";
+/** The first read's copy sits under this key; each later read keeps its own under `${DRY_KEY}:YYYY-MM-DD`. */
 export const DRY_KEY = "bp15-cbb-dry";
+export const DRY_DAY_KEY = "bp15-cbb-dry-day";
 const FULL = QUOTA_RULES.cbbd.perMonth ?? 0;
 
 /** This month's calls by football's counted reader and by this one; null when the store does not answer. */
@@ -74,45 +75,46 @@ export async function readGames(deps: CbbDeps): Promise<{ games: CbbGame[]; why:
   return a.ok ? { games: parseGames(a.json), why: null } : { games: [], why: a.why };
 }
 
-type Kept = { at: string; elo: Record<string, number>; games: Record<string, [number, number]> };
 const line = (a: CbbAnswer) => (a.ok ? { answered: true, fields: fieldNames(a.json) } : { answered: false, status: a.status, why: a.why });
 
 /**
- * The owner's dry read: bp14's three checks, one call each, at most once a UTC day. (1) Is the held key accepted (the
- * team list, which also tries the name matcher on the exchange's open college games)? (2) Do this season's Elo ratings
- * answer on the free tier, and how many moved since the last dry read? (3) Is the Elo before the game filled in for games
- * not yet played, and unchanged since the last dry read? Run it on two days: the second run answers the "moved" halves.
- * Keeps the ratings privately in kv for that comparison; answers with counts, field names and unmatched exchange names.
+ * The owner's dry read, one call each, at most once a UTC day: (1) the team list (is the held key accepted, and which
+ * exchange names does it answer?), (2) this season's Elo ratings, (3) the games from five days back to six ahead. What it
+ * reads is judged in cbb-dry.ts. It writes its own private copy, one a day, and the day it ran; nothing on the site reads
+ * either. Answers with counts, dates, status words and names, never a rating.
  */
 export async function cbbDry(deps: CbbDeps, go: boolean) {
   const now = deps.now ?? Date.now();
   const season = cbbSeason(now);
   const { sql } = deps;
+  const today = new Date(now).toISOString().slice(0, 10);
   const base = { switchedOn: CBB_ON, season, budget: mayAsk(await usedThisMonth(sql, now), now), ownCapAMonth: FULL };
   if (!go) return { ok: true, asked: 0, ...base, note: "Nothing was asked. Add &go=1 to make the three calls (at most once a UTC day)." };
-  const [was] = await sql<{ value: Kept }>`select value from kv where key = ${DRY_KEY}`;
-  const before = was?.value ?? null;
-  if (before && before.at.slice(0, 10) === new Date(now).toISOString().slice(0, 10)) return { ok: false, asked: 0, ...base, note: "Already run today (UTC)." };
+  if (!base.budget.ok) return { ok: false, asked: 0, ...base, note: "Nothing was asked: the shared budget does not allow it." };
+  const copies = (await sql<{ value: DryCopy }>`select value from kv where key = ${DRY_KEY} or key like ${`${DRY_KEY}:%`}`).map((r) => r.value).sort((a, b) => a.at.localeCompare(b.at));
+  const was = copies.at(-1) ?? null;
+  // The day is taken before the first call, in one statement, so a second run (even at the same moment) asks nothing.
+  const took = was?.at.slice(0, 10) === today ? [] : await sql<{ key: string }>`insert into kv (key, value, at) values (${DRY_DAY_KEY}, ${JSON.stringify({ day: today })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at where kv.value->>'day' < ${today} returning key`;
+  if (!took.length) return { ok: false, asked: 0, ...base, note: "Already run today (UTC)." };
 
   const teamsA = await ask(teamsUrl(season), deps, true);
   if (!teamsA.ok) return { ok: false, asked: 1, ...base, key: line(teamsA), note: "Stopped at the first call." };
   const eloA = await ask(eloUrl(season), deps, true);
-  const gamesA = await ask(gamesUrl(now, now + 7 * DAY), deps, true);
+  const gamesA = await ask(gamesUrl(now - 5 * DAY, now + 6 * DAY), deps, true);
 
   const teams = parseTeams(teamsA.json);
   const names = (await sql<{ outcome: string }>`select distinct outcome from bets where venue = 'kalshi' and id like 'KXNCAAMBGAME-%'`.catch(() => [])).map((r) => r.outcome);
-  const elo = eloA.ok ? parseElo(eloA.json) : new Map<string, number>();
-  const ahead = gamesA.ok ? parseGames(gamesA.json).filter((g) => !g.played && g.start > now) : [];
-  const rated = ahead.filter((g) => g.homeElo != null && g.awayElo != null);
-  const shared = [...elo].filter(([t]) => before?.elo[t] != null);
-  const kept: Kept = { at: new Date(now).toISOString(), elo: Object.fromEntries(elo), games: Object.fromEntries(rated.map((g) => [g.id, [g.homeElo as number, g.awayElo as number]])) };
-  await sql`insert into kv (key, value, at) values (${DRY_KEY}, ${JSON.stringify(kept)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  const elo = eloA.ok ? eloRecord(eloA.json) : {};
+  const list = gamesA.ok ? keptGames(gamesA.json, now) : [];
+  const copy: DryCopy = { at: new Date(now).toISOString(), elo, list, teams: keptTeams(teamsA.json) };
+  await sql`insert into kv (key, value, at) values (${`${DRY_KEY}:${today}`}, ${JSON.stringify(copy)}::jsonb, now()) on conflict (key) do nothing`;
+  const shared = Object.keys(elo).filter((t) => was?.elo[t] != null);
   return {
     ok: eloA.ok && gamesA.ok, asked: 3, ...base,
     key: { ...line(teamsA), teams: teams.length },
-    ratings: { ...line(eloA), teams: elo.size, comparedWith: before?.at ?? null, again: shared.length, moved: shared.filter(([t, v]) => before?.elo[t] !== v).length },
-    games: { ...line(gamesA), ahead: ahead.length, withBothRatings: rated.length, sinceLast: before ? eloMoved(before.games, ahead) : null },
-    names: { exchange: names.length, matched: names.filter((n) => schoolOf(n, teams) != null).length, unmatched: unmatched(names, teams) },
-    note: "Counts and field names only. Nothing is scored and no chance is made.",
+    ratings: { ...line(eloA), teams: Object.keys(elo).length, comparedWith: was?.at ?? null, again: shared.length, moved: shared.filter((t) => was?.elo[t] !== elo[t]).length, against: ratingChecks(elo, list, was) },
+    games: { ...line(gamesA), ...(gamesA.ok ? gamesSeen(gamesA.json, now) : {}), sinceEachRead: copies.filter((c) => c.list != null).map((c) => betweenReads(c, list)) },
+    names: namesSeen(names, teams, list),
+    note: "Counts, dates, status words and names only. Nothing is scored and no chance is made.",
   };
 }

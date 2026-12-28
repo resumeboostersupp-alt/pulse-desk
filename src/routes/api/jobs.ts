@@ -239,7 +239,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  gate it must pass, tonight's counts, and how likely a good or a useless
 //                                                  forecast is to pass by the gate's date. No result of an open record.
 //   /api/jobs?mode=bp15-cbb-dry[&go=1]          CollegeBasketballData (reader switched off): the owner's three one-call
-//                                                  checks, at most once a UTC day, counts and field names only. Without
+//                                                  checks, at most once a UTC day: counts, dates, status words and names,
+//                                                  never a rating. It keeps its own private copy (algo13). Without
 //                                                  go=1 it asks nothing and prints the shared month's budget.
 //   /api/jobs?mode=algo4-dry                     the learning engine round 4: read only. Tonight's search with the cuts it
 //                                                  skips as repeats, closing line value v2 (Props, every stored price), which

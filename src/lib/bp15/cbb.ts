@@ -66,18 +66,31 @@ export function parseElo(json: unknown): Map<string, number> {
 }
 
 export type CbbGame = { id: string; start: number; home: string; away: string; neutral: boolean; homeElo: number | null; awayElo: number | null; played: boolean };
+
+/**
+ * Whether a game has begun or will not be played. The status word decides when it is known: a coming game may carry a
+ * 0-0 score, so points speak only for a row whose status says neither (algo13, after the first dry read found no game
+ * ahead).
+ */
+function begun(r: Row): boolean {
+  const status = text(r.status)?.toLowerCase() ?? "";
+  if (/final|progress|cancel|postpone/.test(status)) return true;
+  if (/^(scheduled|pre|upcoming|not.?started)/.test(status)) return false;
+  return num(r.homePoints) != null || num(r.awayPoints) != null;
+}
+
+/** Why a row is no game we can use, or null. */
+function unusable(r: Row): "noId" | "noStart" | "noTeams" | "floorNotStated" | null {
+  if (r.id == null) return "noId";
+  if (!Number.isFinite(Date.parse(text(r.startDate) ?? ""))) return "noStart";
+  const [home, away] = [text(r.homeTeam), text(r.awayTeam)];
+  if (!home || !away || home === away) return "noTeams";
+  return typeof r.neutralSite === "boolean" ? null : "floorNotStated";
+}
+
 /** Games with a start time, two teams and a stated floor. A game whose floor is not stated is left out, never guessed. */
 export function parseGames(json: unknown): CbbGame[] {
-  const out: CbbGame[] = [];
-  for (const r of rowsOf(json)) {
-    const start = Date.parse(text(r.startDate) ?? "");
-    const home = text(r.homeTeam);
-    const away = text(r.awayTeam);
-    if (r.id == null || !Number.isFinite(start) || !home || !away || home === away || typeof r.neutralSite !== "boolean") continue;
-    const status = text(r.status)?.toLowerCase() ?? "";
-    out.push({ id: String(r.id), start, home, away, neutral: r.neutralSite, homeElo: num(r.homeTeamEloStart), awayElo: num(r.awayTeamEloStart), played: num(r.homePoints) != null || num(r.awayPoints) != null || /final|progress|cancel|postpone/.test(status) });
-  }
-  return out;
+  return rowsOf(json).filter((r) => unusable(r) == null).map((r) => ({ id: String(r.id), start: Date.parse(text(r.startDate)!), home: text(r.homeTeam)!, away: text(r.awayTeam)!, neutral: r.neutralSite as boolean, homeElo: num(r.homeTeamEloStart), awayElo: num(r.awayTeamEloStart), played: begun(r) }));
 }
 
 // ---- The chance ----
@@ -104,17 +117,4 @@ export function toMatchable(games: readonly CbbGame[], now: number): TGame[] {
     const p = eloChance(g);
     return { key: g.id, date: eastern.format(new Date(g.start)), team1: g.away, team2: g.home, p1: p == null ? 0.5 : 1 - p, p2: p ?? 0.5, neutral: g.neutral, home: g.neutral ? null : g.home, line: "", played: g.played || g.start <= now || p == null };
   });
-}
-
-/** How far the ratings before games to come moved between two reads: counts only. */
-export function eloMoved(before: Readonly<Record<string, readonly [number, number]>>, games: readonly CbbGame[]): { again: number; same: number; changed: number } {
-  let again = 0;
-  let same = 0;
-  for (const g of games) {
-    const was = before[g.id];
-    if (!was || g.homeElo == null || g.awayElo == null) continue;
-    again += 1;
-    if (was[0] === g.homeElo && was[1] === g.awayElo) same += 1;
-  }
-  return { again, same, changed: again - same };
 }
