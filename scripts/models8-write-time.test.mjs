@@ -15,7 +15,7 @@ test("the crowd write stamps writeAt after the Weather board read, and reads the
   const read = src.indexOf("const weatherBoard = await loadWeather()");
   assert.ok(read > 0 && read < stamp, "the board is read before the stamp");
   const after = src.slice(stamp);
-  assert.ok(!/loadWeather\(\)/.test(after.slice(0, after.indexOf("const props = await loadProps()"))), "no second board read between the stamp and the Weather rows");
+  assert.ok(!/loadWeather\(\)/.test(after.slice(0, after.indexOf("const props = await loadPropsWithRungs()"))), "no second board read between the stamp and the Weather rows");
   assert.match(after, /for \(const city of weatherBoard\) \{/);
   // Every challenger is still judged against the same stamp.
   for (const call of ["nwsChallenger(city, forecast, writeAt)", "ensChallenger(city, forecast, ensVoicesFor(city.station, forecast.day), writeAt)"]) assert.ok(after.includes(call), call);
