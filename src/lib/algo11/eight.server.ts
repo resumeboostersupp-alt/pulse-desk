@@ -15,7 +15,7 @@ import { readPriceRows } from "../algo4/engine.server.ts";
 import { clv2Rule, conformalRule, coverageRule as C } from "../algo4/params.ts";
 import type { Cell } from "../algo7/looks.ts";
 import type { Counts, LookEntry } from "../algo7/looks.server.ts";
-import { firstRowCell, splits } from "../algo8/looks.ts";
+import { firstRowCell } from "../algo8/looks.ts";
 import { score } from "../bp2/scoreboard.ts";
 import { feesCell, ownFees, type Flagged } from "../bp13/own-fees.ts";
 import { src7Params } from "../src7/params.ts";
