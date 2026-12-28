@@ -1,6 +1,6 @@
 # models11: prediction models, round 11 of 50 (2026-12-28), focus G1
 
-Not advice; no orders, no sizing. No shown chance changes and no challenger was added. Base: main 4416add4.
+Not advice; no orders, no sizing. No shown chance changes and no challenger was added. Built on main 4416add4, rebased onto 9eafbf6b (buys4).
 
 ## The answer
 
@@ -141,8 +141,9 @@ Four, not ten. Skipped as low value: storing depth and snaps in the site (the fi
   on an in-memory database. Six break-it changes, each caught.
 - `src/lib/weak4/crowd-wait.test.ts`: its text check of the freezer's wait follows the new wording; what it guards is unchanged.
 - On this machine: the two changed test files, 9 pass and 0 fail on the normal clock and 120 days ahead; 144 of the 175 related
-  files, 1,401 pass and 0 fail on the normal clock, then stopped to spare the machine. The typecheck, the build and the full
-  suite on both clocks are left to CI on this branch.
+  files, 1,401 pass and 0 fail on the normal clock, then stopped to spare the machine.
+- On GitHub Actions before the rebase (runs 52205543424 and 52208170924): typecheck, build and the full suite green on the normal
+  clock and 120 days ahead. After the rebase CI runs the normal clock only; the hand-back gives that run.
 - The personal-information grep: 0 hits. No migration, dependency, workflow, schedule, new host or changelog.ts edit.
 
 ## After the deploy (inside a database window, cron secret)
