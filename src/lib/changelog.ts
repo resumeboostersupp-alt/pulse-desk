@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "How our stock BUYs have lost in the past, shown plainly beside them",
+    changes: [
+      { kind: "data", text: "A stock rated LEANS UP now says how that call has lost in the past, and how its record stands today: behind SPY after costs, by 0.26% in its test and 0.48% over every session since 2012." },
+      { kind: "data", text: "Best buys now says how many separate stocks its list has really moved like. Long lists of these calls have usually moved like about three." },
+      { kind: "model", text: "We checked ten things that might explain the stricter call's worst spells since 2012. None explains most of them, so the page says so." },
+      { kind: "model", text: "Calls given just after SPY climbs back over its 200-day average did no worse than other stocks, so the rule stays as it is." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Why no bet shows a BUY, and a dated test of whether betting our own chances pays",
     changes: [
       { kind: "data", text: "Every temperature and player-prop forecast we save now keeps the price you could really have bought at, so we can check whether acting on it would have paid after fees." },
