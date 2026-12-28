@@ -66,6 +66,9 @@ export function cardHistoryLine(b: Any | null, reading: "buy" | "strong" | "sell
   return `On past dates (${String(x.from).slice(0, 7)} to ${String(x.to).slice(0, 7)}, ${Number(x.n).toLocaleString("en-US")} cases, today's listings only) ${what} ${pc(x.hit, 1)} of the time; any stock on the same dates ${pc(x.base, 1)}: ${verdict} (${IDS8.bases}).`;
 }
 
+/** audit29: whether the card shows that line. A stock's BUY is the stricter rule's, whose own past the card already states. */
+export const cardHistoryShown = (x: { reading: string; older?: boolean }): boolean => x.reading === "sell" || (x.reading === "buy" && x.older === true);
+
 /** The same, short, for the Screener's note on its BUY column: "on past dates ... its BUYs beat SPY ... 41.2% of the time, any stock 40.7%". */
 export function ruleHistoryShort(b: Any | null, h = 20): string | null {
   const x = ((b?.ratings ?? []) as Any[]).find((r) => r.rating === "Signal card BUY" && r.h === h);
