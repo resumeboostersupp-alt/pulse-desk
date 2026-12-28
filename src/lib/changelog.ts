@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Weather: Denver and Philadelphia get their missing forecast source",
+    changes: [
+      { kind: "data", text: "We traced the Climate group's gap to the market: all 30 settled rows are temperature bets from our first day, 29 November, 14 of them written when the day was already under way. The Track record page now says so." },
+      { kind: "data", text: "Denver and Philadelphia now get the National Blend of Models version of our temperature chance in the hidden test record, from a bulletin the site already reads. Nothing on the Weather page changes." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Fastest-growing sales: a hidden forward test starts",
     changes: [
       { kind: "model", text: "A new test now keeps the ten companies whose sales growth is speeding up fastest, about once a week, and will grade them against SPY over the next 60 and 120 trading days. It is hidden and changes no rating; a verdict takes years." },
