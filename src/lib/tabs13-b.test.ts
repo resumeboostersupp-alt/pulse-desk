@@ -2,26 +2,28 @@
 // words, and the SEC step's Undervalued quality fill (pace unchanged).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sameContractPriors, SAME_CONTRACT } from "./futures-prior.ts";
+import { SAME_CONTRACT, settleFutures, type SessionPrevs } from "./futures-prior.ts";
 import { SAME_CONTRACT as PAIRS } from "./signals/same-contract.ts";
 import { BB, volXGap } from "./bb-squeeze.ts";
 import { SEC_FIGS_PER_PASS, qualityFill } from "./sec-figures.ts";
 import { collectSecFigures } from "./sec-figures.server.ts";
 
-test("a micro contract with no bars of its own takes its full-size contract's settled prior, only when both are due and agree on price", () => {
-  // The live Futures list, Sunday 2026-12-20: CL=F 80.69 from the bars' Thursday settlement, MCL=F 80.69 on Yahoo's own.
-  const settled = new Map([["CL=F", 81.513], ["GC=F", 3734.66]]);
-  const due = new Set(["CL=F", "MCL=F", "GC=F", "MGC=F", "QM=F", "HO=F"]);
-  const prices = new Map([["CL=F", 80.69], ["MCL=F", 80.69], ["GC=F", 3677.9], ["MGC=F", 3677.9], ["QM=F", 79.0], ["HO=F", 3.34]]);
-  const got = sameContractPriors(settled, due, prices, PAIRS);
-  assert.deepEqual([...got.entries()].sort(), [["MCL=F", 81.513], ["MGC=F", 3734.66]]);
-  assert.ok(Math.abs(80.69 / got.get("MCL=F")! - 1 - (80.69 / 81.513 - 1)) < 1e-12, "the same change as the full-size contract");
-  // QM=F is 2% off CL=F: another month, so it keeps its own; HO=F has no full-size pair.
+test("a contract with no kept settlement of its own takes its twin's, only when both are over and agree on price", () => {
+  // The live Futures list, Sunday 2026-12-20: CL=F and MCL=F both 80.69, GC=F and MGC=F both 3,677.90.
+  const at = Date.parse("2026-12-18T21:59:00Z");
+  const now = Date.parse("2026-12-20T22:00:00Z");
+  const kept: SessionPrevs = { "CL=F": { session: "2026-12-18", prev: 80.907, at }, "MGC=F": { session: "2026-12-18", prev: 3734.66, at } };
+  const row = (feed: string, price: number, asOf = at) => ({ feed, price, change: 0, asOf });
+  const got = new Map(settleFutures([row("CL=F", 80.69), row("MCL=F", 80.69), row("GC=F", 3677.9), row("MGC=F", 3677.9), row("QM=F", 79), row("HO=F", 3.34)], kept, now, PAIRS).map((r) => [r.feed, r]));
+  assert.ok(Math.abs(got.get("MCL=F")!.change - (80.69 / 80.907 - 1)) < 1e-12, "the same change as the full-size contract");
+  assert.ok(Math.abs(got.get("GC=F")!.change - (3677.9 / 3734.66 - 1)) < 1e-12, "and the other way round");
+  // QM=F is 2% off CL=F: another month, so its settlement is not known; HO=F has no twin.
   assert.ok(Math.abs(79 / 80.69 - 1) > SAME_CONTRACT);
-  // A smaller contract still trading (not due) keeps Yahoo's prior, which is then the last settlement.
-  assert.equal(sameContractPriors(settled, new Set(["CL=F", "GC=F"]), prices, PAIRS).size, 0);
-  // One with its own bars prior keeps it.
-  assert.equal(sameContractPriors(new Map([...settled, ["MCL=F", 81.4]]), due, prices, PAIRS).has("MCL=F"), false);
+  assert.deepEqual([got.get("QM=F")!.sinceLastTrade, got.get("HO=F")!.sinceLastTrade], [true, true]);
+  // A contract still trading keeps Yahoo's change, which is then from the last settlement.
+  const live = row("MCL=F", 80.69, now - 60_000);
+  const trading = { ...live, asOf: Date.parse("2026-12-20T23:30:00Z"), change: 0.01 };
+  assert.equal(settleFutures([row("CL=F", 80.69), trading], kept, Date.parse("2026-12-20T23:31:00Z"), PAIRS)[1], trading);
 });
 
 test("the Bollinger list's 'Vol on break' cell says no break or not stored instead of a bare dash", () => {

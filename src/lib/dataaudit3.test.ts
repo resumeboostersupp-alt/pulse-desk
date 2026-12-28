@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { futuresPrior, futuresTradeDate } from "./futures-prior.ts";
+import { futuresTradeDate, settleFutures } from "./futures-prior.ts";
 import { COMMODITIES, buildCurve, commodityById, curveSymbols } from "./outside/commodities.ts";
 import { rollDays, rollWindows } from "./futures-roll.ts";
 import { pairedMoves, sensRow } from "./commodity-companies.ts";
@@ -32,36 +32,24 @@ test("item 1: a future's trade date runs from 18:00 New York time to 18:00 the n
   assert.equal(futuresTradeDate(Date.parse("2026-07-10T22:05:00Z")), "2026-07-11"); // 18:05 EDT
 });
 
-test("item 1: cotton after its session (Yahoo's poll says -0.17% from the same day's last trade): the prior settlement from the daily bars, +1.03%", () => {
-  const q = fx.poll["CT=F"];
-  // The poll's own figure: the settlement against the same session's last trade.
-  near(q.regularMarketPrice / q.chartPreviousClose - 1, 92.23 / 92.39 - 1);
-  const got = futuresPrior({ bars: barsOf("CT=F"), price: q.regularMarketPrice, priceAt: q.regularMarketTime * 1000, now: READ_AT, yahooPrev: q.chartPreviousClose });
-  assert.ok(got);
-  near(got.prior, 91.29, 1e-6);
-  assert.equal(got.from, "bars");
-  assert.equal(got.day, "2026-12-10");
-  near(q.regularMarketPrice / got.prior - 1, 0.010297, 1e-5);
+const row1 = (s: string) => {
+  const q = fx.poll[s];
+  return { feed: s, price: q.regularMarketPrice, change: q.regularMarketPrice / q.chartPreviousClose - 1, asOf: q.regularMarketTime * 1000 };
+};
+
+test("item 1: cotton after its session (Yahoo's poll says -0.17% from the same day's last trade): +1.03% from the settlement before it", () => {
+  const cotton = row1("CT=F");
+  near(cotton.change, 92.23 / 92.39 - 1);
+  // e2e14: Thursday's settlement as kept while Friday's session traded (91.29, also the daily bar here).
+  const kept = { "CT=F": { session: "2026-12-11", prev: barsOf("CT=F").at(-2)!.c, at: cotton.asOf - 3_600_000 } };
+  near(settleFutures([cotton], kept, READ_AT, {})[0].change, 0.010297, 1e-5);
+  // Without it the figure stays Yahoo's and says so.
+  assert.deepEqual(settleFutures([cotton], {}, READ_AT, {}), [{ ...cotton, sinceLastTrade: true }]);
 });
 
-test("item 1: corn and the S&P future while trading keep Yahoo's previous close (the bars' prior is the old contract for corn)", () => {
-  for (const s of ["ZC=F", "ES=F"]) {
-    const q = fx.poll[s];
-    const got = futuresPrior({ bars: barsOf(s), price: q.regularMarketPrice, priceAt: q.regularMarketTime * 1000, now: READ_AT, yahooPrev: q.chartPreviousClose });
-    assert.ok(got, s);
-    assert.equal(got.prior, q.chartPreviousClose, s);
-    assert.equal(got.from, "yahoo", s);
-  }
-});
-
-test("item 1: no bar for the price's own session, or a bar off the price (a roll), keeps Yahoo's figure", () => {
-  const bars = barsOf("CT=F");
-  const q = fx.poll["CT=F"];
-  // The newest bar is from another contract (5% off the price): not trusted.
-  const off = bars.map((b, i) => (i === bars.length - 1 ? { ...b, c: b.c * 1.05 } : b));
-  assert.equal(futuresPrior({ bars: off, price: q.regularMarketPrice, priceAt: q.regularMarketTime * 1000, now: READ_AT, yahooPrev: q.chartPreviousClose })?.from, "yahoo");
-  assert.equal(futuresPrior({ bars: bars.slice(0, -1), price: q.regularMarketPrice, priceAt: q.regularMarketTime * 1000, now: READ_AT, yahooPrev: q.chartPreviousClose })?.from, "yahoo");
-  assert.equal(futuresPrior({ bars: [], price: 1, priceAt: READ_AT, now: READ_AT, yahooPrev: null }), null);
+test("item 1: corn and the S&P future while trading keep Yahoo's previous close", () => {
+  const rows = ["ZC=F", "ES=F"].map(row1);
+  assert.equal(settleFutures(rows, {}, READ_AT, {}), rows);
 });
 
 // ------------------------------------------------------------------ 2. the curve's front month is past first notice

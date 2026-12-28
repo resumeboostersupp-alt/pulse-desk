@@ -2,7 +2,7 @@
 // are up and down against their prior close, and the biggest moves each way. Pure; the page passes its live rows.
 // A description of the board as it stands; none of it is a forecast or a tested signal.
 
-export type LeadRow = { id: string; symbol: string; price: number; change: number; asOf?: number | null };
+export type LeadRow = { id: string; symbol: string; price: number; change: number; asOf?: number | null; /** Quote.sinceLastTrade: not a day's change, so not counted (e2e14). */ sinceLastTrade?: true };
 export type BookLead = { counted: number; up: number; down: number; top: LeadRow[]; bottom: LeadRow[] };
 
 /**
@@ -10,7 +10,7 @@ export type BookLead = { counted: number; up: number; down: number; top: LeadRow
  * holding an older session's move does not lead the list. `n` biggest each way; a side with no move that way is empty.
  */
 export function bookLead<T extends LeadRow>(rows: readonly T[], n = 3, since: number | null = null): { counted: number; up: number; down: number; top: T[]; bottom: T[] } {
-  const ok = rows.filter((r) => r.price > 0 && Number.isFinite(r.change) && Math.abs(r.change) < 5 && (since == null || (r.asOf != null && r.asOf >= since)));
+  const ok = rows.filter((r) => r.price > 0 && !r.sinceLastTrade && Number.isFinite(r.change) && Math.abs(r.change) < 5 && (since == null || (r.asOf != null && r.asOf >= since)));
   const sorted = [...ok].sort((a, b) => b.change - a.change);
   return {
     counted: ok.length,

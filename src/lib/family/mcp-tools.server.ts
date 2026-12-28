@@ -175,7 +175,7 @@ export const FAMILY_TOOLS: Tool[] = [
       const kind = text(args, "kind", 10) as "crypto" | "futures" | "fx" | "equity";
       if (!["crypto", "futures", "fx", "equity"].includes(kind)) throw new ToolInputError("kind must be crypto, futures, fx or equity.");
       const { data, failed } = await parts({
-        board: async () => (await (await import("@/lib/market.functions")).listBoard({ data: { kind } })).map((q) => ({ symbol: q.symbol, name: q.name, price: q.price, change: q.change, ...(q.kind === "crypto" ? { changeBasis: q.dayBasis === "utc-day" ? "since 00:00 UTC" : "last 24 h" } : {}), group: q.group ?? "–", asOf: q.asOf ? new Date(q.asOf).toISOString() : "–" })),
+        board: async () => (await (await import("@/lib/market.functions")).listBoard({ data: { kind } })).map((q) => ({ symbol: q.symbol, name: q.name, price: q.price, change: q.change, ...(q.kind === "crypto" ? { changeBasis: q.dayBasis === "utc-day" ? "since 00:00 UTC" : "last 24 h" } : q.sinceLastTrade ? { changeBasis: "since the session's last trade: the settlement before it is not known yet, so not a day change" } : {}), group: q.group ?? "–", asOf: q.asOf ? new Date(q.asOf).toISOString() : "–" })),
         ...(kind === "crypto"
           ? {
               mood: async () => (await import("@/lib/macro-extra.functions")).loadCryptoMoodFn(),

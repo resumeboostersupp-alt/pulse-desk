@@ -12,7 +12,6 @@ import { measureOn } from "../symbol-master.ts";
 import { labelsAfter } from "../explosive-board.ts";
 import { parseSpark } from "../live-now.ts";
 import { fundTrend, sparkDaily, usTrend } from "../fund-trends.ts";
-import { futuresPrior } from "../futures-prior.ts";
 import { packHoles } from "../pipeline9/pack-holes.ts";
 import { closesOf, daysNeeded, fillFrom, missingSessions, onLine, onLineToTheCent, usListing, type Closes } from "./dropped.ts";
 import { droppedNote, fillDropped } from "./dropped.server.ts";
@@ -171,13 +170,6 @@ test("a fund's 5- and 20-day changes on the Stocks page count sessions", () => {
   const filled = fillFrom(lostBase, [RUN[n - 5]], "universe_bars", new Map(s.days.map((d, i) => [d, s.closes[i]]))).series;
   assert.deepEqual([usTrend(filled, DAY).stored, usTrend(cut, DAY).stored], [true, false]);
   near(usTrend(filled, DAY).ret5, whole.ret5!);
-});
-
-test("a future whose bars lack the session before keeps Yahoo's previous close, never the close of two sessions before", () => {
-  const t = (d: string) => Date.parse(`${d}T05:00:00Z`);
-  const x = { price: 433.25, priceAt: Date.parse("2026-02-26T19:20:00Z"), now: Date.parse("2026-02-27T03:00:00Z"), yahooPrev: 432 };
-  assert.deepEqual(futuresPrior({ ...x, bars: [{ t: t("2026-02-24"), c: 427.75 }, { t: t("2026-02-26"), c: 433.25 }] }), { prior: 432, from: "yahoo", day: null });
-  assert.equal(futuresPrior({ ...x, bars: [{ t: t("2026-02-25"), c: 430 }, { t: t("2026-02-26"), c: 433.25 }] })!.prior, 430);
 });
 
 test("the report judges a run of missing sessions on one line, and the moves a missing session shifts", () => {

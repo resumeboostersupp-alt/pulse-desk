@@ -1,4 +1,5 @@
-// The market-hours refresh (assets2-b) writes nothing to the database, ever, and does nothing while the NYSE is closed.
+// The market-hours refresh (assets2-b) does nothing while the NYSE is closed and leaves the database asleep; e2e14: inside
+// the collector's window, when it is awake, it merges the futures' settlements it noted.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -15,6 +16,8 @@ test("the refresh's code path holds no database call and reads the board without
   const src = readFileSync(new URL("./warm-refresh.server.ts", import.meta.url), "utf8");
   assert.doesNotMatch(src, /getSql|@\/lib\/db|insert into|sql`/);
   assert.match(src, /wideBoard\(null, \{ fast: true, store: false \}\)/);
+  // The one write it may start is behind the window check, and the store checks the window again (sessionPrevSyncDue).
+  assert.match(src, /if \(rows\.length && tickWindowOpen\(new Date\(started\)\)\) \{\n\s+await .*syncSessionPrevs\(started, \{ db: true \}\)/);
   const market = readFileSync(new URL("./market.functions.ts", import.meta.url), "utf8");
   // fast: no readBoardKv on the path; store: false: no write.
   assert.match(market, /if \(!opts\.fast\) \{\n\s+const stored = await readBoardKv\(kvKey\);/);
