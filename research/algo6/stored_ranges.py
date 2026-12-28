@@ -32,7 +32,7 @@ for t, r in sorted(first.items()):
     d = json.loads(r["detail"]) if isinstance(r["detail"], str) else r["detail"]
     starts = datetime.fromisoformat(day).replace(tzinfo=timezone.utc) + timedelta(hours=off)
     y = {"true": True, "false": False}.get(str(r.get("hit")).lower())
-    why = "not graded" if y is None else "no chance of ours" if d.get("ours") is None else "written on the day" if datetime.fromisoformat(r["made_at"]) >= starts else "no rebuilt centre" if f"{st} {day}" not in days else None
+    why = "not graded" if y is None else "no chance of ours" if d.get("ours") is None else "written on the day" if r["made_at"][:19] >= starts.isoformat()[:19] else "no rebuilt centre" if f"{st} {day}" not in days else None
     if why:
         left[why] += 1
         continue
