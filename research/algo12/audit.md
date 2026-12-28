@@ -142,7 +142,7 @@ In all: 22 agree, 58 differed and were mended, 9 differ and were not, 5 are uncl
 - **The after-hours record can only say too few to tell.** It is judged once at 120 sessions, and its rule needs 12 months, which 120 sessions never reach.
 - **Four more than algo11 knew:** the SEC filings judge existed; three other rules (the FDA run-up, the roll-clean direction, the priced-in reading) existed and nothing called them.
 - **Two readings of the stance records** (weak1, weak2) need the whole-register step before any pass is told.
-- **The strategy trio's joint correction** is in no code. It cannot change a word: each pass needs t of 2, a p of at most 0.023, inside every step of a correction over four.
+- **The strategy trio's joint correction** is in no code. It should not change a word while the family's first test stands at p 0.0003: that takes the first of four places, each of these needs t of 2 (p at most 0.023), and the second place allows 0.025.
 
 ## 4. A last look with too few days
 
@@ -158,7 +158,7 @@ The looks route used to answer nothing for a whole group when one entry's rows c
 
 1. `GET /api/jobs?mode=looks&dry=1` answers ok and lists the eight new entries and the three uncalled ones, each with counts and no look.
 2. The nightly looks step says no error for them.
-3. `select key from kv where key like 'verdict-kept:%'` holds only entries already decided before the deploy. Any other key means a record was judged early: report it.
+3. `select key from kv where key like 'verdict-kept:%'` holds only entries already decided before the deploy. For any key that appears later, check that its entry's day or count had come.
 4. The bets, options, swing and buying-window pages still show their records as filling in.
 5. The next sentiment grading pass grades or waits; it does not fail.
 
@@ -173,7 +173,7 @@ The looks route used to answer nothing for a whole group when one entry's rows c
 
 The small unclear points above that cannot move a verdict; a second way to tell a smalldeals verdict (its first look is a year away); the words of pages whose judge agrees.
 
-What the owner can now trust: a test's verdict comes from the rule written before the results, on its day, and does not change afterwards, except in the rows marked "not mended".
+What the owner can now trust: a test's verdict comes from the rule written before the results, on its day, and does not change afterwards, except in the rows marked "not mended" or "unclear".
 
 ## Changelog lines
 
