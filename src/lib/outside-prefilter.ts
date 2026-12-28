@@ -33,7 +33,6 @@ import joblessClaimsReader from "./outside/jobless-claims.ts";
 import steamChartsReader from "./outside/steam-charts.ts";
 import soccerOddsReader from "./outside/soccer-odds.ts";
 import bookmakerLinesReader from "./outside/bookmaker-lines.ts";
-import collegeHoopsReader from "./outside/college-hoops.ts";
 import theOddsApiReader from "./outside/the-odds-api.ts";
 import readAlphaVantageEarnings from "./outside/alpha-vantage.ts";
 import readCoinGecko from "./outside/coingecko.ts";
@@ -91,7 +90,6 @@ export const PREFILTERS: Prefilter[] = [
   { file: "steam-charts.ts", reader: steamChartsReader, test: (w) => /concurrent|simultaneous|peak|player|ccu|playing/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "matchSteamQuestion: every question it accepts has this in its title, rules or category" },
   { file: "soccer-odds.ts", reader: soccerOddsReader, test: (w) => /\s(?:vs\.?|v\.?|at|@)\s/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "mightApply: every question it accepts has this in its title, rules or category" },
   { file: "bookmaker-lines.ts", reader: bookmakerLinesReader, test: (w) => /\s(?:vs\.?|v\.?|at|@)\s/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "matchTwoWay: every question it accepts has this in its title, rules or category" },
-  { file: "college-hoops.ts", reader: collegeHoopsReader, test: (w) => /\s(?:vs\.?|v\.?|at|@)\s/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "matchHoops: every question it accepts has this in its title, rules or category" },
   { file: "other-venues.ts", reader: readOtherVenues, test: (w) => /\s(vs\.?|v\.?|at|@)\s|premier league|\bepl\b|champions league|\bucl\b|super bowl|\bnfl\b|\bnba\b|\b(fed|fomc|federal reserve)\b/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "round four reviewer: every question the reader's own tests accept has this in its title, rules or category" },
   { file: "polls-api.ts", reader: readPolls, test: (w) => /approval|generic (congressional )?ballot|nominee|nomination|primary|senate|governor|gubernatorial/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "round four reviewer: every question the reader's own tests accept has this in its title, rules or category" },
   { file: "nowcast-ny.ts", reader: readNyNowcast, test: (w) => /\bgdp\b|gross domestic product/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "round four reviewer: every question the reader's own tests accept has this in its title, rules or category" },

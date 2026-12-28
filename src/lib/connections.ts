@@ -199,7 +199,7 @@ export const CONNECTIONS: Connection[] = [
   { id: "nhl", name: "NHL schedule API", host: "api-web.nhle.com", probe: "https://api-web.nhle.com/v1/schedule/{today}", needsKey: null, file: "src/lib/outside/hockey-model.ts" },
   { id: "moneypuck", name: "MoneyPuck", host: "moneypuck.com", probe: "https://moneypuck.com/", needsKey: null, file: "src/lib/outside/hockey-model.ts", everyHours: 12 },
   { id: "dratings", name: "DRatings", host: "www.dratings.com", probe: "https://www.dratings.com/predictor/nba-basketball-predictions/", needsKey: null, file: "src/lib/outside/basketball-model.ts", everyHours: 12 },
-  { id: "barttorvik", name: "Bart Torvik (college basketball)", host: "barttorvik.com", probe: "https://barttorvik.com/{hoopsSeason}_super_sked.json", needsKey: null, file: "src/lib/outside/college-hoops.ts" },
+  { id: "barttorvik", name: "Bart Torvik (college basketball; no longer asked)", host: "barttorvik.com", probe: "https://barttorvik.com/{hoopsSeason}_super_sked.json", needsKey: null, file: "src/lib/outside/college-hoops.ts" },
   { id: "clubelo", name: "ClubElo", host: "clubelo.com", probe: "https://clubelo.com/Fixtures", needsKey: null, file: "src/lib/outside/clubelo.ts", everyHours: 6 },
   { id: "football-data", name: "Football-Data.co.uk", host: "football-data.co.uk", probe: "https://football-data.co.uk/fixtures.csv", needsKey: null, file: "src/lib/outside/soccer-odds.ts" },
   { id: "tennis-abstract", name: "Tennis Abstract (Elo)", host: "tennisabstract.com", probe: "https://tennisabstract.com/reports/atp_elo_ratings.html", needsKey: null, file: "src/lib/outside/tennis-elo.ts", everyHours: 12 },
