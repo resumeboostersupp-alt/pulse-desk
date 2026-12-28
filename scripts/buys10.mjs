@@ -141,11 +141,31 @@ function inputs(outDir) {
   console.log(JSON.stringify(res));
 }
 
+/**
+ * The cached SPY file ends 2026-12-01; the site's own closes go further. The market's later sessions are taken from the
+ * site's series of SPY, or of another fund on the same index, joined at the last shared close. Returns the fund used.
+ */
+function longerMarket({ panel, stores }) {
+  const { master, spy } = panel, end = master.at(-1);
+  for (const name of ["SPY", "VOO", "IVV", "SPLG", "SPYM"]) {
+    const s = panel.series.find((x) => X.norm(x.id) === name) ?? (() => { const x = stores.c5.find((y) => y.s === name && y.d?.length); return x && { d: x.d.map(X.dayOfNo), c: x.c }; })();
+    const j = s?.d.indexOf(end) ?? -1;
+    if (j < 0 || j === s.d.length - 1) continue;
+    const k = spy.c.at(-1) / s.c[j], more = s.d.slice(j + 1);
+    panel.master = [...master, ...more];
+    panel.spy = { ...spy, d: panel.master, c: Float64Array.from([...spy.c, ...Array.from(s.c.slice(j + 1), (x) => x * k)]) };
+    const at0 = new Map(panel.master.map((d, i) => [d, i]));
+    for (const x of panel.series) { x.mi = Int32Array.from(x.d, (d) => at0.get(d) ?? -1); x.at = new Int32Array(panel.master.length).fill(-1); x.mi.forEach((q0, i) => { if (q0 >= 0) x.at[q0] = i; }); }
+    return name;
+  }
+  return "none: the cached SPY file's last session is used";
+}
+
 /** The stricter BUY (src/lib/buys1/strict.ts) worked out again from the learn export's closes for one session, and what kind of stocks it holds beside every stock that is as easy to trade. */
 function lean(outDir) {
-  const D = load(), { panel } = D, { master, spy } = panel;
-  const day = process.env.LEAN_DAY ?? master.at(-1), m = master.indexOf(day);
-  if (m < 0) throw new Error(`${day} is not a session of the panel (last ${master.at(-1)})`);
+  const D = load(), { panel } = D, fund = longerMarket(D);
+  const { master, spy } = panel;
+  const asked = process.env.LEAN_DAY ?? master.at(-1), m = master.findLastIndex((d) => d <= asked), day = master[m];
   const LIST = new Map();
   for (const x of [...cheapUniverse.markets, ...listed.markets]) LIST.set(X.norm(x.s), x);
   const bench = master.slice(0, m + 1).map((d, i) => ({ day: d, close: spy.c[i] })).slice(-F5.barsForRule);
@@ -176,7 +196,7 @@ function lean(outDir) {
   };
   const strict = up ? easy.filter((x) => x.strong && x.high) : [];
   const top = (xs) => Object.entries(groupsOf(xs, "ind")).slice(0, 12);
-  const res = { generatedAt: new Date().toISOString(), day, spyAbove200: up, leftOut: why, capsAsOf: listed.builtAt, strict: { ...read(strict), industries: top(strict) }, everyBuyAsEasyToTrade: read(easy.filter((x) => x.buy)), asEasyToTrade: read(easy), spyYear: r4(spy.c[m] / spy.c[m - 252] - 1), names: strict.map((x) => [x.id, x.sec, x.cap, r4(x.year)]) };
+  const res = { generatedAt: new Date().toISOString(), asked, day, marketFrom: fund, spyAbove200: up, leftOut: why, capsAsOf: listed.builtAt, strict: { ...read(strict), industries: top(strict) }, everyBuyAsEasyToTrade: read(easy.filter((x) => x.buy)), asEasyToTrade: read(easy), spyYear: r4(spy.c[m] / spy.c[m - 252] - 1), names: strict.map((x) => [x.id, x.sec, x.cap, r4(x.year)]) };
   mkdirSync(outDir, { recursive: true });
   writeFileSync(`${outDir}/buys10-lean.json`, JSON.stringify(res, null, 1));
   console.log(JSON.stringify(res));

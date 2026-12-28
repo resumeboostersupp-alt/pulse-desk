@@ -13,15 +13,16 @@ export type Pair = { figure: string; end: string; history: number; other: number
 /** Within half of one percent, or $1. */
 const same = (a: number, b: number) => Math.abs(a - b) <= Math.max(1, 0.005 * Math.abs(b));
 
+const lastOf = (rows: readonly HistoryRow[], is: (r: HistoryRow) => boolean): HistoryRow | undefined => { for (let i = rows.length - 1; i >= 0; i--) if (is(rows[i])) return rows[i]; return undefined; };
 /** Every figure both copies hold for the same period: the newest twelve months, the newest balance sheet and share count, and up to six past fiscal years. */
 export function compareCompany(rows: readonly HistoryRow[], kept: Kept): Pair[] {
   const out: Pair[] = [];
-  const at = (end: string | null | undefined) => { const r = end ? rows.findLast((x) => Math.abs(daysBetween(x[1], end)) <= 5) : undefined; return r ? historyFigures(r) : null; };
+  const at = (end: string | null | undefined) => { const r = end ? lastOf(rows, (x) => Math.abs(daysBetween(x[1], end)) <= 5) : undefined; return r ? historyFigures(r) : null; };
   const put = (figure: string, end: string, a: unknown, b: unknown) => { if (typeof a === "number" && typeof b === "number") out.push({ figure, end, history: a, other: b, same: same(a, b) }); };
   const d = kept.data;
   if (d?.ttm.end) { const h = at(d.ttm.end); if (h) { put("sales, twelve months", d.ttm.end, h.ttm_rev, d.ttm.revenue); put("profit, twelve months", d.ttm.end, h.ttm_ni, d.ttm.netIncome); put("operating cash, twelve months", d.ttm.end, h.ttm_cfo, d.ttm.operatingCashFlow); } }
   if (d?.latest) { const h = at(d.latest.end); if (h) put("equity", d.latest.end, h.equity, d.latest.equity); }
-  if (d?.shares) { const r = rows.findLast((x) => x[2] === d.shares!.asOf); if (r) put("shares", d.shares.asOf, historyFigures(r).shares_out, d.shares.value); }
+  if (d?.shares) { const r = lastOf(rows, (x) => x[2] === d.shares!.asOf); if (r) put("shares", d.shares.asOf, historyFigures(r).shares_out, d.shares.value); }
   for (const y of kept.value?.years ?? []) { const h = at(y.end); if (h) { put("sales, past year", y.end, h.ttm_rev, y.revenue); put("profit, past year", y.end, h.ttm_ni, y.netIncome); put("equity, past year", y.end, h.equity, y.equity); } }
   return out;
 }
