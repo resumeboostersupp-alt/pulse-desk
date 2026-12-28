@@ -14133,6 +14133,22 @@
      "kill": "5%, four quarters, 300 and 7 days are not tuned on what they hide. Any change is a new entry.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-audit30-year-and-quarters-disagree' (a data guard; no verdict of its own).",
      "entered": "2026-12-28 by the audit30 builder, alone in its commit, before the code."
-    }
+    },
+   {
+    "id": "2026-12-28-src21-role-news-source-stop-amendment",
+    "registered": "2026-12-28",
+    "registeredAt": "2026-12-28T14:18Z",
+    "family": "src21-2026-12-28",
+    "planItem": "src21 (sources, round 21): the owner said yes on 2026-12-28 to stop reading seven small sources whose terms or robots rules say no or could not be read. One of them, CBS Sports, feeds a running forward test. Entered alone in its commit with its test-ledger row, before the code.",
+    "amends": "2026-12-07-nfl-role-news-forward (its data path only: the items the collector step 'nfl role news' may store). Nothing else in the entry.",
+    "why": "The publisher's terms forbid automated gathering (research/betsmedia-sources.md), though its robots.txt allows the file that was read.",
+    "seenBefore": "The entry and the reader's code. No stored item, row, grade or count of the forward record was read for this amendment.",
+    "rule": "From the first deployed build carrying this entry, no request is made to www.cbssports.com, for its sitemap or its item pages. New items come from the step's Google News searches only. Rows already written stay as written and are graded as before. A speaker who could only be named from an item page is read from the headline, as the entry already allows, else unknown.",
+    "effect": "Fewer items a day, and a smaller share of them with a named coach. The record may reach its row targets later or not at all; the entry's own rule for too few rows then applies. When it is read, rows stored before and after the stop are also counted apart, beside the verdict and never in place of it.",
+    "unchanged": "Role version, claims, comparison, tests, bars, row targets and dates.",
+    "passRule": "None of its own: an input amendment.",
+    "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
+    "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-src21-role-news-source-stop-amendment' (descriptive record)."
+   }
   ]
 }
