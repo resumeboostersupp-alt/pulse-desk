@@ -49,7 +49,7 @@ Entry `2026-12-28-buys10-quality-value-readiness-addendum`, written before any r
 
 Why: among loaded companies 90% to 97% of company-dates have each score, so rule 1 alone could pass at a little over half loaded. The current run refuses: 6% loaded. Otherwise the run writes coverage and reasons only, which is not a result.
 
-**To score:** put `quality` alone in `research/buys10/run-steps.txt` and push to `builder/buys10-run`. If it refuses, push again later. If it scores, that is the one result.
+**To score:** once this is on main, start the workflow `buys10-run.yml` by hand there (`run-steps.txt` already says `quality`). If it refuses, start it again later. If it scores, that is the one result: do not start it again.
 
 **Proof on made-up companies** (`proof.json`, the same code the real run uses):
 
