@@ -10,8 +10,8 @@
 import { BENCHMARKS } from "./band.ts";
 import type { DealClass } from "./classify.ts";
 import {
-  FORWARD_FROM, HORIZONS, VERDICT_KEY, finalSession, gradeAt, planEntries, progressOf, readyToJudge, sessionsAfter, summarise, verdictOf,
-  type Arm, type Close, type Entry, type EntryStatus, type ForwardVerdict, type GradedRow, type Progress, type Split,
+  FORWARD_FROM, HORIZONS, VERDICT_KEY, finalSession, gradeAt, planEntries, progressOf, readyToJudge, sessionsAfter, subsetReading, summarise, verdictOf,
+  type AlsoReported, type Arm, type Close, type Entry, type EntryStatus, type ForwardVerdict, type GradedRow, type Progress, type Split,
 } from "./forward.ts";
 import { previousSession } from "../nyse-calendar.ts";
 
@@ -47,12 +47,15 @@ async function closeFor(sql: Sql, symbol: string, day: string, wide: { day: stri
     const r = wide.rows.get(symbol);
     if (r && typeof r.p === "number" && r.p > 0) return { close: r.p, source: "under10-wide", dv: typeof r.dv === "number" ? r.dv : null };
   }
+  // The recorder's own copy of that session's wide list ranks with the list; its copies of the other two rank after
+  // closes_daily, as the entry orders them (algo14: until 2026-12-28 every kept copy came first).
   const [kept] = await sql<{ close: number; source: string }>`select close::float8 as close, source from small_deal_prices where symbol = ${symbol} and day = ${day}::date`;
-  if (kept && kept.close > 0) return { close: Number(kept.close), source: kept.source || "small_deal_prices", dv: null };
+  if (kept && kept.close > 0 && kept.source === "under10-wide") return { close: Number(kept.close), source: kept.source, dv: null };
   const [cd] = await sql<{ close: number }>`select close::float8 as close from closes_daily where symbol = ${symbol} and day = ${day}::date`.catch(() => [] as Array<{ close: number }>);
   if (cd && cd.close > 0) return { close: Number(cd.close), source: "closes_daily", dv: null };
   const [un] = await sql<{ price: number }>`select price::float8 as price from universe_names where symbol = ${symbol} and price_day = ${day}::date and price > 0`.catch(() => [] as Array<{ price: number }>);
   if (un && un.price > 0) return { close: Number(un.price), source: "universe_names", dv: null };
+  if (kept && kept.close > 0) return { close: Number(kept.close), source: kept.source || "small_deal_prices", dv: null };
   return null;
 }
 
@@ -124,26 +127,29 @@ export async function openEntrySymbols(sql: Sql, now = Date.now()): Promise<stri
 }
 
 /**
- * Prices for symbols the Under $10 wide list no longer carries (a stock that rose past $10, or dropped from the list):
- * universe_names's newest close, dated by its own price day, else closes_daily for the wide list's session.
+ * Prices for symbols the Under $10 wide list no longer carries (a stock that rose past $10, or dropped from the list), in
+ * the entry's order: closes_daily for the wide list's session, else universe_names's newest close, dated by its own
+ * price day (algo14: until 2026-12-28 the other way round; rows already stored are never rewritten).
  */
 export async function fallbackCloses(sql: Sql, symbols: readonly string[], day: string): Promise<Array<{ symbol: string; day: string; close: number; source: string }>> {
   if (!symbols.length) return [];
   const out: Array<{ symbol: string; day: string; close: number; source: string }> = [];
-  const un = await sql<{ symbol: string; price: number; price_day: unknown }>`
-    select symbol, price::float8 as price, price_day from universe_names where symbol in (select jsonb_array_elements_text(${JSON.stringify(symbols)}::jsonb)) and price > 0 and price_day is not null`.catch(() => [] as Array<{ symbol: string; price: number; price_day: unknown }>);
   const got = new Set<string>();
+  const cd = await sql<{ symbol: string; close: number }>`select symbol, close::float8 as close from closes_daily where day = ${day}::date and symbol in (select jsonb_array_elements_text(${JSON.stringify(symbols)}::jsonb))`.catch(() => [] as Array<{ symbol: string; close: number }>);
+  for (const r of cd) {
+    if (!(r.close > 0)) continue;
+    out.push({ symbol: r.symbol, day, close: Number(r.close), source: "closes_daily" });
+    got.add(r.symbol);
+  }
+  const rest = symbols.filter((s) => !got.has(s));
+  if (!rest.length) return out;
+  const un = await sql<{ symbol: string; price: number; price_day: unknown }>`
+    select symbol, price::float8 as price, price_day from universe_names where symbol in (select jsonb_array_elements_text(${JSON.stringify(rest)}::jsonb)) and price > 0 and price_day is not null`.catch(() => [] as Array<{ symbol: string; price: number; price_day: unknown }>);
   for (const r of un) {
     const d = day10(r.price_day);
     // Only a close at most a few sessions old is a session's close; an older one would be a stale price on a new day.
     if (d > day || d < previousSession(previousSession(day))) continue;
     out.push({ symbol: r.symbol, day: d, close: Number(r.price), source: "universe_names" });
-    got.add(r.symbol);
-  }
-  const rest = symbols.filter((s) => !got.has(s));
-  if (rest.length) {
-    const cd = await sql<{ symbol: string; close: number }>`select symbol, close::float8 as close from closes_daily where day = ${day}::date and symbol in (select jsonb_array_elements_text(${JSON.stringify(rest)}::jsonb))`.catch(() => [] as Array<{ symbol: string; close: number }>);
-    for (const r of cd) if (r.close > 0) out.push({ symbol: r.symbol, day, close: Number(r.close), source: "closes_daily" });
   }
   return out;
 }
@@ -172,7 +178,7 @@ export function effectiveEntries(rows: readonly EntryRow[]): Entry[] {
   return out;
 }
 
-async function gradeAll(sql: Sql, now: number): Promise<{ statuses: Array<{ status: EntryStatus; arm: Arm | null; entryDay: string }>; graded: GradedRow[]; today: string }> {
+async function gradeAll(sql: Sql, now: number): Promise<{ statuses: Array<{ status: EntryStatus; arm: Arm | null; entryDay: string }>; graded: Array<GradedRow & { accession: string }>; today: string }> {
   const today = finalSession(now);
   const rows = await sql<EntryRow>`select accession, symbol, arm, status, entry_day, entry_close::float8 as entry_close, benchmark, bench_close::float8 as bench_close, dollar_volume::float8 as dollar_volume from small_deal_entries`;
   const statuses = rows.map((r) => ({ status: r.status as EntryStatus, arm: (r.arm as Arm | null) ?? null, entryDay: day10(r.entry_day) }));
@@ -199,7 +205,7 @@ async function gradeAll(sql: Sql, now: number): Promise<{ statuses: Array<{ stat
   const series = (s: string): Close[] => [...(closes.get(s) ?? new Map()).entries()].map(([day, close]) => ({ day, close }));
   const splits = new Map<string, Split[]>();
   for (const r of splitRows) splits.set(r.symbol, [...(splits.get(r.symbol) ?? []), { day: day10(r.day), factor: Number(r.factor) }]);
-  const graded = entries.map((e) => ({ arm: e.arm, results: HORIZONS.map((h) => gradeAt(e, h, series(e.symbol), series(e.benchmark), splits.get(e.symbol) ?? [], today)) }));
+  const graded = entries.map((e) => ({ accession: e.accession, arm: e.arm, results: HORIZONS.map((h) => gradeAt(e, h, series(e.symbol), series(e.benchmark), splits.get(e.symbol) ?? [], today)) }));
   return { statuses, graded, today };
 }
 
@@ -212,6 +218,46 @@ export async function loadForward(sql: Sql, now = Date.now()): Promise<ForwardLo
   return { progress: progressOf(g.statuses, g.graded), verdict, today: g.today };
 }
 
+/** The two part-readings and the counts the later entries ask for beside the verdict. A failure throws: no verdict without them. */
+async function alsoReported(sql: Sql, graded: ReadonlyArray<GradedRow & { accession: string }>, today: string, why: ForwardVerdict["why"]): Promise<AlsoReported> {
+  const { LABELS, MACHINE_LABELS_KEY } = await import("./labels.ts");
+  const machine = await kvValue<{ at: string; labels: Array<{ accession: string; cls: string }> }>(sql, MACHINE_LABELS_KEY);
+  const facts = new Map(
+    (await sql<{ accession: string; seen: unknown; found_by: string | null }>`select e.accession, e.first_seen as seen, d.found_by from small_deal_entries e left join small_deals d on d.accession = e.accession where e.status = 'entered'`)
+      .map((r) => [r.accession, { seen: new Date(r.seen as string).getTime(), foundBy: r.found_by }]),
+  );
+  const labelsAt = machine?.at ? Date.parse(machine.at) : Infinity;
+  const byFoundBy: Record<string, number> = {};
+  for (const r of graded) {
+    const k = facts.get(r.accession)?.foundBy ?? "own walk";
+    byFoundBy[k] = (byFoundBy[k] ?? 0) + 1;
+  }
+  const hand = new Set(LABELS.map((l) => l.accession));
+  const labels = [
+    ...LABELS.map((l) => ({ accession: l.accession, cls: l.cls as string, source: "hand" as const })),
+    ...(machine?.labels ?? []).filter((l) => !hand.has(l.accession)).map((l) => ({ accession: l.accession, cls: l.cls, source: "machine" as const })),
+  ];
+  const read = new Map((await sql<{ accession: string; cls: string }>`select accession, cls from small_deals where accession in (select jsonb_array_elements_text(${JSON.stringify(labels.map((l) => l.accession))}::jsonb))`).map((r) => [r.accession, r.cls]));
+  const tally = new Map<string, AlsoReported["precision"][number]>();
+  for (const l of labels) {
+    const cls = read.get(l.accession);
+    if (!cls) continue;
+    const k = `${cls}|${l.source}`;
+    const t = tally.get(k) ?? { cls, source: l.source, labelled: 0, right: 0, precision: null };
+    t.labelled++;
+    if (l.cls === cls) t.right++;
+    t.precision = t.right / t.labelled;
+    tally.set(k, t);
+  }
+  return {
+    machineLabelsAt: machine?.at ?? null,
+    beforeMachineLabels: subsetReading("entries written before the machine labels", graded.filter((r) => (facts.get(r.accession)?.seen ?? Infinity) < labelsAt), today, why),
+    ownWalk: subsetReading("deals found by the reader's own walk", graded.filter((r) => facts.has(r.accession) && facts.get(r.accession)!.foundBy == null), today, why),
+    byFoundBy,
+    precision: [...tally.values()].sort((a, b) => a.cls.localeCompare(b.cls) || a.source.localeCompare(b.source)),
+  };
+}
+
 /** The judging job: writes the verdict once, at the register's judging point, and never again. */
 export async function judgeForward(sql: Sql, now = Date.now()): Promise<{ ok: boolean; judged: boolean; note: string }> {
   const kept = await kvValue<ForwardVerdict>(sql, VERDICT_KEY);
@@ -221,7 +267,7 @@ export async function judgeForward(sql: Sql, now = Date.now()): Promise<{ ok: bo
   const why = readyToJudge(per, g.today);
   const last = per.find((x) => x.h === 120)!;
   if (!why) return { ok: true, judged: false, note: `not yet: at 120 sessions ${last.S.n} strategic and ${last.F.n} financing entries are graded (60 each needed), or wait for 2027-12-31` };
-  const v = verdictOf(per, g.today, why);
+  const v: ForwardVerdict = { ...verdictOf(per, g.today, why), also: await alsoReported(sql, g.graded, g.today, why) };
   const got = await sql<{ key: string }>`insert into kv (key, value, at) values (${VERDICT_KEY}, ${JSON.stringify(v)}::jsonb, now()) on conflict (key) do nothing returning key`;
   return { ok: true, judged: got.length > 0, note: got.length ? `judged: ${v.verdict} (${v.note})` : "another call judged it first" };
 }
