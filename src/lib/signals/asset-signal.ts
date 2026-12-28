@@ -573,7 +573,7 @@ export const REASON_WORDS: Record<number, string> = {
   [-18]: "the company's other share class is read instead",
   [-19]: "under a year of clean closes stored",
   [-20]: "more than 5% below its 52-week high",
-  [-21]: "stricter check not done for this close yet",
+  [-21]: "not in the stricter check for this close yet",
 };
 export const isBuyCode = (v: number | null | undefined): boolean => v === 1 || v === 2;
 
