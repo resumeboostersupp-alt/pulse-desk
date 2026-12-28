@@ -118,16 +118,18 @@ test("the switch: off asks nothing; on reads once; a refusal waits a day; the ke
   const sql = (await migratedDb()) as Sql;
   const net = fetcher((u) => fred()(u));
   const deps = { now: NOW, env, fetch: net.f };
+  // A count read through a function: deepEqual(asked, []) would tell the type checker the list stays empty.
+  const count = () => net.asked.length;
   assert.equal(await isOn(sql, "bea"), false);
   await warmSrc21(sql, "bea", deps);
-  assert.deepEqual(net.asked, []);
+  assert.equal(count(), 0);
   assert.equal(await src21Due(sql, "bea", NOW + HOUR), false, "the off marker is not renewed every half hour");
   assert.equal(await keptBeaMoments({ sql: sql as never, now: NOW }), null);
 
   await setSrc21(sql, "bea", true, NOW);
   assert.equal(await src21Due(sql, "bea", NOW + HOUR), true);
   await warmSrc21(sql, "bea", deps);
-  assert.equal(net.asked.length, 12);
+  assert.equal(count(), 12);
   assert.ok(net.asked.every((u) => new URL(u).hostname === "api.stlouisfed.org" && u.includes(KEY)));
   const [row] = await sql<{ value: unknown }>`select value from kv where key = 'feed:bea-fred'`;
   assert.ok(!JSON.stringify(row.value).includes(KEY));
