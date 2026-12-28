@@ -62,6 +62,7 @@ import { byEdge, EDGE_KINDS, EDGE_NAMES, hitWords, recordLine, VERDICT_ID, verdi
 import { verdictContext, type VerdictContext } from "@/lib/bet-verdict.server";
 import { ladderEdges, shownVerdict, type ShownVerdict } from "@/lib/bets6";
 import { gateHistory } from "@/lib/bets7";
+import { noBuySentence } from "@/lib/bp13/map";
 import { getJson, hostOf, isRefusal, refusedSince, timeLeft } from "@/lib/bets-guard";
 import { parseKalshiTrades, parsePolyBook, parseSeriesMeta, type SeriesMeta, type Trade } from "@/lib/kalshi-sources";
 
@@ -308,7 +309,7 @@ export type MarketBoard = {
   capped: boolean;
   rule: typeof BOARD_RULE;
   /** bets5: markets whose verdict is a buy, per subject and in all, and whether the rows are "Bets only" (absent from an older server). */
-  bets?: { on: boolean; total: number; bySubject: Record<string, number> };
+  bets?: { on: boolean; total: number; bySubject: Record<string, number>; /** bp13: with no BUY here, one sentence: why, and when the first answer is due (bp13/map.ts). */ why?: string };
   /** bets6: this exchange's written BUYs so far per edge kind (kv bets5-verdict-record), worst first; absent from an older server. */
   record?: BoardRecord;
   /** bets6: the BUY filters as the server read them, and the kinds graded worse than their prices here (absent from an older server). */
@@ -668,7 +669,7 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
     read: s.rows.length,
     capped: s.rows.length >= BOARD_ROW_LIMIT,
     rule: BOARD_RULE,
-    bets: { on: betsOnly, total: betsTotal, bySubject },
+    bets: { on: betsOnly, total: betsTotal, bySubject, ...((q.subject ? bySubject[q.subject] ?? 0 : betsTotal) === 0 ? { why: noBuySentence(q.subject, new Date(now).toISOString().slice(0, 10)) } : {}) },
     record,
     buyFilters: { minEdge, trusted: q.trusted === true, worse: [...worse] },
   };
