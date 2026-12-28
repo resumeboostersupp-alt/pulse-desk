@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Our algorithm writes a fresher Weather chance each morning and keeps fairer player prop records",
+    changes: [
+      { kind: "model", text: "On the morning of each day, the site now also writes a fresher Weather chance for six cities, with the price at that hour. It is a test only: the cards do not change, and the first result is due 2027-03-31." },
+      { kind: "data", text: "Each stored player prop now also keeps our chance and the price for up to eight nearby lines. Until now we kept only the line the market priced closest to even, so our chances could not be tested fairly." },
+      { kind: "data", text: "We checked why our overnight Weather chance scored no better than our first one. 27 days are too few to tell, and we found no fault in it." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "A steadier stock list whose test can answer sooner, and how sure we are of each record",
     changes: [
       { kind: "model", text: "A new stock list is being tested in the background from 4 January. It keeps SPY's own mix of sectors and company sizes, so a clear yes or no can come in one to two years instead of decades. It is not on any page and changes no BUY." },
