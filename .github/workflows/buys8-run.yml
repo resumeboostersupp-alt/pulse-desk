@@ -1,0 +1,40 @@
+name: buys8 trial (typecheck and tests, never red)
+on:
+  push:
+    branches: ["builder/buys8-r2-run"]
+permissions:
+  contents: read
+concurrency:
+  group: buys8-run
+  cancel-in-progress: true
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["tsc", "1", "2", "3", "4", "ahead"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install -g npm@11.9.0 --no-audit --no-fund && npm ci
+      - name: ${{ matrix.part }}
+        shell: bash {0}
+        run: |
+          case "${{ matrix.part }}" in
+            tsc) npm run typecheck > out.txt 2>&1; echo "exit $?" >> out.txt ;;
+            ahead) node scripts/clock-ahead-offset.mjs >> env.txt; set -a; . ./env.txt; set +a; node scripts/clock-ahead-run.mjs > out.txt 2>&1; echo "exit $?" >> out.txt ;;
+            *) node scripts/test-shard.mjs ${{ matrix.part }} 4 > out.txt 2>&1; echo "exit $?" >> out.txt ;;
+          esac || true
+          grep -nE "^✖|^not ok|error TS|^exit|AssertionError|failed:" out.txt | cut -c1-300 | head -60 || true
+          tail -5 out.txt | cut -c1-300
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: trial-${{ matrix.part }}
+          retention-days: 3
+          path: out.txt
