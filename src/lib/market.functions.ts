@@ -458,6 +458,9 @@ async function krakenDay(items: BoardItem[]): Promise<Map<string, { price: numbe
   return out;
 }
 
+/** weak46: the board's Kraken coins' prices now, one request, for the half-hourly sample the nudge keeps. */
+export const krakenBoardPrices = () => krakenDay(WIDE_BOARD_ITEMS.filter((item) => item.venue === "kraken"));
+
 /** A market's daily bars from the source that actually carries it. */
 async function barsOf(yahoo: string): Promise<ChartRead | null> {
   if (COINBASE_BARS.has(yahoo)) return coinbaseBars(yahoo, true);

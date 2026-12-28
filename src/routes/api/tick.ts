@@ -68,7 +68,8 @@ async function nudge(request: Request) {
   if (!tickWindowOpen(new Date(started))) return Response.json({ ran: false, ok: null, waiting: "outside the tick window" });
   // e2e13: the edge's copy of the coins' prices a day ago is filled inside the window, beside the run and never waited
   // for, so servers started later in the half hour (or after a deploy) find it. A copy already kept costs nothing.
-  void Promise.all([import("@/lib/e2e3/coin-day-base.server"), import("@/lib/stored-answer.server")]).then(([m, s]) => s.hostDefer(m.readEdgeSamples(new URL(request.url).origin, started))).catch(() => undefined);
+  // weak46: first, a sample of this half hour if no server has taken one (one request to Kraken for every coin).
+  void Promise.all([import("@/lib/e2e3/coin-day-base.server"), import("@/lib/stored-answer.server")]).then(([m, s]) => s.hostDefer(m.keepCoinSamples(started, async () => (await import("@/lib/market.functions")).krakenBoardPrices()).then(() => m.readEdgeSamples(new URL(request.url).origin, started)))).catch(() => undefined);
   // e2e14: the same for the futures' kept settlements, after what this server saw itself is merged into the stored row.
   void Promise.all([import("@/lib/futures-session-prev.server"), import("@/lib/stored-answer.server")]).then(([m, s]) => s.hostDefer(m.syncSessionPrevs(started, { db: true }).then(() => m.readEdgeSessionPrevs(new URL(request.url).origin, started)))).catch(() => undefined);
   try {

@@ -8,6 +8,7 @@ import { createFileRoute } from "@tanstack/react-router";
 //                   server that has just started can measure a 24-hour change without the database;
 //   ?futurebases=1  each future's settlement before its session, as kept while it traded (e2e14), kept by the edge for two
 //                   hours: what a finished future's day change is measured from on a server that has just started;
+//                   Either answers 204 when nothing is held (weak46);
 //   ?copy=name      one shared read of Yahoo for every server instance (src21-c, src/lib/src21/copies.ts): a board group,
 //                   a daily chart, the VIX card, the 15-minute Bitcoin card, or ten currency pairs' closes. Asked by the
 //                   site's own servers; the edge keeps it exactly as long as the copy itself says it may be used;
@@ -48,17 +49,24 @@ export const Route = createFileRoute("/api/quotes")({
             return apiError(ENDPOINT, 504, "source_failed", "The source could not be read for this copy just now.");
           }
         }
+        // weak46: "nothing held just now" is an ordinary answer (204), never an error; a store that did not answer is one.
+        const { keepIntoWindow } = await import("@/lib/weak46/stored-prices");
+        const keptCopy = async (read: () => Promise<unknown>, keepS: number, code: string, says: string) => {
+          try {
+            const kept = await read();
+            if (!kept) return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
+            return new Response(JSON.stringify(kept), { headers: { "content-type": "application/json", ...lane.sharedCache(keepIntoWindow(Date.now(), keepS), 0) } });
+          } catch {
+            return apiError(ENDPOINT, 503, code, says);
+          }
+        };
         if (url.searchParams.get("coinbases") === "1") {
           const { coinEdgeAnswer, COIN_EDGE_KEEP_S } = await import("@/lib/e2e3/coin-day-base.server");
-          const kept = await coinEdgeAnswer(Date.now());
-          if (!kept) return apiError(ENDPOINT, 503, "no_day_back_prices", "No coin prices from a day ago are held just now.");
-          return new Response(JSON.stringify(kept), { headers: { "content-type": "application/json", ...lane.sharedCache(COIN_EDGE_KEEP_S, 0) } });
+          return keptCopy(() => coinEdgeAnswer(Date.now()), COIN_EDGE_KEEP_S, "no_day_back_prices", "The stored coin prices could not be read just now.");
         }
         if (url.searchParams.get("futurebases") === "1") {
           const { futuresEdgeAnswer, FUTURES_EDGE_KEEP_S } = await import("@/lib/futures-session-prev.server");
-          const kept = await futuresEdgeAnswer(Date.now());
-          if (!kept) return apiError(ENDPOINT, 503, "no_settlements", "The futures' stored settlements cannot be read just now.");
-          return new Response(JSON.stringify(kept), { headers: { "content-type": "application/json", ...lane.sharedCache(FUTURES_EDGE_KEEP_S, 0) } });
+          return keptCopy(() => futuresEdgeAnswer(Date.now()), FUTURES_EDGE_KEEP_S, "no_settlements", "The futures' stored settlements cannot be read just now.");
         }
         const monitor = await import("@/lib/live-monitor.functions");
         if (url.searchParams.get("status") === "1") {
