@@ -106,15 +106,15 @@ export async function oldRows(sql: Sql, s: OldSpec, settled: boolean, every = fa
   });
 }
 /** The rows that are units, with what is compared. */
-function unitsOf(s: OldSpec, rows: readonly OldRow[]): Array<OldRow & { ours: number; said: number }> {
+export function oldUnits(s: OldSpec, rows: readonly OldRow[]): Array<OldRow & { ours: number; said: number }> {
   const said = s.said ? s.said(rows) : rows.map((r) => num(r.d[s.field!]));
   return rows.flatMap((r, i) => { const [o, p] = [num(r.d[s.against ?? "ours"]), said[i]]; return o == null || p == null ? [] : [{ ...r, ours: o, said: p }]; });
 }
 export function oldCounts(s: OldSpec, rows: readonly OldRow[]): Counts & { firstDue: string | null } {
-  const mine = unitsOf(s, rows), done = mine.filter((r) => r.done), days = [...new Set(done.map((r) => r.day))].sort();
+  const mine = oldUnits(s, rows), done = mine.filter((r) => r.done), days = [...new Set(done.map((r) => r.day))].sort();
   return { units: mine.length, graded: done.length, dueDays: days.length, firstDue: days[0] ?? null };
 }
-const settledOf = (s: OldSpec, rows: readonly OldRow[]) => unitsOf(s, rows).filter((r): r is Done => r.y != null);
+const settledOf = (s: OldSpec, rows: readonly OldRow[]) => oldUnits(s, rows).filter((r): r is Done => r.y != null);
 export const oldCell = (s: OldSpec, rows: readonly OldRow[]): OnceCell => onceCell(settledOf(s, rows).map((r) => ({ day: r.day, d: (r.ours - r.y) ** 2 - (r.said - r.y) ** 2 })), { rows: s.rows, days: s.days, t: 2 });
 
 const round = (v: unknown): unknown => JSON.parse(JSON.stringify(v, (_, x) => (typeof x === "number" ? rd(x) : x)));

@@ -49,7 +49,7 @@ export type OnceBar = "register" | "parts" | "own";
 export type OnceVerdict = { verdict: string; adjustedP: number | null };
 /** The verdict of an entry judged once. `others`: the p of every other cell its correction counts. */
 export function finishOnce(cell: OnceCell, others: readonly number[]): OnceVerdict {
-  if (cell.own) return { verdict: Object.entries(cell.own).map(([k, v]) => `${k}: ${v}`).join("; "), adjustedP: null };
+  if (cell.own) return { verdict: Object.entries(cell.own).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => `${k}: ${v}`).join("; "), adjustedP: null };
   if (!cell.enough) return { verdict: "TOO FEW TO TELL", adjustedP: null };
   const adjustedP = cell.p == null ? null : bhOfFirst([cell.p, ...others]);
   return { verdict: cell.barsOk && adjustedP != null && adjustedP <= 0.05 ? "PASSES" : "DID NOT PASS", adjustedP };
