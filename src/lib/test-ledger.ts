@@ -2483,6 +2483,8 @@ export const LEDGER: Record<string, LedgerSource> = {
     return sequentialLedgerRead({ id: "2026-12-28-buys8-strict-buy-stopped-forward", registered: "2026-12-28", sequential: design }, new Date().toISOString().slice(0, 10));
   } },
   "2026-12-28-buys8-fails-file-prices-dry": { file: null, exportName: null, fields: [], name: "Proposal, not run: whether the SEC's fails-to-deliver files hold enough closing prices of companies that later stopped trading (one file, counts only)", read: async () => ({ registerId: "2026-12-28-buys8-fails-file-prices-dry", verdict: "descriptive record" as const, said: "Registered 2026-12-28 before any file was read. Nothing is built or switched on: the owner decides whether the one trial read is made." }) },
+  // buys10 (accurate BUY ratings, round 10, 2026-12-28)
+  "2026-12-28-buys10-quality-value-readiness-addendum": { file: null, exportName: null, fields: [], name: "Amendment: the quality and value test scores only once the company figures back to 2009 have finished loading", read: async () => ({ registerId: "2026-12-28-buys10-quality-value-readiness-addendum", verdict: "descriptive record" as const, said: "Written down before any return was read. A history two thirds loaded could have met the test's own trigger, and its one scoring would have rested on whichever companies were read first. No arm, cut, bar, period or expected answer changes." }) },
 };
 
 /** A models5 range history test: one part per horizon, each with the script's own verdict. */
