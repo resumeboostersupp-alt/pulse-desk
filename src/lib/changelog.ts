@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "The algorithm can now check whether its own chances are getting worse",
+    changes: [
+      { kind: "model", text: "We built an alarm that should notice when our own Weather or Props chances get worse than they used to be, compared with the market price. If it is ever turned on, it can only make us more careful. For now it changes nothing you see and only answers when we ask it: on made-up results it works, but we have too few days of our own to know if it catches a real slip." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Our own Weather and Props predictions can become BUYs, once they pass their test",
     changes: [
       { kind: "model", text: "Our own temperature and player-prop predictions can now be called a BUY, but only once their own test shows such bets make money after fees. Neither has been tested yet, neither is expected to pass, and until one does nothing on the site changes. First answers: Feb 17, 2027 for player props and Mar 31, 2027 for temperatures." },
