@@ -145,7 +145,7 @@ export function EconomySweep2Card() {
     <Card
       title="How households feel, and the inflation they expect"
       credit={UMICH_CREDIT}
-      sources={[{ name: "University of Michigan Surveys of Consumers", href: UMICH_PAGE, feed: f, about: "The index of consumer sentiment (1966 = 100) and the median price rise households expect over the next year and the next five to ten years. Published twice a month: preliminary mid-month, final at month end. No terms page was found; the survey is credited by name." }]}
+      sources={[{ name: "University of Michigan Surveys of Consumers", href: UMICH_PAGE, feed: f, about: "The index of consumer sentiment (1966 = 100) and the median price rise households expect over the next year and the next five to ten years. Published twice a month: preliminary mid-month, final at month end. Reuse needs written consent; the survey is credited by name." }]}
     >
       <Block feed={f}>
         {(d) => (
@@ -328,7 +328,7 @@ export function CryptoSweep2Card() {
       credit={LLAMA_CREDIT}
       sources={[
         { name: "DefiLlama stablecoins", href: LLAMA_PAGE, feed: stables, about: "Dollar-pegged stablecoins only. Growing supply means more dollars parked on crypto rails; it has often been read as buying power, not tested here." },
-        { name: "DefiLlama chains and DEX volume", href: "https://defillama.com/", feed: defi, about: "Total value locked per chain and trading volume on decentralised exchanges. DefiLlama's API is free and open; no terms page was read." },
+        { name: "DefiLlama chains and DEX volume", href: "https://defillama.com/", feed: defi, about: "Total value locked per chain and trading volume on decentralised exchanges. DefiLlama's API needs no key; its terms forbid republishing without permission." },
       ]}
     >
       <Block title="Stablecoins in circulation" feed={stables}>

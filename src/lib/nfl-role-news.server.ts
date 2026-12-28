@@ -3,8 +3,8 @@
 //
 // COLLECTOR STEP "nfl role news" (never throws; one note):
 //   1. CBS Sports' fantasy news sitemap, https://www.cbssports.com/news-fantasy-sitemap.xml (robots.txt allows it and
-//      the /fantasy/football/news/ pages; /data/ and /component/ are disallowed and never asked): at most every 30
-//      minutes, one request. Its football items (about 200 a day, headlines and publish times) are classified.
+//      the /fantasy/football/news/ pages; /data/ and /component/ are disallowed and never asked; the publisher's terms, recorded in
+//      research/betsmedia-sources.md, forbid automated gathering): at most every 30 minutes, one request. Its football items (about 200 a day, headlines and publish times) are classified.
 //   2. Item pages on the same host, only for stored role claims (bigger, smaller, new position) whose speaker is not
 //      yet known: at most 4 a run, one at a time, 2.5 seconds apart. Only the first paragraph is looked at, to find who
 //      said it; nothing of the article is kept but the headline and link.

@@ -1,18 +1,18 @@
 // bp15: the college basketball reader is off and asks nothing; football's share of the shared pool is safe; the names,
 // the chance and the owner's dry read. No network: every fetch here is a fake.
-//   node --experimental-strip-types --test src/lib/bp15/bp15.test.ts
+//   node --experimental-strip-types --test src/lib/outside/cbb.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Sql } from "../db.ts";
 import { aliasImports, DB_STUB, migratedDb } from "../test-pglite.ts";
 import { QUOTA_RULES } from "../ingest/quota.ts";
-import { matchHoops, schoolForms, schoolOf } from "../outside/college-hoops.ts";
-import { CBB_ON, CBBD_HOST, cbbSeason, eloChance, FOOTBALL_UNCOUNTED, mayAsk, parseElo, parseGames, parseTeams, POOL, POOL_STOP, toMatchable } from "./cbb.ts";
-import { NAMES_BAR, scoreNames, unmatched } from "./names.ts";
-import { HARD, SCHOOLS } from "./schools.fixture.ts";
+import { matchHoops, schoolForms, schoolOf } from "./college-hoops.ts";
+import { CBB_ON, CBBD_HOST, cbbSeason, eloChance, FOOTBALL_UNCOUNTED, mayAsk, parseElo, parseGames, parseTeams, POOL, POOL_STOP, toMatchable } from "../bp15/cbb.ts";
+import { NAMES_BAR, scoreNames, unmatched } from "../bp15/names.ts";
+import { HARD, SCHOOLS } from "../bp15/schools.fixture.ts";
 
 aliasImports({ "@/lib/db": DB_STUB });
-const { cbbDry, DRY_KEY, PAUSE_KEY, readGames } = await import("./cbb.server.ts");
+const { cbbDry, DRY_KEY, PAUSE_KEY, readGames } = await import("../bp15/cbb.server.ts");
 
 const NOW = Date.parse("2027-01-06T15:00:00Z");
 const DAY = 86_400_000;
