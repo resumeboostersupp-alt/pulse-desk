@@ -43,6 +43,7 @@ async function main(dir) {
   for (; ; fl++) { const r = await get(`filings=export&part=${fl}`, true); if (!r) break; await save(`fl-${String(fl).padStart(4, "0")}.jsonl.gz`, r); }
   console.log(`${new Date().toISOString()} filings export: ${fl} parts`);
   // figures back to 2009 (register 2026-12-27-buys2-history-source-addendum); none before that code is live and filled
+  await save("fh-dry.json", await get("filings=history-dry"));
   let fh = 0;
   for (; ; fh++) { const r = await get(`filings=history&part=${fh}`, true); if (!r) break; await save(`fh-${String(fh).padStart(4, "0")}.jsonl.gz`, r); }
   console.log(`${new Date().toISOString()} figures back to 2009: ${fh} parts`);

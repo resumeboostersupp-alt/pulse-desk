@@ -73,7 +73,7 @@ async function defaultJson(url: string): Promise<unknown | null> {
   return res ? res.json() : null;
 }
 
-async function takeLease(sql: Sql, now: number, ms = 70_000): Promise<boolean> {
+export async function takeLease(sql: Sql, now: number, ms = 70_000): Promise<boolean> {
   const got = await sql<{ key: string }>`
     insert into kv (key, value, at) values (${LEASE_KEY}, ${JSON.stringify({ until: now + ms })}::jsonb, now())
     on conflict (key) do update set value = excluded.value, at = excluded.at
@@ -81,7 +81,7 @@ async function takeLease(sql: Sql, now: number, ms = 70_000): Promise<boolean> {
     returning key`;
   return got.length > 0;
 }
-async function dropLease(sql: Sql): Promise<void> {
+export async function dropLease(sql: Sql): Promise<void> {
   await sql`update kv set value = ${JSON.stringify({ until: 0 })}::jsonb where key = ${LEASE_KEY}`.catch(() => undefined);
 }
 

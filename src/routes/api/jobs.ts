@@ -63,6 +63,11 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=buys8-check                    buys8: the listings that left the exchanges (last close kept, stopped-on
 //                                                 day, why) and how many each stock forward record had named; counts
 //                                                 only. Reads only.
+//   /api/jobs?mode=buys10-figures                 buys10: read-only, the company figures back to 2009 beside the site's other
+//                                                 copy of the same filings, 200 companies; no price, no outside host.
+//   /api/jobs?mode=buys10-fails-trial-on|off      buys10: switches the one dry read of an SEC fails-to-deliver file (off by default).
+//   /api/jobs?mode=buys10-fails-trial             buys10: that read, once, counts only (2026-12-28-buys8-fails-file-prices-dry);
+//                                                 answers the kept counts after it; database window only.
 //   /api/jobs?mode=learn2-laggards                learn2: the month's likely-laggard list (register 2026-12-20-learn2-laggard-forward,
 //                                                 frozen model src/lib/learn/laggard-model.ts) into estimates and kv
 //                                                 learn2-laggards; write window only (learn2-laggards.yml).
@@ -1095,6 +1100,22 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { stoppedCheck }] = await Promise.all([import("@/lib/db"), import("@/lib/buys8/check.server")]);
             return Response.json(await stoppedCheck(await getSql(), Date.now() + 40_000), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "buys10-fails-trial-on" || modeArg === "buys10-fails-trial-off") {
+            const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]);
+            return Response.json({ ok: true, "fails-trial": await setSwitch(await getSql(), "fails-trial", modeArg.endsWith("-on")) });
+          }
+          if (modeArg === "buys10-figures") {
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { figuresCheck }, { universe }] = await Promise.all([import("@/lib/db"), import("@/lib/buys10/figures-check.server"), import("@/lib/universe-data")]);
+            return Response.json(await figuresCheck(await getSql(), universe.markets), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "buys10-fails-trial") {
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { runFailsTrial }] = await Promise.all([import("@/lib/db"), import("@/lib/buys10/fails-trial.server")]);
+            return Response.json(await runFailsTrial(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "learn2-laggard-grade" || modeArg === "learn2-laggards") {
             // learn2 stage 2: the likely-laggard list (2026-12-20-learn2-laggard-forward): grade each list 120 sessions on
