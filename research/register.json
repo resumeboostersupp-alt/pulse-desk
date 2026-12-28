@@ -14298,6 +14298,61 @@
       "multipleTesting": "No new cell: the field has no verdict of its own. Counted in no correction more than before.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo14-weather-morning-bulletin-copy' (amendment, descriptive).",
       "entered": "2026-12-28 by the algo14 builder, before its code; no row has been written under it."
+    },
+    {
+      "id": "2026-12-28-algo15-which-contracts-mispriced-history",
+      "registered": "2026-12-28",
+      "registeredAt": "2026-12-28T18:40Z",
+      "family": "algo15-2026-12-28",
+      "planItem": "algo10 audit section 5 item 7 (algo15 brief): on our own stored settled contracts, is one kind of contract priced wrong by more than fees and spread, on days not used to find it?",
+      "claim": "HISTORY: in at least one of twelve fixed kinds of Kalshi contract, buying one fixed side (the dearer or the cheaper, chosen on the earlier days) at the asking price, where at least 100 contracts were on offer, earned money after the exchange's fee on the later days.",
+      "askedBefore": [
+        "2026-12-02-archive-discover-confirm: the same find-then-check question by category, horizon and price band on older archives.",
+        "2026-12-02-kalshi-longshot-fills and 2026-12-06-h9-maker-taker-split: long shots and favourites (the dear side) on the Kalshi archive.",
+        "2026-12-20-bets7-time-decay-backtest: exchange x price band x hours to close on our own marks to 12-20, at the ask after fees, sixty cells; none passed.",
+        "2026-12-21-learn6-bets-why-study, 2026-12-21-learn7-bets-mark-fill-study, 2026-12-22-outside2-class-history and 2026-12-22-outside3-edge-check: our own marks by price band, hours, field size and family.",
+        "2026-12-08-favourite-longshot-bands-forward (exchange x subject x price band), 2026-12-02-live-scorecard-tier-test (quotes wider than 10 cents) and 2026-12-08-sig-08-longshot-by-category-horizon: open forward tests of price band by family, of spread and of horizon.",
+        "2026-12-26-bp4-weather-settlement-day-forward and 2026-12-28-algo9-weather-morning-forward: the settlement day and the hour of the write, for our own Weather chance."
+      ],
+      "new": "What none of them asked: only quotes with a known number of contracts on offer, and the size on offer as a kind of its own.",
+      "offLimits": {
+        "rule": "A contract that belongs to an open forward test is left out whole, whatever quote would be used, because its settlement is that test's result.",
+        "rows": [
+          "2026-12-08-favourite-longshot-bands-forward, and with it 2026-12-08-sig-08-longshot-by-category-horizon at one day and beyond: every contract with a daily mark from 2026-12-09 on that is dated on or before the UTC day one day before its close.",
+          "2026-12-02-live-scorecard-tier-test: every contract with a mark written from 2026-12-02 on, 24 hours or more before its close.",
+          "2026-12-08-late-favourite-drift-forward: every contract with a stored quote from 2026-12-08 on, 20 to 28 hours before its close.",
+          "2026-12-06-paper-market-making, 2026-12-06-large-trade-imbalance and 2026-12-08-kalshi-dear-maker-tapes-forward: every contract with a stored trade tape (bet_trades)."
+        ],
+        "notListable": "Contracts in bet_verdicts, bet_ladder_marks, bet_view_marks, bet_refs and the other forward tests' own tables cannot be listed from the read-only export. So the counts here are the MOST that is allowed; the true number is smaller."
+      },
+      "data": "bet_ticks (quotes with sizes), bet_marks (close and category), bet_mark_events (question), bet_trades (which contracts have a tape) and bet_results, read page by page from Actions through the site's read-only export, inside the database window. Kalshi only: no size is stored for Polymarket.",
+      "unit": "One contract, once: its first stored quote with 0 < bid <= ask < 1 taken before its close with at least 100 contracts on offer on BOTH sides (Yes at the ask, No at one less the bid). The dearer side is the one whose middle price is 50 cents or more (Yes on a tie). Result per share = 1 if the side bought won, else 0, less the price paid, less the taker fee of a 100-contract order (bet-value.ts feePerShare). No middle price enters a result.",
+      "cells": [
+        "family Sports",
+        "family Economy",
+        "family Weather",
+        "family Crypto",
+        "family Politics",
+        "under 24 hours to the close",
+        "24 to 72 hours",
+        "72 hours or more",
+        "dearer side priced 50 to 75 cents",
+        "dearer side priced 75 to 98 cents",
+        "under 1,000 contracts on offer on the thinner side",
+        "1,000 or more on the thinner side"
+      ],
+      "notCells": "Spread: 2026-12-02-live-scorecard-tier-test is open and its own rule bars another spread threshold on these marks if it fails. Number of traders: it is stored nowhere.",
+      "countsFirst": "Contracts, questions and close days per cell are counted first, with which way a contract settled dropped as it is read. A cell OPENS only with at least 300 allowed contracts on at least 30 UTC close days. No outcome is read for a cell that does not open; it reads TOO FEW TO TELL. If no cell opens, no outcome is read at all.",
+      "split": "Per open cell, close days in order: the first 60% find, the rest check. FIND: the side with the higher mean result; carried only if that mean is above 0. CHECK: the same side on the later days, once.",
+      "passRule": "SURVIVES when the check part's mean is above 0 and its one-sided p clears Holm at 0.05 over all twelve cells (a cell not open or not carried counts as p = 1). The standard error is the larger of two: clustered by question and close day together, and clustered by close day (CR1). The check part needs 100 contracts on 10 close days. A survivor is still history: it leads to a DRAFT of one forward entry, never to a call.",
+      "expected": "EXPECTED ANSWER, written first: none survives. And, from the counts below, no cell opens, so the honest word is TOO FEW TO TELL for all twelve and no outcome is read.",
+      "seenBefore": "Counts only (Actions run 52357293205, 2026-12-28T18:31Z, which way a contract settled dropped as it was read): 153,736 settled contracts with a mark, on 29 close days counted by their stored close; 435 ever had a quote with a size, on 20 days; after the first two exclusions 36 of those are left, on 4 days. Without asking for a size 25,023 are left, on 28 days. Also seen: the published results of the earlier entries named above.",
+      "barsKept": "The 300 contracts, 30 days and known size come from the brief and are not lowered because the store falls short of them.",
+      "kill": "One reading. If no cell opens, this entry ends as TOO FEW TO TELL; asking again needs a new entry with rows this one did not have. No bar, cell or exclusion changes after the run.",
+      "multipleTesting": "Twelve cells, Holm; all twelve enter the register's count.",
+      "display": "The audit only. No page, no order, no sizing, no advice.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo15-which-contracts-mispriced-history'.",
+      "entered": "2026-12-28 by the algo15 builder, alone in its commit, after the counts above and before the study's code and before any outcome was read."
     }
   ]
 }
