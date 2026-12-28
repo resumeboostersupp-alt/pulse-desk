@@ -7,7 +7,7 @@
 import type { Sql } from "../db.ts";
 import { S1, easyToTrade, strictRecordOf } from "../buys1/strict.ts";
 import { REASON_WORDS, type VerdictCode } from "../signals/asset-signal.ts";
-import { KEEP_DAYS, STRICT_DAYS_KEY, allMisses, firstMiss, isStockKind, strictOn, type Checks, type StrictDay, type StrictDays } from "./shown.ts";
+import { KEEP_DAYS, STRICT_DAYS_KEY, allMisses, firstMiss, isStockKind, strictOn, type Checks, type NoHigh, type StrictDay, type StrictDays } from "./shown.ts";
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 
@@ -45,8 +45,9 @@ async function judged(sql: Sql, rows: readonly Row[], up: boolean) {
   const trust = (await import("../sig13/trust-band.ts")).leaveOutTrustBand(rows);
   const one = await (await import("../sig7/one-class.server.ts")).oneClassOf(sql, trust.kept);
   const left = new Set(trust.left), other = new Set(one.dropped.map((x) => x[0]));
-  const checks = (x: Row, high: boolean | null, strong = x.verdict === 2): Checks => ({ up, strong, close: x.close, dvBasis: x.dvBasis, dollarVol: x.dollarVol, laggard: x.laggard, trust: left.has(x.symbol), otherClass: other.has(x.symbol), high, min: { close: S1.close, dv: S1.dv } });
-  return { kept: one.kept, checks };
+  const why = new Map<string, NoHigh>();
+  const checks = (x: Row, high: boolean | null, strong = x.verdict === 2): Checks => ({ up, noHigh: why.get(x.symbol), strong, close: x.close, dvBasis: x.dvBasis, dollarVol: x.dollarVol, laggard: x.laggard, trust: left.has(x.symbol), otherClass: other.has(x.symbol), high, min: { close: S1.close, dv: S1.dv } });
+  return { kept: one.kept, checks, /** filled by nearHighs: why a name's 52-week high could not be read */ why };
 }
 const isBuy = (v: number | null | undefined) => v === 1 || v === 2;
 /** The finished session before `day`: its names keep their word until their own check at `day` is done. */
@@ -57,19 +58,19 @@ const before = (days: StrictDays, day: string): StrictDay | null => days.find((d
  * halves of the session; until they are read the answer is `open`, and holds only stocks whose own rows are in.
  */
 export async function strictDayOf(sql: Sql, day: string, now: number = Date.now(), o: { days?: StrictDays; view?: View | null } = {}): Promise<StrictDay | string> {
-  const { laggardsInForce, marketUpOn, nearHighs } = await import("../buys1/strict.server.ts");
-  const up = await marketUpOn(sql, day);
-  if (up == null) return `waits: SPY's stored closes do not reach ${day}`;
-  const lag = await laggardsInForce(sql, day);
+  const { laggardsInForce, marketAt, nearHighs } = await import("../buys1/strict.server.ts");
+  const spy = await marketAt(sql, day);
+  if (spy == null) return `waits: SPY's stored closes do not reach ${day}`;
+  const up = spy.up, lag = await laggardsInForce(sql, day);
   const [saved] = o.view !== undefined ? [] : await sql<{ value: unknown }>`select value from kv where key = 'signals1-today'`.catch(() => []);
   const view = o.view !== undefined ? o.view : saved ? asJson<View>(saved.value) : null;
   const { read: rows, unread, fromView } = await sessionRows(sql, day, view, lag?.symbols ?? new Set());
   if (!rows.length && !unread.length) return `waits: no stock's ${day} close is stored yet`;
   const prev = before(o.days ?? (await readStrictDays(sql)), day), had = new Set(prev?.names.map((x) => x[0]));
-  const { kept, checks } = await judged(sql, rows, up);
+  const { kept, checks, why } = await judged(sql, rows, up);
   const strong = up ? kept.filter((x) => x.verdict === 2 && easyToTrade(x)) : [];
   const waiting = unread.filter((x) => had.has(x.symbol));
-  const high = await nearHighs(sql, up ? [...strong, ...waiting] : [], day);
+  const high = await nearHighs(sql, up ? [...strong, ...waiting] : [], day, why);
   const inRule = new Set(strictRecordOf(day, kept, up, high).names.map((x) => x[0]));
   const names: StrictDay["names"] = [], missed: StrictDay["missed"] = {}, gone: NonNullable<StrictDay["gone"]> = {};
   const { sessionCoverage } = await import("../screener-opps.server.ts");
@@ -102,7 +103,7 @@ export async function strictDayOf(sql: Sql, day: string, now: number = Date.now(
   }
   const rest = await sql<{ symbol: string }>`select symbol from screener_rows where day = ${day}::date and verdict in (1, 2) and coalesce(kind, '') not in ('stock', 'adr') order by symbol`;
   return {
-    day, at: new Date(now).toISOString(), up, laggard: lag?.asOf ?? null, names: names.sort((a, b) => (a[0] < b[0] ? -1 : 1)), missed, other: rest.map((r) => String(r.symbol)),
+    day, at: new Date(now).toISOString(), up, spy: spy.spy, laggard: lag?.asOf ?? null, names: names.sort((a, b) => (a[0] < b[0] ? -1 : 1)), missed, other: rest.map((r) => String(r.symbol)),
     ...(open ? { open: true as const } : {}), ...(Object.keys(gone).length ? { gone } : {}),
   };
 }
@@ -145,12 +146,12 @@ export async function settleBefore(sql: Sql, day: string, rows: ReadonlyArray<{ 
   const had = new Set(prev.names.map((x) => x[0]));
   const mine = rows.filter((r) => r.day === day && r.close != null && isStockKind(r.kind) && had.has(r.symbol) && now?.missed[r.symbol] == null && now?.gone?.[r.symbol] == null && !now?.names.some((x) => x[0] === r.symbol));
   if (!mine.length) return 0;
-  const { laggardsInForce, marketUpOn, nearHighs } = await import("../buys1/strict.server.ts");
-  const up = await marketUpOn(sql, day), lag = await laggardsInForce(sql, day);
+  const { laggardsInForce, marketAt, nearHighs } = await import("../buys1/strict.server.ts");
+  const spy = await marketAt(sql, day), up = spy?.up ?? null, lag = await laggardsInForce(sql, day);
   const list: Row[] = mine.map((r) => ({ symbol: r.symbol, name: r.name, close: r.close!, verdict: r.verdict, dollarVol: r.dollar_vol, dvBasis: r.dv_basis, liquidity: r.liquidity, inScan: r.in_scan, laggard: lag?.symbols.has(r.symbol) ?? false }));
-  const { checks } = await judged(sql, list, up ?? true);
-  const high = await nearHighs(sql, list.filter((x) => x.verdict == null || x.verdict === 2), day);
-  const d: StrictDay = now ?? { day, at: new Date().toISOString(), up: up ?? true, laggard: lag?.asOf ?? null, names: [], missed: {}, other: [], open: true };
+  const { checks, why } = await judged(sql, list, up ?? true);
+  const high = await nearHighs(sql, list.filter((x) => x.verdict == null || x.verdict === 2), day, why);
+  const d: StrictDay = now ?? { day, at: new Date().toISOString(), up: up ?? true, ...(spy ? { spy: spy.spy } : {}), laggard: lag?.asOf ?? null, names: [], missed: {}, other: [], open: true };
   let n = 0;
   for (const x of list) {
     const m = x.verdict != null && !isBuy(x.verdict) ? null : firstMiss({ ...checks(x, high.get(x.symbol) ?? true, x.verdict !== 1), otherClass: false });
@@ -168,14 +169,14 @@ export async function settleBefore(sql: Sql, day: string, rows: ReadonlyArray<{ 
  * stricter rule, by condition. Every condition is worked out for every stock, not only the first one missed.
  */
 export async function oneMisses(sql: Sql, day: string): Promise<{ buys: number; none: number; one: Record<string, number>; more: number } | null> {
-  const { laggardsInForce, marketUpOn, nearHighs } = await import("../buys1/strict.server.ts");
-  const up = await marketUpOn(sql, day);
+  const { laggardsInForce, marketAt, nearHighs } = await import("../buys1/strict.server.ts");
+  const up = (await marketAt(sql, day))?.up;
   if (up == null) return null;
   const { read } = await sessionRows(sql, day, null, (await laggardsInForce(sql, day))?.symbols ?? new Set());
-  const { checks } = await judged(sql, read, up);
+  const { checks, why } = await judged(sql, read, up);
   const buys = read.filter((x) => isBuy(x.verdict));
   const near = buys.filter((x) => allMisses(checks(x, true)).length <= 1);
-  const high = await nearHighs(sql, near, day);
+  const high = await nearHighs(sql, near, day, why);
   const one: Record<string, number> = {};
   let none = 0;
   for (const x of near) {

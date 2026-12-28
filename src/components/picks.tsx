@@ -16,7 +16,7 @@ import { PicksHistory } from "@/components/picks-history";
 import { RuleSweepTable } from "@/components/rule-sweep";
 import { StockFactsFor } from "@/components/stock-facts";
 import { TiltChip } from "@/components/tilt-chip";
-import { SignalCellView, useSignalCells } from "@/components/signals-today";
+import { SignalCellView, StockBuyState, useSignalCells } from "@/components/signals-today";
 import { loadPicksBoard, type AvoidPick, type BuyPick, type PickReading, type PicksBoard, type PicksLoad } from "@/lib/picks.functions";
 import { PICKS_RULE, READINGS, VERDICT_WORDS, type ListEntry, type PicksResults } from "@/lib/picks-engine";
 import { picksEngineResults } from "@/lib/picks-engine-results";
@@ -797,6 +797,7 @@ export function PicksView({ load, onOpen }: { load: PicksLoad | null | undefined
                 <CsvButton name={`model-picks-${state.asOf}`} header={["symbol", "name", "sector", "model_place", "of_scored", "month_end_close", "on_list_since", "months_on_list", "weight", "entry_close"]} rows={shownBuy.map(({ p }) => [p.symbol, p.name, p.sector, p.place, state.ranked, p.close, p.bought, p.monthsHeld, p.weight, p.entry])} />
               </div>
             </Fold>
+            <StockBuyState read={read} className="mt-2" />
             {view === "table" ? (
               <div className="mt-3 overflow-x-auto">
                 <p className="mb-1 text-xs text-muted">Every row is one the model ranks high, {history.verdicts.buy === "PASS ON HISTORY" ? "a kind of pick that passed its registered test" : "a kind of pick that failed its registered test"}; the Signal column is each stock&apos;s own reading.</p>

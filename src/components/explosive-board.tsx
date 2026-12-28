@@ -20,7 +20,7 @@ import type { BoardLoad, ExplosiveBoard as Board } from "@/lib/explosive-board.s
 import { readSavedExplosive } from "@/lib/saved-explosive";
 import { savedLabel } from "@/lib/saved-under-10";
 import { ASSET_LINES, BAND_WORDS, BANDS, BOARD, CLASS_WORDS, NOT_ADVICE, UNTESTED, beforeFillNote, dash, filterRows, sortRows, tiltWords, type AssetClass, type AssetRead, type Band, type BoardRow, type BoardTally, type SortKey as BoardSortKey } from "@/lib/explosive-board";
-import { BuysOnlyToggle, SignalCellView, StockLinks, buysOnly, bySignal, useSignalCells } from "@/components/signals-today";
+import { BuysOnlyToggle, SignalCellView, StockLinks, buysOnly, bySignal, noBuysHere, useSignalCells } from "@/components/signals-today";
 
 import { explosiveH1, explosiveH5Daily, explosiveH6, explosiveH8History } from "@/lib/explosive-results";
 import { breakoutResults } from "@/lib/breakout-results";
@@ -143,6 +143,7 @@ export function ExplosiveBoard({ onOpen }: { onOpen?: Open }) {
                 {rows.length.toLocaleString("en-US")} of {board.rows.length.toLocaleString("en-US")} rows · {board.universe.eligible.toLocaleString("en-US")} eligible stocks ({BANDS.map((b) => `${BAND_WORDS[b]} ${board.universe.byBand[b].toLocaleString("en-US")}`).join(", ")}) · {board.universe.charted} of {board.universe.shortlist} shortlisted charts read · built {short(board.builtAt)} New York time
               </p>
               <StockTable rows={rows.slice(0, limit)} onOpen={onOpen} signals={signalCells.cells} />
+              {!rows.length && onlyBuys ? <p className="mt-2 text-sm text-muted">{noBuysHere(signalCells)}</p> : null}
               {rows.length > limit && (
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
                   <span>Showing the first {limit.toLocaleString("en-US")} of {rows.length.toLocaleString("en-US")} in this order.</span>
