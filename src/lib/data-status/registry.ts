@@ -151,6 +151,14 @@ export const DATASETS: readonly Dataset[] = [
     tables: ["listing_events"], kv: ["feed:listed-directory", "day-quotes"], newest: kvAt("feed:listed-directory"), rule: { kind: "sessions", sessions: 1 },
     usedBy: "the wide scan, the Under $10 wide list, movers, the directory page; listing changes: chart markers only", source: "Nasdaq Trader symbol files and the scans",
   },
+  // ---------------------------------------------------------------- buys8 (migration 0366)
+  {
+    id: "stopped-listings", name: "Stocks that left the exchanges", what: "Each stock, ADR and fund that left the US listing files since December 2026: its last closes, the day it stopped trading once that is settled, and why it left where a stored filing says.",
+    tables: ["stopped_listings"], newest: kvAt("security-master"), rule: { kind: "sessions", sessions: 2 },
+    coverage: { sql: "select (select count(*) from stopped_listings where last_close is not null)::int as n, (select count(*) from stopped_listings)::int as of", of: "listings that left, with a last close kept" },
+    validity: [{ id: "stopped-after-back", text: "listings marked both back on an exchange and stopped", sql: "select count(*)::int as bad from stopped_listings where back_on is not null and stopped_on is not null" }],
+    usedBy: "the shadow record of the strict BUY with stopped companies graded (2026-12-28-buys8-strict-buy-stopped-forward) and the count of why companies leave; nothing on a page", source: "the listing changes, the stored closes and the stored SEC filing lists; no request of its own",
+  },
   {
     id: "marketstack-eod", name: "Marketstack end-of-day prices", what: "A second, paid source of daily US prices, splits and dividends.",
     tables: ["marketstack_eod", "marketstack_tickers", "marketstack_splits", "marketstack_dividends", "marketstack_misc"], kv: ["marketstack-state"],

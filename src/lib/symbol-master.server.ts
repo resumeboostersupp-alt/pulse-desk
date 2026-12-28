@@ -119,8 +119,15 @@ export async function collectListings(sql: Sql, now: Date = new Date(), fetcher:
           select ${day}::date, x.symbol, x.event, x.detail from jsonb_to_recordset(${JSON.stringify(d.events)}::jsonb) as x(symbol text, event text, detail jsonb)
           on conflict (day, symbol, event) do nothing`;
       } catch (error) {
-        changes += ` (not stored: ${error instanceof Error ? error.message.slice(0, 80) : "error"})`;
+        // buys8: replacing the list now would lose these changes for good (a delisting is seen once), so the old one stays.
+        return `listings failed: the day's changes could not be stored (${error instanceof Error ? error.message.slice(0, 80) : "error"}); the kept list stays`;
       }
+    }
+    if (d.tooMany) {
+      // buys8: a day not recorded as changes still keeps the names that went, so a real delisting among them is not lost.
+      const now$ = new Set(dir.rows.map((r) => r[0]));
+      const { keepSnapshot } = await import("./snapshots.server.ts");
+      await keepSnapshot(sql, "listing-gap", now.toISOString().slice(0, 10), { gone: before.rows.filter((r) => !now$.has(r[0])) }).catch(() => undefined);
     }
   }
   await writeKv(sql, DIRECTORY_KEY, dir);
