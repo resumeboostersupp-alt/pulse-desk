@@ -187,9 +187,11 @@ test("the test's read: price = the last crowd row at or before the write; voids 
   const out = await m.readSleeperProps(sql, NOW);
   assert.deepEqual(out.leftOut, { void: 1, noPrice: 1 });
   assert.equal(out.cells.drop.n, 2);
-  assert.ok(Math.abs((out.cells.drop.meanPriceResid ?? 0) - -0.45) < 1e-9);
-  assert.ok(Math.abs((out.cells.drop.meanOursResid ?? 0) - -0.6) < 1e-9);
-  assert.equal(out.verdict, "running");
+  // algo11: before the judging point the counts and nothing else; after it the figures.
+  assert.deepEqual([out.verdict, Object.keys(out.cells.drop)], ["running", ["n", "games", "days"]]);
+  const due = (await m.readSleeperProps(sql, Date.parse("2027-02-18T00:00:00Z"))).cells.drop as { meanPriceResid: number; meanOursResid: number };
+  assert.ok(Math.abs(due.meanPriceResid - -0.45) < 1e-9);
+  assert.ok(Math.abs(due.meanOursResid - -0.6) < 1e-9);
   const q = calls.find((c) => /c\.made_at <= l\.made_at/.test(c.text));
   assert.ok(q, "the price is the crowd row made at or before the record's write");
   assert.match(q!.text, /order by c\.made_at desc limit 1/);
