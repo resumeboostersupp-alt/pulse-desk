@@ -284,9 +284,16 @@ export function makerStatus(orders: readonly GradedOrder[], now: number): MakerS
   };
 }
 
-/** One plain line for the test ledger and the job's note. */
+/** What an answer may show before the test is judged: every count, and no result (algo14). The kept row holds the whole. */
+export function shownStatus(s: MakerStatus): MakerStatus {
+  if (s.state !== "collecting") return s;
+  const bare = (x: Stat): Stat => ({ ...x, mean: null, se: null });
+  return { ...s, through: bare(s.through), early: bare(s.early), late: bare(s.late), atPrice: bare(s.atPrice), roundedFee: bare(s.roundedFee), wrong: { n: 0, meanLossC: null } };
+}
+
+/** One plain line for the test ledger and the job's note (a public log): the result only once the test is judged. */
 export function makerLine(s: MakerStatus): string {
   if (!s.orders.written) return "No paper order written yet: the recorder writes its first at 2 pm New York on its first day live.";
-  const r = s.through.mean == null ? "no settled fill yet" : `${s.through.mean > 0 ? "+" : ""}${s.through.mean}¢ a contract after the maker fee${s.through.se != null ? ` (SE ${s.through.se})` : ""}`;
+  const r = s.state === "collecting" ? "the result is read once, when the test is judged" : s.through.mean == null ? "no settled fill yet" : `${s.through.mean > 0 ? "+" : ""}${s.through.mean}¢ a contract after the maker fee${s.through.se != null ? ` (SE ${s.through.se})` : ""}`;
   return `${s.orders.written.toLocaleString("en-US")} paper orders on ${s.orders.days} days; ${s.filledThrough} filled through, ${s.filledAt} filled at the price, ${s.unfilled} unfilled; ${r}. ${s.state === "collecting" ? "Collecting" : s.state}: ${s.why}`;
 }
