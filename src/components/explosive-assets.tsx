@@ -432,7 +432,7 @@ export function ExplosiveAssets({ board, onOpenCoin, onOpenBoard }: { board: Quo
             </WideTable>
           </Fold>
           <p className="text-xs text-muted">
-            Unusual means a day&apos;s move at least twice the asset&apos;s typical daily move (its last 20 sessions), a coin trading at least twice its 30-day average volume, or a price at the edge of its year. Coins: Coinbase 24-hour stats (Binance where Coinbase has none), traded $1M or more{coins?.at ? `, read ${new Date(coins.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : ""}. Futures and currencies: a year of Yahoo daily closes{futData?.pricesAt ? `, read ${new Date(futData.pricesAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : ""}. Round-3 readings: two years of Yahoo daily bars per coin and future, read once after each close by the breakout collector. Not advice.
+            Unusual means a day&apos;s move at least twice the asset&apos;s typical daily move (its last 20 sessions), a coin trading at least twice its 30-day average volume, or a price at the edge of its year. Coins: Coinbase 24-hour stats, traded $1M or more{coins?.at ? `, read ${new Date(coins.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : ""}. Futures and currencies: a year of Yahoo daily closes{futData?.pricesAt ? `, read ${new Date(futData.pricesAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : ""}. Round-3 readings: two years of Yahoo daily bars per coin and future, read once after each close by the breakout collector. Not advice.
           </p>
         </div>
       </Fold>

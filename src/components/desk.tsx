@@ -1784,7 +1784,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
         </button>
         <CryptoGlanceCard />
       </>) },
-      { tab: "crypto", id: "coins", title: "Every coin on Coinbase and Binance", cap: true, node: <Suspense fallback={<PartLoading name="Every coin" rows={8} />}><CryptoBoard /></Suspense> },
+      { tab: "crypto", id: "coins", title: "Every coin on Coinbase", cap: true, node: <Suspense fallback={<PartLoading name="Every coin" rows={8} />}><CryptoBoard /></Suspense> },
       { tab: "crypto", id: "sweep2", title: "More crypto readings", node: <CryptoSweep2Card /> },
       { tab: "crypto", id: "more", title: "More data: network, derivatives, the whole market", pinnable: false, node: (
         <Fold summary="More data" hint="network, derivatives and the whole crypto market" className="rounded-xl border border-border bg-surface">

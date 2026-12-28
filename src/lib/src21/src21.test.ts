@@ -5,9 +5,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readdirSync } from "node:fs";
 import type { Sql } from "../db.ts";
 import { aliasImports, DB_STUB, migratedDb } from "../test-pglite.ts";
-import { fromStopped, STOPPED_SOURCES } from "../outside/stopped.ts";
+import { CONNECTIONS, gateNote } from "../connections.ts";
+import { gatedHost } from "../ingest/refused-hosts.ts";
+import { hostsOf, LANES } from "../jobs/lanes.ts";
+import { fromStopped, STOPPED_SOURCES, stoppedNotes } from "../outside/stopped.ts";
 import { matchBeaQuestion, tableFromFred, buildBeaRead, viaFred } from "../outside/bea-releases.ts";
 import { buildBankRead, lastChange } from "../outside/central-banks.ts";
 import type { OutsideQuestion } from "../outside/types.ts";
@@ -186,4 +190,23 @@ test("no replacement asks a stopped host", async () => {
   }, "2026-12-28"))!;
   assert.ok(kept);
   for (const s of STOPPED_SOURCES) assert.ok(!canadaUrl("2024-01-01").includes(s.host));
+});
+
+test("Binance: its data address is gated, no reader names it, old figures are dropped, and its questions say why", () => {
+  for (const h of ["data-api.binance.vision", "binance.vision", "api.binance.com"]) assert.equal(gatedHost(h)?.gate, true, h);
+  const src = fileURLToPath(new URL("../../", import.meta.url));
+  const named = (readdirSync(src, { recursive: true }) as string[])
+    .map((f) => f.replaceAll("\\", "/"))
+    .filter((f) => /\.tsx?$/.test(f) && !/\.test\.ts$/.test(f) && !f.endsWith("changelog.ts"))
+    .filter((f) => readFileSync(join(src, f), "utf8").split("\n").some((l) => /binance\.vision/i.test(l) && !/^\s*(\/\/|\*)/.test(l)))
+    .sort();
+  assert.deepEqual(named, ["lib/connections.ts", "lib/ingest/refused-hosts.ts", "lib/outside/stopped.ts"]);
+  for (const lane of LANES) assert.ok(!hostsOf(lane).some((h) => /binance/.test(h)), lane);
+  const c = CONNECTIONS.find((x) => x.host === "data-api.binance.vision")!;
+  assert.match(gateNote(c) ?? "", /^Not asked: data-api\.binance\.vision is on the refused list/);
+
+  const q: OutsideQuestion = { venue: "polymarket", title: "Bitcoin above 60,000 on December 5?", category: "crypto", closesAt: null, rules: "Resolves on the Binance 1 minute candle for BTC/USDT.", outcomes: [{ label: "Yes", price: 0.5 }] };
+  assert.match(stoppedNotes(q).join(" "), /settles on Binance's own price, which is no longer read here/);
+  assert.deepEqual(stoppedNotes({ ...q, rules: "Resolves on Coinbase's BTC/USD price." }), []);
+  assert.equal(fromStopped({ id: "binance-settling-price", url: "https://www.binance.com/en/trade/BTC_USDT" }), true);
 });

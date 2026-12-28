@@ -119,7 +119,7 @@ test("fx context: the panel asks again soon (not in five minutes) while a part i
   assert.match(fx, /late/);
 });
 
-// ---------------------------------------------------------------- Crypto: Every coin on Coinbase and Binance
+// ---------------------------------------------------------------- Crypto: Every coin on Coinbase
 test("crypto: the day's swing is (24-hour high − low) / low, from the same exchange as the low and high", async () => {
   const { daySwing, boardRow } = await import("./outside/exchange-board.ts");
   const side = (last: number, low: number, high: number) => ({ last, open: last, high, low, traded: 1e6, trades: 100, volume30d: null });
@@ -137,11 +137,11 @@ test("crypto: the day's swing is (24-hour high − low) / low, from the same exc
   assert.equal(bn.rangeFrom, "binance");
 });
 
-test("crypto: the table has a Day's swing column and sort, and marks a Binance-only row's range as Binance's", () => {
+test("crypto: the table has a Day's swing column and sort, and names no exchange that is not read", () => {
   const src = readFileSync(new URL("../components/crypto-board.tsx", import.meta.url), "utf8");
   assert.match(src, /Day's swing/);
   assert.match(src, /\["swing", "Widest day's swing"\]/);
-  assert.match(src, /rangeFrom === "binance"/);
+  assert.doesNotMatch(src, /r\.binance|changeBinance/);
 });
 
 // ---------------------------------------------------------------- Politics: "ordered by the widest gap first"
@@ -351,9 +351,6 @@ test("crypto: a Binance-only ticker that is a US listing plus B is a tokenised s
   assert.deepEqual(t.totals, { coinbase: 1e9, binance: 2e9 });
   const { fromCoins } = await import("./explosive-assets.ts");
   assert.ok(fromCoins(rows, null).every((a) => !a.name.includes("NVDAB") && a.symbol !== "NVDAB"));
-  const src = readFileSync(new URL("../components/crypto-board.tsx", import.meta.url), "utf8");
-  assert.match(src, />tokenised share</);
-  assert.match(src, /showTokenised/);
 });
 
 // ---------------------------------------------------------------- tabs7-b: Dividends, one company's share classes

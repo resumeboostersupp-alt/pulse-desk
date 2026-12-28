@@ -1,7 +1,7 @@
 // Coins, commodities, currencies, stock-index and rate futures on the Explosive tab (owner 2026-12-07: "I only see
 // stocks in the explosive stocks and assets tab. I can't see assets or crypto. Fix this and upgrade it"). Pure; display
 // only. Every figure comes from a loader the site already runs:
-//   coins       the Crypto tab's exchange board (Coinbase 24-hour stats, Binance where Coinbase has none) and the coin
+//   coins       the Crypto tab's exchange board (Coinbase 24-hour stats) and the coin
 //               driver strip (the daily snapshot of flows, network, liquidity, funding, macro and mood);
 //   futures     the Futures tab's "in context" loader (a year of Yahoo daily closes, 20-day realized volatility);
 //   currencies  the Currencies tab's same loader;

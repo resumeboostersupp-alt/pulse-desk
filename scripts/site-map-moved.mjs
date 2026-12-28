@@ -17,6 +17,8 @@ export const MOVED = [
   // Undervalued draws these two as folds (a <summary>), not headings: level 0, which the live check does not expect as a heading.
   { page: "undervalued", text: "How the value score and the verdict are worked out", level: 0, drawnIn: "src/components/undervalued-tab.tsx", drawnAs: '<summary className="cursor-pointer font-medium">How the value score and the verdict are worked out</summary>' },
   { page: "undervalued", text: "What earlier cheap-stock tests found", level: 0, drawnIn: "src/components/undervalued-tab.tsx", drawnAs: "What earlier cheap-stock tests found (" },
+  // src21: the coin table lost its Binance columns (Binance refused this site).
+  { page: "crypto", text: "Every coin on Coinbase and Binance", rename: "Every coin on Coinbase", drawnIn: "src/components/crypto-board.tsx", drawnAs: ">Every coin on Coinbase</h2>" },
   // The Live tab's lead heading follows the clock (pre-market, intraday, after hours, shut: live-now.tsx); the map was
   // read while the market was shut, so it kept one of four titles that is on the page a few hours a day. Dropped.
   { page: "live", text: "Market shut: what's next", drop: true, drawnIn: "src/components/live-now.tsx", drawnAs: ': "Market shut: what\'s next";' },

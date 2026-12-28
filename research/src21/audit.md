@@ -86,3 +86,29 @@ From the terms already on record in this repo; no page was asked again. Nothing 
 **DefiLlama: our pages do not fit without permission.** Its terms (sections 8.4, 8.7 and 8.10, in `research/free-data-sources-2026-12.md`) forbid republishing in any form without permission. The Crypto tab and Today show its stablecoin supply, money locked per chain and exchange volume, coin pages show chain fees, and the sentiment page shows a stablecoin figure. Showing them is republishing, even with credit. Reading them for a private test would be a different use. Choice for the owner: ask DefiLlama, or stop showing the figures. No held source replaces money locked or exchange volume.
 
 **University of Michigan survey: our use does not fit without written consent.** The record says the public site carries figures under a four-week embargo, and other reuse needs written consent. The site shows the monthly index and the inflation households expect on the Economy tab, Today and the sentiment page, credited by name. A credit is not consent. The code's own comment said that no terms page was found; the later check is the one to follow. Choice for the owner: ask the survey, or stop. FRED also lists the survey, but the same owner's rights apply there, so moving to FRED would not settle it.
+
+# src21-b: Binance's data address stopped (2026-12-28)
+
+`data-api.binance.vision` is Binance under another name. Binance refused this site as binance.com, so the standing refused-host rule covers it. 129 requests in the day to 2026-12-28 11:00Z.
+
+**Does a running record or a grade read it? No.** No register entry names Binance. The three readers were:
+
+| Reader | Where it showed | Stored or graded? |
+|---|---|---|
+| `outside/binance.ts`, the settling price on a question whose rules name Binance | the question's page | No: it gave no chance, and `outside-observe.ts` has no rule for it, so neither the outside marks nor the source record ever wrote a row from it |
+| `outside/exchange-stats.ts`, one coin's 24 hours | the coin's page | No: kept in memory for a minute |
+| `outside/exchange-board.ts`, every coin | the Crypto tab's table, and the Explosive tab's coin list, built in the browser | No: kept in memory for two minutes |
+
+So no register amendment was needed.
+
+**What changed.** `binance.vision` is gated in `refused-hosts.ts`, and all three requests are gone from the code. The Crypto table is Coinbase alone: coins only Binance trades, its columns, the exchange filter, the gap and its tokenised shares are gone. A coin's page shows Coinbase alone. The Explosive tab judges a coin by Coinbase alone, so a coin that trades mostly on Binance can drop below that tab's traded-money floor. A question that settles on Binance says its price is no longer read. No other exchange's price is put in Binance's place. Binance funding rates shown as Hyperliquid reports them stay: they come from Hyperliquid and are labelled so.
+
+## Changelog line
+
+- data: We stopped reading Binance's public data address, because Binance refused this site. The Crypto tab's coin table and each coin's page now show Coinbase only, and questions that settle on Binance's price say it is no longer read here.
+
+## Check after the deploy
+
+1. The connection list shows Binance as "Not asked", with the reason.
+2. The request tally shows no request to data-api.binance.vision after the deploy hour.
+3. The Crypto tab's table is headed "Every coin on Coinbase" and fills.
