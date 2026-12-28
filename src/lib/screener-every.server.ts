@@ -16,7 +16,7 @@ import { jumpWhy, newestJump } from "./ratings4/newest-jump.ts";
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Sql } from "./db.ts";
 import { readStrictDays } from "./buys6/shown.server.ts";
-import { strictNote, strictOn, type StrictDays } from "./buys6/shown.ts";
+import { emptyLine, strictNote, strictOn, type StrictDays } from "./buys6/shown.ts";
 import { isPlaceholderClose, PLACEHOLDER_NOTE } from "./universe-wide.ts";
 import { lastClosedSession, previousSession, sessionsBetween } from "./nyse-calendar.ts";
 import { prevNoteText } from "./prev-close.ts";
@@ -1047,11 +1047,11 @@ export type EveryPage = { rows: EveryRow[]; total: number; page: number; pages: 
   /** screener3: the BUY readings' forward record in one line (kv screener2-wide-record, kept by /api/jobs?screener=grade). */
   record: string | null;
   /** buys6: the session's shown stock BUYs and what the list says about them once; other listings keep the older rule. */
-  strict: { buys: number; older: number; other: number; note: string } };
+  strict: { buys: number; older: number; other: number; note: string; /** the words of an empty list of BUYs */ empty: string } };
 
 const strictCounts = (days: StrictDays, last: string): EveryPage["strict"] => {
   const d = strictOn(days, last);
-  return { buys: d?.names.length ?? 0, older: d ? d.names.length + Object.keys(d.missed).length : 0, other: d?.other.length ?? 0, note: strictNote(days, last) };
+  return { buys: d?.names.length ?? 0, older: d ? d.names.length + Object.keys(d.missed).length : 0, other: d?.other.length ?? 0, note: strictNote(days, last), empty: emptyLine(days, last) };
 };
 
 export async function everyStockPage(sql: Sql, input: Partial<Record<keyof EveryQuery, unknown>> | null | undefined, now: number = Date.now()): Promise<EveryPage> {
