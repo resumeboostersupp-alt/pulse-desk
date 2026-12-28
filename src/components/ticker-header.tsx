@@ -21,6 +21,7 @@ import { loadTickerProfile, type TickerProfile } from "@/lib/ticker-profile.func
 import { loadCompanyFundamentals, type FundamentalsView } from "@/lib/company-fundamentals.functions";
 import { valuation } from "@/lib/outside/sec-facts";
 import { otherTwelveMonths } from "@/lib/sig19/revenue";
+import { notKnown, type Figure } from "@/lib/sig20/figures";
 import { sharedPageRead } from "@/lib/shared-read";
 import { marketClock } from "@/lib/live-top";
 import { sessionLabel } from "@/lib/stream-hub";
@@ -399,14 +400,17 @@ function StockStats({ symbol, price }: { symbol: string; price: number | null })
   const held = d?.held ?? null;
   const second = otherTwelveMonths(held);
   const salesNote = (own: string) => (held ? "sales not read in full" : own);
+  // sig20: a figure its own filings speak against reads "not known"; the reason is beside the company's figures below.
+  const gone = (...ks: Figure[]) => ks.some((k) => notKnown(d, k) != null);
+  const why = (own: string, ...ks: Figure[]) => (gone(...ks) ? "its filings do not agree on it" : own);
   const rows = [
     ...(second ? [{ label: "Sales, twelve months", hover: "The last four quarters' sales added up, from a second source.", value: second.lo === second.hi ? money(second.lo) : `${money(second.lo)} to ${money(second.hi)}`, note: `${second.source}, to ${dayTxt(second.end)}` }] : []),
     { label: "Company value", hover: "Share price times the newest share count on file.", value: money(val?.marketValue), note: `${filed} × price` },
-    { label: "Price to profit (P/E)", hover: "Share price over the last twelve months' profit per share. High means the price assumes a lot of future profit; negative profit shows –.", value: ratioTxt(val?.priceToEarnings), note: d?.ttm.end ? `twelve months to ${dayTxt(d.ttm.end)}` : filed },
-    { label: "Price to sales", hover: "Company value over the last twelve months' sales.", value: held ? "not known" : ratioTxt(val?.priceToSales), note: salesNote(filed) },
-    { label: "Price to book", hover: "Company value over stockholders' equity on the balance sheet.", value: ratioTxt(val?.priceToBook), note: filed },
+    { label: "Price to profit (P/E)", hover: "Share price over the last twelve months' profit per share. High means the price assumes a lot of future profit; negative profit shows –.", value: gone("eps") ? "not known" : ratioTxt(val?.priceToEarnings), note: why(d?.ttm.end ? `twelve months to ${dayTxt(d.ttm.end)}` : filed, "eps") },
+    { label: "Price to sales", hover: "Company value over the last twelve months' sales.", value: held || gone("revenue") ? "not known" : ratioTxt(val?.priceToSales), note: why(salesNote(filed), "revenue") },
+    { label: "Price to book", hover: "Company value over stockholders' equity on the balance sheet.", value: gone("equity") ? "not known" : ratioTxt(val?.priceToBook), note: why(filed, "equity") },
     { label: "Sales growth", hover: "Newest fiscal year's sales against the year before.", value: held ? "not known" : growth == null ? DASH : pctTxt(growth, 1), note: held ? salesNote(filed) : yNew ? `fiscal year to ${dayTxt(yNew.end)}` : filed },
-    { label: "Profit margin", hover: "The last twelve months' profit as a share of sales.", value: held ? "not known" : margin == null ? DASH : pctTxt(margin, 1).replace("+", ""), note: salesNote(filed) },
+    { label: "Profit margin", hover: "The last twelve months' profit as a share of sales.", value: held || gone("revenue", "netIncome") ? "not known" : margin == null ? DASH : pctTxt(margin, 1).replace("+", ""), note: why(salesNote(filed), "revenue", "netIncome") },
     { label: "Sold short", hover: "Shares borrowed and sold, betting on a fall (FINRA's twice-monthly figure).", value: shortLine ? "on record" : DASH, note: shortLine ?? "FINRA" },
   ];
   return <StatGrid title="Key figures" rows={rows} loading={v === undefined} note={v === undefined ? "Reading the SEC figures the site keeps…" : v === null || v.status !== "ok" ? `The SEC's figures are not on record for ${symbol}${v?.note ? `: ${v.note}` : "."}` : `From the company's SEC filings (kept by the site, read ${v.readAt ? dayTxt(v.readAt.slice(0, 10)) : DASH}) and FINRA.`} />;

@@ -11,6 +11,7 @@ import { classSafeShares, usableShares, type ShareCount, type Split } from "../v
 import { shareSpan, unknownText } from "../pipeline12/share-change.ts";
 import { ttmWithYear } from "../e2e4/ttm-year.ts";
 import { REVENUE_EVIDENCE_TAGS, type Held, type Off, type RevTags } from "../sig19/revenue.ts";
+import type { Wrong } from "../sig20/figures.ts";
 
 export class SecRefused extends Error {
   status: number;
@@ -145,13 +146,19 @@ export const FUNDAMENTALS_ASSUMPTIONS = [
 
 type XFact = Fact;
 type TagBook = Record<string, { units?: Record<string, XFact[] | undefined> } | undefined>;
-type Cell = { val: number; form: string; filed: string; derived: boolean };
+/** `mixed`: worked out from two versions of one year (sig20): the part taken off was restated after the whole was filed. */
+type Cell = { val: number; form: string; filed: string; derived: boolean; mixed?: boolean };
 type Series = { tag: string; q: Map<string, Cell>; y: Map<string, Cell>; newest: string };
 
 const FILING_FORMS = new Set(["10-Q", "10-K", "10-Q/A", "10-K/A"]);
 const okNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const between = (x: number, lo: number, hi: number) => x >= lo && x <= hi;
 const later = (a: string, b: string) => (a > b ? a : b);
+
+/** sig20 (register 2026-12-28-sig20-worked-out-figures-not-known-when-wrong): how far the part taken off may have been restated. */
+const MIXED_OVER = 0.05;
+/** The entry's one switch: off when the rule sets sales aside in over one copy in ten. */
+const MIXED_ON = true;
 
 /** One tag's facts as three-month and full-year figures keyed by the period's last day. */
 function durationSeries(tag: string, facts: XFact[], additive: boolean): Series {
@@ -175,10 +182,15 @@ function durationSeries(tag: string, facts: XFact[], additive: boolean): Series 
     else if (between(r.span, 350, 380)) put(y, r.end, { val: r.val, form: r.form, filed: r.filed, derived: false });
   }
   if (additive) {
+    const filings = (p: { start: string; end: string }) => facts.filter((f) => f?.start === p.start && f.end === p.end && okNum(f.val) && f.form && FILING_FORMS.has(f.form)).sort((a, b) => ((a.filed ?? "") < (b.filed ?? "") ? -1 : 1));
     for (const r of rows) {
       if (r.span < 170 || r.span > 380 || q.has(r.end)) continue;
       const prev = rows.find((p) => p.start === r.start && between(r.span - p.span, 80, 100));
-      if (prev) q.set(r.end, { val: r.val - prev.val, form: r.form, filed: later(r.filed, prev.filed), derived: true });
+      if (!prev) continue;
+      // The part as it stood when the whole was filed; or, for a whole filed again since, the whole as first filed beside the part.
+      const [now, then] = prev.filed > r.filed ? [prev.val, filings(prev).filter((f) => (f.filed ?? "") <= r.filed).at(-1)?.val] : [r.val, filings(r).find((f) => (f.filed ?? "") >= prev.filed)?.val];
+      const mixed = then != null && Math.abs(now - then) > MIXED_OVER * Math.max(Math.abs(r.val), Math.abs(prev.val), Math.abs(then));
+      q.set(r.end, { val: r.val - prev.val, form: r.form, filed: later(r.filed, prev.filed), derived: true, ...(mixed && MIXED_ON ? { mixed } : {}) });
     }
   }
   let last = "";
@@ -290,6 +302,11 @@ export type Fundamentals = {
   held?: Held;
   /** audit30: the quarters of a fiscal year they do not add up to: their sales are set aside here and read as null above. */
   off?: Off;
+  /** sig20: worked-out figures the company's own filings speak against, set aside here with the reason, and read as null (or mended) above. */
+  wrong?: Wrong;
+  /** sig20: the quarters whose figure mixes two versions of one year, by figure; and the balances where only the debt due within a year is on file although more was filed within the year before. */
+  mixed?: Record<string, string[]>;
+  partDebt?: string[];
 };
 /** One period's cash to shareholders. Money figures are positive dollars as filed; per-share as filed (not adjusted for a later split). */
 export type PayoutPeriod = {
@@ -405,11 +422,14 @@ export function parseFundamentals(json: unknown): Fundamentals {
     return s && s.val > 0 ? s.val : null;
   };
 
+  const mixed: Record<string, string[]> = {};
+  const note = (name: string, end: string) => { if (!mixed[name]?.includes(end)) (mixed[name] ??= []).push(end); };
   const period = (kind: "q" | "y", end: string): FundPeriod => {
     const derived: string[] = [];
     const take = (name: string, series: Series[]): number | null => {
       const c = at(series, kind, end);
       if (c?.derived) derived.push(name);
+      if (c?.mixed && kind === "q") note(name, end);
       return c ? c.val : null;
     };
     const revenue = take("revenue", d.revenue);
@@ -419,6 +439,7 @@ export function parseFundamentals(json: unknown): Fundamentals {
       if (cost) {
         grossProfit = revenue - cost.val;
         if (cost.derived && !derived.includes("grossProfit")) derived.push("grossProfit");
+        if (kind === "q" && (cost.mixed || mixed.revenue?.includes(end))) note("grossProfit", end);
       }
     }
     const operatingIncome = take("operatingIncome", d.operatingIncome);
@@ -513,6 +534,13 @@ export function parseFundamentals(json: unknown): Fundamentals {
     payTtm = { end: payQ[3].end, basis: "four quarters", dividendsPerShare: add("dividendsPerShare"), dividendsPaid: add("dividendsPaid"), buybacks: add("buybacks") };
   } else if (lastPayY) payTtm = { ...lastPayY, basis: "fiscal year" };
 
+  // sig20: balances whose only debt figure is the part due within a year, less than half of a whole one filed in the 400 days before.
+  const whole = [...new Set([...bs.debtAll, ...bs.debtLongOnly, ...bs.debtLongWithCurrent].flatMap((m) => [...m.keys()]))].sort();
+  const partDebt = [...new Set([...quarters, ...years].map((p) => p.end))].sort().filter((end) => {
+    const v = debtOn(end);
+    return v != null && !whole.includes(end) && whole.some((w) => w < end && daysBetween(w, end) <= 400 && (debtOn(w) ?? 0) > 2 * v);
+  });
+
   const revTags: RevTags = {};
   const pick = (m: Map<string, Cell>, ends: readonly string[]) => Object.fromEntries(ends.flatMap((e) => (m.has(e) ? [[e, m.get(e)!.val]] : [])));
   const [qEnds, yEnds] = [axis("q", 8), axis("y", 6)];
@@ -528,6 +556,7 @@ export function parseFundamentals(json: unknown): Fundamentals {
     latest: newest ? { end: newest.end, cash: newest.cash, totalDebt: newest.totalDebt, netDebt: newest.netDebt, equity: newest.equity, totalAssets: newest.totalAssets } : null,
     filed, tags,
     payouts: { years: payYears, ttm: payTtm }, revTags,
+    ...(Object.keys(mixed).length ? { mixed } : {}), ...(partDebt.length ? { partDebt } : {}),
   };
 }
 

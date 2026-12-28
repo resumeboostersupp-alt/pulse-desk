@@ -15,6 +15,7 @@ import * as W from "../src/lib/learn/wl-model.ts";
 import * as J from "../src/lib/learn/fund-join.ts";
 import * as B from "../src/lib/learn/buys2.ts";
 import { historyFigures } from "../src/lib/filings/history.ts";
+import { besideVerdict, DOUBT_ID, doubtsOf } from "../src/lib/sig20/doubt.ts";
 import { rowsFromJson } from "../src/lib/revgrowth-history.ts";
 import { cheapUniverse } from "../src/lib/cheap-universe-data.ts";
 import { universe as listed } from "../src/lib/universe-data.ts";
@@ -159,8 +160,24 @@ export function universe(D, from = K.discoveryFrom) {
 
 const revAt = (D, id, m) => { const c = D.rev.get(D.cikOf.get(id)); return c ? B.newestAt(c.at, m, K.revMaxAge)?.row ?? null : null; };
 
-/** QUALITY and VALUE scores of a date's names. */
-export function scores(D, d, { clean = false, sales = false } = {}) {
+/** The stored rows with sales of a doubtful shape (2026-12-28-sig20-quality-value-doubtful-rows-addendum): per company its marks, and the counts by the year filed. */
+export function doubtfulRows(D) {
+  const marks = new Map(), years = new Map();
+  for (const [id, rows] of D.figs) {
+    const why = doubtsOf(rows.map((r) => ({ end: r[1].xbrl_end, sales: r[1].ttm_rev })));
+    if (why.some(Boolean)) marks.set(id, why);
+    rows.forEach((r, i) => {
+      const y = String(r[2]).slice(0, 4), c = years.get(y) ?? { rows: 0, doubtful: 0, companies: new Set(), byCheck: {} };
+      c.rows++;
+      if (why[i]) { c.doubtful++; c.companies.add(id); c.byCheck[why[i]] = (c.byCheck[why[i]] ?? 0) + 1; }
+      years.set(y, c);
+    });
+  }
+  return { marks, companies: marks.size, byYear: [...years].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([year, c]) => ({ year, rows: c.rows, doubtful: c.doubtful, companies: c.companies.size, byCheck: c.byCheck })) };
+}
+
+/** QUALITY and VALUE scores of a date's names. `doubt`: the marks of doubtfulRows; a figure whose newest row is marked is not known, and no older row stands in for it. */
+export function scores(D, d, { clean = false, sales = false, doubt = null } = {}) {
   const qn = B.QUALITY.map((x) => x[0]), vn = B.VALUE.map((x) => x[0]);
   const all = [...qn, ...vn];
   const vals = all.map(() => []);
@@ -168,6 +185,12 @@ export function scores(D, d, { clean = false, sales = false } = {}) {
     const out = new Float64Array(all.length + 1).fill(NaN);
     const rows = D.figs.get(n.id) ?? [];
     J.pickFund(rows, d.m, all, K.figMaxAge, out, 0, "per-input");
+    const marked = doubt?.get(n.id);
+    if (marked) {
+      const from = new Float64Array(all.length).fill(NaN);
+      J.pickFund(rows.map((r, i) => [r[0], Object.fromEntries(all.map((k) => [k, r[1][k] == null || !Number.isFinite(Number(r[1][k])) ? null : i]))]), d.m, all, K.figMaxAge, from, 0, "per-input");
+      from.forEach((i, q) => { if (Number.isFinite(i) && marked[i]) out[q] = NaN; });
+    }
     // shares with their own date: from the newest row that carries both
     let cap = NaN;
     for (let i = rows.length - 1; i >= 0; i--) {
@@ -178,6 +201,7 @@ export function scores(D, d, { clean = false, sales = false } = {}) {
         let k = 1;
         for (const [day, x] of D.splits.get(n.id) ?? []) if (day > f.shares_at) k *= x;
         // clean (described only, 2026-12-28-buys10-quality-value-readiness-addendum (c)): no market value on a share count over 400 days old
+        if (marked?.[i]) break;
         cap = clean && I.daysBetween(f.shares_at, d.day) > 400 ? NaN : n.s.c[n.t] * f.shares_out * k;
         break;
       }
@@ -274,25 +298,34 @@ export async function m6Cells(own) {
   return cells;
 }
 
-async function judge(id, D, U, arms, otherCells, outName, outDir, extra) {
+async function judge(id, D, U, arms, otherCells, outName, outDir, extra, beside = null) {
   const O = { ...outcomes(D), cache: new Map() };
   const { master } = D.panel;
-  const cells = [];
-  for (const [arm, is] of arms) for (const h of K.horizons) {
+  const cellsOf = (which, name) => which.flatMap(([arm, is]) => K.horizons.map((h) => {
     const ds = readArm(U, O, h, is);
     const disc = statOf(periodOf(ds, h, "disc", master), h, U, "disc"), conf = statOf(periodOf(ds, h, "conf", master), h, U, "conf");
-    cells.push({ arm, h, disc, conf, cell: { arm, h, discG: disc.g, confD: conf.d, confG: conf.g } });
-    log(`${arm} h=${h}: discovery g ${JSON.stringify(tidyStat(disc.g))}; confirmation d ${JSON.stringify(tidyStat(conf.d))} g ${JSON.stringify(tidyStat(conf.g))}`);
-  }
-  const own = [...cells.map((c) => ({ label: `${c.arm} ${c.h}`, p: B.cellP(c.cell) })), ...Array.from({ length: otherCells }, (_, i) => ({ label: `other ${i}`, p: 1 }))];
-  const fam = wholeRegisterFamily(await m6Cells([B.IDS2.revenue, B.IDS2.quality]), own);
-  const out = cells.map((c, i) => ({ arm: c.arm, h: c.h, ...B.cellVerdict(c.cell, fam.adjusted[i]), bhAdjusted: r6(fam.adjusted[i]), discovery: tidy(c.disc), confirmation: tidy(c.conf) }));
-  const verdict = out.some((c) => c.verdict === "passed") ? (out.every((c) => c.verdict === "passed") ? "passed" : "passed in part") : out.every((c) => c.verdict === "too few to tell") ? "too few to tell" : "did not pass";
+    log(`${name}${arm} h=${h}: discovery g ${JSON.stringify(tidyStat(disc.g))}; confirmation d ${JSON.stringify(tidyStat(conf.d))} g ${JSON.stringify(tidyStat(conf.g))}`);
+    return { arm, h, disc, conf, cell: { arm, h, discG: disc.g, confD: conf.d, confG: conf.g } };
+  }));
+  const cells = cellsOf(arms, "");
+  const m6 = await m6Cells([B.IDS2.revenue, B.IDS2.quality]);
+  const judged = (cells) => {
+    const own = [...cells.map((c) => ({ label: `${c.arm} ${c.h}`, p: B.cellP(c.cell) })), ...Array.from({ length: otherCells }, (_, i) => ({ label: `other ${i}`, p: 1 }))];
+    const fam = wholeRegisterFamily(m6, own);
+    const out = cells.map((c, i) => ({ arm: c.arm, h: c.h, ...B.cellVerdict(c.cell, fam.adjusted[i]), bhAdjusted: r6(fam.adjusted[i]), discovery: tidy(c.disc), confirmation: tidy(c.conf) }));
+    return { fam, out, verdict: out.some((c) => c.verdict === "passed") ? (out.every((c) => c.verdict === "passed") ? "passed" : "passed in part") : out.every((c) => c.verdict === "too few to tell") ? "too few to tell" : "did not pass" };
+  };
+  const { fam, out, verdict } = judged(cells);
   const res = {
     registerId: id, entrySha256: entryHash(id), smoke: SMOKE, generatedAt: new Date().toISOString(), verdict,
     data: { exportVersions: D.S.rep.exportVersions, companies: U.companies, decisionDates: U.dates.length, from: U.dates[0]?.day, to: U.dates.at(-1)?.day, lastClose: master.at(-1), revenueRows: D.revRows },
     cells: out, family: { m: fam.m, bar: fam.bar }, described: extra ? extra(O, cells) : null, windows: O.tally,
   };
+  if (beside) {
+    // the same test read a second time, after and apart from the verdict above, which it cannot change
+    const again = judged(cellsOf(beside.arms, `${beside.name}: `));
+    res[beside.key] = { registerId: beside.id, ...beside.counts, verdict: again.verdict, cells: again.out, ...besideVerdict(out, again.out) };
+  }
   mkdirSync(outDir, { recursive: true });
   writeFileSync(`${outDir}/${outName}.json`, JSON.stringify(res));
   log(`${id}: ${verdict}`);
@@ -406,6 +439,8 @@ export async function qualityOn(D, outDir, dry, { described = true } = {}) {
     const m = new Map(), of = (d) => { let s = m.get(d.m); if (!s) { const { quality, value } = scores(D, d, opts); m.set(d.m, (s = { quality, value })); } return s; };
     return [["quality", (d) => B.topShare(of(d).quality, K.topShare)], ["value", (d) => B.topShare(of(d).value, K.topShare)], ["quality and value", (d) => { const a = B.topShare(of(d).quality, K.bothShare), b = B.topShare(of(d).value, K.bothShare); return a.map((x, i) => x && b[i]); }]];
   };
+  const { marks, ...doubtCounts } = doubtfulRows(D);
+  log(`rows with doubtful sales by year filed: ${JSON.stringify(doubtCounts)}`);
   const signs = [...B.QUALITY, ...B.VALUE];
   const alone = (i) => (d) => B.topShare(at(d).vals[i].map((x) => (x == null ? null : x * signs[i][1])), K.topShare);
   const revUp = (d) => { const b = both(d); return d.names.map((n, i) => b[i] && Boolean(B.isAcceleration(revAt(D, n.id, d.m) ?? {}))); };
@@ -432,7 +467,7 @@ export async function qualityOn(D, outDir, dry, { described = true } = {}) {
     sessions20: Object.fromEntries(arms.map(([k, is]) => { const ds = readArm(U, O, 20, is); return [k, { discovery: tidy(statOf(periodOf(ds, 20, "disc", D.panel.master), 20, U, "disc")), confirmation: tidy(statOf(periodOf(ds, 20, "conf", D.panel.master), 20, U, "conf")) }]; })),
     // described beside every cell: how far failed companies missing from the prices could move it (buys3's bound), and the smallest true gain this cell would have called
     besideEachCell: cells.map((c) => ({ arm: c.arm, h: c.h, failedCompanies: Y.boundOf(c.h, c.conf.d.mean, c.conf.g.mean, c.conf.spy, K.cost, failed.horizons[c.h].groups.all), couldSee: { vsSpy: Y.smallestGain(c.conf.d), vsOthers: Y.smallestGain(c.conf.g) } })),
-  }));
+  }), { id: DOUBT_ID, key: "doubtfulRowsLeftOut", name: "doubtful rows left out", arms: without({ doubt: marks }), counts: doubtCounts });
   return null;
 }
 

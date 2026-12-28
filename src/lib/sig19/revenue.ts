@@ -5,6 +5,7 @@
 import type { FundPeriod, Fundamentals } from "../outside/sec-facts.ts";
 import type { ValueFacts } from "../value/facts.ts";
 import { sameTwelveYear, ttmWithYear } from "../e2e4/ttm-year.ts";
+import { mostQuarters, secondSourceOdd } from "../sig20/figures.ts";
 
 const fin = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 const daysApart = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 86_400_000;
@@ -14,15 +15,16 @@ const over = (a: number | null, b: number | null): number | null => (fin(a) && f
 
 export const CHECK = { offBy: 0.2, minQuarters: 4, minYears: 2, sameQuarterDays: 10 } as const;
 export type OtherQuarter = { end: string; revenue: { lo: number; hi: number } | null };
-export type Why = "cash" | "margin" | "year" | "second source";
+export type Why = "cash" | "margin" | "most" | "year" | "second source";
 export const WHY_WORDS: Readonly<Record<Why, string>> = {
   cash: "the revenue read from its filings is below the cash it took in every quarter, so it may be only a part of its sales",
   margin: "the revenue read from its filings is below its profit in every year, so it may be only a part of its sales",
+  most: "the revenue read from its filings is below its profit or the cash it took in most quarters, so it may be only a part of its sales",
   year: "the four quarters read from its filings do not add up to the sales it filed for the same year, so the last twelve months cannot be worked out from them",
   "second source": "the revenue read from its filings is more than 20% away from Nasdaq's company page",
 };
 /** What a check reads of a copy: the periods' own figures as filed. */
-export type Checked = { quarters: ReadonlyArray<Pick<FundPeriod, "end" | "revenue" | "operatingCashFlow">>; years: ReadonlyArray<Pick<FundPeriod, "end" | "revenue" | "netIncome">> };
+export type Checked = { quarters: ReadonlyArray<Pick<FundPeriod, "end" | "revenue" | "operatingCashFlow"> & { netIncome?: number | null }>; years: ReadonlyArray<Pick<FundPeriod, "end" | "revenue" | "netIncome">> };
 
 /** The newest quarter both hold, and whether the copy is over 20% away from the other's nearer edge (which rounds some figures to a range). */
 export function against(quarters: ReadonlyArray<Pick<FundPeriod, "end" | "revenue">>, other: readonly OtherQuarter[] | null | undefined): { end: string; off: "below" | "above" | null; ratio: number } | null {
@@ -59,7 +61,9 @@ export function whyNotKnown(f: Checked, other: readonly OtherQuarter[] | null | 
   const y = f.years.filter((x) => fin(x.revenue) && fin(x.netIncome));
   if (y.length >= CHECK.minYears && y.every((x) => (x.netIncome as number) > (x.revenue as number))) return "margin";
   if (missingYears(f).some((m) => m.inTwelve && !isTwelve(f.quarters, m.end))) return "year";
-  return against(f.quarters, other)?.off ? "second source" : null;
+  // sig20 (2026-12-28-sig20-worked-out-figures-not-known-when-wrong, rules 11 and 12).
+  if (mostQuarters(f.quarters)) return "most";
+  return against(f.quarters, other)?.off && !secondSourceOdd(f.quarters, other) ? "second source" : null;
 }
 
 // ------------------------------------------------------------------ setting revenue aside, and back
