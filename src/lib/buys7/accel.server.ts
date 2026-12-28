@@ -30,11 +30,11 @@ export async function keptReports(sql: Sql, symbols: readonly string[]): Promise
   const by = new Map(symbols.map((s) => [`sec-fundamentals:${secKey(s)}`, s]));
   const rows = await sql<{ key: string; at: string | null; filed: string | null; newest: string | null; q: unknown }>`
     select key, value->>'at' as at, value->'data'->>'filed' as filed, value->'data'->'latest'->>'end' as newest,
-      (select jsonb_agg(jsonb_build_array(x->'end', x->'revenue')) from jsonb_array_elements(case when jsonb_typeof(value->'data'->'quarters') = 'array' then value->'data'->'quarters' else '[]'::jsonb end) x) as q
+      (select jsonb_agg(jsonb_build_array(x->'end', x->'revenue', x->'operatingCashFlow')) from jsonb_array_elements(case when jsonb_typeof(value->'data'->'quarters') = 'array' then value->'data'->'quarters' else '[]'::jsonb end) x) as q
     from kv where key = any(${[...by.keys()]}::text[])`;
   for (const r of rows) {
     const at = r.at == null ? NaN : Number(r.at);
-    out.set(by.get(String(r.key))!, { at: Number.isFinite(at) ? at : null, filed: r.filed ? day10(r.filed) : null, newestEnd: r.newest ? day10(r.newest) : null, quarters: (asJson<Array<[string, number | null]> | null>(r.q) ?? []).map(([e, v]) => [day10(e), v == null ? null : Number(v)]) });
+    out.set(by.get(String(r.key))!, { at: Number.isFinite(at) ? at : null, filed: r.filed ? day10(r.filed) : null, newestEnd: r.newest ? day10(r.newest) : null, quarters: (asJson<Array<[string, number | null, number | null]> | null>(r.q) ?? []).map(([e, v, c]) => [day10(e), v == null ? null : Number(v), c == null ? null : Number(c)]) });
   }
   return out;
 }
@@ -162,10 +162,10 @@ export async function runAccel(sql: Sql, now: Date = new Date()): Promise<string
 }
 
 /** /api/jobs?mode=buys7-dry: the list the newest closed session would get and the counts behind it. Writes nothing. */
-export async function accelDry(sql: Sql, now: Date = new Date()): Promise<{ ok: boolean; day: string; note: string; names: string[]; counts: A.ListDetail["counts"] | null; card: A.AccelCard }> {
+export async function accelDry(sql: Sql, now: Date = new Date()): Promise<{ ok: boolean; day: string; note: string; names: string[]; counts: A.ListDetail["counts"] | null; partRevenue: number | null; card: A.AccelCard }> {
   const day = lastClosedSession(now.getTime(), 15);
   const d = await buildList(sql, day);
   const card = await accelCard(sql);
-  if (typeof d === "string") return { ok: false, day, note: d, names: [], counts: null, card };
-  return { ok: true, day, note: tooFew(d) ?? "enough companies for a list", names: d.names.map((x) => x[0]), counts: d.counts, card };
+  if (typeof d === "string") return { ok: false, day, note: d, names: [], counts: null, partRevenue: null, card };
+  return { ok: true, day, note: tooFew(d) ?? "enough companies for a list", names: d.names.map((x) => x[0]), counts: d.counts, partRevenue: d.counts.left[A.PART_REVENUE] ?? 0, card };
 }

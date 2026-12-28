@@ -142,6 +142,12 @@ test("the shadow record in a store: written once, every 5 sessions, graded at 60
 
   const dry = await accelDry(sql, new Date(sessionCloseMs(DAY)! + 3_600_000));
   assert.deepEqual([dry.ok, dry.names.length, dry.names[0], dry.counts!.universe], [true, 10, "C011", 109], "BIG has too short a history and the blank check is out");
+  assert.equal(dry.partRevenue, 0);
+  // audit29: the dry read says how many copies hold only part of a company's revenue.
+  await sql`update kv set value = jsonb_set(value, '{data,quarters}', (select jsonb_agg(q || '{"operatingCashFlow": 900000000}'::jsonb) from jsonb_array_elements(value->'data'->'quarters') q)) where key = 'sec-fundamentals:C108'`;
+  const part = await accelDry(sql, new Date(sessionCloseMs(DAY)! + 3_600_000));
+  assert.deepEqual([part.partRevenue, part.counts!.ok, part.names], [1, dry.counts!.ok - 1, dry.names]);
+  await file("C108", 0.05);
   assert.match(await writeAccel(sql, DAY), /written \(10 names; 12 speeding up of 109 readable/);
   // The same day again, after a restatement reached the store: the list stands.
   await file("C011", 0.02);

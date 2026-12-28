@@ -22,9 +22,19 @@ export const A1 = { version: "accel10-v1", names: 10, close: B2.minClose, dv: B2
 // ------------------------------------------------------------------ which report counts
 
 /** What the kept copy of a company's filings holds (kv sec-fundamentals): when it was read, its newest period and that period's filed day, its quarters. */
-export type KeptReport = { at: number | null; filed: string | null; newestEnd: string | null; quarters: ReadonlyArray<readonly [end: string, revenue: number | null]> };
-export type Unusable = "no copy" | "copy read after the close" | "filed on or after the session" | "report too old" | "newest period has no revenue" | "quarter missing";
+export type KeptReport = { at: number | null; filed: string | null; newestEnd: string | null; quarters: ReadonlyArray<readonly [end: string, revenue: number | null, operatingCashFlow?: number | null]> };
+export type Unusable = "no copy" | "copy read after the close" | "filed on or after the session" | "report too old" | "newest period has no revenue" | "quarter missing" | typeof PART_REVENUE;
 export type Report = { cls: string; accel: boolean; speed: number };
+
+/**
+ * audit29 (register 2026-12-28-audit29-accel-partial-revenue-left-out): cash from operations above revenue in every one of
+ * the quarters read means the copy's revenue is a part of it (a landlord's fees without its rent). One missing figure keeps the company.
+ */
+export const PART_REVENUE = "copy holds part of revenue";
+const partRevenue = (k: KeptReport): boolean => {
+  const read = k.quarters.filter((q) => q[1] != null && Number.isFinite(q[1]) && q[0] <= k.newestEnd!).sort((a, b) => (a[0] < b[0] ? 1 : -1)).slice(0, A1.quarters);
+  return read.length === A1.quarters && read.every(([, rev, ocf]) => ocf != null && Number.isFinite(ocf) && ocf > rev!);
+};
 
 /** A company's newest report as the list may read it on `day`, or why it may not. Never an older quarter in its place. */
 export function reportOn(k: KeptReport | null | undefined, day: string): Report | Unusable {
@@ -38,6 +48,7 @@ export function reportOn(k: KeptReport | null | undefined, day: string): Report 
   const R = chain(qs.filter((q) => q.end <= k.newestEnd!));
   if (R.length < A1.quarters) return "quarter missing";
   const cls = classify(R), x = features(R);
+  if (cls === "ok" && partRevenue(k)) return PART_REVENUE;
   const grow = R[0] > 0 && R[4] > 0 ? R[0] / R[4] - 1 : null;
   return { cls, accel: isAcceleration({ t: k.filed, cls, grow, pace: paceOf(R), x }), speed: x ? x[FEATURES.indexOf("g0")] - x[FEATURES.indexOf("g1")] : 0 };
 }
