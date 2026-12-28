@@ -17,6 +17,7 @@ export const SESSION_KINDS = [
   "learn1-wl-day",
   "learn5-formula-day",
   "buys1-strict-day",
+  "buys7-accel-list",
   "ratings4-challenger-day",
   "breakout-day",
   "squeeze-watch-day",
