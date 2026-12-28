@@ -9,6 +9,7 @@
 // exploder test. The row is written with graded_at set (it is never graded itself), so it never counts as a grading
 // backlog. This module imports only relative files and types; the loader imports "@/lib/db" lazily.
 import type { Sql } from "@/lib/db";
+import { keepVerdict } from "./algo12/kept.server.ts";
 import { cheapUniverse } from "./cheap-universe-data.ts";
 import type { Scored } from "./exploder-forward.ts";
 import { buildV2Week, CHAR_STAGE, scoreWeek, v2ForwardTally, type ExploderOutcome, type V2Bar, type V2ForwardTally, type V2Week, type V2WeekScore } from "./explosive-v2-forward.ts";
@@ -140,7 +141,8 @@ export async function readV2View(sql: Sql, now: Date = new Date()): Promise<V2Vi
     return { w, o: oc };
   });
   const today = now.toISOString().slice(0, 10);
-  const tally = v2ForwardTally(weeks.map((x) => x.w), scores, today);
+  // algo12: judged once, at 26 graded weeks or on the last day; a week graded later cannot turn a too-few into a verdict.
+  const tally = await keepVerdict(sql, FORWARD_ID, v2ForwardTally(weeks.map((x) => x.w), scores, today), (x) => x.status !== "collecting" && x.status !== "V2 EQUALS V1");
   const listingRow = await sql<{ value: unknown; at: string }>`select value, at::text as at from kv where key = ${LISTING_KEY}`.catch(() => []);
   const last = new Map<string, number>();
   if (listingRow[0]) {

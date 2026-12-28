@@ -429,7 +429,7 @@ export async function gradeOptionsCards(sql: Sql, opts: { now?: Date; budgetMs?:
         return { symbol: s, r: pick(o), spy: pick(so), own: { 1: own(1), 5: own(5), 20: own(20) }, ownJump: ser ? { 1: ownJumpRate(ser.days, ser.closes, cdue.slot, 1), 5: ownJumpRate(ser.days, ser.closes, cdue.slot, 5), 20: ownJumpRate(ser.days, ser.closes, cdue.slot, 20) } : undefined };
       });
       // algo12: a pass whose price read brought no SPY graded the session empty for good; it waits, to 80 days after it.
-      if (!spy && now - Date.parse(`${cdue.slot}T00:00:00Z`) < 80 * 86_400_000) notes.push(`unusual clusters ${cdue.slot}: waits for prices`);
+      if (!spy && now.getTime() - Date.parse(`${cdue.slot}T00:00:00Z`) < 80 * 86_400_000) notes.push(`unusual clusters ${cdue.slot}: waits for prices`);
       else {
         await sql`insert into estimates (kind, subject, slot, due_at, quoted, detail, graded_at) values (${CLUSTER_GRADE_KIND}, ${"all"}, ${cdue.slot}, ${iso}::timestamptz, ${events.length}::float8, ${JSON.stringify({ day: cdue.slot, events })}::jsonb, now()) on conflict (kind, subject, slot) do nothing`;
         await sql`update estimates set graded_at = now() where id = ${cdue.id}`;

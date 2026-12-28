@@ -464,7 +464,8 @@ export function sentimentTally(days: ReadonlyArray<{ rec: SentimentDay; out: Day
     if (judge(series).pass) passes++;
   }
   const placeboShare = passes / R.draws;
-  const countedShare = graded.length ? counted.length / graded.length : 0;
+  // algo12: "fewer than 60% of written sessions count": of every session written, not only of those graded so far.
+  const countedShare = days.length ? counted.length / days.length : 0;
   if (placeboShare > R.voidShare) return { ...base, status: "VOID", decided: true, placeboShare, note: `Void: ${Math.round(placeboShare * 100)}% of shuffled draws passed (more than ${R.voidShare * 100}% allowed).` };
   if (countedShare < R.minCountedShare) return { ...base, status: "VOID", decided: true, placeboShare, note: `Void: only ${Math.round(countedShare * 100)}% of written sessions counted.` };
   const pass = base.difference.pass;
