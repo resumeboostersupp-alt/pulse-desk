@@ -211,6 +211,6 @@ test("wired: a record nothing grades, fenced, watched for silence, after the boa
   const ledger = code("../ledger.server.ts");
   assert.ok(ledger.indexOf('"weather morning": async') > ledger.indexOf('"weather settlement day": ()'));
   for (const f of ["../weather.functions.ts", "../events.ts"]) assert.doesNotMatch(code(f), /algo9|oursMorning/);
-  const src = code("../../routes/api/jobs.ts"), i = src.indexOf('if (modeArg === "algo9-looks"');
+  const src = code("../../routes/api/jobs.ts"), i = src.indexOf('if (modeArg === "looks" || modeArg === "algo7-looks" || modeArg === "algo8-looks" || modeArg === "algo9-looks"');
   assert.ok(i > 0 && src.slice(i, i + 700).includes("tickWindowOpen(new Date())"));
 });

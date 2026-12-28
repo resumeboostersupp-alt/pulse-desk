@@ -180,6 +180,6 @@ test("the self notes: short before the date, short on it, and a kept look", () =
 
 test("the route is wired, inside the database window only", () => {
   const src = readFileSync(new URL("../../routes/api/jobs.ts", import.meta.url), "utf8");
-  const at = src.indexOf('if (modeArg === "algo7-looks")');
+  const at = src.indexOf('if (modeArg === "looks" || modeArg === "algo7-looks"');
   assert.ok(at > 0 && src.slice(at, at + 700).includes("tickWindowOpen(new Date())"));
 });

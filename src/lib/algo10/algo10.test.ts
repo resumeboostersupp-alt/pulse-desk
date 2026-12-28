@@ -246,11 +246,12 @@ test("the calendar route: open entries only, rows counted, each look's reader na
   assert.ok(!r.looks.some((l) => l.id === judged), "a judged entry has no look left");
   const of = (id: string) => r.looks.filter((l) => l.id === id);
   const fees = of("2026-12-28-bp13-weather-after-fees-forward");
-  assert.ok((fees[0].soFar as number) >= 150 && fees[0].readBy === null, JSON.stringify(fees[0]));
+  assert.ok((fees[0].soFar as number) >= 150 && fees[0].readBy === "looks", JSON.stringify(fees[0]));
   assert.equal(of("2026-12-28-algo6-weather-joint-forward")[0].readBy, "algo8-looks");
   assert.equal(of("2026-12-27-bp8-props-role-questionable-forward")[0].readBy, "algo7-looks");
   assert.equal(of("2026-12-28-algo9-weather-morning-forward")[0].readBy, "algo9-looks");
-  assert.equal(of("2026-12-27-algo3-clv-leads-weather-forward")[0].readBy, null);
+  // algo11: the eight entries that had no judge.
+  for (const id of ["2026-12-27-src7-weather-more-stations-nbm-forward", "2026-12-27-algo3-clv-leads-weather-forward", "2026-12-27-algo3-clv-leads-props-forward", "2026-12-27-algo4-clv-v2-props-last-price-forward", "2026-12-28-bp13-props-after-fees-forward", "2026-12-27-algo2-learning-rule-forward", "2026-12-27-algo4-conformal-weather-coverage-forward"]) assert.equal(of(id)[0].readBy, "looks", id);
   assert.doesNotMatch(JSON.stringify(r), /NaN|Infinity|undefined/);
   assert.ok(asked.length > 0);
   for (const q of asked) {
