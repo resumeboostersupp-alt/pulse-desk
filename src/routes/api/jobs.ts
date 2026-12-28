@@ -1183,11 +1183,12 @@ export const Route = createFileRoute("/api/jobs")({
             // only; bets-grade.yml calls it after the hot quotes and before grading. dry=1 reads the store only.
             const { tickWindowOpen } = await import("@/lib/tick-window");
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, ran: false, note: "outside the database window" }, { status: 409 });
-            const [{ getSql }, { runMakerJob }] = await Promise.all([import("@/lib/db"), import("@/lib/bets13/maker.server")]);
+            const [{ getSql }, { runMakerJob }, { shownStatus }] = await Promise.all([import("@/lib/db"), import("@/lib/bets13/maker.server"), import("@/lib/bets13/maker")]);
             const sql = await getSql();
             const run = await runMakerJob(sql, { dry: params.get("dry") === "1", budgetMs: 20_000 });
             await (await import("@/lib/net-meter")).flushNetMeter(sql).catch(() => 0);
-            return Response.json(run, { headers: { "cache-control": "no-store" } });
+            // algo14: counts only until the test is judged.
+            return Response.json({ ...run, ...(run.status ? { status: shownStatus(run.status) } : {}) }, { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "bets13-coverage-grade") {
             // bets13: the grader of 2026-12-08-coverage-spike-forward (readings: 2026-12-22-bets13-coverage-spike-grader-
