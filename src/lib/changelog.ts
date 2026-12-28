@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Accurate BUY ratings, round 4: leaving likely losers out and staying silent were tested, and neither passed",
+    changes: [
+      { kind: "data", text: "We tested leaving likely laggards out of the stock BUYs. Over 120 sessions it helped by about 0.2 points a BUY, too little to matter, so the BUY rule stays as it is." },
+      { kind: "data", text: "We tested eight rules for saying \"no BUY today\". The best one, staying silent while SPY is under its 200-day average, was not clearly better than luck, so none is used." },
+      { kind: "fix", text: "The likely-laggard warning on a stock's Signal card now also finds class shares such as BRK.B, whichever way the symbol is written." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Data end to end, round 13: Kraken coins' 24-hour change on a new server's first answer",
     changes: [
       { kind: "fix", text: "The 18 Kraken-priced coins (Monero, Kaspa and others) now show a true 24-hour change from a server's first answer whenever the price from a day ago arrives in time; before, many answers still said \"since 00:00 UTC\"." },
