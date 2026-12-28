@@ -13564,6 +13564,127 @@
      "display": "None until a look; then beside each member's own verdict.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo7-weather-family-one-count'.",
      "entered": "2026-12-28 by the algo7 builder, alone in its commit with the round's other entries, before its scripts or code exist."
+    },
+    {
+     "id": "2026-12-28-bp13-buy-gate-map-read",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T08:49Z",
+     "family": "bp13-2026-12-28",
+     "planItem": "bp13 brief items 1, 2 and 5: what would it take for a bet to earn a BUY.",
+     "describes": "DESCRIPTIVE, no pass or fail. (1) One row per market family (Weather, Props, NFL and other games, crypto, politics, economy, companies, others): whether we make our own price-free chance, what it is judged against, the settled count, its frozen gate, the score so far, the first date the gate can say yes, and what blocks it. (2) For each gate against the price or after fees, the chance that a truly good forecast and a useless one pass by its date at the current pace.",
+     "rule": "GOOD = each bet it makes is worth 2 cents a share after the fee: its true chance sits 4.75 points from the middle of the quote (a 1.75-cent fee at even money, 1 cent of half spread, 2 cents of profit). USELESS = no worth: a true mean of 0 for the gate's own statistic. Power by the gate's own bars (count, dates, t overall, t in each half, family correction where it is named), normal approximation, checked by simulation (seed 20261228, 20,000 runs) for gates with half bars. Per-share spread 0.48; per-unit Brier difference spread as each entry states it, else 2 x 0.0475 x 0.48. Counts are projected at the pace of the last finished weeks; where a count is not stored anywhere readable the row says so. 'Cannot pass in 2027' = under 5% for a GOOD forecast by 2027-12-31, or no row can be written. No bar is changed.",
+     "expected": "EXPECTED ANSWER, written first. No family's gate gives a good chance even odds of passing by June 2027. The fair-value gates (300 flags, 2 standard errors in each half) pass a GOOD one under 5% of the time; Fed and inflation are TOO FEW for years; the props gate about 25%. The Weather fair-value gate holds NO row and can hold none: seen in the code before this entry, both of its forecasts are on the list the outside record refuses, so nothing is ever written for it. Politics, companies and most others have no chance of our own.",
+     "display": "One owner-only read-only route, one table in research/bp13/audit.md, and one plain sentence where the bets board shows no BUY. The sentence never promises a BUY.",
+     "kill": "The definitions of GOOD and USELESS do not change under this entry.",
+     "multipleTesting": "No tested claim: m is unchanged.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-bp13-buy-gate-map-read'.",
+     "entered": "2026-12-28 by the bp13 builder, alone in its commit with the round's other entries, before any script, figure or code of the round exists."
+    },
+    {
+     "id": "2026-12-28-bp13-own-chance-after-fees-history",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T08:49Z",
+     "family": "bp13-2026-12-28",
+     "planItem": "bp13 brief items 2 and 3: what our own chance would have earned after fees on the rows already graded.",
+     "claim": "HISTORY: on the crowd rows already graded, buying the side our own stored chance favours when the gap clears the fee, a 5-point range and 2 more cents would have made money after fees; Weather and Props, two cells.",
+     "rule": "own-fees-v1, frozen. p = the site's own stored chance ('ours') on the row; range = p - 0.05 to p + 0.05 (the floor of the Weather family in 2026-12-08-bm-flags-weather-forward). The exchange's bid and ask are the ones the row's price was made from, stored on the row by the same write. FLAG = src/lib/bet-models/mismatch.ts flagFor, unchanged: a two-sided quote no wider than 10 cents; buy Yes when p - 0.05 - ask - fee >= 0.02, else buy No when bid - (p + 0.05) - fee >= 0.02. Fee = feePerShare('kalshi', price). A quote read more than 30 minutes before the write flags nothing. The price is never read into p. DIFFERENCE, stated: rows before this round kept only the middle of the quote, so the bid and ask are taken as the middle less and plus 1 cent (and, reported beside it, 2 cents).",
+     "data": "The estimates table, read page by page from Actions through the site's existing read-only export route: kind 'crowd', groups Weather and Props, first row per ticker, only subject, made_at, due_at, quoted, hit and detail's group and ours. No challenger's field is kept or scored. Only sums are printed.",
+     "cell": "Per group: the mean result per flagged share after the fee, t clustered by due UTC day (CR1), and both halves of the due days.",
+     "passRule": "PASSED for a group: mean above 0 at t >= 2 with both halves above 0 and at least 300 flags on 20 due days; else DID NOT PASS; TOO FEW under that. Holm over the two.",
+     "expected": "EXPECTED ANSWER, written first, knowing only the Brier totals (Weather 0.0225 behind the price at t 4.8, Props 0.0084 behind at t 2.6): both lose, Weather 3 to 8 cents a share, Props 2 to 6; 25% to 45% of Weather rows and 15% to 35% of Props rows flag. Props has too few due days for more than a hint.",
+     "kill": "Scored once. A loss here changes no running entry.",
+     "multipleTesting": "Two cells, Holm; both enter the register's count.",
+     "display": "The audit and the owner's route; no page.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-bp13-own-chance-after-fees-history'.",
+     "entered": "2026-12-28 by the bp13 builder, alone in its commit with the round's other entries, before any script, figure or code of the round exists."
+    },
+    {
+     "id": "2026-12-28-bp13-weather-after-fees-forward",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T08:49Z",
+     "family": "bp13-2026-12-28",
+     "planItem": "bp13 brief item 3: the nearest family; the one missing thing that would bring a fair answer sooner without touching a gate.",
+     "claim": "FORWARD: buying the side our own price-free Weather chance favours, at the real asking price, whenever the gap clears the fee, a 5-point range and 2 more cents, makes money after fees on settled Kalshi contracts.",
+     "why": "The registered Weather after-fee test (2026-12-08-bm-flags-weather-forward) has never held a row and cannot: its two forecasts are refused by the outside record's own rule (2026-12-02-outside-forward, amendment 2). Our own Weather chance is scored against the price's middle every day, never after fees at a price that could be bought. This writes the missing half on the rows we already write, for every range and about 16 temperature series, so a fair answer needs no new source.",
+     "rule": "own-fees-v1, frozen. p = the site's own stored chance ('ours') on the row; range = p - 0.05 to p + 0.05 (the floor of the Weather family in 2026-12-08-bm-flags-weather-forward). The exchange's bid and ask are the ones the row's price was made from, stored on the row by the same write. FLAG = src/lib/bet-models/mismatch.ts flagFor, unchanged: a two-sided quote no wider than 10 cents; buy Yes when p - 0.05 - ask - fee >= 0.02, else buy No when bid - (p + 0.05) - fee >= 0.02. Fee = feePerShare('kalshi', price). A quote read more than 30 minutes before the write flags nothing. The price is never read into p.",
+     "data": "No new request and no new row: kind 'crowd' group Weather and kind 'wx-more' rows written from the deploy on also carry bid, ask, feesV 'own-fees-v1' and, when flagged, feesSide and feesCost. Settled by the crowd grader as before.",
+     "cell": "PRIMARY: per ticker its first row (earliest made_at) that carries a flag, graded yes or no. Result per share = 1 if the bought side won, else 0, less feesCost. Mean with t clustered by due UTC day (CR1), both halves of the due days above 0, at least 60 due days, and the whole-register Benjamini-Hochberg step (q = 0.05) on its stagewise-ordering p.",
+     "sequential": {
+      "version": "seq-v1",
+      "alpha": 0.025,
+      "spending": "obf",
+      "plannedRows": 9000,
+      "checkpoints": [
+       {
+        "date": "2027-03-31",
+        "rows": 1500
+       },
+       {
+        "date": "2027-06-30",
+        "rows": 4000
+       },
+       {
+        "date": "2027-12-31"
+       }
+      ],
+      "minRows": 300,
+      "statistic": "mean result per flagged share after the fee (unit = the first row per ticker with a flag, graded yes or no), clustered t by due UTC day (CR1), to z through the Student tail with G - 1 df",
+      "hash": "688ba3a2b64dceb3"
+     },
+     "passRule": "By the sequential design (bp7, seq-v1), looks 2027-03-31 with at least 1,500 graded flags, 2027-06-30 with at least 4,000 graded flags, 2027-12-31 (final). PASSES at the first look whose z clears that look's boundary (one-sided 0.025 over all looks) with the cell's other bars; DID NOT PASS at the final look otherwise; TOO FEW TO TELL under 300 graded flags or 60 due days at the final look. No look before its date.",
+     "expected": "EXPECTED ANSWER, written first: DID NOT PASS, a loss of 3 to 8 cents a share; 20 to 40 flags a day; first look on time.",
+     "mustAlsoReport": "Rows with a quote, flags and flag share; the mean gap flagged; results by side, by kind and by station or stat; the same flags at the middle of the quote with no fee.",
+     "display": "Shown nowhere as a bet and never a BUY. A pass is a reason to ask the owner whether this chance may call a BUY (a new entry); it opens nothing by itself.",
+     "kill": "The range, margin, fee, unit and looks never change under this entry; a change is a new entry.",
+     "fence": "Until a look, counts only (rows, quotes, flags): no result is joined to a flag.",
+     "unchanged": "Every running entry and gate, 2026-12-08-bm-flags-weather-forward and 2026-12-02-props-model-gate included; no exam unit of the props gate is read.",
+     "multipleTesting": "One new primary cell, entered in the whole-register step by its stagewise-ordering p.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-bp13-weather-after-fees-forward' (reads sequentialLedgerRead).",
+     "entered": "2026-12-28 by the bp13 builder, alone in its commit with the round's other entries, before any script, figure or code of the round exists."
+    },
+    {
+     "id": "2026-12-28-bp13-props-after-fees-forward",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T08:49Z",
+     "family": "bp13-2026-12-28",
+     "planItem": "bp13 brief item 3: the nearest family; the one missing thing that would bring a fair answer sooner without touching a gate.",
+     "claim": "FORWARD: buying the side our own price-free Props chance favours, at the real asking price, whenever the gap clears the fee, a 5-point range and 2 more cents, makes money after fees on settled Kalshi contracts.",
+     "why": "The props gate (2026-12-02-props-model-gate) asks whether a small pull of the price toward our chance scores better than the price; it never asks whether a bet at the asking price pays. This writes that second answer on the rows we already write.",
+     "rule": "own-fees-v1, frozen. p = the site's own stored chance ('ours') on the row; range = p - 0.05 to p + 0.05 (the floor of the Weather family in 2026-12-08-bm-flags-weather-forward). The exchange's bid and ask are the ones the row's price was made from, stored on the row by the same write. FLAG = src/lib/bet-models/mismatch.ts flagFor, unchanged: a two-sided quote no wider than 10 cents; buy Yes when p - 0.05 - ask - fee >= 0.02, else buy No when bid - (p + 0.05) - fee >= 0.02. Fee = feePerShare('kalshi', price). A quote read more than 30 minutes before the write flags nothing. The price is never read into p.",
+     "data": "No new request and no new row: kind 'crowd' group Props rows written from the deploy on also carry bid, ask, feesV 'own-fees-v1' and, when flagged, feesSide and feesCost. Settled by the crowd grader as before.",
+     "cell": "PRIMARY: per ticker its first row (earliest made_at) that carries a flag, graded yes or no. Result per share = 1 if the bought side won, else 0, less feesCost. Mean with t clustered by due UTC day (CR1), both halves of the due days above 0, at least 20 due days, and the whole-register Benjamini-Hochberg step (q = 0.05) on its stagewise-ordering p.",
+     "sequential": {
+      "version": "seq-v1",
+      "alpha": 0.025,
+      "spending": "obf",
+      "plannedRows": 4000,
+      "checkpoints": [
+       {
+        "date": "2027-02-17",
+        "rows": 500
+       },
+       {
+        "date": "2027-11-17",
+        "rows": 2000
+       },
+       {
+        "date": "2028-02-16"
+       }
+      ],
+      "minRows": 300,
+      "statistic": "mean result per flagged share after the fee (unit = the first row per ticker with a flag, graded yes or no), clustered t by due UTC day (CR1), to z through the Student tail with G - 1 df",
+      "hash": "a487cfa3279abb58"
+     },
+     "passRule": "By the sequential design (bp7, seq-v1), looks 2027-02-17 with at least 500 graded flags, 2027-11-17 with at least 2,000 graded flags, 2028-02-16 (final). PASSES at the first look whose z clears that look's boundary (one-sided 0.025 over all looks) with the cell's other bars; DID NOT PASS at the final look otherwise; TOO FEW TO TELL under 300 graded flags or 20 due days at the final look. No look before its date.",
+     "expected": "EXPECTED ANSWER, written first: DID NOT PASS, a loss of 2 to 6 cents a share; TOO FEW is the next most likely at the first look.",
+     "mustAlsoReport": "Rows with a quote, flags and flag share; the mean gap flagged; results by side, by kind and by station or stat; the same flags at the middle of the quote with no fee.",
+     "display": "Shown nowhere as a bet and never a BUY. A pass is a reason to ask the owner whether this chance may call a BUY (a new entry); it opens nothing by itself.",
+     "kill": "The range, margin, fee, unit and looks never change under this entry; a change is a new entry.",
+     "fence": "Until a look, counts only (rows, quotes, flags): no result is joined to a flag.",
+     "unchanged": "Every running entry and gate, 2026-12-08-bm-flags-weather-forward and 2026-12-02-props-model-gate included; no exam unit of the props gate is read.",
+     "multipleTesting": "One new primary cell, entered in the whole-register step by its stagewise-ordering p.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-bp13-props-after-fees-forward' (reads sequentialLedgerRead).",
+     "entered": "2026-12-28 by the bp13 builder, alone in its commit with the round's other entries, before any script, figure or code of the round exists."
     }
   ]
 }
