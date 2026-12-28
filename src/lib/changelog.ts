@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "A steadier stock list whose test can answer sooner, and how sure we are of each record",
+    changes: [
+      { kind: "model", text: "A new stock list is being tested in the background from 4 January. It keeps SPY's own mix of sectors and company sizes, so a clear yes or no can come in one to two years instead of decades. It is not on any page and changes no BUY." },
+      { kind: "data", text: "We measured why proving the stock BUY takes so long: it holds much smaller companies than SPY, and few of them. Company size counts for about as much of the swing as the single stocks do." },
+      { kind: "fix", text: "Past results beside the stock BUY, Picks, Swing setups, Bollinger bands and the tested rules now say whether the gap is too small to tell from chance." },
+      { kind: "fix", text: "The likely-laggard warning now also says that harder checks later broke its past result." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "A basketball source that does not allow automated reading is no longer read",
     changes: [
       { kind: "data", text: "College basketball questions no longer show T-Rank's win chance, because its publisher asks programs not to read that file. The page says so where the figure used to be." },
