@@ -640,8 +640,9 @@ async function judgeDue(sql: Sql, now: Date): Promise<string> {
       notes.push(`${arm} due, waiting for grading to ${end}`);
       continue;
     }
+    // algo12: read whole, then cut at each arm's own end; the first arm's end used to cut every later arm's base.
     if (!base) {
-      const rows = await sql<{ slot: string; outcome: unknown }>`select slot, outcome from estimates where kind = ${GROWTH_BASE_KIND} and slot <= ${end} order by slot`;
+      const rows = await sql<{ slot: string; outcome: unknown }>`select slot, outcome from estimates where kind = ${GROWTH_BASE_KIND} order by slot`;
       base = rows.map((r) => {
         const o = r.outcome == null ? null : asJson<GrowthBaseAggregate & { noPrice?: boolean }>(r.outcome);
         return { day: r.slot, agg: o && !o.noPrice ? o : null };
