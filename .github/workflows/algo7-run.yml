@@ -78,3 +78,11 @@ jobs:
           name: algo7-reads
           retention-days: 7
           path: out/*.json
+  ladder:
+    if: contains(github.event.head_commit.message, '[ladder]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: One ladder's public settlement state, one request
+        run: |
+          curl -sS --retry 0 -A "pulse-desk research" "https://api.elections.kalshi.com/trade-api/v2/markets?event_ticker=KXLOWTNYC-26DEC24" | python3 -c "import json,sys; d=json.load(sys.stdin); [print(m['ticker'], m['status'], repr(m.get('result')), m.get('close_time'), m.get('settlement_ts'), m.get('expiration_value'), m.get('expected_expiration_time'), m.get('latest_expiration_time')) for m in d.get('markets', [])] or print(d)"
