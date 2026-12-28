@@ -108,7 +108,7 @@ reads no price and proves nothing about new games.
 - **What it cannot rule out:** that last season's Elo was worked out again later under other settings.
 
 `mode=algo13-cbb-fit` says whether it may run and asks nothing; `&go=1` runs it. The result is kept and printed again on every later
-call. Calls for algo13 in all: 3 (made) + 6 + 2 = 11 with read 1, 8 from this patch on.
+call. Calls for algo13 in all: 8 at most (two dry reads and this), beside the 3 of read 1.
 
 ## After-deploy checks
 
@@ -122,7 +122,7 @@ All in the database window, with the usual job secret.
 3. After read 2, the address without `go=1`: `pairs.paired` close to `pairs.kalshiGames`. Best called on an evening with games,
    for `pairs.startSoon`.
 4. On 2026-12-30 UTC, `&go=1` again (3 calls): `games.sinceEachRead[0].nowFinished` and the table in section 3 name the case.
-
+   It needs games played in between: read 2 before that day's games start in the US, read 3 the next morning or later.
 5. After read 3, `mode=algo13-cbb-fit`: `asked` 0, and `eloFilledAheadAndStays.ok` says whether the fit may run. If true, on a UTC
    day with no dry read (the cap is 4 calls a day), the same with `&go=1`: `asked` 2, `result.useFitted` and `result.use` are the
    answer. A further call prints the same result with `asked` 0.
@@ -144,8 +144,8 @@ A page for any of this; women's games (the source is the men's); a second foreca
 
 ## Next
 
-After read 3, and the fit if it may run: the forward entry with its ledger row, alone; then the step that writes rows, the count of silent games, the judge in
-`mode=looks` (a new forward entry needs its judge first), and the switch.
+After read 3, and the fit if it may run: the forward entry with its ledger row, alone; then the step that
+writes rows, the count of silent games, the judge in `mode=looks` (a new forward entry needs its judge first), and the switch.
 
 ## Changelog lines
 
