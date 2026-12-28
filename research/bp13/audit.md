@@ -88,7 +88,7 @@ No registered challenger beats our current chance yet.
 
 ## 4. A new family: proposed, not registered
 
-College basketball winners. SERIES_BLOCK
+College basketball winners.
 
 Why it is the best candidate: one public file the site already reads (Bart Torvik's ratings, no key) names a win chance for
 every men's Division I game with no price in it, and games are close to independent. At 3,000 games a GOOD forecast passes a
