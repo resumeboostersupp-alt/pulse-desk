@@ -1,6 +1,6 @@
 # bp12 audit: beat the price, round 12 of 40 (2026-12-28): Weather and Climate gaps
 
-Built on main b31e3eb7. Script: `research/bp12/climate_trace.py`, figures in `climate-trace.json`. Code: `src/lib/bp12/`.
+Built on main b31e3eb7, rebased onto a4725187 (buys6). Script: `research/bp12/climate_trace.py`, figures in `climate-trace.json`. Code: `src/lib/bp12/`.
 Registered at 03:44Z, alone in their commit, before the script, the code or any figure:
 `2026-12-28-bp12-climate-gap-trace` (descriptive) and `2026-12-28-bp12-nbm-denver-philadelphia-input` (amendment).
 
