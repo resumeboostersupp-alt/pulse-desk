@@ -4,7 +4,7 @@
 import { RULE_LINE, stateLine, type StrictDays } from "../buys6/shown.ts";
 import { separateBets } from "./crowd.ts";
 
-export const LOSE_LINE = "How it has lost: in the worst tenth of past sessions its BUYs trailed SPY by 6.8 points over the next 20, and nothing we checked explains most of those. About half of its worst money losses came while SPY itself fell 3% or more.";
+export const LOSE_LINE = "How it has lost: in the worst tenth of past sessions its BUYs trailed SPY by 6.8 points on average over the next 20, and nothing we checked explains most of those. About half of its worst money losses came while SPY itself fell 3% or more.";
 export const RECORD_LINE = "Its record: behind SPY after costs, by 0.26% in its test on past dates (too small to tell from chance) and by 0.48% over every session since December 2012 (give or take 0.5%). Its forward test starts in January 2027, with a first look on 2028-01-31.";
 /** The note under a stock that reads BUY, and over a list of them: buys6's, with the past in fuller words. */
 export const buyNote = (days: StrictDays | null | undefined, day: string | null): string => [stateLine(days, day), RULE_LINE, LOSE_LINE, RECORD_LINE].filter(Boolean).join(" ");
@@ -17,7 +17,7 @@ export function crowdLine(c: { names: number; read: number; bets: number; sector
   if (!c) return null;
   const like = whole(c.read, c.bets), usual = whole(c.read, separateBets(c.read, USUAL_R));
   const who = c.read === c.names ? `The ${c.names} stock BUYs` : `${c.read} of the ${c.names} stock BUYs (the others have too few closes)`;
-  const beside = `(any ${c.read} easily traded stocks: usually about ${usual})`;
+  const beside = `(any ${c.read} easily traded stocks usually move like about ${usual})`;
   const sector = c.sector && c.sector.share >= 0.3 ? ` The largest sector is ${c.sector.sector}: ${c.sector.n} of ${c.names}.` : "";
   return `${who} have moved like about ${like} separate ${like === 1 ? "stock" : "stocks"} over the last 60 sessions ${beside}, so they tend to rise and fall together.${sector}`;
 }

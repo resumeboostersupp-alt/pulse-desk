@@ -155,14 +155,14 @@ export function stockState(days: StrictDays | null | undefined, day: string | nu
   const newest = days?.[0], on = newest && newest.day > day ? newest.day : day;
   const d = strictOn(days, on), before = listDay(days, on);
   if (d && !d.up) return { state: "spy-below", line: d.spy ? `No stock is a BUY at the ${on} close, because SPY closed at ${d.spy.close.toFixed(2)}, ${spyGap(d.spy)}.` : `No stock is a BUY at the ${on} close: SPY is not above its 200-day average.` };
-  if (before !== on) return { state: "checking", line: `The ${on} close is still being checked. Until a stock's own check is done it keeps its ${before} word, with that date beside it; one that already fails is not called a BUY.` };
+  if (before !== on) return { state: "checking", line: `The ${on} close is still being checked. Until then each stock shows its answer from the ${before} close, with that date beside it. A stock that already fails is not called a BUY.` };
   if (!d) return { state: "unchecked", line: `The ${on} close has not been checked against the stricter rule yet, so no stock is called a BUY on it.` };
   if (d.open) return { state: "checking", line: `The ${on} close is still being checked. A stock is called a BUY on it only once its own check is done.` };
   if (!shownNames(days, day).length) return { state: "none", line: `No stock met the stricter rule at the ${on} close.` };
   return { state: "some", line: spyLine(d) };
 }
-/** "SPY closed at 687.10 on 2026-12-24, 0.43% above its 200-day average of 684.16; at or below it no stock is a BUY." */
-const spyLine = (d: StrictDay): string => (d.spy && d.up ? `SPY closed at ${d.spy.close.toFixed(2)} on ${d.day}, ${spyGap(d.spy)}; at or below it no stock is a BUY.` : "");
+/** "SPY closed at 687.10 on 2026-12-24, 0.43% above its 200-day average of 684.16. When SPY closes at or below that average, no stock is a BUY." */
+const spyLine = (d: StrictDay): string => (d.spy && d.up ? `SPY closed at ${d.spy.close.toFixed(2)} on ${d.day}, ${spyGap(d.spy)}. When SPY closes at or below that average, no stock is a BUY.` : "");
 
 /** The state of a session's answer beside a list, or null when there is nothing to say beyond the list itself. */
 export function stateLine(days: StrictDays | null | undefined, day: string | null): string | null {

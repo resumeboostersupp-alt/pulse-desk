@@ -19,9 +19,9 @@ test("the words follow the stored t: under 2 is chance, no t says so, two halves
   assert.equal(sureWords(-0.68), "too small to tell from chance, t −0.7");
   assert.equal(sureWords(2), "more than chance alone usually gives, t 2.0");
   assert.equal(sureWords(0.01), "too small to tell from chance, t 0.0");
-  for (const x of [null, undefined, NaN, Infinity]) assert.equal(sureWords(x), "how sure this is was not worked out");
+  for (const x of [null, undefined, NaN, Infinity]) assert.equal(sureWords(x), "we have not worked out how sure this is");
   assert.equal(sureHalves(5, 1.9), "too small to tell from chance, weaker half t 1.9");
-  assert.equal(sureHalves(5, null), "how sure this is was not worked out");
+  assert.equal(sureHalves(5, null), "we have not worked out how sure this is");
 });
 
 test("the stock BUY's two figures: the test's is within chance by its own t, the other's give or take is the stored swing's", () => {

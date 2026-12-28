@@ -7,5 +7,5 @@ const utc = (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
 /** Null when there is no hold, or it has run out while the page was open. */
 export function secHoldLine(h: SourceHold | null | undefined, now: number): string | null {
   if (!h || !(Date.parse(h.until) > now)) return null;
-  return `SEC reads are paused: the SEC turned a request down at ${utc(h.at)}, so nothing new is asked until ${utc(h.until)}. Its figures here are as last read before then, and filings made since are not in them.`;
+  return `SEC reads are paused until ${utc(h.until)}, because the SEC turned a request down at ${utc(h.at)}. Figures here are from before then and miss any filing made since.`;
 }
