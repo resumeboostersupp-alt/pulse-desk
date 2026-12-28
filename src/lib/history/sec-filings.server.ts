@@ -21,6 +21,8 @@ export const BACKFILL_PER_RUN = 30;
 const AGAIN_MS = 30 * 86_400_000;
 export const SIZE_CAP_BYTES = 600 * 1024 * 1024;
 const CHUNK = 2000;
+/** buys8: how many of a run's lists may be those of companies that left the exchanges. */
+export const ENDING_PER_RUN = 10;
 
 /**
  * The size of sec_filings against SIZE_CAP_BYTES. Every backfill that stores whole filing lists asks this first and
@@ -131,7 +133,13 @@ export async function runSecBackfill(sql: Sql, until: number, deps: Deps = {}): 
     group by s.cik order by s.cik`;
   const band = await bandCiks(sql).catch(() => new Set<string>());
   const ciks = todo.map((r) => r.cik);
-  const due = backfillQueue(ciks, band, { read, sic }, now, full);
+  // buys8: companies that left the exchanges come first, at most ENDING_PER_RUN of the run's lists, also past the cap
+  // (their lists go to stopped_listings, a few forms each; sec_filings does not grow). The count a run does not change.
+  const today = new Date(now).toISOString().slice(0, 10);
+  const { endingListsDue, noteEndingList } = await import("../buys8/stopped.server.ts");
+  const ending = await endingListsDue(sql, today, ENDING_PER_RUN).catch(() => [] as string[]);
+  const endingSet = new Set(ending);
+  const due = [...ending, ...backfillQueue(ciks, band, { read, sic }, now, full).filter((c) => !endingSet.has(c))];
   const bandLeft = (q: readonly string[]) => q.filter((c) => band.has(c) && !(c in sic)).length;
   if (full && !due.length) return `sec filings: ${capWords}; the band's SIC codes are kept (${ciks.filter((c) => band.has(c)).length} companies)`;
   if (!due.length) return `sec filings: all ${todo.length} companies read in the last 30 days`;
@@ -143,6 +151,7 @@ export async function runSecBackfill(sql: Sql, until: number, deps: Deps = {}): 
   let added = 0;
   let empty = 0;
   let codes = 0;
+  let ended = 0;
   let stop = "";
   try {
     for (const cik of due.slice(0, BACKFILL_PER_RUN)) {
@@ -153,6 +162,11 @@ export async function runSecBackfill(sql: Sql, until: number, deps: Deps = {}): 
       await pace();
       asked++;
       const json = await submissions(cik.padStart(10, "0"));
+      if (endingSet.has(cik)) {
+        await noteEndingList(sql, cik, json ?? null, today);
+        ended++;
+        continue;
+      }
       if (json) {
         // Past the cap the list is asked for its code only: nothing is added to sec_filings, and the company stays due.
         if (!full) added += await keepFilings(sql, cik, json);
@@ -173,7 +187,8 @@ export async function runSecBackfill(sql: Sql, until: number, deps: Deps = {}): 
   }
   await sql`insert into kv (key, value, at) values (${BACKFILL_KEY}, ${JSON.stringify({ read, sic })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   const band$ = `${bandLeft(due)} of ${ciks.filter((c) => band.has(c)).length} $9.50-$12.50 companies without a kept SIC code left`;
-  if (full) return `sec filings: ${capWords}: ${asked} band companies asked for their SIC code only (no filing stored), ${codes} codes kept, ${empty} lists not read, ${band$}${stop}`;
-  return `sec filings: ${asked} companies asked, ${added} filings added, ${codes} SIC codes kept, ${empty} lists not read, ${due.length - asked} left (${band$})${stop}`;
+  const ended$ = ended ? `; ${ended} lists of companies that left the exchanges read for why` : "";
+  if (full) return `sec filings: ${capWords}: ${asked - ended} band companies asked for their SIC code only (no filing stored), ${codes} codes kept, ${empty} lists not read, ${band$}${ended$}${stop}`;
+  return `sec filings: ${asked} companies asked, ${added} filings added, ${codes} SIC codes kept, ${empty} lists not read, ${due.length - asked} left (${band$})${ended$}${stop}`;
 }
 
