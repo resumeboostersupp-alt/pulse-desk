@@ -90,7 +90,26 @@ for (const h of [0, 1, 3, 6]) {
   }
   timed[`${h}h before`] = { games, anyRead: any, readWithin30min: fresh, usable: ok, usablePct: pct(ok, games), spread: spreads(kept) };
 }
+// Second look (after the first run, 10:00Z on 12-28, found no game inside the 30 kept hours: the holiday pause). A mark
+// written on a UTC day before the inferred tip-off's UTC day is before tip-off too: that adds evening games, whose
+// tip-off falls after midnight UTC. And what the timed reads hold for games still to come.
+const sure = new Map(), utc = (ms) => new Date(ms).toISOString().slice(0, 10);
+for (const m of marks) { const g = gameOf(m.id); if (dayOf(g) && m.day < utc(tip.get(g).at)) sure.set(g, [...(sure.get(g) ?? []), m]); }
+const evening = [...settled].filter((g) => tip.has(g) && utc(tip.get(g).at) > dayOf(g));
+const sureSettled = [...settled].filter((g) => sure.has(g));
+const lastDay = (g) => { const d = sure.get(g).map((m) => m.day).sort().at(-1); return sure.get(g).filter((m) => m.day === d); };
+const gameDay = marks.filter((m) => settled.has(gameOf(m.id)) && m.day === dayOf(gameOf(m.id)));
+const coming = [...tip].filter(([, t]) => t.at > now).map(([g, t]) => ({ g, at: t.at, reads: (reads.get(g) ?? []).filter((r) => r.t < t.at) }));
+const read = coming.filter((c) => c.reads.length);
+const last = read.map((c) => c.reads.sort((a, b) => b.t - a.t)[0]);
+const second = {
+  eveningSettled: evening.length, eveningMarkedBefore: evening.filter((g) => sure.has(g)).length, eveningUsable: evening.filter((g) => sure.has(g) && lastDay(g).some(usable)).length,
+  anySettledMarkedBefore: sureSettled.length, anyUsable: sureSettled.filter((g) => lastDay(g).some(usable)).length, spread: spreads(sureSettled.flatMap(lastDay)),
+  gameDayMarks: { rows: gameDay.length, games: new Set(gameDay.map((m) => gameOf(m.id))).size, usableGames: new Set(gameDay.filter(usable).map((m) => gameOf(m.id))).size, spread: spreads(gameDay) },
+  coming: { games: coming.length, byDay: Object.fromEntries([...new Set(coming.map((c) => dayOf(c.g)))].sort().map((d) => [d, coming.filter((c) => dayOf(c.g) === d).length])), withTimedRead: read.length, lastReadUsable: last.filter(usable).length, spread: spreads(last), medianReadsPerMarket: q([...Map.groupBy(read.flatMap((c) => c.reads), (r) => r.id).values()].map((x) => x.length), 0.5) },
+};
 console.log(JSON.stringify({
+  second,
   at: new Date().toISOString(), pages, rows: { results: results.length, marks: marks.length, snaps: snaps.length },
   tipInferred: { games: dated, landsOnTickerDay: onDay, pct: pct(onDay, dated) },
   settledGames: settled.size, markedBeforeGameDay: settledWith.length, usableBeforeGameDay: settledUsable.length, usablePct: pct(settledUsable.length, settled.size),
