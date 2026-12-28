@@ -373,7 +373,9 @@ const BOARD_WAIT_MS = 3000;
 /** The futures board the page itself shows, shared for a minute (market.functions wideBoard, fast lane: no database). */
 const realBoard = async (): Promise<ReadonlyArray<{ id: string; feed?: string; price: number; change: number }>> => {
   const { wideBoard } = await import("./market.functions.ts");
-  return wideBoard("futures", { fast: true });
+  // e2e14: a row whose settlement is not known yet carries Yahoo's move since the last trade, about 0%. Read as the day's
+  // change it made joinLastRoll see a roll where there was none.
+  return (await wideBoard("futures", { fast: true })).filter((q) => !q.sinceLastTrade);
 };
 
 async function boardPrints(deps: Pick<Deps, "board" | "closes" | "closesMany">): Promise<Map<string, { price: number; change: number }>> {

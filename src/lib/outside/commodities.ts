@@ -15,7 +15,7 @@ import { num } from "./feed-parse.ts";
 import { CFTC_DISAGGREGATED_DATASET } from "./cftc.ts";
 import { changesFrom, joinLastRoll, type Changes, type Close, type RollJoin } from "../tab-extras.ts";
 import { applyKeptJoins, type RollLog } from "../e2e6/roll-log.ts";
-import { futuresPrior, type SessionPrevs } from "../futures-prior.ts";
+import { keptPrior, sessionOver, type SessionPrevs } from "../futures-prior.ts";
 import { cleanBars } from "../price-quality.ts";
 
 export type CommodityGroup = "Energy" | "Metals" | "Grains & oilseeds" | "Softs" | "Livestock & dairy" | "Lumber";
@@ -478,8 +478,8 @@ export function parseSparkPrints(json: unknown): Map<string, SparkPrint> {
  * Each commodity's changes from its year of daily closes (bad prints dropped by the shared filter). Pure.
  * With `prints` (commodities3): a continuous future that rolled to the next contract at its newest bar is joined at the
  * exchange's previous close (tab-extras joinLastRoll), so corn's December-to-March step on 2026-12-14 is not a +4.6% day.
- * The previous close is the board's rule (futures-prior.ts): Yahoo's own, unless the session has settled, when it is the
- * bars' close before the session.
+ * The previous close is the board's rule (futures-prior.ts): Yahoo's own while the session trades, then the kept one. When
+ * neither is known the day change is left out and marked (e2e14): across a roll the bars' own step is not the day's.
  */
 export function priceRows(closes: Map<string, Close[]>, prints?: ReadonlyMap<string, SparkPrint> | null, now: number = Date.now(), kept?: SessionPrevs | null, rolls?: RollLog | null): PriceRow[] {
   return COMMODITIES.map((c) => {
@@ -487,11 +487,12 @@ export function priceRows(closes: Map<string, Close[]>, prints?: ReadonlyMap<str
     const logged = applyKeptJoins(cleanBars(closes.get(c.yahoo) ?? []).bars, rolls?.[c.yahoo]);
     const clean = logged.bars;
     const p = prints?.get(c.yahoo);
-    // accuracy2: after the session, the previous close Yahoo gave while it traded (kept) comes before the bars.
-    const prior = p && p.at != null ? futuresPrior({ bars: clean, price: p.price, priceAt: p.at, now, yahooPrev: p.prev, kept: kept?.[c.yahoo] ?? null }) : null;
-    const roll = p && prior ? joinLastRoll(clean, { price: p.price, change: p.price / prior.prior - 1 }) : null;
+    const over = p != null && sessionOver(p.at, now);
+    const prior = p && p.at != null ? (over ? keptPrior(c.yahoo, p.at, kept ?? {}) : p.prev) : null;
+    const roll = p && prior ? joinLastRoll(clean, { price: p.price, change: p.price / prior - 1 }) : null;
     const bars = roll?.join ? roll.bars : clean;
-    const changes = changesFrom(bars);
+    const whole = changesFrom(bars);
+    const changes: Changes = over && prior == null ? { ...whole, d1: null, d1Unknown: true } : whole;
     return { id: c.id, changes: roll?.join ? { ...changes, rollJoin: roll.join } : changes, ytd: yearToDate(bars), ...(logged.laid.length ? { rollsJoined: logged.laid } : {}) };
   });
 }

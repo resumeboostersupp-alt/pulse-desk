@@ -590,63 +590,6 @@ async function coinbaseDay(): Promise<Map<string, { price: number; change: numbe
   return out;
 }
 
-/** Each future's daily bars (ten days), kept 15 minutes on this server: the settlements futuresPrior reads. */
-const futuresDailyKept = new Map<string, { at: number; bars: Array<{ t: number; c: number }> }>();
-const FUTURES_DAILY_MS = 15 * 60_000;
-
-/**
- * The prior settlement for each future whose session is over (futures-prior.ts), keyed by Yahoo symbol; a future still
- * trading, or one whose bars do not carry its session at the quoted price, is left out (Yahoo's own figure stands).
- * Ten days of daily closes, 20 symbols a request, from the spark feed the board already reads.
- */
-async function futuresPriors(items: BoardItem[], latest: Map<string, { price: number; change: number; asOf?: number }>, db = true): Promise<{ settled: Map<string, number>; due: Set<string> }> {
-  const { futuresPrior, futuresTradeDate, sessionPrevOf } = await import("@/lib/futures-prior");
-  const now = Date.now();
-  const today = futuresTradeDate(now);
-  // accuracy2: while a session trades, Yahoo's previous close is the settlement before it, of the same contract: kept
-  // per symbol (futures-session-prev.server.ts) and used once the session is over, before the bars (wrong across a roll).
-  const store = await import("@/lib/futures-session-prev.server");
-  store.noteSessionPrevs(items.map((item) => [item.yahoo, sessionPrevOf(latest.get(item.yahoo), now)] as const), now);
-  // Not awaited: no answer waits on the database; inside its window the kv copy is merged in for the next answer.
-  void store.syncSessionPrevs(now, { db });
-  const kept = store.heldSessionPrevs();
-  // Only quotes printed on an earlier trade date can be a finished session.
-  const due = items.filter((item) => {
-    const q = latest.get(item.yahoo);
-    return q?.asOf != null && futuresTradeDate(q.asOf) < today;
-  });
-  const want = [...new Set(due.map((item) => item.yahoo))].filter((s) => !(futuresDailyKept.get(s) && now - futuresDailyKept.get(s)!.at < FUTURES_DAILY_MS));
-  for (let i = 0; i < want.length; i += 20) {
-    const chunk = want.slice(i, i + 20);
-    const data = (await getJson(`https://query1.finance.yahoo.com/v7/finance/spark?symbols=${chunk.map(encodeURIComponent).join(",")}&range=10d&interval=1d`).catch(() => null)) as {
-      spark?: { result?: Array<{ symbol?: string; response?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ close?: Array<number | null> }> } }> }> };
-    } | null;
-    for (const row of data?.spark?.result ?? []) {
-      const r = row.response?.[0];
-      const ts = r?.timestamp ?? [];
-      const cs = r?.indicators?.quote?.[0]?.close ?? [];
-      const bars = ts.map((t, k) => ({ t: t * 1000, c: Number(cs[k]) })).filter((b) => Number.isFinite(b.t) && b.c > 0);
-      if (row.symbol) futuresDailyKept.set(row.symbol, { at: now, bars });
-    }
-  }
-  const out = new Map<string, number>();
-  for (const item of due) {
-    const q = latest.get(item.yahoo)!;
-    const bars = futuresDailyKept.get(item.yahoo)?.bars ?? [];
-    if (!bars.length && !kept[item.yahoo]) continue;
-    const yahooPrev = q.change > -0.999 ? q.price / (1 + q.change) : null;
-    const got = futuresPrior({ bars, price: q.price, priceAt: q.asOf!, now, yahooPrev, kept: kept[item.yahoo] ?? null });
-    if (got && got.from !== "yahoo") out.set(item.yahoo, got.prior);
-  }
-  // tabs13 stage b: a micro or mini contract with no usable bars of its own takes its full-size contract's settled prior.
-  const { sameContractPriors } = await import("@/lib/futures-prior");
-  const { SAME_CONTRACT: PAIRS } = await import("@/lib/signals/same-contract");
-  const prices = new Map(due.map((item) => [item.yahoo, latest.get(item.yahoo)!.price] as const));
-  const dueSet = new Set(due.map((item) => item.yahoo));
-  for (const [symbol, prior] of sameContractPriors(out, dueSet, prices, PAIRS)) out.set(symbol, prior);
-  return { settled: out, due: dueSet };
-}
-
 /**
  * Quotes for the widened board. Yahoo's batched read takes 20 symbols a request; symbols it leaves out get at most
  * BOARD_FALLBACKS single reads. Coins whose prices come from Coinbase share one request for all of them, and their
@@ -658,6 +601,10 @@ export async function quoteWide(items: BoardItem[], opts: { db?: boolean; origin
   // uses them if they are in when those are done. Never waited for.
   const coinBase = fromKraken.length ? await import("@/lib/e2e3/coin-day-base.server") : null;
   coinBase?.primeCoinBases(Date.now(), { db: opts.db !== false, origin: opts.origin });
+  // e2e14: the same for the closes a finished future is measured from (futures-session-prev.server.ts).
+  const futures = items.filter((item) => item.yahoo.endsWith("=F")).map((item) => item.yahoo);
+  const closes = futures.length ? await import("@/lib/futures-session-prev.server") : null;
+  closes?.primeSessionPrevs(futures, Date.now(), { db: opts.db !== false, origin: opts.origin });
   // Coins from the further exchanges (feeds round 4): one all-pairs read a venue, kept two minutes (venue-coins.server.ts).
   const fromVenue = items.filter((item) => item.venue != null && item.venue !== "kraken" && VENUE_PAIRS.has(item.id));
   const fromYahoo = items.filter((item) => !COINBASE_BARS.has(item.yahoo) && item.venue == null);
@@ -681,17 +628,15 @@ export async function quoteWide(items: BoardItem[], opts: { db?: boolean; origin
     const q = await quoteOf(item.yahoo, true);
     if (q) latest.set(item.yahoo, q);
   }
-  // Futures whose session is over: Yahoo's previous close is that same session's last trade, so the change is measured
-  // from the daily bars' settlement before it instead (dataaudit3 item 1, futures-prior.ts).
-  const { settled, due: futuresDue } = await futuresPriors(fromYahoo.filter((item) => item.yahoo.endsWith("=F")), latest, opts.db !== false).catch(() => ({ settled: new Map<string, number>(), due: new Set<string>() }));
-  for (const [symbol, prior] of settled) {
-    const q = latest.get(symbol);
-    if (q && prior > 0) latest.set(symbol, { ...q, change: q.price / prior - 1 });
+  // accuracy2: while a session trades, Yahoo's previous close is the settlement before it, of the same contract: kept per
+  // symbol, and what the day's change is measured from once the session is over (settleFutures, below).
+  const readAt = Date.now();
+  const { sessionPrevOf } = await import("@/lib/futures-prior");
+  if (closes) {
+    closes.noteSessionPrevs(futures.map((s) => [s, sessionPrevOf(latest.get(s), readAt)] as const), readAt);
+    // Not awaited: no answer waits on the database; inside its window the kv copy is merged in for the next answer.
+    void closes.syncSessionPrevs(readAt, { db: opts.db !== false });
   }
-  // tabs14: a future whose session is over and whose settlement before it could not be placed (neither its own daily bars
-  // nor a full-size twin: HO=F and RB=F on Sunday 2026-12-20) still shows Yahoo's figure, which after the session is the
-  // move since that session's own last trade, not a day's change. The row says so (Quote.sinceLastTrade).
-  const sinceLastTrade = (await import("@/lib/futures-prior")).sinceLastTradeOf(futuresDue, settled);
   const minute = Math.floor(Date.now() / 60000) * 60000;
   // e2e3 (item G): Kraken's ticker counts from 00:00 UTC; the board's own half-hourly samples give the price a day back.
   const { base24, coinbase24 } = await import("@/lib/e2e3/coin-day-base");
@@ -725,14 +670,19 @@ export async function quoteWide(items: BoardItem[], opts: { db?: boolean; origin
     const row: Quote = { id: item.id, symbol: item.symbol, name: item.name, kind: item.kind, price: q.price, change, asOf: q.asOf, feed: viaCoinbase || viaKraken || viaVenue ? undefined : item.yahoo };
     if (dayBasis) row.dayBasis = dayBasis;
     if (item.group) row.group = item.group;
-    if (!viaCoinbase && !viaKraken && !viaVenue && sinceLastTrade.has(item.yahoo)) row.sinceLastTrade = true;
     if (viaCoinbase || viaKraken || viaVenue) row.readTime = true;
     if (viaKraken) row.venue = "kraken";
     else if (viaVenue) row.venue = item.venue;
     rows.push(row);
   }
   rows.sort((a, b) => a.symbol.localeCompare(b.symbol));
-  return rows;
+  return closes ? withSessionCloses(rows) : rows;
+}
+
+/** e2e14: finished futures measured from the closes this server holds now, or marked "since last trade" (futures-prior.ts). */
+async function withSessionCloses(rows: Quote[]): Promise<Quote[]> {
+  const [{ settleFutures }, { heldSessionPrevs }, { SAME_CONTRACT }] = await Promise.all([import("@/lib/futures-prior"), import("@/lib/futures-session-prev.server"), import("@/lib/signals/same-contract")]);
+  return settleFutures(rows, heldSessionPrevs(), Date.now(), SAME_CONTRACT);
 }
 
 async function readBoardKv(key: string): Promise<{ at: number; rows: Quote[] } | null> {
@@ -772,7 +722,8 @@ export async function wideBoard(kind: Quote["kind"] | null, opts: { fast?: boole
   const now = Date.now();
   const fresh = (hit: { at: number } | null | undefined) => hit != null && now - hit.at < BOARD_TTL_MS && now >= hit.at;
   // e2e13: day-back prices that arrived after a kept answer was made still reach the viewers it is shared with.
-  const based = async (rows: Quote[]) => {
+  const based = async (kept: Quote[]) => {
+    const rows = kept.some((r) => r.sinceLastTrade) ? await withSessionCloses(kept) : kept;
     if (!rows.some((r) => r.venue === "kraken" && r.dayBasis === "utc-day")) return rows;
     const [{ heldCoinSamples }, { rebase24 }] = await Promise.all([import("@/lib/e2e3/coin-day-base.server"), import("@/lib/e2e3/coin-day-base")]);
     return rebase24(rows, heldCoinSamples());
@@ -800,7 +751,11 @@ export async function wideBoard(kind: Quote["kind"] | null, opts: { fast?: boole
       // The stored copy waits for the coins' prices a day ago; the fast lane's own answer never does.
       const settle = async () => {
         const { withCoinBases } = await import("@/lib/e2e3/coin-day-base.server");
-        const based = { at: entry.at, rows: await withCoinBases(entry.rows, entry.at).catch(() => entry.rows) };
+        // e2e14: and for the futures' settlements (the merge under way, or one started now inside the window).
+        const { syncSessionPrevs } = await import("@/lib/futures-session-prev.server");
+        await syncSessionPrevs(entry.at, { db: true });
+        const settled = await withSessionCloses(entry.rows).catch(() => entry.rows);
+        const based = { at: entry.at, rows: await withCoinBases(settled, entry.at).catch(() => settled) };
         if (boardMemo.get(key) === entry) boardMemo.set(key, based);
         await writeBoardKv(kvKey, based);
         return based.rows;

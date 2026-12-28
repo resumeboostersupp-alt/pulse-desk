@@ -69,6 +69,8 @@ async function nudge(request: Request) {
   // e2e13: the edge's copy of the coins' prices a day ago is filled inside the window, beside the run and never waited
   // for, so servers started later in the half hour (or after a deploy) find it. A copy already kept costs nothing.
   void Promise.all([import("@/lib/e2e3/coin-day-base.server"), import("@/lib/stored-answer.server")]).then(([m, s]) => s.hostDefer(m.readEdgeSamples(new URL(request.url).origin, started))).catch(() => undefined);
+  // e2e14: the same for the futures' kept settlements, after what this server saw itself is merged into the stored row.
+  void Promise.all([import("@/lib/futures-session-prev.server"), import("@/lib/stored-answer.server")]).then(([m, s]) => s.hostDefer(m.syncSessionPrevs(started, { db: true }).then(() => m.readEdgeSessionPrevs(new URL(request.url).origin, started)))).catch(() => undefined);
   try {
     // A browser sends its own name; a timed pinger sends its service's.
     const agent = request.headers.get("user-agent") ?? "";

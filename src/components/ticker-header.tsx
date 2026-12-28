@@ -11,6 +11,7 @@ import { Link2, Plus, X } from "lucide-react";
 import { LiveQuote, QuoteAge } from "@/components/ui/live-quote";
 import { fmtSignedPct as signedPct, toneOfText } from "@/components/ui/format";
 import { DAY_BASIS_WORDS, dayBasis } from "@/lib/day-basis";
+import { SINCE_LAST_TRADE } from "@/lib/futures-prior";
 import { useStockCatalystList } from "@/components/catalysts";
 import { NextEarningsChip } from "@/components/ui/earnings-cell";
 import { useCoinDesk } from "@/components/coin-desk";
@@ -29,7 +30,7 @@ import { changeText, isTreasuryYield } from "@/lib/yield-change";
 import { compareShortcuts } from "@/lib/compare-shortcuts";
 
 type Kind = "equity" | "crypto" | "fx" | "futures";
-type Market = { id: string; symbol: string; name: string; kind: Kind; feed?: string; /** Where a coin is read (Quote.venue): Kraken counts its day from 00:00 UTC. */ venue?: string; /** e2e3: how the shown change is measured (Quote.dayBasis), when the caller knows it. */ dayBasis?: "rolling-24h" | "utc-day" };
+type Market = { id: string; symbol: string; name: string; kind: Kind; feed?: string; /** Where a coin is read (Quote.venue): Kraken counts its day from 00:00 UTC. */ venue?: string; /** e2e3: how the shown change is measured (Quote.dayBasis), when the caller knows it. */ dayBasis?: "rolling-24h" | "utc-day"; /** Quote.sinceLastTrade (futures): the change is not the day's. */ sinceLastTrade?: true };
 
 const DASH = "–";
 // Signed percent: true minus, no sign on a change that rounds to zero (it read "+0.00%" on a flat day).
@@ -125,7 +126,7 @@ export function TickerPrice({ market, fallback, change, lastClose }: { market: M
           const basis = isTreasuryYield(market.id) ? "Change in the yield from the previous session's close, in basis points (0.01 percentage point)." : `Change ${DAY_BASIS_WORDS[dayBasis(market)]}.`;
           return (
             <span className={`ml-2 text-sm ${toneOfText(shown)}`} title={basis}>
-              {shown}
+              {shown}{market.sinceLastTrade && shown !== DASH ? <span className="ml-1 font-sans text-xs text-muted">{SINCE_LAST_TRADE.text}</span> : null}
             </span>
           );
         })()}

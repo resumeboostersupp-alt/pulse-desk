@@ -125,16 +125,21 @@ test("Commodities price rows: corn's roll is joined at the exchange's previous c
   assert.equal(old.changes.rollJoin, undefined);
 });
 
-test("Commodities price rows: after the session settles, Yahoo's previous close is the same session's last trade, so the bars' prior stands (no false join)", () => {
+test("Commodities price rows: after the session settles, the day is measured from the kept settlement (no false join), else not given", () => {
   // Cotton, Sunday 2026-12-13 evening: settled 92.23 on Friday; Yahoo's previous close 92.39 (Friday's last trade).
   const fri = Date.parse("2026-12-11T05:00:00Z");
   const old: Close[] = Array.from({ length: 300 }, (_, i) => ({ t: fri - (300 - i) * DAY, c: 91.29 }));
   const bars = [...old, { t: fri, c: 92.23 }];
   const sunday = Date.parse("2026-12-14T00:30:00Z");
-  const prints = new Map([["CT=F", { price: 92.23, prev: 92.39, at: Date.parse("2026-12-11T19:20:00Z") }]]);
-  const row = priceRows(new Map([["CT=F", bars]]), prints, sunday).find((r) => r.id === "CT")!;
+  const at = Date.parse("2026-12-11T19:20:00Z");
+  const prints = new Map([["CT=F", { price: 92.23, prev: 92.39, at }]]);
+  const read = (kept?: Parameters<typeof priceRows>[3]) => priceRows(new Map([["CT=F", bars]]), prints, sunday, kept).find((r) => r.id === "CT")!;
+  const row = read({ "CT=F": { session: "2026-12-11", prev: 91.29, at } });
   assert.equal(row.changes.rollJoin, undefined);
   assert.ok(Math.abs((row.changes.d1 ?? NaN) - (92.23 / 91.29 - 1)) < 1e-9);
+  // e2e14: the bars' own step can span two contracts, so without the settlement no day change is given, and the row says why.
+  const unknown = read();
+  assert.deepEqual([unknown.changes.d1, unknown.changes.d1Unknown, unknown.changes.rollJoin], [null, true, undefined]);
 });
 
 // Cold start (brief: "a fresh server instance still waits for one full read"). A new server process had nothing kept,

@@ -33,7 +33,15 @@ export type Changes = {
    * span the roll (commodities3).
    */
   rollJoin?: RollJoin;
+  /** e2e14: the session is over and the settlement before it is not known yet, so no day change is given (d1 is null). */
+  d1Unknown?: true;
 };
+
+/** The words where d1Unknown leaves the day change out. */
+export const D1_UNKNOWN = {
+  text: "day change: settlement not known yet",
+  title: "The session is over and the settlement before it has not been read yet. The daily bars' own step can span two contracts, so it is not shown as the day's change.",
+} as const;
 
 /** A roll joined at the newest bar: the gap from the old contract's last close to the new one's previous close. */
 export type RollJoin = { gap: number; day: string };
@@ -115,10 +123,12 @@ function finite(x: unknown): x is number {
  * Every row of a Futures or Currencies table measured against the board's print for it (barBasis). A row whose bars
  * jump also loses its last-full-day figures (`closed`), which rest on the same history.
  */
-export function withBoardBasis<R extends { id: string; changes: Changes; closed?: Changes | null }>(rows: readonly R[], board: ReadonlyArray<{ id: string; price: number; change: number }> | null | undefined): R[] {
+export function withBoardBasis<R extends { id: string; changes: Changes; closed?: Changes | null }>(rows: readonly R[], board: ReadonlyArray<{ id: string; price: number; change: number; sinceLastTrade?: true }> | null | undefined): R[] {
+  const unknown = new Set((board ?? []).filter((q) => q.sinceLastTrade).map((q) => q.id));
   const live = new Map((board ?? []).filter((q) => finite(q.price) && q.price > 0).map((q) => [q.id, { price: q.price, change: q.change }]));
   return rows.map((r) => {
-    const changes = barBasis(r.changes, live.get(r.id));
+    // e2e14: a board row marked "since last trade" carries no day change (about 0%): its price still checks the bars.
+    const changes = unknown.has(r.id) ? { ...barBasis(r.changes, live.get(r.id)?.price), d1: null, d1Unknown: true as const } : barBasis(r.changes, live.get(r.id));
     if (changes === r.changes) return r;
     return { ...r, changes, ...(changes.d1From === "board" && "closed" in r ? { closed: null } : {}) };
   });

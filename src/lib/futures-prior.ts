@@ -7,11 +7,9 @@
 // previous close is the session before's settlement, as it should be (corn and the S&P future the same evening).
 //
 // THE RULE. A future's trade date runs from 18:00 New York time to 18:00 the next day (CME Globex; ICE softs open later
-// but inside the same window). When the price's own trade date is over (the trade date now is later), the prior close
-// is the daily bar before the price's session, taken from the daily bars, provided the bars carry that session at the
-// price (within 0.5%: the bars and the quote are the same contract; corn's Friday bar on 2026-12-14 was still the
-// December contract at 427.25 against March's 444). Otherwise Yahoo's own previous close stands.
-import { sessionMissing } from "./prev-close.ts";
+// but inside the same window). While the price's own trade date runs, Yahoo's previous close is the settlement before it.
+// Once it is over, the settlement is the one kept while the session traded (sessionPrevOf, settleFutures), else the row
+// says it is not known. Until e2e14 the daily bars' close before the session stood in for it.
 
 const ET = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
 
@@ -20,85 +18,17 @@ export function futuresTradeDate(ms: number): string {
   return ET.format(new Date(ms + 6 * 3600_000));
 }
 
-/** The bars and the quote agree on the session when within this share of each other. */
+/** Two contracts on one underlying settled at the same price when within this share of each other (tabs13). */
 export const SAME_CONTRACT = 0.005;
 
-export type PriorInput = {
-  /** Daily bars, oldest first: Yahoo stamps each at 00:00 of its trade date (New York), an unfinished one at its last trade. */
-  bars: ReadonlyArray<{ t: number; c: number }>;
-  price: number;
-  /** When the price was printed (ms). */
-  priceAt: number;
-  now: number;
-  /** Yahoo's own previous close for the quote. */
-  yahooPrev: number | null | undefined;
-  /** accuracy2: the previous close Yahoo gave while this symbol's session still traded (sessionPrevOf), if kept. */
-  kept?: SessionPrev | null;
-};
-
-export function futuresPrior(x: PriorInput): { prior: number; from: "bars" | "yahoo" | "kept"; day: string | null } | null {
-  const fallback = x.yahooPrev != null && Number.isFinite(x.yahooPrev) && x.yahooPrev > 0 ? { prior: x.yahooPrev, from: "yahoo" as const, day: null } : null;
-  if (!(x.price > 0) || !Number.isFinite(x.priceAt)) return fallback;
-  const session = futuresTradeDate(x.priceAt);
-  if (futuresTradeDate(x.now) <= session) return fallback; // the session still trades: Yahoo's prior is the last settlement
-  // accuracy2: the settlement Yahoo gave as the previous close while this session traded is the same contract's, so it
-  // comes before the bars, whose close before the session is the old contract's across a roll.
-  const kept = x.kept;
-  if (kept && kept.session === session && Number.isFinite(kept.prev) && kept.prev > 0) return { prior: kept.prev, from: "kept", day: null };
-  const byDay = new Map<string, number>();
-  for (const b of x.bars) if (b && b.c > 0 && Number.isFinite(b.t)) byDay.set(futuresTradeDate(b.t), b.c);
-  const own = byDay.get(session);
-  if (own == null || Math.abs(own / x.price - 1) > SAME_CONTRACT) return fallback;
-  const before = [...byDay.keys()].filter((d) => d < session).sort().at(-1);
-  if (!before) return fallback;
-  // pipeline10: Yahoo's daily answer can leave out a day (the saved one lacks corn's 2026-02-25), and the bar
-  // before is then two sessions old. No second store holds futures by contract, so Yahoo's own previous close stands.
-  if (sessionMissing(before, session)) return fallback;
-  return { prior: byDay.get(before)!, from: "bars", day: before };
-}
-
 /**
- * tabs13 stage b (2026-12-20): a smaller contract whose own daily bars could not place its finished session (Yahoo's
- * daily series for a micro or mini contract is often missing or on another month) kept Yahoo's previous close, which
- * after the session is that same session's last trade. The live Futures list read on Sunday 2026-12-20 showed CL=F
- * and MCL=F both at 80.69 but -1.01% against -0.27%, and GC=F and MGC=F both at 3,677.90 but -1.52% against -0.98%.
- * The smaller contract settles at the full-size contract's price (signals/same-contract.ts), so when the full-size
- * contract's prior came from the bars, both are due (their session is over) and their prices agree within
- * SAME_CONTRACT, the smaller one takes that prior. Otherwise nothing changes.
- */
-export function sameContractPriors(
-  settled: ReadonlyMap<string, number>,
-  due: ReadonlySet<string>,
-  prices: ReadonlyMap<string, number>,
-  pairs: Readonly<Record<string, string>>,
-): Map<string, number> {
-  const out = new Map<string, number>();
-  for (const [small, full] of Object.entries(pairs)) {
-    if (settled.has(small) || !due.has(small) || !due.has(full)) continue;
-    const prior = settled.get(full);
-    const a = prices.get(small);
-    const b = prices.get(full);
-    if (prior == null || !(prior > 0) || a == null || b == null || !(a > 0) || !(b > 0)) continue;
-    if (Math.abs(a / b - 1) > SAME_CONTRACT) continue;
-    out.set(small, prior);
-  }
-  return out;
-}
-
-/**
- * tabs14 (2026-12-20): the words under a future's change when its session is over and neither its own daily bars nor a
- * full-size twin gave the settlement before it (HO=F and RB=F on Sunday 2026-12-20: -0.27% and -0.39% against the
- * session's own last trade). The figure stays, named for what it is, instead of passing as the day's change.
+ * tabs14 (2026-12-20): the words under a future's change when its session is over and the settlement before it is not
+ * known (HO=F and RB=F on Sunday 2026-12-20: -0.27% and -0.39% against the session's own last trade). The figure stays, named for what it is, instead of passing as the day's change.
  */
 export const SINCE_LAST_TRADE = {
   text: "since last trade",
   title: "The session is over and the settlement before it could not be read, so this is Yahoo's change since the session's own last trade, not the day's change from the prior close.",
 } as const;
-
-/** The due futures (session over) whose change still rests on Yahoo's same-session figure: no settled prior was found. */
-export function sinceLastTradeOf(due: ReadonlySet<string>, settled: ReadonlyMap<string, number>): Set<string> {
-  return new Set([...due].filter((symbol) => !settled.has(symbol)));
-}
 
 /**
  * accuracy2 (2026-12-21): after a session ends, the close before it was taken from the daily bars, and across a contract
@@ -155,16 +85,74 @@ export function mergeSessionPrevs(a: SessionPrevs | null | undefined, b: Session
 }
 
 /**
+ * e2e14 (2026-12-28): the close a finished session is measured from is KNOWN only from the kept store. The daily bars are a
+ * guess: read back from the live check's 300 saved reports of 12-14 to 12-28 (research/e2e14/audit.md), after the
+ * 2026-12-24 session the board's bars gave Brent -2.99% (right: -0.26%), aluminium -4.78% (-0.42%) and butter +8.40%
+ * (+1.79%), with nothing on the row to say so. Yahoo's own previous close is then the session's last trade. So a finished
+ * future takes its own kept close, else that of its twin on the same underlying at the same price (signals/
+ * same-contract.ts, either way round), else its row says "since last trade" (Quote.sinceLastTrade). Never the bars.
+ */
+export type FutureRow = { feed?: string; price: number; change: number; asOf?: number | null; sinceLastTrade?: true };
+
+/** Whether a quote's own session is over (its price is that session's last). */
+export function sessionOver(asOf: number | null | undefined, now: number): boolean {
+  return asOf != null && Number.isFinite(asOf) && futuresTradeDate(asOf) < futuresTradeDate(now);
+}
+
+/** The kept close of the very session this price was printed in, or null. */
+export function keptPrior(symbol: string, asOf: number, kept: SessionPrevs): number | null {
+  const e = kept[symbol];
+  return e && e.prev > 0 && e.session === futuresTradeDate(asOf) ? e.prev : null;
+}
+
+/**
+ * Board rows with every finished future measured from its known settlement, or marked as not. Rows of a session still
+ * trading, and every other market, pass through. Safe to run again on its own output once more closes are held (only the
+ * price and the kept closes decide). Returns the input itself when nothing changes.
+ */
+export function settleFutures<T extends FutureRow>(rows: T[], kept: SessionPrevs, now: number, pairs: Readonly<Record<string, string>>): T[] {
+  const over = new Map<string, T>();
+  for (const r of rows) if (r.feed?.endsWith("=F") && r.price > 0 && sessionOver(r.asOf, now)) over.set(r.feed, r);
+  if (!over.size) return rows;
+  const twins = new Map<string, string[]>();
+  for (const [small, full] of Object.entries(pairs)) {
+    twins.set(small, [...(twins.get(small) ?? []), full]);
+    twins.set(full, [...(twins.get(full) ?? []), small]);
+  }
+  let moved = false;
+  const out = rows.map((r) => {
+    if (!r.feed || over.get(r.feed) !== r) return r;
+    let prior = keptPrior(r.feed, r.asOf!, kept);
+    for (const t of prior == null ? (twins.get(r.feed) ?? []) : []) {
+      const q = over.get(t);
+      if (!q || futuresTradeDate(q.asOf!) !== futuresTradeDate(r.asOf!) || Math.abs(q.price / r.price - 1) > SAME_CONTRACT) continue;
+      prior ??= keptPrior(t, q.asOf!, kept);
+    }
+    if (prior == null) {
+      if (r.sinceLastTrade) return r;
+      moved = true;
+      return { ...r, sinceLastTrade: true as const };
+    }
+    const change = r.price / prior - 1;
+    if (!r.sinceLastTrade && change === r.change) return r;
+    moved = true;
+    const next = { ...r, change };
+    delete next.sinceLastTrade;
+    return next;
+  });
+  return moved ? out : rows;
+}
+
+/**
  * e2e2 (e2e1 next-round item 1): the Live poll's day-change base for a future, from what the poll already read. The
  * poll (live-monitor.functions.ts readSpark) took Yahoo's chartPreviousClose for every symbol; once a future's session
  * is over that is the same session's last trade, so a settled future read about 0% on the Live tiles while the Futures
- * board (market.functions.ts futuresPriors) read its real day. While the session trades, the poll's own previous close
- * is kept (sessionPrevOf, the store the board shares); once it is over, the kept settlement is the base. No daily bars
- * are asked here (no new request): without a kept entry Yahoo's figure stands, as before. Pure.
+ * board read its real day. While the session trades, the poll's own previous close is kept (sessionPrevOf, the store the
+ * board shares); once it is over, the kept settlement is the base. e2e14: without a kept entry the base is not known, so
+ * it is null and the tile shows no change; Yahoo's figure stood there with nothing to say it was not the day's. Pure.
  */
 export function pollFuturesBase(q: { id: string; price: number; prevClose: number | null; asOf: number | null }, kept: SessionPrevs, now: number): { base: number | null; note: SessionPrev | null } {
   if (!q.id.endsWith("=F") || q.prevClose == null || !(q.prevClose > 0) || q.asOf == null || !(q.price > 0)) return { base: q.prevClose, note: null };
-  const note = sessionPrevOf({ price: q.price, change: q.price / q.prevClose - 1, asOf: q.asOf }, now);
-  const got = futuresPrior({ bars: [], price: q.price, priceAt: q.asOf, now, yahooPrev: q.prevClose, kept: kept[q.id] ?? null });
-  return { base: got?.prior ?? q.prevClose, note };
+  if (sessionOver(q.asOf, now)) return { base: keptPrior(q.id, q.asOf, kept), note: null };
+  return { base: q.prevClose, note: sessionPrevOf({ price: q.price, change: q.price / q.prevClose - 1, asOf: q.asOf }, now) };
 }
