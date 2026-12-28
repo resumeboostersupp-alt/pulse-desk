@@ -1,0 +1,144 @@
+{
+ "version": "drift-v2",
+ "bar": 17,
+ "series": 20000,
+ "calm": [
+  {
+   "relatedDays": 0,
+   "loudDays": false,
+   "oneFamilyAYear": 0.013,
+   "anyOfFourAYear": 0.04975,
+   "falseAlarmsAYear": 0.051
+  },
+  {
+   "relatedDays": 0.2,
+   "loudDays": false,
+   "oneFamilyAYear": 0.044,
+   "anyOfFourAYear": 0.16525,
+   "falseAlarmsAYear": 0.177
+  },
+  {
+   "relatedDays": 0.4,
+   "loudDays": false,
+   "oneFamilyAYear": 0.143,
+   "anyOfFourAYear": 0.4602,
+   "falseAlarmsAYear": 0.572
+  },
+  {
+   "relatedDays": 0.2,
+   "loudDays": true,
+   "oneFamilyAYear": 0.038,
+   "anyOfFourAYear": 0.14545,
+   "falseAlarmsAYear": 0.154
+  }
+ ],
+ "breaks": [
+  {
+   "relatedDays": 0,
+   "rise": 0.7,
+   "series": 19812,
+   "alarmBeforeBreak": 188,
+   "alarm": {
+    "median": 76,
+    "fourInFive": "not in 2027",
+    "neverIn2027": 0.267
+   },
+   "waiting": {
+    "median": 114,
+    "fourInFive": 187,
+    "neverIn2027": 0.092
+   },
+   "alarmSooner": 0.603
+  },
+  {
+   "relatedDays": 0,
+   "rise": 0.9,
+   "series": 19812,
+   "alarmBeforeBreak": 188,
+   "alarm": {
+    "median": 40,
+    "fourInFive": 62,
+    "neverIn2027": 0.054
+   },
+   "waiting": {
+    "median": 98,
+    "fourInFive": 164,
+    "neverIn2027": 0.05
+   },
+   "alarmSooner": 0.862
+  },
+  {
+   "relatedDays": 0,
+   "rise": 1.5,
+   "series": 19812,
+   "alarmBeforeBreak": 188,
+   "alarm": {
+    "median": 18,
+    "fourInFive": 22,
+    "neverIn2027": 0
+   },
+   "waiting": {
+    "median": 83,
+    "fourInFive": 140,
+    "neverIn2027": 0.011
+   },
+   "alarmSooner": 0.985
+  },
+  {
+   "relatedDays": 0.2,
+   "rise": 0.7,
+   "series": 19332,
+   "alarmBeforeBreak": 668,
+   "alarm": {
+    "median": 67,
+    "fourInFive": "not in 2027",
+    "neverIn2027": 0.253
+   },
+   "waiting": {
+    "median": 115,
+    "fourInFive": 191,
+    "neverIn2027": 0.099
+   },
+   "alarmSooner": 0.641
+  },
+  {
+   "relatedDays": 0.2,
+   "rise": 0.9,
+   "series": 19332,
+   "alarmBeforeBreak": 668,
+   "alarm": {
+    "median": 38,
+    "fourInFive": 63,
+    "neverIn2027": 0.059
+   },
+   "waiting": {
+    "median": 99,
+    "fourInFive": 167,
+    "neverIn2027": 0.057
+   },
+   "alarmSooner": 0.865
+  },
+  {
+   "relatedDays": 0.2,
+   "rise": 1.5,
+   "series": 19332,
+   "alarmBeforeBreak": 668,
+   "alarm": {
+    "median": 17,
+    "fourInFive": 23,
+    "neverIn2027": 0
+   },
+   "waiting": {
+    "median": 83,
+    "fourInFive": 141,
+    "neverIn2027": 0.015
+   },
+   "alarmSooner": 0.981
+  }
+ ],
+ "bars": {
+  "falseAlarms": true,
+  "sooner": true,
+  "twoThirds": true
+ }
+}
