@@ -85,6 +85,15 @@ export const Route = createFileRoute("/api/collect")({
           if (params.get("only") === "audit1") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/audit1/audit1.server")).runAudit1(await getSql(), params)); }
           // audit16: the stored lane windows replayed through today's verdict rule; the integrator's re-enable check (read-only).
           if (params.get("only") === "lanes-check") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/jobs/lanes-check.server")).lanesCheck(await getSql(), { windows: Number(params.get("windows") ?? 4) || 4, since: params.get("since"), takeovers: params.get("takeovers") == null ? null : Number(params.get("takeovers")) })); }
+          // weak47: the hosts in a stored pause and those that refused every ask for a week. &release=<host>&write=1 takes a
+          // host off that list; without write=1 nothing is written.
+          if (params.get("only") === "host-pauses") {
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            const r = await (await import("@/lib/weak47/refused-week.server")).hostPausesView(await getSql(), { release: params.get("release"), write: params.get("write") === "1" });
+            return Response.json(r, { headers: { "cache-control": "no-store" } });
+          }
           // audit17 (owner yes 2026-12-24): the weather forward record's hold cleared by hand. Database window only; dry unless
           // &dry=0 (dry prints what it would clear); &host= names one host. The stop-on-refusal rule is unchanged.
           if (params.get("only") === "weather-forward-clear") {

@@ -11,6 +11,7 @@
 //     by this job (any company on it) until a person clears the row, and no other host is tried in its place;
 //   - hosts on the site's refused list are never asked;
 //   - a redirect to another site is not followed further (status off-site).
+import { isHostPaused } from "../ingest/stored-pauses.ts";
 import { SITE_OVERRIDES, UA, feedLinks, isRefusal, listLink, newsroomDeals, parseFeed, parseListPage, robotsAllows, sameSite, siteFromSubmissions, siteFromText } from "./newsrooms.ts";
 
 export { siteFromSubmissions, siteFromText };
@@ -21,6 +22,8 @@ export const DISCOVER_PER_RUN = 8;
 export const READS_PER_RUN = 25;
 export const READ_EVERY_H = 8;
 const REDISCOVER_DAYS = 7;
+/** Reads in a row with no answer after which a newsroom rests REDISCOVER_DAYS days. */
+export const FAILS_TO_REST = 3;
 const GAP_MS = 1_000;
 const BODY_MAX = 1_500_000;
 
@@ -32,7 +35,7 @@ export async function noteSite(sql: Sql, cik: string, site: string | null, from:
   await sql`insert into company_newsrooms (cik, symbol, site, site_from) values (${c}, ${symbol}, ${site}, ${from}) on conflict (cik) do nothing`;
 }
 
-type Row = { cik: string; symbol: string | null; site: string; site_from: string; feed_url: string | null; list_url: string | null; kind: string | null; status: string; checked_at: string | null; last_read_at: string | null };
+type Row = { cik: string; symbol: string | null; site: string; site_from: string; feed_url: string | null; list_url: string | null; kind: string | null; status: string; checked_at: string | null; last_read_at: string | null; note?: string | null };
 
 export type NewsroomDeps = { fetchImpl?: typeof fetch; clock?: () => number; sleep?: (ms: number) => Promise<void>; until?: number; maxDiscover?: number; maxReads?: number };
 export type NewsroomRun = { ok: boolean; note: string; summary: { discovered: number; found: number; reads: number; hits: number; refused: number } };
@@ -181,7 +184,7 @@ export async function runNewsroomJob(sql: Sql, now = Date.now(), deps: NewsroomD
   // ---------- reads: each found newsroom at most every READ_EVERY_H hours, one per host a call
   const due = new Date(now - READ_EVERY_H * 3_600_000).toISOString();
   const toRead = await sql<Row>`
-    select cik, symbol, site, site_from, feed_url, list_url, kind, status, checked_at::text as checked_at, last_read_at::text as last_read_at from company_newsrooms
+    select cik, symbol, site, site_from, feed_url, list_url, kind, status, checked_at::text as checked_at, last_read_at::text as last_read_at, note from company_newsrooms
     where status = 'found' and cik in (select jsonb_array_elements_text(${JSON.stringify(ciks)}::jsonb))
       and (last_read_at is null or last_read_at < ${due}::timestamptz)
     order by last_read_at nulls first, cik limit ${deps.maxReads ?? READS_PER_RUN}`;
@@ -205,8 +208,18 @@ export async function runNewsroomJob(sql: Sql, now = Date.now(), deps: NewsroomD
         continue;
       }
       summary.hits += await leadsFrom(row, r.body, r.finalUrl, row.feed_url ? "feed" : "page");
+      if (row.note) await sql`update company_newsrooms set note = null where cik = ${row.cik}`;
     } catch (e) {
       if (e instanceof Refused) await refuse(row.cik, e);
+      else if (!isHostPaused(e)) {
+        // weak47: a read with no answer left last_read_at alone, so the row stayed first in line and was asked on every
+        // run (ir.pnsmartenergy.com, 37 times on 2026-12-28, 35 with no answer). It now waits its READ_EVERY_H hours as
+        // any other, and after FAILS_TO_REST in a row it rests REDISCOVER_DAYS days (status none, found again after).
+        const fails = 1 + Number(/\((\d+) in a row\)/.exec(row.note ?? "")?.[1] ?? 0);
+        const at = new Date(now).toISOString();
+        await sql`update company_newsrooms set last_read_at = ${at}::timestamptz, note = ${`the newsroom did not answer (${fails} in a row)`},
+          status = ${fails >= FAILS_TO_REST ? "none" : "found"}, checked_at = case when ${fails >= FAILS_TO_REST} then ${at}::timestamptz else checked_at end where cik = ${row.cik}`;
+      }
     }
   }
   const note = `newsrooms: ${summary.discovered} site${summary.discovered === 1 ? "" : "s"} looked at (${summary.found} newsroom${summary.found === 1 ? "" : "s"} found), ${summary.reads} read, ${summary.hits} new newsroom hit${summary.hits === 1 ? "" : "s"}${summary.refused ? `; ${summary.refused} refused (held until a person clears them)` : ""}${kept ? `; ${kept} release${kept === 1 ? "" : "s"} kept as headlines` : ""}`;

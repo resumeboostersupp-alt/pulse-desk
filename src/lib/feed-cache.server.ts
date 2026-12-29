@@ -17,7 +17,8 @@
 // Nothing here is a forecast. Every feed is shown as context only and is not used in any score.
 
 import { readEveryMs } from "./read-clock.ts";
-import { expectedCadenceMs } from "./feed-classes.ts";
+import { expectedCadenceMs, ruleFor } from "./feed-classes.ts";
+import { gateHolds, oldPauseLapsed, storedHold } from "./ingest/stored-pauses.ts";
 import { olderParser, parserVersion } from "./parser-versions.ts";
 import { rereadDue } from "./parser-reread.server.ts";
 import { politeRequest, REFUSAL_STATUSES, type Validators } from "./polite-fetch.ts";
@@ -123,7 +124,7 @@ export type FeedSpec<T> = {
  * feed-cadence.ts); `triedAt`/`failures` mark reads that failed since the last good one; `emptyReads` counts good
  * reads in a row that held nothing; `validators` are kept only for conditional feeds.
  */
-type Store<T> = { at?: number; data?: T | null; pausedAt?: number; refusedSince?: number; status?: number; every?: number; triedAt?: number; failures?: number; emptyReads?: number; validators?: ValidatorBook; /** The version of the parser that made `data` (parser-versions.ts); none = 1. */ pv?: number };
+type Store<T> = { at?: number; data?: T | null; pausedAt?: number; /** weak47: the pause was made under today's rule (stored-pauses.ts oldPauseLapsed). */ own?: boolean; refusedSince?: number; status?: number; every?: number; triedAt?: number; failures?: number; emptyReads?: number; validators?: ValidatorBook; /** The version of the parser that made `data` (parser-versions.ts); none = 1. */ pv?: number };
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 
 /** A conditional request found the kept copy still current (304). loadFeed keeps the copy and moves its read time. */
@@ -223,6 +224,11 @@ export async function loadFeed<T>(spec: FeedSpec<T>, deps: FeedDeps = {}): Promi
     store.every = spec.refreshMs;
     await sql`insert into kv (key, value, at) values (${spec.key}, ${JSON.stringify(store)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
   };
+  // weak47: for the short-wait hosts the one gate keeps the wait, for every reader alike; no day of this feed's own.
+  if (!deps.fetch && store.pausedAt != null && oldPauseLapsed(ruleFor(spec.key)?.hosts ?? [], store)) {
+    store.refusedSince = refusedAt();
+    store.pausedAt = undefined;
+  }
   if (store.pausedAt != null && now - store.pausedAt < DAY) {
     return view(`${spec.source} turned a request down (answer ${store.status ?? "refused"}), so the site is not asking it again for a day.${store.data ? " The figures below are the last ones read." : ""}`);
   }
@@ -247,6 +253,10 @@ export async function loadFeed<T>(spec: FeedSpec<T>, deps: FeedDeps = {}): Promi
   if (store.triedAt != null && now - store.triedAt < retryMs) {
     return view(store.data ? `${spec.source} could not be read a moment ago; the figures below are the last ones read.` : `${spec.source} could not be read a moment ago; it is tried again shortly.`);
   }
+  // weak47: every host of the feed is in a stored pause: say so, ask nothing, and do not count it as a failed read.
+  const hosts = deps.fetch ? [] : (ruleFor(spec.key)?.hosts ?? []);
+  const held = hosts.map((h) => storedHold(h));
+  if (hosts.length && held.every((h) => h != null)) return view(`Not asked: ${hosts.join(", ")} paused after a refusal (${held[0]}).${store.data ? " The figures below are the last ones read." : ""}`);
   const budget = spec.budgetMs ?? 9000;
   const started = Date.now();
   // e2e14: "not modified" would keep what an older parser read, for as long as the source does not change: ask in full.
@@ -263,8 +273,13 @@ export async function loadFeed<T>(spec: FeedSpec<T>, deps: FeedDeps = {}): Promi
     if (e instanceof FeedRefused) {
       // The run of refusals keeps its first time (a good read replaces the whole store, which ends the run).
       store.refusedSince = Math.min(refusedAt() ?? now, now);
-      store.pausedAt = now;
       store.status = e.status;
+      if (!deps.fetch && gateHolds(e.host, e.status)) {
+        await save();
+        return view(`${spec.source} turned a request down just now (answer ${e.status}); it is asked again after a short wait.${store.data ? " The figures below are the last ones read." : ""}`);
+      }
+      store.pausedAt = now;
+      store.own = true;
       await save();
       return view(`${spec.source} turned a request down just now (answer ${e.status}), so the site is not asking it again for a day.${store.data ? " The figures below are the last ones read." : ""}`);
     }

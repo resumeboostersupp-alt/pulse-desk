@@ -23,6 +23,7 @@ import { getSql, type Sql } from "../db.ts";
 import { isGradingStep, planStep, timedNote } from "../collector-budget.ts";
 import { laneVerdict, verdictWords, type LaneStepNote } from "./lane-verdict.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
+import { isHostPaused, storedUntil } from "../ingest/stored-pauses.ts";
 import { netMeter, flushNetMeter, setScopeSource, type ScopeTally } from "../net-meter.ts";
 import { BETS_STEP, hostOwner, hostsOf, laneStepDeadline, laneSteps, laneWindowOpen, LANE_MS, shadowGradeCompare, windowSlot, type Lane } from "./lanes.ts";
 import { claimJob, finishJob, inBackoff, LANE_LEASE_MS, noteRefusals, pausedHosts, recentFailures, skipJob, type HostUse, type JobStatus } from "./job-runs.ts";
@@ -169,8 +170,9 @@ export async function runLane(lane: Lane, opts: { source: string; force?: boolea
         // audit18: the step's shared-host requests are named under it in the lane's lease counts ("held longest").
         note = await stepScope.run(used, () => leases.withLeaseStep(name, () => (name === BETS_STEP ? runBets(false, Math.min(Date.now() + BETS_RUN_MS, deadline)).then((r) => r.note) : steps[name](stepUntil))));
       } catch (error) {
-        thrown = true;
-        threw = true;
+        // weak47: a step that met a paused host stopped short; it is not a failed run, so it does not back off.
+        thrown = !isHostPaused(error);
+        threw = threw || thrown;
         note = `${name} failed: ${error instanceof Error ? error.message : "unknown"}`;
       }
     }
@@ -183,7 +185,7 @@ export async function runLane(lane: Lane, opts: { source: string; force?: boolea
     const refused = Object.entries(hosts).filter(([, u]) => u.refusals > 0);
     if (refused.length) {
       const seen = netMeter().lastRefusal;
-      await noteRefusals(sql, refused.map(([host, u]) => ({ host, owner: hostOwner(host), status: seen.get(host)?.status ?? null, challenge: seen.get(host)?.challenge ?? false, count: u.refusals }))).catch(() => undefined);
+      await noteRefusals(sql, refused.map(([host, u]) => ({ host, owner: hostOwner(host), status: seen.get(host)?.status ?? null, challenge: seen.get(host)?.challenge ?? false, count: u.refusals, until: storedUntil(host) }))).catch(() => undefined);
     }
     const wouldPause = hostsOf(name).filter((h) => paused.has(h));
     // A step held only by a standing refusal (a gated host) is degraded, as the lane is (lane-verdict.ts).

@@ -9,6 +9,7 @@
 //   noteRefusals  host_state: one row per host, paused a day after a 403/451/challenge and an hour after a 429/418.
 //   pausedHosts   the hosts host_state holds paused now (read beside the old refusal memories for its first week).
 import type { Sql } from "../db.ts";
+import { shortWait } from "../ingest/stored-pauses.ts";
 import { backoffWindows } from "./lanes.ts";
 
 export type JobStatus = "claimed" | "ok" | "degraded" | "failed" | "skipped";
@@ -82,7 +83,7 @@ export async function readCursor(sql: Sql, job: string): Promise<unknown> {
 /** How long host_state pauses a host after a refusal: a day for a ban or a challenge, an hour for a rate limit. */
 export const pauseMsFor = (status: number | null, challenge: boolean): number => (challenge || status === 403 || status === 451 || status == null ? 86_400_000 : 3_600_000);
 
-export async function noteRefusals(sql: Sql, refusals: ReadonlyArray<{ host: string; owner: string | null; status: number | null; challenge: boolean; count: number }>): Promise<void> {
+export async function noteRefusals(sql: Sql, refusals: ReadonlyArray<{ host: string; owner: string | null; status: number | null; challenge: boolean; count: number; /** weak47: the pause's end the gate already holds (a Retry-After, or the hour). */ until?: number | null }>): Promise<void> {
   for (const r of refusals) {
     if (!r.host || !(r.count > 0)) continue;
     await sql.query(
@@ -90,10 +91,10 @@ export async function noteRefusals(sql: Sql, refusals: ReadonlyArray<{ host: str
        values ($1, $2, now() + make_interval(secs => $3::double precision), $4, $5, now(), $6, (now() at time zone 'UTC')::date, now())
        on conflict (host) do update set owner_lane = excluded.owner_lane, last_status = excluded.last_status, last_challenge = excluded.last_challenge,
          last_refusal_at = excluded.last_refusal_at, updated_at = excluded.updated_at,
-         paused_until = greatest(coalesce(host_state.paused_until, excluded.paused_until), excluded.paused_until),
+         paused_until = case when $7::boolean then excluded.paused_until else greatest(coalesce(host_state.paused_until, excluded.paused_until), excluded.paused_until) end,
          refusals_day = case when host_state.day = excluded.day then host_state.refusals_day + excluded.refusals_day else excluded.refusals_day end,
          day = excluded.day`,
-      [r.host.toLowerCase(), r.owner, Math.round(pauseMsFor(r.status, r.challenge) / 1000), r.status, r.challenge, r.count],
+      [r.host.toLowerCase(), r.owner, Math.max(0, Math.round((r.until != null ? r.until - Date.now() : pauseMsFor(r.status, r.challenge)) / 1000)), r.status, r.challenge, r.count, r.until != null && r.status === 403 && !r.challenge && shortWait(r.host)],
     );
   }
 }

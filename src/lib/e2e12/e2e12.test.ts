@@ -51,7 +51,7 @@ function nws(state: { refusing: boolean }) {
 
 const hostOf = (id: string) => ({ nws: "api.weather.gov", ncei: "www.ncei.noaa.gov", acis: "data.rcc-acis.org" } as Record<string, string>)[id];
 
-test("the source watch lists the store's refusal record as the owner's decided hold: shown, never lifted for one more try", () => {
+test("the source watch lists the store's refusal record as a decided hold: shown, not lifted by the watch (the store asks again by itself)", () => {
   const at = new Date(NOW).toISOString();
   const row = { key: C.CLIMATE_REFUSED_KEY, value: { "api.weather.gov": `${at} status 429` }, at };
   const [p] = W.readPauses([row], NOW + 26 * H, hostOf);
@@ -63,10 +63,10 @@ test("the source watch lists the store's refusal record as the owner's decided h
   assert.equal(v.alarms.find((a) => a.id === C.CLIMATE_REFUSED_KEY), undefined, "a decided hold, not a daily alarm");
   const item = v.watch.find((a) => a.id === C.CLIMATE_REFUSED_KEY);
   assert.ok(item);
-  assert.match(item.text, /^Weather Service climate reports \(the weather desk's own store\) \(api\.weather\.gov only; its other hosts are still read\): stopped after a refusal 26 hours ago, held by owner decision \(2026-12-27\)/);
+  assert.match(item.text, /^Weather Service climate reports \(the weather desk's own store\) \(api\.weather\.gov only; its other hosts are still read\): stopped after a refusal 26 hours ago, api\.weather\.gov is asked again by itself after a short wait/);
   assert.match(item.text, /month so far is filled from ACIS/);
   const [later] = W.readPauses([row], NOW + 30 * DAY, hostOf);
-  assert.equal(later.retry, false, "owner 2026-12-27: api.weather.gov is not asked again, so the watch never lifts it");
+  assert.equal(later.retry, false, "weak47: the store ends its own wait, so the watch never lifts it");
   const [other] = W.readPauses([{ key: "weather-forward-refusals", value: { "api.weather.gov": `${at} status 429` }, at }], NOW + 8 * DAY, hostOf);
   assert.equal(other.retry, true, "the other manual holds keep their weekly try");
 });
@@ -83,21 +83,34 @@ test("the stall end to end: a refusal stops every station, and the check shows i
   f.setNow(NOW + DAY);
   const r = await S.fillStation("KNYC", { sql, get: f.get, now: NOW + DAY });
   assert.match(r.notes.join(" "), /STOPPED api\.weather\.gov refused \(429\)/);
-  // Days 3-5: the host answers again, but neither station asks (KBOS had never asked: like KPVD, it never gets a report).
-  state.refusing = false;
-  for (const d of [2, 3, 4]) {
-    f.setNow(NOW + d * DAY);
+  // weak47: inside the hour nobody asks; still refusing after it, one station asks once and the wait doubles.
+  const asks = () => f.calls.filter((u) => u.includes("api.weather.gov")).length;
+  const both = async (t: number) => {
+    f.setNow(t);
     f.calls.length = 0;
-    await S.fillStation("KNYC", { sql, get: f.get, now: NOW + d * DAY });
-    await S.fillStation("KBOS", { sql, get: f.get, now: NOW + d * DAY });
-    assert.equal(f.calls.filter((u) => u.includes("api.weather.gov")).length, 0, `day ${d + 1}: stalled`);
-  }
-  const stalled = await K.e2e12Check(sql, { now: NOW + 5 * DAY });
+    await S.fillStation("KNYC", { sql, get: f.get, now: t });
+    await S.fillStation("KBOS", { sql, get: f.get, now: t });
+    return asks();
+  };
+  assert.equal(await both(NOW + DAY + 30 * 60_000), 0, "inside the wait");
+  assert.equal(await both(NOW + DAY + 4 * H), 1, "one ask, not one a station");
+  assert.equal(await both(NOW + DAY + 5.5 * H), 0, "two hours after the second refusal in a row");
+  const stalled = await K.e2e12Check(sql, { now: NOW + DAY + 5 * H });
   const nyc = stalled.stations.find((s) => s.station === "KNYC")!;
   assert.equal(nyc.newestCli, "2026-12-04", "stuck at the last report read before the refusal");
   assert.equal(stalled.stations.find((s) => s.station === "KBOS")!.days, 0);
   assert.deepEqual(stalled.refusal.holds.map((h) => [h.host, h.status]), [["api.weather.gov", 429]]);
-  assert.match(stalled.refusal.words, /^api\.weather\.gov was written in the store's refusal record at 2026-12-06 14:00 UTC after a 429/);
+  assert.match(stalled.refusal.words, /^api\.weather\.gov was written in the store's refusal record at 2026-12-06 18:00 UTC after a 429/);
+  // The host answers again: one station's list is asked first, the record goes, and the store fills what is still listed.
+  state.refusing = false;
+  assert.ok((await both(NOW + 4 * DAY)) > 2);
+  assert.match(f.calls[0], /\/locations\/NYC$/, "one station's list first");
+  const back = await K.e2e12Check(sql, { now: NOW + 4 * DAY });
+  assert.deepEqual(back.refusal.holds, []);
+  assert.equal(back.stations.find((s) => s.station === "KNYC")!.newestCli, "2026-12-08", "every report still listed is read back");
+  // A bot check is not a refusal a wait lifts.
+  await sql`insert into kv (key, value, at) values (${C.CLIMATE_REFUSED_KEY}, ${JSON.stringify({ "api.weather.gov": `${new Date(NOW).toISOString()} status 200 challenge` })}::jsonb, now()) on conflict (key) do update set value = excluded.value`;
+  assert.equal(await both(NOW + 9 * DAY), 0, "held until a person clears it");
   assert.equal(stalled.acis && "switch" in stalled.acis ? stalled.acis.switch : "x", null, "the ACIS switch is not set");
 });
 
@@ -126,6 +139,8 @@ test("ACIS: the dry read compares with the stored reports and stores nothing; th
   await S.fillStation("KMDW", { sql, get: f.get, now: NOW });
   state.refusing = true;
   await S.fillStation("KLAX", { sql, get: f.get, now: NOW + DAY });
+  // A bot check: the store stays off that host for the rest of this test (a plain refusal is asked again, tested above).
+  await sql`update kv set value = ${JSON.stringify({ "api.weather.gov": `${new Date(NOW + DAY).toISOString()} status 200 challenge` })}::jsonb where key = ${C.CLIMATE_REFUSED_KEY}`;
   const nwsAsked = f.calls.filter((u) => u.includes("api.weather.gov")).length;
   const T0 = NOW + 5 * DAY; // 2026-12-10 14:00Z; KLAX's yesterday is 12-09, KPVD's 12-09
   const a = acis({
@@ -173,7 +188,7 @@ test("ACIS: the dry read compares with the stored reports and stores nothing; th
   assert.match(await F.runAcisFeed(sql, { now: T0 + 20 * H, post: refusing.post, gapMs: 0 }), /held \(data\.rcc-acis\.org is in the store's refusal record\)/);
   assert.equal(refusing.calls.length, 1);
   assert.equal((await S.monthRain("KLAX", 2026, 12, { sql, get: f.get, now: T0 + 14 * H, acisPost: refusing.post }))!.through, "2026-12-08");
-  assert.equal(f.calls.filter((u) => u.includes("api.weather.gov")).length, nwsAsked, "api.weather.gov is never asked after its refusal");
+  assert.equal(f.calls.filter((u) => u.includes("api.weather.gov")).length, nwsAsked, "api.weather.gov is never asked after a bot check");
 });
 
 test("ACIS figures: M and flagged values are no figure, T is a trace; the month adds only consecutive finished days", () => {

@@ -7,14 +7,19 @@
 //   - NCEI daily summaries (www.ncei.noaa.gov, dataset daily-summaries): only when a wanted day is missing from the
 //     store and older than the oldest report the NWS still lists; at most once a day per station.
 // Steady state: about 8 list reads and 2 new reports a day per station on api.weather.gov, and no NCEI reads at all.
-// A 403 or 429 (or a bot page) from either host is recorded in kv `climate-days:refused` and that host is not asked
-// again by this module until the record is removed (house rule: stop, record, never switch client). A failed fill
-// never stops a read: the store answers with what it holds.
+// A 403 or 429 (or a bot page) from either host is recorded in kv `climate-days:refused`. NCEI is not asked again by
+// this module until the record is removed (house rule: stop, record, never switch client). api.weather.gov is a
+// short-wait host (weak47, owner 2026-12-29; ingest/stored-pauses.ts): when its wait has run (an hour, doubling with each
+// refusal in a row, a day at most) ONE reader asks for ONE station's list; an answer removes the record and every
+// station goes on at its normal turns, a refusal starts the longer wait. A bot-check page still holds it until a person
+// removes the record. A failed fill never stops a read: the store answers with what it holds.
 
 import { getSql, type Sql } from "@/lib/db";
 import { parseCliDetail, productText } from "@/lib/outside/nws-climate";
 import { nceiDailyUrl, parseNceiDaily } from "@/lib/outside/ncei-daily";
 import { gatedHost } from "@/lib/ingest/refused-hosts";
+import { shortWait, storedHold, waitFor } from "@/lib/ingest/stored-pauses";
+import { looksLikeChallenge } from "@/lib/outside/commodity-supply";
 import { stampReader } from "@/lib/reader-stamp";
 import {
   CLI_LIST_EVERY_MS, CLIMATE_STATIONS, HISTORY_DAYS, MAX_PRODUCTS_PER_FILL, NCEI_EVERY_MS,
@@ -30,8 +35,11 @@ const NCEI = "www.ncei.noaa.gov";
 export class ClimateRefused extends Error {
   readonly host: string;
   readonly status: number;
-  constructor(host: string, status: number) {
+  /** A bot-check page, which no wait lifts. */
+  readonly challenge: boolean;
+  constructor(host: string, status: number, challenge = false) {
     super(`${host} refused (${status})`);
+    this.challenge = challenge;
     this.host = host;
     this.status = status;
   }
@@ -54,8 +62,9 @@ export const climateGet: ClimateGet = async (url, accept) => {
     throw new Error(`status ${res.status}`);
   }
   if (/text\/html/i.test(res.headers.get("content-type") ?? "")) {
-    await res.body?.cancel().catch(() => undefined);
-    throw new ClimateRefused(host, res.status);
+    // api.weather.gov: a bot check stops the store for good, any other web page (a fault page) is a failed read.
+    if (shortWait(host) && !looksLikeChallenge(await res.text().catch(() => ""))) throw new Error("a web page where data was asked for");
+    throw new ClimateRefused(host, res.status, true);
   }
   return res.json();
 };
@@ -70,10 +79,28 @@ async function refusedHosts(sql: Sql): Promise<Record<string, string>> {
   }
 }
 
-async function noteRefusal(sql: Sql, host: string, status: number, now: number): Promise<void> {
+/** Which refusal in a row a record names ("... try 3"); a record made before weak47 is none, and its wait is long over. */
+const tryOf = (record: string): number => Number(/ try (\d+)/.exec(record)?.[1] ?? 0);
+/** Until when a record holds its host: null for good. */
+export function climateHeldUntil(host: string, record: string): number | null {
+  if (!shortWait(host) || / challenge\b/.test(record)) return null;
+  const at = Date.parse(record.slice(0, record.indexOf(" ")));
+  return Number.isFinite(at) ? at + waitFor(Math.max(1, tryOf(record))) : 0;
+}
+export const CLIMATE_TRIAL_KEY = "climate-days:trial";
+/** The one ask after a wait: true for the single caller that takes it (another may after half an hour with no answer). */
+async function claimTrial(sql: Sql, now: number): Promise<boolean> {
+  const rows = await sql<{ key: string }>`insert into kv (key, value, at) values (${CLIMATE_TRIAL_KEY}, 'true'::jsonb, ${new Date(now).toISOString()}::timestamptz) on conflict (key) do update set at = excluded.at where kv.at < ${new Date(now - 30 * 60_000).toISOString()}::timestamptz returning key`;
+  return rows.length > 0;
+}
+
+async function noteRefusal(sql: Sql, host: string, status: number, now: number, challenge = false): Promise<void> {
   const before = await refusedHosts(sql);
-  if (before[host]) return;
-  const next = { ...before, [host]: `${new Date(now).toISOString()} status ${status}` };
+  const had = before[host];
+  const until = had ? climateHeldUntil(host, had) : 0;
+  // Still held (another station met the same refusal): the record stands.
+  if (had && (until == null || now < until)) return;
+  const next = { ...before, [host]: `${new Date(now).toISOString()} status ${status}${challenge ? " challenge" : shortWait(host) ? ` try ${had ? tryOf(had) + 1 : 1}` : ""}` };
   await sql`insert into kv (key, value, at) values (${CLIMATE_REFUSED_KEY}, ${JSON.stringify(next)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
 }
 
@@ -139,9 +166,14 @@ export async function fillStation(station: string, opts: { sql?: Sql; get?: Clim
   try {
     const refused = await refusedHosts(sql);
     let oldestListed: string | null = null;
-    if (!refused[NWS] && (await claim(sql, station, "cli_at", CLI_LIST_EVERY_MS, now))) {
+    const record = refused[NWS];
+    const until = record ? climateHeldUntil(NWS, record) : 0;
+    // The one gate's wait (any reader's refusal) counts here too, so a station's turn is not spent on a stopped ask.
+    const held = (until == null || now < until) || (!opts.get && storedHold(NWS, now) != null);
+    if (!held && (!record || (await claimTrial(sql, now))) && (await claim(sql, station, "cli_at", CLI_LIST_EVERY_MS, now))) {
       try {
         const list = (await get(`https://${NWS}/products/types/CLI/locations/${encodeURIComponent(st.cli)}`, "application/ld+json")) as { "@graph"?: Array<{ id?: string; issuanceTime?: string }> };
+        if (record) await sql`update kv set value = value - ${NWS}::text, at = now() where key = ${CLIMATE_REFUSED_KEY}`;
         const products = (list?.["@graph"] ?? []).filter((p) => p.id && p.issuanceTime).sort((a, b) => Date.parse(b.issuanceTime!) - Date.parse(a.issuanceTime!));
         out.cliListed = products.length;
         if (products.length) {
@@ -161,7 +193,7 @@ export async function fillStation(station: string, opts: { sql?: Sql; get?: Clim
         }
       } catch (error) {
         if (error instanceof ClimateRefused) {
-          await noteRefusal(sql, error.host, error.status, now);
+          await noteRefusal(sql, error.host, error.status, now, error.challenge);
           out.notes.push(`STOPPED ${error.message}`);
         } else out.notes.push(`${station} cli: ${error instanceof Error ? error.message : "failed"}`);
       }
@@ -180,7 +212,7 @@ export async function fillStation(station: string, opts: { sql?: Sql; get?: Clim
           }
         } catch (error) {
           if (error instanceof ClimateRefused) {
-            await noteRefusal(sql, error.host, error.status, now);
+            await noteRefusal(sql, error.host, error.status, now, error.challenge);
             out.notes.push(`STOPPED ${error.message}`);
           } else out.notes.push(`${station} ncei: ${error instanceof Error ? error.message : "failed"}`);
         }

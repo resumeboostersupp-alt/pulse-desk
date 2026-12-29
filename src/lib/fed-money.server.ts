@@ -22,6 +22,8 @@ import {
   type H41Week, type H8Week, type RefRates, type RpOps, type SomaPoint,
 } from "./outside/fed-money.ts";
 import { FRENCH_HOST, frenchUrl, joinFactors, parseFrenchTable, type FrenchStore, type FrenchTable } from "./outside/french-factors.ts";
+import { ruleFor } from "./feed-classes.ts";
+import { gateHolds, oldPauseLapsed } from "./ingest/stored-pauses.ts";
 import { unzipFirst } from "./outside/zip-first.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
@@ -56,7 +58,7 @@ const asJson = <T,>(v: unknown): T | null => {
   }
 };
 
-type Store<T> = { at?: number; data?: T | null; pausedAt?: number; status?: number };
+type Store<T> = { at?: number; data?: T | null; pausedAt?: number; own?: boolean; status?: number };
 
 /** Another reader's live pause on this host (within a day), with its status, or null. */
 async function sharedPause(sql: Sql, host: string, now: number): Promise<{ status: number | null } | null> {
@@ -64,7 +66,8 @@ async function sharedPause(sql: Sql, host: string, now: number): Promise<{ statu
   if (!keys.length) return null;
   const rows = await sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${keys})`.catch(() => [] as Array<{ key: string; value: unknown }>);
   for (const r of rows) {
-    const v = asJson<{ at?: unknown; pausedAt?: unknown; status?: unknown }>(r.value);
+    const v = asJson<{ at?: unknown; pausedAt?: unknown; status?: unknown; own?: unknown }>(r.value);
+    if (oldPauseLapsed([host], v)) continue;
     const at = r.key.includes(":pause:") ? v?.at : v?.pausedAt;
     if (typeof at === "number" && now - at < DAY && now >= at) return { status: typeof v?.status === "number" ? v.status : null };
   }
@@ -76,9 +79,9 @@ async function writeSharedPause(sql: Sql, host: string, now: number, status: num
   const w = SHARED_PAUSES[host]?.write;
   if (!w) return;
   if (w.shape === "pause") {
-    await sql`insert into kv (key, value, at) values (${w.key}, ${JSON.stringify({ at: now, status })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
+    await sql`insert into kv (key, value, at) values (${w.key}, ${JSON.stringify({ at: now, status, own: true })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
   } else {
-    await sql`insert into kv (key, value, at) values (${w.key}, ${JSON.stringify({ pausedAt: now, status })}::jsonb, now()) on conflict (key) do update set value = kv.value || excluded.value`.catch(() => undefined);
+    await sql`insert into kv (key, value, at) values (${w.key}, ${JSON.stringify({ pausedAt: now, status, own: true })}::jsonb, now()) on conflict (key) do update set value = kv.value || excluded.value`.catch(() => undefined);
   }
 }
 
@@ -86,7 +89,7 @@ async function writeSharedPause(sql: Sql, host: string, now: number, status: num
 export async function readKept<T>(sql: Sql, key: string, source: string, now: number = Date.now()): Promise<FeedView<T>> {
   const [row] = await sql<{ value: unknown }>`select value from kv where key = ${key}`.catch(() => [] as Array<{ value: unknown }>);
   const store = (row ? asJson<Store<T>>(row.value) : null) ?? {};
-  const paused = typeof store.pausedAt === "number" && now - store.pausedAt < DAY;
+  const paused = typeof store.pausedAt === "number" && now - store.pausedAt < DAY && !oldPauseLapsed(ruleFor(key)?.hosts ?? [], store);
   return {
     source,
     data: store.data ?? null,
@@ -146,7 +149,8 @@ async function loadOnHost<T>(host: string, key: string, source: string, refreshM
   const view = await loadFeed<T>(spec, { ...deps, sql, now });
   if (refused) {
     const r = refused as FeedRefused;
-    await writeSharedPause(sql, host, now, r.status);
+    // weak47: the gate holds a short-wait host for every reader; no day of this record's own beside it.
+    if (deps.fetch || !gateHolds(host, r.status)) await writeSharedPause(sql, host, now, r.status);
     if (r instanceof Challenged) return { ...view, note: `${source} answered with a bot-check page instead of data, so the site is not asking ${host} again for a day.${view.data ? " The figures below are the last ones read." : ""}` };
   }
   return view;

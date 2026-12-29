@@ -50,6 +50,7 @@ import { eventTally, EVENT_RECORD_RULE, type EventRecordRow, type EventTally } f
 import { toneV2 } from "./headline-tone-v2.ts";
 import { accelOf, type Accel } from "./attention-accel.ts";
 import { pauseSample } from "./audit21/pause-sample.ts";
+import { isHostPaused } from "./ingest/stored-pauses.ts";
 
 export const STATE_KEY = "news-sources-state";
 export const REFUSALS_KEY = "news-sources-refusals";
@@ -113,7 +114,7 @@ async function readSource(f: typeof fetch, source: NewsSource, url: string, inde
     const rows = raws.map((x) => normalise(x, source, index, nowMs)).filter((x): x is NewsRow => x != null);
     return { source, ok: true, refused: null, status, rows, note: `${raws.length} items read` };
   } catch (e) {
-    return { source, ok: false, refused: null, status, rows: [], note: `did not answer (${e instanceof Error ? e.name : "error"})` };
+    return { source, ok: false, refused: null, status, rows: [], note: isHostPaused(e) ? (e as Error).message : `did not answer (${e instanceof Error ? e.name : "error"})` };
   }
 }
 
@@ -196,6 +197,7 @@ export async function collectNewsSources(sql: Sql, deps: CollectDeps = {}): Prom
       const was = claim[r.source.id];
       patch[r.source.id] = {
         ...was,
+        fails: r.ok ? 0 : (was?.fails ?? 0) + (isHostPaused(r.note) ? 0 : 1),
         ...(r.ok ? { lastOk: new Date(nowMs).toISOString(), lastCount: r.rows.length, lastNew: fresh.length, days: bumpDay(was?.days, nowMs, fresh.length) } : {}),
         note: `${r.ok ? `${r.rows.length} items, ${fresh.length} new` : r.note}${r.symbol ? ` (${r.symbol})` : ""}`,
       };

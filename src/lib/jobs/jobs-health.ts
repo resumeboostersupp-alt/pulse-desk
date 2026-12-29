@@ -10,6 +10,8 @@ export type LaneWeekRow = { lane: string; runs: number; p50: number | null; p90:
 export type StepTimeRow = { job: string; runs: number; starved: number; p90: number | null; max: number | null };
 export type ShadowRow = { windows: number; wouldSkip: number; firstSlot: string | null; /** audit18: the latest grading run's host lock note (which grader held a shared host longest). */ lastLock?: string | null };
 export type UndeclaredRow = { job: string; host: string; requests: number };
+/** weak47: a public data host that has refused n asks in a row, and when it is asked next (ingest/stored-pauses.ts). */
+export type RefusingRow = { host: string; n: number; since: string; next: string };
 export type PausedRow = { host: string; until: string; lastStatus: number | null };
 export type JobsMode = { lanes: boolean; grading: "collector" | "lanes"; at?: string };
 /** A shared host's lease row (migration 0352, host-lease.server.ts): counts since `since`. */
@@ -24,7 +26,7 @@ export type HostLockRow = { host: string; holder: string | null; held: boolean; 
 export type SinceOnInput = { at: string; week: LaneWeekRow[]; undeclared: UndeclaredRow[]; /** audit19: host_lease_takeover rows logged since `at` (migration 0353); null when the log cannot be read. */ takeovers?: { real: number; stale: number } | null };
 /** audit19: the takeover log's rows since `$1` (the lanes' switch-on time), real and stale (migration 0353; jobs-health.server.ts). */
 export const SINCE_ON_TAKEOVERS_SQL = `select count(*) filter (where not stale)::int as real, count(*) filter (where stale)::int as stale from host_lease_takeover where at >= $1::timestamptz`;
-export type JobsInput = { mode: JobsMode; last: LaneLastRow[]; week: LaneWeekRow[]; grading: StepTimeRow[]; shadow: ShadowRow; undeclared: UndeclaredRow[]; paused: PausedRow[]; locks?: HostLockRow[] | null; sinceOn?: SinceOnInput | null };
+export type JobsInput = { mode: JobsMode; last: LaneLastRow[]; week: LaneWeekRow[]; grading: StepTimeRow[]; shadow: ShadowRow; undeclared: UndeclaredRow[]; paused: PausedRow[]; refusing?: RefusingRow[]; locks?: HostLockRow[] | null; sinceOn?: SinceOnInput | null };
 
 export type JobsBlock = {
   level: "green" | "amber";
@@ -94,6 +96,8 @@ export function judgeJobs(input: JobsInput, now: number): JobsBlock {
   } else if (input.mode.lanes && takeovers > 0) problems.push(`a shared host's lease ran out under a request ${takeovers} time${takeovers > 1 ? "s" : ""} (two lanes may have overlapped)`);
   const undeclared = on ? on.undeclared : input.undeclared;
   if (undeclared.length) problems.push(`${new Set(undeclared.map((u) => u.host)).size} host(s) reached by a step that the lane map does not list for it${on ? ` since the lanes went on (${on.at.slice(0, 16).replace("T", " ")} UTC)` : ""}`);
+  // weak47: one refusal is a wait of an hour; from the second in a row the integrator is told.
+  for (const r of (input.refusing ?? []).filter((x) => x.n >= 2)) problems.push(`${r.host} has refused ${r.n} asks in a row (last ${r.since.slice(0, 16).replace("T", " ")} UTC); asked again ${r.next.slice(0, 16).replace("T", " ")} UTC`);
   const level = problems.length ? "amber" : "green";
   const modeText = !input.mode.lanes ? "Lanes are off: the single collector runs every step." : input.mode.grading === "collector" ? `Five lanes run the collecting steps; grading stays on the single collector for the shadow week (${input.shadow.windows} windows compared${readyToSwitch ? ", ready to switch" : ""}).` : "Five lanes run every step, grading first in each.";
   return { level, text: problems.length ? `${modeText} Watch: ${problems.join("; ")}.` : modeText, mode: input.mode, lanes, grading: { starved, overBound }, shadow: { windows: input.shadow.windows, wouldSkip: input.shadow.wouldSkip, since, readyToSwitch, ...(input.shadow.lastLock ? { lastLock: input.shadow.lastLock.slice(0, 400) } : {}) }, undeclaredHosts: input.undeclared, pausedHosts: input.paused,

@@ -324,7 +324,8 @@ export const CONNECTIONS: Connection[] = [
   { id: "newswire-ca", name: "Cision Canada newswire (RSS)", host: "www.newswire.ca", probe: "https://www.newswire.ca/rss/news-releases-list.rss", needsKey: null, file: "src/lib/news-pipeline.server.ts", noProbe: "Not probed: one reader per host (media7). The news pipeline reads the feed at most every 15 minutes and its sources table says when it last read." },
   { id: "ema-medicines", name: "European Medicines Agency new medicines and opinions (RSS)", host: "www.ema.europa.eu", probe: "https://www.ema.europa.eu/en/new-human-medicine-new.xml", needsKey: null, file: "src/lib/news-pipeline.server.ts", noProbe: "Not probed: one reader per host (media7). The news pipeline reads the feed at most every 6 hours and its sources table says when it last read." },
   { id: "ukgov-regulators", name: "UK regulators on GOV.UK: CMA, MHRA, Serious Fraud Office, Ofgem (Atom)", host: "www.gov.uk", probe: "https://www.gov.uk/search/news-and-communications.atom?organisations%5B%5D=competition-and-markets-authority", needsKey: null, file: "src/lib/news-pipeline.server.ts", noProbe: "Not probed: one reader per host (media7). The news pipeline reads the feed at most every 3 hours and its sources table says when it last read." },
-  { id: "nasdaq-rss", name: "Nasdaq.com news by ticker (RSS)", host: "www.nasdaq.com", probe: "https://www.nasdaq.com/feed/rssoutbound?symbol=AAPL", needsKey: null, file: "src/lib/news-pipeline.server.ts", everyHours: 6 },
+  // weak47: it answered none of 44 asks on 2026-12-28, so the check tries it once a week.
+  { id: "nasdaq-rss", name: "Nasdaq.com news by ticker (RSS)", host: "www.nasdaq.com", probe: "https://www.nasdaq.com/feed/rssoutbound?symbol=AAPL", needsKey: null, file: "src/lib/news-pipeline.server.ts", everyHours: 168 },
   { id: "benzinga", name: "Benzinga news (RSS)", host: "www.benzinga.com", probe: "https://www.benzinga.com/feed", needsKey: null, file: "src/lib/news-pipeline.server.ts", everyHours: 6 },
   { id: "coindesk", name: "CoinDesk (RSS)", host: "www.coindesk.com", probe: "https://www.coindesk.com/arc/outboundfeeds/rss/", needsKey: null, file: "src/lib/news-pipeline.server.ts", everyHours: 6 },
   { id: "theblock", name: "The Block (RSS)", host: "www.theblock.co", probe: "https://www.theblock.co/rss.xml", needsKey: null, file: "src/lib/news-pipeline.server.ts", everyHours: 6 },
@@ -546,7 +547,14 @@ export type ConnResult = {
   at: string;
   /** One plain sentence. */
   note: string;
+  /** weak47: what the source answered when it was last really asked, kept while it is not asked. */
+  last?: { state: ConnState; status: number; at: string };
 };
+
+/** weak47: the last real answer a result carries: its own when a request was sent, else the one it kept. */
+export const lastAnswer = (r: ConnResult | undefined): ConnResult["last"] => (r == null ? undefined : r.status != null ? { state: r.state, status: r.status, at: r.at } : r.last);
+/** That answer in words, for a source that is not asked just now. */
+export const lastWords = (l: ConnResult["last"]): string => (l ? ` When last asked, on ${l.at.slice(0, 10)}, it ${l.state === "ok" ? "answered normally" : l.status === 0 ? "did not answer" : `answered ${l.status}`}.` : " No earlier answer is kept.");
 
 export type ConnCounts = { total: number; ok: number; down: number; refusing: number; needsKey: number; coolingOff: number; notProbed: number };
 

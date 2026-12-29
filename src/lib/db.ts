@@ -1,4 +1,5 @@
 import { pendingMigrations } from "../../scripts/migration-plan.mjs";
+import { syncStoredPauses } from "./ingest/stored-pauses.ts";
 
 /** Which database backend is active. */
 export type DbSource = "neon" | "pglite";
@@ -104,8 +105,11 @@ function createNeonSql(): Promise<Sql> {
     const pool = new Pool({ connectionString: databaseUrl, ...POOL_OPTIONS });
     // An idle connection the server drops raises "error" on the pool; with no listener that would end the process mid-run.
     pool.on("error", (error) => console.error("[db] idle client error", error.message));
+    const plain = async (text: string, params: unknown[]) => (await pool.query(text, params)).rows as unknown[];
     return toSql(async <T>(text: string, params: unknown[]) => {
       const res = await pool.query(text, params);
+      // weak47: the database is awake, so the hosts' pauses are read now, at most once a minute; not waited for.
+      void syncStoredPauses(plain);
       return res.rows as T[];
     });
   })().catch((err) => {

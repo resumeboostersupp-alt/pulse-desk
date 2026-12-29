@@ -98,7 +98,7 @@ test("a later preliminary never replaces a final; a later correction does", asyn
   assert.deepEqual(g.calls.filter((u) => /\/products\/[abc]$/.test(u)).map((u) => u.slice(-1)), ["c"], "only the new product is read");
 });
 
-test("a refusal is recorded and the host is not asked again; the store still answers", async () => {
+test("a refusal is recorded and the host is not asked again inside its wait; the store still answers", async () => {
   const sql = await migratedDb();
   await S.fillStation("KNYC", { sql, get: fakeHosts().get, now: NOW });
   const f = fakeHosts({ refuse: "api.weather.gov" });
@@ -107,7 +107,7 @@ test("a refusal is recorded and the host is not asked again; the store still ans
   const [rec] = await sql<{ value: Record<string, string> }>`select value from kv where key = ${S.CLIMATE_REFUSED_KEY}`;
   assert.ok(rec.value["api.weather.gov"]);
   f.calls.length = 0;
-  const days = await S.climateHistory("KNYC", { sql, get: f.get, now: NOW + 8 * H });
+  const days = await S.climateHistory("KNYC", { sql, get: f.get, now: NOW + 4.9 * H });
   assert.equal(f.calls.filter((u) => u.includes("api.weather.gov")).length, 0);
   assert.equal(days.get("2026-12-04")!.high, 59);
 });

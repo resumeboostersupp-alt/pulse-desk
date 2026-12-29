@@ -17,6 +17,7 @@
 //
 // Each call is fenced: a failure or a slow answer in one section never throws and never touches another section.
 
+import { shortWait } from "./ingest/stored-pauses.ts";
 import { parserVersion } from "./parser-versions.ts";
 import { rereadDue } from "./parser-reread.server.ts";
 import { fetchNowcastSummary, type Measure, type NowcastSummary, type SeriesKey } from "./outside/cleveland-nowcast.ts";
@@ -667,6 +668,8 @@ async function gather(now: number, deps: MacroExtraDeps, keptOnly = false): Prom
     const old = readKept(kv.get(storeKey(key)));
     const host = SECTION_HOST[key];
     let pause = host ? readPause(kv.get(pauseKey(host)), now) : null;
+    // weak47: a short-wait host's refusal is held by the one gate for every reader (ingest/stored-pauses.ts), not here.
+    if (pause?.why === "refused" && host && shortWait(host)) pause = null;
     const from = (state: SectionMeta["state"], readAt: string | null): SectionMeta => ({ state, readAt, pausedUntil: pause?.until ?? null, pauseWhy: pause?.why ?? null, everyMs: FRESH_MS[key] });
     const oldData = (old?.data ?? null) as SectionData[K] | null;
     const pv = old?.pv != null ? { pv: old.pv } : {};
@@ -701,7 +704,7 @@ async function gather(now: number, deps: MacroExtraDeps, keptOnly = false): Prom
     if (host && got?.data == null) await keep(triedKey(key), { at: new Date(now).toISOString(), status: typeof got?.status === "number" && Number.isFinite(got.status) ? got.status : 0 });
     if (host && got && ((finite(got.status) && isStopStatus(got.status)) || got.limit)) {
       pause = { until: new Date(now + PAUSE_MS).toISOString(), why: got.limit ? "limit" : "refused" };
-      await keep(pauseKey(host), pause);
+      if (!(pause.why === "refused" && shortWait(host))) await keep(pauseKey(host), pause);
       // tabs30: the kept copy says so too (feed-cadence.ts reads "pausedAt"), so the health page names it paused, not late.
       if (old && got?.data == null) await keep(storeKey(key), { v: STORE_VERSION, readAt: old.readAt, at: Date.parse(old.readAt), data: old.data, ...pv, pausedAt: now });
     }
