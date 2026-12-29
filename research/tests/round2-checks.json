@@ -1,0 +1,4145 @@
+{
+ "about": "Round 2 of 10, only what was known. One line an entry, to join with ledger-of-checks.json by id.",
+ "entries": [
+  {
+   "id": "2026-11-30-published-signals",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-11-30-likelier-side",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-11-30-fund-entry-exit",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-11-30-pullback-repeat",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-11-30-pullback-corrected",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-01-short-horizon-signals",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-01-bet-trend-attention",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-01-better-than-price",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-01-polymarket-shrink",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-01-polymarket-cheap-yes",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-01-cheap-yes-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-01-field-coherence",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-01-turn-of-month",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-01-derisking-matched-risk",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-01-lowvar-alpha",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-01-accuracy-audit",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-01-below-line-swing",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-01-check-flip-chance",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-01-volshare-episodes",
+   "checks": {
+    "2": "not checked, because it has too few cases to say anything, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-01-cut-winners",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-01-deep-break-exit",
+   "checks": {
+    "2": "not checked, because it has too few cases to say anything, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-01-trend-age",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-01-ten-month-fresh-markets",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-01-century-trend-yearly",
+   "checks": {
+    "2": "not checked, because it was declared void, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-01-walkforward-family",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-02-outside-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-02-kalshi-longshot-fills",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-02-weather-bias-correction",
+   "checks": {
+    "2": "timing read: forecasts are the ones made 48 hours before the hour, and a day trains the correction only after its month ends. Clean. The version with forecasts 24 hours old is labelled in the entry as possibly made after the day began, and does not decide"
+   }
+  },
+  {
+   "id": "2026-12-02-archive-calibration-atlas",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-02-archive-discover-confirm",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-02-archive-same-question",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-02-swing-size-forecast",
+   "checks": {
+    "2": "timing read: refitted yearly on the years before. Clean"
+   }
+  },
+  {
+   "id": "2026-12-02-range-calibration",
+   "checks": {
+    "2": "timing read: tables from past moves only. Clean"
+   }
+  },
+  {
+   "id": "2026-12-02-options-implied-swing",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-02-portfolio-comovement",
+   "checks": {
+    "2": "not checked, because its script was not opened this round; the stored rows it names (model-portfolio) were read by the checker"
+   }
+  },
+  {
+   "id": "2026-12-02-xasset-swing-within",
+   "checks": {
+    "2": "not checked, because it was declared void, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-02-xasset-flip-recal",
+   "checks": {
+    "2": "not checked, because it was declared void, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-02-xasset-comovement-record",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-02-xasset-comovement-discover-confirm",
+   "checks": {
+    "2": "settings: chosen on the earlier half, judged on the later; the entry says the later half had been read for other questions"
+   }
+  },
+  {
+   "id": "2026-12-02-xasset-swing-within-v2",
+   "checks": {
+    "2": "timing read: a month's state is set before the month it is judged on. Clean"
+   }
+  },
+  {
+   "id": "2026-12-02-xasset-flip-recal-v2",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-02-levels-fill-odds",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-02-levels-wait-or-now",
+   "checks": {
+    "2": "timing read: buys at the next open, never at the close it decides on. Clean"
+   }
+  },
+  {
+   "id": "2026-12-02-stock-fund-range-repair",
+   "checks": {
+    "2": "settings: a second look at a range that had failed, on the same funds; decided on French data not used before, and the entry says so"
+   }
+  },
+  {
+   "id": "2026-12-02-stock-weekly-ranges",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-02-devig-method",
+   "checks": {
+    "2": "timing read: the decision uses odds from before the match, not the closing ones. One question about odds, no forecast time to leak. Clean"
+   }
+  },
+  {
+   "id": "2026-12-02-earnings-week-swing",
+   "checks": {
+    "2": "not checked, because it was declared void, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-02-fomc-week-swing",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-02-polymarket-onchain-atlas",
+   "checks": {
+    "2": "not checked, because it was declared void, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-02-bet-price-range",
+   "checks": {
+    "2": "not checked, because it was declared void, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-02-live-scorecard-tier-test",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-02-our-pick-rule",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-02-weather-corrected-pick-hit",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-02-mortgage-treasury-conditional",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-02-props-sportsbook-line",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-02-props-model-gate",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-02-gas-weekly-3day",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-02-cheap-stock-jump",
+   "checks": {
+    "2": "its two later versions from the next open were rerun on prices as they traded: both lists still jump more often than other cheap stocks (lead 6.0 points, not 6.3, and 6.8, not 7.3). The verdict stands; the average gain about halves (0.3%, not 1.5%; 1.1%, not 2.2%). This one, which decides and counts from the same close, was not rerun; its shown averages are flattered the same way"
+   }
+  },
+  {
+   "id": "2026-12-02-weather-forward-nbm",
+   "checks": {
+    "2": "every stored row read by the checker (756 rows of weather-fwd; 756 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-02-cheap-growth-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-02-options-unusual-forward",
+   "checks": {
+    "2": "by design: counted from the close of the day whose options file comes out that evening. Nobody could buy at that close. At most one night of the 5 and 20 sessions"
+   }
+  },
+  {
+   "id": "2026-12-02-model-stock-portfolio",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-02-entry-open-or-close",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-02-entry-all-at-once-or-spread",
+   "checks": {
+    "2": "no forecast is made, so nothing can leak; leans on today's list of companies"
+   }
+  },
+  {
+   "id": "2026-12-02-entry-after-earnings-gap",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-02-exploder-anatomy",
+   "checks": {
+    "2": "proved: its 16 company conditions use nothing after their day (future-bars.test.ts); company size of today is left out on purpose. Leans on today's list of companies"
+   }
+  },
+  {
+   "id": "2026-12-02-exploder-score-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-02-exploder-exit-rules",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-02-picks-engine",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-02-price-target-12m",
+   "checks": {
+    "2": "timing read: only 12-month outcomes already finished at the date set the range. Clean. Leans on today's list of companies, which the page says"
+   }
+  },
+  {
+   "id": "2026-12-02-rule-sweep",
+   "checks": {
+    "2": "timing read: decides and buys at the same month-end close, and today's companies and sectors stand in for the past ones. Both known since 2026-12-02 and said. Not a new leak"
+   }
+  },
+  {
+   "id": "2026-12-02-earnings-beat",
+   "checks": {
+    "2": "timing read: uses the three earlier quarters only. The forecast figures are as Nasdaq shows them today, so a later revision cannot be ruled out from what is stored"
+   }
+  },
+  {
+   "id": "2026-12-05-options-lean-history",
+   "checks": {
+    "2": "timing read: OCC's file for a day comes out that evening and the test buys the next session. Clean"
+   }
+  },
+  {
+   "id": "2026-12-05-breakout-rules-history",
+   "checks": {
+    "2": "proved: every rule uses nothing after its day (future-bars.test.ts). Counted from the same close"
+   }
+  },
+  {
+   "id": "2026-12-05-breakout-rules-forward",
+   "checks": {
+    "2": "every stored row read by the checker (15 rows of breakout-day; 4,254 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-05-nfl-game-model-history",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-05-nfl-game-model-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h1-days-to-cover",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h2-dtc-catalyst-rvol-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h3-otm-calls-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h4-dealer-delta-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h5-gap-rvol-daily",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h5-gap-rvol-5min-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h6-max-effect",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h8-crypto-flush-history",
+   "checks": {
+    "2": "not checked, because it has too few cases to say anything, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h8-crypto-flush-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-06-h9-maker-taker-split",
+   "checks": {
+    "2": "timing read: fills at least 24 hours before a fixed close. Whether a series has fixed closes was partly learned from all its closes (named in archive-tests-2026-12-02); small"
+   }
+  },
+  {
+   "id": "2026-12-06-h10-gap-sightings",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-06-cross-venue-lead-lag",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-06-large-trade-imbalance",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-06-paper-market-making",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-06-sentiment-agreement-forward",
+   "checks": {
+    "2": "every stored row read by the checker (36 rows of options-day, sentiment-day; 87 times): found and explained: 5 stored copies of the clearing house's files, filled in later; the file, not a forecast"
+   }
+  },
+  {
+   "id": "2026-12-06-nfl-game-anchored-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-board-forward",
+   "checks": {
+    "2": "by design: options volume of the evening, counted from the close before it. At most one night of the span"
+   }
+  },
+  {
+   "id": "2026-12-06-indicator-direction-baselines",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-07-catalyst-range-coverage",
+   "checks": {
+    "2": "leak of another kind, measured: a report counts only if trading that day was 1.5 times usual, which is known afterwards and favours big moves. With every listed date the range held 61.9 in 100, not 57.4, and the gap is 21.2 points, not 25.8. The verdict stands; the shown figure flatters the gap"
+   }
+  },
+  {
+   "id": "2026-12-07-catalyst-window-forward",
+   "checks": {
+    "2": "every stored row read by the checker (18 rows of cheap-base; 18 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-07-big-calls-forward",
+   "checks": {
+    "2": "every stored row read by the checker (38 rows of big-calls-base, big-calls-event, options-day; 91 times): found and explained: the first day's 9 rows were written 1 to 22 minutes after the next open; the record is confirmed that next morning by design; 5 stored copies of the clearing house's files, filled in later; the file, not a forecast"
+   }
+  },
+  {
+   "id": "2026-12-07-props-usage-matchup-forward",
+   "checks": {
+    "2": "every stored row read by the checker (1,471 rows of props-agree; 1,471 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-07-squeeze-setup-history",
+   "checks": {
+    "2": "proved for its price and volume parts (future-bars.test.ts); short interest used one session after it is published"
+   }
+  },
+  {
+   "id": "2026-12-07-squeeze-watch-forward",
+   "checks": {
+    "2": "every stored row read by the checker (15 rows of squeeze-watch-day; 34 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-07-crypto-orderflow-forward",
+   "checks": {
+    "2": "every stored row read by the checker (2,680 rows of coin-flow-hour; 5,360 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-07-after-hours-to-open-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-07-after-hours-forward",
+   "checks": {
+    "2": "every stored row read by the checker (79 rows of after-hours-snap; 158 times): found and explained: 2 rows carry the time the read ended, up to 7 minutes after the row was begun; both before the open they are about"
+   }
+  },
+  {
+   "id": "2026-12-07-drivers-ensemble-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-07-drivers-ensemble-forward",
+   "checks": {
+    "2": "every stored row read by the checker (14 rows of drivers-day; 14 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-07-crypto-drivers-history",
+   "checks": {
+    "2": "timing read: inputs of a UTC day, counted from that day's close. The dollar and the 10-year yield close before it. Clean"
+   }
+  },
+  {
+   "id": "2026-12-07-crypto-drivers-forward",
+   "checks": {
+    "2": "every stored row read by the checker (1,357 rows of coin-drivers-day; 2,714 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-07-catalyst-size-history",
+   "checks": {
+    "2": "timing read: its size uses closes and reports that ended before the day before the report. Clean, except that the report day comes from a calendar read afterwards"
+   }
+  },
+  {
+   "id": "2026-12-07-catalyst-size-forward",
+   "checks": {
+    "2": "every stored row read by the checker (18 rows of cheap-base; 18 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-07-squeeze-v2-history",
+   "checks": {
+    "2": "proved for its price and volume parts (future-bars.test.ts); short interest used one session after it is published"
+   }
+  },
+  {
+   "id": "2026-12-07-squeeze-v2-forward",
+   "checks": {
+    "2": "every stored row read by the checker (13 rows of squeeze-v2-day; 30 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-07-buying-windows-forward",
+   "checks": {
+    "2": "every stored row read by the checker (232 rows of buying-window; 232 times): found and explained: 54 windows of 2026-12-04, before the record began, are marked and not counted (sig6)"
+   }
+  },
+  {
+   "id": "2026-12-07-explosive-v2-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-07-explosive-v2-forward",
+   "checks": {
+    "2": "every stored row read by the checker (3 rows of explosive-v2-week; 3 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-07-explosive-lifecycle-history",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-07-cheap-accel-forward",
+   "checks": {
+    "2": "every stored row read by the checker (18 rows of cheap-growth-base; 1,536 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-07-sentiment-gauges-history",
+   "checks": {
+    "2": "timing read: buys at the close of the session after the reading. Clean"
+   }
+  },
+  {
+   "id": "2026-12-07-headline-tone-v2-forward",
+   "checks": {
+    "2": "every stored row read by the checker (14 rows of sentiment-v2-day; 28 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-07-attention-accel-forward",
+   "checks": {
+    "2": "every stored row read by the checker (14 rows of sentiment-v2-day; 28 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-07-news-press-events-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-07-unusual-clusters-forward",
+   "checks": {
+    "2": "every stored row read by the checker (2 rows of model-portfolio, unusual-cluster-day; 3 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-07-options-ivrank-forward",
+   "checks": {
+    "2": "every stored row read by the checker (270 rows of model-portfolio, options-card-day; 270 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-07-options-unusual-strikes-forward",
+   "checks": {
+    "2": "every stored row read by the checker (270 rows of model-portfolio, options-card-day; 270 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-07-options-skew-forward",
+   "checks": {
+    "2": "every stored row read by the checker (270 rows of model-portfolio, options-card-day; 270 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-07-options-gex-range-forward",
+   "checks": {
+    "2": "every stored row read by the checker (270 rows of model-portfolio, options-card-day; 270 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-07-congress-trades-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-07-congress-trades-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-07-drivers-readings-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-07-drivers-readings-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-07-pm-price-ladder-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-07-pm-source-vs-mid-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-07-sources-worldbank-fx",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-07-sources-owid-commodities",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-07-sec-fundamentals-history",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-07-picks-engine-harness",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-07-outlook-5d-harness",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-07-combined-passed-signals-history",
+   "checks": {
+    "2": "known leak, small: two fear readings are fixed at 16:15, 15 minutes after the close it acts on. Its other parts use nothing after their day (proved in future-bars.test.ts)"
+   }
+  },
+  {
+   "id": "2026-12-07-sports-exchange-favourites-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-07-buying-windows-tiers-forward",
+   "checks": {
+    "2": "every stored row read by the checker (232 rows of buying-window; 232 times): found and explained: 54 windows of 2026-12-04, before the record began, are marked and not counted (sig6)"
+   }
+  },
+  {
+   "id": "2026-12-07-crypto-dev-history",
+   "checks": {
+    "2": "known, cannot be settled: GitHub's weekly counts were read once in 2026, so work pushed late but dated early counts in its earlier week"
+   }
+  },
+  {
+   "id": "2026-12-07-crypto-dev-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-07-dfs-projection-vs-salary-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-07-explosive-v3-history",
+   "checks": {
+    "2": "proved for the price readings it shares with the live page (future-bars.test.ts); same short interest dates as v2"
+   }
+  },
+  {
+   "id": "2026-12-07-explosive-downside-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-07-explosive-assets-history",
+   "checks": {
+    "2": "proved for the price readings it shares with the live page (future-bars.test.ts). Counted from the same close"
+   }
+  },
+  {
+   "id": "2026-12-07-pead-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-07-congress-clusters-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-07-congress-fast-filers-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-07-congress-sells-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-07-congress-member-persistence-history",
+   "checks": {
+    "2": "not checked, because it has too few cases to say anything, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-07-commodity-shock-headlines-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-07-squeeze-rebuilt-history",
+   "checks": {
+    "2": "proved: its price and volume parts use nothing after their day (future-bars.test.ts); short interest is used on the 8th session, one after it is published; short volume a day late. Decides and counts from the same close"
+   }
+  },
+  {
+   "id": "2026-12-07-drivers-weighted-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-07-ticker-header-readings-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-07-congress-self-directed-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-07-big-move-either-way-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-07-picks-boosted-trees-holdout",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-07-combined-regime-history",
+   "checks": {
+    "2": "not checked, because it has too few cases to say anything, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-07-explosive-direction-vote-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-07-explosive-direction-logit-history",
+   "checks": {
+    "2": "leak found and rerun: the fear reading (16:15) is later than the commodity settlement (13:30 to 14:30) it is counted from. With the day before's reading, over 10 days: right 54.2 in 100 against 53.9, t 2.61 against 2.60, still a pass. The verdict does not rest on it"
+   }
+  },
+  {
+   "id": "2026-12-07-explosive-direction-commodity-forward",
+   "checks": {
+    "2": "the live rows take the fear reading of the same day, 16:15, after the commodity has settled. On history it does not change the result (see 2026-12-07-explosive-direction-logit-history); the live rows count from the settlement"
+   }
+  },
+  {
+   "id": "2026-12-07-nfl-role-news-history",
+   "checks": {
+    "2": "not checked, because it has too few cases to say anything, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-07-nfl-role-news-forward",
+   "checks": {
+    "2": "every stored row read by the checker (1,471 rows of props-agree; 1,471 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-07-history-extremes",
+   "checks": {
+    "2": "timing read: each threshold from the ten years before. Settings: years already read for other questions, said in the entry"
+   }
+  },
+  {
+   "id": "2026-12-07-history-seasonality",
+   "checks": {
+    "2": "timing read: dates come from a fixed list of holidays and scheduled Fed meetings. Clean"
+   }
+  },
+  {
+   "id": "2026-12-07-history-lead-lag",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-07-history-crypto-weekend",
+   "checks": {
+    "2": "not checked, because it has too few cases to say anything, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-07-history-signals-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-07-catalyst-size-partb-net",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-07-squeeze-rebuilt-placebo-v2",
+   "checks": {
+    "2": "same rows as 2026-12-07-squeeze-rebuilt-history: clean, counted from the same close"
+   }
+  },
+  {
+   "id": "2026-12-07-explosive-direction-trend-agree-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-08-catalyst-size-vs-implied-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-08-survivor-free-rules-history",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-08-kalshi-dear-maker-tapes-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-08-swing-scores-vs-implied-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-08-coverage-spike-forward",
+   "checks": {
+    "2": "every stored row read by the checker (20 rows of coverage-spike-day; 20 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-08-swing-setups-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-08-swing-setups-forward",
+   "checks": {
+    "2": "every stored row read by the checker (13 rows of swing-setups-day; 26 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-07-earnings-realized-vs-implied",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-10-earnings-announcement-premium",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-12-finra-short-volume",
+   "checks": {
+    "2": "not checked, because it was declared void, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-14-weekly-industry-adj-reversal",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-24-dividend-initiations",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-01-weather-prob-vs-price",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-02-industry-momentum",
+   "checks": {
+    "2": "not checked, because it was declared void, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-03-coin-xs-momentum",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-04-crypto-carry-crash",
+   "checks": {
+    "2": "not checked, because it was declared void, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-05-sportsbook-consensus-vs-exchange",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-06-iv-spread",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-08-longshot-by-category-horizon",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-09-pre2001-osap-composite",
+   "checks": {
+    "2": "not checked, because it was declared void, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-11-opportunistic-insider-buys",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-13-weather-intraday-observed",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-15-vol-managed-exposure",
+   "checks": {
+    "2": "not checked, because it was declared void, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-16-implied-borrow",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-17-fx-carry",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-18-commodity-basis",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-19-cot-hedging-pressure",
+   "checks": {
+    "2": "not checked, because it was declared void, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-20-fed-futures-vs-kalshi",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-21-stress-conditioned-ranges",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-22-cpi-nowcast-vs-kalshi",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-23-crypto-threshold-options-implied",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-25-country-etf-value-momentum",
+   "checks": {
+    "2": "not checked, because it was declared void, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-08-squeeze-v3-direction-history",
+   "checks": {
+    "2": "proved for its price and volume parts (future-bars.test.ts). It is judged only on stocks that went on to move, which the entry says: it answers which way, never whether"
+   }
+  },
+  {
+   "id": "2026-12-08-squeeze-v3-forward",
+   "checks": {
+    "2": "every stored row read by the checker (13 rows of squeeze-v3-day; 30 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-08-favourite-longshot-bands-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-08-late-favourite-drift-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-08-nfl-injury-benefit-forward",
+   "checks": {
+    "2": "every stored row read by the checker (175 rows of nfl-injury-benefit; 243 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-08-m4-vol-forecast-history",
+   "checks": {
+    "2": "not checked, because it was declared void, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-08-m4-direction-once-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-08-explosive4-stocks-history",
+   "checks": {
+    "2": "proved: its price readings use nothing after their day (future-bars.test.ts). Report days come from a calendar read afterwards (61,988 of 305,274 rows, known since models6); 2026-12-14-m9-explosive4-earnings-short-ablation measured the model without them"
+   }
+  },
+  {
+   "id": "2026-12-08-explosive4-assets-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-08-explosive4-coins-vs-implied-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-08-explosive4-forward",
+   "checks": {
+    "2": "every stored row read by the checker (39 rows of explosive4-day; 2,194 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-08-explosive4-implied-forward",
+   "checks": {
+    "2": "every stored row read by the checker (39 rows of explosive4-day; 2,194 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-08-bm-flags-crypto-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-08-bm-flags-fed-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-08-bm-flags-econ-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-08-bm-flags-weather-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-08-bm-flags-sports-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-08-sw2-families-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-08-sw2-flagship-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-08-sw2-checklist-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-08-sw2-ensemble-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-08-sw2-ensemble-forward",
+   "checks": {
+    "2": "every stored row read by the checker (10 rows of swing2-top20-day; 30 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-08-sw2-horizons-history",
+   "checks": {
+    "2": "proved: its readings use nothing after their day (future-bars.test.ts), and it buys at the next close. Clean, except report days from a calendar read afterwards"
+   }
+  },
+  {
+   "id": "2026-12-08-revgrowth-a-keeps-growing-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-08-revgrowth-b-keeps-pace-history",
+   "checks": {
+    "2": "not checked, because it has too few cases to say anything, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-08-revgrowth-c-next-quarter-range-history",
+   "checks": {
+    "2": "timing read: every figure is the one accepted by the SEC at the decision, restatements after it left out. Clean"
+   }
+  },
+  {
+   "id": "2026-12-08-revgrowth-d-year-ahead-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-08-revgrowth-extras-history",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-08-revgrowth-forward",
+   "checks": {
+    "2": "every stored row read by the checker (461 rows of revgrowth-est; 461 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-08-explosive-board-forward-v2",
+   "checks": {
+    "2": "by design: options volume of the evening, counted from the close before it. At most one night of the span"
+   }
+  },
+  {
+   "id": "2026-12-08-picks-bets-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-08-picks-movers-forward",
+   "checks": {
+    "2": "every stored row read by the checker (39 rows of explosive4-day; 2,194 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-08-picks-coins-forward",
+   "checks": {
+    "2": "every stored row read by the checker (39 rows of explosive4-day; 2,194 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-08-picks-stocks-monthly-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-08-bet-media-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-08-s4-weather-observed-in-reference",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-08-s4-nbm-percentiles",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-08-s4-extra-forecasts",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-08-s4-eia-retail-gasoline",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-08-s4-global-temperature",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-08-s4-cfb-reference",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-09-tiingo-rule-sweep-sample",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-09-tiingo-explosive4-bars-survivor-audit",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-09-unlock-tomorrow-forecast",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-09-bet-media-forward-v2",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-12-sw2-ensemble-forward-v2",
+   "checks": {
+    "2": "every stored row read by the checker (10 rows of swing2-top20-day; 30 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-12-congress-lean-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-12-congress-lean-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-12-confluence-forward",
+   "checks": {
+    "2": "every stored row read by the checker (493 rows of confluence-day, options-day, revgrowth-est; 525 times): found and explained: 5 stored copies of the clearing house's files, filled in later; the file, not a forecast"
+   }
+  },
+  {
+   "id": "2026-12-12-devig-two-way-history",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-12-bet-outside-view-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-12-bet-outside-view-history",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-13-bet-media-forward-v3",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-12-bestbets-lockin-forward",
+   "checks": {
+    "2": "not checked, because its 340 rows (best-bet) keep no time of any input, so they cannot be shown clean from the row"
+   }
+  },
+  {
+   "id": "2026-12-12-bestbets-outside-forward",
+   "checks": {
+    "2": "not checked, because its 340 rows (best-bet) keep no time of any input, so they cannot be shown clean from the row"
+   }
+  },
+  {
+   "id": "2026-12-12-bestbets-model-forward",
+   "checks": {
+    "2": "not checked, because its 340 rows (best-bet) keep no time of any input, so they cannot be shown clean from the row"
+   }
+  },
+  {
+   "id": "2026-12-12-bestbets-saving-forward",
+   "checks": {
+    "2": "not checked, because its 340 rows (best-bet) keep no time of any input, so they cannot be shown clean from the row"
+   }
+  },
+  {
+   "id": "2026-12-12-bestbets-divergence-forward",
+   "checks": {
+    "2": "not checked, because its 340 rows (best-bet) keep no time of any input, so they cannot be shown clean from the row"
+   }
+  },
+  {
+   "id": "2026-12-12-shortage-tightness-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-12-shortage-tightness-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-12-shortage-producers-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-13-datafound-j1-filing-reaction",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-13-datafound-j5-halts-descriptive",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-12-m5-conformal-stocks-history",
+   "checks": {
+    "2": "proved for the swing size (future-bars.test.ts); an outcome enters the table only after it ends. Report days are the days reported, not the days known ahead, and the entry says so"
+   }
+  },
+  {
+   "id": "2026-12-12-m5-conformal-assets-history",
+   "checks": {
+    "2": "proved for the swing size (future-bars.test.ts); an outcome enters the table only after it ends. Clean"
+   }
+  },
+  {
+   "id": "2026-12-12-m5-conformal-price-12m-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-12-m5-calibration-weather-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-12-m5-shown-ranges-forward",
+   "checks": {
+    "2": "every stored row read by the checker (399 rows of m5-range, m5-stock-ranges-day; 1,110 times): found and explained: 14 coin ranges of the first two days start from a day that was still running: a price already seen, called that day's close"
+   }
+  },
+  {
+   "id": "2026-12-12-m5-conformal-stocks-forward",
+   "checks": {
+    "2": "every stored row read by the checker (3 rows of m5-stock-ranges-day; 12 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-12-m5-chance-table-forward",
+   "checks": {
+    "2": "every stored row read by the checker (471 rows of revgrowth-est, swing2-top20-day; 491 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-12-m5-btc15-forward",
+   "checks": {
+    "2": "every stored row read by the checker (1,507 rows of btc15; 1,341 times): no input later than its row and no row written after its outcome began; rows that keep no input time cannot be shown clean from the row"
+   }
+  },
+  {
+   "id": "2026-12-13-m5-drawer-horizons-forward",
+   "checks": {
+    "2": "every stored row read by the checker (13 rows of m5-stock-ranges-day, swing2-top20-day; 42 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-13-m5-btc15-vs-exchange-forward",
+   "checks": {
+    "2": "every stored row read by the checker (1,507 rows of btc15; 1,341 times): no input later than its row and no row written after its outcome began; rows that keep no input time cannot be shown clean from the row"
+   }
+  },
+  {
+   "id": "2026-12-13-m5-conformal-assets-forward",
+   "checks": {
+    "2": "every stored row read by the checker (396 rows of m5-range; 1,098 times): found and explained: 14 coin ranges of the first two days start from a day that was still running: a price already seen, called that day's close"
+   }
+  },
+  {
+   "id": "2026-12-13-m5-vol-panel-history",
+   "checks": {
+    "2": "timing read: refitted monthly on finished outcomes. The history is clean; its live rows were not (see 2026-12-29-tests2-swing-forecast-rows-on-time)"
+   }
+  },
+  {
+   "id": "2026-12-13-m5-regime-history",
+   "checks": {
+    "2": "timing read: the fear reading is the day's own, fixed 15 minutes after the stock close it is used at. Known, small: the label is about the coming weeks' width"
+   }
+  },
+  {
+   "id": "2026-12-13-m5-ranker-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-13-m5-commodity-hp-history",
+   "checks": {
+    "2": "two leaks found and rerun: the fear reading (16:15) and the CFTC's positions (15:30 on Friday, weeks late in the 2025 shutdown) both come after the futures' own close. With both known only when published, over 10 days: right 54.2 in 100 against 54.4, t 2.57 against 2.56, still a pass. The verdict does not rest on them"
+   }
+  },
+  {
+   "id": "2026-12-13-m5-stage-b-forward",
+   "checks": {
+    "2": "every stored row read by the checker (6 rows of m5-regime-day, m5-stock-ranges-day; 18 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-13-m5-vol-forward-pages",
+   "checks": {
+    "2": "LEAK found and mended: a stock whose chart is behind got a row for an old session with the newest fear reading, or after the next session had opened. 18 of 73 rows were late, and 3 of 26 traced carry a later reading. None had been graded. Mended by 2026-12-29-tests2-swing-forecast-rows-on-time"
+   }
+  },
+  {
+   "id": "2026-12-13-catalysts4-event-study",
+   "checks": {
+    "2": "timing read: counts from the close before the report. Describes past reports; report days from a calendar read afterwards"
+   }
+  },
+  {
+   "id": "2026-12-13-catalysts4-after-the-news",
+   "checks": {
+    "2": "not checked, because it has too few cases to say anything, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-13-catalysts4-explode-next-forward",
+   "checks": {
+    "2": "every stored row read by the checker (1,298 rows of c4-explode; 1,303 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-12-sentiment3-media-score-forward",
+   "checks": {
+    "2": "every stored row read by the checker (25 rows of breakout-day, sentiment3-day; 4,274 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-12-sentiment3-expert-blend-forward",
+   "checks": {
+    "2": "every stored row read by the checker (25 rows of breakout-day, sentiment3-day; 4,274 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-13-sentiment3-disagreement-forward",
+   "checks": {
+    "2": "every stored row read by the checker (25 rows of breakout-day, sentiment3-day; 4,274 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-13-sentiment3-analyst-trend-forward",
+   "checks": {
+    "2": "every stored row read by the checker (25 rows of breakout-day, sentiment3-day; 4,274 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-13-sentiment3-priced-in-forward",
+   "checks": {
+    "2": "every stored row read by the checker (25 rows of breakout-day, sentiment3-day; 4,274 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-12-u10explode-ground-rules",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-12-explosive-top10-forward",
+   "checks": {
+    "2": "every stored row read by the checker (10 rows of explosive-top-day; 10 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-13-under10-setup-forward",
+   "checks": {
+    "2": "every stored row read by the checker (10 rows of under10-setup-day; 10 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-13-explosive4-audit-and-volatility-rescore",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-13-explosive4-contraction-ablation",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-13-explosive-fuel-spark-forward",
+   "checks": {
+    "2": "by design: options volume of the evening, counted from the close before it. At most one night of the span"
+   }
+  },
+  {
+   "id": "2026-12-14-bet-media-forward-v4",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-14-commodity-producer-next-day",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-14-index-yield-range-coverage",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-14-bet-media-forward-v5",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-14-bb-squeeze-expansion-history",
+   "checks": {
+    "2": "timing read: the band width uses the 250 sessions before. About the size of a move, counted from the same close. Clean"
+   }
+  },
+  {
+   "id": "2026-12-14-bb-squeeze-direction-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-14-catalysts5-explosion-precursors-history",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-14-catalysts5-setup-lift-history",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-14-catalysts5-calendar-forward",
+   "checks": {
+    "2": "every stored row read by the checker (3,098 rows of c5-cal; 3,098 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-14-catalysts5-precursors-control-addendum",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-14-catalysts5-onset-day-addendum",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-14-catalysts5-data-addendum",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-14-bet-media-forward-v6",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-14-m6-next-open-rescore",
+   "checks": {
+    "2": "rerun on prices as they traded: both lists still jump more often than other cheap stocks (lead 6.0 points, not 6.3, and 6.8, not 7.3). The verdict stands; the average gain about halves (0.3%, not 1.5%; 1.1%, not 2.2%)"
+   }
+  },
+  {
+   "id": "2026-12-14-m6-commodity-direction-roll-clean-forward",
+   "checks": {
+    "2": "same as 2026-12-07-explosive-direction-commodity-forward: the fear reading is later than the settlement; no change on history"
+   }
+  },
+  {
+   "id": "2026-12-14-cross-venue-match-precision",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-14-sentiment4-bet-stance-model",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-14-sentiment4-bet-leadlag",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-14-sentiment4-bet-gap",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-14-sentiment4-mood-calibration",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-14-sentiment4-asset-stance-model",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-14-sentiment4-asset-ic",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-14-sentiment4-event-study",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-14-weather-correction-cli-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-14-m6-register-wide-fdr",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-14-explosive-closes-only",
+   "checks": {
+    "2": "not checked, because its script was not opened this round; the stored rows it names (explosive-closes-day) were read by the checker"
+   }
+  },
+  {
+   "id": "2026-12-14-filings-a1-lazy-prices-daily",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-14-filings-a2-lazy-prices-long",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-14-filings-b1-event-flags",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-14-filings-b2-guidance",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-14-filings-c1-fundamental-sorts",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-14-filings-d1-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-14-filings-e1-composite-candidate",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-14-filings-d1-forward-rows-addendum",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-14-filings-size-addendum",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-14-m7-cheap-arms-vol-matched",
+   "checks": {
+    "2": "rerun on prices as they traded: list B still passes on jumps against equally wild stocks (2.0 points, not 2.2), list A still does not, and neither passes on gains. The verdict stands"
+   }
+  },
+  {
+   "id": "2026-12-14-m7-cheap-arms-survivor-free",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-14-m7-forward-judge-day-ny",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-14-smalldeals-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-14-m8-squeeze-rebuilt-vol-matched",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-14-m8-forward-size-vol-companions",
+   "checks": {
+    "2": "every stored row read by the checker (29 rows of explosive-board-day, squeeze-watch-day; 62 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-12-dividend-safety-cut-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-12-dividend-portfolios-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-14-m9-explosive4-earnings-short-ablation",
+   "checks": {
+    "2": "timing read: it is itself the test of the model without the report days. Clean"
+   }
+  },
+  {
+   "id": "2026-12-14-m9-sw2-ensemble-vol-companion",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-14-m9-catalysts5-vol-companion",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-14-m9-live-vs-history-read",
+   "checks": {
+    "2": "every stored row read by the checker (1,507 rows of btc15; 1,341 times): no input later than its row and no row written after its outcome began; rows that keep no input time cannot be shown clean from the row"
+   }
+  },
+  {
+   "id": "2026-12-14-filings-f1-tone",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-14-smalldeals-firm-machine-labels",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-14-smalldeals-keyword-discovery",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-14-media5-lean-next-move",
+   "checks": {
+    "2": "not checked, because its script was not opened this round; the stored rows it names (sentiment3-day) were read by the checker"
+   }
+  },
+  {
+   "id": "2026-12-14-signals1-indicator-rule-forward",
+   "checks": {
+    "2": "every stored row read by the checker (9 rows of signals1-day; 9 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-14-bets5-verdict-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-14-media6-scorer",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-14-media6-entity-features-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-14-value1-value-score-forward",
+   "checks": {
+    "2": "every stored row read by the checker (1 rows of value1-month; 1 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-19-catboll-squeeze-volume-break-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-19-sources2-onchain-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-14-learn1-wl-model-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-14-learn1-wl-model-forward",
+   "checks": {
+    "2": "every stored row read by the checker (6 rows of learn1-wl-day; 6 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-14-learn1-wl-model-history-spy-addendum",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-14-learn1-wl-model-history-spy-addendum-2",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-19-learn1-wl-challenger-a1-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-19-learn1-wl-challenger-a2-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-19-learn1-wl-promotion-rule",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-19-learn1-wl-challenger-b-survivorship",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-19-learn1-wl-challenger-value-ranking",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-19-learn2-a2-rerun-fixed-export",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-19-learn2-wl-trade-less-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-19-bets6-ladder-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-20-screener2-wide-indicator-forward",
+   "checks": {
+    "2": "every stored row read by the checker (5 rows of screener2-wide-day; 5 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-20-learn2-laggard-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-20-bets7-history-v2-backtest",
+   "checks": {
+    "2": "not checked, because it has too few cases to say anything, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-20-bets7-time-decay-backtest",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-20-learn3-second-source-rerun",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-20-learn3-laggard-where",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-20-learn3-asset-trend",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-20-bets8-history-v2-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-20-bets8-time-decay-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-20-bets8-history-v3-backtest",
+   "checks": {
+    "2": "not checked, because it has too few cases to say anything, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-20-learn3-event-family",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-20-learn3-combined-score",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-20-media7-scorer-v4",
+   "checks": {
+    "2": "timing read: the test headlines were collected after the reader was fixed. Clean"
+   }
+  },
+  {
+   "id": "2026-12-20-media7-pdufa-runup-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-20-screener3-wide-60-describe",
+   "checks": {
+    "2": "not checked, because its script was not opened this round; the stored rows it names (screener2-wide-day) were read by the checker"
+   }
+  },
+  {
+   "id": "2026-12-20-screener3-opportunities-forward",
+   "checks": {
+    "2": "every stored row read by the checker (5 rows of screener3-opps-day; 8 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-20-value1-value-score-forward-december-marks",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-20-value1-value-score-forward-common-shares-only",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-21-screener4-best-buys-forward",
+   "checks": {
+    "2": "every stored row read by the checker (4 rows of screener4-best-day; 7 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-20-nfl2-qb-starter-from-play-by-play",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-20-learn5-wl-refit-repaired-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-20-learn5-wl-promotion-rule",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-20-learn5-chance-recalibration-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-20-learn5-best-buy-formula",
+   "checks": {
+    "2": "settings: weights chosen on earlier dates, judged on later ones with a 60-session gap. Decides and buys at the same close. Clean otherwise"
+   }
+  },
+  {
+   "id": "2026-12-20-learn5-formula-robustness",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-20-lists1-scan-lists-common-shares-only",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-21-tabs20-history-price-screen",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-21-accuracy2-nfl-closing-line-value",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-21-learn6-champion-on-screened-export",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-21-learn6-signal-inputs-challenger",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-21-learn6-bets-why-study",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-21-learn7-quality-value-challenger",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-21-learn7-bets-mark-fill-study",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-21-audit1-dividend-marks-impossible-excluded",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-21-signals1-best-buys-formula-challenger",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-21-signals1-indicator-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-21-signals1-empty-session-not-recorded",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-21-formulas1-sentiment4-session-close",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-21-formulas1-cboe-sessions-calendar",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-21-ratings2-wide-unread-session",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-21-pipeline7-scan-store-by-session",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-21-pipeline7-screener-newest-read",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-21-bets11-mark-fill-floored-read",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-21-bets11-nfl-exchange-closing-line",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-21-ratings2-opportunities-unread-session",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-21-ratings2-scan-stock-label-closes",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-21-pipeline7-split-basis-nearer",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-21-ratings2-undervalued-sell-other-listings",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-21-ratings2-formula-tied-chances",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-21-pipeline8-early-read-second-source",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-21-learn8-formula-fair-ties",
+   "checks": {
+    "2": "settings: a second look at the same later dates, and the entry says so. Decides and buys at the same close"
+   }
+  },
+  {
+   "id": "2026-12-21-learn8-rating-base-rates",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-21-learn8-edge-scan",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-21-learn8-edge-scan-early-look",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-21-pipeline9-previous-session-close",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-21-pipeline9-holes-and-repeats",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-21-pipeline10-dropped-days",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-21-pipeline11-share-basis",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-22-pipeline12-same-day-shares",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-22-ratings4-union-long-store-wins",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-22-ratings4-buy-challengers-forward",
+   "checks": {
+    "2": "every stored row read by the checker (13 rows of ratings4-challenger-day, signals1-day; 13 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-22-ratings4-newest-jump-not-rated",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-22-ratings5-edge-family",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-22-ratings5-insider-cluster-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-22-ratings5-survivorship-measure",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-22-ratings5-before-costs-breakeven",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-22-sentiment5-btc-fund-flows-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-22-formulas2-one-session-spike-not-a-price",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-22-formulas2-uncertain-copy-and-sub-cent-rows",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-22-formulas2-crowd-gap-clustered",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-22-ratings6-lag-short-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-22-ratings6-lag-short-attack",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-22-ratings6-dividend-family",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-22-ratings6-forward-graders",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-22-sentiment5-inputs-fresh-and-matched",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-22-bets13-kalshi-dear-maker-recorder-rules",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-22-bets13-coverage-spike-grader-readings",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-22-outside1-ladder-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-22-outside1-ladder-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-22-sentiment6-matching-and-asof",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-22-outside2-class-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-22-outside2-matcher-corpus",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-22-outside2-view-history-age-split",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-22-outside2-ladder-forward-versions",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-22-datacheck2-one-basis-one-payment",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-22-datacheck2-pair-keys-once",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-22-sentiment7-no-lean-and-v3",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-22-sentiment7-live-record",
+   "checks": {
+    "2": "every stored row read by the checker (26 rows of breakout-day, sentiment3-day, sentiment7-live; 4,276 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-22-sentiment7-event-score-change",
+   "checks": {
+    "2": "not checked, because its script was not opened this round; the stored rows it names (sentiment3-day, sentiment4-events) were read by the checker"
+   }
+  },
+  {
+   "id": "2026-12-22-sentiment7-bet-stance-lead-or-follow",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-22-sentiment7-corpus-pool-widened",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-22-outside3-corpus-as-drawn",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-22-outside3-combination",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-22-outside3-disagreement",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-22-outside3-edge-check",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-22-outside3-live-record-display",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-22-outside3-v3-measure",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-23-bets14-stance-first-seen-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-23-bets14-stance-first-seen-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-23-bets14-stance-model-key-amendment",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-23-models8-bet-pick-pooled-held-out",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-23-models8-bet-pick-recalibrated-held-out",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-23-models8-btc15-recalibrated-held-out",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-23-models8-challengers-forward",
+   "checks": {
+    "2": "every stored row read by the checker (1,507 rows of btc15; 1,341 times): no input later than its row and no row written after its outcome began; rows that keep no input time cannot be shown clean from the row"
+   }
+  },
+  {
+   "id": "2026-12-23-models8-wl-chance-shrunk-forward",
+   "checks": {
+    "2": "every stored row read by the checker (6 rows of learn1-wl-day; 6 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-23-models8-live-scorecard-read",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-23-ownerdec1-weather-pick-price-amendment",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-23-weak1-stance-fast-entry-history",
+   "checks": {
+    "2": "not checked, because it has too few cases to say anything, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-23-weak1-stance-fast-entry-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-23-sig1-laggard-dollar-volume",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-23-sig1-insider-cluster-dollar-volume",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-23-sig1-insider-evidence-known-by-close",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-23-weak2-stance-maker-entry-history",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-23-weak2-stance-maker-entry-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-23-weak2-bet-input-age-read",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-23-sig2-pack-label-splits",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-23-sig2-liquid-five-volumes",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-23-sig2-best-tier-a-session",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-23-sig2-unlabelled-last-close-read",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-23-sig2-sig12-scoring-choices",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-23-audit16-gap-sightings-field-fee",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-24-weak3-weather-pick-own-amendment",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-24-weak3-pick-gap-why-read",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-24-weak3-weather-sharpened-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-24-weak3-props-stat-recalibrated-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-23-sig3-record-liquidity-basis",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-23-sig3-tier-a-board-sessions",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-23-sig3-laggard-list-in-force",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-23-sig3-squeeze-si-known-by-close",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-24-sig3-own-cost-reread",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-24-sig3-family-placebo-gross-one-sided",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-24-weak4-weather-observed-today-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-24-weak4-props-injury-news-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-24-weak4-gas-rbob-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-24-weak4-rain-month-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-24-sig4-value-list-in-force",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-24-sig4-month-flags-session",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-24-sig4-si-change-forward",
+   "checks": {
+    "2": "every stored row read by the checker (1 rows of sig4-si-change; 3 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-24-sig5-picks-first-session-deadline",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-24-sig5-si-change-cost-close",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-24-sig6-monthly-on-time",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-24-sig6-windows-from-registration",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-24-audit20-gap-sightings-at-size",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-24-audit20-register-wide-fdr",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-24-sig7-one-class-per-company",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-24-sig7-scan-marketstack-liquidity",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-24-models1-inventory-read",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-24-models1-weather-nws-blend-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-24-models1-economy-no-copied-pick",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-24-e2e1-polymarket-unknown-fee",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-24-weak7-rain-month-normals-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-24-sig8-first-one-class-records-read",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-24-audit21-gap-books-walked",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-24-models2-forward-plumbing-read",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-24-models2-weather-voices-station-shift-forward",
+   "checks": {
+    "2": "every stored row read by the checker (756 rows of weather-fwd; 756 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-24-models2-nfl-favourite-tie-void",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-25-models2-injury-report-pre-kickoff-read",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-25-e2e3-board-cut-dollars",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-25-models3-nfl-tie-row-void",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-25-models3-props-injury-late-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-25-models3-weather-voices-ensemble-forward",
+   "checks": {
+    "2": "every stored row read by the checker (756 rows of weather-fwd; 756 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-25-audit22-gap-record-at-100",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-25-audit22-gap-fields-at-sets",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-25-src2-cflmi-unemployment-chance-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-25-e2e4-squeeze-chart-by-session",
+   "checks": {
+    "2": "not checked, because its script was not opened this round; the stored rows it names (squeeze-sessions-day) were read by the checker"
+   }
+  },
+  {
+   "id": "2026-12-25-e2e4-sec-ttm-same-twelve-months",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-25-models4-weather-obs-trail-read",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-25-models4-props-current-record-read",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-25-audit23-gap-reading-by-rule",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-25-audit23-settlement-cross-check",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-25-src3-kalshi-archive-settle",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-25-models5-props-injury-team-week-forward",
+   "checks": {
+    "2": "every stored row read by the checker (435 rows of props-inj-late2; 1,305 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-25-e2e6-record-write-counts",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-25-e2e6-squeeze-rvol2-by-session",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-25-e2e6-futures-rolls-kept-joined",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-25-src4-props-gate-archive-amendment",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-25-src4-sleeper-props-pre-kickoff-forward",
+   "checks": {
+    "2": "every stored row read by the checker (452 rows of props-sleeper; 904 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-25-audit24-bar-volume-gaps",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-25-audit24-bars-b2-proposal",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-25-e2e7-gap-spells-joined-reading",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-25-src5-props-gate-settlement-value",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-25-src5-event-candles-same-quote",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-25-models7-props-gate-freeze-trigger",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-25-sig13-blank-check-trust-band",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-25-e2e8-gap-spell-two-missed",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-26-audit26-squeeze-under10-chart-for-session",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-26-models8-props-gate-exam-reader",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-26-models8-weather-challengers-write-time",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-26-sig14-sessions-read-v1-stocks",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-26-src6-props-exam-injury-site-read",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-26-e2e9-futures-tab-kept-rolls-direction",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-26-e2e9-futures-tab-kept-rolls-roll-clean",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-26-e2e9-roll-clean-roll-day-raw-step",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-26-sig15-blank-check-corpus",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-26-sig16-corpus-sic-source",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-26-bp2-props-role-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-26-bp2-scoreboard-read",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-26-bp3-props-book-forward",
+   "checks": {
+    "2": "every stored row read by the checker (30,418 rows of props-book; 60,836 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-26-bp3-props-count-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-26-bp3-props-book-v2-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-26-e2e10-props-hours-to-kickoff",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-26-audit27-weather-trace",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-26-bp4-weather-settlement-day-forward",
+   "checks": {
+    "2": "every stored row read by the checker (528 rows of wx-sday; 2,454 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-26-bp4-btc15-exchange-quote-forward",
+   "checks": {
+    "2": "every stored row read by the checker (1,507 rows of btc15; 1,341 times): no input later than its row and no row written after its outcome began; rows that keep no input time cannot be shown clean from the row"
+   }
+  },
+  {
+   "id": "2026-12-26-bp5-weather-nbm-centre-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-26-audit28-metar-newest-report-age",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-26-algo1-learning-engine-read",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-27-algo2-learning-rule-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-27-sig17-weekly-scorecard-read",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-27-bp8-props-role-questionable-forward",
+   "checks": {
+    "2": "every stored row read by the checker (967 rows of props-news; 5,107 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-27-src7-s4-nbm-percentiles-input-amendment",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-27-src7-weather-more-stations-nbm-forward",
+   "checks": {
+    "2": "every stored row read by the checker (276 rows of wx-more; 1,374 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-27-algo3-clv-leads-weather-forward",
+   "checks": {
+    "2": "every stored row read by the checker (1,930 rows of props-inj-late2, props-news, wx-sday; 8,866 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-27-algo3-clv-leads-props-forward",
+   "checks": {
+    "2": "every stored row read by the checker (1,930 rows of props-inj-late2, props-news, wx-sday; 8,866 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-27-algo3-skeptic-gate-read",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-27-algo3-edge-labels-read",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-26-models9-gtemp-ytd-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-27-e2e12-climate-store-ncei-feed",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-27-e2e12-climate-store-acis-feed",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-27-bp9-props-late-news-worth-forward",
+   "checks": {
+    "2": "every stored row read by the checker (967 rows of props-news; 5,107 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-27-sig18-blank-check-form-label",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-27-sig18-props-wide-gap-label",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-27-algo4-clv-v2-props-last-price-forward",
+   "checks": {
+    "2": "every stored row read by the checker (1,590 rows of props-inj-late2, props-news, props-offline; 6,600 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-27-algo4-clv-censoring-read",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-27-algo4-conformal-intervals-read",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-27-algo4-conformal-weather-coverage-forward",
+   "checks": {
+    "2": "every stored row read by the checker (967 rows of props-news; 5,107 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-27-algo4-search-skips-repeats-read",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-27-models10-gtemp-rule-line-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-27-bp10-weather-gap-cells-read",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-27-buys1-signal-buy-why",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-27-buys1-formula-attack",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-27-buys1-strict-buy-history",
+   "checks": {
+    "2": "proved: the indicator BUY uses nothing after its day (future-bars.test.ts). Bought at the close it decides on. It did not pass"
+   }
+  },
+  {
+   "id": "2026-12-27-buys1-strict-buy-forward",
+   "checks": {
+    "2": "code read before its first row: one gap, a session could have been written after the next one opened. Closed by 2026-12-29-tests2-strict-buy-written-on-time. By design it counts from the close it decides on, which nobody could buy at; the same reading from the next session's close is not planned yet"
+   }
+  },
+  {
+   "id": "2026-12-27-buys2-revenue-acceleration-buy",
+   "checks": {
+    "2": "not checked, because it has too few cases to say anything, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-27-buys2-quality-value-buy",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-27-buys2-traded-close-addendum",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-27-buys2-history-source-addendum",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-27-bp11-weather-correction-age-read",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-27-bp11-weather-correction-acis-input",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-27-buys4-laggard-veto-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-27-buys4-no-call-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-27-buys3-company-base-recheck",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-27-buys3-round-trip-cost-record",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-27-buys3-failed-companies-bound",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-27-buys3-long-hold-liquid",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-28-models11-role-coverage-read",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-28-models11-previous-season-2024-read",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-28-models11-props-role-change-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-28-models11-thin-history-bias-read",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-28-buys5-filing-day-shift",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-28-buys6-strict-buy-shown",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-28-buys7-ten-fastest-forward-60",
+   "checks": {
+    "2": "every stored row read by the checker (1 rows of buys7-accel-list; 1 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-28-buys7-ten-fastest-forward-120",
+   "checks": {
+    "2": "every stored row read by the checker (1 rows of buys7-accel-list; 1 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-28-bp12-climate-gap-trace",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-28-bp12-nbm-denver-philadelphia-input",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-28-buys8-stopped-company-endings",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-28-buys8-strict-buy-stopped-forward",
+   "checks": {
+    "2": "reads the rows of 2026-12-27-buys1-strict-buy-forward: same answer"
+   }
+  },
+  {
+   "id": "2026-12-28-buys8-fails-file-prices-dry",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-28-audit29-weekly-scorecard-shown-wording",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-28-audit29-accel-partial-revenue-left-out",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-28-algo5-input-census-history",
+   "checks": {
+    "2": "timing read: every input as of 24 hours before kickoff, a game known 18 hours after it starts, forecasts by age; the best of 21 corrected for 21. Clean"
+   }
+  },
+  {
+   "id": "2026-12-28-algo5-missing-input-nightly-read",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-28-algo5-stock-records-watch-read",
+   "checks": {
+    "2": "not checked, because its script was not opened this round; the stored rows it names (learn1-wl-day, screener2-wide-day, screener3-opps-day, screener4-best-day) were read by the checker"
+   }
+  },
+  {
+   "id": "2026-12-28-algo5-weather-width-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-28-algo5-weather-which-model-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-28-sig19-revenue-not-known-when-wrong",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-28-sig19-total-revenue-tag-rule",
+   "checks": {
+    "2": "not checked, because it has no result yet and no stored row could be tied to it by name"
+   }
+  },
+  {
+   "id": "2026-12-28-sig19-records-on-wrong-revenue-note",
+   "checks": {
+    "2": "not checked, because its script was not opened this round; the stored rows it names (buys7-accel-list, revgrowth-est, value1-month) were read by the checker"
+   }
+  },
+  {
+   "id": "2026-12-28-algo6-weather-joint-history",
+   "checks": {
+    "2": "settings: its four inputs were chosen on later days than it is judged on, and the entry and its verdict say it is not a clean proof"
+   }
+  },
+  {
+   "id": "2026-12-28-algo6-weather-ranges-history",
+   "checks": {
+    "2": "settings leak: the two versions were picked from 21 inputs on the same days (2025-09-01 to 2026-12-13) this test judges them on. The entry said it had seen them; the words of its verdict did not. Words added; the live tests decide"
+   }
+  },
+  {
+   "id": "2026-12-28-algo6-props-shape-history",
+   "checks": {
+    "2": "timing read: shapes fitted on 2023 and 2024, judged on 2025 and 2026, games known 18 hours after kickoff. Clean"
+   }
+  },
+  {
+   "id": "2026-12-28-algo6-stock-watch-two-read",
+   "checks": {
+    "2": "not checked, because its script was not opened this round; the stored rows it names (buys7-accel-list, screener3-opps-day, screener4-best-day, value1-month) were read by the checker"
+   }
+  },
+  {
+   "id": "2026-12-28-algo6-idea-kinds-read",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-28-algo6-weather-joint-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-28-algo6-props-shape-forward",
+   "checks": {
+    "2": "not checked, because its 2,199 rows (props-gate) keep no time of any input, so they cannot be shown clean from the row"
+   }
+  },
+  {
+   "id": "2026-12-28-buys10-quality-value-readiness-addendum",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-28-buys10-quality-value-part-sales-addendum",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-28-algo7-weather-base-gap-read",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-28-algo7-weather-run-age-history",
+   "checks": {
+    "2": "proved in its own round: 400 station-days rebuilt with every later file removed came out the same"
+   }
+  },
+  {
+   "id": "2026-12-28-algo7-props-line-refresh-history",
+   "checks": {
+    "2": "settings: each week's line is refitted on games finished before that week. The entry says its weeks were read before for other questions"
+   }
+  },
+  {
+   "id": "2026-12-28-algo7-weather-family-one-count",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-28-bp13-buy-gate-map-read",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-28-bp13-own-chance-after-fees-history",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-28-bp13-weather-after-fees-forward",
+   "checks": {
+    "2": "every stored row read by the checker (276 rows of wx-more; 1,374 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-28-bp13-props-after-fees-forward",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-28-buys11-strict-buy-bad-stretches",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-28-buys11-strict-buy-crowding",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-28-buys11-spy-line-flips",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-28-algo8-weather-morning-write-history",
+   "checks": {
+    "2": "proved in its own round: 300 of 300 days rebuilt from cut data came out the same"
+   }
+  },
+  {
+   "id": "2026-12-28-algo8-shadow-looks-reading-rule",
+   "checks": {
+    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+   }
+  },
+  {
+   "id": "2026-12-28-buys12-stock-idea-league-table",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-28-buys12-shown-calls-against-spy",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-28-buys13-noise-split",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-28-buys13-steady-buy-noise",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-28-buys13-steady-buy-forward",
+   "checks": {
+    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+   }
+  },
+  {
+   "id": "2026-12-28-algo9-overnight-write-why-read",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-28-algo9-weather-morning-forward",
+   "checks": {
+    "2": "every stored row read by the checker (72 rows of wx-morning; 648 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-28-algo9-weather-morning-after-fees-forward",
+   "checks": {
+    "2": "every stored row read by the checker (348 rows of wx-more, wx-morning; 2,022 times): no input later than its row and no row written after its outcome began"
+   }
+  },
+  {
+   "id": "2026-12-28-algo9-props-rungs-record",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-28-audit30-year-and-quarters-disagree",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-28-src21-role-news-source-stop-amendment",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-28-sig20-worked-out-figures-not-known-when-wrong",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-28-sig20-quality-value-doubtful-rows-addendum",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-28-src21-federal-register-source-amendment",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-28-algo13-college-elo-curve-fit-history",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-28-algo14-weather-morning-bulletin-copy",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-28-algo15-which-contracts-mispriced-history",
+   "checks": {
+    "2": "not checked, because it has too few cases to say anything, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-28-buys14-own-chance-buy-shown",
+   "checks": {
+    "2": "not checked, because it describes and has no pass or fail; this round opened the passed and partly passed tests first"
+   }
+  },
+  {
+   "id": "2026-12-28-algo17-drift-alarm-own-chance",
+   "checks": {
+    "2": "not checked, because its script was not opened this round; the stored rows it names (btc15) were read by the checker"
+   }
+  },
+  {
+   "id": "2026-12-28-algo17-drift-alarm-v2-own-chance",
+   "checks": {
+    "2": "not checked, because it has too few cases to say anything, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-28-weak46-own-chance-version",
+   "checks": {
+    "2": "not checked, because its script was not opened this round; the stored rows it names (props-news, wx-more) were read by the checker"
+   }
+  },
+  {
+   "id": "2026-12-29-algo18-own-college-rating-history",
+   "checks": {
+    "2": "not checked, because it has too few cases to say anything, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-29-sig21-empty-cells-batch",
+   "checks": {
+    "2": "not checked, because it did not pass: a look at the future usually helps a test, so finding one could hardly turn it round. Round 7 opens the failed ones"
+   }
+  },
+  {
+   "id": "2026-12-29-algo19-weekly-weak-spot",
+   "checks": {
+    "2": "not checked, because it has too few cases to say anything, so nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-29-algo20-open-test-contracts-rule",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-29-audit31-debt-share-count-two-versions",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-29-audit31-sales-below-zero",
+   "checks": {
+    "2": "not checked, because it is a rule, a repair or a count and forecasts nothing itself; rows it governs are covered only where the test they belong to says so"
+   }
+  },
+  {
+   "id": "2026-12-29-tests2-direction-fear-reading-day-before",
+   "checks": {
+    "2": "this round's own rerun; the first figures came out the same to the last digit before anything was changed"
+   }
+  },
+  {
+   "id": "2026-12-29-tests2-under-ten-band-on-traded-prices",
+   "checks": {
+    "2": "this round's own rerun: both lists still jump more often than other cheap stocks (lead 6.0 points, not 6.3, and 6.8, not 7.3). The verdict stands; the average gain about halves (0.3%, not 1.5%; 1.1%, not 2.2%)"
+   }
+  },
+  {
+   "id": "2026-12-29-tests2-swing-forecast-rows-on-time",
+   "checks": {
+    "2": "this round's own repair; a test shows the old code failing"
+   }
+  },
+  {
+   "id": "2026-12-29-tests2-strict-buy-written-on-time",
+   "checks": {
+    "2": "this round's own repair, before the record's first row"
+   }
+  },
+  {
+   "id": "2026-12-29-tests2-direction-positions-when-published",
+   "checks": {
+    "2": "this round's own rerun: the result stands (t 2.64 with positions as published, 2.57 with the day before's fear reading as well)"
+   }
+  }
+ ]
+}

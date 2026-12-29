@@ -1,1 +1,65 @@
-{"note":"Findings of round 2 that are read, explained and dated. A row with a later slot than lastSlot is new and fails the check.","findings":[]}
+{
+ "note": "Findings of round 2 that are read, explained and dated. A row with a later slot than lastSlot is new and fails the check.",
+ "findings": [
+  {
+   "kind": "after-hours-snap",
+   "what": "at",
+   "lastSlot": "2026-12-22",
+   "why": "2 rows carry the time the read ended, up to 7 minutes after the row was begun; both before the open they are about"
+  },
+  {
+   "kind": "big-calls-event",
+   "what": "when it was written",
+   "lastSlot": "2026-12-07",
+   "why": "the first day's 9 rows were written 1 to 22 minutes after the next open; the record is confirmed that next morning by design"
+  },
+  {
+   "kind": "buying-window",
+   "what": "when it was written",
+   "lastSlot": "2026-12-04",
+   "why": "54 windows of 2026-12-04, before the record began, are marked and not counted (sig6)"
+  },
+  {
+   "kind": "entry",
+   "what": "day",
+   "lastSlot": "2026-11-29",
+   "why": "one batch written on Sunday 2026-11-29 carries the day it was written as its price day; coins were read mid-day (audit-markets-tabs-2026-12)"
+  },
+  {
+   "kind": "exit",
+   "what": "day",
+   "lastSlot": "2026-11-29",
+   "why": "the same batch of Sunday 2026-11-29"
+  },
+  {
+   "kind": "exploder-week",
+   "what": "when it was written",
+   "lastSlot": "2026-11-27",
+   "why": "the first week was written on 2026-12-02 as skipped, with no picks"
+  },
+  {
+   "kind": "m5-range",
+   "what": "origin",
+   "lastSlot": "2026-12-14",
+   "why": "14 coin ranges of the first two days start from a day that was still running: a price already seen, called that day's close"
+  },
+  {
+   "kind": "m5-vol",
+   "what": "when it was written",
+   "lastSlot": "2026-12-28",
+   "why": "18 of 73 rows were written after the next session opened, and 3 of the 26 traced by hand carry a later fear reading; none graded; left out from 2026-12-29-tests2-swing-forecast-rows-on-time"
+  },
+  {
+   "kind": "options-day",
+   "what": "when it was written",
+   "lastSlot": "2026-12-03",
+   "why": "5 stored copies of the clearing house's files, filled in later; the file, not a forecast"
+  },
+  {
+   "kind": "sig4-value-buys",
+   "what": "when it was written",
+   "lastSlot": "2026-12-28",
+   "why": "a description of which list was in force, no forecast and no bar"
+  }
+ ]
+}

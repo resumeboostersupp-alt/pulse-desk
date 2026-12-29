@@ -60,3 +60,11 @@ test("nothing here can hold how a row ended, and the walk folds names", () => {
   assert.deepEqual(timesOf({ facts: { ABC: { ttm: 2_000_000_000 } }, list: ["2026-12-01"] }), [{ path: ".facts.{}.ttm", value: 2_000_000_000 }, { path: ".list[]", value: "2026-12-01" }]);
   assert.ok(Object.keys(SESSIONS).length > 45);
 });
+
+test("two places the first full read found unnamed: an insider trade's own list, and the day of the options file", () => {
+  const trade = ["A Person", "Director", "2026-12-10", "buy", 100, 12.5, "2026-12-14T21:00:00Z"];
+  assert.deepEqual(readRow(row("analyst-insider", "2026-12-14", "2026-12-14T21:00:10Z", { newTrades: [trade] })), { findings: [], inputs: 2, unnamed: [], evening: false });
+  assert.equal(readRow(row("analyst-insider", "2026-12-14", "2026-12-14T21:00:10Z", { newTrades: [[...trade.slice(0, 6), "2026-12-14T23:00:00Z"]] })).findings.length, 1);
+  assert.deepEqual(readRow(row("big-calls-base", "2026-12-14", "2026-12-15T02:00:00Z", { occDay: "2026-12-14" })).unnamed, []);
+  assert.equal(readRow(row("big-calls-base", "2026-12-14", "2026-12-14T21:30:00Z", { occDay: "2026-12-14" })).findings.length, 1);
+});
