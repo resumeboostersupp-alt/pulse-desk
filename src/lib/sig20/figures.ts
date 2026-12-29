@@ -22,7 +22,7 @@ export const LIMIT = {
 } as const;
 
 export type Figure = "revenue" | "grossProfit" | "operatingIncome" | "netIncome" | "operatingCashFlow" | "capex" | "freeCashFlow" | "eps" | "debt" | "equity" | "dilutedShares" | "dividends";
-export type Reason = "year" | "restated" | "a share" | "part" | "more than owned" | "units" | "paid" | "versions";
+export type Reason = "year" | "restated" | "a share" | "part" | "more than owned" | "units" | "paid" | "versions" | "below zero";
 export const FIGURE_WORDS: Readonly<Record<Figure, string>> = {
   revenue: "Revenue", grossProfit: "Gross profit", operatingIncome: "Operating income", netIncome: "Net income", operatingCashFlow: "Cash from operations", capex: "Capital spending",
   freeCashFlow: "Free cash flow", eps: "Profit a share", debt: "Debt", equity: "Stockholders' equity", dilutedShares: "The average share count", dividends: "The dividend a share",
@@ -35,6 +35,7 @@ export const REASON_WORDS: Readonly<Record<Reason, string>> = {
   "more than owned": "the figure filed is larger than everything the company owns",
   units: "the figure filed does not fit its other figures, so it was probably filed in thousands or millions",
   versions: "the quarter worked out from the year does not fit the quarters it filed, as when the two come from different versions of the year; the site's next reading of its filings settles it, within a week",
+  "below zero": "one quarter, worked out from the year it filed, comes out below zero, so that year and its quarters do not belong together",
   paid: "the dividend a share and the cash paid out do not fit the share count",
 };
 type Value = number | null | string[] | undefined;
@@ -109,6 +110,16 @@ export function figuresSettled<C extends Copy>(copy: C, splits: readonly Split[]
     const costs = d.quarters.flatMap((q) => (fin(q.grossProfit) && fin(q.operatingIncome) ? [{ q, by: !!q.derived?.includes("operatingIncome"), cost: q.grossProfit - q.operatingIncome }] : []));
     const usual = costs.filter((x) => !x.by).map((x) => x.cost), least = Math.min(...usual);
     if (usual.length >= LIMIT.costsOf && least > 0) for (const x of costs) if (x.by && x.cost < LIMIT.costs * least) blank(x.q, "operatingIncome", "versions");
+  }
+
+  // ---- audit31 (register 2026-12-29-audit31-sales-below-zero): sales worked out below zero, when every quarter filed on its own is above.
+  const direct = d.quarters.filter((q) => fin(q.revenue) && !q.derived?.includes("revenue"));
+  if (direct.length >= 3 && direct.every((q) => (q.revenue as number) > 0)) for (const q of d.quarters) {
+    if (!q.derived?.includes("revenue") || !fin(q.revenue) || q.revenue >= 0) continue;
+    blank(q, "revenue", "below zero");
+    // The year filed with one of its quarters' figure is no year.
+    const y = d.years.find((x) => Math.abs(daysFrom(q.end, x.end)) <= LIMIT.yearAfter);
+    if (y && fin(y.revenue) && direct.some((p) => { const x = daysFrom(p.end, y.end); return x > 0 && x <= LIMIT.yearFrom && Math.abs((p.revenue as number) - (y.revenue as number)) <= LIMIT.same * (y.revenue as number); })) { set(`v:${y.end}`, "revenue", null); set(`y:${y.end}`, "revenue", null); }
   }
 
   // ---- sales filed in thousands one time and in dollars the next

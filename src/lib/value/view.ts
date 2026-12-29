@@ -72,7 +72,7 @@ export function valueVerdict(r: Pick<ValueRow, "quality" | "signal" | "score">, 
   return { buy: true, reason: "buy", line: `${w.proven ? "Buy" : w.phrase.charAt(0).toUpperCase() + w.phrase.slice(1)}: ranked ${rank} of ${n} (top fifth), quality passes${r.signal === "buy" ? ", indicator rule reads Buy" : r.signal == null && card == null ? ", and the Signal card has no reading of it" : ", no sell signal"}. Value score ${r.score}.` };
 }
 /** buys6: the value check in words, for a line that is not a BUY call ("met: ranked 12 of 2,900 (top fifth), quality passes"). */
-export const checkLine = (v: Pick<Verdict, "buy" | "line">): string => `${v.buy ? "met" : "not met"}: ${v.line.replace(/^[^:]*:\s*/, "")}`;
+export const checkLine = (v: Pick<Verdict, "buy" | "line">): string => `${v.buy ? "met" : "not met"}: ${v.line.replace(/^[^:]*:\s*/, "").replace("indicator rule reads Buy", "the uptrend signal alone reads up (not a BUY call)")}`;
 export const verdictMissing = (why: string): Verdict => ({ buy: false, reason: "missing data", line: `Not a buy: missing data (${why}).` });
 
 export const SOURCES = {

@@ -115,6 +115,19 @@ test("a debt that is only the part due within a year is not known, and the value
   assert.ok("row" in b && b.row.ev === 390e6);
 });
 
+test("audit31: sales worked out below zero are not known, nor the twelve months that add them, nor a year filed with one quarter's figure", () => {
+  // The first quarter of 2025 filed as the whole year: the fourth quarter works out at 100 - 330.
+  const sales = flow((_, k) => 100e6 + k * 10e6), wrong = (v: number) => file({ [SALES]: sales.map((r) => (r.start === "2025-01-01" && r.end === "2025-12-31" ? { ...r, val: v } : r)) });
+  const out = run(wrong(100e6));
+  assert.deepEqual([q(out.data, "2025-12-31").revenue, out.data.ttm.revenue, out.data.years.find((y) => y.end === "2025-12-31")!.revenue], [null, null, null]);
+  assert.match(notKnown(out.data, "revenue")!, /comes out below zero/);
+  assert.equal(q(out.data, "2026-03-31").revenue, 100e6, "the quarters it filed stand");
+  // A year that is too small but no quarter's figure stands as filed; the quarter does not.
+  const small = run(wrong(200e6));
+  assert.deepEqual([q(small.data, "2025-12-31").revenue, small.data.ttm.revenue, small.data.years.find((y) => y.end === "2025-12-31")!.revenue], [null, null, 200e6]);
+  assert.equal(run(wrong(460e6)).data.wrong, undefined);
+});
+
 test("audit31: a rise in assets does not explain a fall in debt; assets sold or shares issued do", () => {
   const last = (now: number, before: number) => point((y, k) => (y === 2026 && k === 2 ? now : before));
   const debt = (assets: number, equity: number) => run(file({ LongTermDebt: last(20e6, 300e6), Assets: last(assets, 1000e6), StockholdersEquity: last(equity, 400e6) })).data;
