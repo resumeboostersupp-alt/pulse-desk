@@ -14634,6 +14634,63 @@
       ],
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-sig21-empty-cells-batch'.",
       "entered": "2026-12-29 by the sig21 builder, alone in its commit, before any return of these cells was read."
+    },
+    {
+      "id": "2026-12-29-algo19-weekly-weak-spot",
+      "registered": "2026-12-29",
+      "registeredAt": "2026-12-29T18:04Z",
+      "family": "algo19-2026-12-29",
+      "planItem": "algo19 brief: the site names its own weakest spot each week, and a real one is told from chance.",
+      "claim": "HISTORY: on our own graded contracts that no open forward test holds, a weekly scan of twenty fixed slices names the spots where our chance trails the price, and a spot named on the earlier days is still weak on the later days, more often than under a shuffled control.",
+      "askedBefore": [
+        "2026-12-26-algo1-learning-engine-read: ranks the largest gaps to the price every night. It does not ask whether a named cell stays weak on later days, and it reads every graded contract.",
+        "2026-12-27-algo3-skeptic-gate-read: checks the engine's ideas for a correction, not its weak spots.",
+        "2026-12-27-algo3-edge-labels-read: a label per cell from all days together, no later-days check.",
+        "2026-12-28-algo17-drift-alarm-v2-own-chance: whether a whole family got worse than it used to be, not where it is weakest."
+      ],
+      "new": "Slices fixed beforehand, one correction over all of them, and a second look on days the naming never saw.",
+      "slices": [
+        "Weather, all",
+        "Props, all",
+        "Climate, all",
+        "Weather by station: Chicago, Miami, Austin, Boston, Washington, Los Angeles high, New York low",
+        "Weather, first written before noon UTC",
+        "Weather, our chance under 10%",
+        "Weather, our chance 30% or more",
+        "Props by kind: rushing yards, receiving yards, receptions",
+        "Props, under 72 hours left",
+        "Props, 120 hours or more left",
+        "Props, our chance under 20%",
+        "Props, our chance 60% or more"
+      ],
+      "unit": "A contract's first stored crowd row, graded yes or no (voids out), with our own chance and a price between 0 and 1. A slice's due UTC day counts with 5 or more of its contracts.",
+      "measure": "Per counted day, the mean of our squared miss less the price's. For a slice inside a family, that figure less the same figure for the rest of the family that day (5 or more contracts), so a family that is weak everywhere is named once, as the family.",
+      "rule": "weak-spot-v1 (src/lib/algo19/weekly.ts). Days in order: the first 60% name, the later 40% check. NAMED: one-sided p from Student's t over days, Holm over all twenty at 0.05, and a mean of at least 0.01. HELD UP: on the later days alone the mean is above 0 with one-sided p under 0.05.",
+      "sizeThatMatters": "0.01 in squared miss per contract. For scale, printed in earlier audits: Weather trails the price by about 0.023, Props by about 0.009.",
+      "control": "The same scan with the sign of each due day's figures turned at random, all slices of a day together, 2,000 times: the share of scans that name a slice, and the share of named slices that hold up.",
+      "floors": "A slice opens at 30 counted due days (18 to name, 12 to check). Fewer than 5 open slices of 20: no scan, no result read, TOO FEW TO TELL. Set on made-up days before any row was counted (research/algo19/made-up.json): at 30 days a gap of 0.9 of a day's swing, about Weather's own, is named in 71% of scans and holds in 64%; one of 0.5, about what Chicago looks like, in 18% and 9%.",
+      "passRule": "WORTH RUNNING WEEKLY when at least half of the named slices hold up and that share is above the control's 95th percentile. Otherwise DOES NOT HOLD UP.",
+      "offLimits": {
+        "rule": "A contract in any open forward test is left out whole, on either side of that test.",
+        "price": "Tests of the price, by the rule of 2026-12-28-algo15-which-contracts-mispriced-history: price bands, wide quotes, late drift, trade tapes.",
+        "own": "Tests of our own chance: every Weather contract with a row made from 2026-12-15 (2026-12-14-weather-correction-cli-forward), every Props or Climate contract with a row made from 2026-12-23T06:00Z (2026-12-23-models8-challengers-forward). Later tests of our chance start after these dates and are inside them.",
+        "notCounted": "2026-12-02-weather-forward-nbm and 2026-12-07-props-usage-matchup-forward also touch some of these contracts; their rows are kept by station and day or by player, not by contract, so they were not taken out. The free count is therefore too high, not too low.",
+        "neverRead": "Any test version's own chance."
+      },
+      "seenBefore": "Counts only (Actions run 52576661777, 2026-12-29T18:02Z, which way a contract ended dropped as it was read), and the totals and cells already printed in the algo and bp audits. Slices, floors and the naming rule were committed before the count; the written expectation was under 100 free contracts.",
+      "counts": {
+        "judged": "5,158 contracts: Weather 1,183 on 30 due days, Props 3,945 on 18, Climate 30 on 2.",
+        "free": "2,093 contracts: Weather 326 on 16 due days, Props 1,737 on 17, Climate 30 on 2.",
+        "openSlices": "0 of 20. The longest slice has 15 counted days (Weather, all); Props, all has 13; no station has more than 9."
+      },
+      "result": "TOO FEW TO TELL. No slice reaches its floor, so the scan was not run, no contract's result was read and no control was made. The entry ends here; asking again is a new entry.",
+      "expected": "EXPECTED ANSWER, written before the count: too few, no slice open. For a scan with enough days: most weeks name nothing, and what is named is a whole family (Weather or Props), not a narrow slice.",
+      "output": "If it had run: a proposal for the integrator (what is weak, by how much with its error, on how many days, which round touched it). It changes no chance, page or test.",
+      "multipleTesting": "One question, no score read. Counted once in the register.",
+      "kill": "No slice, floor, size or bar changes under weak-spot-v1. No floor is lowered to get an answer.",
+      "display": "The audit only. No page, no order, no sizing, no advice.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-algo19-weekly-weak-spot'.",
+      "entered": "2026-12-29 by the algo19 builder, alone in its commit, after the counts and before any result was read."
     }
   ]
 }
