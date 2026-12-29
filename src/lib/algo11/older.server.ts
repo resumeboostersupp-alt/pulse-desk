@@ -22,8 +22,8 @@ type Done = OldRow & { y: 0 | 1; ours: number; said: number };
 export type OldSpec = {
   id: string; part?: string; date: string; dueBefore: string; rows: number; days: number; bar?: OnceBar;
   kind: string; group?: "Weather" | "Props";
-  /** Which row of a contract: its first, kept only if it carries the chance; the last that carries it, before its due time; every one. */
-  pick: "first" | "last" | "all";
+  /** Which row of a contract: its first, kept only if it carries the chance; the first that carries it (algo21, register 2026-12-29-algo21-voices-first-such-row); the last that carries it, before its due time; every one. */
+  pick: "first" | "firstSuch" | "last" | "all";
   /** The stored chance; or `said`, a fixed function of the stored rows, one answer a row (null: no unit). */
   field?: string; said?: (rows: readonly OldRow[]) => Num[];
   /** The chance it is held against: detail.ours unless named. */
@@ -76,7 +76,7 @@ export const OLD: readonly OldSpec[] = [
   { id: "2026-12-26-bp3-props-count-forward", ...SB, rows: 600, days: 8, ...props, pick: "last", field: "oursCount", why: "countWhy", gate: true },
   { id: "2026-12-26-bp3-props-book-v2-forward", ...SB, rows: 400, days: 8, ...props, pick: "last", field: "oursBook2", only: ["bookSrc", "book"], why: "bookWhy", beside: ["oursBook"], sealPrice: true, gate: true },
   // Not among the fifteen: the same shape, due within the next month, so the same reader takes them.
-  { id: "2026-12-25-models3-weather-voices-ensemble-forward", date: "2027-02-28", dueBefore: "2027-02-27T00:00:00Z", ...BAR, ...wx, pick: "first", field: "oursEns", why: "oursEnsWhy", beside: ["oursNws"] },
+  { id: "2026-12-25-models3-weather-voices-ensemble-forward", date: "2027-02-28", dueBefore: "2027-02-27T00:00:00Z", ...BAR, ...wx, pick: "firstSuch", field: "oursEns", why: "oursEnsWhy", beside: ["oursNws"] },
   { id: "2026-12-26-bp5-weather-nbm-centre-forward", date: "2027-03-15", dueBefore: "2027-03-14T00:00:00Z", rows: 600, days: 20, ...wx, pick: "first", field: "oursNbm", why: "oursNbmWhy", beside: ["oursEns", "oursNws"] },
 ];
 /** models5's daily rows: reported beside its late ones, no test of their own. */
@@ -91,6 +91,7 @@ export async function oldRows(sql: Sql, s: OldSpec, settled: boolean, every = fa
   const cols = `subject, made_at, due_at, quoted, detail, hit is not null as done${settled ? ", hit" : ""}`;
   const where = `kind = $1${s.group ? ` and detail->>'group' = '${s.group}'` : ""}`;
   const inner = s.pick === "first" ? `select distinct on (subject) ${cols} from estimates where ${where} order by subject, made_at`
+    : s.pick === "firstSuch" ? `select distinct on (subject) ${cols} from estimates where ${where} and ${speaks} order by subject, made_at`
     : s.pick === "last" ? `select distinct on (subject) ${cols} from estimates where ${where} and made_at < due_at and ${speaks} order by subject, made_at desc`
     : `select ${cols} from estimates where ${where}`;
   // A station-day needs every range (sharpened drops it whole), so its start date is checked there and not here.
