@@ -34,7 +34,7 @@ import { Opportunities } from "@/components/screener-opps";
 import { BestBuys, BestBuysRecord } from "@/components/screener-best";
 import { ScansToday } from "@/components/screener-scans";
 import { loadEveryCounts } from "@/lib/screener-every.functions";
-import { coverageLine } from "@/lib/screener-every";
+import { coverageLine, newerWords } from "@/lib/screener-every";
 import type { SnapRow } from "@/lib/screen-all";
 import { TodayDigest } from "@/components/today-digest";
 import { TabBuyLine } from "@/components/tab-buy-line";
@@ -4804,7 +4804,7 @@ function Screener({ result, onOpen, onOpenAny, breakout, failed = false, frame }
         <h1 className="mt-1 text-2xl font-semibold">Every US stock and fund the site holds a price for</h1>
         <p className="mt-2 min-h-[6.25rem] max-w-5xl text-sm sm:min-h-[2.5rem]" data-every-counts>
           {every?.rows
-            ? `${every.rows.toLocaleString("en-US")} stocks and funds · ${every.today.toLocaleString("en-US")} priced at the ${every.day} close · ${every.measuredToday.toLocaleString("en-US")} measured · ${every.readToday.toLocaleString("en-US")} with a BUY / NOT A BUY reading. Not advice.`
+            ? `${every.rows.toLocaleString("en-US")} stocks and funds · ${every.today.toLocaleString("en-US")} priced at the ${every.day} close${newerWords(every)} · ${every.measuredToday.toLocaleString("en-US")} measured · ${every.readToday.toLocaleString("en-US")} with a BUY / NOT A BUY reading. Not advice.`
             : "The counts are being read from the store."}
         </p>
         <Fold summary="What is counted, and why some have no reading" className="mt-2" lazy>

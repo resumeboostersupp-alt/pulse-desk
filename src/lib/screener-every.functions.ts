@@ -19,9 +19,10 @@ export const loadEveryStock = createServerFn({ method: "POST" })
 export const loadEveryCounts = createServerFn({ method: "GET" }).handler(async (): Promise<{ counts: import("@/lib/screener-every.server").EveryCounts | null; recon?: string | null; reconBefore?: string | null }> => {
   try {
     const [{ getSql }, e] = await Promise.all([import("@/lib/db"), import("@/lib/screener-every.server")]);
-    const s = await e.readEveryState(await getSql());
+    const { listDay } = await import("@/lib/buys6/shown"), { readStrictDays } = await import("@/lib/buys6/shown.server"), { lastClosedSession } = await import("@/lib/nyse-calendar");
+    const sql = await getSql(), [s, days] = await Promise.all([e.readEveryState(sql), readStrictDays(sql)]);
     // stage B: the completeness line (Data status) and the first reconciliation's, the "before".
-    return { counts: s.counts, recon: e.reconText(s.recon), reconBefore: s.reconFirst && s.reconFirst.at !== s.recon?.at ? e.reconText(s.reconFirst) : null };
+    return { counts: e.countsShown(s.counts, listDay(days, lastClosedSession(Date.now(), 15))), recon: e.reconText(s.recon), reconBefore: s.reconFirst && s.reconFirst.at !== s.recon?.at ? e.reconText(s.reconFirst) : null };
   } catch {
     return { counts: null };
   }
