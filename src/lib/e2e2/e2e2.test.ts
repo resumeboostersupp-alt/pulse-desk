@@ -122,9 +122,15 @@ test("prices: the Live poll's base for a finished future is the kept settlement,
   assert.equal(pollFuturesBase(q, {}, now).base, null);
   // A stock is untouched; a trading future notes its previous close for later.
   assert.equal(pollFuturesBase({ id: "AAPL", price: 1, prevClose: 2, asOf: now }, kept, now).base, 2);
-  const trading = pollFuturesBase({ id: "ES=F", price: 6060, prevClose: 6000, asOf: now - 60_000 }, {}, now);
+  // A set moment, not the clock: from 17:00 to 18:00 New York no future trades, and CI run 52626104792 failed in that hour.
+  const open = Date.parse("2026-12-22T15:00:00Z"); // a Tuesday, 10:00 New York
+  const trading = pollFuturesBase({ id: "ES=F", price: 6060, prevClose: 6000, asOf: open - 60_000 }, {}, open);
   assert.equal(trading.base, 6000);
   assert.equal(trading.note?.prev, 6000);
+  // In the daily break the previous close still stands, and no new one is noted from a session that has settled.
+  const pause = Date.parse("2026-12-22T22:30:00Z"); // 17:30 New York
+  const paused = pollFuturesBase({ id: "ES=F", price: 6060, prevClose: 6000, asOf: pause - 45 * 60_000 }, {}, pause);
+  assert.deepEqual(paused, { base: 6000, note: null });
   assert.match(read("src/lib/live-monitor.functions.ts"), /withFuturesBases\(answers\.quotes, now, opts\.bases\)/);
 });
 
