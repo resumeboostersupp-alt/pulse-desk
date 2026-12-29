@@ -1,0 +1,722 @@
+{
+ "about": "Planning only. Part 'days' is spreads of real days to 2026-12-01, with no mean of anything. Part 'madeUp' is invented prices.",
+ "bar": "one comparison clears 1.96 standard errors (one-sided 2.5%), before any whole-register step",
+ "lag": 10,
+ "coins": {
+  "days": {
+   "names": 14,
+   "days": 3257,
+   "ruleChecked": 384,
+   "ruleDiffers": 0,
+   "yearlyVol": 1.006,
+   "correlation": 0.593,
+   "buyShare": 0.076,
+   "changesPerNameYear": 14.1,
+   "yearlySpread": {
+    "cash": 0.15,
+    "hold": 0.7622,
+    "even": 0.1299
+   }
+  },
+  "madeUp": {
+   "worlds": 200,
+   "names": 28,
+   "buyShare": 0.081,
+   "changesPerNameYear": 14.1,
+   "costAYearOnAllMoney": 0.0703,
+   "yearlySpread": {
+    "cash": 0.1147,
+    "hold": 0.7273,
+    "even": 0.0978
+   },
+   "table": [
+    {
+     "edgeAYearOnBuyDays": 0,
+     "span": "to 2027-12-31",
+     "seen": {
+      "cash": 0,
+      "hold": 0.025,
+      "even": 0.01,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0,
+     "span": "3 years",
+     "seen": {
+      "cash": 0,
+      "hold": 0.02,
+      "even": 0,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0,
+     "span": "10 years",
+     "seen": {
+      "cash": 0,
+      "hold": 0.035,
+      "even": 0,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.1,
+     "span": "to 2027-12-31",
+     "seen": {
+      "cash": 0,
+      "hold": 0.025,
+      "even": 0.01,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.1,
+     "span": "3 years",
+     "seen": {
+      "cash": 0,
+      "hold": 0.02,
+      "even": 0,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.1,
+     "span": "10 years",
+     "seen": {
+      "cash": 0,
+      "hold": 0.035,
+      "even": 0,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.2,
+     "span": "to 2027-12-31",
+     "seen": {
+      "cash": 0,
+      "hold": 0.025,
+      "even": 0.01,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.2,
+     "span": "3 years",
+     "seen": {
+      "cash": 0,
+      "hold": 0.02,
+      "even": 0,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.2,
+     "span": "10 years",
+     "seen": {
+      "cash": 0,
+      "hold": 0.04,
+      "even": 0,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.4,
+     "span": "to 2027-12-31",
+     "seen": {
+      "cash": 0.005,
+      "hold": 0.025,
+      "even": 0.01,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.4,
+     "span": "3 years",
+     "seen": {
+      "cash": 0,
+      "hold": 0.02,
+      "even": 0,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.4,
+     "span": "10 years",
+     "seen": {
+      "cash": 0,
+      "hold": 0.045,
+      "even": 0,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.8,
+     "span": "to 2027-12-31",
+     "seen": {
+      "cash": 0.005,
+      "hold": 0.03,
+      "even": 0.015,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.8,
+     "span": "3 years",
+     "seen": {
+      "cash": 0.005,
+      "hold": 0.025,
+      "even": 0.005,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.8,
+     "span": "10 years",
+     "seen": {
+      "cash": 0.01,
+      "hold": 0.05,
+      "even": 0.005,
+      "both": 0
+     }
+    }
+   ],
+   "years": [
+    {
+     "edgeAYearOnBuyDays": 0.1,
+     "afterCostsOnAllMoney": -0.0622,
+     "evenChance": {
+      "cash": null,
+      "even": null,
+      "hold": null
+     },
+     "fourInFive": {
+      "cash": null,
+      "even": null,
+      "hold": null
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.2,
+     "afterCostsOnAllMoney": -0.0541,
+     "evenChance": {
+      "cash": null,
+      "even": null,
+      "hold": null
+     },
+     "fourInFive": {
+      "cash": null,
+      "even": null,
+      "hold": null
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.4,
+     "afterCostsOnAllMoney": -0.0379,
+     "evenChance": {
+      "cash": null,
+      "even": null,
+      "hold": null
+     },
+     "fourInFive": {
+      "cash": null,
+      "even": null,
+      "hold": null
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.8,
+     "afterCostsOnAllMoney": -0.0054,
+     "evenChance": {
+      "cash": null,
+      "even": null,
+      "hold": null
+     },
+     "fourInFive": {
+      "cash": null,
+      "even": null,
+      "hold": null
+     }
+    }
+   ]
+  }
+ },
+ "commodities": {
+  "days": {
+   "names": 10,
+   "days": 2244,
+   "ruleChecked": 470,
+   "ruleDiffers": 0,
+   "yearlyVol": 0.367,
+   "correlation": 0.19,
+   "buyShare": 0.096,
+   "changesPerNameYear": 13.2,
+   "yearlySpread": {
+    "cash": 0.0425,
+    "hold": 0.1816,
+    "even": 0.0381
+   }
+  },
+  "madeUp": {
+   "worlds": 200,
+   "names": 27,
+   "buyShare": 0.088,
+   "changesPerNameYear": 10.7,
+   "costAYearOnAllMoney": 0.0054,
+   "yearlySpread": {
+    "cash": 0.0268,
+    "hold": 0.1587,
+    "even": 0.0221
+   },
+   "table": [
+    {
+     "edgeAYearOnBuyDays": 0,
+     "span": "to 2027-12-31",
+     "seen": {
+      "cash": 0.005,
+      "hold": 0.01,
+      "even": 0.02,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0,
+     "span": "3 years",
+     "seen": {
+      "cash": 0.005,
+      "hold": 0.025,
+      "even": 0.01,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0,
+     "span": "10 years",
+     "seen": {
+      "cash": 0,
+      "hold": 0.02,
+      "even": 0.005,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.05,
+     "span": "to 2027-12-31",
+     "seen": {
+      "cash": 0.01,
+      "hold": 0.01,
+      "even": 0.02,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.05,
+     "span": "3 years",
+     "seen": {
+      "cash": 0.02,
+      "hold": 0.03,
+      "even": 0.02,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.05,
+     "span": "10 years",
+     "seen": {
+      "cash": 0.015,
+      "hold": 0.02,
+      "even": 0.01,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.1,
+     "span": "to 2027-12-31",
+     "seen": {
+      "cash": 0.01,
+      "hold": 0.01,
+      "even": 0.03,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.1,
+     "span": "3 years",
+     "seen": {
+      "cash": 0.025,
+      "hold": 0.03,
+      "even": 0.06,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.1,
+     "span": "10 years",
+     "seen": {
+      "cash": 0.025,
+      "hold": 0.02,
+      "even": 0.025,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.2,
+     "span": "to 2027-12-31",
+     "seen": {
+      "cash": 0.03,
+      "hold": 0.02,
+      "even": 0.055,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.2,
+     "span": "3 years",
+     "seen": {
+      "cash": 0.12,
+      "hold": 0.035,
+      "even": 0.175,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.2,
+     "span": "10 years",
+     "seen": {
+      "cash": 0.24,
+      "hold": 0.05,
+      "even": 0.3,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.4,
+     "span": "to 2027-12-31",
+     "seen": {
+      "cash": 0.15,
+      "hold": 0.03,
+      "even": 0.27,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.4,
+     "span": "3 years",
+     "seen": {
+      "cash": 0.455,
+      "hold": 0.045,
+      "even": 0.575,
+      "both": 0.005
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.4,
+     "span": "10 years",
+     "seen": {
+      "cash": 0.865,
+      "hold": 0.08,
+      "even": 0.975,
+      "both": 0.045
+     }
+    }
+   ],
+   "years": [
+    {
+     "edgeAYearOnBuyDays": 0.05,
+     "afterCostsOnAllMoney": -0.001,
+     "evenChance": {
+      "cash": null,
+      "even": null,
+      "hold": null
+     },
+     "fourInFive": {
+      "cash": null,
+      "even": null,
+      "hold": null
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.1,
+     "afterCostsOnAllMoney": 0.0035,
+     "evenChance": {
+      "cash": 231,
+      "even": 157.9,
+      "hold": 8114.3
+     },
+     "fourInFive": {
+      "cash": 471.3,
+      "even": 322.2,
+      "hold": 16559.9
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.2,
+     "afterCostsOnAllMoney": 0.0123,
+     "evenChance": {
+      "cash": 18.3,
+      "even": 12.5,
+      "hold": 643.1
+     },
+     "fourInFive": {
+      "cash": 37.4,
+      "even": 25.5,
+      "hold": 1312.5
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.4,
+     "afterCostsOnAllMoney": 0.0299,
+     "evenChance": {
+      "cash": 3.1,
+      "even": 2.1,
+      "hold": 108.3
+     },
+     "fourInFive": {
+      "cash": 6.3,
+      "even": 4.3,
+      "hold": 221
+     }
+    }
+   ]
+  }
+ },
+ "currencies": {
+  "days": {
+   "names": 7,
+   "days": 2321,
+   "ruleChecked": 343,
+   "ruleDiffers": 0,
+   "yearlyVol": 0.084,
+   "correlation": 0.549,
+   "buyShare": 0.045,
+   "changesPerNameYear": 5.8,
+   "yearlySpread": {
+    "cash": 0.0074,
+    "hold": 0.0311,
+    "even": 0.0075
+   }
+  },
+  "madeUp": {
+   "worlds": 200,
+   "names": 67,
+   "buyShare": 0.079,
+   "changesPerNameYear": 10.1,
+   "costAYearOnAllMoney": 0.0025,
+   "yearlySpread": {
+    "cash": 0.0064,
+    "hold": 0.0112,
+    "even": 0.0063
+   },
+   "table": [
+    {
+     "edgeAYearOnBuyDays": 0,
+     "span": "to 2027-12-31",
+     "seen": {
+      "cash": 0.005,
+      "hold": 0.02,
+      "even": 0.005,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0,
+     "span": "3 years",
+     "seen": {
+      "cash": 0,
+      "hold": 0.005,
+      "even": 0,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0,
+     "span": "10 years",
+     "seen": {
+      "cash": 0,
+      "hold": 0.005,
+      "even": 0,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.02,
+     "span": "to 2027-12-31",
+     "seen": {
+      "cash": 0.005,
+      "hold": 0.03,
+      "even": 0.005,
+      "both": 0.005
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.02,
+     "span": "3 years",
+     "seen": {
+      "cash": 0.005,
+      "hold": 0.005,
+      "even": 0.005,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.02,
+     "span": "10 years",
+     "seen": {
+      "cash": 0,
+      "hold": 0.02,
+      "even": 0,
+      "both": 0
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.04,
+     "span": "to 2027-12-31",
+     "seen": {
+      "cash": 0.015,
+      "hold": 0.03,
+      "even": 0.01,
+      "both": 0.005
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.04,
+     "span": "3 years",
+     "seen": {
+      "cash": 0.015,
+      "hold": 0.02,
+      "even": 0.015,
+      "both": 0.005
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.04,
+     "span": "10 years",
+     "seen": {
+      "cash": 0.04,
+      "hold": 0.04,
+      "even": 0.04,
+      "both": 0.015
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.08,
+     "span": "to 2027-12-31",
+     "seen": {
+      "cash": 0.04,
+      "hold": 0.04,
+      "even": 0.035,
+      "both": 0.01
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.08,
+     "span": "3 years",
+     "seen": {
+      "cash": 0.11,
+      "hold": 0.055,
+      "even": 0.105,
+      "both": 0.02
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.08,
+     "span": "10 years",
+     "seen": {
+      "cash": 0.435,
+      "hold": 0.16,
+      "even": 0.4,
+      "both": 0.13
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.16,
+     "span": "to 2027-12-31",
+     "seen": {
+      "cash": 0.3,
+      "hold": 0.135,
+      "even": 0.31,
+      "both": 0.08
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.16,
+     "span": "3 years",
+     "seen": {
+      "cash": 0.765,
+      "hold": 0.355,
+      "even": 0.775,
+      "both": 0.315
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.16,
+     "span": "10 years",
+     "seen": {
+      "cash": 1,
+      "hold": 0.77,
+      "even": 0.995,
+      "both": 0.77
+     }
+    }
+   ],
+   "years": [
+    {
+     "edgeAYearOnBuyDays": 0.02,
+     "afterCostsOnAllMoney": -0.0009,
+     "evenChance": {
+      "cash": null,
+      "even": null,
+      "hold": null
+     },
+     "fourInFive": {
+      "cash": null,
+      "even": null,
+      "hold": null
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.04,
+     "afterCostsOnAllMoney": 0.0006,
+     "evenChance": {
+      "cash": 379.6,
+      "even": 372.8,
+      "hold": 1173.6
+     },
+     "fourInFive": {
+      "cash": 774.6,
+      "even": 760.9,
+      "hold": 2395.1
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.08,
+     "afterCostsOnAllMoney": 0.0038,
+     "evenChance": {
+      "cash": 10.8,
+      "even": 10.6,
+      "hold": 33.3
+     },
+     "fourInFive": {
+      "cash": 22,
+      "even": 21.6,
+      "hold": 68
+     }
+    },
+    {
+     "edgeAYearOnBuyDays": 0.16,
+     "afterCostsOnAllMoney": 0.0101,
+     "evenChance": {
+      "cash": 1.5,
+      "even": 1.5,
+      "hold": 4.7
+     },
+     "fourInFive": {
+      "cash": 3.1,
+      "even": 3,
+      "hold": 9.6
+     }
+    }
+   ]
+  }
+ }
+}
