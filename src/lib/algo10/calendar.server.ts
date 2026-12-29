@@ -10,6 +10,7 @@ import { JUDGE_FENCE } from "../algo1/params.ts";
 import { LOOK_PARTS } from "../algo11/looks.server.ts";
 import { ownFees } from "../bp13/own-fees.ts";
 import { src7Params } from "../src7/params.ts";
+import { stopOf } from "../algo21/stops.ts";
 import { chanceReady, looksIn, type Entry, type SoFar } from "./calendar.ts";
 
 /** Which stored field marks an entry's rows, for a count: the fence's list, and three entries that judge no new chance. */
@@ -61,11 +62,12 @@ export async function algo10Calendar(sql: Sql, now: number = Date.now(), year = 
   // algo11: `looks` reads all of these; an older name is kept where it has one. Of an entry's several cells the scarcest counts.
   for (const [route, read] of LOOK_PARTS)
     for (const e of (await read(sql, now, { dry: true })).entries) routes.set(e.registerId, { route, graded: Math.min(e.counts.graded, routes.get(e.registerId)?.graded ?? Infinity) });
-  const looks = named.looks.filter((l) => isOpen.get(l.id)).map((l) => {
+  // algo21: an overlapping test ends at its next look, so its later dates are no looks any more.
+  const looks = named.looks.filter((l) => isOpen.get(l.id) && !(l.look > 1 && stopOf(l.id))).map((l) => {
     const r = routes.get(l.id), c = counts.get(l.id);
     // The look route's own count is the entry's own rule; the days give the pace.
     const soFar = r ? { rows: r.graded, byDay: c?.byDay ?? {}, group: c?.group ?? "Props" } : (c ?? null);
-    return { ...l, daysLeft: Math.round((Date.parse(l.date) - Date.parse(today)) / 86_400_000), soFar: soFar?.rows ?? null, countedBy: r ? "the entry's own rule" : c ? "graded contracts carrying its field" : null, ...chanceReady(l, soFar, today), readBy: r?.route ?? null };
+    return { ...l, ...(stopOf(l.id) ? { of: 1, endsHere: stopOf(l.id)!.why } : {}), daysLeft: Math.round((Date.parse(l.date) - Date.parse(today)) / 86_400_000), soFar: soFar?.rows ?? null, countedBy: r ? "the entry's own rule" : c ? "graded contracts carrying its field" : null, ...chanceReady(l, soFar, today), readBy: r?.route ?? null };
   });
   const tally = (of: (l: (typeof looks)[number]) => boolean) => looks.filter(of).length;
   return {

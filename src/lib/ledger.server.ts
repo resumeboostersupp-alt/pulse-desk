@@ -394,6 +394,11 @@ async function collectCrowd(sql: Sql): Promise<string> {
       rows.push(["crowd", outcome.ticker, day, dueOf(closes!), outcome.p, JSON.stringify({ group: "Politics", title: field.title, label: outcome.name, ours: field.sourceChances?.[outcome.ticker] ?? null, hoursLeft: hoursTo(closes!), b: sayFor("Politics").b, oneWinner: field.exclusive === true, priceAt: politics?.readAt ?? null })]);
     }
   }
+  // algo21 (register 2026-12-29-algo21-overlapping-tests-end): an overlapping test that has had its last look writes no
+  // new chance of its own. The shown chance, the price and every other test's chance stay as they are.
+  const ended = await (await import("@/lib/algo21/stops.server")).endedTests(sql);
+  const { endedDetail } = await import("@/lib/algo21/stops");
+  if (ended.size) for (const r of rows) r[5] = endedDetail(r[5], ended);
   await writeEstimates(sql, rows);
   // A failure of the news rows never takes the crowd rows with them (they are written first).
   if (news.length) await writeEstimates(sql, news).catch(() => undefined);

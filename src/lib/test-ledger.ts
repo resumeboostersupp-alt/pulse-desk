@@ -9,6 +9,7 @@ import { readLead, readWord } from "./verdict-words.ts";
 import { RESULTS_FILES } from "./results-files.ts";
 import { bhAdjust, weakestP } from "./multiple-testing.ts";
 import { sequentialLedgerRead } from "./bp7/sequential-looks.ts";
+import { stopOf, stopWords } from "./algo21/stops.ts";
 
 /** bp8: the sequential design of register entry 2026-12-27-bp8-props-role-questionable-forward, copied unchanged (its hash is
  * checked by the judge, and src/lib/bp8/bp8.test.ts checks it equals the register's), so the ledger reads it without the register file. */
@@ -2836,7 +2837,9 @@ export async function verdictFor(id: string, register: RegisterEntry[]): Promise
     // A file that names another test is not this test's result.
     if (read.registerId !== id) return { registerId: id, verdict: "see results file", said: null, file: src.file, name: src.name ?? null };
     const out = await withRegisterCorrection(await withPlaceboCheck(src, read));
-    return { ...out, file: src.file, name: src.name ?? null };
+    // algo21: an overlapping test says when it ends and why, for as long as it is open.
+    const stop = verdictState(out.verdict) === "open" ? stopOf(id) : null;
+    return { ...out, ...(stop ? { said: words(stopWords(stop), out.said) } : {}), file: src.file, name: src.name ?? null };
   } catch {
     return { registerId: id, verdict: "see results file", said: null, file: src.file, name: src.name ?? null };
   }

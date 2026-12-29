@@ -18,6 +18,7 @@ import { algoEngineOn, algo1Run } from "../algo1/engine.server.ts";
 import { nightRow, openNight, type Night, type Stored } from "../algo10/night.server.ts";
 import { algo2Params as P, learningRule as R } from "./params.ts";
 import { ruleRun } from "./rule.server.ts";
+import { endedTests } from "../algo21/stops.server.ts";
 import { algo3Store } from "../algo3/engine.server.ts";
 import { algo4Store } from "../algo4/engine.server.ts";
 import { algo5Store } from "../algo5/engine.server.ts";
@@ -48,7 +49,8 @@ export async function runAlgoNightly(sql: Sql, now: number = Date.now()): Promis
     if (!(await algoEngineOn(sql))) return "algo engine waits: the switch is off (mode=algo-engine-on)";
     const n = await openNight(sql, now);
     const [r] = await sql<{ n: number }>`select count(*)::int as n from algo_rule_weights where night = ${n.night}::date and version = ${R.version}`;
-    const ruleDone = Number(r?.n ?? 0) >= R.groups.length;
+    // algo21: the rule is one of the overlapping tests that end at their next look; it learns nothing more after it.
+    const ruleRan = Number(r?.n ?? 0) >= R.groups.length, ruleEnded = !ruleRan && (await endedTests(sql)).has(R.registerId), ruleDone = ruleRan || ruleEnded;
     if (n.row && ruleDone && NIGHT_BLOCKS.every(([key]) => n.row!.blocks.has(key))) return `algo engine: done today (night ${n.night})`;
     const said: string[] = [];
     let failed = false;
@@ -58,7 +60,7 @@ export async function runAlgoNightly(sql: Sql, now: number = Date.now()): Promis
       said.push("tries" in scan ? `${scan.tries} tries, ${scan.proposals} proposals, ${scan.flags} flags` : "scan already stored");
       n.row = await nightRow(sql, n.night);
     }
-    if (ruleDone) said.push("rule already updated tonight");
+    if (ruleDone) said.push(ruleEnded ? "rule ended at its look" : "rule already updated tonight");
     else try {
       const u = await ruleRun(sql, now);
       said.push(`rule ${Object.entries(u.wrote).map(([g, w]) => `${g} ${w.update ? "updated" : "kept"}, ${w.blends} blends`).join("; ")}`);
