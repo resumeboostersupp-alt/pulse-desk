@@ -14964,6 +14964,31 @@
       "multipleTesting": "No test, no cell: a second look at days already judged.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-tests2-under-ten-band-on-traded-prices'.",
       "entered": "2026-12-29 by the tests2 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-29-tests2-swing-forecast-rows-on-time",
+      "registered": "2026-12-29",
+      "registeredAt": "2026-12-29T21:06Z",
+      "family": "tests2-2026-12-29",
+      "strategyMap": "rule",
+      "planItem": "tests2 (round 2 of the audit of all tests: only what was known). A PROCEDURAL AMENDMENT, not a signal. Entered alone in its commit with its test-ledger row, before its code.",
+      "claim": "Descriptive only, with no pass or fail. The live record of the swing forecast on a stock's page counts only rows written before the next session's trading began, and the forecast reads no VIX close later than the stock's own last close.",
+      "amends": [
+        "2026-12-13-m5-vol-forward-pages"
+      ],
+      "defect": "A row stands for the last session in the stock's chart and is written when somebody opens the page. When the chart that came back was a session or more behind, the row was still written for the old session, up to 114 hours later, with the newest VIX close, which was set after that session. In the 26 rows traced by round2-rule.md, 7 were written after the next session had opened and 3 of those held a VIX close from after the day they stand for.",
+      "rule": [
+        "1. A row counts when the time it was made (its own madeAt) is before 13:30 UTC on the session after the one it stands for: the line 2026-12-24-sig6-monthly-on-time uses for session records. A row whose time cannot be read is not counted.",
+        "2. No new row is written after that line.",
+        "3. The forecast, shown and stored, reads the newest VIX close on or before the stock's own last close, never a later one."
+      ],
+      "seenBefore": "Write times and slots only. No outcome of any row was read, and none is graded: the first can be on 2027-01-13. Rows already stored are not changed or removed; the late ones are left out when the record is read.",
+      "expected": "Written first: of about 70 rows, 15 to 25 are late and 3 to 10 hold a later VIX close. The record needs 300 rows over 20 sessions, so its reading moves back by about the same share.",
+      "unchanged": "The formula, its coefficients, the 300 rows, the 20 sessions, the bar and the words.",
+      "effective": "From the deploy that carries it, for every row ever written.",
+      "multipleTesting": "No test, no cell.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-tests2-swing-forecast-rows-on-time'.",
+      "entered": "2026-12-29 by the tests2 builder, alone in its commit."
     }
   ]
 }
