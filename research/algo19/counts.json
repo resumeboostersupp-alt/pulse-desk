@@ -1,0 +1,203 @@
+{
+ "at": "2026-12-29T18:02:20.994Z",
+ "note": "counts only; which way a contract ended was dropped as it was read",
+ "contractsSeen": 6129,
+ "noMark": 2166,
+ "heldBy": {
+  "Props": {
+   "wide quotes": 2193,
+   "price bands": 1529,
+   "our own chance": 285
+  },
+  "Weather": {
+   "wide quotes": 433,
+   "late drift": 301,
+   "price bands": 551,
+   "our own chance": 581
+  }
+ },
+ "all judged": {
+  "families": {
+   "Weather": {
+    "contracts": 1183,
+    "dueDays": 30,
+    "from": "2026-11-30",
+    "to": "2026-12-29"
+   },
+   "Props": {
+    "contracts": 3945,
+    "dueDays": 18,
+    "from": "2026-12-01",
+    "to": "2026-12-29"
+   },
+   "Climate": {
+    "contracts": 30,
+    "dueDays": 2,
+    "from": "2026-11-30",
+    "to": "2026-12-01"
+   }
+  },
+  "openSlices": 0,
+  "canRun": false,
+  "slices": {
+   "Weather, all": "1181 on 29 days",
+   "Props, all": "3945 on 18 days",
+   "Climate, all": "30 on 2 days",
+   "Weather, Chicago high": "168 on 28 days",
+   "Weather, Miami high": "174 on 29 days",
+   "Weather, Austin high": "174 on 29 days",
+   "Weather, Boston high": "162 on 27 days",
+   "Weather, Washington high": "167 on 28 days",
+   "Weather, Los Angeles high": "167 on 28 days",
+   "Weather, New York low": "161 on 27 days",
+   "Weather, first written before noon UTC": "0 on 0 days",
+   "Weather, our chance under 10%": "536 on 29 days",
+   "Weather, our chance 30% or more": "272 on 28 days",
+   "Props, rushing yards": "1073 on 18 days",
+   "Props, receiving yards": "2035 on 18 days",
+   "Props, receptions": "837 on 18 days",
+   "Props, under 72 hours left": "291 on 12 days",
+   "Props, 120 hours or more left": "2445 on 12 days",
+   "Props, our chance under 20%": "800 on 14 days",
+   "Props, our chance 60% or more": "562 on 17 days"
+  }
+ },
+ "in no open test of our own chance": {
+  "families": {
+   "Weather": {
+    "contracts": 602,
+    "dueDays": 16,
+    "from": "2026-11-30",
+    "to": "2026-12-15"
+   },
+   "Props": {
+    "contracts": 3660,
+    "dueDays": 18,
+    "from": "2026-12-01",
+    "to": "2026-12-29"
+   },
+   "Climate": {
+    "contracts": 30,
+    "dueDays": 2,
+    "from": "2026-11-30",
+    "to": "2026-12-01"
+   }
+  },
+  "openSlices": 0,
+  "canRun": false,
+  "slices": {
+   "Weather, all": "600 on 15 days",
+   "Props, all": "3660 on 18 days",
+   "Climate, all": "30 on 2 days",
+   "Weather, Chicago high": "84 on 14 days",
+   "Weather, Miami high": "90 on 15 days",
+   "Weather, Austin high": "90 on 15 days",
+   "Weather, Boston high": "78 on 13 days",
+   "Weather, Washington high": "83 on 14 days",
+   "Weather, Los Angeles high": "83 on 14 days",
+   "Weather, New York low": "84 on 14 days",
+   "Weather, first written before noon UTC": "0 on 0 days",
+   "Weather, our chance under 10%": "263 on 15 days",
+   "Weather, our chance 30% or more": "139 on 14 days",
+   "Props, rushing yards": "1011 on 16 days",
+   "Props, receiving yards": "1883 on 17 days",
+   "Props, receptions": "734 on 15 days",
+   "Props, under 72 hours left": "246 on 9 days",
+   "Props, 120 hours or more left": "2304 on 10 days",
+   "Props, our chance under 20%": "782 on 12 days",
+   "Props, our chance 60% or more": "522 on 15 days"
+  }
+ },
+ "in no open test of the price": {
+  "families": {
+   "Weather": {
+    "contracts": 524,
+    "dueDays": 30,
+    "from": "2026-11-30",
+    "to": "2026-12-29"
+   },
+   "Props": {
+    "contracts": 1752,
+    "dueDays": 18,
+    "from": "2026-12-01",
+    "to": "2026-12-29"
+   },
+   "Climate": {
+    "contracts": 30,
+    "dueDays": 2,
+    "from": "2026-11-30",
+    "to": "2026-12-01"
+   }
+  },
+  "openSlices": 0,
+  "canRun": false,
+  "slices": {
+   "Weather, all": "522 on 29 days",
+   "Props, all": "1743 on 15 days",
+   "Climate, all": "30 on 2 days",
+   "Weather, Chicago high": "12 on 2 days",
+   "Weather, Miami high": "18 on 3 days",
+   "Weather, Austin high": "18 on 3 days",
+   "Weather, Boston high": "35 on 6 days",
+   "Weather, Washington high": "56 on 10 days",
+   "Weather, Los Angeles high": "12 on 2 days",
+   "Weather, New York low": "42 on 7 days",
+   "Weather, first written before noon UTC": "0 on 0 days",
+   "Weather, our chance under 10%": "136 on 10 days",
+   "Weather, our chance 30% or more": "41 on 6 days",
+   "Props, rushing yards": "472 on 7 days",
+   "Props, receiving yards": "922 on 7 days",
+   "Props, receptions": "278 on 6 days",
+   "Props, under 72 hours left": "111 on 3 days",
+   "Props, 120 hours or more left": "1119 on 4 days",
+   "Props, our chance under 20%": "495 on 6 days",
+   "Props, our chance 60% or more": "231 on 5 days"
+  }
+ },
+ "in no open test at all": {
+  "families": {
+   "Weather": {
+    "contracts": 326,
+    "dueDays": 16,
+    "from": "2026-11-30",
+    "to": "2026-12-15"
+   },
+   "Props": {
+    "contracts": 1737,
+    "dueDays": 17,
+    "from": "2026-12-01",
+    "to": "2026-12-29"
+   },
+   "Climate": {
+    "contracts": 30,
+    "dueDays": 2,
+    "from": "2026-11-30",
+    "to": "2026-12-01"
+   }
+  },
+  "openSlices": 0,
+  "canRun": false,
+  "slices": {
+   "Weather, all": "324 on 15 days",
+   "Props, all": "1724 on 13 days",
+   "Climate, all": "30 on 2 days",
+   "Weather, Chicago high": "12 on 2 days",
+   "Weather, Miami high": "18 on 3 days",
+   "Weather, Austin high": "18 on 3 days",
+   "Weather, Boston high": "30 on 5 days",
+   "Weather, Washington high": "51 on 9 days",
+   "Weather, Los Angeles high": "12 on 2 days",
+   "Weather, New York low": "42 on 7 days",
+   "Weather, first written before noon UTC": "0 on 0 days",
+   "Weather, our chance under 10%": "136 on 10 days",
+   "Weather, our chance 30% or more": "41 on 6 days",
+   "Props, rushing yards": "472 on 7 days",
+   "Props, receiving yards": "922 on 7 days",
+   "Props, receptions": "278 on 6 days",
+   "Props, under 72 hours left": "111 on 3 days",
+   "Props, 120 hours or more left": "1113 on 3 days",
+   "Props, our chance under 20%": "495 on 6 days",
+   "Props, our chance 60% or more": "231 on 5 days"
+  }
+ }
+}
