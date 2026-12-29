@@ -262,6 +262,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  nothing. The three algoN-looks below answer their own part of it.
 //   /api/jobs?mode=algo9-looks[&dry=1]            the learning engine round 9: the looks of the morning Weather chance, against our
 //                                                  first write and after fees (both from 2027-03-31). Counts until due, then once.
+//   /api/jobs?mode=algo21-on|algo21-off&id=<entry>  the learning engine round 21: the switch of a judge built off. Off: it
+//                                                  counts only. On: it reads its test once, at its count or day.
 //   /api/jobs?mode=algo14-check                   read only, store only: the days the two kept blend bulletins begin with, and whether
 //                                                  four kept answers exist, their dates and counts. Never a verdict or result.
 //   /api/jobs?mode=algo17-dry                     read only, store only: whether the alarm for our own chance getting worse would
@@ -1551,6 +1553,13 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/algo11/looks.server")]);
             return Response.json(await m.answerLooks(await getSql(), modeArg, Date.now(), { dry: params.get("dry") === "1", only: params.get("id") ?? undefined }), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "algo21-on" || modeArg === "algo21-off") {
+            // The learning engine, round 21: the switch of a judge built off (algo21/switch.server.ts).
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const sql = await (await import("@/lib/db")).getSql();
+            return Response.json(await (await import("@/lib/algo21/switch.server")).setJudge(sql, params.get("id"), modeArg === "algo21-on"), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "algo14-check") {
             // The learning engine, round 14: what the kept bulletins hold and which kept answers exist. Read only.

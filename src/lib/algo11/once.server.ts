@@ -13,6 +13,8 @@ export type OnceEntry = {
   id: string; /** one of several cells the entry judges */ part?: string; date: string; bar: OnceBar;
   counts: () => Promise<Counts>; cell: () => Promise<OnceCell>; also?: () => Promise<unknown>;
   waits?: () => Promise<string | null>; early?: (c: Counts) => boolean | Promise<boolean>;
+  /** algo21: the count an entry is read at, sooner than its date */ count?: { needs: number; unit: string };
+  /** algo21: a judge with a switch. Off: it counts and says so, and nothing is read */ on?: () => Promise<boolean>;
 };
 export type KeptOnce = { registerId: string; part?: string; checkpoint: 0; date: string; readAt: string; bar: OnceBar; cell: OnceCell; also?: unknown };
 export type OnceRead = { registerId: string; part?: string; counts: Counts; gate: Gate; look: KeptOnce | null };
@@ -37,9 +39,10 @@ export async function readOnce(sql: Sql, list: readonly OnceEntry[], now: number
 async function readEntry(sql: Sql, e: OnceEntry, today: string, now: number, opts: LookOpts): Promise<OnceRead> {
   const counts = await e.counts();
   const come = today >= e.date || (await e.early?.(counts)) === true;
-  const wait = come ? ((await e.waits?.()) ?? null) : null;
+  const off = e.on != null && !(await e.on());
+  const wait = come ? (off ? "due, but its judge is switched off: counts only" : ((await e.waits?.()) ?? null)) : null;
   const open = come && wait == null;
-  const gate: Gate = { checkpoint: come ? 0 : null, date: e.date, target: null, open, why: open ? "due: read once and kept" : (wait ?? `counts only until ${e.date}`) };
+  const gate: Gate = { checkpoint: come ? 0 : null, date: e.date, target: e.count?.needs ?? null, open, why: open ? "due: read once and kept" : (wait ?? (e.count ? `counts only until ${e.count.needs} ${e.count.unit} (${counts.graded} so far) or ${e.date}${off ? "; its judge is switched off" : ""}` : `counts only until ${e.date}`)) };
   const key = `${A.keyPrefix}${e.id}${e.part ? `#${e.part}` : ""}:0`;
   let look = come ? await keptLook<KeptOnce>(sql, key) : null;
   if (!look && open && !opts.dry) look = await keepOnce<KeptOnce>(sql, key, { registerId: e.id, ...(e.part ? { part: e.part } : {}), checkpoint: 0, date: today, readAt: new Date(now).toISOString(), bar: e.bar, cell: await e.cell(), ...(e.also ? { also: await e.also() } : {}) });

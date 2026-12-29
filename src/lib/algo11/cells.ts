@@ -36,7 +36,7 @@ export function clvCell(units: readonly ClvUnit[], minRows: number, agreeBar: nu
 }
 
 /** `enough`: the entry's counts are met. `own`: the entry's own verdict words, where its rule is not a correction step. */
-export type OnceCell = Cell & { p: number | null; enough: boolean; own?: Record<string, string> };
+export type OnceCell = Cell & { p: number | null; enough: boolean; own?: Record<string, string>; /** algo21: the entry's own word when enough rows were read and it does not pass; DID NOT PASS without one */ otherwise?: string };
 export function onceCell(xs: readonly DayValue[], bar: { rows: number; days: number; t: number }): OnceCell {
   const c = dayRead(xs), enough = c.rows >= bar.rows && c.days >= bar.days;
   return {
@@ -52,5 +52,5 @@ export function finishOnce(cell: OnceCell, others: readonly number[]): OnceVerdi
   if (cell.own) return { verdict: Object.entries(cell.own).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => `${k}: ${v}`).join("; "), adjustedP: null };
   if (!cell.enough) return { verdict: "TOO FEW TO TELL", adjustedP: null };
   const adjustedP = cell.p == null ? null : bhOfFirst([cell.p, ...others]);
-  return { verdict: cell.barsOk && adjustedP != null && adjustedP <= 0.05 ? "PASSES" : "DID NOT PASS", adjustedP };
+  return { verdict: cell.barsOk && adjustedP != null && adjustedP <= 0.05 ? "PASSES" : (cell.otherwise ?? "DID NOT PASS"), adjustedP };
 }
