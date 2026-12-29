@@ -93,6 +93,7 @@ export const KINDS = {
   restatement: { publicIs: "the acceptance time of the filing that carries the changed figure, never of the first one", publicAt: (i: Input) => byStamp(i) ?? byDay((d) => newYork(d, 22))(i) },
   "short interest": { publicIs: "when FINRA put the report out as the site first saw it; without that, seven sessions after the settlement day", publicAt: (i: Input) => byStamp(i) ?? byDay((d) => stockClose(sessionsOn(d, 7)))(i) },
   "short volume": { publicIs: "18:00 New York on its day", publicAt: byDay((d) => stockClose(d) + 2 * HOUR) },
+  "futures positions": { publicIs: "Friday 15:30 New York for that week's Tuesday, a day or more later in a week with a holiday and weeks later in a government shutdown", publicAt: (i: Input) => byStamp(i) ?? byDay((d) => newYork(addDay(d, 3), 15, 30))(i) },
   "options volume": { publicIs: "after the close of its day (the clearing house's file is out that evening)", publicAt: (i: Input) => byStamp(i) ?? byDay((d) => stockClose(d) + 2 * HOUR)(i) },
   forecast: { publicIs: "the run's start plus the hours it takes to come out", publicAt: (i: Input) => { const t = byStamp(i); return t == null || !(Number(i.delayHours) >= 0) ? null : t + Number(i.delayHours) * HOUR; } },
   "station reading": { publicIs: "the reading's own stamp", publicAt: byStamp },

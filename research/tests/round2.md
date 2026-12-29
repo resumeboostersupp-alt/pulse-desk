@@ -1,0 +1,129 @@
+# Tests audit, round 2 of 10: only what was known
+
+2026-12-29. Did any test, stored forward row or live prediction use something that was not public yet when it was made? The rule and the expected answers were written first
+(`round2-rule.md`). No outcome of an open test was read and no verdict, bar or date was changed.
+
+## The answer for the owner
+
+Mostly yes, our tests looked at the right things: only what was known at the time. We read the times in all 111,819 stored forward rows and followed 187,120 company filings from the SEC's own
+stamp to their first use: no filing was used before it was public, and no Weather or Props chance used anything later than itself. Eight faults are named below. Two were in live records
+and could be mended without touching the rule of a running test, and both are: the swing forecast on stock pages, and the live record of the BUY we show, closed before its first row. No verdict falls. One shown figure is too good:
+the past average gains on the Under $10 lists, which are about half as big once prices are read as they traded. The lists still find more big jumps than other cheap stocks.
+
+What this round did not do: of 690 entries, 157 are checked (all 56 passed or partly passed ones among them), 63 checked in part, and 470 not: 146 are rules or repairs, 117 failed, and the rest
+have no result, say nothing, or keep no time we could read. Each has its reason in `round2-checks.json`.
+
+## Findings
+
+| | What | Where | How big | Now |
+|---|---|---|---|---|
+| 1 | The swing forecast on stock pages wrote a row for an old session, with a newer fear reading (VIX), when a stock's chart was behind | live, `m5-vol` | 18 of 73 rows were written after the next session opened; 3 of the 26 traced by hand also carry a later VIX. None had been graded, so no verdict rests on it | Mended, tests first (2026-12-29-tests2-swing-forecast-rows-on-time) |
+| 2 | The live record of the stock BUY we show could have taken a session after the next one had opened | live, starts 2027-01-04 | No row exists yet | Closed before the first row (2026-12-29-tests2-strict-buy-written-on-time) |
+| 3 | Commodity direction: the VIX (16:15) and the CFTC's positions (Friday 15:30, weeks late in the 2025 shutdown) come after the futures' own close (13:30 to 14:30) | 2 passed-in-part history tests; 2 live records share the VIX part | Run again with both only once published: right 54.2 in 100 over 10 days against 54.4 (54.2 against 53.9 without positions), t 2.57 and 2.61. Both still pass | Reported; no verdict changed |
+| 4 | Under $10 results choose stocks by a price that later splits had already changed | 3 history tests | On prices as they traded, 1.6% of stock-days leave the $1 to $10 group and 5.7% join, mostly stocks that later fell and merged their shares. Jumps: list A leads by 6.0 points, not 6.3; list B by 6.8, not 7.3. Average 20-session gain after costs: A 0.3%, not 1.5%; B 1.1%, not 2.2%; any cheap stock 0.1%, not 0.6% | Every verdict stands, and no gain was ever claimed as proven. The shown averages flatter; words below |
+| 5 | Earnings weeks "held 57.4% of the time" counts a report only when trading that day was 1.5 times usual, known only afterwards | 2026-12-07-catalyst-range-coverage; Catalysts tab, evidence line, market card | With every listed date: 61.9%, a gap of 21.2 points and not 25.8. The verdict stands | Words to change, below |
+| 6 | The two Weather versions were picked from 21 inputs on the same days a second test then passed them on | 2026-12-28-algo6-weather-ranges-history | Nothing shown rests on it; the live tests decide | Its verdict line now says so |
+| 7 | Evening inputs counted from the close before them: options volume, some filings and news | the open options, spark, buying-window and Under $10 growth records | At most one night of a 5 to 20 session span. The entries say which close they count from | Named; all open |
+| 8 | The shown BUY, in history and live, counts from the very close it decides on. Its list is written about seven hours later, so nobody could buy at that price | 2026-12-27-buys1-strict-buy-forward and -history | One night of 20 sessions, for the stock and for SPY alike | Proposal for algo21, below |
+
+Known before and still true: today's list of companies stands in for the past one in most stock history; report days come from a calendar read afterwards (measured without them in
+2026-12-14-m9-explosive4-earnings-short-ablation); the two short-dated VIX readings of 2026-12-07-combined-passed-signals-history are 15 minutes newer than the close.
+
+## When each input is public, and when we count it
+
+| Input | Public | The stamp we store | Counted as known | Too early? |
+|---|---|---|---|---|
+| Closes, opens | 16:00 New York (13:00 on half days); 09:30 | session day | the session's close | No. Eleven kinds of reading proved to use nothing after their day (`future-bars.test.ts`) |
+| VIX | 16:15 | session day | the same close | **Yes**, 15 minutes for stocks, up to three hours for commodities (finding 3) |
+| Commodity settlement | about 13:30 to 14:30 | day | its own close | No |
+| Coins | midnight UTC | day | end of the UTC day | No |
+| Company figures | the SEC's acceptance time | acceptance time, and the filing day | the first session closing after acceptance; live, when read | No: 187,120 filings, none used in a session that had closed when it was accepted. 51,337 came after a close and none of those was used the same day (half days checked from 2024) |
+| Restatements | when the changed filing is accepted | the filing that carries them | from that filing | No (buys10, audit31) |
+| Share counts | the filing's cover | filing day | from the read | No |
+| Insider and other filings | acceptance, until 22:00 | acceptance time | the next session when after the close or without a time | No since dataaudit10 |
+| Short interest | about 7 sessions after its day | when first seen | 8th session | No |
+| Short sale volume | that evening | day | the next session | No |
+| Options volume | that evening | day | the same close in live records, the next session in history tests | **Yes, by design** (finding 7) |
+| Futures positions | Friday 15:30 for Tuesday | Tuesday | Friday's settlement | **Yes** (finding 3) |
+| Weather forecasts | hours after the run starts | run time and read time | when read; in history, by age of 24 or 48 hours | No (algo7, algo9; and every stored row's stamps) |
+| Station readings | their own stamp | the stamp | when read | No |
+| Exchange quotes, book, trades | their own stamp | the stamp | when read | No. 4,000 daily bet prices from 20 places in the table: none taken after its bet closed; 481 older ones keep no time of day |
+| News | later of its published time and first sight | both | first sight | No since sig1 |
+| Player games, injuries | after the game; the report's stamp | kick-off, read time | 18 hours after kick-off in history; when read live | No (bp2, bp3, models5) |
+| Report and event calendars | when the date is announced | first seen since models6 | live, when read | **History only**: a date read afterwards, said in the entries |
+| Lists of today's companies | the day they are built | that day | in history, for all past years | **Yes**, known, said on the pages |
+| Delisted and renamed names | the day the exchange's list changes | day left and time written | when written | No: 299 changes, each written within a day, none before its day |
+| Index membership | the announcement | not stored | not used by any test found | Not applicable |
+| Settlement words | when the exchange writes the result | when read | only for grading | No |
+
+## Real rows traced
+
+Chosen by the rule written first: the twenty lowest hashes of each kind, all when fewer, then the forced ones.
+
+| Store | Rows read | Followed one by one | Result |
+|---|---|---|---|
+| Forward table, 98 kinds | all 111,819 (154,046 times) | 1,357 rows, 9,850 times | 12 groups of findings: 10 explained and dated in `round2-known.json`, 2 were places nobody had named, now named |
+| Company filings | 187,120 | 20, then 20 accepted after a close or dated another day, 20 on half days, 20 on the days after clocks changed | all clean |
+| Daily bet prices | 4,000 | 20 | all clean |
+| Names that joined, left or changed | 299 | 20 | all clean |
+
+Rows after a pause: the swing forecast's late rows, the first week of the sharp-rise list (written on 2 December as skipped) and the buying windows of 4 December (already marked) are the ones that matter.
+25,226 forward rows keep no time of any input; 8 kinds keep none at all (analyst-target, best-bet, earnings-beat, game, nfl-top, props-book-tally, props-gate, props-gate-event). They cannot be shown clean from the row.
+
+History studies keep no rows. For the passed ones the code or the timing words were read, one by one: `round2-checks.json` says which for each. Clock changes: the forward table begins after the
+last one, so they were checked on filings accepted on those days and on made-up days in `known.test.ts`.
+
+## Settings chosen on the days they were judged on
+
+62 entries speak of days already read. Among passed or partly passed ones:
+
+| Entry | What was chosen on judged days | Did it say so? |
+|---|---|---|
+| 2026-12-28-algo6-weather-ranges-history | which two of 21 inputs | It said it had seen them; its verdict line did not. Added |
+| 2026-12-28-algo6-weather-joint-history | four inputs, on later days than judged | Yes: "not a clean proof" |
+| 2026-12-13-m5-commodity-hp-history | nothing, but a second look at the same months | Yes |
+| 2026-12-21-learn8-formula-fair-ties | nothing, but a second look at the same dates | Yes |
+| 2026-12-14-m6-next-open-rescore, -m7-cheap-arms-vol-matched, -m9-explosive4-earnings-short-ablation | nothing: the same data measured another way | Yes |
+| 2026-12-02-stock-fund-range-repair | the repair, after the same funds had failed | Yes; French data not used before decides |
+| 2026-12-02-xasset-comovement-discover-confirm, 2026-12-07-history-extremes, -history-seasonality | later halves read earlier for other questions | Yes |
+| 2026-12-28-algo7-props-line-refresh-history | nothing, but its weeks had been read | Yes |
+
+No other passed entry was found to have chosen a line, window, list or side on its judged days. This was read from the entries' own words; a choice nobody wrote down cannot be found this way.
+
+## The checker
+
+`src/lib/tests2/known.ts` knows when each kind of input is public. `rows.ts` names every place in a stored row that holds a time. `research/tests/round2-check-rows.mjs` runs both over the
+whole forward table and fails on a leak or on a time in a place nobody has named. 25 planted leaks are each caught once; the same rows without the leak pass; a time that cannot be told is its own answer.
+`future-bars.test.ts` replaces every later bar by a wild one and asks for the same reading to the last digit. The tests run in CI.
+
+## For others
+
+- **algo21:** beside the shown BUY's figures at each look, print the same two figures counted from the next session's close, described only, entered before 2027-01-04. No collecting is needed.
+- **The integrator or round 9:** where "57.4%" is shown (Catalysts tab, `evidence.ts`, `market-card.ts`), say "61.9% counting every listed report, 57.4% counting the busy ones".
+- **The integrator:** on Under $10, beside "Average 20-session return ... for any cheap stock", add: "Past averages are flattered: on prices as they traded they are about half, 1.1% against 0.1% for list B from
+  the next open" (list A: 0.3% against 0.1%).
+- **tests1:** join `round2-checks.json` to the ledger by id, key "2".
+
+## Changelog lines
+
+- The swing forecast on a stock's page is now recorded only with what was known that day. When a stock's prices arrived late, a few records used a later market fear reading; none had been scored.
+- The live test of the BUY we show will leave out any day it could not write down before the next day's trading began.
+- We ran two commodity results again with only what was published at the time. They came out nearly the same.
+- The Under $10 lists were checked again on prices as they really traded, before later share merges. They still find more big jumps than other cheap stocks, but the average past gain is about half of what the page shows.
+
+## After the deploy
+
+1. On a day after the deploy, run `round2-check-rows.mjs` again in Actions: no new `m5-vol` finding with a slot after the deploy.
+2. From 2027-01-05: every `buys1-strict-day` row's `made_at` is before 13:30 UTC on the session after its slot.
+
+## Not verified, and skipped
+
+- Company figures, insider trades, station readings and injury reports were followed through their stamps in the rows and the filings export, not back to the source's own site: no outside host was asked.
+- Filings before 2024 were checked against 16:00 only, so a half day before 2024 could hide one (116,302 filings).
+- The original Under $10 test from the flag day's close (2026-12-02-cheap-stock-jump), whose averages the page also shows, was not run on traded prices; its later versions from the next open were.
+- When the CFTC caught up after the 2025 shutdown is from memory; a later date than the true one can only take information away.
+- Failed tests were not opened, except where they share code with a passed one. `round2-checks.json` says "not checked, because" for each.
+- Tests that are read by hand rest on the entry's words where no code or data was at hand; the line says "timing read".
+- Expected and wrong: I expected 5 to 15% of the Under $10 group to leave, mostly under $1. It was 1.6%, mostly above $10.
+- Skipped as low value: the site's calendar does not know the closure of 9 January 2025, a day before any live record; `after-hours-snap` stamps the end of its read, up to 7 minutes after the row; 14 coin ranges
+  of 13 and 14 December start from a day still running; 5 stored copies of options files were filled in later.

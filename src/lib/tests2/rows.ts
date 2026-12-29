@@ -17,7 +17,7 @@ const INPUTS: Record<string, Use> = {
   ".pictureAt": stored, ".forecastAt": stored, ".correctionAt": stored, ".injAt": ["injury report"], ".inj2At": ["injury report"], ".newsAt": stored, ".roleAt": stored, ".seasonAt": stored, ".nbmReadAt": stored,
   ".obsAt": ["station reading"], ".obsLatestAt": ["station reading"], ".obsHighAt": ["station reading"], ".obsTrail.at": ["station reading"], ".obsTrail.highAt": ["station reading"], ".obsTrail.latestAt": ["station reading"], ".obsTrail.dayStart": stored,
   ".listsReadAt": stored, ".fetchedAt": stored, ".occFetchedAt": stored, ".firstSeen": stored, ".siFirstSeen": ["short interest"], ".reportRead.at": ["injury report"], ".reportAt": ["injury report"], ".sessionReadAt": stored, ".confirmReadAt": stored,
-  ".fitAt": stored, ".kx.at": ["quote"], ".kxPast[].close": ["settlement"], ".haltAt": stored, ".builtAt": stored, ".figuresReadAt": stored, ".writeCounts.at": stored, ".hourEnd": stored, ".dayStart": stored, ".events[][]": stored, ".newTrades[][][]": stored,
+  ".fitAt": stored, ".kx.at": ["quote"], ".kxPast[].close": ["settlement"], ".haltAt": stored, ".builtAt": stored, ".figuresReadAt": stored, ".writeCounts.at": stored, ".hourEnd": stored, ".dayStart": stored, ".events[][]": stored, ".newTrades[][][]": stored, ".newTrades[][]": stored, ".occDay": ["options volume"],
   // forecast runs: the shortest time each model needs to come out
   ".nbmCycle": ["forecast", 1], ".runs.gfs[]": ["forecast", 3.5], ".runs.ecmwf[]": ["forecast", 6], ".runs.icon[]": ["forecast", 2.5],
   // days whose close, report or list is the input
