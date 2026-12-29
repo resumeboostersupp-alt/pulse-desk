@@ -50,3 +50,17 @@ test("jobs1: the last 24 hours' failed runs are kept with their branch, and judg
   assert.deepEqual(failureItems({ ...log, storedAt: now - 4 * 3_600_000 }, now).at(-1)!.id, "failed:list-old");
   assert.deepEqual(failureItems(null, now), []);
 });
+
+test("cicd5: a job that failed and has succeeded on main since is amber; three failures stay red; CI's line names the test", async () => {
+  const { failureItems } = await import("./actions-runs.ts");
+  const at = (h: number) => new Date(now - h * 3_600_000).toISOString();
+  const r = (workflowName: string, h: number, conclusion: string, id: number, extra: Record<string, unknown> = {}) => ({ workflowName, createdAt: at(h), status: "completed", conclusion, event: "schedule", url: `https://github.com/o/r/actions/runs/${id}`, headBranch: "main", ...extra });
+  const items = (list: unknown[]) => failureItems(cleanActionsRuns(list, now), now);
+  const [well] = items([r("Watch", 3, "failure", 1), r("Watch", 1, "success", 2)]);
+  assert.deepEqual([well.id, well.level], ["failed:watch", "amber"]);
+  assert.match(well.text, /it has succeeded since \(1:40 PM ET\)\.$/);
+  assert.equal(items([r("Watch", 1, "failure", 1), r("Watch", 3, "success", 2)])[0].level, "red", "the newest failed");
+  assert.equal(items([r("Watch", 2, "failure", 1), r("Watch", 3, "failure", 2), r("Watch", 4, "failure", 3), r("Watch", 1, "success", 4)])[0].level, "red", "it keeps failing");
+  assert.equal(items([r("CI", 2, "failure", 1), r("CI", 1, "success", 2, { headBranch: "builder/x" })])[0].level, "red", "another branch's success is not main's");
+  assert.match(items([r("CI", 2, "failure", 1, { note: "ci-check: tier A sessions" })])[0].text, /: ci-check: tier A sessions\.$/);
+});

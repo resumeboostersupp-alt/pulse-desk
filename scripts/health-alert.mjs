@@ -15,6 +15,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { healthItems, nextSince, judgeAlert, parseAcks, alertMarkdown, dbVerdictItems } from "../src/lib/site-health.ts";
 import { failingItems, mainRuleItems, oneIssuePerJob, stallItems } from "./actions-upkeep-lib.mjs";
+import { mainRedItems } from "./ci-red-lib.mjs";
 
 const [healthPath = "health.json", statusArg = "", statePath = "health-alert-state.json", dbPath = null, stallPath = null, rulesPath = null] = process.argv.slice(2);
 const read = (p) => {
@@ -33,6 +34,8 @@ if (stallPath) found.push(...stallItems(read(stallPath), now.getTime()));
 // cicd2: jobs that keep failing (the upkeep's failing list): one red item, so one issue, per workflow. cicd3: it has
 // the same id as the site's failed-run item for that job, and the two are merged here (one issue per job).
 if (stallPath) found.push(...failingItems(read(stallPath)));
+// cicd5: a red check on main, with the test's name; first of its id, so its words lead the issue.
+if (stallPath) found.unshift(...mainRedItems(read(stallPath)?.ciRed));
 // cicd3 drill (a): main must require the CI checks (GitHub's rules for main, read by the workflow).
 if (rulesPath) found.push(...mainRuleItems(read(rulesPath)));
 const items = oneIssuePerJob(found);
