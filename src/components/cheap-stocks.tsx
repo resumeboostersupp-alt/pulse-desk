@@ -11,13 +11,12 @@ import { useStreamPrice } from "@/lib/use-stream-price";
 import { isLive } from "@/lib/stream-hub";
 import { useServerFn } from "@tanstack/react-start";
 import { loadCheapBoard, type CheapLoad, type CheapRow } from "@/lib/cheap.functions";
-import { CHEAP_RULE, ARMS, ADJUSTED_BAND_CAVEAT, type ArmId } from "@/lib/cheap-screen";
+import { CHEAP_RULE, ARMS, type ArmId } from "@/lib/cheap-screen";
 import type { ArmTally, BaseTally } from "@/lib/cheap-forward";
 import type { CheapArmResult, CheapStocksResults } from "@/lib/cheap-stocks-results";
 import { Pill } from "@/components/ui/pill";
 import { TestLink } from "@/components/ui/site-link";
-import { m6NextOpenResults as NEXT_OPEN } from "@/lib/m6-next-open-results";
-import { m7VolMatchedResults as VOL_MATCHED } from "@/lib/m7-vol-matched-results";
+import { earlierLine, TRADED_CAVEAT, under10NextOpen as NEXT_OPEN, under10VolMatched as VOL_MATCHED } from "@/lib/tests2/under10-traded";
 import { volMatchedLine } from "@/lib/best-plays";
 import { CheapGrowthLists, CheapPriceNotes, useCheapGrowth } from "@/components/cheap-growth";
 import { Fold } from "@/components/ui/fold";
@@ -246,6 +245,7 @@ function ArmBlock({ id, label, blurb, rows, live, day, history, forward, base, c
             </p>
           );
         })()}
+        <p className="text-xs text-muted">{earlierLine(id)}</p>
         {/* models7 audit G1: the same flags against stocks of the same recent volatility (2026-12-14-m7-cheap-arms-vol-matched). */}
         <p className="text-xs text-muted">
           {volMatchedLine(VOL_MATCHED.arms.find((a) => a.id === id))} <TestLink id={VOL_MATCHED.registerId}>volatility-matched test</TestLink>
@@ -423,7 +423,7 @@ export function CheapStocks({ live, afterGrowth }: { live?: LivePrices; afterGro
           <li>
             {underTenHeadline(forwardPassed, passed, !!history && !history.void)}
           </li>
-          <li>History flatters every number here, flagged and base alike. Companies that died or were delisted are missing. The stocks were picked by their size today, so ones that shrank below $100 million are missing too. {ADJUSTED_BAND_CAVEAT}</li>
+          <li>History flatters every number here, flagged and base alike. Companies that died or were delisted are missing. The stocks were picked by their size today, so ones that shrank below $100 million are missing too. {TRADED_CAVEAT}</li>
           <li>
             The forward record decides: flags are written down before anything is known, and the test is judged once at {CHEAP_RULE.forwardTarget} graded flags over {CHEAP_RULE.forwardMinSessions} sessions, or on {CHEAP_RULE.forwardDeadline}.
           </li>

@@ -8,7 +8,7 @@ import { SessionAsOf } from "@/components/ui/session-as-of";
 import { useServerFn } from "@tanstack/react-start";
 import { loadUnder10Today, type U10TodayLoad } from "@/lib/under10-today.functions";
 import { armBHistory, fdrWordFor, recordLine, u10Counts, U10_TODAY_REGISTER, type Rescore, type U10Row } from "@/lib/under10-today";
-import { m6NextOpenResults } from "@/lib/m6-next-open-results";
+import { earlierLine, under10NextOpen } from "@/lib/tests2/under10-traded";
 import { m6RegisterFdr } from "@/lib/m6-register-fdr-results";
 import { trustFor } from "@/lib/plain/trust";
 import { useStoredRead, CopyNote } from "@/components/ui/stored-copy";
@@ -26,7 +26,7 @@ type OpenStock = (m: { id: string; name: string; kind: "equity" }) => void;
 // The whole-register count (models6, register 2026-12-14-m6-register-wide-fdr): each arm's word read from its results file.
 const FDR_WORD = fdrWordFor(m6RegisterFdr, "B");
 const FDR_A = fdrWordFor(m6RegisterFdr, "A");
-const HISTORY = armBHistory(m6NextOpenResults as unknown as Rescore, FDR_WORD);
+const HISTORY = armBHistory(under10NextOpen as unknown as Rescore, FDR_WORD);
 
 const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.round(Math.abs(x) * 100)}%`;
 
@@ -100,6 +100,7 @@ export function Under10Today({ onOpen }: { onOpen?: OpenStock }) {
           <p>{HISTORY.says}</p>
           <p>{HISTORY.ranges}</p>
           <p>{HISTORY.falls}</p>
+          <p className="text-muted">{earlierLine("B")}</p>
           <p className="text-muted">{HISTORY.costs}</p>
           <p className="text-muted">{HISTORY.caveat}</p>
           <p className="text-muted">{HISTORY.verdict}</p>

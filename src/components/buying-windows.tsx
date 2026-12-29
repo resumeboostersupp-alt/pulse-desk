@@ -8,8 +8,7 @@ import { plainWindow, windowsTodayEyebrow } from "@/lib/plain/say";
 import { useVerdicts } from "@/components/verdict-line";
 import { bestPlaysState, SURVIVOR_FREE_TESTS } from "@/lib/best-plays";
 import { m6RegisterFdr } from "@/lib/m6-register-fdr-results";
-import { m6NextOpenResults } from "@/lib/m6-next-open-results";
-import { m7VolMatchedResults } from "@/lib/m7-vol-matched-results";
+import { under10NextOpen, under10VolMatched } from "@/lib/tests2/under10-traded";
 import { trustFor, type TrustKind } from "@/lib/plain/trust";
 import { allBlank } from "@/lib/table-columns";
 // Buying windows: one card per instrument with an open window from a signal whose registered test passed (tier rule
@@ -879,7 +878,7 @@ export function BuyingWindowsToday({ onGo, onOpen }: { onGo: () => void; onOpen?
   // e2e2: whether any signal has earned a place in Best plays, read the way the tab's Best plays card reads it, so
   // Today's card does not read as a best play while the tab says nothing has earned a place.
   const v = useVerdicts([...SURVIVOR_FREE_TESTS]);
-  const earned = bestPlaysState(m6RegisterFdr, m6NextOpenResults, SURVIVOR_FREE_TESTS.map((id) => ({ registerId: id, verdict: v[id]?.verdict ?? "not yet run" })), m7VolMatchedResults).earned.length > 0;
+  const earned = bestPlaysState(m6RegisterFdr, under10NextOpen, SURVIVOR_FREE_TESTS.map((id) => ({ registerId: id, verdict: v[id]?.verdict ?? "not yet run" })), under10VolMatched).earned.length > 0;
   if (load === undefined) return null;
   const today = store?.day ?? "";
   return (
