@@ -14732,6 +14732,32 @@
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-algo20-open-test-contracts-rule'.",
       "entered": "2026-12-29 by the algo20 builder, alone in its commit with its test-ledger line, before anything reads under it.",
       "strategyMap": "rule"
+    },
+    {
+      "id": "2026-12-29-audit31-debt-share-count-two-versions",
+      "registered": "2026-12-29",
+      "registeredAt": "2026-12-29T18:40Z",
+      "family": "audit31-2026-12-29",
+      "strategyMap": "rule",
+      "planItem": "audit31 brief item 5. A DATA GUARD, not a signal. Entered alone in its commit with its test-ledger row, before its code.",
+      "claim": "Descriptive only, with no pass or fail. Three more kinds of worked-out company figure read as not known, with the reason, and return by themselves when a later filing or read settles them.",
+      "amends": [
+        "2026-12-28-sig20-worked-out-figures-not-known-when-wrong"
+      ],
+      "defect": "DEBT: that entry's rule 9 counts any change of assets and equity as an explanation of a fall in debt, also a rise in assets, which explains none (repaying debt lowers assets, or needs new equity). SHARE COUNT: a market value is a price times a filed count. A foreign company listed as depositary shares files its ordinary shares, several to each depositary share; a company with two share classes can file the average of one. TWO VERSIONS: rule 6 of that entry needs filing days, which a copy read before it does not hold until its next weekly read.",
+      "rule": [
+        "1. DEBT, added to rule 9 and freeing nothing it holds: a balance's debt is also not known when it is under half of the newest earlier balance's that still stands, within 400 days, by at least 10% of the larger assets, and the fall in assets plus the rise in equity (each with its sign) is under half of the fall in debt. Both balances must hold assets and equity.",
+        "2. SHARE COUNT: the exchange list's own count is its market value over its last price on the day the list was built. The count the site would use is brought to that day through the listed splits (no check when a listed change of unknown kind lies between). When the two are more than 1.5 times apart, either way, the market value and every ratio on it are not known and the company is not ranked on Undervalued.",
+        "3. DEPOSITARY SHARES: a company that the exchanges list as depositary shares, and whose count cannot be checked by rule 2, has no market value. No ratio of ordinary to depositary shares is held in the store, so none is used and none is guessed.",
+        "4. TWO VERSIONS: on a copy not read since rule 6 of the sig20 entry began, a quarter's operating income worked out by subtraction is not known when its gross profit less its operating income is under a third of the smallest such figure among the quarters filed on their own (four or more, all above zero). The next read ends this rule for the company and rule 6 decides."
+      ],
+      "seenBefore": "Written AFTER drafts of all four rules were run outside the repository on the stored copies of 2026-12-28 12:30Z (3,865 companies), on the Undervalued list of that day (2,221 rows) and after the names were read, so this entry proves nothing; it only stops a wrong figure. EXPECTED COUNTS written before the drafts were run in this form: debt, about 15 newest balances and 70 in any period; quarters, about 60 newest; share counts, about 24 at a wider line of 2.5 times. SEEN: debt 16 and 65; quarters 13; share counts at 1.5 times 53 of 3,804, of them 37 on the list. Value checks met among them: debt 1, share counts 5, quarters 3. Stock BUYs shown among them: 0 in each. The 1.5 was set after the wider count, because half as much again already moves a yield by a third.",
+      "limits": "Rule 1 also hides some debts that were truly repaid: from proceeds booked a quarter earlier, by conversion, or from a loss. Rule 4 hides true one-off gains for up to a week. Rule 2 cannot see a count that both sources have wrong, and hides a company that truly issued or bought back half its shares since the list was built. Eight hundred and fifty-one companies are not on the exchange list with a price, so rule 2 cannot check them.",
+      "unchanged": "No pass rule, line, cost, horizon, verdict or judging date of any entry. The stock BUY rule reads no company figure. The kept copies' own share counts are not changed, so graded records and the share-growth record read what they read before.",
+      "effective": "From the deploy that carries it. The kept copies are worked through once more from the store.",
+      "multipleTesting": "No test, no cell.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-audit31-debt-share-count-two-versions'.",
+      "entered": "2026-12-29 by the audit31 builder, alone in its commit."
     }
   ]
 }
