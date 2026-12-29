@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-29",
+    title: "Every test read again for what was known at the time",
+    changes: [
+      { kind: "fix", text: "The swing forecast on a stock's page is now recorded only with what was known that day. When a stock's prices arrived late, a few records used a later market fear reading; none had been scored." },
+      { kind: "fix", text: "The live test of the BUY we show will leave out any day it could not write down before the next day's trading began." },
+      { kind: "fix", text: "We ran two commodity results again with only what was published at the time. They came out nearly the same." },
+      { kind: "fix", text: "The Under $10 lists were checked again on prices as they really traded, before later share merges. They still find more big jumps than other cheap stocks, but the average past gain is about half of what the page shows." },
+    ],
+  },
+  {
+    date: "2026-12-29",
     title: "What every test asks, and what a pass may say",
     changes: [
       { kind: "fix", text: "A stock's BUY now waits for the test of the very rule that picks it. Before, an older rule's test could have made it look proven. No word on a page changed today." },
