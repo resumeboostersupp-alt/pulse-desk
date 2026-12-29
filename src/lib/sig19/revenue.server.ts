@@ -68,7 +68,7 @@ export async function revenueHeld(sql: Sql, symbols: readonly string[]): Promise
 
 export const SWEEP_KEY = "sig19-revenue-sweep";
 /** Raise when the check or RULE_ON changes: the kept copies are worked through again, from the store. */
-export const SWEEP_VERSION = 3;
+export const SWEEP_VERSION = 4;
 export const SWEEP_PER_PASS = 600;
 type Sweep = { v: number; after: string; read: number; changed: number; done: boolean };
 

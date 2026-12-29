@@ -11,6 +11,8 @@
 //
 // No live SEC answer was seen on the machine this was written on (sec.gov is unreachable from it); the parser is
 // built from the SEC's documented shapes and the tests use hand-written fixtures and a fake fetch.
+import type { ListedCount } from "./audit31/share-count.ts";
+import { listedCounts } from "./audit31/share-count.server.ts";
 import { SecRefused, fetchCompanyFactsJson, fetchTickers, parseFundamentals, valuation, type Fundamentals, type Valuation } from "./outside/sec-facts.ts";
 import { valueFacts, type ValueFacts } from "./value/facts.ts";
 import { checkedCopy } from "./sig19/revenue.server.ts";
@@ -93,6 +95,8 @@ export type FundamentalsView = {
   valuation: Valuation;
   /** dataaudit11 V1: the splits the site holds for the company (ratio = new shares per old), for the ratios' share basis. */
   splits?: Split[];
+  /** audit31: the exchange list's own share count, the check on the filed one. */
+  listed?: ListedCount | null;
   readAt: string | null;
 };
 
@@ -149,13 +153,15 @@ async function guardedFundamentals(sql: Sql, sym: string, data: Fundamentals, pr
 export async function loadFundamentals(symbol: string, price: number | null, now: number = Date.now(), deps: FundamentalsDeps = {}): Promise<FundamentalsView> {
   const sym = secSymbol(symbol);
   let splits: Split[] = [];
+  let listed: ListedCount | null = null;
   const today = new Date(now).toISOString().slice(0, 10);
   const view = (status: FundamentalsView["status"], note: string | null, data: Fundamentals | null, at: number | null, paused = false): FundamentalsView => ({
-    symbol: sym ?? String(symbol ?? "").slice(0, 12), status, note, paused, data: hasFigures(data) ? data : null, valuation: valuation(hasFigures(data) ? data : null, price, splits, today), splits, readAt: at ? new Date(at).toISOString() : null,
+    symbol: sym ?? String(symbol ?? "").slice(0, 12), status, note, paused, data: hasFigures(data) ? data : null, valuation: valuation(hasFigures(data) ? data : null, price, splits, today, listed), splits, listed, readAt: at ? new Date(at).toISOString() : null,
   });
   if (!sym) return view("none", "The SEC's figures are for companies listed in the US; this symbol is not one.", null, null);
   const sql = deps.sql ?? (await (await import("@/lib/db")).getSql());
   splits = await splitsHeld(sql, sym);
+  listed = (await listedCounts().catch(() => null))?.get(sym) ?? null;
   const tickers = deps.tickers ?? ((only) => fetchTickers(only));
   const factsJson = deps.factsJson ?? ((cik) => fetchCompanyFactsJson(cik));
   const key = `sec-fundamentals:${sym}`;

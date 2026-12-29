@@ -393,7 +393,7 @@ function StockStats({ symbol, price }: { symbol: string; price: number | null })
   const yOld = ys.at(-2);
   const growth = yNew?.revenue && yOld?.revenue && yOld.revenue > 0 ? yNew.revenue / yOld.revenue - 1 : null;
   const margin = d?.ttm.revenue && d.ttm.netIncome != null && d.ttm.revenue > 0 ? d.ttm.netIncome / d.ttm.revenue : null;
-  const val = v ? valuation(d, price, v.splits) : undefined;
+  const val = v ? valuation(d, price, v.splits, undefined, v.listed ?? null) : undefined;
   const filed = d?.filed ? `SEC filing ${dayTxt(d.filed)}` : "SEC filings";
   const shortLine = facts?.[symbol.toUpperCase()]?.shortInterest ?? null;
   // sig19: revenue that is only a part of the company's sales is not shown; the second source's is, under its name.
@@ -405,10 +405,10 @@ function StockStats({ symbol, price }: { symbol: string; price: number | null })
   const why = (own: string, ...ks: Figure[]) => (gone(...ks) ? "its filings do not agree on it" : own);
   const rows = [
     ...(second ? [{ label: "Sales, twelve months", hover: "The last four quarters' sales added up, from a second source.", value: second.lo === second.hi ? money(second.lo) : `${money(second.lo)} to ${money(second.hi)}`, note: `${second.source}, to ${dayTxt(second.end)}` }] : []),
-    { label: "Company value", hover: "Share price times the newest share count on file.", value: money(val?.marketValue), note: `${filed} × price` },
+    { label: "Company value", hover: "Share price times the newest share count on file.", value: val?.unclear ? "not clear" : money(val?.marketValue), note: val?.unclear ? "the filed share count does not fit what is priced" : `${filed} × price` },
     { label: "Price to profit (P/E)", hover: "Share price over the last twelve months' profit per share. High means the price assumes a lot of future profit; negative profit shows –.", value: gone("eps") ? "not known" : ratioTxt(val?.priceToEarnings), note: why(d?.ttm.end ? `twelve months to ${dayTxt(d.ttm.end)}` : filed, "eps") },
-    { label: "Price to sales", hover: "Company value over the last twelve months' sales.", value: held || gone("revenue") ? "not known" : ratioTxt(val?.priceToSales), note: why(salesNote(filed), "revenue") },
-    { label: "Price to book", hover: "Company value over stockholders' equity on the balance sheet.", value: gone("equity") ? "not known" : ratioTxt(val?.priceToBook), note: why(filed, "equity") },
+    { label: "Price to sales", hover: "Company value over the last twelve months' sales.", value: held || gone("revenue") ? "not known" : val?.unclear ? "not clear" : ratioTxt(val?.priceToSales), note: why(salesNote(filed), "revenue") },
+    { label: "Price to book", hover: "Company value over stockholders' equity on the balance sheet.", value: gone("equity") ? "not known" : val?.unclear ? "not clear" : ratioTxt(val?.priceToBook), note: why(filed, "equity") },
     { label: "Sales growth", hover: "Newest fiscal year's sales against the year before.", value: held ? "not known" : growth == null ? DASH : pctTxt(growth, 1), note: held ? salesNote(filed) : yNew ? `fiscal year to ${dayTxt(yNew.end)}` : filed },
     { label: "Profit margin", hover: "The last twelve months' profit as a share of sales.", value: held || gone("revenue", "netIncome") ? "not known" : margin == null ? DASH : pctTxt(margin, 1).replace("+", ""), note: why(salesNote(filed), "revenue", "netIncome") },
     { label: "Sold short", hover: "Shares borrowed and sold, betting on a fall (FINRA's twice-monthly figure).", value: shortLine ? "on record" : DASH, note: shortLine ?? "FINRA" },

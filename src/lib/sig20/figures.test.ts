@@ -115,6 +115,30 @@ test("a debt that is only the part due within a year is not known, and the value
   assert.ok("row" in b && b.row.ev === 390e6);
 });
 
+test("audit31: a rise in assets does not explain a fall in debt; assets sold or shares issued do", () => {
+  const last = (now: number, before: number) => point((y, k) => (y === 2026 && k === 2 ? now : before));
+  const debt = (assets: number, equity: number) => run(file({ LongTermDebt: last(20e6, 300e6), Assets: last(assets, 1000e6), StockholdersEquity: last(equity, 400e6) })).data;
+  const grew = debt(1200e6, 410e6);
+  assert.equal(grew.latest!.totalDebt, null, "assets rose by 200 million, so nothing was paid out of them");
+  assert.match(notKnown(grew, "debt")!, /only a part/);
+  assert.equal(debt(800e6, 400e6).latest!.totalDebt, 20e6, "200 million of assets went");
+  assert.equal(debt(1000e6, 600e6).latest!.totalDebt, 20e6, "200 million of shares were issued");
+  assert.equal(debt(800e6, 100e6).latest!.totalDebt, null, "the assets were lost, not used to repay");
+});
+
+test("audit31: a fourth quarter that does not fit the filed ones is not known until the copy holds the filing days", () => {
+  // Costs of 6 a quarter; the year's operating income is of an older version, so the fourth quarter reads costs of 1.
+  const tags = file({ GrossProfit: flow(() => 20e6), OperatingIncomeLoss: flow((y, k) => (y === 2025 && k === 3 ? 19e6 : 14e6)) });
+  const now = copy(tags), old = { data: now.data, value: { ...now.value!, v: 2 } } as typeof now;
+  assert.equal(q(figuresSettled(now).data, "2025-12-31").operatingIncome, 19e6, "a copy with the filing days is judged by them");
+  const out = figuresSettled(old);
+  assert.equal(q(out.data, "2025-12-31").operatingIncome, null);
+  assert.match(notKnown(out.data, "operatingIncome")!, /next reading of its filings settles it/);
+  assert.equal(q(figuresSettled({ data: out.data, value: now.value }).data, "2025-12-31").operatingIncome, 19e6, "the next read ends it");
+  const plain = copy(file({ GrossProfit: flow(() => 20e6) }));
+  assert.equal(figuresSettled({ data: plain.data, value: { ...plain.value!, v: 2 } } as typeof plain).data.wrong, undefined);
+});
+
 test("sales, a share count, an equity or a dividend filed in another unit are not known", () => {
   const out = run(file({ StockholdersEquity: point(() => 1100e6), WeightedAverageNumberOfDilutedSharesOutstanding: COUNT.WeightedAverageNumberOfDilutedSharesOutstanding.map((r) => ({ ...r, val: 20e3 })), [SALES]: BASE[SALES].map((r) => (r.end.endsWith("12-31") ? r : { ...r, val: r.val / 1000 })) }));
   assert.deepEqual([out.data.latest!.equity, out.data.ttm.revenue, q(out.data, "2026-06-30").dilutedShares], [null, null, null]);

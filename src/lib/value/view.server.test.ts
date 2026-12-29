@@ -8,6 +8,8 @@ import { aliasImports, migratedDb } from "../test-pglite.ts";
 import { cleanQuery } from "./view.ts";
 
 aliasImports();
+/** Made-up share counts under real symbols: the exchange list's own counts are left out (audit31/share-count.test.ts tests them). */
+const noCounts = async () => new Map();
 const { buildValueView, collectValueView, loadValueFor, loadValuePage, VIEW_KEY } = await import("./view.server.ts");
 
 type Db = Awaited<ReturnType<typeof migratedDb>>;
@@ -50,7 +52,7 @@ test("the step builds the list, writes value_rows and the month's record once th
   await keep(sql, "signals1-today", { day: "2026-12-11", all: { AAA: ["buy", 0.5, 2], DDD: ["sell", -0.3, -1] } });
   await sql`insert into insider_trades (accession, seq, symbol, filed, code, shares, price) values ('a1', 1, 'AAA', '2026-12-01', 'P', 1000, 20)`;
 
-  const note = await collectValueView(sql, { now: NOW, listings });
+  const note = await collectValueView(sql, { now: NOW, listings, counts: noCounts });
   assert.match(note, /^value view: 5 ranked of 6 listed for 2026-12-11/);
   assert.match(note, /record waits for settled closes/);
   const page = await loadValuePage(sql, cleanQuery({}));
@@ -92,7 +94,7 @@ test("the step builds the list, writes value_rows and the month's record once th
 
   // An hour on, the same closes have settled: the step builds again and writes the month's record once.
   const later = NOW + 61 * 60_000;
-  assert.match(await collectValueView(sql, { now: later, listings }), /record 2026-12 \(5\)/);
+  assert.match(await collectValueView(sql, { now: later, listings, counts: noCounts }), /record 2026-12 \(5\)/);
   const rec = await sql`select slot, detail from estimates where kind = 'value1-month'`;
   assert.equal(rec.length, 1);
   const d = (typeof rec[0].detail === "string" ? JSON.parse(rec[0].detail) : rec[0].detail) as { registerId: string; top: string[]; names: unknown[][]; horizonDay: string };
@@ -101,8 +103,8 @@ test("the step builds the list, writes value_rows and the month's record once th
   assert.equal(d.names.length, 5);
   assert.equal(d.horizonDay, "2027-03-16");
   // Kept: nothing new, nothing rewritten.
-  assert.match(await collectValueView(sql, { now: later + 60_000, listings }), /^value view: kept/);
-  await buildValueView(sql, { now: later + 120_000, listings });
+  assert.match(await collectValueView(sql, { now: later + 60_000, listings, counts: noCounts }), /^value view: kept/);
+  await buildValueView(sql, { now: later + 120_000, listings, counts: noCounts });
   assert.equal((await sql`select count(*)::int as n from estimates where kind = 'value1-month'`)[0].n, 1);
   assert.equal((await sql`select count(*)::int as n from value_rows`)[0].n, 5, "one list: older builds deleted");
   const meta = (await sql`select value from kv where key = ${VIEW_KEY}`)[0].value as { reasons: Array<[string, number]>; coverage: { fscore: number } };
@@ -116,7 +118,7 @@ test("the step builds the list, writes value_rows and the month's record once th
   const next = new Date(Date.parse(`${day}T12:00:00Z`) + 86400_000).toISOString().slice(0, 10);
   await sql`update kv set value = jsonb_set(value, '{day}', to_jsonb(${next}::text)) where key = 'day-quotes'`;
   for (const at of [later + 180_000, later + 240_000]) {
-    await buildValueView(sql, { now: at, listings });
+    await buildValueView(sql, { now: at, listings, counts: noCounts });
     const p = await loadValuePage(sql, cleanQuery({}));
     assert.equal(p.previous?.day, day, "a second build of the session leaves the kept list alone");
     assert.equal(p.previous?.of, 5);
@@ -151,7 +153,7 @@ test("the grader: keeps the benchmark closes, grades a closed window once, and j
     c.data.ttm.end = "2026-12-31";
     await keep(sql, `sec-fundamentals:${s}`, c);
   }
-  const built = await buildValueView(sql, { now: Date.parse("2027-01-05T00:00:00Z"), listings });
+  const built = await buildValueView(sql, { now: Date.parse("2027-01-05T00:00:00Z"), listings, counts: noCounts });
   assert.equal(built?.record?.month, "2027-01");
   const rec = (await sql`select detail from estimates where kind = 'value1-month'`)[0].detail as ReturnType<typeof monthRecord>;
   assert.equal(rec.horizonDay, "2027-04-06");
@@ -185,7 +187,7 @@ test("tabs15: the list checks a diluted average against profit over profit a sha
   bad.data.shares = { value: 100, asOf: "2019-03-01", basis: "cover page" };
   bad.data.quarters = bad.data.quarters.map((q) => ({ ...q, dilutedShares: 83.5e9, netIncome: 3.5e6, epsDiluted: 0.35 }));
   await keep(sql, "sec-fundamentals:BAD", bad);
-  await buildValueView(sql, { now: NOW, listings });
+  await buildValueView(sql, { now: NOW, listings, counts: noCounts });
   const why = (await sql`select value from kv where key = 'value1-not-ranked'`)[0].value as { why: Record<string, string> };
   assert.match(why.why.BAD ?? "", /does not agree with the period's profit over its profit a share/);
   assert.deepEqual((await loadValuePage(sql, cleanQuery({}))).rows.map((r) => r.s), ["AAA"]);
@@ -198,7 +200,7 @@ test("tabs17: a preferred share or a note is left out of the list with why; a st
   await keep(sql, "day-quotes", { day: "2026-12-11", at: new Date(NOW - 2 * 3600_000).toISOString(), rows: { AAA: [20, 19, 1e6], BBB: [20, 19, 1e6], PREFP: [1, 1, 1e6], NOTE: [2, 2, 1e6] } });
   for (const s of ["AAA", "BBB", "PREFP", "NOTE"]) await keep(sql, `sec-fundamentals:${s}`, secCopy(12e6, 6));
   const kinds = async () => new Map([["AAA", "s"], ["PREFP", "p"], ["NOTE", "n"]]);
-  const meta = await buildValueView(sql, { now: NOW, listings, kinds });
+  const meta = await buildValueView(sql, { now: NOW, listings, counts: noCounts, kinds });
   assert.ok(meta);
   assert.equal(meta!.listed, 4);
   assert.equal(meta!.ranked, 2);
@@ -253,7 +255,7 @@ test("the list carries the day each company's filing list was read, from the For
   for (const s of ["AAA", "BBB", "CCC"]) await keep(sql, `sec-fundamentals:${s}`, secCopyNoCover(12e6));
   await keep(sql, "sec-form4:AAA", { at: Date.parse("2026-12-10T15:00:00Z"), ok: true, cik: "1", refs: [], form4Days: [], docs: {} });
   await keep(sql, "sec-form4:BBB", { at: Date.parse("2026-12-10T15:00:00Z"), ok: false, cik: "1", refs: [], form4Days: [], docs: {} });
-  await buildValueView(sql, { now: NOW, listings });
+  await buildValueView(sql, { now: NOW, listings, counts: noCounts });
   const page = await loadValuePage(sql, cleanQuery({}));
   const by = Object.fromEntries(page.rows.map((r) => [r.s, r]));
   assert.equal(by.AAA.ctx.insiderRead, "2026-12-10");

@@ -7,6 +7,7 @@
 // (market.functions.ts loadGrowth); sec.gov refuses the machine this was written on, so no live answer was seen here.
 import { REVENUE_TAGS, daysBetween, quarterlyRevenue, type Fact } from "../feed-math.ts";
 import { secHeaders } from "./sec-contact.ts";
+import { countDoubt, type ListedCount } from "../audit31/share-count.ts";
 import { classSafeShares, usableShares, type ShareCount, type Split } from "../value/score.ts";
 import { shareSpan, unknownText } from "../pipeline12/share-change.ts";
 import { ttmWithYear } from "../e2e4/ttm-year.ts";
@@ -569,6 +570,8 @@ export type Valuation = {
   shares?: ShareCount | null;
   /** pipeline12: why the market value or the P/E is empty when a listed share change of unknown kind is in the way. */
   basisNote?: string | null;
+  /** audit31: why the filed count cannot be put on this price; the market value and the ratios on it then read "not clear". */
+  unclear?: string | null;
   /** Price over the last twelve months' profit a share; over sales; over stockholders' equity; free cash flow over market value. */
   priceToEarnings: Ratio;
   priceToSales: Ratio;
@@ -588,20 +591,22 @@ const ratio = (a: number | null | undefined, b: number | null | undefined): Rati
  * count's date and after the newest report's filing day, through `today`: after a 10-for-1 the price is a tenth while the
  * filed count and profit a share stay on the old basis until the next report, and the market value and P/E read a tenth.
  */
-export function valuation(f: Fundamentals | null | undefined, price: number | null | undefined, splits: readonly Split[] = [], today: string = new Date().toISOString().slice(0, 10)): Valuation {
+export function valuation(f: Fundamentals | null | undefined, price: number | null | undefined, splits: readonly Split[] = [], today: string = new Date().toISOString().slice(0, 10), listed: ListedCount | null = null): Valuation {
   const p = okNum(price) && price > 0 ? price : null;
   const counted = usableShares(classSafeShares(f, splits));
   // pipeline12 (amendment 2026-12-22-pipeline12-same-day-shares): the count and the profit a share are brought to the
   // price's day through the listed splits only. A listed change of unknown kind (a spin-off or a stock dividend: CMCSA
   // 1.067) after the count's date leaves no market value, and one after the filing leaves no P/E; `basisNote` says why.
   const span = counted ? shareSpan(splits, counted.asOf, today) : null;
-  const shares = counted && span && !span.unknown.length ? counted.value * span.multiple : null;
+  // audit31: a count of something else than what is priced (depositary shares, one class of two) leaves no market value.
+  const doubt = countDoubt(counted, listed, splits);
+  const shares = counted && span && !span.unknown.length && !doubt ? counted.value * span.multiple : null;
   const marketValue = p != null && shares != null ? p * shares : null;
   const epsSpan = f?.filed ? shareSpan(splits, f.filed, today) : null;
   const eps = epsSpan?.unknown.length ? null : okNum(f?.ttm.eps) ? (f!.ttm.eps as number) / (epsSpan?.multiple ?? 1) : f?.ttm.eps;
-  const notes = [counted && span?.unknown.length ? `No market value: ${unknownText(span.unknown, `the share count's date (${counted.asOf})`)}.` : null, f?.filed && epsSpan?.unknown.length ? `No P/E: ${unknownText(epsSpan.unknown, `the newest filing (${f.filed})`)}.` : null].filter((x): x is string => !!x);
+  const notes = [doubt ? `Market value not clear: ${doubt}.` : counted && span?.unknown.length ? `No market value: ${unknownText(span.unknown, `the share count's date (${counted.asOf})`)}.` : null, f?.filed && epsSpan?.unknown.length ? `No P/E: ${unknownText(epsSpan.unknown, `the newest filing (${f.filed})`)}.` : null].filter((x): x is string => !!x);
   return {
-    price: p, marketValue, shares: counted, basisNote: notes.length ? notes.join(" ") : null,
+    price: p, marketValue, shares: counted, unclear: doubt, basisNote: notes.length ? notes.join(" ") : null,
     priceToEarnings: ratio(p, eps),
     priceToSales: ratio(marketValue, f?.ttm.revenue),
     priceToBook: ratio(marketValue, f?.latest?.equity),
