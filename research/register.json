@@ -14898,6 +14898,27 @@
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-algo21-overlapping-tests-end'.",
       "entered": "2026-12-29 by the algo21 builder, alone in its commit with its test-ledger line, before any code that acts on it.",
       "strategyMap": "rule"
+    },
+    {
+      "id": "2026-12-29-algo21-voices-first-such-row",
+      "registered": "2026-12-29",
+      "registeredAt": "2026-12-29T19:50Z",
+      "family": "algo21-2026-12-29",
+      "planItem": "algo21 brief item 2; research/algo20/audit.md, 'The three-voices fault'.",
+      "describes": "Descriptive only, with no pass or fail. A CLARIFICATION of which stored row the judge of 2026-12-25-models3-weather-voices-ensemble-forward takes for a contract. It says again what that entry's own words say and mends the code that read them wrongly.",
+      "expected": "EXPECTED ANSWER, written first: the judge goes from 0 contracts to one for each Weather contract whose midnight row carries the chance, about 42 a day since the writer went live, so the entry's 300 rows on 10 due days are there well before 2027-02-28. Its verdict is expected as the entry wrote it; this clarification adds no expectation about it.",
+      "words": "The entry: 'crowd rows of group Weather with a non-null detail.oursEns, the first such row per ticker'.",
+      "reading": "Among a contract's Weather crowd rows, those that carry a number in oursEns are taken first; of these, the earliest written is the unit. Our own chance, the price and the reason fields are those of that same row.",
+      "fault": "The judge built by algo11 (src/lib/algo11/older.server.ts) took each contract's earliest row of any kind and then asked whether it carries the chance. That row is written at 15:00 to 16:00 UTC, when two of the three voices for the day have not arrived; the entry's own data paragraph says that row is silent and the midnight row speaks. So it counted 0 contracts and would have said TOO FEW TO TELL on a test that has rows.",
+      "unchanged": "The date (2027-02-28), the rows it reads (due before 2027-02-27T00:00Z), the floors, the bars, the formula, the correction and the end of the test at that look (2026-12-29-algo21-overlapping-tests-end).",
+      "notTouched": "2026-12-26-bp5-weather-nbm-centre-forward uses the same words and is still judged by the stricter reading, a contract's earliest row. There the earliest row does carry the chance, so it only loses contracts first written before the reader was switched on. 2026-12-24-models1-weather-nws-blend-forward says 'first row per ticker', without 'such'. Neither is changed here.",
+      "seenBefore": "Counts only: that the judge counts 0 and that 42 of 42 rows carried the chance at two checked midnight writes (algo20). No result of a contract was read, and no count has been made under this reading.",
+      "multipleTesting": "No new idea and no new cell.",
+      "display": "None before the look.",
+      "kill": "This reading never changes under this entry.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-algo21-voices-first-such-row'.",
+      "entered": "2026-12-29 by the algo21 builder, alone in its commit with its test-ledger line, before the judge is mended and before any count under it.",
+      "strategyMap": "rule"
     }
   ]
 }
