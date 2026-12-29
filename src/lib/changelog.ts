@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-29",
+    title: "Failed checks are seen sooner and stop the next release",
+    changes: [
+      { kind: "fix", text: "When one of the site's own checks fails, the alarm now comes within minutes and says which test failed; one failed overnight on December 29 and waited 13 hours." },
+      { kind: "fix", text: "Every night the site's tests now also run on coming dates, holidays, early closes, month ends and clock changes, so a mistake that would only appear on such a date is found before it." },
+    ],
+  },
+  {
+    date: "2026-12-29",
     title: "Company figures that did not add up now read as not clear",
     changes: [
       { kind: "fix", text: "Market value, price to sales and price to book now read \"not clear\" when a company's filed share count is not of the shares you see priced. This happens with foreign companies listed as depositary shares and with companies that have two share classes. BeOne read $663 billion and is worth about $48 billion." },
