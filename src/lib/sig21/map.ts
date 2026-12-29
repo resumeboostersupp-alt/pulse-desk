@@ -113,7 +113,9 @@ export const SINCE: Record<string, string> = {
 };
 
 /** Entries whose cells have a verdict each: read from the entry's own results. */
-export const CELL_VERDICTS: Record<string, () => Promise<Record<string, Verdict> | null>> = {};
+export const CELL_VERDICTS: Record<string, () => Promise<Record<string, Verdict> | null>> = {
+  "2026-12-29-sig21-empty-cells-batch": async () => (await import("./ledger.ts")).sig21CellVerdicts(),
+};
 
 type Entry = RegisterEntry & { strategyMap?: unknown };
 export type Placement = { rows: readonly Row[] } | { reason: Reason } | null;
