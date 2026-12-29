@@ -14,7 +14,6 @@ import { barFeatures } from "../drivers.ts";
 import { featuresAt as f1At } from "../features/define.ts";
 import { verdictPointAt } from "../signals/verdict-history.ts";
 import { ewmaVariance } from "../conformal.ts";
-// @ts-expect-error the study's own script has no types
 import { companyValues } from "../../../scripts/exploder-lib.mjs";
 
 type Raw = { days: string[]; o: number[]; h: number[]; l: number[]; c: number[]; v: number[]; m: number[] };
