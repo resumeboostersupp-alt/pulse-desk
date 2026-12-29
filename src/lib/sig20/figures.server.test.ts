@@ -49,6 +49,7 @@ test("the kept copies are checked once, the registered list still reads as filed
   assert.deepEqual([n.copies, n.withAFigureSetAsideOrMended, n.restated.sales], [3, 2, 1]);
   assert.deepEqual(n.byReason, { "netIncome: year": 1, "operatingCashFlow: year": 1, "revenue: restated": 1 });
   assert.deepEqual(n.newestNotKnown, { netIncome: 1, operatingCashFlow: 1, revenue: 1 });
+  assert.deepEqual([n.valueCheckMet, n.stockBuysShown], [{ notABuyCall: true, withAMarkInAnyPeriod: 0, withANewestFigureNotKnown: 0 }, { names: 0, withAMarkInAnyPeriod: 0 }]);
   assert.doesNotMatch(JSON.stringify(n), /BADX|SOLDX|FINEX/);
 });
 

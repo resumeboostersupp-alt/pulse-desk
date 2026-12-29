@@ -125,7 +125,7 @@ export function CompanyFundamentals({ symbol, price }: { symbol: string; price: 
   const view = state && state.symbol === symbol ? state.view : undefined;
   const d = view?.data ?? null;
   const usePrice = ok(price) && price > 0 ? price : null;
-  const v = valuation(d, usePrice, view?.splits ?? []);
+  const v = valuation(d, usePrice, view?.splits ?? [], undefined, view?.listed ?? null);
   const ttm = d?.ttm ?? null;
   const second = otherTwelveMonths(d?.held);
   // sig20: a figure its own filings speak against reads "not known"; the reasons are said once, above the figures.
@@ -174,15 +174,15 @@ export function CompanyFundamentals({ symbol, price }: { symbol: string; price: 
           {mended.length > 0 && <p className="mt-2 text-sm">Worked out again from the figures the company filed, because its quarters as read did not fit them: {mended.join(", ")}.</p>}
           {older && <p className="mt-2 text-sm">Some figures of earlier periods are not shown, because the company's own filings do not agree on them.</p>}
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            <Figure label="Market value" value={money(v.marketValue)} gloss={(v.shares ?? d.shares) ? ((c) => `price times ${count(c.value)} shares (${c.basis === "cover page" ? "filing cover page" : c.basis === "balance sheet" ? "balance sheet" : "diluted average, an estimate"}, ${day(c.asOf)})${v.shares?.note ? `; ${v.shares.note}` : ""}`)(v.shares ?? d.shares!) : "no share count on file"} />
+            <Figure label="Market value" value={v.unclear ? "not clear" : money(v.marketValue)} gloss={v.unclear ? "the share count on file does not fit what is priced; the reason is under these figures" : (v.shares ?? d.shares) ? ((c) => `price times ${count(c.value)} shares (${c.basis === "cover page" ? "filing cover page" : c.basis === "balance sheet" ? "balance sheet" : "diluted average, an estimate"}, ${day(c.asOf)})${v.shares?.note ? `; ${v.shares.note}` : ""}`)(v.shares ?? d.shares!) : "no share count on file"} />
             <Figure label="Price to earnings" value={gone("eps") ? "not known" : ratioText(v.priceToEarnings, (x) => x.toFixed(1))} gloss="price over the last twelve months' profit a share; not meaningful when there was a loss" />
-            <Figure label="Price to sales" value={d.held || gone("revenue") ? "not known" : ratioText(v.priceToSales, (x) => x.toFixed(2))} gloss="market value over the last twelve months' revenue" />
-            <Figure label="Price to book" value={gone("equity") ? "not known" : ratioText(v.priceToBook, (x) => x.toFixed(2))} gloss="market value over stockholders' equity; not meaningful when equity is zero or negative" />
-            <Figure label="Free cash flow yield" value={gone("freeCashFlow") ? "not known" : ratioText(v.fcfYield, pct)} gloss="the last twelve months' free cash flow as a share of market value" />
+            <Figure label="Price to sales" value={d.held || gone("revenue") ? "not known" : v.unclear ? "not clear" : ratioText(v.priceToSales, (x) => x.toFixed(2))} gloss="market value over the last twelve months' revenue" />
+            <Figure label="Price to book" value={gone("equity") ? "not known" : v.unclear ? "not clear" : ratioText(v.priceToBook, (x) => x.toFixed(2))} gloss="market value over stockholders' equity; not meaningful when equity is zero or negative" />
+            <Figure label="Free cash flow yield" value={gone("freeCashFlow") ? "not known" : v.unclear ? "not clear" : ratioText(v.fcfYield, pct)} gloss="the last twelve months' free cash flow as a share of market value" />
             <Figure label="Net debt" value={gone("debt") ? "not known" : money(d.latest?.netDebt)} gloss={`debt minus cash${d.latest ? ` at ${day(d.latest.end)}` : ""}; negative means more cash than debt`} />
           </div>
           {usePrice == null && <p className="mt-2 text-xs text-muted">No share price is to hand, so the figures that need one show {DASH}.</p>}
-          {usePrice != null && v.basisNote && <p className="mt-2 text-xs text-muted">{v.basisNote}</p>}
+          {(usePrice != null || v.unclear) && v.basisNote && <p className="mt-2 text-xs text-muted">{v.basisNote}</p>}
           {ttm && ttm.basis ? (
             <p className="mt-3 text-sm">
               Last twelve months to {day(ttm.end)} ({ttm.basis === "four quarters" ? "the last four quarters added up" : "the last fiscal year, because four quarters in a row are not on file"}): revenue <span className="font-mono">{d.held || gone("revenue") ? "not known" : money(ttm.revenue)}</span>, net income <span className="font-mono">{gone("netIncome") ? "not known" : money(ttm.netIncome)}</span>, profit a share <span className="font-mono">{gone("eps") ? "not known" : perShare(ttm.eps)}</span>, free cash flow <span className="font-mono">{gone("freeCashFlow") ? "not known" : money(ttm.freeCashFlow)}</span>.

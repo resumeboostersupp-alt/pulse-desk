@@ -23,6 +23,9 @@
 //
 // sec.gov refuses the machine this was written on: the SEC parts are built from the documented shapes and tested with
 // fakes. The Yahoo chart shape was checked against one live answer (2026-12-05).
+import type { ListedCount } from "./audit31/share-count.ts";
+import { listedCounts } from "./audit31/share-count.server.ts";
+import { listingSymbol } from "./day-listing.ts";
 import type { Sql } from "./company-fundamentals.server.ts";
 import { cikFor, kvGet, kvSet, loadFundamentals, noteSecRefusal, secPausedAt, secSymbol, type TickerReader } from "./company-fundamentals.server.ts";
 import { loadInsiderFilings } from "./insider-filings.server.ts";
@@ -356,12 +359,13 @@ export type CheapContextView = {
   note: string | null;
 };
 
-type Universe = Map<string, { sector: string | null; industry: string | null; capM: number | null }>;
+type Universe = Map<string, { sector: string | null; industry: string | null; capM: number | null; listed?: ListedCount | null }>;
 let universe: Universe | null = null;
 async function universeMap(): Promise<Universe> {
   if (universe) return universe;
   const { cheapUniverse } = await import("./cheap-universe-data.ts");
-  universe = new Map(cheapUniverse.markets.map((m) => [m.s.toUpperCase(), { sector: m.sec || null, industry: m.ind || null, capM: Number.isFinite(m.cap) ? m.cap : null }]));
+  const counts = await listedCounts();
+  universe = new Map(cheapUniverse.markets.map((m) => [m.s.toUpperCase(), { sector: m.sec || null, industry: m.ind || null, capM: Number.isFinite(m.cap) ? m.cap : null, listed: counts.get(listingSymbol(m.s)) ?? null }]));
   return universe;
 }
 

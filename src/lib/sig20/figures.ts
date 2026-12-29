@@ -16,11 +16,13 @@ export const LIMIT = {
   epsOff: 0.15, spread: 1.8, epsAgain: 0.05, cent: 0.015, epsLeast: 0.03, epsTiny: 0.04, basis: 1.5,
   /** Debt: under this share of an earlier balance within `debtDays`, a fall of this share of assets, that assets and equity explain less than half of. */
   debtLeft: 0.5, debtOfAssets: 0.1, debtDays: 400, explained: 0.5, debtUnits: 5,
+  /** audit31 (register 2026-12-29-audit31-debt-share-count-two-versions rule 4): running costs under this share of the smallest of at least `costsOf` filed quarters'; copies the reader of this version made hold the filing days, and rule 6 judges them. */
+  costs: 1 / 3, costsOf: 4, filingDays: 3,
   equityOver: 1.02, countUnits: 20, payout: 6, salesUnits: 100,
 } as const;
 
 export type Figure = "revenue" | "grossProfit" | "operatingIncome" | "netIncome" | "operatingCashFlow" | "capex" | "freeCashFlow" | "eps" | "debt" | "equity" | "dilutedShares" | "dividends";
-export type Reason = "year" | "restated" | "a share" | "part" | "more than owned" | "units" | "paid";
+export type Reason = "year" | "restated" | "a share" | "part" | "more than owned" | "units" | "paid" | "versions";
 export const FIGURE_WORDS: Readonly<Record<Figure, string>> = {
   revenue: "Revenue", grossProfit: "Gross profit", operatingIncome: "Operating income", netIncome: "Net income", operatingCashFlow: "Cash from operations", capex: "Capital spending",
   freeCashFlow: "Free cash flow", eps: "Profit a share", debt: "Debt", equity: "Stockholders' equity", dilutedShares: "The average share count", dividends: "The dividend a share",
@@ -32,6 +34,7 @@ export const REASON_WORDS: Readonly<Record<Reason, string>> = {
   part: "the newest balance sheet on file gives only a part of it: it fell by more than half with nothing else on the balance sheet to show for it",
   "more than owned": "the figure filed is larger than everything the company owns",
   units: "the figure filed does not fit its other figures, so it was probably filed in thousands or millions",
+  versions: "the quarter worked out from the year does not fit the quarters it filed, as when the two come from different versions of the year; the site's next reading of its filings settles it, within a week",
   paid: "the dividend a share and the cash paid out do not fit the share count",
 };
 type Value = number | null | string[] | undefined;
@@ -100,6 +103,13 @@ export function figuresSettled<C extends Copy>(copy: C, splits: readonly Split[]
 
   // ---- a quarter worked out from two versions of the same year (kept by the parser beside the figures)
   for (const k of ["revenue", ...FLOWS] as const) for (const q of d.quarters) if (d.mixed?.[k]?.includes(q.end)) blank(q, k, "restated");
+
+  // ---- audit31 rule 4: the same fault on a copy that does not hold the filing days yet; its next read ends this check.
+  if ((c.value?.v ?? 0) < LIMIT.filingDays) {
+    const costs = d.quarters.flatMap((q) => (fin(q.grossProfit) && fin(q.operatingIncome) ? [{ q, by: !!q.derived?.includes("operatingIncome"), cost: q.grossProfit - q.operatingIncome }] : []));
+    const usual = costs.filter((x) => !x.by).map((x) => x.cost), least = Math.min(...usual);
+    if (usual.length >= LIMIT.costsOf && least > 0) for (const x of costs) if (x.by && x.cost < LIMIT.costs * least) blank(x.q, "operatingIncome", "versions");
+  }
 
   // ---- sales filed in thousands one time and in dollars the next
   const own = d.quarters.filter((q) => !q.derived?.includes("revenue") && fin(q.revenue) && q.revenue > 0).map((q) => q.revenue as number), yearly = d.years.map((y) => y.revenue).filter((x): x is number => fin(x) && x > 0);
@@ -172,7 +182,11 @@ export function figuresSettled<C extends Copy>(copy: C, splits: readonly Split[]
     if (!fin(b.totalDebt) || !fin(b.totalAssets) || b.totalAssets <= 0) continue;
     if (b.totalDebt > LIMIT.debtUnits * b.totalAssets) { debtGone(b.end, "units"); continue; }
     const debt = b.totalDebt;
-    const part = read.some((a) => {
+    // audit31 rule 1: against the newest balance that still stands, only a fall in assets or a rise in equity explains it.
+    const a = read.at(-1), fell = a ? (a.totalDebt as number) - debt : 0;
+    const bare = !!a && fin(a.equity) && fin(b.equity) && daysFrom(a.end, b.end) <= LIMIT.debtDays && debt < LIMIT.debtLeft * (a.totalDebt as number) && fell >= LIMIT.debtOfAssets * Math.max(a.totalAssets as number, b.totalAssets)
+      && (a.totalAssets as number) - b.totalAssets + (b.equity - a.equity) < LIMIT.explained * fell;
+    const part = bare || read.some((a) => {
       const fall = (a.totalDebt as number) - debt;
       return daysFrom(a.end, b.end) <= LIMIT.debtDays && debt < LIMIT.debtLeft * (a.totalDebt as number) && fall >= LIMIT.debtOfAssets * Math.max(a.totalAssets as number, b.totalAssets as number)
         && Math.abs((b.totalAssets as number) - (a.totalAssets as number)) + Math.abs((b.equity ?? 0) - (a.equity ?? 0)) < LIMIT.explained * fall;

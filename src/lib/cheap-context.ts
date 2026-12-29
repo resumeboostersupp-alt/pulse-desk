@@ -28,6 +28,7 @@ import type { BreakoutDigest, FinraDay } from "./cheap-breakout.ts";
 import { atsShare, type AtsShare, type SymbolWeeks } from "./outside/finra-ats.ts";
 import { fmtSignedPct } from "../components/ui/format.ts";
 import { classSafeShares } from "./value/score.ts";
+import { countDoubt, type ListedCount } from "./audit31/share-count.ts";
 import type { Fundamentals } from "./outside/sec-facts.ts";
 
 const DAY_MS = 86400_000;
@@ -610,7 +611,7 @@ export function contextRow(
   symbol: string,
   stored: SymbolContext | undefined,
   finra: StoredContext["finra"],
-  uni: { sector: string | null; industry: string | null; capM: number | null } | null,
+  uni: { sector: string | null; industry: string | null; capM: number | null; listed?: ListedCount | null } | null,
   lean: OptionsLean | null,
   today: string,
   finraWeeks: SymbolWeeks | null = null,
@@ -621,7 +622,9 @@ export function contextRow(
   const filings = stored?.filings?.data ?? null;
   const last = chart?.last ?? null;
   const rs = lastReverseSplit(chart);
-  const viaShares = shares?.now != null && last != null && !(rs && shares.nowAsOf && rs.day > shares.nowAsOf) ? shares.now * last : null;
+  // audit31: a filed count that is not of what is priced (depositary shares, one class of two) gives way to the list's own market value.
+  const doubt = shares?.now != null && shares.nowAsOf ? countDoubt({ value: shares.now, asOf: shares.nowAsOf }, uni?.listed, (chart?.splits ?? []).filter((s) => s.denominator > 0).map((s) => ({ day: s.day, ratio: s.numerator / s.denominator }))) : null;
+  const viaShares = !doubt && shares?.now != null && last != null && !(rs && shares.nowAsOf && rs.day > shares.nowAsOf) ? shares.now * last : null;
   const shortShare = finra?.shares[symbol];
   const secAt = Math.max(stored?.filings?.at ?? 0, stored?.shares?.at ?? 0, stored?.concern?.at ?? 0, stored?.insider?.at ?? 0);
   return {

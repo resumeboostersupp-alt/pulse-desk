@@ -12,6 +12,8 @@ import { previousSession } from "./nyse-calendar.ts";
 import type { Pack } from "./screener-every.ts";
 
 aliasImports();
+/** Made-up share counts under real symbols: the exchange list's own counts are left out (audit31/share-count.test.ts tests them). */
+const noCounts = async () => new Map();
 const { rowOf, scanRowsOf } = await import("./screener-every.server.ts");
 const { cleanEveryQuery, range52Of, ratingStatus, whereOf, WIDE_RECORD_ID } = await import("./screener-every.ts");
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -145,7 +147,7 @@ test("C5 Undervalued: a stock outside the $1B+ scan that the Signal card reads S
   await keep("signals1-today", { day: "2026-12-18", all: { V1: ["none", 0, -6] } });
   const listings = async () => new Map(names.map((s) => [s, { n: `${s} Corp`, sec: "Industrials" }]));
   const row = async () => {
-    await buildValueView(sql, { now: NOW, listings, force: true });
+    await buildValueView(sql, { now: NOW, listings, counts: noCounts, force: true });
     return (await loadValuePage(sql, cleanQuery({}))).rows.find((r) => r.s === "CVGI")!;
   };
   const before = await row();

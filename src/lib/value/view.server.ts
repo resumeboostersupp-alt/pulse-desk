@@ -23,6 +23,8 @@ import { undervaluedYield, type DivViewRow } from "./dividend-yield.ts";
 import type { Sql } from "../db.ts";
 import type { Fundamentals } from "../outside/sec-facts.ts";
 import type { ValueFacts } from "./facts.ts";
+import type { ListedCount } from "../audit31/share-count.ts";
+import { listedCounts } from "../audit31/share-count.server.ts";
 import { VALUE_ID, rankValue, type Split, type ValueInput } from "./score.ts";
 import { HORIZON, RECORD_KIND, notCommonShares, signalVerdictOf, valueVerdict, insiderOf, monthRecord, senateOf, shortOf, targetOf, type ValueContext, type ValueListRow } from "./view.ts";
 
@@ -228,7 +230,7 @@ async function contextFor(sql: Sql, symbols: readonly string[], day: string): Pr
   return { cards, forecast, target, insider, senate, short, mood, dividend, signals: signals && typeof signals.day === "string" && signals.all ? signals : null, secRead };
 }
 
-export type BuildDeps = { now?: number; listings?: () => Promise<Map<string, ListingInfo>>; kinds?: () => Promise<ReadonlyMap<string, string>>; force?: boolean };
+export type BuildDeps = { now?: number; counts?: () => Promise<ReadonlyMap<string, ListedCount>>; listings?: () => Promise<Map<string, ListingInfo>>; kinds?: () => Promise<ReadonlyMap<string, string>>; force?: boolean };
 
 /** Builds the list from the store and writes value_rows, the summary and (once a month) the record. */
 export async function buildValueView(sql: Sql, deps: BuildDeps = {}): Promise<ValueViewMeta | null> {
@@ -242,6 +244,7 @@ export async function buildValueView(sql: Sql, deps: BuildDeps = {}): Promise<Va
   const { keep: symbols, out: notCommon } = notCommonShares(priced, await (deps.kinds ?? kindsDefault)().catch(() => new Map<string, string>()));
   const [sec, profiles, adjust, ctx] = await Promise.all([secFor(sql, symbols), profilesFor(sql, symbols, day), adjustmentsFor(sql, symbols), contextFor(sql, symbols, day)]);
   const { sectorFund } = await import("../swing2.ts");
+  const listed = await (deps.counts ?? listedCounts)();
   const signalOn = ctx.signals && ctx.signals.day === day ? ctx.signals.all : null;
   const inputs: ValueInput[] = symbols.map((s) => {
     const i = info.get(s)!;
@@ -252,7 +255,7 @@ export async function buildValueView(sql: Sql, deps: BuildDeps = {}): Promise<Va
     return {
       s, n: i.n, sector: i.sec, close: Number(quotes.rows[s][0]), day,
       fund: k?.fund ?? null, secReadAt: k?.at != null ? new Date(k.at).toISOString() : null, facts: k?.facts ?? null,
-      splits: [...(p?.splits ?? []), ...(adjust.get(s) ?? [])],
+      splits: [...(p?.splits ?? []), ...(adjust.get(s) ?? [])], listed: listed.get(s) ?? null,
       months: p?.ok ? p.months : null, monthsReadDay: p?.ok ? p.readDay : null,
       dividend: dv ? { yield: dv.yield, day: dv.day, payer: true, why: dv.why ?? null } : p?.ok ? { yield: null, day: p.readDay, payer: p.payer } : null,
       forecast: ctx.forecast.get(s) ?? null,

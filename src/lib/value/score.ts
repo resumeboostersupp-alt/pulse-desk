@@ -19,6 +19,7 @@ import type { Fundamentals } from "../outside/sec-facts.ts";
 import type { ValueFacts, ValueYear } from "./facts.ts";
 import { oneEach } from "../pipeline11/same-split.ts";
 import { shareSpan, unknownText } from "../pipeline12/share-change.ts";
+import { countDoubt, type ListedCount } from "../audit31/share-count.ts";
 import { WHY_WORDS } from "../sig19/revenue.ts";
 import { notKnown, type Figure } from "../sig20/figures.ts";
 import { operatingIncomeFromYear, withYearFill } from "../e2e4/ttm-year.ts";
@@ -191,6 +192,8 @@ export type ValueInput = {
   secReadAt: string | null;
   facts: ValueFacts | null;
   splits: readonly Split[];
+  /** audit31: the exchange list's own share count, the check on the filed one (audit31/share-count.ts). */
+  listed?: ListedCount | null;
   /** Month-end closes, split-adjusted as of `monthsReadDay` (the Dividends reader's twelve years of month bars). */
   months: ReadonlyArray<{ m: string; close: number }> | null;
   monthsReadDay: string | null;
@@ -258,6 +261,9 @@ export function figuresOf(x: ValueInput): { row: Omit<ValueRow, "sectorPct" | "p
   const counted = classSafeShares(f, x.splits);
   const shares = usableShares(counted);
   const onDay = marketValueOnDay(x.close, shares?.value ?? null, shares?.asOf ?? null, x.splits, x.day);
+  // audit31 (register 2026-12-29-audit31-debt-share-count-two-versions): a count of something else than what is priced leaves no market value.
+  const doubt = countDoubt(shares, x.listed, x.splits);
+  if (doubt) return { s: x.s, why: `market value not clear: ${doubt}` };
   const mv = onDay.value;
   if (mv == null) return { s: x.s, why: onDay.why ? `no market value: ${onDay.why}` : counted && counted.value == null ? `no share count to value it on: ${counted.why}` : "no filed share count, so no market value" };
   const finance = x.sector === VALUE_RULE.financeSector;
