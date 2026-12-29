@@ -23,7 +23,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import type { Sql } from "./db.ts";
 import { periods, providerStops } from "./ingest/quota.ts";
 import { addDays, closeMinuteOf, isMarketOpen, isSession, lastClosedSession, newYorkNow, previousSession, sessionsBetween } from "./nyse-calendar.ts";
-import { politeFetch } from "./polite-fetch.ts";
+import { politeFetch, retryAfterMs } from "./polite-fetch.ts";
 import { claimRun, finishRun, holderName } from "./run-lock.ts";
 import {
   COMMODITIES, EMPTY_RUN_STOP, FIELDS, HARD_STOP, STOP_SHARE, HISTORY_TRIES, INDEX_WANTED, LANES, MAX_FUNDS_A_MONTH, MAX_INDEXES, MAX_ROWS, MAX_SYMBOLS, MS_HOST, MS_LABEL, MS_LICENCE, PACE_PAUSE_MS, PLANS, REFUSAL_PAUSE_MS, REQUEST_GAP_MS, SAMPLE_DAYS, SAMPLE_TICKERS, STEPS, WORLD_BONDS,
@@ -71,6 +71,8 @@ export type MsDeps = {
 };
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
+/** The longest a request waits for its turn among all processes. */
+const TURN_WAIT_MS = 5_000;
 const sleep = (ms: number) => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
 const envOf = (deps: MsDeps) => deps.env ?? (typeof process !== "undefined" ? process.env : {});
 /**
@@ -249,12 +251,18 @@ async function ask(c: Ctx, endpoint: Endpoint, lane: LaneId, url: string, symbol
       laneDay = Math.max(1, h.day);
     }
   }
+  // weak48: the same gap over every server process: the collector's step and the pages each kept their own. A line longer
+  // than TURN_WAIT_MS asks nothing and spends nothing.
+  const turn = (deps.gapMs ?? REQUEST_GAP_MS) > 0 ? await (await import("./ingest/turn.server.ts")).takeTurn(sql, "marketstack", TURN_WAIT_MS) : 0;
+  const turnAt = Date.now();
+  if (turn == null) return { kind: "limit" };
   const take = await takeUnits(sql, { caps: { ...capsFor(s.plan), perDay: c.dayCap }, plan: s.plan, lane, laneMonth, laneDay, units, now });
   if (!take.ok) return { kind: "quota", why: take.why ?? "quota" };
   c.made++;
   c.units += units;
   const gap = deps.gapMs ?? REQUEST_GAP_MS;
   if (c.lastAt && gap > 0) await sleep(c.lastAt + gap - Date.now());
+  if (turn) await sleep(turnAt + turn - Date.now());
   c.lastAt = Date.now();
   c.last = { status: null, code: null };
   let res: Response;
@@ -304,8 +312,10 @@ async function ask(c: Ctx, endpoint: Endpoint, lane: LaneId, url: string, symbol
       s.restricted[endpoint] = dayOf(now);
       return { kind: "restricted" };
     }
-    s.pausedUntil = new Date(now + (r.kind === "pace" ? PACE_PAUSE_MS : REFUSAL_PAUSE_MS)).toISOString();
-    s.pauseWhy = r.kind === "month" ? "Marketstack says the month's quota is used up (429)" : r.kind === "pace" ? "Marketstack's pace limit was hit (429)" : `Marketstack answered ${res.status}${r.code ? ` (${r.code})` : ""}`;
+    // weak48: a pace limit is waited out for what it asks (its Retry-After is 60 s), not ten minutes of the whole step.
+    const asks = r.kind === "pace" ? retryAfterMs(res.headers.get("retry-after"), now) : null;
+    s.pausedUntil = new Date(now + (r.kind === "pace" ? Math.max(1000, asks ?? PACE_PAUSE_MS) : REFUSAL_PAUSE_MS)).toISOString();
+    s.pauseWhy = r.kind === "month" ? "Marketstack says the month's quota is used up (429)" : r.kind === "pace" ? `Marketstack's pace limit was hit (429, asking for ${endpoint})` : `Marketstack answered ${res.status}${r.code ? ` (${r.code})` : ""}`;
     return { kind: "refused", status: res.status };
   }
   if (res.status === 404 || res.status === 406 || res.status === 422) return { kind: "missing", status: res.status };

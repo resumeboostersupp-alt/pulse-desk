@@ -18,7 +18,7 @@
 
 import { REFUSAL_STATUSES, hostOf, isChallenge, retryAfterMs } from "./polite-fetch.ts";
 import { gatedHost } from "./ingest/refused-hosts.ts";
-import { askStoredPause, hostPausedError, mayBePaused, noteAnswer, noteAsk, noteRefusalWords, pausesHost } from "./ingest/stored-pauses.ts";
+import { askStoredPause, BOT_WORDS, hostPausedError, mayBePaused, noteAnswer, noteAsk, noteRefusalWords, pausesHost } from "./ingest/stored-pauses.ts";
 import { personalHost } from "./sources4/catalog.ts";
 
 /** The header on an answer the gate made itself: no request left the server (feeds round 4). */
@@ -269,7 +269,15 @@ export function meteredFetch(inner: typeof fetch, meter: NetMeter, /** weak47: o
     // The host's own words say which limit was met (weak47: Open-Meteo's 429s); read from a copy, never waited for.
     if (res && pausesHost(host, status, challenge)) {
       noteRefusalWords(host, status, "", wait);
-      void res.clone().text().then((t) => noteRefusalWords(host, status, t.slice(0, 2000), wait)).catch(() => undefined);
+      void res
+        .clone()
+        .text()
+        .then((t) => {
+          // weak48: a rate limit that is really a bot check (Google's comes with a 429) holds the host as one.
+          if (!challenge && (status === 429 || status === 418) && BOT_WORDS.test(t.slice(0, 20_000))) noteAnswer(host, status, true);
+          noteRefusalWords(host, status, t.slice(0, 2000), wait);
+        })
+        .catch(() => undefined);
     }
   };
   return function meteredFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {

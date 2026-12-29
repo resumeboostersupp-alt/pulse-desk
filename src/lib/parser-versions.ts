@@ -90,7 +90,7 @@ export const PARSERS: Readonly<Record<string, readonly [v: number, print: string
   "feed:mempool-network": [1, "53f33de0f2"],
   "feed:nass-crops": [1, "48f548b876"],
   "feed:nbm-text": [1, "4c1548bef2"],
-  "feed:news-board": [1, "ee0bd0905f"],
+  "feed:news-board": [1, "e48b907751"],
   "feed:news-moves": [1, "65c559b6dc"],
   "feed:nhc-two": [1, "424d383ab6"],
   "feed:noaa-tides": [1, "9f5be1a755"],

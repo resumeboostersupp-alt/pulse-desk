@@ -1,8 +1,9 @@
 // The allowance a keyed news search may spend, shared by the three keyed headline helpers (guardian-news.ts,
 // nyt-news.ts, gnews-news.ts). Each provider's free tier caps calls a day and a pace; this keeps every provider well
-// under both, keeps each query's answer in memory, and stops asking a provider for good once it refuses (401, 403 or
-// 429) until the server restarts. Nothing here sees a key: the gate is told only a provider's name and a query.
+// under both, keeps each query's answer in memory, and stops asking a provider for good once it refuses (401 or 403)
+// until the server restarts. A 429 is a rate limit: it is waited out, an hour and then doubling to a day (weak48). Nothing here sees a key: the gate is told only a provider's name and a query.
 import type { MediaItem } from "../bet-media.ts";
+import { waitFor } from "../ingest/stored-pauses.ts";
 
 export type GateRules = {
   /** Calls this site allows itself per UTC day: below the provider's own daily cap. */
@@ -18,17 +19,20 @@ export type Gate = {
   cached(query: string, now: number): MediaItem[] | null;
   /** Whether a call may go out now: not refused, under the day's allowance and past the pace gap. Counts the call when it may. */
   take(now: number): boolean;
-  /** A response status: a refusal turns the provider off for the life of the process. */
-  note(status: number): void;
+  /** A response status: a refusal turns the provider off for the life of the process, a rate limit for a while. */
+  note(status: number, now?: number): void;
   keep(query: string, now: number, items: MediaItem[]): void;
   /** For tests and a status line. */
-  state(): { off: boolean; used: number; day: string };
+  state(now?: number): { off: boolean; used: number; day: string; /** The status that turned it off, while it is off. */ refused: number | null };
 };
 
 const MAX_KEPT = 500;
 
 export function makeGate(rules: GateRules): Gate {
-  let off = false;
+  let refused: number | null = null;
+  let until = 0;
+  let limits = 0;
+  const isOff = (now: number) => refused != null && now < until;
   let day = "";
   let used = 0;
   let lastAt = -Infinity;
@@ -39,7 +43,7 @@ export function makeGate(rules: GateRules): Gate {
       return k && now - k.at < rules.cacheMs ? k.items : null;
     },
     take(now) {
-      if (off) return false;
+      if (isOff(now)) return false;
       const today = new Date(now).toISOString().slice(0, 10);
       if (today !== day) {
         day = today;
@@ -50,14 +54,21 @@ export function makeGate(rules: GateRules): Gate {
       lastAt = now;
       return true;
     },
-    note(status) {
-      if (status === 401 || status === 403 || status === 429) off = true;
+    note(status, now = Date.now()) {
+      if (status === 401 || status === 403) {
+        refused = status;
+        until = Number.POSITIVE_INFINITY;
+      } else if (status === 429) {
+        if (until === Number.POSITIVE_INFINITY) return;
+        refused = status;
+        until = now + waitFor(++limits);
+      } else if (status < 400) limits = 0;
     },
     keep(query, now, items) {
       kept.set(query.toLowerCase(), { at: now, items });
       if (kept.size > MAX_KEPT) for (const [k, v] of kept) if (now - v.at >= rules.cacheMs || kept.size > MAX_KEPT) kept.delete(k);
     },
-    state: () => ({ off, used, day }),
+    state: (now = Date.now()) => ({ off: isOff(now), used, day, refused: isOff(now) ? refused : null }),
   };
 }
 

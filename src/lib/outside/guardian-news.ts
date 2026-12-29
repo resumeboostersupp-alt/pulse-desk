@@ -67,7 +67,7 @@ export async function guardianHeadlines(query: string, now: number = Date.now(),
     if (kept) return kept;
     if (!gate.take(now)) return [];
     const res = await (deps.fetch ?? fetch)(requestUrl(q, now, key), { headers: { Accept: "application/json", "User-Agent": "PulseDesk/1.0" }, signal: AbortSignal.timeout(8000) });
-    gate.note(res.status);
+    gate.note(res.status, now);
     if (!res.ok) {
       await res.body?.cancel().catch(() => undefined);
       return [];

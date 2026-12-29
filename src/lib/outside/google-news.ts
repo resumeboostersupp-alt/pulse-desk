@@ -29,7 +29,7 @@
 // hour. The bet-question searches matter least (Bing, Hacker News and GNews search the same questions) and get none;
 // the commodity watch and the NFL role news each feed a registered forward record from this host and share the 12.
 
-import { waitFor } from "../ingest/stored-pauses.ts";
+import { BOT_WORDS, waitFor } from "../ingest/stored-pauses.ts";
 
 export const GN_HOST = "news.google.com";
 /** The original 429 (2026-12-08) paused the host until this moment. Nothing here asks the host before it. */
@@ -89,7 +89,6 @@ export type GnKind = "rate" | "bot" | "other";
 /** The pause's end while the host is off: not a date anyone waits for. */
 export const GN_OFF_UNTIL = Date.parse("9999-01-01T00:00:00Z");
 
-const BOT_WORDS = /unusual traffic|automated (?:queries|requests)|not a robot|captcha|google\.com\/sorry|cf-chl-|challenge-platform|just a moment/i;
 /** What kind of refusal an answer is. Google's own check page comes with a 429 or a redirect, so the words decide first. */
 export function gnKind(a: { status: number | null; challenge?: boolean; location?: string | null; body?: string | null }): GnKind {
   if (a.challenge || a.status === 451 || BOT_WORDS.test(a.location ?? "") || BOT_WORDS.test(a.body ?? "")) return "bot";

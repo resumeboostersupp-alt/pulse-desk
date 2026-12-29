@@ -61,7 +61,7 @@ export async function gnewsHeadlines(query: string, now: number = Date.now(), de
     const from = new Date(now - 14 * 86_400_000).toISOString().replace(/\.\d{3}Z$/, "Z");
     const p = new URLSearchParams({ q, lang: "en", max: "10", sortby: "publishedAt", from });
     const res = await (deps.fetch ?? fetch)(`${ENDPOINT}?${p.toString()}`, { headers: { Accept: "application/json", "User-Agent": "PulseDesk/1.0", "X-Api-Key": key }, signal: AbortSignal.timeout(8000) });
-    gate.note(res.status);
+    gate.note(res.status, now);
     if (!res.ok) {
       await res.body?.cancel().catch(() => undefined);
       return [];

@@ -62,7 +62,7 @@ test("a failed request gives []; a refusal stops all further requests", async ()
   assert.deepEqual(await guardianHeadlines("Bitcoin price Saylor", NOW + 10_000, { env, fetch: fail }), []);
   const refuse = (async () => { calls++; return new Response("slow down", { status: 429 }); }) as unknown as typeof fetch;
   assert.deepEqual(await guardianHeadlines("Ethereum price Buterin", NOW + 20_000, { env, fetch: refuse }), []);
-  assert.equal(guardianGate.state().off, true);
+  assert.equal(guardianGate.state(NOW + 20_000).off, true);
   assert.deepEqual(await guardianHeadlines("Solana price Yakovenko", NOW + 30_000, { env, fetch: refuse }), []);
   assert.equal(calls, 2);
 });

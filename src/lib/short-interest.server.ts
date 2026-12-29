@@ -44,7 +44,7 @@ import { siDatesKnownBy } from "./sig3/si-known.ts";
 export const MAX_REQUESTS_PER_RUN = 8;
 export const RUN_BUDGET_MS = 20_000;
 const GAP_MS = 1_000;
-export const SLOW_DOWN_PAUSE_MS = 6 * 3600_000;
+export const SLOW_DOWN_PAUSE_MS = 3600_000;
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 
