@@ -14854,6 +14854,30 @@
       "multipleTesting": "No test, no cell.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-tests2-swing-forecast-rows-on-time'.",
       "entered": "2026-12-29 by the tests2 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-29-tests2-strict-buy-written-on-time",
+      "registered": "2026-12-29",
+      "registeredAt": "2026-12-29T21:10Z",
+      "family": "tests2-2026-12-29",
+      "strategyMap": "rule",
+      "planItem": "tests2 (round 2 of the audit of all tests: only what was known). A PROCEDURAL AMENDMENT, not a signal. Entered alone in its commit with its test-ledger row, before its code and before the first row of the record exists.",
+      "claim": "Descriptive only, with no pass or fail. The live record of the stock BUY we show never holds a session written after the next session's trading began.",
+      "amends": [
+        "2026-12-27-buys1-strict-buy-forward",
+        "2026-12-28-buys8-strict-buy-stopped-forward"
+      ],
+      "defect": "The record is counted from the session's close and written by a job that runs at 23:03 UTC and again at 13:03 UTC. When the evening run fails and the morning one starts late, as scheduled jobs often do, a session could be written after the next one had opened. Nothing stopped or marked that. No such row exists: the first session is 2027-01-04.",
+      "rule": [
+        "A session's list is written only before 13:30 UTC on the next session, the line 2026-12-24-sig6-monthly-on-time uses. After it the session is left out and the step's note says so. It is never written later."
+      ],
+      "seenBefore": "No row of the record exists. The older record written by the same job (learn1-wl-day, 6 rows) has none written late.",
+      "expected": "Written first: no session, or one or two a year, left out for this.",
+      "unchanged": "The rule, the comparison stocks, the label, the costs, the 20-session blocks, the judging dates and the bar.",
+      "effective": "From the deploy that carries it. If that is after 2027-01-04, the sessions written before it are checked by their write time and any late one is named.",
+      "multipleTesting": "No test, no cell.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-tests2-strict-buy-written-on-time'.",
+      "entered": "2026-12-29 by the tests2 builder, alone in its commit."
     }
   ]
 }
