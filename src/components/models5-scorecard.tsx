@@ -4,7 +4,7 @@
 // scored here. New copy is in the says / means / trust shape.
 import type { Models5Card } from "@/lib/call-scorecard.server";
 import { CHAMPION_DECISIONS, CHAMPION_RULE, skillText, type Board } from "@/lib/leaderboard";
-import type { ChanceRead } from "@/lib/chance-record";
+import { exchangeWords, type ChanceRead } from "@/lib/chance-record";
 import type { TableRow } from "@/lib/chance-table";
 import { tableMap } from "@/lib/chance-table";
 import { TestLink } from "@/components/ui/site-link";
@@ -196,12 +196,12 @@ export function Models5Scorecard({ m }: { m: Models5Card }) {
 
       {m.chances && (
         <div className="border-t border-border px-4 py-3" data-models5-btc>
-          <p className="text-sm font-medium">Bitcoin 15-minute chance <span className="font-normal text-muted">· <TestLink id="2026-12-12-m5-btc15-forward">test</TestLink> · <TestLink id="2026-12-13-m5-btc15-vs-exchange-forward">against the exchange</TestLink></span></p>
+          <p className="text-sm font-medium">Bitcoin 15-minute chance <span className="font-normal text-muted">· <TestLink id="2026-12-12-m5-btc15-forward">test</TestLink> · <TestLink id={exchangeWords(m.chances).registerId}>against the exchange</TestLink></span></p>
           <SaysMeansTrust
             className="mt-1"
             says={m.chances.btc.line}
             means="The estimate is written during the window, when the price so far already decides most windows; the fair comparison is with the side the price is on, not with the overall rate."
-            trust={`${m.chances.exchange.line}${m.chances.btc.inRange.n ? ` Its 80-in-100 range held ${in100(m.chances.btc.inRange.held / m.chances.btc.inRange.n)} in 100 of ${int(m.chances.btc.inRange.n)} live.` : ""}`}
+            trust={`${exchangeWords(m.chances).line}${m.chances.btc.inRange.n ? ` Its 80-in-100 range held ${in100(m.chances.btc.inRange.held / m.chances.btc.inRange.n)} in 100 of ${int(m.chances.btc.inRange.n)} live.` : ""}`}
           />
           <Reliability label="Bitcoin 15-minute: said versus happened, live" rows={m.chances.btc.bands} />
         </div>

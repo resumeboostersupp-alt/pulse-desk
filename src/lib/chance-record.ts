@@ -160,4 +160,7 @@ export function scoreExchange(pairs: readonly BtcPair[], leftOut: Record<string,
 /** Whether an exchange market's question is "closes up" (only those are paired). */
 export const isUpQuestion = (outcome: string, event: string): boolean => /\b(up|above|higher|rise)\b/i.test(`${outcome} ${event}`) && !/\b(down|below|lower|fall)\b/i.test(outcome);
 
-export type ChanceRecord = { at: string; chances: ChanceRead[]; notRunnable: Array<{ registerId: string; part: string; why: string }>; btc: BtcForward; exchange: BtcExchange; notes: string[] };
+export type ChanceRecord = { at: string; chances: ChanceRead[]; notRunnable: Array<{ registerId: string; part: string; why: string }>; btc: BtcForward; exchange: BtcExchange; /** algo21: the test that stores Kalshi's quote on the row itself (2026-12-26-bp4-btc15-exchange-quote-forward) */ quote?: { registerId: string; read: boolean; paired: number; line: string } | null; notes: string[] };
+
+/** What the site says of the Bitcoin chance against an exchange price: the test that can pair, else the older one. */
+export const exchangeWords = (r: Pick<ChanceRecord, "exchange" | "quote">): { line: string; registerId: string } => (r.quote ? { line: r.quote.line, registerId: r.quote.registerId } : { line: r.exchange.line, registerId: BTC_EXCHANGE_ID });

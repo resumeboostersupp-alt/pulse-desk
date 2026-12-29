@@ -12,6 +12,7 @@ import { SURVIVOR_LIMIT } from "@/lib/models5-summary";
 import { m5Assets, m5Stocks } from "@/lib/models5-ranges-results";
 import { SaysMeansTrust } from "@/components/models5-scorecard";
 import { TestLink } from "@/components/ui/site-link";
+import { exchangeWords } from "@/lib/chance-record";
 import { historyLine } from "@/lib/chance-table";
 import { belowBaseline, demotionWords } from "@/lib/leaderboard";
 
@@ -140,10 +141,10 @@ export function LiveChanceNote({ id, className = "" }: { id: "S" | "G" | "H5" | 
 export function BtcTestLine({ className = "" }: { className?: string }) {
   const live = useModels5Live();
   if (live === undefined) return null;
-  const b = live?.chances?.btc ?? null, x = live?.chances?.exchange ?? null;
+  const b = live?.chances?.btc ?? null, x = live?.chances ? exchangeWords(live.chances) : null;
   return (
     <p className={`text-xs text-muted ${className}`} data-btc-test>
-      {x && x.verdict !== "not yet run" && x.verdict !== "too few to tell" ? x.line : "Untested against the exchange price."} {b ? `Against the price-so-far rule: ${b.line}` : "Against the price-so-far rule: the live record has not been read yet."} <TestLink id="2026-12-12-m5-btc15-forward">its test</TestLink>
+      {x ? <>{x.line} <TestLink id={x.registerId}>its test</TestLink></> : "Untested against the exchange price."} {b ? `Against the price-so-far rule: ${b.line}` : "Against the price-so-far rule: the live record has not been read yet."} <TestLink id="2026-12-12-m5-btc15-forward">its test</TestLink>
     </p>
   );
 }

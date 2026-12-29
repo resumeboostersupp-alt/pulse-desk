@@ -114,12 +114,17 @@ export async function buildChanceRecord(sql: Sql, now = Date.now()): Promise<Cha
   const safe = async <T,>(name: string, p: Promise<T>, d: T): Promise<T> => p.catch((e) => { notes.push(`${name} could not be read: ${e instanceof Error ? e.message : String(e)}`); return d; });
   const [{ sw2Ensemble, sw2Horizons }, { revgrowthResults }] = await Promise.all([import("./swing2-results.ts"), import("./revgrowth-results.ts")]);
   const arm = (id: string) => (sw2Horizons.arms as Array<{ id: string; calibration?: Array<{ n: number; meanP: number; rate: number }> }>).find((a) => a.id === id)?.calibration ?? [];
-  const [s, g, h, btc, ex] = await Promise.all([
+  const [s, g, h, btc, ex, quote] = await Promise.all([
     safe("the swing record", swingRows(sql), []),
     safe("the revenue-growth record", growthRows(sql), []),
     safe("the weekly stock rows", horizonRows(sql), { h5: [], d5: [] }),
     safe("the Bitcoin record", btcRows(sql), []),
     safe("the exchange's stored quotes", exchangePairs(sql), { pairs: [], leftOut: {} }),
+    // algo21: the row's own stored quote. A count until its one read; then the answer that read kept.
+    safe("the Bitcoin quote test", (async () => {
+      const [{ readQuoteLine }, { verdictFor }] = await Promise.all([import("./algo21/btc-quote.server.ts"), import("./test-ledger.ts")]);
+      return readQuoteLine(sql, async () => (await verdictFor("2026-12-26-bp4-btc15-exchange-quote-forward", [])).verdict);
+    })(), null),
   ]);
   const chances = [
     readChance("S", asTable(sw2Ensemble.calibration), s, nw),
@@ -133,6 +138,7 @@ export async function buildChanceRecord(sql: Sql, now = Date.now()): Promise<Cha
     notRunnable: [{ registerId: CHANCE_TABLE_ID, part: "H (the drawer's +5% and -5% chances)", why: "The swing record stores neither the drawer's horizon chances nor their outcomes, so this part cannot run as written; it stays not yet run. The two chances are read under 2026-12-13-m5-drawer-horizons-forward." }],
     btc: scoreBtc(btc, nw),
     exchange: scoreExchange(ex.pairs, ex.leftOut, nw),
+    quote,
     notes,
   };
 }
