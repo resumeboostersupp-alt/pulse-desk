@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-29",
+    title: "Company figures that did not add up now read as not clear",
+    changes: [
+      { kind: "fix", text: "Market value, price to sales and price to book now read \"not clear\" when a company's filed share count is not of the shares you see priced. This happens with foreign companies listed as depositary shares and with companies that have two share classes. BeOne read $663 billion and is worth about $48 billion." },
+      { kind: "fix", text: "A debt that fell with nothing on the balance sheet to show for it now reads \"not known\". The newest report had given only the part due within a year, so the company looked cheaper than it is." },
+      { kind: "fix", text: "Sales over the last twelve months no longer rest on a quarter that works out below zero. Comfort Systems read $5.3 billion, less than its last three quarters alone." },
+      { kind: "fix", text: "The Screener's top line stays on the finished close until the new one has been checked, instead of reading \"0 priced\"." },
+      { kind: "fix", text: "When SPY closes exactly at its 200-day average, no stock is a BUY, as the rule says. A rounding could have kept the list up." },
+    ],
+  },
+  {
+    date: "2026-12-29",
     title: "Looking back at rounds 11 to 19 of our own algo",
     changes: [
       { kind: "model", text: "We looked back at rounds 11 to 19 of the work on our forecasts. They made our tests stricter and easier to read, but none has yet made a chance you see here better, and the market price still beats ours on Weather and player props." },
