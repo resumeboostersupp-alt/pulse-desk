@@ -141,7 +141,7 @@ async function sentiment3View(sql: Sql, ask: S3Ask, now = Date.now()): Promise<S
       raw.push(...toRaw(rows, names));
       const root = id.replace(/=F$/, "");
       for (const i of shock?.value?.items ?? []) if (Array.isArray(i.ids) && i.ids.includes(root) && i.title && Number.isFinite(Date.parse(i.at))) raw.push({ title: i.title, snippet: "", url: i.url, at: new Date(i.at).toISOString(), outlet: i.outlet || hostOf(i.url), source: "supply-shock" });
-      if (entity.cls === "commodity") readers.push(reader("Supply-shock headlines", shock?.value?.lastRun ?? shock?.at ?? null, now, 36, "the Google News half of this reader is paused until Dec 15 after a refusal; the news store half still runs"));
+      if (entity.cls === "commodity") readers.push(reader("Supply-shock headlines", shock?.value?.lastRun ?? shock?.at ?? null, now, 36, "the Google News half of this reader makes a few searches a day at most and pauses after a refusal; the news store half still runs"));
     }
     // Funds in the futures report.
     const { COMMODITIES } = await import("./outside/commodities.ts");

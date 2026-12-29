@@ -89,13 +89,17 @@ test("a refusal pauses the host for good: no retry, no other client", async () =
   assert.equal(refusals!["www.cbssports.com"].status, 429);
   await collectRoleNews(sql, { now: now + 3 * 3600_000, budgetMs: 60_000, fetch: host.f, search: async () => null, schedule, sleep: async () => {} });
   assert.equal(host.asked.length, 1, "never asked again");
-  // The supply-shock watch's record for Google News is honoured too.
+  // The shared Google News reader's pause is honoured, and this step's old "for good" entry for it is dropped.
   const sql2 = await migratedDb();
   await put(sql2, "nflverse-props", { season: 2026, week: 12, props: usage() });
-  await put(sql2, "supply-shock-refusals", { "news.google.com": { status: 429, at: "2026-12-07T00:00:00Z", why: "answered 429" } });
+  await put(sql2, REFUSALS_KEY, { "news.google.com": { status: 429, at: "2026-12-07T00:00:00Z", why: "answered 429" } });
+  await put(sql2, "google-news-state", { pausedAt: "2026-12-08T15:00:00.000Z", pausedUntil: "2026-12-08T17:00:00.000Z", why: "answered 429" });
   let asked = 0;
-  await collectRoleNews(sql2, { now, budgetMs: 60_000, fetch: fakeHost(() => new Response(SITEMAP, { status: 200 })).f, search: async () => (asked++, null), schedule, sleep: async () => {} });
+  await collectRoleNews(sql2, { now, budgetMs: 60_000, fetch: fakeHost((url) => new Response(url.endsWith(".xml") ? SITEMAP : PAGE, { status: 200 })).f, search: async () => (asked++, null), schedule, sleep: async () => {} });
   assert.equal(asked, 0);
+  assert.deepEqual(await kv(sql2, REFUSALS_KEY), {});
+  await collectRoleNews(sql2, { now: now + 2 * 3600_000, budgetMs: 60_000, fetch: fakeHost((url) => new Response(url.endsWith(".xml") ? SITEMAP : PAGE, { status: 200 })).f, search: async () => (asked++, null), schedule, sleep: async () => {} });
+  assert.equal(asked, 1, "asked when the shared pause ends; one held-back search ends the run's searching");
 });
 
 test("grading: his week against his baseline, beside similar players; the props page's prices joined; the view's tally", async () => {

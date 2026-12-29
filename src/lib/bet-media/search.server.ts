@@ -280,8 +280,9 @@ export async function collectAlpacaNews(sql: Sql, deps: SearchDeps = {}): Promis
 //            Its rows are removed after 24 hours (the Open Platform terms are quoted as "you must not keep any OP
 //            Content for longer than 24 hours").
 //   nyt      The New York Times Article Search (NYT_API_KEY). Waits for its key.
-//   google   Google News search RSS. PAUSED: it answered 429 and is not asked before 2026-12-15 00:00 UTC; from then
-//            it is asked once a run at most, and ANY refusal holds it until a person clears the hold.
+//   google   Google News search RSS. NOT ASKED since weak48 (2026-12-29): the host refused the third ask in 65 minutes on
+//            2026-12-22, so its few searches go to the two forward records that read only it. The readers above search
+//            the same questions.
 //
 // Rules, the same for all: only events with NO on-question story are searched, the ones whose price jumped 5 points
 // in a day first and then the most traded; one host is asked by one reader, one request at a time; each reader has a
@@ -297,9 +298,8 @@ export const EVENT_READER_RULE: Readonly<Record<EventReaderId, { perRun: number;
   hn: { perRun: 1, perDay: 40, againDays: 3, jumpDays: 1 },
   guardian: { perRun: 2, perDay: 100, againDays: 3, jumpDays: 1 },
   nyt: { perRun: 1, perDay: 50, againDays: 3, jumpDays: 1 },
-  google: { perRun: 1, perDay: 30, againDays: 3, jumpDays: 1 },
+  google: { perRun: 0, perDay: 0, againDays: 3, jumpDays: 1 },
 });
-export const GOOGLE_NEWS_NOT_BEFORE = Date.parse("2026-12-15T00:00:00Z");
 export const EVENT_JUMP = 0.05;
 const REFUSALS = new Set([403, 418, 429, 451]);
 const REFUSAL_HOLD_MS = 30 * 86400_000;
@@ -464,7 +464,7 @@ export const EVENT_READERS: readonly EventReader[] = [
     host: "news.google.com",
     applies: () => true,
     query: (e) => plainEventQuery(e),
-    blocked: (_env, now) => (now < GOOGLE_NEWS_NOT_BEFORE ? "paused until 2026-12-15 after it answered 429" : null),
+    blocked: () => "not asked: its few searches a day go to the commodity watch and the NFL role news",
     read: async (q, c) => {
       if (c.fetch) return rss(c.fetch, `https://news.google.com/rss/search?q=${encodeURIComponent(`${q} when:14d`)}&hl=en-US&gl=US&ceid=US:en`, parseGoogleEvent, c.now);
       // The site's one Google News reader (outside/google-news.server.ts: shared budget, cache and pause).
