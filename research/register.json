@@ -15033,6 +15033,29 @@
       "multipleTesting": "No test, no cell: another look at months already judged.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-tests2-direction-positions-when-published'.",
       "entered": "2026-12-29 by the tests2 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-29-tests2-under-ten-same-close-on-traded-prices",
+      "registered": "2026-12-29",
+      "registeredAt": "2026-12-29T22:39Z",
+      "family": "tests2-2026-12-29",
+      "strategyMap": "described",
+      "planItem": "tests2-b (round 2 of the audit of all tests: only what was known). Entered alone in its commit with its test-ledger row, before any figure of it was computed.",
+      "claim": "Descriptive only, with no pass or fail: what the first Under $10 history result, counted from the flag day's own close, reads when the $1 to $10 group is chosen on prices as they traded.",
+      "looksAt": [
+        "2026-12-02-cheap-stock-jump",
+        "2026-12-29-tests2-under-ten-band-on-traded-prices"
+      ],
+      "why": "2026-12-29-tests2-under-ten-band-on-traded-prices reran the two later versions, from the next open. The first version, whose averages the Under $10 tab also shows, was not run again.",
+      "method": "The published script run twice on the same saved files, with no request to any host (a file that is not saved counts as no history): (1) as published, with the newest-day rule applied as of the published run's own time, which must give back every published figure, or nothing is reported; (2) with one change: the $1 and $10 lines are read on the price as it traded, which is the saved price times every split dated after that day and up to 2026-12-01 (the learn export's dated splits). Rules, 20-session outcome, halves, seeds, reshuffles and random picks do not change. A stock the export does not hold keeps its saved price.",
+      "expected": "Written first, knowing the next-open rerun. Average 20-session return: list A from 3.8% to between 2.2% and 3.0%, list B from 3.9% to between 2.4% and 3.2%, any cheap stock from 2.1% to between 1.3% and 1.8%. Leads on 30% rises: A from 8.1 points to between 7.4 and 8.1, B from 7.4 to between 6.6 and 7.3. Both lists would still meet the first test's rule. Chance that either would not: under 5%.",
+      "mustAlsoReport": "Every figure of both runs, whichever way it comes out.",
+      "shown": "By the integrator's decision of 2026-12-29 the Under $10 pages show the figures on traded prices as the main ones, from this run and from the earlier entry's, and say in one line what the earlier figures were. The verdicts shown stay the registered ones.",
+      "unchanged": "No verdict, bar, date or rule. No forward row is read: the history ends 2026-12-01.",
+      "limits": "Today's listings only, as published: companies that were delisted are missing from both runs. Counted from the flag day's own close, which no reader could buy at. No costs.",
+      "multipleTesting": "No test, no cell: another look at days already judged.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-tests2-under-ten-same-close-on-traded-prices'.",
+      "entered": "2026-12-29 by the tests2 builder, alone in its commit."
     }
   ]
 }
