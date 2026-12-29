@@ -45,7 +45,7 @@
  "2026-12-08-squeeze-v3-direction-history": "proved for its price and volume parts (future-bars.test.ts). It is judged only on stocks that went on to move, which the entry says: it answers which way, never whether",
  "2026-12-08-sw2-horizons-history": "proved: its readings use nothing after their day (future-bars.test.ts), and it buys at the next close. Clean, except report days from a calendar read afterwards",
  "2026-12-13-m5-vol-panel-history": "timing read: refitted monthly on finished outcomes. The history is clean; its live rows were not (see 2026-12-29-tests2-swing-forecast-rows-on-time)",
- "2026-12-13-m5-commodity-hp-history": "rerun with the day before's fear reading: t 2.49 against 2.56, still a pass. The futures positions are used after they are published",
+ "2026-12-13-m5-commodity-hp-history": "two leaks found and rerun: the fear reading (16:15) and the CFTC's positions (15:30 on Friday, weeks late in the 2025 shutdown) both come after the futures' own close. With both known only when published, over 10 days: right 54.2 in 100 against 54.4, t 2.57 against 2.56, still a pass. The verdict does not rest on them",
  "2026-12-13-catalysts4-event-study": "timing read: counts from the close before the report. Describes past reports; report days from a calendar read afterwards",
  "2026-12-14-m7-cheap-arms-vol-matched": "same $1 to $10 group as 2026-12-14-m6-next-open-rescore, on prices with later splits folded in; this test itself was not rerun",
  "2026-12-14-m9-explosive4-earnings-short-ablation": "timing read: it is itself the test of the model without the report days. Clean",
@@ -68,5 +68,6 @@
  "2026-12-29-tests2-direction-fear-reading-day-before": "this round's own rerun; the first figures came out the same to the last digit before anything was changed",
  "2026-12-29-tests2-under-ten-band-on-traded-prices": "this round's own rerun: @BAND@",
  "2026-12-29-tests2-swing-forecast-rows-on-time": "this round's own repair; a test shows the old code failing",
- "2026-12-29-tests2-strict-buy-written-on-time": "this round's own repair, before the record's first row"
+ "2026-12-29-tests2-strict-buy-written-on-time": "this round's own repair, before the record's first row",
+ "2026-12-29-tests2-direction-positions-when-published": "this round's own rerun: the result stands (t 2.64 with positions as published, 2.57 with the day before's fear reading as well)"
 }
