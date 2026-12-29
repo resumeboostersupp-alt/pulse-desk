@@ -53,6 +53,8 @@ function rowsFor(s: Spec, days: number, n: number): Row[] {
     const good = { ...row, detail: { ...base, ...field } }, wild = { ...row, detail: { ...base, ...(s.field ? { [s.field]: 0.999 } : { ours: 0.999 }) } };
     if (s.pick === "all") out.push({ ...good, slot: "a", made_at: iso(due - 30 * H) });
     else if (s.pick === "first") out.push({ ...good, slot: "a", made_at: iso(due - 30 * H) }, { ...wild, slot: "b", made_at: iso(due - 10 * H) });
+    // algo21: the earliest row is silent, as the 15Z write is; the second carries the chance; a later one must not be read.
+    else if (s.pick === "firstSuch") out.push({ ...row, detail: { ...base, ours: 0.999, [s.field!]: null, [s.why!]: "2 of 3 voices missing" }, slot: "a", made_at: iso(due - 40 * H) }, { ...good, slot: "b", made_at: iso(due - 30 * H) }, { ...wild, slot: "c", made_at: iso(due - 10 * H) });
     else out.push({ ...wild, slot: "a", made_at: iso(due - 30 * H) }, { ...good, slot: "b", made_at: iso(due - 10 * H) }, { ...wild, slot: "c", made_at: iso(due + H) });
     // The price of a record whose own stored quote is no price.
     if (s.crowdPrice) out.push({ kind: "crowd", subject: row.subject, slot: "p", made_at: iso(due - 40 * H), due_at: iso(due), quoted: 0.45, detail: { group: "Props", ours, oursInj: ours + 0.05, oursInj2: ours + 0.05, label }, hit: true });
