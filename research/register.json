@@ -14493,6 +14493,60 @@
       "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-weak46-own-chance-version' (descriptive record).",
       "entered": "2026-12-28 by the weak46 builder, alone in its commit, before the code that stores or reads a version. No look of either test has been read."
+    },
+    {
+      "id": "2026-12-29-algo18-own-college-rating-history",
+      "registered": "2026-12-29",
+      "registeredAt": "2026-12-29T09:39Z",
+      "family": "algo18-2026-12-29",
+      "planItem": "algo10 audit section 5 item 5, second leg (algo18 brief): a team rating of our own, made only from how games ended, for one sport with many separate games.",
+      "claim": "HISTORY: on men's college basketball games the store already holds, a rating made only from who won (A) forecasts later winners as well as Kalshi's price, and (B) forecasts them better than knowing only who is at home.",
+      "askedBefore": [
+        "2026-12-05-nfl-game-model-history and 2026-12-06-nfl-game-anchored-forward: an Elo rating among other inputs, for the NFL.",
+        "2026-12-28-algo13-college-elo-curve-fit-history and algo13's unregistered draft of a forward entry: college basketball from an OUTSIDE publisher's Elo rating.",
+        "2026-12-08-s4-cfb-reference: college football from bookmakers' lines and an outside rating.",
+        "2026-12-08-sig-05-sportsbook-consensus-vs-exchange and 2026-12-08-bm-flags-sports-forward: bookmakers' lines against the exchanges.",
+        "2026-12-07-sports-exchange-favourites-forward: how often the exchanges' NHL favourite wins. No forecast of ours."
+      ],
+      "new": "A rating of our own, from stored results only. Nothing outside is asked.",
+      "sport": {
+        "chosen": "Men's college basketball (Kalshi series KXNCAAMBGAME).",
+        "why": "The most games: 760 settled in 24 days, about 220 a full week, against 488 women's college games, 170 NHL, 163 NBA and at most 53 in any soccer league. 91 in 100 of its past games are settled; the others are mostly the last days. The NHL and NBA lists are more whole, but at about 50 games a week no test against the price could end this season.",
+        "weakness": "The list is not whole: 370 team codes with a median of 4 games each. A game Kalshi did not list, or we did not mark, is missing. The final score is stored for no league but a week of the NHL, so the rating knows who won and not by how much."
+      },
+      "seenBefore": "Counts only (Actions run 52378384131, 2026-12-28T20:31Z, which way a game ended dropped as it was read), and the titles of 646 older college games, which show the away team's code comes first in the ticker. No winner, price or score was read by the author. That home teams win more often is common knowledge.",
+      "offLimits": {
+        "rule": "No price is read beside a result for a contract of an open forward test, as in 2026-12-28-algo15-which-contracts-mispriced-history. No price is read by the study at all.",
+        "count": "Of the 760 settled games 536 had a usable price before 10:00 US Eastern on the game's day. All 536 belong to an open forward test (2026-12-08-favourite-longshot-bands-forward, 2026-12-02-live-scorecard-tier-test or 2026-12-08-late-favourite-drift-forward). Games with a usable price that are free of them: 0. The same is true of all other leagues counted.",
+        "resultsAlone": "Part B reads who won in games those tests hold too. It says nothing about how a price did, which is all those tests ask, and any rating has to read them."
+      },
+      "rating": {
+        "version": "own-elo-v1",
+        "rule": "Every team code starts at 1500. Chance of the home side = 1 / (1 + 10^(-(home rating - away rating + H) / 400)). After a game the home rating moves by K x (1 or 0 - that chance) and the away rating by the same the other way. The home side is the second team code in the ticker.",
+        "known": "For a game of US Eastern day D the ratings use only games of earlier days whose result was stored (bet_results.checked_at, both sides) before 10:00 US Eastern on D, worked through in order of day, then of ticker. Results arrive about 45 hours after a game's day ends, so the last two days are usually missing, as they would be live.",
+        "notUsed": "Rest days: the dates are held, but a missing game would look like rest. Neutral floor: not stored, so H is added there too. No price, line, ranking, injury or line-up enters."
+      },
+      "split": "Games of US Eastern days 2026-11-30 to 2026-12-28 whose result is stored when the study reads. Days in order. SET: the first 60% of the days with a counted game (rounded down). CHECK: the later days, once.",
+      "settings": "On SET only: H from 0, 25, 50, 75, 100, 125, 150 and K from 10, 20, 40, 60, 80, 120, 160: the pair with the lowest mean log loss, the smaller K and then the smaller H on a tie. No other setting is tried.",
+      "unit": "One game with exactly two sides, both settled yes or no, exactly one yes, the two codes making up the ticker's pair. In CHECK a game counts when both teams already have at least 2 known games.",
+      "partA": {
+        "measure": "Mean log loss of our chance less the price's on the same games, the price being the middle of the last usable quote before 10:00 US Eastern on the game's day; and beside it the after-fee record at the asking price under own-fees-v1.",
+        "floor": "300 allowed games on 30 days.",
+        "result": "The count above is 0, so this part ends here as TOO FEW TO TELL. No price is read and no code for it is written. It can only be asked on games that no open test holds, or after 2027-06-30."
+      },
+      "partB": {
+        "measure": "Per game, log loss of the flat chance less log loss of our chance. The flat chance is the home sides' share of wins in SET, the same for every game. Mean, with t clustered by US Eastern game day (CR1), one-sided p from Student's t with days less 1 degrees of freedom.",
+        "floor": "150 counted games on 8 days in CHECK, else TOO FEW TO TELL and no log loss is worked out.",
+        "passRule": "HOLDS when the mean is above 0 and p is under 0.05. Otherwise DOES NOT HOLD."
+      },
+      "decision": "A forward entry against the price is drafted, with its power, first look and floor, only if part B HOLDS. A price knows at least who is at home, so a rating that is not shown to beat that is not worth a season of rows. If B does not hold or is too few, the round says so and stops: no second rating, setting, sport or split.",
+      "expected": "EXPECTED ANSWER, written first: A too few to tell (known from the counts). B in the right direction but DOES NOT HOLD: about 200 games in CHECK, a gain of 0.00 to 0.03 in log loss, t under 1.8, because each team has only three or four earlier games. Against a price we would expect to be worse, by 0.02 to 0.06.",
+      "mustAlsoReport": "The chosen K and H and whether either is at the end of its list; games by reason left out; log loss and Brier score of both chances in both parts; how often each named the winner; the same check on every CHECK game, whatever its teams' earlier games.",
+      "multipleTesting": "One tested cell (part B), counted once in the register.",
+      "kill": "One reading. No rule, setting, floor or bar changes after it. A coding fault is disclosed with both results.",
+      "display": "The audit only. No page, no stored forecast, no order, no sizing, no advice.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-algo18-own-college-rating-history'.",
+      "entered": "2026-12-29 by the algo18 builder, alone in its commit, before the study's code is committed and before any winner was read."
     }
   ]
 }
