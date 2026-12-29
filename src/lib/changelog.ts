@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-29",
+    title: "Every kind of strategy against every market",
+    changes: [
+      { kind: "model", text: "We made a map of every kind of strategy against every market we cover, from stocks and bonds to sports and weather. It shows what we have tested, what failed and what cannot be tested yet. We then tried 20 well-known strategies on stock, commodity, currency and bond funds where we had never tried them. None made more than its comparison after costs in a way we can trust, so nothing on the site changes." },
+    ],
+  },
+  {
+    date: "2026-12-29",
     title: "Our own college basketball rating, and the BUY list checked again",
     changes: [
       { kind: "model", text: "We built our own college basketball rating from who won alone. On 243 later games it did slightly better than just knowing who was at home. We cannot yet say how it compares with the market price, so it is not shown anywhere." },
