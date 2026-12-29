@@ -61,7 +61,13 @@ jobs:
       - name: Read the site's health check
         id: read
         run: |
-          code=$(curl -sS -o health.json -w "%{http_code}" --max-time 90 -A "github-actions-health-alert" https://pulse-desk-kappa-two.vercel.app/api/health || echo 000)
+          # cicd5: no answer at all (a dropped connection) is asked for twice more; any answer, good or bad, stands.
+          for wait in 5 20 0; do
+            code=$(curl -sS -o health.json -w "%{http_code}" --max-time 90 -A "github-actions-health-alert" https://pulse-desk-kappa-two.vercel.app/api/health || true)
+            code=${code:-000}
+            if [ "$code" != "000" ] || [ "$wait" = 0 ]; then break; fi
+            sleep "$wait"
+          done
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "HTTP $code"
       # cicd3 drill (a): the rules GitHub applies to main (public, read with the job's own token): main must require

@@ -123,6 +123,16 @@ the line that starts `[release-gate] BUILD REFUSED`.
   `Release-Without-Checks: 2026-12-29 the reason in a few words`, with today's date. It works for that commit on that
   day, stays in the public history, and `/api/version` says `emergency` with the reason while that build is live.
 
+## Main is red
+
+The issue `actions:failed:ci` names the test and links the run. Main counts as red until the same kind of check passes on
+main again: a green nightly run does not clear a red from the release's own tests, because it does not run them.
+
+- `node scripts/ci-red.mjs` says what is red now.
+- A test that fails only on a coming date ("the tests on a coming date") is a warning ahead of time: the site is not
+  broken today. Mend the test, or the code, before that date.
+- A release that mends it is the only one to let through; every other waits.
+
 ## What heals by itself
 
 - A half-hourly or hourly job GitHub forgets to start is started by the clock a minute after its time; any other job

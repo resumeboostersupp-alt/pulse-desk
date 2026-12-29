@@ -13,6 +13,7 @@
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { LABEL, confirmJudge, deploymentOf, firstJudge, issueBody, issueTitle, onlyFor } from "./deploy-guard-lib.mjs";
+import { fetchRetry } from "./net-retry.mjs";
 
 const env = process.env;
 const mode = process.argv[2];
@@ -34,11 +35,11 @@ const vercelReady = !!(env.VERCEL_TOKEN && env.VERCEL_ORG_ID && env.VERCEL_PROJE
 
 const gh = async (p, init = {}) => {
   if (!env.GITHUB_TOKEN || !env.GITHUB_REPOSITORY) return null;
-  const r = await fetch(`https://api.github.com/repos/${env.GITHUB_REPOSITORY}${p}`, {
+  const r = await fetchRetry(`https://api.github.com/repos/${env.GITHUB_REPOSITORY}${p}`, () => ({
     ...init,
     headers: { authorization: `Bearer ${env.GITHUB_TOKEN}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "pulse-desk-deploy-guard", ...(init.body ? { "content-type": "application/json" } : {}) },
     signal: AbortSignal.timeout(30_000),
-  });
+  }));
   if (!r.ok) throw new Error(`GitHub answered ${r.status} for ${init.method ?? "GET"} ${p.split("?")[0]}`);
   return r.status === 204 ? null : r.json();
 };

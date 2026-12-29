@@ -6,7 +6,7 @@ name: Watch
 # (/api/jobs?lane=grade|stocks|feeds|bets|house), each its own server call with its own 270 s, all inside the
 # database's ten-minute window. The bets lane runs the exchanges' lists, grading and gap check, which this job used to
 # ask for separately. If the site says it is unhealthy, the job runs the single collector itself (/api/collect, the
-# fallback), asks again, and fails if that did not cure it. GitHub emails the repository's owner when a scheduled job
+# fallback) and asks again; it fails when the site does not answer (cicd5: a check that is still red is the Health alert's). GitHub emails the repository's owner when a scheduled job
 # fails. With the lanes switched off (/api/jobs?mode=lanes-off) the nudge runs the single collector as before and the
 # lane calls return at once.
 #
@@ -85,17 +85,24 @@ jobs:
             -H "Authorization: Bearer $CRON_SECRET" \
             https://pulse-desk-kappa-two.vercel.app/api/collect || true
           cat report.json 2>/dev/null; echo
-      - name: Ask again, and fail if it is still not healthy
+      # cicd5: 503 is the site answering that one of its own checks is red. The Health alert reads the same answer and
+      # keeps that check's issue, so the Watch only warns: 9 of its 14 red runs from 12-22 to 12-29 said the same thing
+      # a second time. No answer, or any other code, still fails the run.
+      - name: Ask again, and fail if the site does not answer
         if: steps.first.outputs.code != '200'
         run: |
           code=$(curl -sS -o health.json -w "%{http_code}" --max-time 60 https://pulse-desk-kappa-two.vercel.app/api/health || echo 000)
           cat health.json 2>/dev/null; echo
+          if [ "$code" = "503" ]; then echo "::warning::the site is still not healthy (above); the Health alert keeps the issue"; exit 0; fi
           test "$code" = "200"
-      - name: Fail the run when a lane answered other than 200 or 409
+      # cicd5: 207 is a lane that ran with one step failed. The step is kept with the run and judged by /api/health and
+      # the Database health job, so it warns here (the other 5 of the 14).
+      - name: Fail the run when a lane answered other than 200, 207 or 409
         if: always()
         run: |
           if [ ! -s lanes.txt ]; then echo "::error::no lane answer was recorded"; exit 1; fi
-          if grep -vE ' (200|409)$' lanes.txt; then echo "::error::a collector lane answered other than 200 or 409 (listed above)"; exit 1; fi
+          if grep -E ' 207$' lanes.txt; then echo "::warning::a collector lane ran with a step failed (listed above)"; fi
+          if grep -vE ' (200|207|409)$' lanes.txt; then echo "::error::a collector lane answered other than 200, 207 or 409 (listed above)"; exit 1; fi
 
   # cicd2 round 2 (2026-12-21): its own job, beside the collector. As the Watch's last step but one it began only after
   # every lane had ended: 9 of 32 runs read were refused (409, two or three of them late starts), and the missed-run alarm that
@@ -105,7 +112,13 @@ jobs:
     timeout-minutes: 6
     permissions:
       actions: read
+      contents: read
     steps:
+      # cicd5: only for scripts/ci-red.mjs, which names the test behind a red CI run on main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          sparse-checkout: scripts
       - name: Store the GitHub jobs' recent runs for Data status
         # Inside the database window only; the site refuses it outside the window (409) and the next run stores it.
         # GitHub's own token for this run reads the list (read-only); nothing else is sent.
@@ -126,6 +139,9 @@ jobs:
             gh run list -R "$GITHUB_REPOSITORY" --status "$st" --created ">=$since" -L 50 --json "$fields" >> runs.ndjson || true
           done
           jq -s 'add // []' runs.ndjson > runs.json
+          # cicd5: CI's failed runs on main carry the failing tests' names.
+          note=$(node scripts/ci-red.mjs --note || true)
+          jq --arg n "$note" 'map(if .workflowName == "CI" and .headBranch == "main" and $n != "" then . + {note: $n} else . end)' runs.json > named.json && mv named.json runs.json
           echo "runs: $(jq length runs.json)"
           curl -sS -w "\n%{http_code}\n" --max-time 60 -A "github-actions-watch" \
             -H "Authorization: Bearer $CRON_SECRET" -H "content-type: application/json" \
