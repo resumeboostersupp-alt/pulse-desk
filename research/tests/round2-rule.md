@@ -38,3 +38,9 @@ For every kind of stored row (a "kind" is the `kind` column of the forward table
 - History studies on stocks: every one uses today's list of companies (known, said on the pages), and some use the day's close to decide and to buy (known since 12-02). I expect **no new one that
   turns a pass around**, and one or two passed studies whose dates of filings or earnings come from a calendar with no "known since" day.
 - Settings: most passed studies chose on an earlier half and judged on a later one. I expect the leaks to be in entries that judged a second time on years already seen, and that they said so.
+
+## Added before the second read (filings, bet prices, listings)
+
+`round2-other-tables.mjs` traces three stores outside the forward table. Expected: no filing used in a session that had closed when the SEC accepted it (the entry session is made from the
+acceptance time); no daily bet price taken after its bet's closing time; names that left a list written up to a few days after the day they left, which matters only if a test treats the
+day they left as known on that day. Bet prices are dropped as each row is read.
