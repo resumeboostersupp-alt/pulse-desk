@@ -17,15 +17,15 @@ The register up to 2026-12-29-sig21-empty-cells-batch. Run the script again afte
 | Cells | Number |
 |---|---|
 | All (32 strategies x 19 markets) | 608 |
-| Tested with a finished result | 171 |
+| Tested with a finished result | 191 |
 | ... passed after costs on past data | 22 |
-| ... tested, no pass after costs | 122 |
+| ... tested, no pass after costs | 138 |
 | ... ahead before costs only | 3 |
 | ... forecast score only, no trade tested | 17 |
 | ... cost of placing a trade only | 2 |
-| ... tested, too few cases or void | 5 |
+| ... tested, too few cases or void | 9 |
 | forward test running | 38 |
-| written down, not yet run | 22 |
+| written down, not yet run | 2 |
 | not tested, stored data could answer | 16 |
 | cannot be tested, data missing | 30 |
 | does not apply here | 331 |
@@ -41,17 +41,17 @@ K is Kalshi, P is Polymarket. The number is how many register entries sit in the
 | Strategy | Large | Mid | Small | Funds | Commod. | Curr. | Coins | Bonds | K econ. | K market | K polit. | K other | P econ. | P market | P polit. | P other | Sports | Weather | Props |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Follow the trend (own it while it is above its own past) | failed 4 | failed 3 | failed 1 | failed 5 | failed 2 | failed 1 | failed 1 | failed 1 | - | - | - | - | - | - | - | - | - | - | - |
-| Own the strongest of the group | PASS 8 | PASS 8 | failed 7 | too few 2 | not run 1 | not run 1 | failed 1 | no data | - | - | - | - | - | - | - | - | - | - | - |
+| Own the strongest of the group | PASS 8 | PASS 8 | failed 7 | too few 2 | failed 1 | failed 1 | failed 1 | no data | - | - | - | - | - | - | - | - | - | - | - |
 | Breakout or new high | failed 10 | failed 9 | failed 9 | failed 2 | failed 2 | failed 2 | failed 2 | failed 2 | - | - | - | - | - | - | - | - | - | - | - |
-| Quiet stretch, then a break upward | failed 3 | failed 3 | failed 3 | not run 1 | not run 1 | not run 1 | no data | not run 1 | - | - | - | - | - | - | - | - | - | - | - |
-| Buy a dip inside an uptrend | failed 3 | failed 3 | failed 3 | failed 3 | failed 1 | not run 1 | no data | failed 1 | - | - | - | - | - | - | - | - | - | - | - |
-| Buy what just fell | PASS 9 | PASS 7 | failed 5 | not run 1 | not run 1 | not run 1 | no data | no data | - | - | - | - | - | - | - | - | - | - | - |
+| Quiet stretch, then a break upward | failed 3 | failed 3 | failed 3 | failed 1 | too few 1 | too few 1 | no data | too few 1 | - | - | - | - | - | - | - | - | - | - | - |
+| Buy a dip inside an uptrend | failed 3 | failed 3 | failed 3 | failed 3 | failed 1 | failed 1 | no data | failed 1 | - | - | - | - | - | - | - | - | - | - | - |
+| Buy what just fell | PASS 9 | PASS 7 | failed 5 | failed 1 | failed 1 | failed 1 | no data | no data | - | - | - | - | - | - | - | - | - | - | - |
 | Buy the weakest of the past years | PASS 3 | PASS 3 | not run 1 | too few 1 | OPEN | OPEN | no data | no data | - | - | - | - | - | - | - | - | - | - | - |
-| Own the calmest (or the wildest) of the group | PASS 4 | PASS 4 | failed 2 | not run 1 | OPEN | OPEN | no data | no data | - | - | - | - | - | - | - | - | - | - | - |
-| Own less when it swings more | OPEN | OPEN | OPEN | too few 2 | not run 1 | not run 1 | no data | not run 1 | - | - | - | - | - | - | - | - | - | - | - |
+| Own the calmest (or the wildest) of the group | PASS 4 | PASS 4 | failed 2 | failed 1 | OPEN | OPEN | no data | no data | - | - | - | - | - | - | - | - | - | - | - |
+| Own less when it swings more | OPEN | OPEN | OPEN | too few 2 | failed 1 | failed 1 | no data | failed 1 | - | - | - | - | - | - | - | - | - | - | - |
 | Certain days or months | failed 1 | failed 1 | PASS 2 | PASS 4 | OPEN | OPEN | too few 1 | failed 1 | - | - | - | - | - | - | - | - | - | - | - |
 | After an extreme move, a gap or an after-hours move | failed 7 | failed 7 | failed 7 | PASS 5 | PASS 6 | failed 3 | failed 3 | failed 3 | - | - | - | - | - | - | - | - | - | - | - |
-| One market moves first, another follows | failed 2 | failed 2 | failed 1 | failed 1 | OPEN | OPEN | no data | not run 1 | - | - | - | - | - | - | - | - | - | - | - |
+| One market moves first, another follows | failed 2 | failed 2 | failed 1 | failed 1 | OPEN | OPEN | no data | failed 1 | - | - | - | - | - | - | - | - | - | - | - |
 | Own what pays more to hold | running 1 | running 1 | no data | no data | not run 1 | failed 1 | no data | no data | - | - | - | - | - | - | - | - | - | - | - |
 | Heavy short selling or crowded positions | failed 6 | failed 6 | failed 5 | no data | too few 1 | no data | no data | no data | - | - | - | - | - | - | - | - | - | - | - |
 | What options traders are doing | before costs 10 | before costs 10 | failed 2 | no data | no data | no data | no data | no data | - | - | - | - | - | - | - | - | - | - | - |
@@ -60,10 +60,10 @@ K is Kalshi, P is Polymarket. The number is how many register entries sit in the
 | Splits, share sales, spin-offs, dividends and deals | failed 7 | failed 7 | failed 9 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
 | Insiders and members of Congress | failed 12 | failed 12 | failed 3 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
 | News, mood and attention | running 13 | running 13 | running 2 | before costs 5 | running 4 | running 3 | failed 4 | no data | failed 16 | failed 16 | failed 16 | failed 16 | failed 16 | failed 16 | failed 16 | failed 16 | failed 16 | failed 15 | failed 15 |
-| Volume and money flows | failed 3 | failed 2 | failed 1 | not run 1 | OPEN | OPEN | failed 2 | OPEN | running 1 | running 1 | running 1 | running 1 | running 1 | running 1 | running 1 | running 1 | running 1 | running 1 | running 1 |
+| Volume and money flows | failed 3 | failed 2 | failed 1 | failed 1 | OPEN | OPEN | failed 2 | OPEN | running 1 | running 1 | running 1 | running 1 | running 1 | running 1 | running 1 | running 1 | running 1 | running 1 | running 1 |
 | Supply, demand and use | running 1 | running 1 | running 1 | - | failed 3 | failed 1 | PASS 3 | - | - | - | - | - | - | - | - | - | - | - | - |
 | A model of many inputs | failed 38 | failed 37 | failed 29 | failed 3 | running 2 | OPEN | score 4 | OPEN | - | - | - | - | - | - | - | - | - | - | - |
-| The site's own stock BUY rule | PASS 15 | PASS 15 | PASS 14 | not run 1 | not run 1 | not run 1 | no data | not run 1 | - | - | - | - | - | - | - | - | - | - | - |
+| The site's own stock BUY rule | PASS 15 | PASS 15 | PASS 14 | failed 1 | failed 1 | too few 1 | no data | failed 1 | - | - | - | - | - | - | - | - | - | - | - |
 | When and how to get in or out | failed 3 | failed 1 | failed 1 | failed 6 | failed 2 | saving 1 | saving 1 | failed 2 | - | - | - | - | - | - | - | - | - | - | - |
 | Favourites or long shots by price | - | - | - | - | - | - | - | - | failed 11 | failed 11 | failed 11 | failed 11 | failed 11 | failed 11 | failed 11 | failed 11 | failed 13 | failed 10 | failed 7 |
 | Correct the price itself | - | - | - | - | - | - | - | - | failed 8 | failed 8 | failed 8 | failed 8 | failed 9 | failed 9 | failed 9 | failed 9 | failed 10 | failed 6 | failed 5 |
@@ -194,8 +194,8 @@ Cases are the most the test had, read from its results file.
 | Own the strongest of the group | Mid-size US stocks | passed after costs on past data | 2026-12-01-short-horizon-signals (did not pass, after costs, 299 months); 2026-12-02-model-stock-portfolio (did not pass, after costs, 310 months); 2026-12-02-rule-sweep (passed in part, after costs, 274 months); 2026-12-08-survivor-free-rules-history (not yet run, after costs); 2026-12-08-swing-setups-history (did not pass, after costs, 81592 trades + 209 weeks); 2026-12-08-swing-setups-forward (running, after costs); 2026-12-08-sw2-families-history (did not pass, after costs); 2026-12-09-tiingo-rule-sweep-sample (not yet run, after costs) |
 | Own the strongest of the group | Small US stocks | tested, no pass after costs | 2026-12-01-short-horizon-signals (did not pass, after costs, 299 months); 2026-12-08-swing-setups-history (did not pass, after costs, 81592 trades + 209 weeks); 2026-12-08-swing-setups-forward (running, after costs); 2026-12-08-sw2-families-history (did not pass, after costs); 2026-12-09-tiingo-rule-sweep-sample (not yet run, after costs); 2026-12-14-m7-cheap-arms-vol-matched (did not pass, after costs, 2685 cases); 2026-12-14-m7-cheap-arms-survivor-free (not yet run, after costs) |
 | Own the strongest of the group | Stock funds | tested, too few cases or void | 2026-12-08-sig-02-industry-momentum (void, after costs); 2026-12-08-sig-25-country-etf-value-momentum (void, after costs) |
-| Own the strongest of the group | Commodities | written down, not yet run | 2026-12-29-sig21-empty-cells-batch (not yet run, after costs) |
-| Own the strongest of the group | Currencies | written down, not yet run | 2026-12-29-sig21-empty-cells-batch (not yet run, after costs) |
+| Own the strongest of the group | Commodities | tested, no pass after costs | 2026-12-29-sig21-empty-cells-batch (did not pass, after costs, 159 months) |
+| Own the strongest of the group | Currencies | tested, no pass after costs | 2026-12-29-sig21-empty-cells-batch (did not pass, after costs, 159 months) |
 | Own the strongest of the group | Coins | tested, no pass after costs | 2026-12-08-sig-03-coin-xs-momentum (did not pass, after costs) |
 | Breakout or new high | Large US stocks | tested, no pass after costs | 2026-12-01-short-horizon-signals (did not pass, after costs, 299 months); 2026-12-02-rule-sweep (did not pass, after costs, 274 months); 2026-12-05-breakout-rules-history (did not pass, after costs, 527001 rows + 13332 rows + 19670 rows); 2026-12-05-breakout-rules-forward (running, after costs); 2026-12-06-indicator-direction-baselines (did not pass, forecast score, 749 dates); 2026-12-07-ticker-header-readings-history (did not pass, no costs taken off, 47 months); 2026-12-08-swing-setups-history (did not pass, after costs, 81592 trades + 209 weeks); 2026-12-08-swing-setups-forward (running, after costs); 2026-12-08-sw2-families-history (did not pass, after costs); 2026-12-21-signals1-indicator-forward (running, after costs) |
 | Breakout or new high | Mid-size US stocks | tested, no pass after costs | 2026-12-01-short-horizon-signals (did not pass, after costs, 299 months); 2026-12-02-rule-sweep (did not pass, after costs, 274 months); 2026-12-05-breakout-rules-history (did not pass, after costs, 527001 rows + 13332 rows + 19670 rows); 2026-12-05-breakout-rules-forward (running, after costs); 2026-12-07-ticker-header-readings-history (did not pass, no costs taken off, 47 months); 2026-12-08-swing-setups-history (did not pass, after costs, 81592 trades + 209 weeks); 2026-12-08-swing-setups-forward (running, after costs); 2026-12-08-sw2-families-history (did not pass, after costs); 2026-12-21-signals1-indicator-forward (running, after costs) |
@@ -208,23 +208,23 @@ Cases are the most the test had, read from its results file.
 | Quiet stretch, then a break upward | Large US stocks | tested, no pass after costs | 2026-12-08-sw2-flagship-history (did not pass, after costs, 2065 trades + 159 weeks); 2026-12-14-bb-squeeze-direction-history (did not pass, after costs, 5435 trades + 101 weeks); 2026-12-19-catboll-squeeze-volume-break-history (did not pass, after costs, 1919 trades) |
 | Quiet stretch, then a break upward | Mid-size US stocks | tested, no pass after costs | 2026-12-08-sw2-flagship-history (did not pass, after costs, 2065 trades + 159 weeks); 2026-12-14-bb-squeeze-direction-history (did not pass, after costs, 5435 trades + 101 weeks); 2026-12-19-catboll-squeeze-volume-break-history (did not pass, after costs, 1919 trades) |
 | Quiet stretch, then a break upward | Small US stocks | tested, no pass after costs | 2026-12-08-sw2-flagship-history (did not pass, after costs, 2065 trades + 159 weeks); 2026-12-14-bb-squeeze-direction-history (did not pass, after costs, 5435 trades + 101 weeks); 2026-12-19-catboll-squeeze-volume-break-history (did not pass, after costs, 1919 trades) |
-| Quiet stretch, then a break upward | Stock funds | written down, not yet run | 2026-12-29-sig21-empty-cells-batch (not yet run, after costs) |
-| Quiet stretch, then a break upward | Commodities | written down, not yet run | 2026-12-29-sig21-empty-cells-batch (not yet run, after costs) |
-| Quiet stretch, then a break upward | Currencies | written down, not yet run | 2026-12-29-sig21-empty-cells-batch (not yet run, after costs) |
-| Quiet stretch, then a break upward | Bonds | written down, not yet run | 2026-12-29-sig21-empty-cells-batch (not yet run, after costs) |
+| Quiet stretch, then a break upward | Stock funds | tested, no pass after costs | 2026-12-29-sig21-empty-cells-batch (did not pass, after costs, 159 months) |
+| Quiet stretch, then a break upward | Commodities | tested, too few cases or void | 2026-12-29-sig21-empty-cells-batch (too few to tell, after costs, 159 months) |
+| Quiet stretch, then a break upward | Currencies | tested, too few cases or void | 2026-12-29-sig21-empty-cells-batch (too few to tell, after costs, 159 months) |
+| Quiet stretch, then a break upward | Bonds | tested, too few cases or void | 2026-12-29-sig21-empty-cells-batch (too few to tell, after costs, 159 months) |
 | Buy a dip inside an uptrend | Large US stocks | tested, no pass after costs | 2026-12-08-swing-setups-history (did not pass, after costs, 81592 trades + 209 weeks); 2026-12-08-swing-setups-forward (running, after costs); 2026-12-08-sw2-families-history (did not pass, after costs) |
 | Buy a dip inside an uptrend | Mid-size US stocks | tested, no pass after costs | 2026-12-08-swing-setups-history (did not pass, after costs, 81592 trades + 209 weeks); 2026-12-08-swing-setups-forward (running, after costs); 2026-12-08-sw2-families-history (did not pass, after costs) |
 | Buy a dip inside an uptrend | Small US stocks | tested, no pass after costs | 2026-12-08-swing-setups-history (did not pass, after costs, 81592 trades + 209 weeks); 2026-12-08-swing-setups-forward (running, after costs); 2026-12-08-sw2-families-history (did not pass, after costs) |
 | Buy a dip inside an uptrend | Stock funds | tested, no pass after costs | 2026-11-30-fund-entry-exit (did not pass, no costs taken off, 216 months); 2026-11-30-pullback-repeat (withdrawn, no costs taken off); 2026-11-30-pullback-corrected (did not pass, no costs taken off, 122 months) |
 | Buy a dip inside an uptrend | Commodities | tested, no pass after costs | 2026-11-30-fund-entry-exit (did not pass, no costs taken off, 216 months) |
-| Buy a dip inside an uptrend | Currencies | written down, not yet run | 2026-12-29-sig21-empty-cells-batch (not yet run, after costs) |
+| Buy a dip inside an uptrend | Currencies | tested, no pass after costs | 2026-12-29-sig21-empty-cells-batch (did not pass, after costs, 159 months) |
 | Buy a dip inside an uptrend | Bonds | tested, no pass after costs | 2026-11-30-fund-entry-exit (did not pass, no costs taken off, 216 months) |
 | Buy what just fell | Large US stocks | passed after costs on past data | 2026-12-02-rule-sweep (passed, after costs, 274 months); 2026-12-06-indicator-direction-baselines (did not pass, forecast score, 749 dates); 2026-12-07-ticker-header-readings-history (did not pass, no costs taken off, 47 months); 2026-12-08-survivor-free-rules-history (not yet run, after costs); 2026-12-08-swing-setups-history (did not pass, after costs, 81592 trades + 209 weeks); 2026-12-08-swing-setups-forward (running, after costs); 2026-12-08-sig-14-weekly-industry-adj-reversal (not yet run, after costs); 2026-12-08-sw2-families-history (did not pass, after costs); 2026-12-09-tiingo-rule-sweep-sample (not yet run, after costs) |
 | Buy what just fell | Mid-size US stocks | passed after costs on past data | 2026-12-02-rule-sweep (passed, after costs, 274 months); 2026-12-07-ticker-header-readings-history (did not pass, no costs taken off, 47 months); 2026-12-08-survivor-free-rules-history (not yet run, after costs); 2026-12-08-swing-setups-history (did not pass, after costs, 81592 trades + 209 weeks); 2026-12-08-swing-setups-forward (running, after costs); 2026-12-08-sw2-families-history (did not pass, after costs); 2026-12-09-tiingo-rule-sweep-sample (not yet run, after costs) |
 | Buy what just fell | Small US stocks | tested, no pass after costs | 2026-12-07-ticker-header-readings-history (did not pass, no costs taken off, 47 months); 2026-12-08-swing-setups-history (did not pass, after costs, 81592 trades + 209 weeks); 2026-12-08-swing-setups-forward (running, after costs); 2026-12-08-sw2-families-history (did not pass, after costs); 2026-12-09-tiingo-rule-sweep-sample (not yet run, after costs) |
-| Buy what just fell | Stock funds | written down, not yet run | 2026-12-29-sig21-empty-cells-batch (not yet run, after costs) |
-| Buy what just fell | Commodities | written down, not yet run | 2026-12-29-sig21-empty-cells-batch (not yet run, after costs) |
-| Buy what just fell | Currencies | written down, not yet run | 2026-12-29-sig21-empty-cells-batch (not yet run, after costs) |
+| Buy what just fell | Stock funds | tested, no pass after costs | 2026-12-29-sig21-empty-cells-batch (did not pass, after costs, 159 months) |
+| Buy what just fell | Commodities | tested, no pass after costs | 2026-12-29-sig21-empty-cells-batch (did not pass, after costs, 159 months) |
+| Buy what just fell | Currencies | tested, no pass after costs | 2026-12-29-sig21-empty-cells-batch (did not pass, after costs, 159 months) |
 | Buy the weakest of the past years | Large US stocks | passed after costs on past data | 2026-12-02-rule-sweep (passed, after costs, 274 months); 2026-12-08-survivor-free-rules-history (not yet run, after costs); 2026-12-09-tiingo-rule-sweep-sample (not yet run, after costs) |
 | Buy the weakest of the past years | Mid-size US stocks | passed after costs on past data | 2026-12-02-rule-sweep (passed, after costs, 274 months); 2026-12-08-survivor-free-rules-history (not yet run, after costs); 2026-12-09-tiingo-rule-sweep-sample (not yet run, after costs) |
 | Buy the weakest of the past years | Small US stocks | written down, not yet run | 2026-12-09-tiingo-rule-sweep-sample (not yet run, after costs) |
@@ -232,11 +232,11 @@ Cases are the most the test had, read from its results file.
 | Own the calmest (or the wildest) of the group | Large US stocks | passed after costs on past data | 2026-12-01-lowvar-alpha (did not pass, no costs taken off, 372 months + 378 months); 2026-12-02-rule-sweep (passed in part, after costs, 274 months); 2026-12-08-survivor-free-rules-history (not yet run, after costs); 2026-12-09-tiingo-rule-sweep-sample (not yet run, after costs) |
 | Own the calmest (or the wildest) of the group | Mid-size US stocks | passed after costs on past data | 2026-12-01-lowvar-alpha (did not pass, no costs taken off, 372 months + 378 months); 2026-12-02-rule-sweep (passed in part, after costs, 274 months); 2026-12-08-survivor-free-rules-history (not yet run, after costs); 2026-12-09-tiingo-rule-sweep-sample (not yet run, after costs) |
 | Own the calmest (or the wildest) of the group | Small US stocks | tested, no pass after costs | 2026-12-01-lowvar-alpha (did not pass, no costs taken off, 372 months + 378 months); 2026-12-09-tiingo-rule-sweep-sample (not yet run, after costs) |
-| Own the calmest (or the wildest) of the group | Stock funds | written down, not yet run | 2026-12-29-sig21-empty-cells-batch (not yet run, after costs) |
+| Own the calmest (or the wildest) of the group | Stock funds | tested, no pass after costs | 2026-12-29-sig21-empty-cells-batch (did not pass, after costs, 159 months) |
 | Own less when it swings more | Stock funds | tested, too few cases or void | 2026-12-01-volshare-episodes (too few to tell, no costs taken off, 3 cases); 2026-12-08-sig-15-vol-managed-exposure (void, after costs) |
-| Own less when it swings more | Commodities | written down, not yet run | 2026-12-29-sig21-empty-cells-batch (not yet run, after costs) |
-| Own less when it swings more | Currencies | written down, not yet run | 2026-12-29-sig21-empty-cells-batch (not yet run, after costs) |
-| Own less when it swings more | Bonds | written down, not yet run | 2026-12-29-sig21-empty-cells-batch (not yet run, after costs) |
+| Own less when it swings more | Commodities | tested, no pass after costs | 2026-12-29-sig21-empty-cells-batch (did not pass, after costs, 159 months) |
+| Own less when it swings more | Currencies | tested, no pass after costs | 2026-12-29-sig21-empty-cells-batch (did not pass, after costs, 159 months) |
+| Own less when it swings more | Bonds | tested, no pass after costs | 2026-12-29-sig21-empty-cells-batch (did not pass, after costs, 159 months) |
 | Certain days or months | Large US stocks | tested, no pass after costs | 2026-12-01-short-horizon-signals (did not pass, after costs, 299 months) |
 | Certain days or months | Mid-size US stocks | tested, no pass after costs | 2026-12-01-short-horizon-signals (did not pass, after costs, 299 months) |
 | Certain days or months | Small US stocks | passed after costs on past data | 2026-12-01-short-horizon-signals (did not pass, after costs, 299 months); 2026-12-07-history-seasonality (passed, after costs, 5218 cases) |
@@ -255,7 +255,7 @@ Cases are the most the test had, read from its results file.
 | One market moves first, another follows | Mid-size US stocks | tested, no pass after costs | 2026-12-01-short-horizon-signals (did not pass, after costs, 299 months); 2026-12-14-commodity-producer-next-day (not yet run, no costs taken off) |
 | One market moves first, another follows | Small US stocks | tested, no pass after costs | 2026-12-01-short-horizon-signals (did not pass, after costs, 299 months) |
 | One market moves first, another follows | Stock funds | tested, no pass after costs | 2026-12-07-history-lead-lag (did not pass, after costs, 988 cases) |
-| One market moves first, another follows | Bonds | written down, not yet run | 2026-12-29-sig21-empty-cells-batch (not yet run, after costs) |
+| One market moves first, another follows | Bonds | tested, no pass after costs | 2026-12-29-sig21-empty-cells-batch (did not pass, after costs, 159 months) |
 | Own what pays more to hold | Large US stocks | forward test running | 2026-12-12-dividend-portfolios-forward (running, no costs taken off) |
 | Own what pays more to hold | Mid-size US stocks | forward test running | 2026-12-12-dividend-portfolios-forward (running, no costs taken off) |
 | Own what pays more to hold | Commodities | written down, not yet run | 2026-12-08-sig-18-commodity-basis (not yet run, no costs taken off) |
@@ -300,7 +300,7 @@ Cases are the most the test had, read from its results file.
 | Volume and money flows | Large US stocks | tested, no pass after costs | 2026-12-06-indicator-direction-baselines (did not pass, forecast score, 749 dates); 2026-12-07-ticker-header-readings-history (did not pass, no costs taken off, 47 months); 2026-12-21-signals1-indicator-forward (running, after costs) |
 | Volume and money flows | Mid-size US stocks | tested, no pass after costs | 2026-12-07-ticker-header-readings-history (did not pass, no costs taken off, 47 months); 2026-12-21-signals1-indicator-forward (running, after costs) |
 | Volume and money flows | Small US stocks | tested, no pass after costs | 2026-12-07-ticker-header-readings-history (did not pass, no costs taken off, 47 months) |
-| Volume and money flows | Stock funds | written down, not yet run | 2026-12-29-sig21-empty-cells-batch (not yet run, after costs) |
+| Volume and money flows | Stock funds | tested, no pass after costs | 2026-12-29-sig21-empty-cells-batch (did not pass, after costs, 159 months) |
 | Volume and money flows | Coins | tested, no pass after costs | 2026-12-07-crypto-orderflow-forward (running, no costs taken off); 2026-12-22-sentiment5-btc-fund-flows-history (did not pass, after costs, 156 cases) |
 | Volume and money flows | Kalshi: economy | forward test running | 2026-12-06-large-trade-imbalance (running, after costs) |
 | Volume and money flows | Kalshi: market prices | forward test running | 2026-12-06-large-trade-imbalance (running, after costs) |
@@ -328,10 +328,10 @@ Cases are the most the test had, read from its results file.
 | The site's own stock BUY rule | Large US stocks | passed after costs on past data | 2026-12-14-signals1-indicator-rule-forward (running, after costs); 2026-12-20-screener3-opportunities-forward (running, after costs); 2026-12-21-screener4-best-buys-forward (running, after costs); 2026-12-20-learn5-best-buy-formula (passed in part, after costs, 45 dates); 2026-12-21-signals1-best-buys-formula-challenger (not yet run, after costs); 2026-12-21-learn8-formula-fair-ties (passed in part, after costs, 45 dates); 2026-12-22-ratings4-buy-challengers-forward (running, after costs); 2026-12-27-buys1-signal-buy-why (did not pass, after costs, 50 dates); 2026-12-27-buys1-strict-buy-history (did not pass, after costs, 247 dates); 2026-12-27-buys1-strict-buy-forward (running, after costs); 2026-12-27-buys4-laggard-veto-history (did not pass, after costs, 312 dates); 2026-12-27-buys4-no-call-history (did not pass, after costs, 332 dates); 2026-12-27-buys3-long-hold-liquid (did not pass, after costs, 474 dates); 2026-12-28-buys8-strict-buy-stopped-forward (running, after costs); 2026-12-28-buys13-steady-buy-forward (running, after costs) |
 | The site's own stock BUY rule | Mid-size US stocks | passed after costs on past data | 2026-12-14-signals1-indicator-rule-forward (running, after costs); 2026-12-20-screener3-opportunities-forward (running, after costs); 2026-12-21-screener4-best-buys-forward (running, after costs); 2026-12-20-learn5-best-buy-formula (passed in part, after costs, 45 dates); 2026-12-21-signals1-best-buys-formula-challenger (not yet run, after costs); 2026-12-21-learn8-formula-fair-ties (passed in part, after costs, 45 dates); 2026-12-22-ratings4-buy-challengers-forward (running, after costs); 2026-12-27-buys1-signal-buy-why (did not pass, after costs, 50 dates); 2026-12-27-buys1-strict-buy-history (did not pass, after costs, 247 dates); 2026-12-27-buys1-strict-buy-forward (running, after costs); 2026-12-27-buys4-laggard-veto-history (did not pass, after costs, 312 dates); 2026-12-27-buys4-no-call-history (did not pass, after costs, 332 dates); 2026-12-27-buys3-long-hold-liquid (did not pass, after costs, 474 dates); 2026-12-28-buys8-strict-buy-stopped-forward (running, after costs); 2026-12-28-buys13-steady-buy-forward (running, after costs) |
 | The site's own stock BUY rule | Small US stocks | passed after costs on past data | 2026-12-20-screener2-wide-indicator-forward (running, after costs); 2026-12-20-screener3-opportunities-forward (running, after costs); 2026-12-21-screener4-best-buys-forward (running, after costs); 2026-12-20-learn5-best-buy-formula (passed in part, after costs, 45 dates); 2026-12-21-signals1-best-buys-formula-challenger (not yet run, after costs); 2026-12-21-learn8-formula-fair-ties (passed in part, after costs, 45 dates); 2026-12-22-ratings4-buy-challengers-forward (running, after costs); 2026-12-27-buys1-signal-buy-why (did not pass, after costs, 50 dates); 2026-12-27-buys1-strict-buy-history (did not pass, after costs, 247 dates); 2026-12-27-buys1-strict-buy-forward (running, after costs); 2026-12-27-buys4-laggard-veto-history (did not pass, after costs, 312 dates); 2026-12-27-buys4-no-call-history (did not pass, after costs, 332 dates); 2026-12-27-buys3-long-hold-liquid (did not pass, after costs, 474 dates); 2026-12-28-buys8-strict-buy-stopped-forward (running, after costs) |
-| The site's own stock BUY rule | Stock funds | written down, not yet run | 2026-12-29-sig21-empty-cells-batch (not yet run, after costs) |
-| The site's own stock BUY rule | Commodities | written down, not yet run | 2026-12-29-sig21-empty-cells-batch (not yet run, after costs) |
-| The site's own stock BUY rule | Currencies | written down, not yet run | 2026-12-29-sig21-empty-cells-batch (not yet run, after costs) |
-| The site's own stock BUY rule | Bonds | written down, not yet run | 2026-12-29-sig21-empty-cells-batch (not yet run, after costs) |
+| The site's own stock BUY rule | Stock funds | tested, no pass after costs | 2026-12-29-sig21-empty-cells-batch (did not pass, after costs, 159 months) |
+| The site's own stock BUY rule | Commodities | tested, no pass after costs | 2026-12-29-sig21-empty-cells-batch (did not pass, after costs, 159 months) |
+| The site's own stock BUY rule | Currencies | tested, too few cases or void | 2026-12-29-sig21-empty-cells-batch (too few to tell, after costs, 159 months) |
+| The site's own stock BUY rule | Bonds | tested, no pass after costs | 2026-12-29-sig21-empty-cells-batch (did not pass, after costs, 159 months) |
 | When and how to get in or out | Large US stocks | tested, no pass after costs | 2026-12-02-entry-open-or-close (did not pass, no costs taken off, 5028 days); 2026-12-02-entry-all-at-once-or-spread (passed in part, saving only); 2026-12-02-exploder-exit-rules (did not pass, after costs, 13243 cases) |
 | When and how to get in or out | Mid-size US stocks | tested, no pass after costs | 2026-12-02-exploder-exit-rules (did not pass, after costs, 13243 cases) |
 | When and how to get in or out | Small US stocks | tested, no pass after costs | 2026-12-02-exploder-exit-rules (did not pass, after costs, 13243 cases) |
