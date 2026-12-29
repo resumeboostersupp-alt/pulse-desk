@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-29-algo21-voices-first-such-row",
- "entries": 687,
+ "upTo": "2026-12-29-tests2-direction-positions-when-published",
+ "entries": 692,
  "strategies": 346,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
-  "described": 80,
-  "rule": 145
+  "described": 83,
+  "rule": 147
  },
  "counts": {
   "passed": 22,
