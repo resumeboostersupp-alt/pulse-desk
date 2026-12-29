@@ -75,24 +75,27 @@ test("recordLine: a market quotes its own exchange's BUYs of the edge's kind", a
   const k = hitSummary(rows(300, 135, 0.6), "history");
   const p = hitSummary(rows(50, 30, 0.6, { venue: "polymarket" }), "history");
   const rec = { own: { history: { graded: 350, mean: -0.1, state: "collecting", hits: hitSummary([...rows(300, 135, 0.6), ...rows(50, 30, 0.6)], "history") } }, byVenue: { kalshi: { history: k }, polymarket: { history: p } } };
-  assert.match(recordLine("history", rec, null, "kalshi"), /^not tested yet: Kalshi BUYs so far 300 graded, won 45% vs 60% its prices implied, .*worse than its prices implied so far, judged 2027-06-30/);
-  assert.match(recordLine("history", rec, null, "polymarket"), /^not tested yet: Polymarket BUYs so far 50 graded, won 60% vs 60%/);
+  assert.match(recordLine("history", rec, null, "kalshi"), /^not tested yet: Kalshi BUYs so far 300 graded, judged 2027-06-30/);
+  assert.match(recordLine("history", rec, null, "polymarket"), /^not tested yet: Polymarket BUYs so far 50 graded, judged/);
   // No split for this exchange: every exchange's.
   assert.match(recordLine("history", { own: rec.own }, null, "kalshi"), /^not tested yet: BUYs so far 350 graded/);
   // A judged state still wins.
   assert.match(recordLine("history", { own: { history: { ...rec.own.history, state: "did not pass" } } }, null, "kalshi"), /^tested: did not pass/);
 });
 
-test("the board's record line: this exchange's kinds, the worse ones first", async () => {
+test("the board's record line: this exchange's kinds as counts while open, a judged failure first and with its result", async () => {
   const { aliasImports } = await import("./test-pglite.ts");
   aliasImports();
   const { hitSummary } = await import("./bet-verdict.ts");
   const { boardRecord } = await import("./bets-board.server.ts");
   const { recordSentence } = await import("./bet-verdict.ts");
   const k = { history: hitSummary(rows(300, 135, 0.6), "history"), cross: hitSummary(rows(40, 40, 0.97, { kind: "cross", result: 0.02 }), "cross") };
-  const b = boardRecord({ record: { byVenue: { kalshi: k } } }, "kalshi");
+  const open = boardRecord({ record: { byVenue: { kalshi: k } } }, "kalshi");
+  assert.deepEqual(open.kinds.map((x) => [x.kind, x.words, x.worse]), [["history", "300 graded", false], ["cross", "40 graded", false], ["fair", "none graded yet", false], ["ladder", "none graded yet", false]], "tests1: no result of an open test");
+  const b = boardRecord({ record: { byVenue: { kalshi: k }, own: { history: { graded: 300, mean: -0.16, state: "did not pass" } } } }, "kalshi");
+  assert.match(b.kinds[0].words, /won 45% vs 60% its prices implied/);
   assert.deepEqual(b.kinds.map((x) => x.kind), ["history", "cross", "fair", "ladder"]);
-  assert.equal(boardRecord({ record: {}, ladderWords: "12 graded so far, +3¢ a pair after fees" }, "kalshi").kinds[0].kind, "ladder");
+  assert.equal(boardRecord({ record: {}, ladderWords: "12 graded so far" }, "kalshi").kinds[0].kind, "ladder");
   assert.equal(b.kinds[0].worse, true);
   assert.equal(b.kinds[2].words, "none graded yet");
   // No record at all (an older kv): every kind says so.
@@ -255,9 +258,10 @@ test("ladderRecord: collecting before the judge date; judged once after it by th
   });
   const before = ladderRecord(rows, Date.parse("2027-02-01T00:00:00Z"));
   assert.equal(before.state, "collecting");
-  assert.match(before.line, /^not tested yet: 40 graded so far, .* 4 paid nothing \(not one ladder\), judged 2027-06-30$/);
+  assert.match(before.line, /^not tested yet: 40 graded so far, judged 2027-06-30$/);
   const after = ladderRecord(rows, Date.parse("2027-07-01T00:00:00Z"));
   assert.equal(after.state, "did not pass");
+  assert.match(after.line, /4 paid nothing \(not one ladder\)/);
   const good = ladderRecord(rows.map((r) => ({ ...r, result: 0.04 + (r.closeDay.endsWith("1") ? 0.01 : 0), won: true })), Date.parse("2027-07-01T00:00:00Z"));
   assert.equal(good.state, "passed");
   assert.equal(ladderRecord(rows.slice(0, 10), Date.parse("2027-07-01T00:00:00Z")).state, "too few to tell");
@@ -294,7 +298,7 @@ test("the grading queue asks about every market a written BUY verdict names, and
 
 // ------------------------------------------------------------------ item 5: BUY filters on the board (edge size, record)
 
-test("the board's BUY filters: edge after fees at least, and kinds graded worse than their prices left out", async () => {
+test("the board's BUY filters: edge after fees at least, and kinds whose test was judged and did not pass left out", async () => {
   const { aliasImports, migratedDb } = await import("./test-pglite.ts");
   aliasImports();
   const sql = await migratedDb();
@@ -314,15 +318,22 @@ test("the board's BUY filters: edge after fees at least, and kinds graded worse 
   assert.deepEqual((await marketBoard(sql as never, { venue: "kalshi", bets: true, minEdge: 0.1 })).rows.map((r) => r.id), []);
   // Nothing graded worse yet: the record filter keeps it.
   assert.deepEqual((await marketBoard(sql as never, { venue: "kalshi", bets: true, trusted: true })).rows.map((r) => r.id), ["K-PAIR"]);
-  // A record in which Kalshi's cross BUYs were graded worse than their prices: the filter leaves them out.
-  const sql2 = await migratedDb();
-  for (const r of (await sql.query(`select * from bets`)) as Array<Record<string, unknown>>) {
-    const cols = Object.keys(r);
-    await sql2.query(`insert into bets (${cols.join(", ")}) values (${cols.map((_, i) => `$${i + 1}`).join(", ")})`, cols.map((c) => r[c]));
-  }
+  // tests1: a kind behind its prices stays while its test is open; judged and not passed, the filter leaves it out.
+  const rows = (await sql.query(`select * from bets`)) as Array<Record<string, unknown>>;
   const worse = { graded: 300, hits: 100, hitRate: 0.33, implied: null, mean: -0.2, gap: null, gapT: null, worse: true };
-  await sql2.query(`insert into kv (key, value, at) values ('bets5-verdict-record', $1::jsonb, now())`, [JSON.stringify({ registerId: "2026-12-14-bets5-verdict-forward", judged: false, cells: {}, line: "", byVenue: { kalshi: { cross: worse } } })]);
-  const hidden = await marketBoard(sql2 as never, { venue: "kalshi", bets: true, trusted: true });
+  // A database each: the board keeps a connection's record for a while.
+  const boardWith = async (state: string) => {
+    const db = await migratedDb();
+    for (const r of rows) {
+      const cols = Object.keys(r);
+      await db.query(`insert into bets (${cols.join(", ")}) values (${cols.map((_, i) => `$${i + 1}`).join(", ")})`, cols.map((c) => r[c]));
+    }
+    await db.query(`insert into kv (key, value, at) values ('bets5-verdict-record', $1::jsonb, now())`, [JSON.stringify({ registerId: "2026-12-14-bets5-verdict-forward", judged: state !== "collecting", cells: { cross: { graded: 300, mean: -0.2, state } }, line: "", byVenue: { kalshi: { cross: worse } } })]);
+    return marketBoard(db as never, { venue: "kalshi", bets: true, trusted: true });
+  };
+  const open = await boardWith("collecting");
+  assert.deepEqual([open.buyFilters?.worse, open.rows.map((r) => r.id)], [[], ["K-PAIR"]]);
+  const hidden = await boardWith("did not pass");
   assert.deepEqual(hidden.buyFilters?.worse, ["cross"]);
   assert.deepEqual(hidden.rows.map((r) => r.id), []);
   assert.equal(hidden.record?.kinds[0].kind, "cross");

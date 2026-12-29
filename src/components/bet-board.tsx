@@ -27,7 +27,7 @@ import { BetFacts, BetMoodChip, BetMove } from "@/components/ui/bet-card-line";
 import { KpiRow } from "@/components/ui/kpi-row";
 import { betKpis, liquidityWords } from "@/lib/bet-card";
 import { VerdictBadge, VerdictLines } from "@/components/bet-verdict";
-import { EDGE_NAMES, recordSentence, VERDICT_ID, VERDICT_RULE } from "@/lib/bet-verdict";
+import { EDGE_NAMES, picksTrust, recordSentence, VERDICT_ID, VERDICT_RULE } from "@/lib/bet-verdict";
 import { bookFill, FILL_DOLLARS, fillSentence } from "@/lib/bets7";
 import { pairFill, pairFillSentence } from "@/lib/bets8";
 import { useCollectorTick } from "@/lib/use-visible-poll";
@@ -585,7 +585,7 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
   const [qSent, setQSent] = useState("");
   const [within, setWithin] = useState(0);
   const [minDollars, setMinDollars] = useState(0);
-  // bets6: with "Bets only", the smallest edge after fees and whether to leave out kinds graded worse than their prices.
+  // bets6: with "Bets only", the smallest edge after fees and whether to leave out kinds whose test was judged and did not pass.
   const [minEdge, setMinEdge] = useState(0);
   const [trusted, setTrusted] = useState(false);
   const [sort, setSort] = useState<string>(venue === "both" ? "gap" : "volume");
@@ -688,8 +688,8 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
           {venue !== "both" && (
             // The shared answer line: a bet has no up or down, and the badge follows the picking tests listed below.
             <AnswerLine
-              trust={board.own?.length || board.picks.tests.some((t) => t.verdict === "passed") ? "passed" : board.picks.tests.some((t) => t.verdict !== "running") ? "no edge" : "untested"}
-              sentence={board.picks.rows.length ? `The site's tested picks for ${name} are listed under "The site's tested picks" below.` : `${board.own?.length ? `Our own forecasts read BUY where their after-fee test has passed. ${board.own.join(" ")}` : `No test of picking ${name} markets has passed yet.`} ${(board.bets?.total ?? 0).toLocaleString("en-US")} read BUY now, where an edge clears its bar after fees. ${recordSentence(board.record, name)}`}
+              trust={picksTrust(board.picks.tests)}
+              sentence={board.picks.rows.length ? `Picks from ${name} tests that passed are listed under "The site's tested picks" below, each with its own test.` : `${board.own?.length ? `Our own forecasts read BUY where their after-fee test has passed. ${board.own.join(" ")}` : `No test of picking ${name} markets has passed yet.`} ${(board.bets?.total ?? 0).toLocaleString("en-US")} read BUY now, where an edge clears its bar after fees. ${recordSentence(board.record, name)}`}
               source={`${name}'s own list`}
               asOf={et(board.asOf)}
             />
@@ -787,9 +787,9 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
               </label>
             )}
             {betsOnly && (
-              <label className="flex min-h-11 items-center gap-2 self-end text-xs text-muted" title="Leaves out BUYs whose kind of edge has, so far on this exchange, won clearly less often than its prices implied (the record line above).">
+              <label className="flex min-h-11 items-center gap-2 self-end text-xs text-muted" title="Leaves out BUYs whose kind of edge has been judged and did not pass (the record line above).">
                 <input type="checkbox" checked={trusted} onChange={(e) => { setTrusted(e.target.checked); setOffset(0); }} className="h-5 w-5" />
-                Hide kinds graded worse than their prices{board?.buyFilters?.worse.length ? ` (${board.buyFilters.worse.map((k) => EDGE_NAMES[k].toLowerCase()).join(", ")})` : " (none so far)"}
+                Hide kinds whose test did not pass{board?.buyFilters?.worse.length ? ` (${board.buyFilters.worse.map((k) => EDGE_NAMES[k].toLowerCase()).join(", ")})` : " (none judged yet)"}
               </label>
             )}
             <label className="flex flex-col text-xs text-muted">

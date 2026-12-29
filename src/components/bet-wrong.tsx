@@ -249,7 +249,7 @@ function DisagreePanel({ part, only }: { part: DisagreePart; only?: string }) {
                   If {g.source} is right, a dollar returns {pct(g.ifSourceRight)} on average. {g.ifExchangeRight != null ? `If the exchange's price is right, it returns ${pct(g.ifExchangeRight)} on average.` : "The exchange's middle price was not quoted, so what it loses if the exchange is right is not known."} If the side wins, a dollar returns {pct(g.ifWins)}; if it loses, the dollar is gone.
                 </span>
                 <span className="mt-1 block text-[13px] text-muted">
-                  {g.record ? `${g.source}'s forward record: ${g.record.settled} of ${g.record.needed} questions settled${g.record.settled ? `, ${pct(g.record.mean)} a dollar on average` : ""}; verdict: ${VERDICT[g.record.verdict] ?? g.record.verdict}.` : `${g.source} has no forward record yet.`}
+                  {g.record ? `${g.source}'s forward record: ${g.record.settled} of ${g.record.needed} questions settled${g.record.settled && g.record.verdict !== "filling in" ? `, ${pct(g.record.mean)} a dollar on average` : ""}; verdict: ${VERDICT[g.record.verdict] ?? g.record.verdict}.` : `${g.source} has no forward record yet.`}
                 </span>
               </li>
             ))}

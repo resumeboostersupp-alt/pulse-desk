@@ -10,14 +10,14 @@ import type { ScanRow, ScansPage } from "@/lib/screener-scan.server";
 import { MOVER_TEXT } from "@/lib/screener-scan";
 import { fmtSignedPct } from "@/components/ui/format";
 import { Fold } from "@/components/ui/fold";
-import { boardOfListing, verdictNote, verdictWord } from "@/lib/rating-words";
+import { boardOfListing, mixedWord, verdictNote, verdictWord } from "@/lib/rating-words";
 import { ReadFailed } from "@/components/ui/states";
 
 const n = (x: number) => x.toLocaleString("en-US");
 const pct = (x: number | null) => fmtSignedPct(x, 1);
 const time = (iso: string | null) => (iso ? `${iso.slice(0, 16).replace("T", " ")} UTC` : "not stored");
 // tabs20 item 1: the Every stock board's words (rating-words.ts): "LEANS UP" until its live record passes.
-const BW = verdictWord("stocks-wide", true);
+const BW = mixedWord();
 const reading = (r: ScanRow) => (r.verdict != null ? verdictWord(boardOfListing("stocks-wide", r.kind), r.verdict === 1 || r.verdict === 2) : "not read");
 
 function Line({ r, right, note, onOpen }: { r: ScanRow; right: string; note?: string | null; onOpen: (symbol: string, name: string) => void }) {

@@ -46,7 +46,7 @@ export const RECORD_SHOW_MIN = 10;
 
 export type Tier = "a" | "b" | "c";
 export const TIER_TEXT: Record<Tier, { label: string; why: string }> = {
-  a: { label: "Rule passed its test", why: "The BUY comes from a rule whose registered test passed." },
+  a: { label: "Another rule names it", why: "Another rule, whose own test passed, names this stock today, so it is listed first. That test did not judge the BUY shown here." },
   b: { label: "Under a forward test", why: "The BUY is written down every session in a registered forward test that has not been judged yet." },
   c: { label: "Outside any record", why: "The BUY was read on a longer or Marketstack history, which no registered record holds, so it is listed last." },
 };
@@ -90,7 +90,7 @@ export function recordIdOf(x: BestInput, tier: Tier): string {
 
 function whyOf(o: Opp, tier: Tier, passing: string[]): string {
   const agree = o.parts.filter((p) => p !== "rule" && p !== "laggard").length;
-  const head = tier === "a" ? `${passing.length} rule${passing.length === 1 ? "" : "s"} whose test passed picked it` : tier === "b" ? "Its BUY is under a registered forward test" : "Its BUY is outside any registered record";
+  const head = tier === "a" ? `${passing.length} rule${passing.length === 1 ? "" : "s"} whose own test passed also name${passing.length === 1 ? "s" : ""} it (not a test of this BUY)` : tier === "b" ? "Its BUY is under a registered forward test" : "Its BUY is outside any registered record";
   const more = agree ? `; ${agree} other independent reading${agree === 1 ? "" : "s"} agree${agree === 1 ? "s" : ""}` : "; no other reading agrees";
   const lag = o.parts.includes("laggard") ? "; on the likely-laggard list, which counts against it" : "";
   // sig7: a name whose trading is not measured (fewer than 5 stored volumes on a figure that would read $1M a day, or
@@ -247,7 +247,12 @@ export type RuleLine = {
 const pctS = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`;
 /** ratings2: the header's sentence while no rule has passed; BUYs outside every record (tier C) are in no test, and it says so. */
 export const noPassedRuleNote = (outside: number): string =>
-  ` No rule behind today's BUYs has passed its test yet, so the first group is empty${outside ? `; the second group is still being tested, and the ${outside.toLocaleString("en-US")} in the last group are in no test at all.` : " and every name here is still being tested."}`;
+  ` No other rule that passed its own test names one of today's BUYs, so the first group is empty${outside ? `; the second group is still being tested, and the ${outside.toLocaleString("en-US")} in the last group are in no test at all.` : " and every name here is still being tested."}`;
+
+/** tests1: what lifts a name, and what a lift is not (the order is the registered one and does not change). */
+export const LIFT_LINE = "What lifts a name: first, being named today by another rule that passed its own test; then being under a live test; then being easy to trade, more readings agreeing, and more money traded. A lift is not a test of the BUY shown.";
+/** tests1: which list the record keeps. */
+export const RECORDED_LIST = `The list being recorded is another one: the older rule's first ${BEST_TOP}. This page lists the stricter rule's names, so the record does not say how this list does.`;
 
 /** The record in words: "too few graded yet" under RECORD_SHOW_MIN graded sessions, else the figures. */
 export function ruleLineText(r: Omit<RuleLine, "line">): string {

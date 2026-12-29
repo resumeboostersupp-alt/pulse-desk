@@ -15,7 +15,7 @@
 //
 // The bets5 rule and its forward record are not changed: the bets5 job keeps writing its BUYs as registered.
 import { bandOf, bhPass, feePerShare, halvesBy, pAbove, sidesOf, VALUE_BANDS, wilsonGrouped } from "./bet-value.ts";
-import { centsWord, clustered, EDGE_NAMES, restingContracts, VERDICT_RULE, type Edge, type Verdict, type VerdictMarket } from "./bet-verdict.ts";
+import { centsWord, clustered, EDGE_NAMES, restingContracts, VERDICT_RULE, type Edge, type Verdict, type VerdictMarket, JUDGE, openState } from "./bet-verdict.ts";
 import { subjectOf, type Subject } from "./bets-board.ts";
 import { legFee } from "./bets-strategy.ts";
 
@@ -436,7 +436,7 @@ export function historyV2Edge(m: VerdictMarket, gate: HistoryGate, now: number):
 }
 
 /** The forward record's words for the history edge, for the held-back reason. */
-export type HistoryForward = { graded: number; mean: number | null } | null | undefined;
+export type HistoryForward = { graded: number; mean: number | null; state?: string } | null | undefined;
 
 /**
  * The register's display rule: a BUY resting only on "history at this price" is shown as NO BET, unless the v2
@@ -453,7 +453,11 @@ export function gateHistory(v: Verdict, m: VerdictMarket, gate: HistoryGate | nu
   const v2 = open && gate ? historyV2Edge(m, gate, now) : null;
   const edges = [...v.edges.filter((e) => e.kind !== "history"), ...(v2 ? [v2] : [])].sort((a, b) => b.edge - a.edge);
   const status = !gate || !gate.judged ? "its backtest by hours to close is not judged yet" : gate.void ? "its backtest by hours to close is void" : open ? `no side clears the rule at ${hoursBandText(hb)}` : hb < 0 ? "this close is outside the tested hours" : `its backtest did not pass at ${hoursBandText(hb)} before the close`;
-  const fw = forward && forward.graded ? `its BUYs so far ${forward.mean != null ? `${forward.mean >= 0 ? "+" : ""}${centsWord(forward.mean)} a share after fees` : "graded"} on ${forward.graded.toLocaleString("en-US")}` : null;
+  const fw = forward && forward.graded
+    ? !openState(forward.state) && forward.mean != null
+      ? `its BUYs made ${forward.mean >= 0 ? "+" : ""}${centsWord(forward.mean)} a share after fees on ${forward.graded.toLocaleString("en-US")}`
+      : `${forward.graded.toLocaleString("en-US")} of its BUYs graded so far, judged ${JUDGE.on}`
+    : null;
   const heldBack = `history at this price is not called a BUY: ${[fw, status].filter(Boolean).join("; ")}`;
   if (!edges.length) return { ...v, call: "NO BET", kind: null, edge: null, record: "", reason: heldBack, edges: [], heldBack };
   const sides = new Set(edges.map((e) => e.side));

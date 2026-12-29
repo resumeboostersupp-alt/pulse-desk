@@ -10,7 +10,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadBestBuys, loadBestCard } from "@/lib/screener-every.functions";
 import { unlabelledWords } from "@/lib/sig2/unlabelled";
 import { ownCostLine } from "@/lib/sig4/own-cost-card";
-import { BEST_FROM, BEST_ID, BEST_JUDGE_ON, BEST_TOP, RECORD_SHOW_MIN, TIER_TEXT, showT, noPassedRuleNote, untradableMark, type Best, type BestCard, type BestHorizon, type Tier } from "@/lib/screener-best";
+import { BEST_FROM, BEST_ID, BEST_JUDGE_ON, BEST_TOP, RECORD_SHOW_MIN, TIER_TEXT, showT, LIFT_LINE, noPassedRuleNote, RECORDED_LIST, untradableMark, type Best, type BestCard, type BestHorizon, type Tier } from "@/lib/screener-best";
 import type { BestPage } from "@/lib/screener-best.server";
 import { PART_TEXT } from "@/lib/screener-opps";
 import { LIQUIDITY_LABEL, ratingStatus, topReasons, type Liquidity } from "@/lib/screener-every";
@@ -60,7 +60,7 @@ function Row({ b, i, view, onOpen }: { b: Best; i: number; view: BestPage; onOpe
             ))}
           </span>
           <span className="block text-[11px] text-muted" data-best-record>
-            {b.tier === "c" ? "Record: none (a reading on a longer or Marketstack history is in no registered record)." : rec ? `Record: ${rec}` : "Record: not graded yet (the grading job has not run since this view began)."}
+            {b.tier === "c" ? "Record: none (a reading on a longer or Marketstack history is in no registered record)." : rec ? `${b.tier === "a" ? "That rule's record" : "The older rule's record"}: ${rec}` : "Record: not graded yet (the grading job has not run since this view began)."}
             {b.evidence >= 2 && agree ? ` ${agree.line}` : ""}
           </span>
           {/* tabs21: the move since the close this BUY was read on, once the stream has a newer print. */}
@@ -114,10 +114,10 @@ export function BestBuys({ onOpen }: { onOpen: (symbol: string, name: string) =>
     <section className="rounded-xl border border-border bg-surface" data-best-buys>
       <div className="border-b border-border px-4 py-3">
         <h2 className="text-sm font-medium" data-lineage="stock-close" title={lineageNote("stock-close")}>
-          Best buys at the {view.last} close: {n(view.total)} {verdictWord("stocks-best", true)} calls · {n(view.byTier.a)} from a rule whose test passed · {n(view.byTier.b)} under a forward test · {n(view.byTier.c)} outside any record
+          Best buys at the {view.last} close: {n(view.total)} {verdictWord("stocks-best", true)} calls · {n(view.byTier.a)} also named by a rule that passed its own test · {n(view.byTier.b)} under a forward test · {n(view.byTier.c)} outside any record
         </h2>
         <p className="mt-1 text-xs text-muted">
-          <span data-strict-note="">{view.strictNote}</span> Ordered by how many independent readings agree, never by a raw signal value.
+          <span data-strict-note="">{view.strictNote}</span> <span data-best-lift="">{LIFT_LINE}</span> Never ordered by a raw signal value.
           {view.byTier.a === 0 ? noPassedRuleNote(view.byTier.c) : ""} Not advice; no orders or sizes.
           {view.oneClass?.length ? ` ${oneClassLine(view.oneClass)}` : ""}
           {view.trustBand?.length ? <span data-trust-band>{` ${trustBandLine(view.trustBand)}`}</span> : null}
@@ -130,7 +130,7 @@ export function BestBuys({ onOpen }: { onOpen: (symbol: string, name: string) =>
         {/* tabs22: whether this is the newest close due (amber a session behind). */}
         <p className="mt-1 text-xs text-muted" data-best-card-line>
           <SessionAsOf day={view.last} className="mr-1" />
-          <CardLine card={view.card} /> The record keeps the older rule&apos;s first {BEST_TOP}, as registered, so its names can differ from this list.
+          <CardLine card={view.card} /> <span data-best-recorded="">{RECORDED_LIST}</span>
         </p>
         {view.rules.length > 0 && (
           <details className="mt-1 text-[11px] text-muted">

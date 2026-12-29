@@ -267,6 +267,8 @@ export type Preset = {
   note: string;
   /** Overrides the trust read from a verdict, where the test was about something other than up or down. */
   about?: "size";
+  /** True only when the test asked whether the price itself goes up or down. None does today. */
+  upDown?: true;
 };
 
 const rule = (field: FieldId, min: number | null, max: number | null = null): Rule => ({ field, min, max });
@@ -363,6 +365,15 @@ export function leadAnswer(active: ReadonlyArray<{ preset: Preset; trust: Trust;
     headline: "Nobody knows yet: nothing in this screen has passed a test for up or down.",
     detail: `Use it to find things that match what you asked for. The ${shown.toLocaleString()} rows say what is true now, not what happens next.`,
   };
+}
+
+/**
+ * tests1: the chip beside "will the price go up or down?". "Passed" only for a preset whose own test asked that (upDown)
+ * and passed; a test of the size of a move, or of beating other stocks, is said in the line under it, never by the chip.
+ */
+export function upDownTrust(active: ReadonlyArray<{ preset: Preset; trust: Trust }>): "passed" | "no edge" | "untested" {
+  if (active.some((x) => x.preset.upDown === true && x.trust === "passed")) return "passed";
+  return active.some((x) => x.trust === "failed") ? "no edge" : "untested";
 }
 
 /** The presets whose every rule appears in the screen (same field and bounds). */

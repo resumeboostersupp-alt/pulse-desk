@@ -10,7 +10,7 @@ import { screenResults } from "@/lib/screen-results";
 import { loadSavedOutcome, loadScreenAll, type ScreenAllLoad, type SavedOutcomeLoad } from "@/lib/screen-all.functions";
 import {
   DASH, DEFAULT_COLUMNS, EMPTY_SCREEN, FIELDS, FIELD_BY_ID, KINDS, MEMBERS_MAX, PRESETS, SAVED_KEY, TRUST_TONE,
-  activePresets, coverage as coverageOf, decodeShared, encodeShared, facetValues, formatValue, leadAnswer, parseBound, parseSaved, passesScreen,
+  activePresets, coverage as coverageOf, decodeShared, encodeShared, facetValues, formatValue, leadAnswer, upDownTrust, parseBound, parseSaved, passesScreen,
   presetEmptyFields, presetScreen, presetTrust, rowAnswer, ruleWords, savedOutcome, screenCsv, snapValue, sortRows, upsertSaved, visibleColumns, windowRows,
   type FieldId, type Preset, type Rule, type SavedScreen, type Screen, type SnapRow, type Snapshot, type SortKey, type ValueOf,
 } from "@/lib/screen-all";
@@ -274,7 +274,7 @@ export function ScreenAll({ onOpen }: { onOpen: (row: SnapRow) => void }) {
           {/* The shared answer line: no direction is shown (no screen has passed a test for up or down), the badge
               follows the screens in use, and the headline and detail are leadAnswer's own words. */}
           <AnswerLine
-            trust={active.some((x) => x.trust === "passed" || x.trust === "part" || x.trust === "size-only") ? "passed" : active.some((x) => x.trust === "failed") ? "no edge" : "untested"}
+            trust={upDownTrust(active)}
             sentence={<span className={`font-medium ${toneClass(lead.tone)}`}>{lead.headline}</span>}
             extra={lead.detail}
             source="the daily scan"

@@ -146,7 +146,7 @@ test("the record line names no side and says when the tests are judged", () => {
   const kept = recordView({ scoredAt: "2026-12-24T00:05:00Z", scored: { cells: [{ cell: "K24", units: 300, events: 120, meanCents: -1.4, t: -2.1 }] } }, { graded: 12, waiting: 3, kalshi: { units: 10, events: 9, meanCents: -0.5, t: null }, firstGrade: "2026-12-25", judgeOn: "2027-06-30" }, { verdict: "did not pass" }, null);
   assert.equal(kept.word, "did not pass");
   assert.match(kept.line, /made −1\.4¢ a contract on Kalshi after the spread and fees \(300 trades on 120 events, t -2\.1\): did not pass\./);
-  assert.match(kept.line, /Forward record: 12 graded, −0\.5¢ a contract on Kalshi so far/);
+  assert.match(kept.line, /Forward record: 12 graded; judged/);
   assert.doesNotMatch(kept.line, /\b(buy|sell) (yes|no)\b/i);
 });
 

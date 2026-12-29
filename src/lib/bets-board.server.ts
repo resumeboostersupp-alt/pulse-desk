@@ -58,7 +58,7 @@ import {
   type SettleSummary,
 } from "@/lib/bets-board";
 import type { MoodChipIn } from "@/lib/bet-card";
-import { byEdge, EDGE_KINDS, EDGE_NAMES, hitWords, recordLine, VERDICT_ID, verdictFor, type AnyEdgeKind, type Verdict } from "@/lib/bet-verdict";
+import { byEdge, EDGE_KINDS, EDGE_NAMES, countWords, hitWords, openState, recordLine, VERDICT_ID, verdictFor, type AnyEdgeKind, type Verdict } from "@/lib/bet-verdict";
 import { verdictContext, type VerdictContext } from "@/lib/bet-verdict.server";
 import { ladderEdges, shownVerdict, type ShownVerdict } from "@/lib/bets6";
 import { withOwn } from "@/lib/buys14/own-buy";
@@ -315,7 +315,7 @@ export type MarketBoard = {
   record?: BoardRecord;
   /** buys14: what our own forecasts' tests found, a line each; absent until one has passed. */
   own?: string[];
-  /** bets6: the BUY filters as the server read them, and the kinds graded worse than their prices here (absent from an older server). */
+  /** bets6: the BUY filters as the server read them, and the kinds whose test was judged and did not pass (absent from an older server). */
   buyFilters?: { minEdge: number; trusted: boolean; worse: AnyEdgeKind[] };
 };
 /** bets6: the verdict rule's forward record as the board's answer line reads it. */
@@ -702,7 +702,9 @@ export function boardRecord(ctx: Pick<VerdictContext, "record" | "ladderWords"> 
   const rec = ctx?.record;
   const kinds: BoardRecord["kinds"] = EDGE_KINDS.map((kind) => {
     const h = rec?.byVenue?.[venue]?.[kind] ?? rec?.own?.[kind]?.hits ?? null;
-    return { kind, name: EDGE_NAMES[kind], words: hitWords(h), worse: h?.worse === true, graded: h?.graded ?? 0 };
+    const state = rec?.own?.[kind]?.state;
+    // tests1: counts only while the test is open, and no kind is held against its running result.
+    return { kind, name: EDGE_NAMES[kind], words: openState(state) ? countWords(h) : hitWords(h), worse: state === "did not pass", graded: h?.graded ?? 0 };
   });
   // bets6: the ladder edge's own record (register 2026-12-19-bets6-ladder-forward), every exchange.
   kinds.push({ kind: "ladder", name: EDGE_NAMES.ladder, words: ctx?.ladderWords ?? "none graded yet", worse: false, graded: Number(/^([\d,]+) graded/.exec(ctx?.ladderWords ?? "")?.[1]?.replace(/,/g, "") ?? 0) });

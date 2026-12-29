@@ -20,7 +20,7 @@ const SUBJECT: Record<string, RegExp> = {
   "price-12m": /12-month price range/, "price-12m-adaptive": /12-month range from conformal tables/, "conformal-stock": /close 5 and 20 sessions ahead|conformal 5- and 20-session stock ranges/,
   "drawer-interval": /80% interval|return interval/, "drawer-swing": /realised variance|expected 20-session swing/, "vol-panel": /[Pp]ooled-panel (HAR forecast|swing forecast)/, "swing-size": /SIZE of the next calendar week/,
   "catalyst-size": /catalyst (SIZE|size) score/, "swing-ranking": /stacked ensemble|swing ranking's chance/, "drawer-up5": /5% or 10% above entry|hit5/, "drawer-down5": /5% or 10% below entry|dd5/,
-  revgrowth: /revenue is above the same quarter|revenue-continuation chances/, btc15: /Bitcoin 15-minute estimate/, explosive4: /BIG move \(25% either way|explosive4 chances/, "squeeze-v2": /squeeze-v2/,
+  revgrowth: /revenue is above the same quarter|revenue-continuation chances|the revenue-growth chance that next quarter/, btc15: /Bitcoin 15-minute estimate/, explosive4: /BIG move \(25% either way|explosive4 chances/, "squeeze-v2": /squeeze-v2/,
   "earnings-beat": /beating analysts' profit forecast/, "crypto-drivers": /1, 7 and 30 days later|1-, 7- and 30-day direction/, drivers: /driver-engine readings|drivers ensemble/, "commodity-direction": /continue the move or reverse it/,
   "commodity-hp": /producers' hedging pressure/, ranker: /ranks US stocks by their next 5- or 20-session return/, "learn1-wl": /beating SPY after costs|beat SPY after costs/, regime: /market-state label|the market state on that day/,
   "nfl-game": /game model/, "weather-corrected": /per-station, per-season additive correction|station-corrected chance/,
@@ -28,43 +28,38 @@ const SUBJECT: Record<string, RegExp> = {
 /** The baseline a row's words name, as its entries must judge against it. Keyed by the words, so new words need a line. */
 const BASELINE: Record<string, RegExp> = {
   "said 80 in 100": /80-in-100|80 (times )?in 100|80% (interval|coverage)|80 range/, "said one swing either way": /one expected swing/, "the plain recent swing (EWMA)": /EWMA/, "last period's swing and the long-run average": /last period's swing.*long-run average/,
-  "the stock's own past report moves": /median past report move/, "its own history table (flat: the group rate)": /history table|out-of-sample table/, "the issued number against its history table": /history tables?|out-of-sample table/,
+  "the stock's own past report moves": /median past report move/,
+  "the chance as issued, before its history table": /than the chances? as issued/, "the average stock, random entries and a simpler model, after costs": /average qualifying stock.*random entries.*baseline's own top 20/, "the base rate and two growth rules": /base rate, than 'it grew last quarter.*latest growth carried forward/,
+  "the last 22 sessions' swing": /last 22 sessions' variance/, "squeeze version 1": /squeeze-v1's frozen probability/, "squeeze version 1 and the base rate": /v1's ARM A.*base rate/, "companies with 0 or 1 beats in their last three reports": /k = 3 minus the share among companies with k of 0 or 1/,
   "the side the price is on wins": /the side the price is on/, "the base rate": /base[- ]rate/, "said 80 in 100; the base rate": /BASE|base rate/, "same way as the move, and a coin flip": /coin flip.*same way as the move/,
-  "the same model without it": /same model without/, "the average stock after costs": /average (qualifying )?stock/, "the share of all stocks that beat SPY after costs": /base-rate Brier/, "the range's coverage in each state": /in(side)? each state|coverage per state/,
-  "the betting market": /the market('s|\b)/, "the uncorrected forecast": /uncorrected/,
+  "the older model's bar: a coin flip and going with or against the move, after costs": /by that entry's bar/, "the bottom tenth, after costs": /top tenth beats the bottom tenth after costs/, "SPY, after costs": /beat SPY after costs/,
+  "the share of all stocks that beat SPY, and the bottom tenth, after costs": /top tenth beats the bottom tenth after costs.*base-rate Brier/, "the range's coverage in each state": /in(side)? each state|coverage per state/,
+  "the betting market": /the market('s|\b)/, "the uncorrected forecast": /uncorrected/, "the uncorrected forecast, on an older source of station readings": /uncorrected/,
 };
-/** Differences found on 2026-12-29 and listed for the owner, not mended here. One mended, or a new one, fails this test. */
-const KNOWN: Record<string, string> = {
-  "drawer-swing history baseline": "judged against the last 22 sessions' variance, not 'one swing either way'",
-  "swing-ranking history baseline": "judged on the list's return against the average stock; the words name a history table",
-  "drawer-up5 history baseline": "judged against the base rate", "drawer-down5 history baseline": "judged against the base rate",
-  "revgrowth history baseline": "judged against the base rate and two growth rules",
-  "revgrowth forward baseline": "judged against the base rate and persistence; the live figure shown is 2026-12-12-m5-chance-table-forward's",
-  "squeeze-v2 forward baseline": "judged against the first version, not the base rate",
-  "earnings-beat history baseline": "judged on companies with a good record against those with a poor one, not the base rate",
-  "commodity-hp history baseline": "judged by the older entry's bar, not against the same model", "ranker history baseline": "judged top tenth against bottom tenth",
-  "learn1-wl forward baseline": "judged on what its BUY names make against SPY",
-};
-
 function faults(rows: readonly CatalogueRow[]): string[] {
   const out: string[] = [];
   for (const c of rows) {
     for (const [part, id] of [["history", c.history], ["forward", c.forward]] as const) {
       if (!id) continue;
+      const words = part === "history" ? (c.historyBaseline ?? c.baseline) : c.baseline;
       if (!SUBJECT[c.id] || !SUBJECT[c.id].test(claimOf(id))) out.push(`${c.id} ${part} subject`);
-      if (!BASELINE[c.baseline] || !BASELINE[c.baseline].test(judges(id))) out.push(`${c.id} ${part} baseline`);
+      if (!BASELINE[words] || !BASELINE[words].test(judges(id))) out.push(`${c.id} ${part} baseline`);
     }
   }
   return out;
 }
 
-test("every Track record row cites entries that judge its subject against its baseline, but for the listed differences", () => {
-  assert.deepEqual(faults(CATALOGUE).sort(), Object.keys(KNOWN).sort());
+test("every Track record row cites entries that judge its subject against the baseline it names", () => {
+  assert.deepEqual(faults(CATALOGUE), []);
+  // The live figure of a row read from the chance-table record cites that record.
+  for (const c of CATALOGUE.filter((x) => x.fwd?.chance)) assert.match(c.forward!, /m5-(chance-table|drawer-horizons)-forward$/, c.id);
 });
 
 test("planted: the old weather row, a row with no line here, and a swapped record are each caught", () => {
   const w = CATALOGUE.find((c) => c.id === "weather-corrected")!;
-  assert.deepEqual(faults([{ ...w, baseline: "the market price", forward: "2026-12-02-weather-forward-nbm" }]), ["weather-corrected history baseline", "weather-corrected forward subject", "weather-corrected forward baseline"]);
+  assert.deepEqual(faults([{ ...w, historyBaseline: undefined, baseline: "the market price", forward: "2026-12-02-weather-forward-nbm" }]), ["weather-corrected history baseline", "weather-corrected forward subject", "weather-corrected forward baseline"]);
+  const sq = CATALOGUE.find((c) => c.id === "squeeze-v2")!;
+  assert.deepEqual(faults([{ ...sq, baseline: "the base rate" }]), ["squeeze-v2 forward baseline"]);
   assert.ok(faults([{ ...w, id: "brand-new" }]).length > 0);
   assert.ok(faults([{ ...CATALOGUE.find((c) => c.id === "vol-panel")!, forward: "2026-12-08-explosive4-forward" }]).length > 0);
 });
@@ -99,6 +94,10 @@ test("the correction's live line names its own test and day, says no figure earl
   const id = w.live.test;
   assert.deepEqual(looksOf(byId.get(id) as never).map((l) => l.date), [w.live.judged], "the day is the entry's own");
   const line = (verdict: string | null) => liveLine(w.live!, [], [], verdict ? { [id]: { verdict, said: null } } : {});
+  // The two entries themselves: the past test settled on one source, and the live entry says so.
+  assert.match(JSON.stringify(byId.get("2026-12-02-weather-bias-correction")), /Settled highs: NOAA ACIS/);
+  assert.match(JSON.stringify(byId.get("2026-12-14-weather-correction-cli-forward")), /passed on ACIS history/);
+  assert.match(w.caveat!, /older source of station readings, which the site no longer uses/);
   assert.equal(line("running").text, `Live: its own test (${id}) is judged once on 2027-04-07; nothing is said before then.`);
   assert.deepEqual([line("running").state, line("passed").state, line("did not pass").state, line("too few to tell").state, line(null).state], ["none yet", "holding", "below", "too few", "unread"]);
   // Nothing about the weather forward record (the official forecasts) moves it.

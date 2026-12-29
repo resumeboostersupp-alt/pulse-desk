@@ -25,7 +25,7 @@ test("forwardRecord: its own kind only, collecting before 2027-06-30, the hit ra
   assert.equal(v2.state, "collecting");
   assert.equal(v2.hits.hitRate, 0.5);
   assert.ok(Math.abs((v2.hits.implied as number) - 0.4) < 1e-9);
-  assert.match(v2.line, /^forward record: 40 graded, won 50% vs 40% its prices implied, \+9¢ a share after fees, judged 2027-06-30$/);
+  assert.match(v2.line, /^forward record: 40 graded, judged 2027-06-30$/);
   assert.deepEqual(Object.keys(v2.byVenue), ["kalshi"]);
   const decay = forwardRecord(rows, "decay", 10, NOW);
   assert.equal(decay.graded, 10);

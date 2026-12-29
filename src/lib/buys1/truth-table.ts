@@ -140,7 +140,7 @@ export const SOURCES: readonly Src[] = [
   { id: "props", surface: "Props", rule: "Our chance against the price", board: null, card: null, forward: "2026-12-02-props-model-gate", judgedBy: null, whyNoPast: "its exam is sealed until its weeks are played; until then no prop is a BUY" },
 ];
 
-const liveOf = (r: CardRow | undefined): TruthRow["live"] => (r ? { graded: r.names, days: r.sessions, hit: r.names ? r.hitRate : null, net: r.names ? r.mean : null, t: r.names ? r.t : null, asOf: r.asOf, enough: r.names > 0 && !r.tooFew } : null);
+const liveOf = (r: CardRow | undefined): TruthRow["live"] => (r ? { graded: r.names, days: r.sessions, hit: r.names ? r.hitRate : null, net: r.names ? r.mean : null, t: r.names ? r.t : null, asOf: r.asOf, enough: r.names > 0 && !r.tooFew && r.mean != null } : null);
 const readOf = (past: Past | null, live: TruthRow["live"]): Pick<TruthRow, "beats" | "beatsFrom"> => {
   if (live?.enough && live.net != null && live.t != null) return { beats: live.net > 0 && live.t >= 2 ? "yes" : "no", beatsFrom: "live" };
   return { beats: beatsOf(past), beatsFrom: past ? "past" : null };

@@ -13,7 +13,7 @@ import { REASON_WORDS, INDICATOR_JUDGED_BY } from "@/lib/signals/asset-signal";
 import { VerdictBadge } from "@/components/signal-card";
 import { fmtSignedPct, toneOfText } from "@/components/ui/format";
 import { Fold } from "@/components/ui/fold";
-import { verdictWord } from "@/lib/rating-words";
+import { mixedWord, verdictWord } from "@/lib/rating-words";
 import { TRUST_MARK, TRUST_MARK_WHY, trustMarked } from "@/lib/sig13/trust-band";
 import { learn8Bases } from "@/lib/learn/learn8-arms";
 import { ruleHistoryShort } from "@/lib/learn/learn8-words";
@@ -24,7 +24,7 @@ const RULE_PAST = ruleHistoryShort(learn8Bases);
 
 const DASH = "–";
 const n = (x: number | null | undefined) => (x == null ? DASH : x.toLocaleString("en-US"));
-const SORTS: ReadonlyArray<[SortId, string]> = [["size", "Largest"], ["signal", `${verdictWord("stocks-wide", true)} first`], ["z", "× usual move"], ["d1", "Day move"], ["d5", "5 days"], ["d20", "20 days"], ["volume", "Volume × usual"], ["dollars", "Most traded"], ["range52", "Nearest 52-week high"], ["earnings", "Next earnings"]];
+const SORTS: ReadonlyArray<[SortId, string]> = [["size", "Largest"], ["signal", `${mixedWord()} first`], ["z", "× usual move"], ["d1", "Day move"], ["d5", "5 days"], ["d20", "20 days"], ["volume", "Volume × usual"], ["dollars", "Most traded"], ["range52", "Nearest 52-week high"], ["earnings", "Next earnings"]];
 const price = (x: number | null) => (x == null ? DASH : x >= 1 ? `$${x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `$${x.toPrecision(3)}`);
 const dollars = (x: number | null) => (x == null ? null : x >= 1e9 ? `$${(x / 1e9).toFixed(1)}B` : x >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `$${(x / 1e3).toFixed(0)}k` : `$${x.toFixed(0)}`);
 const capText = (cap: number | null) => (cap == null ? null : cap >= 1000 ? `$${(cap / 1000).toFixed(cap >= 10_000 ? 0 : 1)}B` : `$${cap.toFixed(0)}M`);
@@ -282,7 +282,7 @@ export function EveryStock({ onOpen }: { onOpen: (symbol: string, name: string) 
           <Select label="Size" value={f.band} onChange={(v) => set({ band: v })} options={[["", "Every size"], ...(Object.entries(BAND_LABEL) as Array<[EveryQuery["band"], string]>)]} />
           <Select label="Exchange" value={f.exchange} onChange={(v) => set({ exchange: v })} options={[["", "Every exchange"], ["nyse", "NYSE"], ["nasdaq", "Nasdaq"], ["american", "NYSE American"], ["arca", "NYSE Arca"], ["cboe", "Cboe"], ["otc", "OTC"], ["other", "Other US"]]} />
           <Select label="Type" value={f.kind} onChange={(v) => set({ kind: v })} options={[["", "Stocks and ADRs"], ["stock", "Stocks"], ["adr", "ADRs"], ["fund", "Funds"], ["other", "Preferreds, warrants, units"], ["all", "Everything listed"]]} />
-          <Select label="Rating" value={f.reading} onChange={(v) => set({ reading: v })} options={[["", "Any rating"], ["yes", "Has a rating"], ["buy", `${verdictWord("stocks-wide", true)} only`], ["watch", "Watch"], ["notbuy", "NOT A BUY"], ["sell", "Sell reading"]]} />
+          <Select label="Rating" value={f.reading} onChange={(v) => set({ reading: v })} options={[["", "Any rating"], ["yes", "Has a rating"], ["buy", `${mixedWord()} only`], ["watch", "Watch"], ["notbuy", "NOT A BUY"], ["sell", "Sell reading"]]} />
           <Select label="Record" value={f.record} onChange={(v) => set({ record: v })} options={[["", "Any record"], ["record", "Under a forward test"], ["outside", "Not judged by a test"]]} />
           <Select label="Sector" value={f.sector} onChange={(v) => set({ sector: v })} options={[["", "Every sector"], ...Object.entries(c?.bySector ?? {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, `${k} (${n(v)})`] as [string, string])]} />
           <Select<FlagId> label="Shows" value={f.flag} onChange={(v) => set({ flag: v })} options={[["", "Anything"], ["high52", "New 52-week high"], ["volume", `Volume ${UNUSUAL_VOLUME}× usual or more`], ["earnings", `Earnings in ${EARNINGS_SOON_DAYS} days`], ["insider", "Insider buying (90 days)"]]} />

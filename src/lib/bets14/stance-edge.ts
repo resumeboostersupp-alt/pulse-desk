@@ -373,7 +373,7 @@ export function recordView(history: KeptHistory | null, tally: KeptTally | null,
   const fwd = fv
     ? `Forward record: ${fv}.`
     : tally && tally.graded > 0
-      ? `Forward record: ${tally.graded} graded${tally.kalshi ? `, ${c1(tally.kalshi.meanCents)} a contract on Kalshi so far` : ""}; judged ${tally.judgeOn}.`
+      ? `Forward record: ${tally.graded} graded; judged ${tally.judgeOn}.`
       : `Forward record from stories scored on or after 2026-12-24${tally?.firstGrade ? `, first grade ${tally.firstGrade}` : ""}; judged ${RULE.judgeOn}.`;
   return { line: `${hist} ${fwd} Not a pick.`, word: verdict ?? "not tested yet", historyId: IDS.history, forwardId: IDS.forward };
 }

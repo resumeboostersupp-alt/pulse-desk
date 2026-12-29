@@ -35,9 +35,7 @@ test("the card: graded records read, kept once in kv, too few elsewhere", async 
   const k = row("bets-kalshi-history");
   assert.equal(k.tooFew, false);
   assert.equal(k.names, 132);
-  assert.ok(Math.abs(k.hitRate! - 1 / 3) < 1e-9);
-  assert.ok(Math.abs(k.implied! - 0.45) < 1e-9);
-  assert.ok(k.calibration?.length);
+  assert.deepEqual([k.hitRate, k.mean, k.implied, k.calibration], [null, null, null, null], "tests1: an open bets test shows counts only");
   assert.equal(row("bets-polymarket-history").tooFew, true);
   assert.equal(row("stocks-model-buy").sessions, 0);
   assert.equal(row("stocks-best").tooFew, true);

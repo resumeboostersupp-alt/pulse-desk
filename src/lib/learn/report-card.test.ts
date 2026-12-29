@@ -54,7 +54,11 @@ test("a record that keeps no per-name outcome shows no hit rate", () => {
 test("bets: clustered by close day, implied price beside the hit rate, calibration bands", () => {
   const g: Graded[] = Array.from({ length: 25 }, (_, d) => ({ day: `2026-12-${d}`, xs: Array.from({ length: 6 }, (_, k) => (k < 2 ? 0.55 : -0.45)), hits: 2 }));
   const chances = g.flatMap(() => [[0.45, 1], [0.45, 1], [0.45, 0], [0.45, 0], [0.45, 0], [0.45, 0]] as Array<[number, 0 | 1]>);
-  const r = rowOf(def("bets-kalshi-history"), g, AT, { chances, implied: 0.45 });
+  // tests1: while its test is open the row keeps its counts and shows no result.
+  const open = rowOf(def("bets-kalshi-history"), g, AT, { chances, implied: 0.45 });
+  assert.deepEqual([open.tooFew, open.names, open.hitRate, open.mean, open.t, open.implied, open.calibration], [false, 150, null, null, null, null, null]);
+  assert.match(open.line, /150 graded, no result is shown until it is judged\.$/);
+  const r = rowOf(def("bets-kalshi-history"), g, AT, { chances, implied: 0.45, verdict: "did not pass" });
   assert.equal(r.tooFew, false);
   assert.ok(Math.abs(r.hitRate! - 1 / 3) < 1e-9);
   assert.equal(r.implied, 0.45);
