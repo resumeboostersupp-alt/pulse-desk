@@ -1,5 +1,6 @@
 // models5 stage B forward records (pure). Register 2026-12-13-m5-vol-forward-pages (the swing forecast, written when a
 // stock's "Where prices are heading" block is read) and the market-state part of 2026-12-13-m5-stage-b-forward.
+import { onTime } from "./sig6/on-time.ts";
 import { REGIME_ID, STAGE_B_FWD_ID, VOL_PAGES_FWD_ID, type MarketState } from "./vol-panel.ts";
 
 export const VOL_FWD_FROM = "2026-12-13T18:07:00Z";
@@ -25,11 +26,17 @@ export function realised(closes: { d: string[]; c: number[] }, day: string, h: n
   return s;
 }
 
+/**
+ * tests2 (register 2026-12-29-tests2-swing-forecast-rows-on-time): a row counts only when it was made before 13:30 UTC on
+ * the session after the one it stands for. A time that cannot be read does not count.
+ */
+export const rowOnTime = (d: Pick<VolDetail, "day" | "madeAt">): boolean => onTime(d.day, d.madeAt || null).onTime === true;
+
 export type VolForward = { h: number; n: number; sessions: number; stocks: number; gain: number | null; t: number | null; verdict: "holding" | "not holding" | "too few to tell"; line: string };
 
 /** Per horizon: QLIKE gain of the try against EWMA, clustered by session. */
 export function scoreVolForward(rows: Array<{ subject: string; madeAt: string; d: VolDetail; o: VolOutcome }>, nw: (xs: number[], lag: number) => { mean: number; t: number }): VolForward[] {
-  const kept = rows.filter((r) => Date.parse(r.madeAt) >= Date.parse(VOL_FWD_FROM));
+  const kept = rows.filter((r) => Date.parse(r.madeAt) >= Date.parse(VOL_FWD_FROM) && rowOnTime(r.d));
   return ([5, 20] as const).map((h) => {
     const by = new Map<string, number[]>();
     const stocks = new Set<string>();
