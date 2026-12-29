@@ -444,4 +444,4 @@ export function flagHistory(series: Map<string, Bars>): {
  * did a 1-for-20 reverse split shows $8 then, so it sits in the $1-$10 group although it traded under $1. The saved
  * responses carry no split dates, so the test cannot undo it; said beside its figures until a re-run on printed prices.
  */
-export const ADJUSTED_BAND_CAVEAT = "Prices are adjusted for splits, so a reverse split makes an old price look higher than it traded: some stocks that traded under $1 (or above $10 before a forward split) are counted in the $1 to $10 group. The saved prices carry no split dates, so the test could not undo this.";
+export const ADJUSTED_BAND_CAVEAT = "Prices are adjusted for splits, so a reverse split makes an old price look higher than it traded: some stocks that traded under $1 (or above $10 before a forward split) are counted in the $1 to $10 group. The saved prices carry no split dates, so the registered test could not undo this; the figures on the page do (src/lib/tests2/under10-traded.ts).";
