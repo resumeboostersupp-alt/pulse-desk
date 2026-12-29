@@ -111,4 +111,5 @@ export const SAMPLES: Record<string, readonly string[]> = {
   "2026-12-27-buys4-no-call-history": ["confirmation.dates"],
   "2026-12-27-buys3-long-hold-liquid": ["cells.0.confirmation.dates"],
   "2026-12-28-buys5-filing-day-shift": ["cells.0.confirmation.events"],
+  "2026-12-29-sig21-empty-cells-batch": ["cells.0.whole.months"],
 };

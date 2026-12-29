@@ -11,18 +11,18 @@
  },
  "counts": {
   "passed": 22,
-  "failed": 122,
+  "failed": 138,
   "before": 3,
   "score": 17,
   "saving": 2,
-  "undecided": 5,
+  "undecided": 9,
   "running": 38,
-  "notrun": 22,
+  "notrun": 2,
   "open": 16,
   "nodata": 30,
   "nosense": 331,
   "cells": 608,
-  "tested": 171,
+  "tested": 191,
   "empty": 377
  },
  "samples": {
@@ -134,7 +134,8 @@
   "2026-12-27-buys3-long-hold-liquid": "474 dates",
   "2026-12-27-buys4-laggard-veto-history": "312 dates",
   "2026-12-27-buys4-no-call-history": "332 dates",
-  "2026-12-28-buys5-filing-day-shift": "1852 events"
+  "2026-12-28-buys5-filing-day-shift": "1852 events",
+  "2026-12-29-sig21-empty-cells-batch": "159 months"
  },
  "cells": [
   {
@@ -486,23 +487,23 @@
   },
   {
    "cell": "XM C",
-   "state": "notrun",
+   "state": "failed",
    "tests": [
     [
      "2026-12-29-sig21-empty-cells-batch",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
   {
    "cell": "XM X",
-   "state": "notrun",
+   "state": "failed",
    "tests": [
     [
      "2026-12-29-sig21-empty-cells-batch",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
@@ -946,34 +947,34 @@
   },
   {
    "cell": "SQ F",
-   "state": "notrun",
+   "state": "failed",
    "tests": [
     [
      "2026-12-29-sig21-empty-cells-batch",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
   {
    "cell": "SQ C",
-   "state": "notrun",
+   "state": "undecided",
    "tests": [
     [
      "2026-12-29-sig21-empty-cells-batch",
      "after",
-     "not yet run"
+     "too few to tell"
     ]
    ]
   },
   {
    "cell": "SQ X",
-   "state": "notrun",
+   "state": "undecided",
    "tests": [
     [
      "2026-12-29-sig21-empty-cells-batch",
      "after",
-     "not yet run"
+     "too few to tell"
     ]
    ]
   },
@@ -984,12 +985,12 @@
   },
   {
    "cell": "SQ B",
-   "state": "notrun",
+   "state": "undecided",
    "tests": [
     [
      "2026-12-29-sig21-empty-cells-batch",
      "after",
-     "not yet run"
+     "too few to tell"
     ]
    ]
   },
@@ -1145,12 +1146,12 @@
   },
   {
    "cell": "DIP X",
-   "state": "notrun",
+   "state": "failed",
    "tests": [
     [
      "2026-12-29-sig21-empty-cells-batch",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
@@ -1352,34 +1353,34 @@
   },
   {
    "cell": "REV F",
-   "state": "notrun",
+   "state": "failed",
    "tests": [
     [
      "2026-12-29-sig21-empty-cells-batch",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
   {
    "cell": "REV C",
-   "state": "notrun",
+   "state": "failed",
    "tests": [
     [
      "2026-12-29-sig21-empty-cells-batch",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
   {
    "cell": "REV X",
-   "state": "notrun",
+   "state": "failed",
    "tests": [
     [
      "2026-12-29-sig21-empty-cells-batch",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
@@ -1661,12 +1662,12 @@
   },
   {
    "cell": "LV F",
-   "state": "notrun",
+   "state": "failed",
    "tests": [
     [
      "2026-12-29-sig21-empty-cells-batch",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
@@ -1778,23 +1779,23 @@
   },
   {
    "cell": "VM C",
-   "state": "notrun",
+   "state": "failed",
    "tests": [
     [
      "2026-12-29-sig21-empty-cells-batch",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
   {
    "cell": "VM X",
-   "state": "notrun",
+   "state": "failed",
    "tests": [
     [
      "2026-12-29-sig21-empty-cells-batch",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
@@ -1805,12 +1806,12 @@
   },
   {
    "cell": "VM B",
-   "state": "notrun",
+   "state": "failed",
    "tests": [
     [
      "2026-12-29-sig21-empty-cells-batch",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
@@ -2405,12 +2406,12 @@
   },
   {
    "cell": "LEAD B",
-   "state": "notrun",
+   "state": "failed",
    "tests": [
     [
      "2026-12-29-sig21-empty-cells-batch",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
@@ -5221,12 +5222,12 @@
   },
   {
    "cell": "FLOW F",
-   "state": "notrun",
+   "state": "failed",
    "tests": [
     [
      "2026-12-29-sig21-empty-cells-batch",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
@@ -6440,34 +6441,34 @@
   },
   {
    "cell": "BUY F",
-   "state": "notrun",
+   "state": "failed",
    "tests": [
     [
      "2026-12-29-sig21-empty-cells-batch",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
   {
    "cell": "BUY C",
-   "state": "notrun",
+   "state": "failed",
    "tests": [
     [
      "2026-12-29-sig21-empty-cells-batch",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
   {
    "cell": "BUY X",
-   "state": "notrun",
+   "state": "undecided",
    "tests": [
     [
      "2026-12-29-sig21-empty-cells-batch",
      "after",
-     "not yet run"
+     "too few to tell"
     ]
    ]
   },
@@ -6478,12 +6479,12 @@
   },
   {
    "cell": "BUY B",
-   "state": "notrun",
+   "state": "failed",
    "tests": [
     [
      "2026-12-29-sig21-empty-cells-batch",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
