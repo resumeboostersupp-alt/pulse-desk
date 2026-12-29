@@ -8,6 +8,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-29",
+    title: "Coin and futures day changes stay right after an update",
+    changes: [
+      { kind: "fix", text: "Right after an update of the site, coins and finished futures should show their change over the last day straight away. Before, they could show a shorter span, and say so, for up to half an hour." },
+      { kind: "data", text: "Coin prices are now kept every half hour whether or not anyone has the board open, so the change over 24 hours no longer has gaps a day after a quiet hour." },
+      { kind: "model", text: "Each new Weather and Props row now names the version of the formula behind our own chance. If a formula ever passes its test, only that version can be shown as a BUY. Nothing is shown as one today." },
+      { kind: "fix", text: "Three tests in the list said \"not yet run\" although they had been read: the history edge by hours to close (too few to tell), the check that matches questions between sites (did not pass) and whether stories lead bet prices (a description, no pass or fail)." },
+    ],
+  },
+  {
     date: "2026-12-28",
     title: "The algorithm can now check whether its own chances are getting worse",
     changes: [
