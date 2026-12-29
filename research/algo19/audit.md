@@ -70,7 +70,7 @@ correction; it changed nothing here.
 
 ## 4. When it could be asked
 
-- **Under the strict rule: not in 2027.** The price tests are read on 2027-06-30. That frees Weather's older days, about 28 in all, still under
+- **Under the strict rule: not in 2027.** The price tests are read on 2027-06-30. That frees Weather's older days, 28 or 29 in all, still under
   30. Everything written from 12-28 on is held by the after-fee tests, to 2027-12-31 for Weather and 2028-02-16 for Props.
 - **If the integrator decides our shown chance against the price may be read on contracts in open tests:** Weather as a whole has 29
   counted days today and the stations 27 to 29, so 5 slices should be open within days. Props would need 12 more due days.
