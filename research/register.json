@@ -15013,6 +15013,26 @@
       "multipleTesting": "No test, no cell.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-tests2-strict-buy-written-on-time'.",
       "entered": "2026-12-29 by the tests2 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-29-tests2-direction-positions-when-published",
+      "registered": "2026-12-29",
+      "registeredAt": "2026-12-29T21:17Z",
+      "family": "tests2-2026-12-29",
+      "strategyMap": "described",
+      "planItem": "tests2 (round 2 of the audit of all tests: only what was known). Entered alone in its commit with its test-ledger row, before any figure of it was computed.",
+      "claim": "Descriptive only, with no pass or fail: how much one published history result on the direction of commodity futures owes to futures positions that were not published yet at the price it enters at.",
+      "looksAt": [
+        "2026-12-13-m5-commodity-hp-history"
+      ],
+      "defect": "The test counts the CFTC's Tuesday positions as known at Friday's close. The CFTC publishes them on Friday at 15:30 New York time, after most commodity futures have set their close (about 13:30 to 14:30), later still in a week with a holiday, and weeks late after the government shutdown of October and November 2025, which lies inside the judged months.",
+      "method": "The published script again on the same cached files: (1) as published, which must give back every published figure, or nothing is reported (already done for the entry beside this one); (2) a report counts as known 7 days after its date, and the reports dated 2025-09-30 to 2025-12-30 only from 2026-02-01, a date past the end of the CFTC's catch-up as the builder remembers it, not looked up: a later date can only take information away; (3) the same, with the VIX close of the session before (entry 2026-12-29-tests2-direction-fear-reading-day-before). Nothing else changes.",
+      "expected": "Written first. The 10-session cell stays right 53 to 55 times in 100 and its t between 2.0 and 2.9: the positions move slowly and the test without them gave nearly the same. It keeps its pass with about 85% odds.",
+      "mustAlsoReport": "Runs 2 and 3 for horizons 1, 5 and 10, which lines of the published bar each meets, and whichever way it comes out.",
+      "unchanged": "No verdict, bar, date, weight or shown word changes here. If a run misses a line of the bar, that is reported and the correction is a later entry of its own. No forward row is read: the history ends 2026-12-01.",
+      "multipleTesting": "No test, no cell: another look at months already judged.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-tests2-direction-positions-when-published'.",
+      "entered": "2026-12-29 by the tests2 builder, alone in its commit."
     }
   ]
 }
