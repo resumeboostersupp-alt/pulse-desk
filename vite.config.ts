@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Plugin } from "vite";
 import { defineConfig } from "vite";
@@ -148,9 +148,18 @@ function authPopupPlugin(): Plugin {
 // AGENTS.md § "First scaffold".
 /** One id per build, so an open page can tell that a newer build has been deployed (src/components/new-version-notice.tsx). */
 const BUILD_ID = process.env.VERCEL_GIT_COMMIT_SHA || `local-${Date.now()}`;
+/** cicd5: how the release gate let this build through (scripts/release-gate.mjs); "none" when the gate did not run. */
+const RELEASE_GATE = (() => {
+  try {
+    const { by, note } = JSON.parse(readFileSync(".release-gate.json", "utf8"));
+    return note ? `${by}: ${note}` : String(by);
+  } catch {
+    return "none";
+  }
+})();
 
 export default defineConfig(({ command, isPreview }) => ({
-  define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
+  define: { __BUILD_ID__: JSON.stringify(BUILD_ID), __RELEASE_GATE__: JSON.stringify(RELEASE_GATE) },
   server: {
     host: "0.0.0.0",
     port: 8080,
