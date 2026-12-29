@@ -1,4 +1,4 @@
-name: algo18 counts (read only, this branch only)
+name: algo18 study (read only, this branch only)
 on:
   push:
     branches: ["builder/algo18-run"]
@@ -19,4 +19,4 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - run: node --max-old-space-size=6000 --experimental-strip-types research/algo18/counts.mjs
+      - run: node --max-old-space-size=6000 --experimental-strip-types research/algo18/study.mjs
