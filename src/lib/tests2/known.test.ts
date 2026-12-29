@@ -20,6 +20,7 @@ const LEAKS: Array<[string, Row, RegExp]> = [
   ["a filing with only its day, used that day", evening([{ kind: "filing", what: "10-Q", day: "2026-12-15" }]), /6 hours/],
   ["a restated figure under the first filing's day", evening([{ kind: "restatement", what: "sales", at: "2027-03-01T22:00:00Z", day: "2026-11-02" }]), /76 days/],
   ["short interest by its settlement day", evening([{ kind: "short interest", what: "days to cover", day: "2026-12-15" }]), /days after/],
+  ["futures positions at Friday's settlement", { id: "x", wroteAt: "2026-12-11T19:30:00Z", inputs: [{ kind: "futures positions", what: "producers' positions", day: "2026-12-08" }] }, /60 minutes/],
   ["the clearing house's options volume at the same close", evening([{ kind: "options volume", what: "call share", day: "2026-12-15" }]), /2 hours/],
   ["a forecast by its run time, not its release", live([{ kind: "forecast", what: "12:00 run", at: "2026-12-15T12:00:00Z", delayHours: 6 }]), /60 minutes/],
   ["a station reading taken after the write", live([{ kind: "station reading", what: "high so far", at: "2026-12-15T17:51:00Z" }]), /51 minutes/],
@@ -53,7 +54,7 @@ test("the same rows are clean once the input is the one that was public", () => 
       { kind: "close", what: "close", day: "2026-12-15" }, { kind: "vix close", what: "VIX", day: "2026-12-14" }, { kind: "filing", what: "Form 4", at: "2026-12-15T20:59:00Z" },
       { kind: "filing", what: "10-Q", day: "2026-12-14" }, { kind: "short interest", what: "days to cover", day: "2026-11-30" }, { kind: "options volume", what: "call share", day: "2026-12-14" },
       { kind: "short volume", what: "short share", day: "2026-12-14" }, { kind: "calendar", what: "report on 2026-12-17", day: "2026-12-17", firstSeen: "2026-12-01T10:00:00Z" },
-      { kind: "company list", what: "list", day: "2026-12-02" }, { kind: "coin day", what: "Bitcoin", day: "2026-12-14" }, { kind: "commodity settle", what: "crude", day: "2026-12-15" },
+      { kind: "company list", what: "list", day: "2026-12-02" }, { kind: "coin day", what: "Bitcoin", day: "2026-12-14" }, { kind: "commodity settle", what: "crude", day: "2026-12-15" }, { kind: "futures positions", what: "producers", day: "2026-12-08" },
       { kind: "split-adjusted level", what: "band", day: "2026-12-15" }, { kind: "setting chosen", what: "cut", day: "2026-12-15" },
     ], { outcomeFrom: "2026-12-16T14:30:00Z" }),
     live([
