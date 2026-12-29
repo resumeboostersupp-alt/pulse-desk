@@ -22,11 +22,13 @@ export function nearHigh(closes: readonly number[]): boolean | null {
   if (w.length < S1.bars || w.some((c) => !(c > 0))) return null;
   return w[w.length - 1] / Math.max(...w) - 1 >= -S1.nearHigh;
 }
+/** Closer to its average than this, SPY is level with it: adding 200 closes leaves a rounding of about 1e-15 of the sum (audit31: 200 closes of 738.58 average 738.5799999999998). */
+export const LEVEL = 1e-9;
 /** SPY's close above its own 200-session average; null with fewer closes. */
 export function marketUp(spy: readonly number[]): boolean | null {
   const w = spy.slice(-S1.sma);
   if (w.length < S1.sma || w.some((c) => !(c > 0))) return null;
-  return w[w.length - 1] > w.reduce((a, b) => a + b, 0) / w.length;
+  return w[w.length - 1] > (w.reduce((a, b) => a + b, 0) / w.length) * (1 + LEVEL);
 }
 
 export type StrictDetail = {
