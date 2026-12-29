@@ -30,6 +30,7 @@ import {
 } from "@/lib/catalysts";
 import { loadCatalystIndexFn, loadCatalystSizeTallyFn, loadStockCatalystsFn, type CatalystIndexLoad, type StockCatalystsLoad } from "@/lib/catalysts.functions";
 import { catalystRangeResults } from "@/lib/catalyst-range-results";
+import { EARNINGS_HEADLINE, EARNINGS_WEEKS, EARNINGS_WHY } from "@/lib/tests2/earnings-weeks";
 import { catalystSizeResults } from "@/lib/catalyst-size-results";
 import { mathfixA } from "@/lib/mathfix-a-results";
 import { SIZE_FORWARD_ID, SIZE_HISTORY_ID, SIZE_UNTESTED, sizePartLines, expectedSize, impliedRatio, pctMove, rankBySize, type ForwardTally, type SizedEvent } from "@/lib/catalyst-size";
@@ -215,10 +216,10 @@ function MethodFold() {
         <p>Market-wide: options expiry (third Friday), quad witching and the S&P rebalance (third Friday of March, June, September, December), the Russell reconstitution (last Friday of June), the Nasdaq-100 annual reconstitution (announced the second Friday of December, effective the Monday after the third Friday), NYSE holidays and half days, the Fed's meeting table, CPI, jobs and PPI (a hand table: the labour statistics site refuses this site, so PPI dates rest on one secondary calendar and are marked estimated), weekly jobless claims, BEA's GDP and PCE dates, Census releases and Treasury note and bond auctions. Energy names add EIA's weekly oil and gas reports; farm names add USDA's WASDE; drug and biotech, medical-device and tobacco names add the FDA's advisory committee meetings for their kind of product (from the FDA's own calendar; the meeting page names the product, and the site does not match a meeting to one company).</p>
         <p>Each stock is read at most twice a day, one stock at a time with a pause; a refusal stops every Nasdaq read on this site until someone has checked.</p>
         <p>
-          Tested on history ({r.registerId}): {r.headline} In the earlier tests, {EARLIER_VERDICTS.earningsWeek} {EARLIER_VERDICTS.fomcWeek}
+          Tested on history ({r.registerId}): {EARNINGS_HEADLINE} {EARNINGS_WHY} In the earlier tests, {EARLIER_VERDICTS.earningsWeek} {EARLIER_VERDICTS.fomcWeek}
         </p>
         <p>
-          So earnings weeks are riskier for a swing range (held {p(r.coverage.event.cov80)} against {p(r.coverage.clean.cov80)}), but the registered widening did not repair the range, so no range or score changes. {UNTESTED} Whether board and explosive signals with earnings inside their holding window turn out differently is recorded forward ({FORWARD_REGISTER_ID}). No advice, no sizing, no orders.
+          So earnings weeks are riskier for a swing range (held {p(EARNINGS_WEEKS.held)} against {p(EARNINGS_WEEKS.other)}), but the registered widening did not repair the range, so no range or score changes. {UNTESTED} Whether board and explosive signals with earnings inside their holding window turn out differently is recorded forward ({FORWARD_REGISTER_ID}). No advice, no sizing, no orders.
         </p>
       </div>
     </Fold>

@@ -5,6 +5,7 @@ import type { Sql } from "../db.ts";
 import { lastClosedSession, sessionsBetween } from "../nyse-calendar.ts";
 import { sessionAfter } from "../signals/forward.ts";
 import { onTime } from "../sig6/on-time.ts";
+import { gradeFromNext, type FromNextClose } from "../tests2/strict-next.ts";
 import * as S from "./strict.ts";
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
@@ -110,6 +111,12 @@ type Deps = {
   closesFor: (symbols: readonly string[], a: string, b: string) => Promise<Map<string, [number | null, number | null]> & { split?: string[] }>;
   spyFor: (days: readonly string[]) => Promise<Map<string, number>>;
 };
+async function fromNext(d: S.StrictDetail, hd: string, o: Deps): Promise<FromNextClose | null> {
+  const from = sessionAfter(d.day, 1);
+  const closes = await o.closesFor([...new Set([...d.names, ...d.base].map((x) => x[0]))], from, hd);
+  const spy = await o.spyFor([from, hd]);
+  return gradeFromNext(d, from, hd, closes, [spy.get(from) ?? null, spy.get(hd) ?? null]);
+}
 export async function gradeStrictRecords(sql: Sql, o: Deps): Promise<{ graded: number; waiting: number }> {
   const { decidedShare } = await import("../sig2/pack-splits.ts");
   let graded = 0, waiting = 0;
@@ -123,8 +130,10 @@ export async function gradeStrictRecords(sql: Sql, o: Deps): Promise<{ graded: n
     const spy = await o.spyFor([day, hd]);
     const out = S.gradeStrict(d, hd, closes, [spy.get(day) ?? null, spy.get(hd) ?? null]);
     if (!out) { waiting++; continue; }
+    // tests2 (2026-12-29-tests2-strict-buy-from-next-close): the same lists from the next session's close, described only; it never costs the registered grade.
+    const next = await fromNext(d, hd, o).catch(() => null);
     await sql`insert into estimates (kind, subject, slot, due_at, graded_at, quoted, outcome, detail)
-      values (${S.STRICT_KIND_20}, 'stocks', ${day}, now(), now(), ${out.rule.n}::float8, ${JSON.stringify(out)}::jsonb, ${JSON.stringify({ registerId: S.STRICT_ID, day })}::jsonb) on conflict (kind, subject, slot) do nothing`;
+      values (${S.STRICT_KIND_20}, 'stocks', ${day}, now(), now(), ${out.rule.n}::float8, ${JSON.stringify(next ? { ...out, fromNextClose: next } : out)}::jsonb, ${JSON.stringify({ registerId: S.STRICT_ID, day })}::jsonb) on conflict (kind, subject, slot) do nothing`;
     await sql`update estimates set graded_at = now() where id = ${row.id} and graded_at is null`;
     graded++;
   }
