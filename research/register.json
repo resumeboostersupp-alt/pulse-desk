@@ -14784,6 +14784,27 @@
       "multipleTesting": "No test, no cell.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-audit31-sales-below-zero'.",
       "entered": "2026-12-29 by the audit31 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-29-tests2-direction-fear-reading-day-before",
+      "registered": "2026-12-29",
+      "registeredAt": "2026-12-29T20:54Z",
+      "family": "tests2-2026-12-29",
+      "strategyMap": "described",
+      "planItem": "tests2 (round 2 of the audit of all tests: only what was known). Entered alone in its commit with its test-ledger row, before any figure of it was computed.",
+      "claim": "Descriptive only, with no pass or fail: how much two published history results on the direction of commodity futures owe to a reading that was not public yet at the price they enter at.",
+      "looksAt": [
+        "2026-12-07-explosive-direction-logit-history",
+        "2026-12-13-m5-commodity-hp-history"
+      ],
+      "defect": "Both enter at a commodity future's own daily close, which is set between about 13:30 and 14:30 New York time, and both use that same day's VIX close, which is set at 16:15. The fear reading is therefore up to about three hours newer than the price. Their entries say the VIX close is known at the close of day t; for these markets it is not.",
+      "method": "The two published scripts run again unchanged on the same cached files, twice: (1) as published, which must give back every published commodity figure, or nothing is reported; (2) with the VIX file moved one session later, so that a day reads the VIX close of the session before. Nothing else changes: same events, horizons, costs, months, seeds. Only the commodity cells are read; coins close at midnight UTC, after the VIX, and are not in question.",
+      "expected": "Written first. The 10-session commodity cell stays right 53 to 55 times in 100, its monthly mean stays between +0.30% and +0.70% after cost and its t between 1.8 and 2.9, so about even odds that it still meets every line of its own bar. Fewer than 15% of its calls change side. The version with hedging pressure moves about as much.",
+      "mustAlsoReport": "Both runs' figures for horizons 1, 5 and 10; which lines of the published bar the second run meets; the figure whichever way it comes out.",
+      "unchanged": "No verdict, bar, date, weight or shown word changes here. If the second run misses a line of the bar, that is reported and the correction is a later entry of its own. No forward row, open or closed, is read: the history ends 2026-12-01, before the first forward call.",
+      "multipleTesting": "No test, no cell: a second look at months already judged.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-tests2-direction-fear-reading-day-before'.",
+      "entered": "2026-12-29 by the tests2 builder, alone in its commit."
     }
   ]
 }
