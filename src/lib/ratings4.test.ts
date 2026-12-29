@@ -109,25 +109,28 @@ test("B1: the Screener check matches the page by reason code, reads the model as
 // C1. The wording rule, written once (rating-evidence.ts): every stock rating's word comes with its evidence line (the
 // live n and the newest grade's date, or when the first grade is due, and the past record where learn8 measured one).
 test("C1: every stock board's word has an evidence line with n and a date, and no unproven rating reads plain BUY", async () => {
-  const { RECORD_CLOCK, ratingEvidence, valueCoverageClause } = await import("./rating-evidence.ts");
+  const { RECORD_CLOCK, clockOf, ratingEvidence, valueCoverageClause } = await import("./rating-evidence.ts");
   for (const board of Object.keys(RECORD_CLOCK) as Array<keyof typeof RECORD_CLOCK>) {
     for (const call of ["buy", "sell"] as const) {
       const e = ratingEvidence(board, call, { today: "2026-12-22" });
       assert.equal(e.proven, false, `${board} has not passed`);
       assert.ok(!/^(BUY|SELL|STRONG BUY)$/.test(e.word), `${board}: ${e.word}`);
       assert.match(e.line, /^Leans (up|down), not a proven edge: no live call graded yet \(n = 0\)/);
-      if (RECORD_CLOCK[board].first) assert.match(e.line, /first grade is due \d{4}-\d{2}-\d{2} \(\d+ sessions after \d{4}-\d{2}-\d{2}\)/, board);
+      if (clockOf(board, call).first) assert.match(e.line, /first grade is due \d{4}-\d{2}-\d{2} \(\d+ sessions after \d{4}-\d{2}-\d{2}\)/, board);
     }
   }
-  // The dates are the records' own: 20 NYSE sessions after the Signal card's first session with names.
-  assert.equal(ratingEvidence("stocks-indicator", "buy", { today: "2026-12-22" }).due, "2027-01-21");
+  // The dates are the records' own. tests1: a stock's BUY is the stricter rule's, whose record starts on 2027-01-04; the
+  // sell side keeps the older rule's, 20 NYSE sessions after its first session with names.
+  assert.equal(ratingEvidence("stocks-indicator", "buy", { today: "2026-12-22" }).due, "2027-02-02");
+  assert.equal(ratingEvidence("stocks-indicator", "sell", { today: "2026-12-22" }).due, "2027-01-21");
   // Past the due date with no tally read, it says "was due" rather than promising a date gone by.
-  assert.match(ratingEvidence("stocks-indicator", "buy", { today: "2027-02-01" }).line, /first grade was due 2027-01-21/);
+  assert.match(ratingEvidence("stocks-indicator", "buy", { today: "2027-03-01" }).line, /first grade was due 2027-02-02/);
   // With a tally, the n, the date and the hit rate against the base rate, and still "not a proven edge".
   const live = ratingEvidence("stocks-best", "buy", { live: { graded: 50, hit: 0.46, base: 0.41, asOf: "2027-01-29" } });
   assert.match(live.line, /^Leans up, not a proven edge: live record n = 50 graded to 2027-01-29: 46\.0% went its way after costs, any stock 41\.0%; not judged yet\.$/);
-  // The Signal card's past record, from learn8's stored run (41.2% against 40.7%).
-  assert.match(ratingEvidence("stocks-indicator", "buy").line, /41\.2% of the time, any stock 40\.7%: no edge shown/);
+  // tests1: the older rule's past share (41.2% against 40.7%) is no longer quoted beside the stricter rule's BUY.
+  assert.doesNotMatch(ratingEvidence("stocks-indicator", "buy").line, /41\.2%|on past dates/);
+  assert.match(ratingEvidence("stocks-indicator", "sell").line, /on past dates .*trailed SPY after costs over 20 sessions/);
   // Undervalued: while fewer stocks pass quality than a fifth of the list, the count follows the filings read.
   assert.match(valueCoverageClause(214, 2310), /^Only 214 stocks pass quality, fewer than the top fifth's 462 places/);
   assert.equal(valueCoverageClause(500, 2310), "");
@@ -139,7 +142,7 @@ test("C2: every rating surface reads the one wording rule, and the stale or plai
   const src = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
   const badge = src("../components/signal-card.tsx");
   assert.match(badge, /const ev = board\.startsWith\("stocks-"\) \? ratingEvidence\(board as StockBoard, "buy"/);
-  assert.match(badge, /title=\{buy \? \(ev \? \(w\.proven \|\| older \? ev\.line : strictEvidence\(w\.phrase\)\) :/);
+  assert.match(badge, /title=\{buy \? \(ev \? \(w\.proven \? ev\.line : strictEvidence\(w\.phrase\)\) :/);
   const SURFACES: Record<string, RegExp> = {
     "../components/signal-card.tsx": /ratingEvidence\(/,
     "../components/signals-today.tsx": /<VerdictBadge /,
@@ -149,7 +152,7 @@ test("C2: every rating surface reads the one wording rule, and the stale or plai
     "../components/undervalued-tab.tsx": /title=\{v\.line\}/,
     "../components/model-rating.tsx": /ratingEvidence\("stocks-model"/,
     "../components/price-chart.tsx": /Older uptrend rule that day \(not a BUY call\)/,
-    "./tab-buy-line.ts": /ratingEvidence\("stocks-indicator", "buy"\)\.line/,
+    "./tab-buy-line.ts": /ratingWords\(board, "buy"\)/,
     "./screener-opps.ts": /ratingEvidence\("stocks-value", "buy"\)\.line/,
     "./family/mcp-tools.server.ts": /rating-tool\.server/,
   };

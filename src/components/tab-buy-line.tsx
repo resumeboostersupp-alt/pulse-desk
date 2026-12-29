@@ -4,7 +4,7 @@
 import { useMemo } from "react";
 import { useSignalCells } from "@/components/signals-today";
 import { marketHref } from "@/lib/market-address";
-import { BUY_RECORD_WORDS, buySentence, buySummary, type BuyItem } from "@/lib/tab-buy-line";
+import { buyRecordWords, buySentence, buySummary, type BuyItem } from "@/lib/tab-buy-line";
 import { verdictWord, type Board } from "@/lib/rating-words";
 
 export function TabBuyLine({ items, what, onOpen, className = "", board = "stocks-indicator", stocks = false, hold = "min-h-[4.5rem]" }: { /** buys6: the listed markets are stocks, so the line carries the stricter rule's note. */ stocks?: boolean; /** tabs25: the card's smallest height, so its buttons landing do not move the page. */ hold?: string; items: readonly BuyItem[]; what: string; onOpen?: (symbol: string) => void; className?: string; board?: Board }) {
@@ -43,7 +43,7 @@ export function TabBuyLine({ items, what, onOpen, className = "", board = "stock
           {s.buys.length > 5 ? <span className="text-xs text-muted">and {s.buys.length - 5} more (sort the Signal column)</span> : null}
         </p>
       )}
-      <p className="mt-1 text-xs text-muted">{ready && (s.day ?? day) ? `From the ${s.day ?? day} close. ` : ""}{stocks ? `${strictNote ?? ""} A reading, not an order.` : BUY_RECORD_WORDS}</p>
+      <p className="mt-1 text-xs text-muted">{ready && (s.day ?? day) ? `From the ${s.day ?? day} close. ` : ""}{stocks ? `${strictNote ?? ""} A reading, not an order.` : buyRecordWords(board)}</p>
     </div>
   );
 }

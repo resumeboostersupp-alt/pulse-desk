@@ -22,7 +22,7 @@
 import { newestJump } from "./ratings4/newest-jump.ts";
 import { cleanBars, cardReading, factsOf, indicatorRule, verdictOf, verdictRank, type DayBar, type Reading, type VerdictCode } from "./signals/asset-signal.ts";
 import { sessionMetrics, Z_MIN_MOVES } from "./screens.ts";
-import { verdictWord } from "./rating-words.ts";
+import { boardOfListing, verdictWord } from "./rating-words.ts";
 import { badRunDays } from "./marketstack.ts";
 import { SPIKE, spikeDaysOut } from "./formulas2/spikes.ts";
 import { nextSession, previousSession } from "./nyse-calendar.ts";
@@ -727,8 +727,8 @@ export function coverageLine(c: { rows: number; measuredToday: number; figures?:
  * screener3 item 5: each row's reading in plain words: "BUY: ..." with the rule's own reason, "NOT A BUY: ..." with the
  * rule's reason (or the verdict's short reason where only that is stored), or "not read: ..." with why not.
  */
-export function readingText(r: { verdict: number | null; reason: string | null; why: string | null }, words: Record<number, string>): string {
-  if (r.verdict === 1 || r.verdict === 2) return `${verdictWord("stocks-wide", true)}${r.verdict === 2 ? " (strong)" : ""}: ${r.reason ?? "the Signal card reads a buy for this close (open the stock for its reasons)."}`;
+export function readingText(r: { verdict: number | null; reason: string | null; why: string | null; kind?: string | null }, words: Record<number, string>): string {
+  if (r.verdict === 1 || r.verdict === 2) return `${verdictWord(boardOfListing("stocks-wide", r.kind), true)}${r.verdict === 2 ? " (strong)" : ""}: ${r.reason ?? "the Signal card reads a buy for this close (open the stock for its reasons)."}`;
   if (r.verdict != null) {
     const w = words[r.verdict] ?? "";
     return `NOT A BUY: ${(isMiss(r.verdict) ? null : r.reason) ?? (w ? `${w.charAt(0).toUpperCase()}${w.slice(1)}.` : "")}`.trim();

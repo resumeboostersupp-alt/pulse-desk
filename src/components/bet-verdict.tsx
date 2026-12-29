@@ -25,7 +25,7 @@ export function VerdictBadge({ verdict, className = "", venue = "kalshi" }: { ve
   const greyed = verdict.call !== "NO BET" && late != null && late > 0;
   // Coloured as a buy only while its quote is within the re-read.
   const buy = verdict.call !== "NO BET" && !greyed;
-  const w = verdict.call === "NO BET" ? null : ratingWords(venue, verdict.call === "BUY YES" ? "yes" : "no", { passingRule: verdict.proven === true });
+  const w = verdict.call === "NO BET" ? null : ratingWords(venue, verdict.call === "BUY YES" ? "yes" : "no", { passingRule: verdict.proven === true, kind: verdict.kind });
   return (
     <span
       data-verdict-late={greyed ? "1" : undefined}

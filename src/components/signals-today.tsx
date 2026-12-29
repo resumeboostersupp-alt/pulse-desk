@@ -10,7 +10,7 @@ import { READING_WORDS, REASON_WORDS, isBuyCode, verdictRank, type Reading, type
 import { VerdictBadge } from "@/components/signal-card";
 import { PhoneList, phoneCut } from "@/components/ui/phone-list";
 import { marketHref, screenerHref } from "@/lib/market-address";
-import { verdictWord } from "@/lib/rating-words";
+import { boardOfAsset, boardOfKind, verdictWord, type Board } from "@/lib/rating-words";
 import { SinceCall } from "@/components/since-call";
 import { lineageNote } from "@/lib/lineage";
 import { SessionAsOf } from "@/components/ui/session-as-of";
@@ -45,7 +45,7 @@ export function useSignalsToday(): SignalsTodayAnswer | null {
   return got;
 }
 
-export type SignalCell = { reading: Reading; rank: number; why: string | null; day: string; code: VerdictCode; reason: string; /** buys9: the session the word is for, when it is not `day`. */ wordDay?: string };
+export type SignalCell = { reading: Reading; rank: number; why: string | null; day: string; code: VerdictCode; reason: string; /** buys9: the session the word is for, when it is not `day`. */ wordDay?: string; /** tests1: whose words the badge takes when the cell is not a common stock. */ board?: Board };
 
 /** The verdict code of a stored row; rows stored before stage 3 carry none, so it follows their reading. */
 export const codeOf = (reading: Reading, v: number | null | undefined): VerdictCode =>
@@ -106,7 +106,7 @@ export function useSignalCells(symbols?: readonly string[]): { cells: ReadonlyMa
     }
     for (const a of v.assets?.rows ?? []) {
       const c = codeOf(a.r, a.v);
-      cells.set(a.s, { reading: a.r, rank: verdictRank(c, a.r, a.score) ?? 0, why: a.why, day: a.day, code: c, reason: a.reason || REASON_WORDS[c] || "" });
+      cells.set(a.s, { reading: a.r, rank: verdictRank(c, a.r, a.score) ?? 0, why: a.why, day: a.day, code: c, reason: a.reason || REASON_WORDS[c] || "", board: boardOfAsset(a.s) });
     }
     // tabs8: micro and mini futures carry their full-size contract's reading (same settlement price), labelled.
     return { cells: withSameContracts(cells), day: v.day, note: null, notRead, strictNote: v.strictNote, stock: v.stock };
@@ -134,7 +134,7 @@ export function SignalCellView({ cell, notRead }: { cell: SignalCell | undefined
   const buy = isBuyCode(cell.code);
   return (
     <span title={`Reading: ${READING_WORDS[cell.reading]} on ${cell.day}${cell.why ? `. ${cell.why}` : ""}`}>
-      <VerdictBadge size="sm" buy={buy} strength={buy ? (cell.code === 2 ? "strong" : "weak") : null} reason={cell.reason} sell={cell.code === -1} wordDay={cell.wordDay} />
+      <VerdictBadge size="sm" board={cell.board} buy={buy} strength={buy ? (cell.code === 2 ? "strong" : "weak") : null} reason={cell.reason} sell={cell.code === -1} wordDay={cell.wordDay} />
     </span>
   );
 }
@@ -270,6 +270,8 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
     return { starred: starred.slice(0, 12), strongest: buys };
   }, [v, watch]);
 
+  const assetSet = useMemo(() => new Set((v?.assets?.rows ?? []).map((a) => a.s)), [v]);
+
   // tabs25: a stock that reports soon says so beside its call: a BUY into a report is a different trade.
   const idx = useCatalystIndex()?.index ?? null;
   const reports = (x: { s: string; kind: Kind }) => (idx && x.kind === "equity" ? reportSoon(recordOfLite(x.s, idx.recs[x.s]).earnings, newYorkNow(Date.now()).day) : null);
@@ -279,7 +281,7 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
     return (
     <li key={x.s} className="flex min-w-0 items-start gap-2 py-1">
       {/* uiux9: a call named by a rule whose test passed keeps the full badge; an untested one is drawn quieter with the Untested tag. */}
-      <VerdictBadge size="sm" buy={isBuyCode(codeOf(x.r, x.v))} strength={isBuyCode(codeOf(x.r, x.v)) ? (codeOf(x.r, x.v) === 2 ? "strong" : "weak") : null} reason={x.reason || REASON_WORDS[codeOf(x.r, x.v)] || ""} sell={x.r === "sell"} tested={x.tested} tag="under" wordDay={x.wordDay} />
+      <VerdictBadge size="sm" board={assetSet.has(x.s) ? boardOfAsset(x.s) : boardOfKind(x.kind)} buy={isBuyCode(codeOf(x.r, x.v))} strength={isBuyCode(codeOf(x.r, x.v)) ? (codeOf(x.r, x.v) === 2 ? "strong" : "weak") : null} reason={x.reason || REASON_WORDS[codeOf(x.r, x.v)] || ""} sell={x.r === "sell"} tested={x.tested && x.kind !== "equity"} tag="under" wordDay={x.wordDay} />
       <button type="button" onClick={() => onOpen({ id: x.s, symbol: x.s, name: x.n, kind: x.kind })} className="min-w-0 text-left text-sm hover:text-primary" title={x.why || undefined}>
         <span className="font-mono font-medium">{x.s}</span>{soon ? <span className="ml-1 whitespace-nowrap text-xs text-warn" title={soon.title} data-report-soon="">{soon.word}</span> : null} <span className="text-muted">{x.n !== x.s ? x.n : ""}</span>
         {/* tabs39: the rule's record ("Rule not tested yet · judged by …") was cut after "Rul…" on a phone (key shot

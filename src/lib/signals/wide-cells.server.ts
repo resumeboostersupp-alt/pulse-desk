@@ -28,6 +28,10 @@ export async function wideReadings(sql: Sql, symbols: readonly string[], strict?
         const thin = r.liquidity === "thin" || r.liquidity === "very-thin" ? 1 : 0;
         rows[s] = [r.reading as Reading, Number(r.rank ?? 0), Number(r.verdict) as VerdictCode, dayText(r.day), thin];
         if (r.wordDay) rows[s][5] = r.wordDay;
+        if (r.kind && r.kind !== "stock" && r.kind !== "adr") {
+          rows[s][5] ??= null;
+          rows[s][6] = 1;
+        }
       } else if (r.why) notRead[s] = `Screener: ${r.why}`;
     }
   }

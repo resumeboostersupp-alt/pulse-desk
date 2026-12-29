@@ -164,7 +164,7 @@ test("dataaudit10 O3 and O7: halts are bookkeeping; the leaderboard reads weathe
   assert.ok(RECORD_ONLY_KINDS.has("halt"));
   const L = await import("../leaderboard.ts");
   const rows = Object.values(L as Record<string, unknown>).find((v) => Array.isArray(v) && v.some((x: { id?: string }) => x?.id === "weather-corrected")) as unknown as Array<{ id: string; kinds: string[] }>;
-  assert.deepEqual(rows.find((x) => x.id === "weather-corrected")!.kinds, ["weather-fwd"]);
+  assert.deepEqual(rows.find((x) => x.id === "weather-corrected")!.kinds, [], "tests1: weather-fwd holds the official forecasts, not our correction");
   assert.deepEqual(rows.find((x) => x.id === "squeeze-v2")!.kinds, ["squeeze-v2-day"]);
   assert.deepEqual(rows.find((x) => x.id === "learn1-wl")!.kinds, ["learn1-wl-day"]);
 });

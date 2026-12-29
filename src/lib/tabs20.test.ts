@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { BOARD_RECORDS, NOT_PROVEN, ratingWords, verdictNote, verdictWord, type Board } from "./rating-words.ts";
+import { BOARD_RECORDS, NOT_PROVEN, ratingWords, recordFor, verdictNote, verdictWord, type Board } from "./rating-words.ts";
 import { flipNotice } from "./buy-flip.ts";
 import { shortOf } from "./value/view.ts";
 
@@ -18,10 +18,12 @@ test("verdictWord and verdictNote follow ratingWords on every board", () => {
     assert.equal(verdictWord(board, true), w.word, board);
     assert.equal(verdictWord(board, false), "NOT A BUY", board);
     assert.equal(verdictNote(board), w.proven ? "" : ` (${NOT_PROVEN})`, board);
-    // a passed record, or a call from a passing rule, gives the plain word and no note
-    assert.equal(verdictWord(board, true, { verdict: "passed" }), "BUY", board);
-    assert.equal(verdictWord(board, true, { passingRule: true }), "BUY", board);
-    assert.equal(verdictNote(board, { verdict: "passed" }), "", board);
+    // a passed record of the board's own rule and market gives the plain word and no note (tests1: a board with none
+    // never does), and so does a passing rule named beside it, except on the stricter stock BUY, which waits for its own
+    const own = recordFor(board, "buy") != null;
+    assert.equal(verdictWord(board, true, { verdict: "passed" }), own ? "BUY" : "LEANS UP", board);
+    assert.equal(verdictWord(board, true, { passingRule: true }), BOARD_RECORDS[board].rule === "strict-v1" ? "LEANS UP" : "BUY", board);
+    assert.equal(verdictNote(board, { verdict: "passed" }), own ? "" : ` (${NOT_PROVEN})`, board);
   }
 });
 
@@ -43,7 +45,7 @@ test("the alerts poller's notification says what the badge says, never a plain B
     assert.match(n.body, /not a proven edge/);
   }
   const poller = src("src/components/alerts-poller.tsx");
-  assert.match(poller, /const t = flipNotice\(sym\); new Notification\(t\.title/);
+  assert.match(poller, /const t = flipNotice\(sym, boards\.get\(sym\)\); new Notification\(t\.title/);
   assert.doesNotMatch(poller, /turned BUY`/);
 });
 
@@ -80,7 +82,7 @@ test("no source draws a plain BUY rating word outside rating-words.ts (the forms
 
 test("the surfaces the grep found now read their word from rating-words", () => {
   const want: Array<[string, RegExp]> = [
-    ["src/components/bb-squeeze.tsx", /verdictWord\("stocks-indicator", isBuyCode\(c\.code\)\)/],
+    ["src/components/bb-squeeze.tsx", /verdictWord\(c\.board \?\? "stocks-indicator", isBuyCode\(c\.code\)\)/],
     ["src/components/catalysts-tab.tsx", /\{catalystCall\(r\.v\)\}/],
     ["src/components/screener-scans.tsx", /const BW = verdictWord\("stocks-wide", true\);/],
     ["src/components/price-chart.tsx", /verdictWord\(boardOfKind\(kind\), vp\.code > 0\)/],
@@ -88,8 +90,8 @@ test("the surfaces the grep found now read their word from rating-words", () => 
     ["src/components/screener-best.tsx", /verdictWord\("stocks-best", true\)/],
     ["src/components/screener-opps.tsx", /verdictWord\("stocks-opps", true\)/],
     ["src/components/signals-today.tsx", /verdictWord\("stocks-indicator", true\)\} calls, strongest first/],
-    ["src/lib/screener-every.ts", /\$\{verdictWord\("stocks-wide", true\)\}\$\{r\.verdict === 2/],
-    ["src/lib/screener-scan.server.ts", /\$\{verdictWord\("stocks-wide", true\)\} again/],
+    ["src/lib/screener-every.ts", /\$\{verdictWord\(boardOfListing\("stocks-wide", r\.kind\), true\)\}\$\{r\.verdict === 2/],
+    ["src/lib/screener-scan.server.ts", /\$\{verdictWord\(boardOfListing\("stocks-wide", r\.kind\), true\)\} again/],
     ["src/lib/tab-buy-line.ts", /const word = verdictWord\(board, true\);/],
     ["src/lib/nav-badges.ts", /"buy-flip": `turned \$\{verdictWord\("stocks-indicator", true\)\}`/],
     ["src/lib/catalysts5/calendar.ts", /catalystCall\(r\.v\)/],

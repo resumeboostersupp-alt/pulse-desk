@@ -14,17 +14,23 @@
 // close; the laggard list's first is 2027-01-04, as its record says). Pure: the pages, the tools and the tests run it.
 import { learn8Bases } from "./learn/learn8-arms.ts";
 import { nextSession } from "./nyse-calendar.ts";
-import { BOARD_RECORDS, ratingWords, type Board, type Call } from "./rating-words.ts";
+import { ratingWords, recordFor, type Board, type Call } from "./rating-words.ts";
 import type { Verdict } from "./test-ledger.ts";
 
 export type StockBoard = Extract<Board, `stocks-${string}`>;
 
-/** Each stock record's first session with names and the horizon it is judged at (sessions), from its register entry. */
-export const RECORD_CLOCK: Record<StockBoard, { first: string | null; horizon: number | null; kind: string; history: string | null }> = {
-  "stocks-indicator": { first: "2026-12-21", horizon: 20, kind: "signals1-day", history: "Signal card" },
-  "stocks-wide": { first: "2026-12-21", horizon: 20, kind: "screener2-wide-day", history: "Signal card" },
-  "stocks-opps": { first: "2026-12-21", horizon: 20, kind: "screener3-opps-day", history: null },
-  "stocks-best": { first: "2026-12-22", horizon: 20, kind: "screener4-best-day", history: null },
+type Clock = { first: string | null; horizon: number | null; kind: string; history: string | null };
+/** tests1: the stricter stock rule's own record: its first session is the first with a likely-laggard list in force. */
+const STRICT_CLOCK: Clock = { first: "2027-01-04", horizon: 20, kind: "buys1-strict-day", history: null };
+/** The older rule's sell side, which keeps its own record and learn8's past figures. */
+const OLDER_SELL_CLOCK: Clock = { first: "2026-12-21", horizon: 20, kind: "signals1-day", history: "Signal card" };
+const NO_CLOCK: Clock = { first: null, horizon: null, kind: "", history: null };
+/** Each stock record's first session with names and the horizon it is judged at (sessions), from the register entry of the rule the board shows. */
+export const RECORD_CLOCK: Record<StockBoard, Clock> = {
+  "stocks-indicator": STRICT_CLOCK,
+  "stocks-wide": STRICT_CLOCK,
+  "stocks-opps": STRICT_CLOCK,
+  "stocks-best": STRICT_CLOCK,
   "stocks-model": { first: "2026-12-18", horizon: 20, kind: "learn1-wl-day", history: null },
   "stocks-value": { first: "2026-12-18", horizon: 63, kind: "value1-month", history: null },
   "stocks-laggard": { first: "2027-01-04", horizon: 120, kind: "learn2-laggard-list", history: "likely laggard" },
@@ -59,9 +65,12 @@ export function sessionsAfter(day: string, k: number): string {
   return d;
 }
 
+/** The clock of a board's call: the older rule's for the Signal card's sell side, none where no test judges the call, else the board's. */
+export const clockOf = (board: StockBoard, call: Call): Clock => (board === "stocks-indicator" && call === "sell" ? OLDER_SELL_CLOCK : recordFor(board, call) ? RECORD_CLOCK[board] : NO_CLOCK);
+
 /** learn8's past record of the rule behind a board, beside any stock on the same dates; null where it measured none. */
 export function historyClause(board: StockBoard, call: Call, strong = false, bases: Record<string, unknown> | null = learn8Bases as Record<string, unknown> | null): string | null {
-  const name = RECORD_CLOCK[board].history;
+  const name = clockOf(board, call).history;
   if (!name) return null;
   const rating = name === "likely laggard" ? name : `${name} ${call === "sell" ? "SELL" : strong ? "STRONG BUY" : "BUY"}`;
   const h = name === "likely laggard" ? 120 : 20;
@@ -80,13 +89,12 @@ export function historyClause(board: StockBoard, call: Call, strong = false, bas
 export function ratingEvidence(board: StockBoard, call: Call, opts: { live?: LiveTally | null; strong?: boolean; passingRule?: boolean; verdict?: Verdict | null; today?: string } = {}): Evidence {
   const today = opts.today ?? new Date().toISOString().slice(0, 10);
   const w = ratingWords(board, call, { passingRule: opts.passingRule, verdict: opts.verdict });
-  const clock = RECORD_CLOCK[board];
-  const rec = BOARD_RECORDS[board];
+  const clock = clockOf(board, call);
   const n = opts.live?.graded ?? 0;
   const asOf = n > 0 ? (opts.live?.asOf ?? null) : null;
   const due = n > 0 || !clock.first || !clock.horizon ? null : sessionsAfter(clock.first, clock.horizon);
   let live: string;
-  if (w.proven) live = opts.passingRule ? "from a rule whose own test passed" : `its live record passed (${rec.forward})`;
+  if (w.proven) live = w.why;
   else if (n > 0) {
     const vs = opts.live?.hit != null && opts.live?.base != null ? `: ${pc(opts.live.hit)} went its way after costs, any stock ${pc(opts.live.base)}` : "";
     live = `live record n = ${n.toLocaleString("en-US")} graded${asOf ? ` to ${asOf}` : ""}${vs}; not judged yet`;
