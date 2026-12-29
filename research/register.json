@@ -14758,6 +14758,32 @@
       "multipleTesting": "No test, no cell.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-audit31-debt-share-count-two-versions'.",
       "entered": "2026-12-29 by the audit31 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-29-audit31-sales-below-zero",
+      "registered": "2026-12-29",
+      "registeredAt": "2026-12-29T18:46Z",
+      "family": "audit31-2026-12-29",
+      "strategyMap": "rule",
+      "planItem": "audit31 brief item 2. A DATA GUARD, not a signal. Entered alone in its commit with its test-ledger row, before its code.",
+      "claim": "Descriptive only, with no pass or fail. A quarter's sales that the site works out and that come out below zero read as not known, with the twelve months that add them.",
+      "amends": [
+        "2026-12-28-sig20-worked-out-figures-not-known-when-wrong"
+      ],
+      "defect": "A fourth quarter is the filed year less the filed nine months. A company can file its year with one quarter's figure under the year's heading, or restate one of the two. The fourth quarter then comes out below zero, the four quarters still add up to the year, and no earlier check sees it: twelve months of sales read at a third of the true size.",
+      "rule": [
+        "1. A quarter's sales worked out by subtraction that are below zero are not known when the company has three or more quarters of sales filed on their own and every one of them is above zero.",
+        "2. The twelve months that add such a quarter are not known, unless they are that fiscal year; then they are the year as filed (rule 2 of the sig20 entry).",
+        "3. The fiscal year is not known when its sales are within 0.5% of one of its own quarters filed on its own while the quarter worked out from it is below zero."
+      ],
+      "seenBefore": "Written AFTER a draft was run outside the repository on the stored copies of 2026-12-28 12:30Z (3,865 companies) and its hits were read by name, so this entry proves nothing. EXPECTED before the count: about 12 companies in the newest four quarters and 20 in any period. SEEN: 11 and 23. In the newest four, 3 have the year filed with one quarter's figure. Value checks met among the 23: 1, in an older quarter only. Stock BUYs shown: 0.",
+      "alsoTried": "For sales hidden though right (3 companies left of the 4 audit30 named; sig20 freed one) no rule was found on the 59 companies that the second source alone hides. A steady distance from the second source marks a different measure in some and a part-only figure in more: 0.75 in both. They stay hidden, and the reason now says that the site cannot tell which source is right.",
+      "limits": "A true refund larger than a quarter's sales is hidden too. A year that is only too small, with a fourth quarter still above zero, is not seen.",
+      "unchanged": "No pass rule, line, cost, horizon, verdict or judging date of any entry. The stock BUY rule reads no company figure.",
+      "effective": "From the deploy that carries it. The kept copies are worked through once more from the store.",
+      "multipleTesting": "No test, no cell.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-audit31-sales-below-zero'.",
+      "entered": "2026-12-29 by the audit31 builder, alone in its commit."
     }
   ]
 }
