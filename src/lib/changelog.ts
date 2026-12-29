@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-29",
+    title: "An answer for the Bitcoin card, and a judge for every test before its day",
+    changes: [
+      { kind: "model", text: "The Bitcoin 15-minute card will say whether our chance or Kalshi's own price was the better forecast. It is decided once, on the first 500 windows, in early January; until then the card shows how many are in." },
+      { kind: "fix", text: "The test of three weather forecasts averaged together was counting nothing, because its judge looked at a row written before two of them had arrived. It now reads the first row that has all it needs." },
+      { kind: "fix", text: "The Tests list no longer says nothing was judged about our test on companies' SEC filings. It was read on December 10 on 1,003 companies, and none of its five readings was followed by a better return than the average stock's." },
+      { kind: "model", text: "Sixteen of our forecast tests ask what another test already asks. Each is read once more on its next result date and then ends. The Tests list says when and why." },
+      { kind: "feature", text: "Our daily health check now warns two weeks before a test is due if nothing is ready to judge it." },
+    ],
+  },
+  {
+    date: "2026-12-29",
     title: "Looking back at rounds 11 to 19 of our own algo",
     changes: [
       { kind: "model", text: "We looked back at rounds 11 to 19 of the work on our forecasts. They made our tests stricter and easier to read, but none has yet made a chance you see here better, and the market price still beats ours on Weather and player props." },
