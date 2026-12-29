@@ -1,7 +1,7 @@
 {
- "upTo": "2026-12-28-algo17-drift-alarm-v2-own-chance",
- "entries": 678,
- "strategies": 344,
+ "upTo": "2026-12-29-sig21-empty-cells-batch",
+ "entries": 679,
+ "strategies": 345,
  "notStrategies": {
   "size": 98,
   "business": 11,
@@ -17,13 +17,13 @@
   "saving": 2,
   "undecided": 5,
   "running": 38,
-  "notrun": 2,
-  "open": 36,
+  "notrun": 22,
+  "open": 16,
   "nodata": 30,
   "nosense": 331,
   "cells": 608,
   "tested": 171,
-  "empty": 397
+  "empty": 377
  },
  "samples": {
   "2026-11-30-fund-entry-exit": "216 months",
@@ -486,13 +486,25 @@
   },
   {
    "cell": "XM C",
-   "state": "open",
-   "why": "daily closes are stored"
+   "state": "notrun",
+   "tests": [
+    [
+     "2026-12-29-sig21-empty-cells-batch",
+     "after",
+     "not yet run"
+    ]
+   ]
   },
   {
    "cell": "XM X",
-   "state": "open",
-   "why": "daily closes are stored"
+   "state": "notrun",
+   "tests": [
+    [
+     "2026-12-29-sig21-empty-cells-batch",
+     "after",
+     "not yet run"
+    ]
+   ]
   },
   {
    "cell": "XM K",
@@ -934,18 +946,36 @@
   },
   {
    "cell": "SQ F",
-   "state": "open",
-   "why": "daily closes are stored"
+   "state": "notrun",
+   "tests": [
+    [
+     "2026-12-29-sig21-empty-cells-batch",
+     "after",
+     "not yet run"
+    ]
+   ]
   },
   {
    "cell": "SQ C",
-   "state": "open",
-   "why": "daily closes are stored"
+   "state": "notrun",
+   "tests": [
+    [
+     "2026-12-29-sig21-empty-cells-batch",
+     "after",
+     "not yet run"
+    ]
+   ]
   },
   {
    "cell": "SQ X",
-   "state": "open",
-   "why": "daily closes are stored"
+   "state": "notrun",
+   "tests": [
+    [
+     "2026-12-29-sig21-empty-cells-batch",
+     "after",
+     "not yet run"
+    ]
+   ]
   },
   {
    "cell": "SQ K",
@@ -954,8 +984,14 @@
   },
   {
    "cell": "SQ B",
-   "state": "open",
-   "why": "daily closes are stored"
+   "state": "notrun",
+   "tests": [
+    [
+     "2026-12-29-sig21-empty-cells-batch",
+     "after",
+     "not yet run"
+    ]
+   ]
   },
   {
    "cell": "SQ ke",
@@ -1109,8 +1145,14 @@
   },
   {
    "cell": "DIP X",
-   "state": "open",
-   "why": "daily closes are stored"
+   "state": "notrun",
+   "tests": [
+    [
+     "2026-12-29-sig21-empty-cells-batch",
+     "after",
+     "not yet run"
+    ]
+   ]
   },
   {
    "cell": "DIP K",
@@ -1310,18 +1352,36 @@
   },
   {
    "cell": "REV F",
-   "state": "open",
-   "why": "daily closes are stored"
+   "state": "notrun",
+   "tests": [
+    [
+     "2026-12-29-sig21-empty-cells-batch",
+     "after",
+     "not yet run"
+    ]
+   ]
   },
   {
    "cell": "REV C",
-   "state": "open",
-   "why": "daily closes are stored"
+   "state": "notrun",
+   "tests": [
+    [
+     "2026-12-29-sig21-empty-cells-batch",
+     "after",
+     "not yet run"
+    ]
+   ]
   },
   {
    "cell": "REV X",
-   "state": "open",
-   "why": "daily closes are stored"
+   "state": "notrun",
+   "tests": [
+    [
+     "2026-12-29-sig21-empty-cells-batch",
+     "after",
+     "not yet run"
+    ]
+   ]
   },
   {
    "cell": "REV K",
@@ -1601,8 +1661,14 @@
   },
   {
    "cell": "LV F",
-   "state": "open",
-   "why": "daily closes are stored"
+   "state": "notrun",
+   "tests": [
+    [
+     "2026-12-29-sig21-empty-cells-batch",
+     "after",
+     "not yet run"
+    ]
+   ]
   },
   {
    "cell": "LV C",
@@ -1712,13 +1778,25 @@
   },
   {
    "cell": "VM C",
-   "state": "open",
-   "why": "daily closes are stored"
+   "state": "notrun",
+   "tests": [
+    [
+     "2026-12-29-sig21-empty-cells-batch",
+     "after",
+     "not yet run"
+    ]
+   ]
   },
   {
    "cell": "VM X",
-   "state": "open",
-   "why": "daily closes are stored"
+   "state": "notrun",
+   "tests": [
+    [
+     "2026-12-29-sig21-empty-cells-batch",
+     "after",
+     "not yet run"
+    ]
+   ]
   },
   {
    "cell": "VM K",
@@ -1727,8 +1805,14 @@
   },
   {
    "cell": "VM B",
-   "state": "open",
-   "why": "daily closes are stored"
+   "state": "notrun",
+   "tests": [
+    [
+     "2026-12-29-sig21-empty-cells-batch",
+     "after",
+     "not yet run"
+    ]
+   ]
   },
   {
    "cell": "VM ke",
@@ -2321,8 +2405,14 @@
   },
   {
    "cell": "LEAD B",
-   "state": "open",
-   "why": "daily closes are stored"
+   "state": "notrun",
+   "tests": [
+    [
+     "2026-12-29-sig21-empty-cells-batch",
+     "after",
+     "not yet run"
+    ]
+   ]
   },
   {
    "cell": "LEAD ke",
@@ -5131,8 +5221,14 @@
   },
   {
    "cell": "FLOW F",
-   "state": "open",
-   "why": "daily closes are stored"
+   "state": "notrun",
+   "tests": [
+    [
+     "2026-12-29-sig21-empty-cells-batch",
+     "after",
+     "not yet run"
+    ]
+   ]
   },
   {
    "cell": "FLOW C",
@@ -6344,18 +6440,36 @@
   },
   {
    "cell": "BUY F",
-   "state": "open",
-   "why": "daily closes are stored"
+   "state": "notrun",
+   "tests": [
+    [
+     "2026-12-29-sig21-empty-cells-batch",
+     "after",
+     "not yet run"
+    ]
+   ]
   },
   {
    "cell": "BUY C",
-   "state": "open",
-   "why": "daily closes are stored"
+   "state": "notrun",
+   "tests": [
+    [
+     "2026-12-29-sig21-empty-cells-batch",
+     "after",
+     "not yet run"
+    ]
+   ]
   },
   {
    "cell": "BUY X",
-   "state": "open",
-   "why": "daily closes are stored"
+   "state": "notrun",
+   "tests": [
+    [
+     "2026-12-29-sig21-empty-cells-batch",
+     "after",
+     "not yet run"
+    ]
+   ]
   },
   {
    "cell": "BUY K",
@@ -6364,8 +6478,14 @@
   },
   {
    "cell": "BUY B",
-   "state": "open",
-   "why": "daily closes are stored"
+   "state": "notrun",
+   "tests": [
+    [
+     "2026-12-29-sig21-empty-cells-batch",
+     "after",
+     "not yet run"
+    ]
+   ]
   },
   {
    "cell": "BUY ke",

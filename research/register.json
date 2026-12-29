@@ -14476,6 +14476,93 @@
       "multipleTesting": "A second try at one question. Both entries count in the register.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo17-drift-alarm-v2-own-chance'.",
       "entered": "2026-12-28 by the algo17 builder, alone in its commit, after v1's run on made-up series and before any stored outcome was read."
+    },
+    {
+      "id": "2026-12-29-sig21-empty-cells-batch",
+      "registered": "2026-12-29",
+      "registeredAt": "2026-12-29T17:10Z",
+      "family": "sig21-2026-12-29",
+      "planItem": "sig21 brief, parts A and B (owner 2026-12-28: \"can you make it a point to test every strategy on each opportunity stock asset commoditie or bets\"). The strategy map (research/sig21/strategy-map.md) shows 36 cells with no test that stored data could answer. This is one batch of the 20 highest on its work list.",
+      "claim": "EXPLORATORY FAMILY, twenty cells: at least one published rule, with its published settings, earns more than its control after costs on a group of funds it was never tried on here, in both halves of the history, and survives one correction over the batch and the whole register.",
+      "expected": "EXPECTED ANSWER, written first: most or all fail. None passes. These rules failed, or were void, on the markets already tried; the funds are few and move together, and a lone cell needs about 3.9 standard errors to survive the correction.",
+      "why": "The owner asked that every strategy be tried on every market. The tests are on whole groups, never on one stock or fund: one price has too few cases to tell skill from luck, and thousands of tries on single names always make lucky winners.",
+      "data": "No new outside host. The site's stored daily closes through the read-only learn export (body version 4, split-adjusted, NO dividends) for stock funds of countries, commodity funds and currency funds, late December 2011 on; the encrypted kept charts on builder/models6-data (closes with dividends added back) for IEF, TLT, LQD and HYG (with SPY and BIL), 2007-05-30 on, and for USO, which the store does not hold. All end 2026-12-01. The fund list is src/lib/sig21/funds.ts, fixed before any price was read; a fund is in when at least 1,000 closes are kept. Coverage was counted first, days only, no return read: Actions runs 52567687310 (stopped on a file-format fault after the store read) and 52570269018, kept as research/sig21/coverage.json. In: 28 country funds (no sector fund, TUR or THD is stored), 8 commodity funds (GLD SLV CPER DBB USO CORN SOYB CANE), 6 currency funds, 4 bond funds.",
+      "survivors": "TODAY'S FUNDS ONLY. Funds that closed are missing and cannot be added: among them commodity notes and small country funds. That can flatter a rule that buys what fell. Named, not corrected. Dividends of country funds are missing on both sides of each comparison.",
+      "candidates": {
+        "BUY (F, C, X, B)": "The site's own Signal rule, asset-signal.ts factsOf and indicatorRule unchanged, read at every close from the last 800 closes against SPY: hold for 20 sessions from the newest BUY.",
+        "SQ (F, C, X, B)": "Bollinger's squeeze: 20-day average, 2 standard deviations; the bands at their tightest of 125 sessions within the last 5, then the first close above the upper band; out on a close below the 20-day average.",
+        "REV (F, C, X)": "One-month reversal (Jegadeesh 1990): each month end, the third of the group with the lowest 21-session return, for a month.",
+        "VM (C, X, B)": "Volatility-managed (Moreira and Muir 2017): each month a fund's weight is its average past monthly variance over last month's variance, at most 1.5, from the 24th month on.",
+        "XM (C, X)": "Twelve-month momentum: each month end, the third with the highest 252-session return, for a month.",
+        "LV (F)": "Low volatility (Blitz and van Vliet 2007): each month end, the third with the lowest 756-session volatility, for a month, against the group times that third's own past 756-session beta.",
+        "LEAD (B)": "Cross-asset momentum (Pitkajarvi, Suominen and Vaittinen 2020): each month end, own a bond fund whose 252-session return over cash is above 0 while SPY's is below 0; sell it short in the opposite case; otherwise nothing.",
+        "DIP (X)": "Connors' RSI(2): above the 200-day average and two-day RSI under 10, buy; out on a close above the 5-day average.",
+        "FLOW (F)": "High-volume return premium (Gervais, Kaniel and Mingelgrin 2001): a day whose volume is among the 5 highest of the last 50 sessions, hold 20 sessions."
+      },
+      "settings": "Written from the papers and books as known, not fetched again. One setting each; none is tuned and none is tried again. In code: src/lib/sig21/study.ts SET.",
+      "rule": "A weight decided at one close is held from the NEXT close. Event and timing rules hold an equal share of every fund that can be read. All returns are over cash (BIL). A one-day move over 60% is taken as a bad print and that day's return is nothing (counted).",
+      "costs": "Round trip on what is traded: stock funds 0.10%, commodity funds 0.20%, currency funds 0.10%, bond funds 0.05%; selling short costs 0.5% a year more. The control pays nothing.",
+      "control": "BUY, SQ, VM, LEAD, DIP, FLOW: the same funds held all the time at the rule's own average weight up to the day before (252 sessions are used only to build that average). This is what entering at random earns, with no later day used. REV, XM, LV: the equal-weighted group (LV: times beta).",
+      "randomEntry": "1,000 draws, seeds 20261229 plus the cell's number from 0. Event and timing rules: the rule's own path of weights moved by one random number of days, each fund within its own days. REV, XM, LV: the same number of funds picked at random each month. Before costs on both sides.",
+      "split": "Months cut in the middle: an early and a late half.",
+      "test": "Return above the control by calendar month, after costs; mean and Newey-West t, lag 2.",
+      "passRule": "A cell PASSES when all hold: 60 or more months (and, for BUY, SQ, DIP and FLOW, 40 or more entries in each half), else TOO FEW TO TELL; mean above 0 with t at least 2; above 0 in both halves; ahead of at least 95 in 100 random controls; and its one-sided p (normal, from t) survives Benjamini-Hochberg at 5% over all twenty cells and every other test in the register. The entry is passed in part when any cell passes, too few to tell when none could be read, else did not pass.",
+      "multipleTesting": "One family: the 20 cells, the edge ledger's own cells at their p, and p = 1 for every other tried entry, counted once for each cell where it had many (src/lib/sig21/study.ts MANY); about 900 tests in all. An unread cell counts at p = 1.",
+      "calibration": "On made-up random walks (30 sets of 12 funds, before this entry) the rules' t before costs averaged between -0.34 and 0.15, and 5 of 240 readings were above 2 after costs. An earlier form of the control, using the whole half's average weight, leaned against trend rules on made-up prices and was replaced before any real price was scored.",
+      "power": "Low. Six currencies or four bond funds are a handful of separate markets. A fail here means not shown, not shown false.",
+      "priorUse": "Other rules were scored before on some of these charts (trend, breakouts, calendar, moves after extremes on SPY, bonds, gold and oil). These twenty pairs of rule and group were not.",
+      "order": "1. the map; 2. coverage, days only; 3. this entry, pushed alone; 4. one scoring in Actions, which stops unless this entry is present and the funds match the coverage; 5. results as they come.",
+      "afterwards": "A pass on past data is not a BUY and changes no page: it starts a forward shadow entry, judged on days after 2026-12-29 only. A cell that fails keeps its verdict and is not tried again with other settings.",
+      "kill": "No second scoring. If the run stops before a result it may be started again unchanged; if any cell was printed, that print is the result.",
+      "strategyMap": [
+        [
+          "BUY",
+          "F C X B",
+          "after"
+        ],
+        [
+          "SQ",
+          "F C X B",
+          "after"
+        ],
+        [
+          "REV",
+          "F C X",
+          "after"
+        ],
+        [
+          "VM",
+          "C X B",
+          "after"
+        ],
+        [
+          "XM",
+          "C X",
+          "after"
+        ],
+        [
+          "LV",
+          "F",
+          "after"
+        ],
+        [
+          "LEAD",
+          "B",
+          "after"
+        ],
+        [
+          "DIP",
+          "X",
+          "after"
+        ],
+        [
+          "FLOW",
+          "F",
+          "after"
+        ]
+      ],
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-sig21-empty-cells-batch'.",
+      "entered": "2026-12-29 by the sig21 builder, alone in its commit, before any return of these cells was read."
     }
   ]
 }
