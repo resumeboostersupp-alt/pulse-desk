@@ -14691,6 +14691,47 @@
       "display": "The audit only. No page, no order, no sizing, no advice.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-algo19-weekly-weak-spot'.",
       "entered": "2026-12-29 by the algo19 builder, alone in its commit, after the counts and before any result was read."
+    },
+    {
+      "id": "2026-12-29-algo20-open-test-contracts-rule",
+      "registered": "2026-12-29",
+      "registeredAt": "2026-12-29T18:33Z",
+      "family": "algo20-2026-12-29",
+      "planItem": "algo20 brief, item A: one rule for who may read how a contract ended while an open forward test holds it.",
+      "describes": "Descriptive only, with no pass or fail. A RULE for readers, set before anything reads under it. It changes no entry and no reader: every unit, formula, floor, date, bar and verdict in this register stays as registered.",
+      "askedBefore": [
+        "2026-12-28-algo7-weather-family-one-count and 2026-12-28-algo8-shadow-looks-reading-rule: rules for reading a test's own look. Neither says what others may read before it.",
+        "2026-12-28-algo15-which-contracts-mispriced-history, 2026-12-29-algo18-own-college-rating-history, 2026-12-29-algo19-weekly-weak-spot: each left every contract of an open test out whole.",
+        "2026-12-28-algo17-drift-alarm-v2-own-chance: read our shown chance against the price for whole families only, on every graded contract.",
+        "2026-12-26-algo1-learning-engine-read: compares our shown chance with the price cell by cell, every night, on every graded contract."
+      ],
+      "words": {
+        "held": "A contract is held by an open forward test from the first stored row that test would count until that test's last look is decided. A test kept by station and day, by player or by event holds the contracts of that station and day, player or event.",
+        "readingAnOutcome": "Joining how a contract ended to a price, a chance, a side or a choice, in any figure a person or a program can see. How many contracts are graded, on how many days, is a count and not a reading."
+      },
+      "rule": [
+        "1. DEFAULT, the strict reading: nobody reads the outcome of a held contract. A study, scan or tally leaves it out whole, on both sides of every open test. When it is not clear whether a contract is held, it is.",
+        "2. ALLOWED WITHOUT ASKING: (a) a test's own judge, on that test's look and for that test's own figures; (b) the graders that store an ending, and checks that it was stored right; (c) a program that takes outcomes in by a fixed formula which its own entry froze, such as the learning rule's weights or the ladder's past rates.",
+        "3. READERS OLDER THAN THIS ENTRY keep to their own registered words and are not changed by it: the nightly engine's list of gaps and the reads built on the same board, the whole-family scoreboard, the weekly scorecard, the drift alarm, the public record of graded calls, and a running tally that its own entry says is shown. They add no cell, no test version and no price band under those words. What they print is a place to look and never a finding.",
+        "4. A NEW READER may read held contracts only if ALL of this is true: its own entry is registered alone, before its code reads anything; it reads only the chance the site shows against the price stored with it; it reads whole families, or a list of slices fixed in its entry; its floors, days of reading and correction for many tries are fixed there; and its only output is the name of a place, with its size and error.",
+        "5. NEVER, for any reader but the test's own judge: a test version's own chance; the result of a paper bet at the asking price; a cell by price band, by quote width or by which side of the price our chance is on, except where item 3 already prints one. Those are the answers of tests that are open.",
+        "6. WHAT MAY NEVER FOLLOW from anything read under items 3 and 4, for a test that is open: a change to its formula, inputs, unit, floor, bar or date; stopping it, extending it or reading it early; choosing which of several open tests to back or to stop; or a word to a visitor that it is working or failing. Nor may a shown chance, a BUY, a pick or a page change. A test is stopped for overlap, for silence or for too few rows only on counts and on what was written before the reading.",
+        "7. THE ONE THING THAT MAY FOLLOW is a new entry. It names the reading that led to it. It is judged only on contracts whose first row was written after the commit that names the place, never on the contracts the place was found on, not even beside the verdict without saying so. It counts as one more try in the whole-register correction.",
+        "8. LOOK DATES of a new entry that sets price against result, or a trade's return, on contracts held by an open test of the same question: not before that test's last look. If a test runs on much longer, the entry names it, says why it does not wait, and nothing is said about that test from the look.",
+        "9. A BREACH is written into the audit of the round that finds it: what was seen, by whom, of which test. If a frozen part of the test was changed after it, that test is VOID. If not, its verdict is printed with the note beside it. A builder who has seen a running figure of an open test says so in any later entry on the same family."
+      ],
+      "why": "A test with a fixed day and a frozen formula is not harmed by a figure being seen. It is harmed when what was seen changes a formula, a floor, a day, a new entry, or which test is started or stopped. So the rule limits first who reads and then, for the few who may, what can follow.",
+      "whichWins": "Where an entry's own words are stricter than this rule, the entry's words win. Where two readings of this rule are possible, the stricter one wins. algo15, algo18 and algo19 stay as registered: what they left out stays left out and nothing is scored again.",
+      "unchanged": "Every register entry, reader, route, page, floor, date, bar and verdict.",
+      "seenBefore": "The code and words of the readers, and counts. While looking for who reads what, the builder opened one stored answer of the bp13 gate map, which prints running results of five open bookmaker-line tests, as those entries allow. No figure from it is repeated or used here.",
+      "expected": "EXPECTED ANSWER, written first: the rule changes no figure and brings no gain. It allows one kind of new question, a scan of fixed slices of our shown chance against the price, and stops at least one draft look before its overlap ends. It will be broken by accident at least once in 2027, most likely by a builder who opens an old check route.",
+      "limits": "A rule in words. No program enforces it. The readers of item 3 already see more than the default would allow, and that is left as it is on purpose: changing them needs a round of its own.",
+      "multipleTesting": "None: nothing is scored.",
+      "kill": "A later rule is a new entry that names this one. This text is not edited.",
+      "display": "One line in the Tests list. No page, order, size or advice.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-algo20-open-test-contracts-rule'.",
+      "entered": "2026-12-29 by the algo20 builder, alone in its commit with its test-ledger line, before anything reads under it.",
+      "strategyMap": "rule"
     }
   ]
 }
