@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-29",
+    title: "Looking back at rounds 11 to 19 of our own algo",
+    changes: [
+      { kind: "model", text: "We looked back at rounds 11 to 19 of the work on our forecasts. They made our tests stricter and easier to read, but none has yet made a chance you see here better, and the market price still beats ours on Weather and player props." },
+      { kind: "model", text: "We wrote down one rule for who may see how a contract ended while a test on it is still running. Anything found that way now counts only if it holds up on contracts listed later." },
+    ],
+  },
+  {
+    date: "2026-12-29",
     title: "Code that failed its tests cannot go live",
     changes: [
       { kind: "fix", text: "A new version of the site is now built only when all of its tests and safety checks have passed; before this, a version with a failing test could still go live and change the database." },
