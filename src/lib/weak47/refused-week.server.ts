@@ -52,6 +52,8 @@ export async function hostPausesView(sql: Sql, opts: { release?: string | null; 
       await merge(sql, { released: { [host]: new Date(now).toISOString() } });
       await sql`update kv set value = (value #- array['hosts', ${host}::text]) #- array['bans', ${host}::text] where key = ${LIST_KEY}`;
       await sql`update host_state set paused_until = null, updated_at = now() where host = ${host}`;
+      // weak48: the Google News reader's own "off" (a bot check) is lifted by the same release; fewer asks still follow.
+      if (host === "news.google.com") await sql`update kv set value = (value - 'off' - 'hold') || ${JSON.stringify({ pausedUntil: new Date(now).toISOString(), fewerUntil: new Date(now + 7 * 86_400_000).toISOString() })}::jsonb where key = 'google-news-state'`;
     }
     released = host;
   }

@@ -603,7 +603,7 @@ function RoleNewsWeek() {
         </div>
       )}
       {view?.paused.map((p) => (
-        <p key={p.host} className="mt-1 text-xs text-down">{p.host} refused the site's reader on {p.at.slice(0, 10)} ({p.why}); it is not asked again until a person clears it.</p>
+        <p key={p.host} className="mt-1 text-xs text-down">{p.host} refused the site's reader on {p.at.slice(0, 10)} ({p.why}); it is not asked again until {p.until && !p.off ? `${p.until.slice(0, 16).replace("T", " ")} UTC` : "a person clears it"}.</p>
       ))}
       <p className="mt-2 text-xs text-muted">Being tested: {HISTORY_ID} ({nflRoleNewsResults.history.verdict}) and {FORWARD_ID} ({view ? `${view.forward.gradedCoach} coach statements graded of ${view.forward.need} needed` : "filling in"}). The research is on the NFL props tab, under "Research behind this tab".</p>
     </section>

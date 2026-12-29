@@ -133,7 +133,7 @@ export function SupplyShockWatch({ only }: { only?: string } = {}) {
         <p className="text-xs text-muted">What the news says about supply this week: headlines that use words for a strike, outage, fire, export ban, sanctions, output cut, drought, frost, flood, storm, a shipping chokepoint, a mine accident or a disease, and headlines that say supply is coming back.</p>
       </div>
       <Answer v={v} />
-      {v.paused && <p className="text-xs text-down">Google News search is paused since {when(v.paused.at)} ({v.paused.why}); only the site&apos;s own news feeds are read until a person clears it.</p>}
+      {v.paused && <p className="text-xs text-down">Google News search is paused since {when(v.paused.at)} ({v.paused.why}); only the site&apos;s own news feeds are read until {v.paused.off ? "a person lifts it" : when(v.paused.until)}.</p>}
       {active.length === 0 ? (
         <p className="text-sm text-muted">No headline this week names {only ? `a ${only.toLowerCase()} commodity` : "a commodity"} with supply-shock or relief words{v.headlines.stored === 0 ? " — nothing has been collected yet; the collector starts with its next run" : ""}.</p>
       ) : (

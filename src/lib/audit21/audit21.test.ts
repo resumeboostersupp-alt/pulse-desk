@@ -266,7 +266,7 @@ test("a manual pause keeps the answer's type and a 300-character sample, and a s
   for (const [file, line] of [
     ["src/lib/news-pipeline.server.ts", "why: r.refused, source: r.source.id, ...(r.sample ?? {}) };"],
     ["src/lib/bet-media/media.server.ts", 'why: refused, source: s.id, ...pauseSample(r.headers.get("content-type"), text) } });'],
-    ["src/lib/supply-shock.server.ts", "newRefusal = { status: res.status, at: new Date(nowMs).toISOString(), why, ...pauseSample(ct, text) };"],
+    ["src/lib/outside/google-news.server.ts", "const sample = pauseSample(ct, text);"],
   ] as const) assert.ok(read(file).includes(line), file);
 });
 

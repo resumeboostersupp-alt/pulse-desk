@@ -353,8 +353,8 @@ export function sourcesNow(env: Record<string, string | undefined> = typeof proc
   const has = (names: string[]) => names.some((n) => Object.keys(env).some((k) => k.toLowerCase() === n.toLowerCase() && String(env[k] ?? "").trim().length >= 8));
   const nc = env.SITE_NONCOMMERCIAL !== "0";
   // A keyed reader is on the moment its key is present; the keyless search readers while the site is non-commercial;
-  // a dated one from its date. (A host held after a refusal is not known here: the health page's reader list says so.)
-  const readersOn = BET_NEWS_READERS.filter((r) => (r.needs === "key" ? has(r.env) : r.needs === "noncommercial+key" ? nc && has(r.env) : r.needs === "noncommercial" ? nc : nc && Date.now() >= Date.parse(r.notBefore ?? "9999-01-01"))).map((r) => r.id);
+  // one marked "off" never. (A host held after a refusal is not known here: the health page's reader list says so.)
+  const readersOn = BET_NEWS_READERS.filter((r) => (r.needs === "key" ? has(r.env) : r.needs === "noncommercial+key" ? nc && has(r.env) : r.needs === "noncommercial" && nc)).map((r) => r.id);
   return { on, readersOn };
 }
 /**
