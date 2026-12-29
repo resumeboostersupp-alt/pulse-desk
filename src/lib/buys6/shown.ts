@@ -140,7 +140,8 @@ export const OTHERS_LINE = "Funds, coins, futures and currencies keep the older 
 /** "0.43% above its 200-day average of 684.16" */
 export function spyGap(x: SpyLine): string {
   const p = (x.close / x.avg - 1) * 100, a = Math.abs(p), avg = `its 200-day average of ${x.avg.toFixed(2)}`;
-  return p === 0 ? `level with ${avg}` : `${a < 0.005 ? "less than 0.01" : a.toFixed(2)}% ${p > 0 ? "above" : "below"} ${avg}`;
+  // audit31: level is level whatever the rounding (buys1/strict.ts LEVEL, here in percent).
+  return a < 1e-7 ? `level with ${avg}` : `${a < 0.005 ? "less than 0.01" : a.toFixed(2)}% ${p > 0 ? "above" : "below"} ${avg}`;
 }
 
 /**
