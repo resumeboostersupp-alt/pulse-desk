@@ -58,6 +58,13 @@ jobs:
           path: upkeep-stalls.json
           key: upkeep-stalls-${{ github.run_id }}
           restore-keys: upkeep-stalls-
+      # cicd5: what the last release's page check found (release.yml, page-alarm.yml; both switched off, so none yet).
+      - name: Bring back the last release's result
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: release-result.json
+          key: release-result-${{ github.run_id }}
+          restore-keys: release-result-
       - name: Read the site's health check
         id: read
         run: |
@@ -79,7 +86,7 @@ jobs:
       - name: Judge it
         env:
           CODE: ${{ steps.read.outputs.code }}
-        run: node --experimental-strip-types scripts/health-alert.mjs health.json "$CODE" health-alert-state.json db-verdict.json upkeep-stalls.json main-rules.json
+        run: node --experimental-strip-types scripts/health-alert.mjs health.json "$CODE" health-alert-state.json db-verdict.json upkeep-stalls.json main-rules.json release-result.json
       - name: Keep one issue per red item
         if: always()
         env:

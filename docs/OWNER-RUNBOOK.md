@@ -123,6 +123,27 @@ the line that starts `[release-gate] BUILD REFUSED`.
   `Release-Without-Checks: 2026-12-29 the reason in a few words`, with today's date. It works for that commit on that
   day, stays in the public history, and `/api/version` says `emergency` with the reason while that build is live.
 
+## Undo a release
+
+For a page that is broken for visitors, not for a source that is down (those pages say so themselves and recover alone).
+
+1. **Promote first.** Vercel, the project, Deployments, the last good one, its "..." menu, Promote to Production. It
+   builds nothing, so the release gate cannot refuse it, and it works the same when that commit's checks turned red
+   later (a nightly run can fail on a date, long after the release). The site is back within about a minute.
+2. **Leave the database alone.** Migrations only ever add, and the build before runs on the newer database
+   (`src/lib/undo-schema.test.ts` checks every migration since 0261).
+3. **Take the change out of main**, or the next release brings it back: revert the bad commits on top of main, put the
+   migration files back if the revert removed any (`git checkout <bad commit> -- migrations`), and release that commit
+   as usual. It is a new commit with its own checks, so an old red verdict does not matter.
+4. **Only if step 1 is impossible** (Vercel no longer keeps that deployment) and the good commit has a later red
+   verdict: a Redeploy of it is refused. Push a commit to main holding the good code, whose message has the line
+   `Release-Without-Checks: <today's date> going back to <good commit>, red only since <what failed>`. The date must be
+   today's, in UTC.
+5. After a Promote, Vercel stops putting new releases live by itself: Promote the next good one by hand once.
+
+`scripts/deploy-guard.mjs` can do step 1 by itself, but only if the Vercel token secrets are ever added to GitHub; they
+are not. Until then it opens an issue.
+
 ## Main is red
 
 The issue `actions:failed:ci` names the test and links the run. Main counts as red until the same kind of check passes on

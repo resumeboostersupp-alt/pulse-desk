@@ -1,0 +1,109 @@
+name: Release
+
+# cicd5 (2026-12-29): a release that does not need the Mac. SWITCHED OFF: "autoRelease" in scripts/release-switch.json is
+# false, so every run ends at its first job. When it is on: the integrator pushes a commit to builder/integrator, CI goes
+# green on it, and this job moves main to exactly that commit, waits until the site serves it, asks for the main pages
+# and keeps the result for the Health alert. The rules, and why each is there: scripts/release-lib.mjs (tested).
+#
+# What can start it: only the end of a CI run. GitHub runs main's own copy of this file and of the scripts, whatever
+# branch the CI run was on, and the rules refuse every run but a push to this repository's own builder/integrator.
+# Rights: the first and last jobs read. Only "move" may write, and it runs two git pushes and no code from any branch:
+# never forced, so main can only go forward, and never while main has moved elsewhere.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [builder/integrator]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  decide:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    outputs:
+      go: ${{ steps.d.outputs.go }}
+      sha: ${{ steps.d.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: May main move to this commit
+        id: d
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RELEASE_RUN: ${{ github.event.workflow_run.id }}
+        run: node scripts/release.mjs decide
+
+  move:
+    needs: decide
+    if: needs.decide.outputs.go == 'move'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      # The mark first: the site's build reads it when GitHub refuses to list the checks (scripts/release-gate-lib.mjs).
+      - name: Move main forward to exactly this commit (never forced)
+        env:
+          SHA: ${{ needs.decide.outputs.sha }}
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::not a commit id"; exit 1; }
+          git fetch -q origin "$SHA"
+          git merge-base --is-ancestor refs/remotes/origin/main "$SHA" || { echo "::error::main is not an ancestor"; exit 1; }
+          git push origin "$SHA:refs/ci-green/$SHA"
+          git push origin "$SHA:refs/heads/main"
+
+  check:
+    needs: [decide, move]
+    if: always() && (needs.move.result == 'success' || needs.decide.outputs.go == 'check')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      statuses: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Wait for the build, then ask for the main pages
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ needs.decide.outputs.sha }}
+        run: node scripts/release.mjs check
+      - name: Keep the result for the Health alert
+        if: always() && hashFiles('release-result.json') != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: release-result.json
+          key: release-result-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Tell the Health alert at once when the release is not well
+        if: failure() && hashFiles('release-result.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run health-alert.yml -R "$GITHUB_REPOSITORY" --ref main

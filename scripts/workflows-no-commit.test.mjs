@@ -15,6 +15,9 @@ const read = (f) => readFileSync(new URL(f, dir), "utf8");
  * hand-run studies that used to commit their results file (catalysts5-study.yml, revgrowth-history.yml) now leave it
  * as the run's artifact for a person to land through a branch. */
 const ALLOW = {};
+/** cicd5 (2026-12-29): the one workflow that may push, held to its own test below and to scripts/release.test.mjs. It
+ * commits nothing: it moves main forward to a commit whose CI is green, which is what the ruleset asks for too. */
+const RELEASE = "release.yml";
 /** The lines that run git commit or git push (comments left out). */
 export function gitWrites(text) {
   return text
@@ -33,8 +36,15 @@ test("the detector sees commit and push, also with -C or -c, and not in comments
 });
 
 test("no workflow runs git commit or git push unless the allowlist gives the reason", () => {
-  const offenders = files.filter((f) => gitWrites(read(f)).length && !ALLOW[f]);
+  const offenders = files.filter((f) => f !== RELEASE && gitWrites(read(f)).length && !ALLOW[f]);
   assert.deepEqual(offenders, [], `these workflows commit or push: ${offenders.join(", ")}`);
+});
+
+test("the release job's only git writes are two pushes of the tested commit, never forced, in the one job that may write", () => {
+  const text = read(RELEASE);
+  assert.deepEqual(gitWrites(text), ['git push origin "$SHA:refs/ci-green/$SHA"', 'git push origin "$SHA:refs/heads/main"']);
+  assert.equal(text.match(/contents:\s*write/g).length, 1);
+  assert.doesNotMatch(text, /--force|\s-f\s|"\+\$SHA/);
 });
 
 test("every allowlist entry is still needed, is run by hand only, and commits only when asked", () => {
@@ -73,7 +83,7 @@ test("CI's job names are unique across every workflow, so a ruleset can require 
 const REF_DELETERS = { "branch-cleanup.yml": "deletes builder/* branches already in main and idle 7 days (scripts/branch-cleanup-lib.mjs)" };
 
 test("only allowlisted workflows ask for write access to the repository", () => {
-  const writers = files.filter((f) => /contents:\s*write/.test(read(f)) && !ALLOW[f] && !REF_DELETERS[f]);
+  const writers = files.filter((f) => f !== RELEASE && /contents:\s*write/.test(read(f)) && !ALLOW[f] && !REF_DELETERS[f]);
   assert.deepEqual(writers, []);
   for (const f of Object.keys(REF_DELETERS)) assert.equal(gitWrites(read(f)).length, 0, `${f} deletes refs only`);
 });

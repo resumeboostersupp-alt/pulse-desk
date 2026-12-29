@@ -4,7 +4,7 @@
 // are not an acknowledged owner decision for the issue step, which opens one issue per new red (jobs1: the run itself
 // stays green when it judged correctly; see the exit below). The rules are in src/lib/site-health.ts (pure, tested).
 //
-//   node --experimental-strip-types scripts/health-alert.mjs <health.json> <http status> <state.json> [db-verdict.json] [upkeep-stalls.json] [main-rules.json]
+//   node --experimental-strip-types scripts/health-alert.mjs <health.json> <http status> <state.json> [db-verdict.json] [upkeep-stalls.json] [main-rules.json] [release-result.json]
 //
 // actionsgreen (2026-12-14): this is the ONE alarm path. /api/health now carries the last daily check's red items and
 // the source watch's alarms ("findings"), and the Database health job's verdict comes from its cache file, so the
@@ -16,8 +16,9 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { healthItems, nextSince, judgeAlert, parseAcks, alertMarkdown, dbVerdictItems } from "../src/lib/site-health.ts";
 import { failingItems, mainRuleItems, oneIssuePerJob, stallItems } from "./actions-upkeep-lib.mjs";
 import { mainRedItems } from "./ci-red-lib.mjs";
+import { releaseItems } from "./release-lib.mjs";
 
-const [healthPath = "health.json", statusArg = "", statePath = "health-alert-state.json", dbPath = null, stallPath = null, rulesPath = null] = process.argv.slice(2);
+const [healthPath = "health.json", statusArg = "", statePath = "health-alert-state.json", dbPath = null, stallPath = null, rulesPath = null, releasePath = null] = process.argv.slice(2);
 const read = (p) => {
   try {
     return existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : null;
@@ -38,6 +39,8 @@ if (stallPath) found.push(...failingItems(read(stallPath)));
 if (stallPath) found.unshift(...mainRedItems(read(stallPath)?.ciRed));
 // cicd3 drill (a): main must require the CI checks (GitHub's rules for main, read by the workflow).
 if (rulesPath) found.push(...mainRuleItems(read(rulesPath)));
+// cicd5: the last release GitHub made, or the last deploy the page alarm asked about, when it was not well.
+if (releasePath) found.push(...releaseItems(read(releasePath)));
 const items = oneIssuePerJob(found);
 const state = read(statePath);
 const since = nextSince(state?.since, items, now.toISOString());
