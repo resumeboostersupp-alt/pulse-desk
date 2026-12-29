@@ -30,7 +30,8 @@ test("tier A sessions: the earnings list is read for the last closed New York se
   const { earningsWindow } = await import("./asof.ts");
   const close = sessionCloseMs(D)!;
   // 02:00Z the evening after D's close: the UTC day is already the next calendar day; the session is D.
-  const evening = close + 5 * 3600_000;
+  // Set from the day, not from the close: after an early close (18:00Z) five hours later is still the same UTC day.
+  const evening = Date.parse(`${D}T00:00:00Z`) + 26 * 3600_000;
   const w = earningsWindow(evening);
   assert.equal(w.asOf, D);
   assert.notEqual(w.asOf, new Date(evening).toISOString().slice(0, 10), "the old asOf (the UTC day) named another day");
