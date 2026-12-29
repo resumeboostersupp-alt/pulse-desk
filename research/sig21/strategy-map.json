@@ -1,12 +1,12 @@
 {
- "upTo": "2026-12-29-tests2-direction-positions-when-published",
- "entries": 692,
+ "upTo": "2026-12-29-sig23-currencies-page-reading-record",
+ "entries": 695,
  "strategies": 346,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
-  "described": 83,
+  "described": 86,
   "rule": 147
  },
  "counts": {
