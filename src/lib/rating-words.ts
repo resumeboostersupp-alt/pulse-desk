@@ -147,6 +147,11 @@ export const boardOfAsset = (symbol: string): Board => (/=F$/.test(symbol) ? "fu
  * notifications, chart hovers): the board's buy word from ratingWords ("BUY" only when proven, else "LEANS UP"), or
  * "NOT A BUY". One rule for every surface, so a count or a notification never says more than the badge beside it.
  */
+/** tests1: the word for a list or filter that holds stocks and funds together: both words, once they differ. */
+export function mixedWord(opts: { stock?: Verdict | null } = {}): string {
+  return [...new Set([ratingWords("stocks-wide", "buy", { verdict: opts.stock }).word, ratingWords("funds", "buy").word])].join(" or ");
+}
+
 export function verdictWord(board: Board, buy: boolean, opts: { passingRule?: boolean; verdict?: Verdict | null; kind?: string | null } = {}): string {
   return buy ? ratingWords(board, "buy", opts).word : "NOT A BUY";
 }

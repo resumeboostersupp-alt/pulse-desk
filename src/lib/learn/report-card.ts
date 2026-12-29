@@ -164,12 +164,17 @@ export function writtenWords(w: FormulaWritten | null | undefined): string {
   return ` ${n}${w.firstDay ? ` since ${w.firstDay}` : ""}.`;
 }
 
+/** tests1: a bets row whose test is open shows its counts alone, no hit rate and no average. */
+export const betOpen = (r: { group: string; verdict: string | null | undefined }): boolean => r.group === "Bets" && (r.verdict == null || r.verdict === "running");
+export const BET_OPEN_WORDS = "no result is shown until it is judged";
+
 export function lineOf(r: Omit<CardRow, "line">): string {
   const unit = CARDS.find((c) => c.id === r.id)?.min.unit ?? "sessions";
   if (r.tooFew) return `Too few graded yet: ${r.sessions.toLocaleString("en-US")} ${unit}${r.names ? `, ${r.names.toLocaleString("en-US")} names` : ""} graded.${pendingWords(r.pending)}${writtenWords(r.written)}`;
   const bets = r.group === "Bets";
   const parts = [`${r.sessions.toLocaleString("en-US")} ${unit}, ${r.names.toLocaleString("en-US")} graded`];
   if (hitHidden(r.registerId, r.verdict)) parts.push(NO_HIT_WORDS);
+  if (betOpen(r)) parts.push(BET_OPEN_WORDS);
   if (r.hitRate != null) parts.push(`right ${Math.round(r.hitRate * 100)}%${r.implied != null ? ` vs ${Math.round(r.implied * 100)}% its prices implied` : ""}`);
   if (r.mean != null) parts.push(bets ? `${cents(r.mean)} a share after fees` : `${pct(r.mean, 2)} vs ${r.benchmark} after costs`);
   if (r.t != null) parts.push(`t ${r.t.toFixed(1)}`);
@@ -188,6 +193,7 @@ export function rowOf(def: CardDef, graded: readonly Graded[], asOf: string, ext
   const hits = p ? Math.round((p.hitRate ?? 0) * p.names) : live.reduce((s, g) => s + (g.hits ?? g.xs.filter((x) => x > 0).length), 0);
   const sessions = p ? p.sessions : live.length;
   const tooFew = sessions < def.min.sessions || names < def.min.names;
+  const shut = tooFew || betOpen({ group: def.group, verdict: extra.verdict });
   let m: number | null = null;
   let t: number | null = null;
   if (p) {
@@ -206,9 +212,9 @@ export function rowOf(def: CardDef, graded: readonly Graded[], asOf: string, ext
   const base = {
     id: def.id, group: def.group, name: def.name, side: def.side, registerId: def.registerId, horizon: def.horizon, benchmark: def.benchmark, hitMeans: def.hitMeans,
     sessions, names, firstDay: days[0] ?? null, lastDay: days.at(-1) ?? null, tooFew,
-    hitRate: tooFew || !names || hitHidden(def.registerId, extra.verdict) || (p && p.hitRate == null) || (!p && live.some((g) => g.noHit)) ? null : hits / names, mean: tooFew ? null : m, t: tooFew ? null : t,
-    implied: tooFew ? null : extra.implied ?? null,
-    calibration: def.showsChance && !tooFew && extra.chances?.length ? bandsOf(extra.chances) : null,
+    hitRate: shut || !names || hitHidden(def.registerId, extra.verdict) || (p && p.hitRate == null) || (!p && live.some((g) => g.noHit)) ? null : hits / names, mean: shut ? null : m, t: shut ? null : t,
+    implied: shut ? null : extra.implied ?? null,
+    calibration: def.showsChance && !shut && extra.chances?.length ? bandsOf(extra.chances) : null,
     describedOnly: def.describedOnly ?? null, verdict: extra.verdict ?? "running", asOf,
     ...(extra.pending !== undefined ? { pending: extra.pending } : {}),
     ...(extra.written !== undefined ? { written: extra.written } : {}),
@@ -240,8 +246,9 @@ export function betBoardWords(r: Pick<CardRow, "id" | "verdict">): string {
   const kind = m[2];
   const known = ["passed", "did not pass", "too few to tell", "void"] as const;
   const verdict = (known as readonly string[]).includes(r.verdict) ? (r.verdict as (typeof known)[number]) : "running";
-  const yes = ratingWords(venue, "yes", { verdict, kind });
-  const no = ratingWords(venue, "no", { verdict, kind });
+  // tests1: the words the badge itself reads (the whole entry's verdict); this row's own verdict is said beside them.
+  const yes = ratingWords(venue, "yes", { kind });
+  const no = ratingWords(venue, "no", { kind });
   const said = yes.proven ? `${yes.word} / ${no.word}` : `${yes.word} / ${no.word} · ${yes.note}`;
   if (kind === "history") return "On the boards: NO BET since 2026-12-20. The record keeps grading what the rule would have called.";
   return `On the boards: ${said}${yes.proven ? "" : ` (${verdict === "running" ? "its record is still running" : `its record: ${verdict}`})`}.`;

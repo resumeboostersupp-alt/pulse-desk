@@ -50,7 +50,8 @@ test("item 3: the report card has a row per exchange for every kind of BUY the b
   assert.match(betBoardWords({ id: "bets-kalshi-fair", verdict: "running" }), /LEANS YES \/ LEANS NO · not a proven edge \(its record is still running\)/);
   assert.match(betBoardWords({ id: "bets-polymarket-cross", verdict: "did not pass" }), /not a proven edge \(its record: did not pass\)/);
   assert.match(betBoardWords({ id: "bets-kalshi-history", verdict: "running" }), /^On the boards: NO BET since 2026-12-20/);
-  assert.equal(betBoardWords({ id: "bets-kalshi-ladder", verdict: "passed" }), "On the boards: BUY YES / BUY NO.");
+  // tests1: the badge waits for the whole entry, so one row's pass is said as its record and never as the boards' words.
+  assert.match(betBoardWords({ id: "bets-kalshi-ladder", verdict: "passed" }), /^On the boards: LEANS YES \/ LEANS NO · not a proven edge \(its record: passed\)\.$/);
 });
 
 test("item 4b: Kalshi depth reads in contracts, rounded, with its unit", async () => {

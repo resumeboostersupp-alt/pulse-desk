@@ -11,7 +11,7 @@
 //   Poll averages (brief item 3): the day's plain average of the newest VoteHub poll per pollster, per question and
 //           answer (pollAverages), kept append-only so a politics calibration can be registered later.
 import { bandOf, feePerShare, halvesBy, pAbove, sidesOf, VALUE_BANDS } from "./bet-value.ts";
-import { centsWord, clustered, hitSummary, hitWords, JUDGE, marketFlags, restingContracts, VERDICT_RULE, type GradedVerdict, type HitSummary, type VerdictMarket } from "./bet-verdict.ts";
+import { centsWord, clustered, countWords, hitSummary, hitWords, JUDGE, marketFlags, restingContracts, VERDICT_RULE, type GradedVerdict, type HitSummary, type VerdictMarket } from "./bet-verdict.ts";
 import { HISTORY_V2, HOURS_BANDS, hoursBandOf, hoursBandText, hoursToClose, type Obs } from "./bets7.ts";
 import { legFee } from "./bets-strategy.ts";
 
@@ -55,7 +55,7 @@ export function forwardRecord(rows: readonly Row[], kind: ForwardKind, written: 
     else state = (all.mean ?? 0) > 0 && (all.t ?? 0) >= FORWARD_JUDGE.t && (early.t ?? 0) >= FORWARD_JUDGE.halfT && (late.t ?? 0) >= FORWARD_JUDGE.halfT ? "passed" : "did not pass";
   }
   const hits = asSingle(own);
-  const words = written ? hitWords(hits) : "none written yet";
+  const words = written ? (state === "collecting" ? countWords(hits) : hitWords(hits)) : "none written yet";
   const line = state === "collecting" ? `forward record: ${words}, judged ${FORWARD_JUDGE.on}` : `forward record tested: ${state}${graded.length ? ` (${words})` : ""}`;
   return {
     registerId: FORWARD_IDS[kind],

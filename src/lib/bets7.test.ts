@@ -140,7 +140,8 @@ test("gateHistory: a BUY resting only on history is NO BET until the backtest pa
   const g = gateHistory(verdict([edge("history", "yes", 0.05)]), market(), null, NOW, forward, recordOf);
   assert.equal(g.call, "NO BET");
   assert.equal(g.edges.length, 0, "no edges left, so a ladder pair may still make the call (bets6)");
-  assert.match(g.reason, /history at this price is not called a BUY: its BUYs so far -3\.6¢ a share after fees on 872; its backtest by hours to close is not judged yet/);
+  assert.match(g.reason, /history at this price is not called a BUY: 872 of its BUYs graded so far, judged 2027-06-30; its backtest by hours to close is not judged yet/);
+  assert.match(gateHistory(verdict([edge("history", "yes", 0.05)]), market(), null, NOW, { ...forward, state: "did not pass" }, recordOf).reason, /its BUYs made -3\.6¢ a share after fees on 872/, "tests1: the result once it is judged");
   const failed: HistoryGate = { judged: true, void: false, passed: [0], cells: {}, line: null };
   assert.match(gateHistory(verdict([edge("history", "yes", 0.05)]), market(), failed, NOW, forward, recordOf).reason, /did not pass at 1 to 3 days before the close/);
   assert.match(gateHistory(verdict([edge("history", "yes", 0.05)]), market(), { ...failed, void: true }, NOW, forward, recordOf).reason, /is void/);

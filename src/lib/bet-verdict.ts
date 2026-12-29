@@ -342,9 +342,9 @@ export function recordLine(kind: AnyEdgeKind, rec: RecordIn = {}, fairTest: Fair
     own && own.state !== "collecting" && own.state !== "running"
       ? `tested: ${own.state}`
       : hits
-        ? `not tested yet: ${hits.where}BUYs so far ${hitWords(hits)}, judged 2027-06-30`
+        ? `not tested yet: ${hits.where}BUYs so far ${countWords(hits)}, judged 2027-06-30`
         : own && own.graded > 0
-          ? `not tested yet: ${own.graded.toLocaleString("en-US")} graded so far${own.mean != null ? `, ${own.mean >= 0 ? "+" : ""}${centsWord(own.mean)} a share` : ""}, judged 2027-06-30`
+          ? `not tested yet: ${own.graded.toLocaleString("en-US")} graded so far, judged 2027-06-30`
           : "not tested yet (judged 2027-06-30)";
   const rel = RELATED[kind]
     .map((id) => rec.related?.[id])
@@ -382,12 +382,22 @@ export function verdictFor(m: VerdictMarket, ctx: { other?: VerdictOther | null;
 
 /**
  * bets6: the verdict rule's forward record on one exchange as the board's answer line says it, per edge kind (the
- * server orders them, worse first): graded count, how often the BUYs won against what their prices implied, and the
- * mean after fees (kv bets5-verdict-record, written by its own job).
+ * server orders them): the graded count while the test is open, the result once it is judged (kv bets5-verdict-record, written by its own job).
  */
 export function recordSentence(record: { kinds: ReadonlyArray<{ name: string; words: string }> } | null | undefined, name: string): string {
   if (!record) return 'Each BUY says "not tested yet" until the rule is judged on 2027-06-30.';
   return `${name}'s BUYs so far (not tested yet, judged 2027-06-30): ${record.kinds.map((k) => `${k.name.toLowerCase()} ${k.words}`).join("; ")}.`;
+}
+
+/**
+ * tests1: the chip over an exchange's whole list. "Passed" only when every picking test on that exchange passed; one that
+ * passed speaks for its own picks, which name it, and our own forecasts' BUYs carry their test on their own rows.
+ */
+export function picksTrust(tests: ReadonlyArray<{ verdict: string }>): "passed" | "no edge" | "untested" {
+  const judged = tests.filter((t) => t.verdict !== "running");
+  if (!judged.length) return "untested";
+  if (judged.length === tests.length && judged.every((t) => t.verdict === "passed")) return "passed";
+  return judged.some((t) => t.verdict === "passed") ? "untested" : "no edge";
 }
 
 /** Board order for "Bets only": the largest edge after fees first, then by money traded. */
@@ -443,7 +453,10 @@ export function hitSummary(rows: readonly GradedVerdict[], kind: AnyEdgeKind): H
   };
 }
 
-/** One edge kind's record in a few words: "547 graded, won 41% vs 44% its prices implied, -3.1¢ a share after fees". */
+/** tests1: a test that is still open shows its count alone; its running result is an outcome nobody should act on yet. */
+export const openState = (state: string | null | undefined): boolean => state == null || state === "collecting" || state === "running";
+export const countWords = (h: { graded: number } | null | undefined): string => (h && h.graded ? `${h.graded.toLocaleString("en-US")} graded` : "none graded yet");
+/** One JUDGED edge kind's record in a few words (countWords while it is open): "547 graded, won 41% vs 44% its prices implied, -3.1¢ a share after fees". */
 export function hitWords(h: HitSummary | null | undefined): string {
   if (!h || !h.graded) return "none graded yet";
   const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -532,7 +545,7 @@ export function verdictRecord(rows: readonly GradedVerdict[], now: number): Verd
       else c.state = (c.mean ?? 0) > 0 && (c.t ?? 0) >= JUDGE.t && (c.early.t ?? 0) >= JUDGE.halfT && (c.late.t ?? 0) >= JUDGE.halfT && holm.has(k) ? "passed" : "did not pass";
     }
   }
-  const words = EDGE_KINDS.map((k) => `${EDGE_NAMES[k].toLowerCase()} ${cells[k].state}${cells[k].graded ? ` (${cells[k].graded} graded${cells[k].mean != null ? `, ${cells[k].mean! >= 0 ? "+" : ""}${centsWord(cells[k].mean!)} a share` : ""})` : ""}`);
+  const words = EDGE_KINDS.map((k) => `${EDGE_NAMES[k].toLowerCase()} ${cells[k].state}${cells[k].graded ? ` (${cells[k].graded} graded${due && cells[k].mean != null ? `, ${cells[k].mean! >= 0 ? "+" : ""}${centsWord(cells[k].mean!)} a share` : ""})` : ""}`);
   const all = rows.filter((r) => !due || r.closesAt <= JUDGE.closesBy);
   const summaries = (xs: readonly GradedVerdict[]) => Object.fromEntries(EDGE_KINDS.map((k) => [k, hitSummary(xs, k)])) as Record<EdgeKind, HitSummary>;
   const byVenue: Record<string, Record<EdgeKind, HitSummary>> = {};

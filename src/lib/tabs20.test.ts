@@ -84,16 +84,16 @@ test("the surfaces the grep found now read their word from rating-words", () => 
   const want: Array<[string, RegExp]> = [
     ["src/components/bb-squeeze.tsx", /verdictWord\(c\.board \?\? "stocks-indicator", isBuyCode\(c\.code\)\)/],
     ["src/components/catalysts-tab.tsx", /\{catalystCall\(r\.v\)\}/],
-    ["src/components/screener-scans.tsx", /const BW = verdictWord\("stocks-wide", true\);/],
+    ["src/components/screener-scans.tsx", /const BW = mixedWord\(\);/],
     ["src/components/price-chart.tsx", /verdictWord\(boardOfKind\(kind\), vp\.code > 0\)/],
-    ["src/components/screener-every.tsx", /\["signal", `\$\{verdictWord\("stocks-wide", true\)\} first`\]/],
+    ["src/components/screener-every.tsx", /\["signal", `\$\{mixedWord\(\)\} first`\]/],
     ["src/components/screener-best.tsx", /verdictWord\("stocks-best", true\)/],
     ["src/components/screener-opps.tsx", /verdictWord\("stocks-opps", true\)/],
     ["src/components/signals-today.tsx", /verdictWord\("stocks-indicator", true\)\} calls, strongest first/],
     ["src/lib/screener-every.ts", /\$\{verdictWord\(boardOfListing\("stocks-wide", r\.kind\), true\)\}\$\{r\.verdict === 2/],
     ["src/lib/screener-scan.server.ts", /\$\{verdictWord\(boardOfListing\("stocks-wide", r\.kind\), true\)\} again/],
     ["src/lib/tab-buy-line.ts", /const word = verdictWord\(board, true\);/],
-    ["src/lib/nav-badges.ts", /"buy-flip": `turned \$\{verdictWord\("stocks-indicator", true\)\}`/],
+    ["src/lib/nav-badges.ts", /"buy-flip": `turned \$\{mixedWord\(\)\}`/],
     ["src/lib/catalysts5/calendar.ts", /catalystCall\(r\.v\)/],
   ];
   for (const [f, re] of want) assert.match(src(f), re, f);

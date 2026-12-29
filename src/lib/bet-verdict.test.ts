@@ -111,7 +111,7 @@ test("verdict: BUY YES or BUY NO from the largest edge, with its reason and a 'n
   assert.match(rel.record, /Buying the likelier side a day out: did not pass/);
   // The rule's own graded record, once it has one, replaces "not tested yet (judged …)".
   const own = verdictFor(market(), { cells: [cell({})], record: { own: { history: { graded: 41, mean: -0.012, state: "collecting" } } } }, NOW);
-  assert.match(own.record, /^not tested yet: 41 graded so far, -1\.2¢ a share, judged 2027-06-30/);
+  assert.match(own.record, /^not tested yet: 41 graded so far, judged 2027-06-30/);
 });
 
 test("verdict: NO BET with the reason for stale, closing, one-sided, empty books and disagreeing edges", async () => {

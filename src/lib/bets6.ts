@@ -229,7 +229,7 @@ export function ladderRecord(rows: ReadonlyArray<{ kind: string; result: number 
   }
   const paidZero = graded.filter((r) => r.won === false).length;
   const mean = all.mean;
-  const words = graded.length ? `${graded.length.toLocaleString("en-US")} graded so far${mean != null ? `, ${mean >= 0 ? "+" : ""}${centsWord(mean)} a pair after fees` : ""}${paidZero ? `, ${paidZero} paid nothing (not one ladder)` : ""}` : "none graded yet";
+  const words = graded.length ? `${graded.length.toLocaleString("en-US")} graded so far${due && mean != null ? `, ${mean >= 0 ? "+" : ""}${centsWord(mean)} a pair after fees` : ""}${due && paidZero ? `, ${paidZero} paid nothing (not one ladder)` : ""}` : "none graded yet";
   const line = state === "collecting" ? `not tested yet: ${words}, judged ${LADDER_JUDGE.on}` : `tested: ${state} (${words})`;
   return { registerId: LADDER_ID, judged: due, graded: graded.length, voided: own.length - graded.length, days: all.clusters, mean, t: all.t, edge: graded.length ? graded.reduce((a, r) => a + r.edge, 0) / graded.length : null, paidZero, state, words, line };
 }

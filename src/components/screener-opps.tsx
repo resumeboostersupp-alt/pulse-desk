@@ -91,7 +91,7 @@ export function Opportunities({ onOpen }: { onOpen: (symbol: string, name: strin
           {view.trustBand?.length ? <span data-trust-band>{` ${trustBandLine(view.trustBand)}`}</span> : null}
         </p>
         <p className="mt-1 text-xs text-muted" data-opps-record>
-          The record keeps every BUY of the older rule, as registered.{" "}
+          The list being recorded is another one: every BUY of the older rule. This page lists the stricter rule&apos;s names, so the record does not say how this list does.{" "}
           {r?.verdict
             ? `Record (register 2026-12-20-screener3-opportunities-forward): ${r.verdict}, ${r.sessions} sessions; agreeing BUYs ${pct(r.diff)} a name over 20 sessions against BUYs alone, after costs${r.t != null ? ` (t ${r.t.toFixed(1)})` : ""}.`
             : r && r.graded && r.graded < RECORD_SHOW_MIN

@@ -246,7 +246,7 @@ export function ModelLeaderboard({ rows }: { rows: Board[] }) {
                 <td className="py-1.5 pr-3">{r.name}<span className="block text-muted">{r.where}</span></td>
                 <td className="py-1.5 pr-3 text-muted">{r.version}</td>
                 <td className="py-1.5 pr-3">{r.role}</td>
-                <td className="py-1.5 pr-3 text-muted">{r.baseline}</td>
+                <td className="py-1.5 pr-3 text-muted">{r.baseline}{r.historyBaseline ? <span className="block">Past test: {r.historyBaseline}</span> : null}</td>
                 <td className="py-1.5 pr-3">{r.history ? <TestLink id={r.history}>{r.historyVerdict}</TestLink> : r.historyVerdict}</td>
                 <td className="py-1.5 pr-3 text-right font-mono">{r.forward && !r.judged ? int(r.forwardN) : "–"}</td>
                 <td className={`py-1.5 pr-3 ${r.skill ? "" : "text-muted"}`}>{skillText(r)}</td>
