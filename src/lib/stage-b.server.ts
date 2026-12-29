@@ -5,7 +5,7 @@
 import { lastClosedSession, nextSession } from "./nyse-calendar.ts";
 import { ewmaVariance } from "./conformal.ts";
 import { STAGE_B_FWD_ID, VOL_DAY_KIND, VOL_ID, VOL_PAGES_FWD_ID, REGIME_KIND, stateOf, swingPercentile, topInputs, typicalMove, volForecast, volInputs, type MarketState, type VolFit } from "./vol-panel.ts";
-import { STAGE_B_TESTS, realised, regimeForward, scoreVolForward, type RegimeDetail, type StageBRecord, type VolDetail, type VolOutcome } from "./stage-b-record.ts";
+import { STAGE_B_TESTS, realised, regimeForward, rowOnTime, scoreVolForward, type RegimeDetail, type StageBRecord, type VolDetail, type VolOutcome } from "./stage-b-record.ts";
 import { STOCK_DAY_KIND, type StockDayOutcome } from "./range-record.ts";
 import { neweyWestT } from "./harness.ts";
 
@@ -127,7 +127,9 @@ export async function headingFor(symbol: string, sql: Sql | null, now = Date.now
     if (typeof e === "string" && /^\d{4}-\d{2}-\d{2}$/.test(e)) report = e;
   }
   const vb = vixRaw ? closedOnly(vixRaw, now) : null;
-  const vix = vb?.close.at(-1) ?? null;
+  // tests2: never a VIX close from after the stock's own last close (the stock's chart can come back a session behind).
+  const vixAt = vb ? vb.days.filter((d) => d <= day).length - 1 : -1;
+  const vix = vixAt >= 0 ? vb!.close[vixAt] : null;
   const ret = new Float64Array(n - 1);
   for (let t = 1; t < n; t++) ret[t - 1] = Math.log(b.close[t] / b.close[t - 1]);
   const sig2 = ewmaVariance(ret)[n - 2];
@@ -147,7 +149,8 @@ export async function headingFor(symbol: string, sql: Sql | null, now = Date.now
   };
   const top = topInputs(tr.fits[20], x20!, tr.means[20] ?? {}).map((t) => ({ words: t.words, push: t.push }));
   const out: Heading = { ...base, model, size: { h5: { move: typicalMove(F5), ewma: typicalMove(5 * sig2) }, h20: { move: typicalMove(F20), ewma: typicalMove(20 * sig2) } }, top };
-  if (sql) {
+  // tests2: no row once the next session has opened (register 2026-12-29-tests2-swing-forecast-rows-on-time).
+  if (sql && rowOnTime({ day, madeAt: new Date(now).toISOString() })) {
     const detail: VolDetail = { v: 1, test: VOL_PAGES_FWD_ID, day, close, tryId: tr.id, f: { v5: F5, v20: F20, e5: 5 * sig2, e20: 20 * sig2 }, madeAt: new Date(now).toISOString() };
     const due = new Date(Date.parse(`${sessionsAfter(day, 20)}T22:30:00Z`)).toISOString();
     await sql`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${VOL_DAY_KIND}, ${s}, ${day}, ${due}::timestamptz, ${F20}, ${JSON.stringify(detail)}::jsonb) on conflict (kind, subject, slot) do nothing`.catch(() => undefined);
