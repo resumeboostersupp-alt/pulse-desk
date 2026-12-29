@@ -1,0 +1,56 @@
+name: tests2 reads (read only, this branch only)
+on:
+  push:
+    branches: ["builder/tests2-run"]
+permissions:
+  contents: read
+concurrency:
+  group: tests2-run-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      SITE: https://pulse-desk-kappa-two.vercel.app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Every stored row through the checker
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          node --max-old-space-size=6000 --experimental-strip-types research/tests/round2-check-rows.mjs "$RUNNER_TEMP/out" 2>&1 | tee "$RUNNER_TEMP/out/check-rows.log" || true
+      - name: The dated splits, inside the database window
+        run: node research/tests/round2-fetch-splits.mjs "$RUNNER_TEMP/parts"
+      - name: Fetch and check the encrypted chart cache
+        run: |
+          DEC="openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -pass env:CRON_SECRET"
+          git fetch --depth 1 origin builder/models6-data
+          mkdir -p "$RUNNER_TEMP/m6/cache" && cd "$RUNNER_TEMP/m6"
+          git -C "$GITHUB_WORKSPACE" archive FETCH_HEAD | tar x
+          printf 'models6-canary' > want.txt
+          $DEC -in canary.enc -out got.txt || { echo "The key does not open the canary."; exit 1; }
+          cmp want.txt got.txt
+          cat bundle.tar.enc.part-* > bundle.tar.enc
+          grep ' bundle.tar.enc$' SHA256SUMS | sha256sum -c -
+          $DEC -in bundle.tar.enc -out bundle.tar
+          tar xf bundle.tar
+          grep -E ' cache.tar.xz$' SHA256SUMS | sha256sum -c -
+          tar xJf cache.tar.xz -C cache
+          ls cache | grep -c '^cheap-stocks-yahoo-'
+      - name: The Under $10 results on prices as they traded
+        run: |
+          set -o pipefail
+          node --max-old-space-size=8192 --experimental-strip-types research/tests/round2-traded-band.mjs "$RUNNER_TEMP/m6/cache" "$RUNNER_TEMP/parts" "$RUNNER_TEMP/work" "$RUNNER_TEMP/out/traded-band.json" 2>&1 | tee "$RUNNER_TEMP/out/traded-band.log"
+      - name: Delete the raw rows and the cache
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/parts" "$RUNNER_TEMP/m6" "$RUNNER_TEMP/work"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: tests2-out
+          retention-days: 30
+          path: ${{ runner.temp }}/out/
