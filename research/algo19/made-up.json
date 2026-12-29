@@ -1,0 +1,133 @@
+{
+ "note": "percent of made-up scans; days unrelated, so kind to the scan",
+ "runs": 4000,
+ "slices": 20,
+ "out": [
+  {
+   "days": 30,
+   "findDays": 18,
+   "laterDays": 12,
+   "nothingWeak": {
+    "namesSomething": 5,
+    "andItHolds": 0.2
+   },
+   "weakBy0.3": {
+    "named": 4.4,
+    "andHeld": 1
+   },
+   "weakBy0.5": {
+    "named": 17.6,
+    "andHeld": 9
+   },
+   "weakBy0.9": {
+    "named": 71.4,
+    "andHeld": 63.9
+   }
+  },
+  {
+   "days": 45,
+   "findDays": 27,
+   "laterDays": 18,
+   "nothingWeak": {
+    "namesSomething": 5,
+    "andItHolds": 0.4
+   },
+   "weakBy0.3": {
+    "named": 8.5,
+    "andHeld": 2.6
+   },
+   "weakBy0.5": {
+    "named": 35.1,
+    "andHeld": 23.1
+   },
+   "weakBy0.9": {
+    "named": 93.1,
+    "andHeld": 91.1
+   }
+  },
+  {
+   "days": 60,
+   "findDays": 36,
+   "laterDays": 24,
+   "nothingWeak": {
+    "namesSomething": 5.7,
+    "andItHolds": 0.4
+   },
+   "weakBy0.3": {
+    "named": 12.7,
+    "andHeld": 5.4
+   },
+   "weakBy0.5": {
+    "named": 49.6,
+    "andHeld": 38.2
+   },
+   "weakBy0.9": {
+    "named": 98.8,
+    "andHeld": 98.6
+   }
+  },
+  {
+   "days": 90,
+   "findDays": 54,
+   "laterDays": 36,
+   "nothingWeak": {
+    "namesSomething": 4.8,
+    "andItHolds": 0.4
+   },
+   "weakBy0.3": {
+    "named": 24.2,
+    "andHeld": 14.1
+   },
+   "weakBy0.5": {
+    "named": 76.8,
+    "andHeld": 69.3
+   },
+   "weakBy0.9": {
+    "named": 100,
+    "andHeld": 99.9
+   }
+  },
+  {
+   "days": 120,
+   "findDays": 72,
+   "laterDays": 48,
+   "nothingWeak": {
+    "namesSomething": 4.4,
+    "andItHolds": 0.2
+   },
+   "weakBy0.3": {
+    "named": 37.3,
+    "andHeld": 24.5
+   },
+   "weakBy0.5": {
+    "named": 90.6,
+    "andHeld": 87.1
+   },
+   "weakBy0.9": {
+    "named": 100,
+    "andHeld": 100
+   }
+  },
+  {
+   "days": 180,
+   "findDays": 108,
+   "laterDays": 72,
+   "nothingWeak": {
+    "namesSomething": 4.6,
+    "andItHolds": 0.4
+   },
+   "weakBy0.3": {
+    "named": 60.2,
+    "andHeld": 48.9
+   },
+   "weakBy0.5": {
+    "named": 98.6,
+    "andHeld": 98
+   },
+   "weakBy0.9": {
+    "named": 100,
+    "andHeld": 100
+   }
+  }
+ ]
+}
