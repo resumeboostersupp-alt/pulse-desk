@@ -232,6 +232,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=bp11-correction-check        read only, store only: its switch, the days held per station, rows by source.
 //   /api/jobs?mode=bp11-correction-on|bp11-correction-off  its switch (register 2026-12-27-bp11-weather-correction-acis-input;
 //                                                  off until the dry read is clean).
+//   /api/jobs?mode=weak48-acis-dry              read only, store only: how often ACIS and the final climate report give the same
+//                                              daily figure at the forward weather log's stations. Counts; settles nothing.
 //   /api/jobs?mode=bp12-check                   read only, store only: the blend-centred challenger on Denver's and
 //                                                  Philadelphia's rows, whether the two bulletin copies agree, and the
 //                                                  first count of rows whose correction used ACIS days. Counts only.
@@ -1451,6 +1453,13 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { bp13Map }] = await Promise.all([import("@/lib/db"), import("@/lib/bp13/map.server")]);
             return Response.json(await bp13Map(await getSql()), { headers: { "Cache-Control": "no-store" } });
+          }
+          if (modeArg === "weak48-acis-dry") {
+            // weak48 (2026-12-29): counts only, store only. Database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { acisDryCounts }] = await Promise.all([import("@/lib/db"), import("@/lib/weak48/acis-dry.server")]);
+            return Response.json(await acisDryCounts(await getSql()), { headers: { "Cache-Control": "no-store" } });
           }
           if (modeArg === "bp12-check") {
             // bp12 (2026-12-28): counts only, store only. Database window only.
