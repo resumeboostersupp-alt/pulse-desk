@@ -23,12 +23,15 @@
 //        but the source check does not ask for a day;
 //      a bot check or a 451: every reader stops for a day, one asks again; a second within SECOND_MS holds the host until
 //        the integrator lifts it.
+//      any refusal at all (403, 429, 451, a bot check) from a listed host whose readers the owner kept (keptHost: Cboe
+//        and OCC, 2026-12-29): every reader stops until the integrator lifts it.
 //    The permanently refused list (refused-hosts.ts) is a separate gate and is not touched by any of this.
 //  - A host that refused every ask for a week is on the list the integrator reads (kv LIST_KEY) and is not asked at all
 //    until it is taken off (/api/collect?only=host-pauses). The short-wait hosts are never put on it.
 //
 // Pure apart from the process-wide state and the query function it is handed; stored-pauses.test.ts pins the rules.
 import { exchangeOfHost } from "../exchange-pacer.ts";
+import { keptHost } from "./refused-hosts.ts";
 
 /** The one switch: false, and the stored pauses are only written down, as before weak47. */
 export const STORED_PAUSES_ON = true;
@@ -62,7 +65,7 @@ export const shortWait = (host: string): boolean => SHORT_WAIT_HOSTS.has(host.to
 export const waitFor = (n: number): number => Math.min(DAY, HOUR * 2 ** Math.min(10, Math.max(0, n - 1)));
 const shortBan = (host: string, status: number | null, challenge: boolean): boolean => !challenge && status === 403 && shortWait(host);
 /** Whether this refusal stops every reader, or only the one it was given to (and the source check). */
-export const holdsEveryone = (host: string, status: number | null, challenge: boolean): boolean => challenge || status === 451 || rateLimit(status, challenge) || shortBan(host, status, challenge);
+export const holdsEveryone = (host: string, status: number | null, challenge: boolean): boolean => challenge || status === 451 || keptHost(host) != null || rateLimit(status, challenge) || shortBan(host, status, challenge);
 const gateKeeps = (host: string, status: number | null | undefined): boolean =>
   STORED_PAUSES_ON && ((shortWait(host) && (status == null || status === 403 || status === 429)) || ((status === 429 || status === 418) && exchangeOfHost(host) == null));
 /**
@@ -192,7 +195,11 @@ export function noteAnswer(host: string, status: number | null, challenge: boole
       return;
     }
     const had = s.pauses.get(h);
-    if (shortBan(h, status, challenge) || (rateLimit(status, challenge) && retryAfter == null)) {
+    if (keptHost(h)) {
+      const why = `it refused (${challenge ? "a bot check" : status}) on ${stamp(now)}, and its readers were kept only while it answers`;
+      s.listed.set(h, why);
+      s.newListed.set(h, why);
+    } else if (shortBan(h, status, challenge) || (rateLimit(status, challenge) && retryAfter == null)) {
       const w = s.waits.get(h);
       // More refusals inside the running wait (a burst, or a process that had not heard yet) are the same refusal.
       const next = w && now < w.at + waitFor(w.n) ? w : { n: (w?.n ?? 0) + 1, at: now };
