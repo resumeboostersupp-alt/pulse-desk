@@ -14,11 +14,12 @@
 // handling applies and nothing left the server. A host leaves the gate only by an owner decision (delete the flag).
 // Gated today: api.nasdaq.com (refused the deployed server on 2026-12-08; before this its readers' own records lifted
 // after 7 days "for one more try" and the connection check kept probing it), and the "everywhere" hosts no reader has
-// asked in the last day of the request tally. NOT gated, though listed: cdn.cboe.com and theocc.com still had requests
-// from existing readers on 2026-12-08 (backend plan D7: an owner decision, see research/feeds4-audit.md), and
+// asked in the last day of the request tally. NOT gated, though listed: cdn.cboe.com and theocc.com, which answer the
+// readers the site already had (backend plan D7). The owner decided on 2026-12-29 that those readers go on, at today's
+// pace: `kept` below. They stay on this list so that no new reader is built on them, and one new refusal ends them. And
 // wikimedia/wikipedia sit behind page code removed on 2026-12-08 (gated). The Iowa mesonet was gated on 2026-12-14
 // (owner: "yes switch the weather desk"): the weather desk reads the Weather Service climate reports instead.
-export type RefusedHost = { host: string; scope: "everywhere" | "builder machine"; why: string; gate?: boolean; /** The day the host refused (YYYY-MM-DD), where a page states it. */ since?: string };
+export type RefusedHost = { host: string; scope: "everywhere" | "builder machine"; why: string; gate?: boolean; /** The day the host refused (YYYY-MM-DD), where a page states it. */ since?: string; /** The day the owner decided that the readers running then go on: no new one, no higher rate, and any new refusal ends them (keptHost). */ kept?: string };
 
 export const REFUSED_HOSTS: readonly RefusedHost[] = [
   { host: "centerforpolitics.org", scope: "builder machine", why: "robots.txt answered 403 with a bot check to a builder (media1, Sabato's Crystal Ball feed check); never read by the site", since: "2026-12-21" },
@@ -36,8 +37,8 @@ export const REFUSED_HOSTS: readonly RefusedHost[] = [
   { host: "cmegroup.com", scope: "everywhere", why: "refused", gate: true },
   { host: "betfair.com", scope: "everywhere", why: "refused", gate: true },
   { host: "www.bls.gov", scope: "everywhere", why: "refused; BLS data comes from api.bls.gov (key) and FRED release dates", gate: true },
-  { host: "cdn.cboe.com", scope: "everywhere", why: "refused; Cboe indexes come through the Yahoo chart reader" },
-  { host: "theocc.com", scope: "everywhere", why: "refused" },
+  { host: "cdn.cboe.com", scope: "everywhere", kept: "2026-12-29", why: "refused earlier, answers now: the owner keeps today's readers (volatility index history, option chains) at today's pace; no new reader, and any new refusal stops them. Other Cboe indexes come through the Yahoo chart reader" },
+  { host: "theocc.com", scope: "everywhere", kept: "2026-12-29", why: "refused earlier, answers now: the owner keeps today's reader (marketdata.theocc.com, daily options volume) at today's pace; no new reader, and any new refusal stops it" },
   { host: "api.bybit.com", scope: "everywhere", why: "Bybit refused (2026-12-05); Deribit and Bitfinex carry open interest", gate: true },
   { host: "mesonet.agron.iastate.edu", scope: "everywhere", gate: true, since: "2026-12-14", why: "refused list; gated 2026-12-14 by owner decision D7 (\"yes switch the weather desk\"): the weather desk's station days and month rain now come from the Weather Service climate reports (api.weather.gov), kept in the site's own store, with NOAA's daily summaries for older days" },
   { host: "barttorvik.com", scope: "everywhere", gate: true, since: "2026-12-28", why: "its robots.txt disallows /*.json for every program, the file the T-Rank line on college basketball questions was read from, and no terms say otherwise (bp14); the reader was removed (bp15)" },
@@ -80,6 +81,12 @@ export function refusedHost(host: string, scope: RefusedHost["scope"] | "any" = 
   const h = host.toLowerCase();
   return REFUSED_HOSTS.find((r) => (scope === "any" || r.scope === scope) && (h === r.host || h.endsWith(`.${r.host}`))) ?? null;
 }
+
+/** The listed host whose running readers the owner keeps (weak48), or null. One new refusal of any kind ends them (stored-pauses.ts). */
+export const keptHost = (host: string): RefusedHost | null => {
+  const r = refusedHost(host);
+  return r?.kept && !r.gate ? r : null;
+};
 
 /**
  * OWNER PAUSES (weak3, owner 2026-12-24: "yes" to pausing EIA). A host the owner paused is stopped at the same gate as a

@@ -94,8 +94,8 @@ No source the site reads gives the same figures:
 | Source | Has | Why it is not the same |
 | --- | --- | --- |
 | Alpaca option chains (owner's key) | Bid, ask, volume, IV, greeks; the previous day's open interest from its contracts list | The free feed is "indicative": its quotes are derived, not the composite quotes the entries name, and its trades are 15 minutes late. Its terms for public display are unconfirmed in our notes |
-| OCC daily volume (still read, 40 requests in the last kept day, none refused) | Volume per underlying | No strikes, quotes or open interest per contract. Listed as refused, not gated: an older open owner decision |
-| Cboe delayed chains (cdn.cboe.com; 16 requests in the last kept day to this host for all uses, none refused) | Chains, 15 minutes late | Listed as refused, not gated: the same open decision. The reader's own note says the chain's shape was never verified, and no terms for it are written down. It is not proposed as a replacement |
+| OCC daily volume (still read, 40 requests in the last kept day, none refused) | Volume per underlying | No strikes, quotes or open interest per contract. On the refused list, but the owner keeps this reader (2026-12-29) |
+| Cboe delayed chains (cdn.cboe.com; 16 requests in the last kept day to this host for all uses, none refused) | Chains, 15 minutes late | The owner keeps today's readers (2026-12-29), and the four tests are not to be moved to them. The reader's own note says the chain's shape was never verified, and no terms for it are written down |
 
 Every entry calls a changed input a new version needing a new entry, and old rows are never re-graded. So the tests
 should keep saying: "Held, not failed: api.nasdaq.com refused this site on 2026-12-08." The Record tab now adds the
@@ -123,7 +123,7 @@ indicative feed, starting from zero rows, after its display terms are read. No r
 | gasprices.aaa.com | 403, accepted for good | Daily gas price; EIA's weekly average was the fallback and is itself paused |
 | fred.stlouisfed.org, www.bls.gov | Refused; the keyed APIs are used | Little |
 | stooq.com | Refused | Backup prices |
-| cdn.cboe.com, theocc.com | Listed as refused, but the site still reads both and they answered in the last kept day | Nothing today. The owner has yet to say whether the list or the readers are right |
+| cdn.cboe.com, theocc.com (marketdata.theocc.com) | **Not off.** They refused earlier and answer now. Owner 2026-12-29: today's readers go on, at today's pace, with no new reader. Any new refusal, rate limit or bot check stops every reader of that host until the integrator lifts it | Nothing today |
 | mesonet.agron.iastate.edu, vlab.noaa.gov | Refused | Station archive (climate reports used), LAMP archive |
 | site.financialmodelingprep.com | 403; terms for the owner to judge | Its company figures |
 | tennisabstract.com, oui.doleta.gov | On the refused list 12-28 | Tennis ratings; weekly claims file |
@@ -142,15 +142,17 @@ and coingecko.com's web pages. No live figure is known to be lost to these.
 - Live stock prices and news searches now take turns, so two parts of the site no longer ask the same provider at once.
 - Google News will be asked at most 12 times a day once its current pause ends on 5 January. If it ever shows a bot check, it stays off.
 - The forward weather log now asks the Weather Service again after a short wait instead of stopping until someone clears it. Days it missed stay missing.
+- Cboe and OCC figures stay on the site. If either turns us down again, we stop asking.
 - The four options tests held since 8 December now say when their own rules end them.
 
 ## After the deploy
 
-1. `/api/jobs?mode=weak48-acis-dry` in a database window: `both`, `same`, `different`, and `waiting`.
-2. The daily request tally for gnews.io and api.marketstack.com: refusals should fall from 3 a day each.
-3. The source watch: news.google.com is shown held until 2027-01-05 19:07 UTC, with the reader's reason.
-4. If the weather log's record holds a stop from before 2026-12-29 21:46 UTC, it needs the existing clear route once.
-5. After 2027-01-05: the first Google News answer, and its stored words if it refuses.
+1. `/api/collect?only=host-pauses`: cdn.cboe.com and marketdata.theocc.com should not be listed. One that is has refused since the deploy, and its readers have stopped.
+2. `/api/jobs?mode=weak48-acis-dry` in a database window: `both`, `same`, `different`, and `waiting`.
+3. The daily request tally for gnews.io and api.marketstack.com: refusals should fall from 3 a day each.
+4. The source watch: news.google.com is shown held until 2027-01-05 19:07 UTC, with the reader's reason.
+5. If the weather log's record holds a stop from before 2026-12-29 21:46 UTC, it needs the existing clear route once.
+6. After 2027-01-05: the first Google News answer, and its stored words if it refuses.
 
 ## Not verified
 

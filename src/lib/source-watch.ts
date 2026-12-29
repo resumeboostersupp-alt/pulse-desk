@@ -103,7 +103,7 @@ export function flapping(h: SourceHistoryEntry, now: number): { checks: number; 
 export const ACCEPTED_REFUSALS: Record<string, string> = {
   "fred-csv": "FRED's public files have not answered this deployment since the watch began; the site reads the same series from other sources.",
   "tennis-abstract": "Tennis Abstract refuses this deployment; tennis Elo is shown as unavailable.",
-  "cboe-csv": "Cboe's file host refuses this deployment; option chains come from other readers.",
+  "cboe-csv": "Cboe's file host refused this site before, and answers the readers it already had, which the owner keeps (2026-12-29). A new refusal stops them; option chains come from other readers.",
   // Feeds round 2 (2026-12-08): three hosts that refuse this deployment, accepted for good and no longer asked.
   "aaa-gas": "AAA's gas price page has refused this deployment (403) since 2026-12-05; gas questions show EIA's weekly average instead, labelled as a different survey from the one they settle on.",
   globenewswire: "GlobeNewswire refused the news pipeline (403) on 2026-12-07; company releases still come from PR Newswire and the regulators' feeds.",
