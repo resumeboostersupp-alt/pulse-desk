@@ -31,6 +31,7 @@ import { judgeLatency, type LatencyRow } from "./latency.ts";
 import { judgeAudit, type PriceAudit } from "./price-audit.ts";
 import { judgeDb, type DbFacts } from "./db-health.ts";
 import { judgeNflSeason, type NflSeasonFacts } from "./nfl-season-health.ts";
+import { warnItem, type Unjudged } from "./algo21/warn.ts";
 
 export type Level = "green" | "amber" | "red";
 export type ItemGroup = "collector" | "stores" | "forward" | "sources" | "feeds" | "results" | "tabs" | "speed" | "audit" | "database";
@@ -139,6 +140,8 @@ export type DailyFacts = {
    * when the check ran (tab-freshness.ts staleAlarms); null when the ages could not be read. Absent: the item is left out.
    */
   staleness?: { alarms: Array<{ id: string; label: string; cadences: number; tabs: string[]; text: string }>; text: string } | null;
+  /** algo21: the tests due within two weeks that no running judge will read; null when it could not be worked out. Absent: the item is left out. */
+  looksUnjudged?: Unjudged[] | null;
 };
 
 /** One quote as the board stored it: the source's own trade time (ms), null when it gave none. */
@@ -564,6 +567,12 @@ export function judgeDaily(f: DailyFacts): DailyHealth {
   if (f.staleness !== undefined) {
     const s = f.staleness;
     add("tabs", "stale-figures", s == null ? "amber" : s.alarms.length ? "red" : "green", s == null ? "The figures' ages could not be read for the staleness alarm." : s.text);
+  }
+
+  // 14. The calendar of looks (algo21): amber when a test due in two weeks, by its date or its count, has nothing to read it.
+  if (f.looksUnjudged !== undefined) {
+    const w = warnItem(f.looksUnjudged);
+    add("results", "looks-unjudged", w.level, w.text);
   }
 
   const counts: Record<Level, number> = { green: 0, amber: 0, red: 0 };

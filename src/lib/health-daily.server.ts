@@ -279,6 +279,14 @@ export async function gatherFacts(sql: Sql, deps: Deps, now: Date = new Date()):
       const alarms = tf.staleAlarms(tf.judgeTabs(await readAgeBook(sql, at)).tabs);
       return { alarms, text: tf.staleAlarmText(alarms) };
     }, null),
+    // algo21: tests due within two weeks, by date or by count, that no running judge will read. Counts only.
+    looksUnjudged: entriesList.length
+      ? await safe(async () => {
+          const [{ looksUnjudged }, { verdictState }] = await Promise.all([import("./algo21/counted.server.ts"), import("./test-ledger.ts")]);
+          const open = new Set(files.filter((x) => verdictState(x.verdict) === "open").map((x) => x.registerId));
+          return looksUnjudged(sql, at, { entries: entriesList, open: (id) => open.has(id) });
+        }, null)
+      : null,
     keysSet,
   };
 }
