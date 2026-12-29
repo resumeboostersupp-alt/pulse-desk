@@ -14805,6 +14805,30 @@
       "multipleTesting": "No test, no cell: a second look at months already judged.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-tests2-direction-fear-reading-day-before'.",
       "entered": "2026-12-29 by the tests2 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-29-tests2-under-ten-band-on-traded-prices",
+      "registered": "2026-12-29",
+      "registeredAt": "2026-12-29T20:58Z",
+      "family": "tests2-2026-12-29",
+      "strategyMap": "described",
+      "planItem": "tests2 (round 2 of the audit of all tests: only what was known). Entered alone in its commit with its test-ledger row, before any figure of it was computed.",
+      "claim": "Descriptive only, with no pass or fail: how much the two published Under $10 history results owe to choosing the $1 to $10 group on prices that later splits have moved.",
+      "looksAt": [
+        "2026-12-14-m6-next-open-rescore",
+        "2026-12-14-m7-cheap-arms-vol-matched",
+        "2026-12-02-cheap-stock-jump"
+      ],
+      "defect": "The saved daily prices are adjusted for every split up to the day they were saved. A stock that traded at $0.40 and did a 1-for-20 reverse split a year later stands in the file at $8, so the test counts it in the $1 to $10 group on a day when it was under $1. Nobody could have known that then. dataaudit10 found this and the page says so; it was not measured because the saved files carry no split dates. The learn export now holds dated splits.",
+      "method": "The two published scripts run again on the same saved files: (1) as published, which must give back the published figures, or nothing is reported; (2) with one change: the $1 and $10 lines and the cost table are read on the price as it traded, which is the saved price times every split dated after that day and up to 2026-12-01 (the learn export's own dated splits). The 63-session high, the 20-session run, the volume multiple, the $ volume line, entry, exit, horizon, seeds and bars do not change. A stock the export does not hold keeps its saved price and is counted; run (3) leaves those stocks out. The volatility-matched script compares its own unmatched rate with run (2)'s, not with the published one.",
+      "check": "On days both hold, the rebuilt traded price is set beside the export's own close, and the share within 2% is printed.",
+      "expected": "Written first. 5% to 15% of the group's stock-days leave it, nearly all of them stocks that traded under $1, and 2% to 6% join it. Both arms still beat the group on jumps in both halves, from the next open and at matched volatility: arm A's lead over the group falls from 6.3 points to between 4.5 and 6.5, arm B's from 7.3 to between 5.5 and 7.5. The returns stay unproven. Chance that a jump verdict would change: under 10%.",
+      "mustAlsoReport": "Stock-days that leave and join, and why; flags that leave and join; every bar line of both scripts for runs 1, 2 and 3; the figure whichever way it comes out.",
+      "unchanged": "No verdict, bar, date or shown word changes here. If a pass would not stand, that is reported and the correction is a later entry of its own. No forward row, open or closed, is read: the history ends 2026-12-01.",
+      "limits": "Today's listings only, as published: companies that were delisted are missing from every run. A split the export does not list stays wrong.",
+      "multipleTesting": "No test, no cell: a second look at days already judged.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-tests2-under-ten-band-on-traded-prices'.",
+      "entered": "2026-12-29 by the tests2 builder, alone in its commit."
     }
   ]
 }
