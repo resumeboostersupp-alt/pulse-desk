@@ -36,6 +36,34 @@ Read at 12:30Z from the stored copies, as the stock pages read them, with this r
 
 The twelve-month fault found while reading these copies has its own patch and audit: `audit-s.md`.
 
+## 2. The 2026-12-28 close
+
+**What was captured.** One Actions run (52376958435) read 13 pages as a visitor's browser does, every half hour from 20:30Z to 23:30Z, then the site's stored closes. All 91 page reads and 14 check reads came back. The live release was d461a9f8 throughout. The moments between two reads were not seen; the new answer was stored at 22:06Z, between the reads of 22:00Z and 22:30Z.
+
+**The BUY list, worked out again with separate code from the closes the site stores:**
+
+| | Site | This round |
+|---|---|---|
+| SPY | 738.58, 0.16% above its 200-day average | 0.16% above |
+| Stock BUYs | 47 | the same 47 |
+| Stocks an uptrend alone would have listed, left out | 512 | 512 |
+| First reason given for leaving one out | | 512 of 512 hold; 511 are also the first in my own order, and one is the second share class of a company already listed, by the rule |
+
+29 of the 41 BUYs of 2026-12-24 are still on the list.
+
+**The pages.** On the eight that name a stock's word, every word read agrees with that list at every reading.
+
+| Read at | What the pages said |
+|---|---|
+| 20:30Z to 21:30Z | the 2026-12-24 answer, 41 BUYs |
+| 22:00Z | the 2026-12-24 answer, with that date beside the word or over the list, and "still being checked"; four stocks that already failed read NOT A BUY, as the page says they will |
+| 22:30Z to 23:30Z | the 2026-12-28 answer, 47 BUYs |
+
+- **No BUY list went blank.** No page failed to load, and none showed a bare NaN or undefined.
+- **Still wrong: the Screener's top line.** At 21:30Z and 22:00Z it read "0 priced at the 2026-12-28 close, 0 measured, 0 with a BUY / NOT A BUY reading", above a full list of 41 BUYs. By 22:30Z it read 11,088. The new close is named before any price for it is counted. It should keep the finished close until the new one has prices. Not fixed here.
+- **SPY is close to its line.** A close at or below its 200-day average empties the list. The pages say so, and that would be the rule working, not a fault.
+- **Limits.** The closes and the usual daily trading are the site's own stored figures, so this checks the rule and the pages, not the prices. Undervalued was read for its first 100 rows. Single stock pages and phone widths were not read.
+
 ## 3. After-fee figures (bp13)
 
 Rows written since the deploy, to 17:00Z on 2026-12-28. Fee, cost and flag were worked out again from the stored bid and ask with this round's own code.
@@ -106,7 +134,15 @@ Read from the nine earlier audits' changelog lines and this one's.
 2. The quality and value history for the same year-against-quarters fault. It keeps its own copies, which were not checked here.
 3. Keep the nine-month figure in the stored copy, so the twelve months can be worked out exactly instead of hidden.
 
+4. The Screener's top line between the close and the first prices for it (section 2).
+
+## Still wrong or not verified
+
+- **Set-aside sales:** seven of the eight small banks of section 1 were not caught by audit30-s, and four companies' true sales were hidden. No rule found yet says why without a list of names. sig20 has changed company figures since; these were not read again after it.
+- **The Screener's top line** after the close, above.
+- **Two names for a stock BUY** (section 5): the owner's decision.
+- **Not verified:** company filings themselves; the props-shape chance; the past-day averages behind the Weather inputs; how many stored rows used a wrong twelve-month figure, beyond the counts the site keeps.
+
 ## Changelog lines
 
-- fix: Notes beside stock BUYs, on paused SEC reads, weekly progress and bets with no BUY are shorter and say what they mean in plain words. What they state has not changed.
-- data: The new after-fee figures on 140 Weather and Props rows were worked out again by hand from the bid and ask. None differed.
+- data: The stock BUY list of the December 28 close was worked out again from the stored closes with separate code. All 47 names and all 512 reasons for leaving a stock out hold.
