@@ -319,6 +319,11 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=src7-wx-more-dry&dry=1         one board read of the nine more Kalshi temperature series (the Weather page's
 //                                                  own reader), printed per series; no row, no kept copy (src7/write.server.ts).
 //   /api/jobs?mode=src7-wx-more-on|off            the "weather more" step's switch (off until the dry read is clean).
+//   /api/jobs?mode=sig23-check                    read only, counts only: the coin, commodity and currency reading records' days,
+//                                                  names and readings (sig23/record.server.ts); never how a price moved.
+//   /api/jobs?mode=sig23-dry&dry=1                five daily charts and the stored lists, printed; nothing is written.
+//   /api/jobs?mode=sig23-on|off                   the "readings record" step's switch (off until the dry read is clean).
+//   /api/jobs?mode=sig23-describe                 refuses before 2027-12-31; then each year end is worked out once and kept.
 //   /api/jobs?mode=bp2-check                      read only: props-role-v1's rows by write day, silent reasons and ratio spread
 //                                                  (register 2026-12-26-bp2-props-role-forward). Counts only, no outcome.
 //   /api/jobs?mode=src6-exam-injuries&dry=1       free sources round 6: one read of nflverse's injuries file (github.com, the
@@ -1402,6 +1407,22 @@ export const Route = createFileRoute("/api/jobs")({
               return Response.json(await m.src7WxMoreDry(sql), noStore);
             }
             return Response.json(await m.setWxMoreMode(sql, modeArg === "src7-wx-more-on"), noStore);
+          }
+          if (modeArg === "sig23-check" || modeArg === "sig23-dry" || modeArg === "sig23-on" || modeArg === "sig23-off" || modeArg === "sig23-describe") {
+            // sig23 (2026-12-29, sig23/): the coin, commodity and currency reading records. Counts only until the first year
+            // end; the dry read writes nothing; the switch is one kv row. Inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/sig23/record.server")]);
+            const sql = await getSql();
+            const noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg === "sig23-check") return Response.json(await m.readingsCheck(sql), noStore);
+            if (modeArg === "sig23-describe") return Response.json(await m.describeReadings(sql), noStore);
+            if (modeArg === "sig23-dry") {
+              if (params.get("dry") !== "1") return Response.json({ ok: false, note: "the read runs here only as dry=1 (it stores nothing); the collector writes once switched on" }, { status: 400 });
+              return Response.json(await m.readingsDry(sql), noStore);
+            }
+            return Response.json(await m.setReadingsMode(sql, modeArg === "sig23-on"), noStore);
           }
           if (modeArg === "algo3-dry" || modeArg === "algo3-check") {
             // The learning engine, round 3 (2026-12-27, algo3/): both read the store only and write nothing (the nightly

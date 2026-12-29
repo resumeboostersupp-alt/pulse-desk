@@ -1574,6 +1574,10 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // list holds them), from Yahoo's daily chart through the breakout reader, honouring its refusal pause; each index
     // once a session, at most 12 a run; each run stores and reports its cost (requests, bytes, seconds).
     "signals world": async (until) => (await import("@/lib/signals/world-indexes.server")).collectSignalWorld(sql, { budgetMs: Math.max(0, Math.min(15_000, until - Date.now() - 2_000)) }),
+    // sig23 (2026-12-29): one row a market a day of what the coin, commodity and currency pages read, before the first
+    // price a reader could have had (register 2026-12-29-sig23-*-page-reading-record: described, no verdict). Off until
+    // mode=sig23-on. At most 30 Yahoo daily charts a run through the breakout reader, its refusal pause honoured.
+    "readings record": async (until) => (await import("@/lib/sig23/record.server")).collectReadings(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now() - 2_000)) }),
     "explosive direction record": async () => (await import("@/lib/explosive-direction-forward.server")).collectDirectionRecord(sql),
     "grade explosive direction": async () => (await import("@/lib/explosive-direction-forward.server")).gradeDirectionRecord(sql),
     // The Politicians' trades score's forward record (register 2026-12-12-congress-lean-forward; backlog 2026-12-14):
