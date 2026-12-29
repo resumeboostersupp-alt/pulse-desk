@@ -84,6 +84,8 @@ export function scoreBtc(all: readonly BtcRow[], nw: (xs: number[], lag: number)
   let leftOut = 0, won = 0, seen = 0;
   const scored: Array<{ p: number; q: number; y: number }> = [];
   for (const r of rows) {
+    // algo21: "READ at 1,000 graded forward rows" is the first 1,000. Without this the answer was worked out again on more rows every hour and could change.
+    if (scored.length === R.readAt) break;
     if (!(r.pAbove >= 0 && r.pAbove <= 1) || !Number.isFinite(r.price) || !Number.isFinite(r.line) || r.price === r.line) { leftOut++; continue; }
     const sideAbove = r.price > r.line;
     const q = seen >= R.warm ? won / seen : 0.5;
