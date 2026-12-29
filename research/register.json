@@ -14784,6 +14784,120 @@
       "multipleTesting": "No test, no cell.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-audit31-sales-below-zero'.",
       "entered": "2026-12-29 by the audit31 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-29-algo21-overlapping-tests-end",
+      "registered": "2026-12-29",
+      "registeredAt": "2026-12-29T19:45Z",
+      "family": "algo21-2026-12-29",
+      "planItem": "algo21 brief item 6. The owner said yes on 2026-12-29 to: 'Can I stop the 16 overlapping forecast tests at their next result date?' The 16 are the lines of research/algo10/audit.md section 2 whose proposal is to stop or close: seven Weather, seven Props, the learning rule and the first rain version.",
+      "describes": "Descriptive only, with no pass or fail of its own. An owner decision about when 16 open tests end, written before any of their looks and without reading a result of any of them.",
+      "expected": "EXPECTED ANSWER, written first: none of the 16 passes at its look. algo10 put the chance of an answer in 2027 at unlikely or very unlikely for nearly all of them. Most of the once-only tests end as did not pass; the five with several looks end as too few to tell, because an early look asks for much more than a last one; the first rain version ends as too few.",
+      "tests": [
+        {
+          "id": "2026-12-28-algo5-weather-width-forward",
+          "nextLook": "2027-03-31",
+          "overlaps": "The joint Weather test (2026-12-28-algo6-weather-joint-forward) holds the same input, how far the three models disagree, and is read on the same days."
+        },
+        {
+          "id": "2026-12-28-algo5-weather-which-model-forward",
+          "nextLook": "2027-03-31",
+          "overlaps": "The joint Weather test (2026-12-28-algo6-weather-joint-forward) holds the same input, which model stands apart, and is read on the same days."
+        },
+        {
+          "id": "2026-12-24-models1-weather-nws-blend-forward",
+          "nextLook": "2027-02-15",
+          "overlaps": "It moves our centre towards another published forecast of the same day, as the NOAA station test (2026-12-26-bp5-weather-nbm-centre-forward) does with a forecast made for the station itself."
+        },
+        {
+          "id": "2026-12-25-models3-weather-voices-ensemble-forward",
+          "nextLook": "2027-02-28",
+          "overlaps": "Two of its three voices are the Weather Service's figure and NOAA's blend, each already in a test of its own (2026-12-24-models1-weather-nws-blend-forward, 2026-12-26-bp5-weather-nbm-centre-forward)."
+        },
+        {
+          "id": "2026-12-24-weak4-weather-observed-today-forward",
+          "nextLook": "2027-02-15",
+          "overlaps": "The morning Weather test (2026-12-28-algo9-weather-morning-forward) carries today's reading so far."
+        },
+        {
+          "id": "2026-12-24-weak3-weather-sharpened-forward",
+          "nextLook": "2027-02-15",
+          "overlaps": "The learning rule (2026-12-27-algo2-learning-rule-forward) holds a sharpened copy of our chance in its blend."
+        },
+        {
+          "id": "2026-12-27-algo3-clv-leads-weather-forward",
+          "nextLook": "2027-01-20",
+          "overlaps": "It asks whether the price later moves our way, on the same contracts whose results the other Weather tests read directly."
+        },
+        {
+          "id": "2026-12-24-weak4-props-injury-news-forward",
+          "nextLook": "2027-02-15",
+          "overlaps": "One of three versions of one idea, the injury report. It has not spoken since 2026-12-27; its successor is 2026-12-25-models5-props-injury-team-week-forward."
+        },
+        {
+          "id": "2026-12-25-models5-props-injury-team-week-forward",
+          "nextLook": "2027-02-15",
+          "overlaps": "One of three versions of one idea, the injury report, on the same games."
+        },
+        {
+          "id": "2026-12-25-models3-props-injury-late-forward",
+          "nextLook": "2027-02-15",
+          "overlaps": "One of three versions of one idea, the injury report, on the same games."
+        },
+        {
+          "id": "2026-12-26-bp3-props-book-v2-forward",
+          "nextLook": "2027-02-16",
+          "overlaps": "The same idea as 2026-12-26-bp3-props-book-forward, the sportsbook line, with one correction, on the same rows. The first version stays."
+        },
+        {
+          "id": "2026-12-24-weak3-props-stat-recalibrated-forward",
+          "nextLook": "2027-02-15",
+          "overlaps": "The learning rule (2026-12-27-algo2-learning-rule-forward) holds a recalibrated copy of our chance in its blend."
+        },
+        {
+          "id": "2026-12-27-algo3-clv-leads-props-forward",
+          "nextLook": "2027-01-27",
+          "overlaps": "The same question as 2026-12-27-algo4-clv-v2-props-last-price-forward, whether the last price moves our way, on 20 to 45 days in all."
+        },
+        {
+          "id": "2026-12-27-algo4-clv-v2-props-last-price-forward",
+          "nextLook": "2027-01-30",
+          "overlaps": "The same question as 2026-12-27-algo3-clv-leads-props-forward, whether the last price moves our way, on 20 to 45 days in all."
+        },
+        {
+          "id": "2026-12-27-algo2-learning-rule-forward",
+          "nextLook": "2027-02-20",
+          "overlaps": "It blends copies of our own chance that are tested one by one elsewhere, and its own entry expects no pass."
+        },
+        {
+          "id": "2026-12-24-weak4-rain-month-forward",
+          "nextLook": "2027-06-30",
+          "overlaps": "Its second version (2026-12-24-weak7-rain-month-normals-forward) asks the same and is still written. This one stopped writing on 2026-12-25."
+        }
+      ],
+      "rule": [
+        "1. Each test is read ONCE more, at the look named here, by its own rule, units, floors and bars. Its answer is kept. If the look is not open on its date because the entry's own count is short or the entry must wait for the props gate, it is read when the entry's own words open it, once.",
+        "2. After that look the test has no later look, and new rows of its own stop. Nothing stops before the answer is kept, and no stored row is deleted.",
+        "3. A test judged once keeps the word its own rule gives. A test with several looks passes if that look passes by its own early boundary. If it does not, it ends as TOO FEW TO TELL, because it was stopped before its planned rows; it is not called a fail, and the kept figure is printed with it.",
+        "4. No verdict, floor, bar, date or formula of any entry changes. Starting one of these ideas again is a new entry."
+      ],
+      "stillWritten": {
+        "note": "Rows of a stopped test that another test reads go on being written until that test no longer needs them.",
+        "rows": [
+          "The width and which-model chances (oursWidth, oursModels) stay for as long as the Weather family reading (2026-12-28-algo7-weather-family-one-count) has looks left: it counts only contracts on which all three versions speak. That reading keeps its own rule and dates.",
+          "The Weather Service and three-voices chances (oursNws, oursEns) stay until the NOAA station test (2026-12-26-bp5-weather-nbm-centre-forward) is read on 2027-03-15: it prints them beside its own.",
+          "The last exchange price of a Props contract the board no longer shows (props-offline) stays: it is a price, not a chance of a test, and the nightly closing line figures read it.",
+          "The sharpened, recalibrated and closing price tests write no rows of their own: they are worked out from rows the site keeps anyway."
+        ]
+      },
+      "multipleTesting": "The correction across the register counts every idea tried, by the words of 2026-12-14-m6-register-wide-fdr and scripts/m6-register-fdr.mjs: an open entry already counts, at p = 1. Before: the 16 entries count. After: the same 16 count, each with the p of its one look, or 1 where it has none. The number of ideas in the correction does not fall by stopping them, and no other test becomes easier to pass through it. What falls is the number of looks still to come and of new versions reading the same contracts. This entry adds no idea.",
+      "seenBefore": "Counts only. No result of a contract held by any of the 16 was read, and no kept answer of any of them exists on 2026-12-29.",
+      "display": "The Tests list: each of the 16 says that it ends at its next result date, and why.",
+      "kill": "The list, the looks and the reasons never change under this entry.",
+      "costs": "None.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-algo21-overlapping-tests-end'.",
+      "entered": "2026-12-29 by the algo21 builder, alone in its commit with its test-ledger line, before any code that acts on it.",
+      "strategyMap": "rule"
     }
   ]
 }
