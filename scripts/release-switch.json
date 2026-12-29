@@ -1,0 +1,5 @@
+{
+  "note": "cicd5, 2026-12-29. autoRelease: when CI is green on builder/integrator, GitHub itself moves main to that commit (.github/workflows/release.yml). pageAlarm: after a deploy the main pages are asked for at once, and a page that does not answer opens an issue holding the exact undo. Both are read from main only, so turning one on is itself a release, in the history. The integrator turns them on; nothing here ever undoes a deploy.",
+  "autoRelease": false,
+  "pageAlarm": false
+}
