@@ -2,7 +2,7 @@
 // www.nasdaqtrader.com pause could not be judged from its own record (no body was stored; the clear at 18:31Z showed
 // only "status 503"), and gave the halts reader a type and a 300-character sample. The same is done here for the
 // other manual pauses written from an answer in hand: the news pipeline's feeds (kv news-sources-refusals), the event
-// cards' feeds (bet-news-refusals) and Google News for the supply-shock watch (supply-shock-refusals), so the next
+// cards' feeds (bet-news-refusals) and Google News (outside/google-news.server.ts, kv google-news-state since weak48), so the next
 // pause on any of them can be judged corpus-first from what the host sent. Pure.
 
 /** Characters of the answer's text kept with a pause. */

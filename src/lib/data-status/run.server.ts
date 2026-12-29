@@ -405,7 +405,7 @@ export async function dataStatusView(sql: Sql): Promise<DataStatusView> {
         const st = await googleNewsStatus(sql).catch(() => null);
         if (st) {
           gn.used = gnStatusLine(st);
-          gn.published = "none published; the host answered 429 on 2026-12-08 under a few hundred searches a day";
+          gn.published = "none published; the host answered 429 on 2026-12-08 under a few hundred searches a day, and on 12-22 to the third search in 65 minutes";
           if (st.paused) gn.level = "amber";
         }
       }

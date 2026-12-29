@@ -164,8 +164,8 @@ export const PAUSE_KEYS: Record<string, PauseDef> = {
   // The Commodities supply-shock watch (supply-shock.server.ts): host-keyed; a refusal stops its Google News searches.
   // GovInfo (govinfo.server.ts): a refusal pauses the reader for a day and it starts again by itself.
   "govinfo-refusal": { source: "GovInfo (Federal Register, public laws)", rule: "day", connections: ["govinfo"] },
-  // The step asks Google again by itself a week after a refusal (SHOCK_RETRY_DAYS in supply-shock.server.ts).
-  "supply-shock-refusals": { source: "Google News search (Commodities supply-shock watch)", rule: "manual", connections: ["google-news"], untilDays: 7 },
+  // The one Google News reader's pause (outside/google-news.ts, weak48): it names its own end; a bot check has none.
+  "google-news-state": { source: "Google News search", rule: "manual", connections: ["google-news"], field: "hold" },
   // The AAA gas reader (outside/gas-prices.ts): host-keyed; AAA's refusal is accepted for good (ACCEPTED_REFUSED_HOSTS).
   "aaa-gas-refusal": { source: "AAA gas price reader", rule: "manual", connections: ["aaa-gas"] },
 };

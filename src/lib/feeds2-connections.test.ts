@@ -6,7 +6,6 @@ import { exchangeRefusals, EXCHANGE_HOST } from "./bets-guard.ts";
 import { ACCEPTED_REFUSALS, ACCEPTED_REFUSED_HOSTS, judgeSources, onlyHosts, readPauses } from "./source-watch.ts";
 import { CONNECTIONS } from "./connections.ts";
 import { NEWS_SOURCES, NEWS_REFUSED } from "./news-pipeline.ts";
-import { shockHeld, SHOCK_RETRY_DAYS } from "./supply-shock.server.ts";
 import { buildEiaGasRead, eiaGasFrom, forgetAaa, isAaaRefusal, loadAaa, type RefusalStore } from "./outside/gas-prices.ts";
 
 const NOW = Date.parse("2026-12-08T15:00:00Z");
@@ -61,12 +60,9 @@ test("FRED: the refused public CSV is neither probed nor read; the keyed API is"
   assert.match(src, /api\.stlouisfed\.org\/fred\/series\/observations/);
 });
 
-test("Google News (supply shock): a refusal holds a week, then one more try; the watch shows it as restarting by itself", () => {
-  assert.equal(SHOCK_RETRY_DAYS, 7);
-  assert.equal(shockHeld(iso(30), NOW), true);
-  assert.equal(shockHeld(iso(7 * 24 + 1), NOW), false);
-  assert.equal(shockHeld("not a time", NOW), true);
-  const p = readPauses([{ key: "supply-shock-refusals", value: { "news.google.com": { status: 429, at: iso(30), why: "answered 429" } }, at: iso(30) }], NOW);
+test("Google News: the one reader's pause names its end; the watch shows it as restarting by itself", () => {
+  assert.equal(readPauses([{ key: "google-news-state", value: { lastAsk: iso(1), lastOk: iso(1), hold: null }, at: iso(1) }], NOW).length, 0, "a reader that is reading is no pause");
+  const p = readPauses([{ key: "google-news-state", value: { lastAsk: iso(30), hold: { at: iso(30), until: "2026-12-14T09:00:00.000Z", why: "answered 429" } }, at: iso(30) }], NOW);
   assert.equal(p.length, 1);
   assert.ok(p[0].until);
   const v = judgeSources({}, p, NOW);

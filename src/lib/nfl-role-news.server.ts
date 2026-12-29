@@ -10,7 +10,7 @@
 //      said it; nothing of the article is kept but the headline and link.
 //   3. Google News search through the site's one Google News reader (outside/google-news.server.ts: shared budget, cache
 //      and pause; NFL share 14 a day): 32 fixed searches (one a team), each at most once a day, at most 2 a run.
-//      Skipped while this step's or the supply-shock watch's refusal record holds the host.
+//      A refusal there is the shared reader's to remember (weak48); this step keeps none of its own for that host.
 //   A refusal (403, 418, 429, 451, a redirect, or a web page where a feed or article was expected) writes the host into
 //   kv "nfl-role-news-refusals" and the step never asks it again until a person removes the entry: no retry, no other
 //   client, header set or host.
@@ -27,6 +27,7 @@
 import type { Sql } from "./db.ts";
 import { parseFeed } from "./bet-media.ts";
 import { refusalOf } from "./news-pipeline.ts";
+import { googleHold, holdText } from "./outside/google-news.server.ts";
 import {
   FORWARD_FROM,
   FORWARD_ID,
@@ -159,8 +160,9 @@ export async function collectRoleNews(sql: Sql, deps: CollectDeps = {}): Promise
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   try {
     const store = { ...emptyStore(), ...((await kvGet<Store>(sql, STORE_KEY)) ?? {}) };
-    const refusals = (await kvGet<Refusals>(sql, REFUSALS_KEY)) ?? {};
-    const shockRefusals = (await kvGet<Refusals>(sql, "supply-shock-refusals").catch(() => null)) ?? {};
+    // weak48: an entry for Google News here meant "for good", beside the shared reader's own dated pause. It is dropped
+    // the next time this step runs; the shared reader's pause is the only one, and it stands to its own end.
+    const { [GOOGLE_HOST]: oldGoogle, ...refusals } = (await kvGet<Refusals>(sql, REFUSALS_KEY)) ?? {};
     const today = nyDay(nowMs);
     const day: Store["days"][string] = Object.assign({ cbs: 0, google: 0, kept: 0, pages: 0, searches: 0 }, store.days[today] ?? {});
     const notes: string[] = [];
@@ -197,20 +199,22 @@ export async function collectRoleNews(sql: Sql, deps: CollectDeps = {}): Promise
     }
 
     // 2. Google News searches.
-    const googlePaused = refusals[GOOGLE_HOST] ?? shockRefusals[GOOGLE_HOST];
+    const googlePaused = await googleHold(sql, nowMs);
     let asked = 0;
-    if (googlePaused) notes.push(`${GOOGLE_HOST} paused since ${googlePaused.at.slice(0, 10)} (${googlePaused.why})`);
+    if (googlePaused) notes.push(holdText(googlePaused));
     else if (roster.length) {
       for (const q of dueQueries(store.queries, nowMs, left() >= 2 * SEARCH_MS + 6_000 ? SEARCHES_PER_RUN : left() >= SEARCH_MS + 4_000 ? 1 : 0)) {
         if (left() < SEARCH_MS + 2_000) break;
+        const res = await search(q.query, 3);
+        // Nothing was asked (the budget, a pause) or nothing came back: the team keeps its place, and no more this run.
+        if (!res || res.headers.get("x-google-news") === "stale") break;
         store.queries = { ...store.queries, [q.id]: nowIso };
         asked++;
-        const res = await search(q.query, 3);
-        if (!res) continue;
         const text = await res.text().catch(() => "");
         const why = refusalOf(res.status, res.headers.get("content-type"), text.slice(0, 600), "rss");
         if (why) {
-          refuse(GOOGLE_HOST, res.status, why);
+          const now = await googleHold(sql, nowMs);
+          notes.push(now ? holdText(now) : `${GOOGLE_HOST} refused (${why})`);
           break;
         }
         if (res.status !== 200) continue;
@@ -262,7 +266,7 @@ export async function collectRoleNews(sql: Sql, deps: CollectDeps = {}): Promise
       day.pages += pages;
     }
     store.days = Object.fromEntries(Object.entries({ ...store.days, [today]: day }).filter(([d]) => d >= nyDay(nowMs - 60 * 86400_000)));
-    if (Object.keys(newRefusals).length) await kvSet(sql, REFUSALS_KEY, { ...refusals, ...newRefusals });
+    if (oldGoogle || Object.keys(newRefusals).length) await kvSet(sql, REFUSALS_KEY, { ...refusals, ...newRefusals });
 
     // 5. The forward record.
     const wrote = usage ? await writeForward(sql, store.items, usage, usageWeek, season, nowMs, deps.schedule ?? (() => defaultSchedule(nowMs))).catch((e) => `forward failed: ${e instanceof Error ? e.message : "unknown"}`) : "forward waits for the stored nflverse share";
@@ -453,7 +457,7 @@ export type RoleNewsView = {
   week: Array<{ team: string; items: Array<RoleItem & { usage: UsageLine | null }> }>;
   /** Headlines read and items kept over the last 7 New York days. */
   perWeek: { cbs: number; google: number; kept: number; roleClaims: number; coachClaims: number };
-  paused: Array<{ host: string; at: string; why: string }>;
+  paused: Array<{ host: string; at: string; why: string; until?: string; off?: boolean }>;
   lastRun: string | null;
   sitemapAt: string | null;
   forward: ForwardTally;
@@ -461,7 +465,8 @@ export type RoleNewsView = {
 
 export async function loadRoleNewsView(sql: Sql, nowMs = Date.now()): Promise<RoleNewsView> {
   const store = { ...emptyStore(), ...((await kvGet<Store>(sql, STORE_KEY)) ?? {}) };
-  const refusals = (await kvGet<Refusals>(sql, REFUSALS_KEY)) ?? {};
+  const { [GOOGLE_HOST]: _old, ...refusals } = (await kvGet<Refusals>(sql, REFUSALS_KEY)) ?? {};
+  const google = await googleHold(sql, nowMs);
   const rec = (await kvGet<{ rows: ForwardRow[] }>(sql, FORWARD_KEY)) ?? { rows: [] };
   const { usage, week } = await readUsage(sql);
   const byKey = new Map((usage?.players ?? []).map((p) => [`${nameKey(p.name)}|${p.team}`, p]));
@@ -480,7 +485,7 @@ export async function loadRoleNewsView(sql: Sql, nowMs = Date.now()): Promise<Ro
       roleClaims: lastWeek.filter((i) => isRoleClaim(i.claim)).length,
       coachClaims: lastWeek.filter((i) => isRoleClaim(i.claim) && isCoach(i.speaker)).length,
     },
-    paused: Object.entries(refusals).map(([host, r]) => ({ host, at: r.at, why: r.why })),
+    paused: [...Object.entries(refusals).map(([host, r]) => ({ host, at: r.at, why: r.why })), ...(google ? [{ host: GOOGLE_HOST, at: google.at, why: google.why, until: google.until, off: google.off }] : [])],
     lastRun: store.lastRun,
     sitemapAt: store.sitemapAt,
     forward: forwardTally(rec.rows),

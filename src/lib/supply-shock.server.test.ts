@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { migratedDb } from "./test-pglite.ts";
-import { CLOSES_KEY, HEARTBEAT_KEY, RECORD_KEY, REFUSALS_KEY, STORE_KEY, collectSupplyShock, gradeSupplyShock, loadSupplyShockView, type Search } from "./supply-shock.server.ts";
+import { CLOSES_KEY, HEARTBEAT_KEY, RECORD_KEY, STORE_KEY, collectSupplyShock, gradeSupplyShock, loadSupplyShockView, type Search } from "./supply-shock.server.ts";
 import { SHOCK_TARGETS, TOPICS_PER_RUN } from "./supply-shock.ts";
 import type { Sql } from "./db.ts";
 
@@ -48,24 +48,36 @@ test("reads the stored news and up to three searches, stores each story once, lo
   assert.match(third, /^supply shock: 1 search /);
 });
 
-test("a refusal pauses Google News for good: recorded, never asked again", async () => {
+test("a refusal stops the run's searches; the shared reader's pause is the only one", async () => {
   const sql = await migratedDb();
   const now = Date.parse("2026-12-10T15:00:00Z");
   const { search, asked } = fakeSearch(() => new Response("<!DOCTYPE html><html>unusual traffic</html>", { status: 429, headers: { "content-type": "text/html" } }));
   const note = await collectSupplyShock(sql, { now, budgetMs: 60_000, search });
   assert.equal(asked.length, 1, "stops at the first refusal");
-  assert.match(note, /news\.google\.com paused \(answered 429\)/);
-  const ref = await kv<Record<string, { status: number }>>(sql, REFUSALS_KEY);
-  assert.equal(ref!["news.google.com"].status, 429);
-  await collectSupplyShock(sql, { now: now + 7 * 3600_000, budgetMs: 60_000, search });
-  assert.equal(asked.length, 1, "no retry, even when topics are due again");
-  // A web page answered with 200 in place of the feed is a refusal too.
+  assert.match(note, /news\.google\.com refused \(answered 429\)/);
+  assert.equal(await kv(sql, "supply-shock-refusals"), null, "no memory of its own");
+  // The shared reader's pause, as it writes it: nothing is searched, and the page says until when.
   const sql2 = await migratedDb();
-  const page = fakeSearch(() => new Response("<!DOCTYPE html><html>consent</html>", { status: 200, headers: { "content-type": "text/html" } }));
-  await collectSupplyShock(sql2, { now, budgetMs: 60_000, search: page.search });
-  assert.ok((await kv<Record<string, unknown>>(sql2, REFUSALS_KEY))!["news.google.com"]);
-  const view = await loadSupplyShockView(sql2, now);
-  assert.equal(view.paused?.host, "news.google.com");
+  const until = new Date(now + 3600_000).toISOString();
+  await sql2`insert into kv (key, value, at) values ('google-news-state', ${JSON.stringify({ pausedAt: new Date(now).toISOString(), pausedUntil: until, why: "answered 429" })}::jsonb, now())`;
+  const ok = fakeSearch(() => new Response(rss([]), { status: 200, headers: { "content-type": "application/xml" } }));
+  assert.match(await collectSupplyShock(sql2, { now, budgetMs: 60_000, search: ok.search }), /paused until 2026-12-10 16:00 UTC \(answered 429\)/);
+  assert.equal(ok.asked.length, 0);
+  assert.equal((await loadSupplyShockView(sql2, now)).paused?.until, until);
+  await collectSupplyShock(sql2, { now: now + 3600_000, budgetMs: 60_000, search: ok.search });
+  assert.equal(ok.asked.length, 3, "asked again when the shared pause ends, not a week later");
+});
+
+test("a search the shared budget holds back does not use up the topic's turn", async () => {
+  const sql = await migratedDb();
+  const now = Date.parse("2026-12-10T15:00:00Z");
+  const asked: string[] = [];
+  const none = async (q: string) => (asked.push(q), null);
+  const note = await collectSupplyShock(sql, { now, budgetMs: 60_000, search: none });
+  assert.match(note, /0 searches/);
+  await collectSupplyShock(sql, { now: now + 600_000, budgetMs: 60_000, search: none });
+  assert.equal(asked.length, 2, "one try a run");
+  assert.equal(asked[0], asked[1], "the same topic is still first in line");
 });
 
 test("the forward record: written once, 6 to 36 hours after the New York day ends; graded from the logged closes", async () => {

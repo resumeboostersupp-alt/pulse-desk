@@ -3,11 +3,11 @@
 // COLLECTOR STEP "supply shock": reads headlines two ways, both existing readers:
 //   - the news pipeline's stored items (news_items, last three days; no request of its own);
 //   - Google News search through the site's one Google News reader (outside/google-news.server.ts, media5: shared
-//     budget, cache and pause; this step's share is 14 searches a day): sixteen fixed topic queries, each at most every
+//     budget, cache and pause; this step's share is 6 searches a day): sixteen fixed topic queries, each at most every
 //     six hours, at most three a run, one at a time, nine seconds each, inside the step's budget. A search the shared
-//     budget holds back answers null and waits for its next turn. A refusal (403, 418, 429, 451, a redirect, or a web page where a feed was expected) writes the
-//     host into kv "supply-shock-refusals" and this step leaves it alone for SHOCK_RETRY_DAYS (7), then asks once more: no
-//     retry, no other client, header set or host.
+//     budget holds back answers null: the topic keeps its place in the line and the step stops searching for this run.
+//     A refusal is the shared reader's to remember (kv "google-news-state"): this step stops for the run, reads that
+//     one pause, and keeps none of its own (weak48; its own seven days in kv "supply-shock-refusals" ran beside it).
 // Every headline that names a commodity and carries a shock, relief or mixed reading is stored once per story in kv
 // "supply-shock-store" (21 days of headlines; per-day counts for 130 days). The kept front-future closes of the
 // Commodities tab's price feed (kv "feed:commod-prices", no request) are logged once per session date into kv
@@ -49,21 +49,9 @@ import {
   type WatchRow,
 } from "./supply-shock.ts";
 import { fmtSignedPct } from "../components/ui/format.ts";
-import { pauseSample } from "./audit21/pause-sample.ts";
+import { googleHold, holdText } from "./outside/google-news.server.ts";
 
 export const STORE_KEY = "supply-shock-store";
-export const REFUSALS_KEY = "supply-shock-refusals";
-/**
- * After a refusal Google News is left alone for this many days, then asked once more (feeds round 2, 2026-12-08; the
- * source watch already gave a never-ending hold one more try after a week, so this is the same rule, kept here so the
- * watch shows it as "starts again by itself" rather than an alarm). A second refusal starts a new week.
- */
-export const SHOCK_RETRY_DAYS = 7;
-/** Whether a refusal written at `at` (ISO) still holds Google News off. An unreadable time holds. */
-export function shockHeld(at: string, nowMs: number): boolean {
-  const t = Date.parse(at);
-  return !Number.isFinite(t) || nowMs - t < SHOCK_RETRY_DAYS * 86_400_000;
-}
 export const CLOSES_KEY = "supply-shock-closes";
 export const RECORD_KEY = "supply-shock-forward";
 export const HEARTBEAT_KEY = "feed:commod-shock-news";
@@ -84,7 +72,6 @@ export type Store = {
   lastRun: string | null;
   lastNote: string | null;
 };
-export type Refusals = Record<string, { status: number | null; at: string; why: string; type?: string; sample?: string }>;
 type RecordStore = { rows: RecordRow[]; days: string[]; missed: string[] };
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
@@ -120,7 +107,6 @@ export async function collectSupplyShock(sql: Sql, deps: CollectDeps = {}): Prom
   const search = deps.search ?? defaultSearch;
   try {
     const store = { ...emptyStore(), ...((await kvGet<Store>(sql, STORE_KEY)) ?? {}) };
-    const refusals = (await kvGet<Refusals>(sql, REFUSALS_KEY)) ?? {};
     const today = nyDay(nowMs);
     const fresh: ShockItem[] = [];
     const notes: string[] = [];
@@ -133,24 +119,23 @@ export async function collectSupplyShock(sql: Sql, deps: CollectDeps = {}): Prom
     // 2. Google News topic searches, one at a time, while the budget lasts.
     let asked = 0;
     let answered = 0;
-    let newRefusal: Refusals[string] | null = null;
-    const held = refusals[GOOGLE_HOST] && shockHeld(refusals[GOOGLE_HOST].at, nowMs);
-    if (held) notes.push(`${GOOGLE_HOST} paused since ${refusals[GOOGLE_HOST].at.slice(0, 10)} (${refusals[GOOGLE_HOST].why}); asked again ${SHOCK_RETRY_DAYS} days after`);
+    const held = await googleHold(sql, nowMs);
+    if (held) notes.push(holdText(held));
     else {
       const due = dueTopics(store.topics, nowMs, budget >= 12_000 ? 3 : budget >= SEARCH_MS + 1_000 ? 1 : 0);
       for (const topic of due) {
         if (Date.now() - started > budget - SEARCH_MS) break;
-        // Claimed before the answer, so a failing search is not asked again for six hours.
+        const res = await search(topic.query, TOPIC_WINDOW_DAYS);
+        // Nothing was asked (the budget, a pause) or nothing came back: the topic keeps its place, and no more this run.
+        if (!res || res.headers.get("x-google-news") === "stale") break;
         store.topics = { ...store.topics, [topic.id]: new Date(nowMs).toISOString() };
         asked++;
-        const res = await search(topic.query, TOPIC_WINDOW_DAYS);
-        if (!res) continue;
         const ct = res.headers.get("content-type");
         const text = await res.text().catch(() => "");
         const why = refusalOf(res.status, ct, text.slice(0, 600), "rss");
         if (why) {
-          // audit21: the pause keeps the answer that caused it (audit21/pause-sample.ts).
-          newRefusal = { status: res.status, at: new Date(nowMs).toISOString(), why, ...pauseSample(ct, text) };
+          const now = await googleHold(sql, nowMs);
+          notes.push(now ? holdText(now) : `${GOOGLE_HOST} refused (${why})`);
           break;
         }
         if (res.status !== 200) continue;
@@ -159,16 +144,6 @@ export async function collectSupplyShock(sql: Sql, deps: CollectDeps = {}): Prom
           const it = toItem(raw, "google-news");
           if (it) fresh.push(it);
         }
-      }
-      if (!newRefusal && answered && refusals[GOOGLE_HOST]) {
-        // The week's one more try was answered: the hold is cleared.
-        const { [GOOGLE_HOST]: _cleared, ...rest } = refusals;
-        await kvSet(sql, REFUSALS_KEY, rest);
-        notes.push(`${GOOGLE_HOST} answered again after its pause`);
-      }
-      if (newRefusal) {
-        await kvSet(sql, REFUSALS_KEY, { ...refusals, [GOOGLE_HOST]: newRefusal });
-        notes.push(`${GOOGLE_HOST} paused (${newRefusal.why}); asked once more in ${SHOCK_RETRY_DAYS} days`);
       }
     }
     if (asked) {
@@ -224,12 +199,12 @@ export async function collectSupplyShock(sql: Sql, deps: CollectDeps = {}): Prom
     // from 2026-12-15 it sat "6 days old, past its 2 day limit" while the pipeline answered every run). While Google
     // News is held after its refusal the copy carries pausedAt, so the feed check shows it paused with its age (never
     // asked again early, never read through another host).
-    const googleHeld = held || newRefusal != null;
+    const heldNow = await googleHold(sql, nowMs);
+    const googleHeld = heldNow != null;
     if (answered || pipelineRead != null || googleHeld) {
       const prev = await kvGet<{ at?: string }>(sql, HEARTBEAT_KEY).catch(() => null);
       const at = answered || pipelineRead != null ? new Date(nowMs).toISOString() : (prev?.at ?? null);
-      const why = newRefusal?.why ?? (held ? refusals[GOOGLE_HOST].why : null);
-      await kvSet(sql, HEARTBEAT_KEY, { ...(at ? { at } : {}), ...(googleHeld ? { pausedAt: nowMs, status: `${GOOGLE_HOST}: ${why}` } : {}) });
+      await kvSet(sql, HEARTBEAT_KEY, { ...(at ? { at } : {}), ...(googleHeld ? { pausedAt: nowMs, status: `${GOOGLE_HOST}: ${heldNow?.why}` } : {}) });
     }
     return note;
   } catch (e) {
@@ -273,7 +248,7 @@ export type SupplyShockView = {
   /** Days with counts since COUNT_START (the baseline needs 30). */
   collecting: { since: string; days: number; need: number };
   headlines: { stored: number; firstStored: string | null; google7d: { asked: number; answered: number }; fromPipeline: number; fromGoogle: number };
-  paused: { host: string; at: string; why: string } | null;
+  paused: { host: string; at: string; why: string; until: string; off: boolean } | null;
   lastRun: string | null;
   physical: Partial<Record<ShockGroup, PhysicalLine[]>>;
 };
@@ -325,20 +300,19 @@ async function physicalLines(sql: Sql): Promise<SupplyShockView["physical"]> {
 export async function loadSupplyShockView(sqlIn?: Sql, nowMs = Date.now()): Promise<SupplyShockView> {
   const sql = sqlIn ?? (await (await import("./db.ts")).getSql());
   const store = { ...emptyStore(), ...((await kvGet<Store>(sql, STORE_KEY)) ?? {}) };
-  const refusals = (await kvGet<Refusals>(sql, REFUSALS_KEY)) ?? {};
   const rec = (await kvGet<RecordStore>(sql, RECORD_KEY)) ?? { rows: [], days: [], missed: [] };
   const today = nyDay(nowMs);
   const countDays = Object.keys(store.counts).filter((d) => d >= COUNT_START && d < today).length;
   const weekFrom = addDaysIso(today, -6);
   const g7 = Object.entries(store.searches).filter(([d]) => d >= weekFrom).reduce((a, [, v]) => ({ asked: a.asked + v.asked, answered: a.answered + v.answered }), { asked: 0, answered: 0 });
-  const p = refusals[GOOGLE_HOST];
+  const p = await googleHold(sql, nowMs);
   return {
     at: new Date(nowMs).toISOString(),
     rows: watchRows(store.items, store.counts, nowMs),
     record: await keepVerdict(sql, "2026-12-07-commodity-shock-headlines-forward", recordTally(rec.rows, rec.days.length, nowMs), (x) => x.verdict !== "running"),
     collecting: { since: COUNT_START, days: countDays, need: 30 },
     headlines: { stored: store.items.length, firstStored: store.since, google7d: g7, fromPipeline: store.items.filter((i) => i.via !== "google-news").length, fromGoogle: store.items.filter((i) => i.via === "google-news").length },
-    paused: p && shockHeld(p.at, nowMs) ? { host: GOOGLE_HOST, at: p.at, why: p.why } : null,
+    paused: p ? { host: GOOGLE_HOST, at: p.at, why: p.why, until: p.until, off: p.off } : null,
     lastRun: store.lastRun,
     physical: await physicalLines(sql),
   };

@@ -94,7 +94,7 @@ test("the licensed feed is research only: stored without its outlet, matched as 
 
 // ------------------------------------------------------------------ the per-question readers (betsmedia3)
 
-import { EVENT_READER_RULE, GOOGLE_NEWS_NOT_BEFORE, eventReadersNow, parseBingEvent, parseGoogleEvent, parseHnEvent, plainEventQuery, searchEventsWide } from "./search.server.ts";
+import { EVENT_READER_RULE, eventReadersNow, parseBingEvent, parseGoogleEvent, parseHnEvent, plainEventQuery, searchEventsWide } from "./search.server.ts";
 import { BET_NEWS_READERS, offSourcesFor } from "./sources.ts";
 import { sourcesNow, searchAsksFor } from "./media.server.ts";
 
@@ -128,7 +128,7 @@ test("the per-question parsers keep headline, outlet, time and the article's own
   assert.equal(plainEventQuery(ev("k", "f", "Highest temperature in Houston on Dec 9, 2026? (On Dec 9, 2026)", "Weather", ["57° to 58°"])), null, "a question no search can help is not searched");
 });
 
-test("the wide search: keyless readers read, keyed ones wait for their key and switch on with it, Google waits for its date, budgets are counted, a refusal holds one reader", async () => {
+test("the wide search: keyless readers read, keyed ones wait for their key and switch on with it, Google is not asked, budgets are counted, a refusal holds one reader", async () => {
   const sql = await migratedDb();
   const events = [
     ev("kalshi", "KXREP", "2028 Republican presidential nominee (In 2028)", "Politics", ["J.D. Vance"]),
@@ -137,12 +137,11 @@ test("the wide search: keyless readers read, keyed ones wait for their key and s
     ev("kalshi", "KXTEMP", "Highest temperature in Houston on Dec 9, 2026? (On Dec 9, 2026)", "Weather", ["57° to 58°"]),
   ];
   const ok = textFetch((url) => (url.includes("bing.com") ? { status: 200, body: BING } : { status: 200, body: "{}" }));
-  // No key, before Google's date: only Bing asks (Hacker News does not apply to these questions).
+  // No key: only Bing asks (Hacker News does not apply to these questions).
   const note = await searchEventsWide(sql, events, { fetch: ok.f, now: NOW, env: {}, noncommercial: true });
-  assert.match(note, /^question search: bing 3 asked, 1 new; hn 0 asked, 0 new; guardian waiting for a key \(GUARDIAN_API_KEY\); nyt waiting for a key \(NYT_API_KEY\); google paused until 2026-12-15/);
+  assert.match(note, /^question search: bing 3 asked, 1 new; hn 0 asked, 0 new; guardian waiting for a key \(GUARDIAN_API_KEY\); nyt waiting for a key \(NYT_API_KEY\); google not asked: its few searches a day go to/);
   assert.equal(ok.asked.length, Math.min(EVENT_READER_RULE.bing.perRun, 3), "every searchable question up to the per-run allowance (the weather one never)");
   assert.ok(ok.asked.every((u) => u.startsWith("https://www.bing.com/news/search?q=") && u.endsWith("&format=rss")));
-  assert.ok(NOW < GOOGLE_NEWS_NOT_BEFORE);
   // The same events are not asked again inside three days (the weather one never).
   const again = await searchEventsWide(sql, events, { fetch: ok.f, now: NOW + 3600_000, env: {}, noncommercial: true });
   assert.match(again, /bing 0 asked/);
@@ -160,7 +159,6 @@ test("the wide search: keyless readers read, keyed ones wait for their key and s
   const state = await eventReadersNow(sql, { now: NOW, env: {}, noncommercial: true });
   assert.deepEqual(state.map((s) => [s.id, s.on]), [["bing", true], ["hn", true], ["guardian", false], ["nyt", false], ["google", false]]);
   assert.equal((await eventReadersNow(sql, { now: NOW, env: { GUARDIAN_API_KEY: "g-key-0123456789" }, noncommercial: true })).find((s) => s.id === "guardian")!.on, true, "on the moment its key appears");
-  assert.equal((await eventReadersNow(sql, { now: GOOGLE_NEWS_NOT_BEFORE + 1, env: {}, noncommercial: true })).find((s) => s.id === "google")!.on, true);
   // A refusal: that reader is held and nobody else is asked in its place.
   const sql2 = await migratedDb();
   const refuse = textFetch((url) => (url.includes("bing.com") ? { status: 429, body: "slow down" } : { status: 200, body: "{}" }));
