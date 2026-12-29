@@ -13,6 +13,7 @@ import { classFacts, marketFor, type ClassFacts, type IssuedRange } from "./rang
 import { stockFundRange } from "./stock-fund-range-results.ts";
 import { stockRanges } from "./stock-ranges-results.ts";
 import { catalystRangeResults } from "./catalyst-range-results.ts";
+import { EARNINGS_WEEKS } from "./tests2/earnings-weeks.ts";
 import { levelsFill } from "./levels-fill-results.ts";
 import { levelsWait } from "./levels-wait-results.ts";
 import { swingSize } from "./swing-size-results.ts";
@@ -79,7 +80,7 @@ export function earningsWeekNote(today: string, earnings: { date: string; confir
   if (!(days >= 0 && days <= EARNINGS_NOTE_DAYS)) return null;
   const r = catalystRangeResults;
   const names = Object.keys(r.medianMoveByName).length;
-  return `Earnings report ${earnings.date}${earnings.confirmed ? "" : " (date not confirmed by the company)"}: expect a larger move than a usual week, either way. On ${names} large US stocks (${r.weeks.from.slice(0, 4)}-${r.weeks.to.slice(0, 4)}) the usual 80-in-100 weekly range held ${in100(r.coverage.event.cov80)} in 100 in earnings weeks against ${in100(r.coverage.clean.cov80)} in 100 in other weeks. Passed in part: the gap held in both halves; the widening that was tested did not repair it, so no widened range is shown. Register entry ${r.registerId}.`;
+  return `Earnings report ${earnings.date}${earnings.confirmed ? "" : " (date not confirmed by the company)"}: expect a larger move than a usual week, either way. On ${names} large US stocks (${r.weeks.from.slice(0, 4)}-${r.weeks.to.slice(0, 4)}) the usual 80-in-100 weekly range held ${in100(EARNINGS_WEEKS.held)} in 100 in earnings weeks against ${in100(EARNINGS_WEEKS.other)} in 100 in other weeks. Passed in part: the gap held in both halves; the widening that was tested did not repair it, so no widened range is shown. Register entry ${r.registerId}.`;
 }
 
 export const QUESTIONS: Record<LineId, string> = {

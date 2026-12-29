@@ -124,7 +124,7 @@ export const FAMILIES: Readonly<Record<FamilyId, FamilyMeta>> = {
     label: "Catalyst ahead",
     reads: "an earnings report dated inside the next 10 sessions",
     registerIds: ["2026-12-07-catalyst-range-coverage", "2026-12-07-catalyst-size-history"],
-    record: "In earnings weeks the usual 80% weekly range held 57.4% of the time against 83.2% in other weeks (passed in part); the size score ranks how big the report move is (passed). Neither says which way.",
+    record: "In earnings weeks the usual 80% weekly range held 61.9% of the time against 83.2% in other weeks (passed in part; every listed report counted); the size score ranks how big the report move is (passed). Neither says which way.",
     tab: "equity",
   },
 };

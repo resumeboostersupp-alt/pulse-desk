@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-export const SUITE = ["src/lib/tests2/future-bars.test.ts", "src/lib/tests2/known.test.ts", "src/lib/tests2/rows.test.ts", "src/lib/tests2/strict-on-time.test.ts", "src/lib/tests2/swing-on-time.test.ts"];
+export const SUITE = ["src/lib/tests2/earnings-weeks.test.ts", "src/lib/tests2/future-bars.test.ts", "src/lib/tests2/known.test.ts", "src/lib/tests2/rows.test.ts", "src/lib/tests2/strict-next.test.ts", "src/lib/tests2/strict-on-time.test.ts", "src/lib/tests2/swing-on-time.test.ts"];
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const guard = fileURLToPath(new URL("./no-real-fetch.mjs", import.meta.url));

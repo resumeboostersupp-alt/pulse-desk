@@ -133,7 +133,7 @@ test("each family's badge test is in the register and mapped, and its record lin
     assert.match(FAMILIES[f].record, want[v], `${f}: the record line says what its first test's verdict is (${v})`);
   }
   // Figures quoted in the catalyst record are the results file's own.
-  assert.match(FAMILIES.catalyst.record, new RegExp(`held ${(catalystRangeResults.coverage.event.cov80 * 100).toFixed(1)}% of the time against ${(catalystRangeResults.coverage.clean.cov80 * 100).toFixed(1)}%`));
+  assert.match(FAMILIES.catalyst.record, new RegExp(`held ${(catalystRangeResults.ungated.cov80! * 100).toFixed(1)}% of the time against ${(catalystRangeResults.coverage.clean.cov80 * 100).toFixed(1)}%`));
 });
 
 test("the confluence entry: registered with its rule's constants, mapped, and reads running", async () => {
@@ -333,7 +333,7 @@ test("market card: a stock reporting within 7 days gets the earnings-week note w
   const note = earningsWeekNote(today, { date: "2026-12-16", confirmed: false });
   assert.ok(note);
   assert.match(note, /^Earnings report 2026-12-16 \(date not confirmed by the company\): expect a larger move than a usual week, either way\./);
-  assert.ok(note.includes(`held ${Math.round(100 * r.coverage.event.cov80)} in 100 in earnings weeks against ${Math.round(100 * r.coverage.clean.cov80)} in 100 in other weeks`));
+  assert.ok(note.includes(`held ${Math.round(100 * r.ungated.cov80!)} in 100 in earnings weeks against ${Math.round(100 * r.coverage.clean.cov80)} in 100 in other weeks`));
   assert.ok(note.includes(`${Object.keys(r.medianMoveByName).length} large US stocks`) && r.headline.includes(`${Object.keys(r.medianMoveByName).length} large US stocks`), "the count of stocks is the test's own");
   assert.ok(note.includes(r.registerId) && note.includes("Passed in part"));
   assert.equal(r.verdict, "PART");

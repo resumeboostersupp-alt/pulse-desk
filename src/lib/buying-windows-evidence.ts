@@ -6,7 +6,7 @@ import { breakoutResults } from "./breakout-results.ts";
 import { optionsLeanResults } from "./options-lean-results.ts";
 import { ruleSweepResults } from "./rule-sweep-results.ts";
 import { earningsBeatResults } from "./earnings-beat-results.ts";
-import { catalystRangeResults } from "./catalyst-range-results.ts";
+import { EARNINGS_HEADLINE } from "./tests2/earnings-weeks.ts";
 import { edgeLedger } from "./edge-ledger-results.ts";
 import { SURVIVOR_PRONE } from "./rule-flags.ts";
 import { WINDOW_SIGNALS, pctWords, shareWords, type Evidence } from "./buying-windows.ts";
@@ -223,7 +223,7 @@ export function contextLines(verdicts: Readonly<Record<string, VerdictLite | und
       registerId: "2026-12-07-catalyst-range-coverage",
       verdict: String(verdicts["2026-12-07-catalyst-range-coverage"]?.verdict ?? "–"),
       why: "None of the window signals' tests left report weeks out, so a report does not close a window; it is flagged on the card because prices swing wider in report weeks.",
-      line: catalystRangeResults.headline,
+      line: EARNINGS_HEADLINE,
     },
     {
       name: "Short squeeze setup score",
