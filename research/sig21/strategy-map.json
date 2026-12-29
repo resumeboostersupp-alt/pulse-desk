@@ -1,12 +1,12 @@
 {
- "upTo": "2026-12-29-sig21-empty-cells-batch",
- "entries": 681,
+ "upTo": "2026-12-29-algo19-weekly-weak-spot",
+ "entries": 682,
  "strategies": 346,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
-  "described": 79,
+  "described": 80,
   "rule": 140
  },
  "counts": {

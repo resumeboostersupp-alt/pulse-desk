@@ -574,6 +574,7 @@ export const NOT_STRATEGY: Record<Reason, readonly string[]> = {
     "2026-12-28-algo13-college-elo-curve-fit-history",
     "2026-12-28-algo17-drift-alarm-own-chance",
     "2026-12-28-algo17-drift-alarm-v2-own-chance",
+    "2026-12-29-algo19-weekly-weak-spot",
   ],
   rule: [
     "2026-12-28-weak46-own-chance-version",
