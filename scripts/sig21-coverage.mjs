@@ -18,9 +18,9 @@ const charts = {};
 for (const s of ["BIL", "DBC", "DIA", "EEM", "EFA", "EWA", "EWC", "EWG", "EWJ", "EWU", "GLD", "HYG", "IEF", "IWM", "LQD", "MDY", "QQQ", "SLV", "SPY", "TLT", "USO", "VNQ"]) {
   const f = `data/cache/below-line-swing-yahoo-${s}.json`;
   if (!existsSync(f)) { charts[s] = null; continue; }
-  const r = JSON.parse(readFileSync(f, "utf8"))?.chart?.result?.[0], a = r?.indicators?.adjclose?.[0]?.adjclose ?? [], ts = r?.timestamp ?? [];
-  const ok = ts.filter((_, i) => a[i] > 0), q = r?.indicators?.quote?.[0]?.volume ?? [];
-  charts[s] = { from: day(ok[0] / 86400), to: day(ok.at(-1) / 86400), closes: ok.length, withVolume: q.filter((v) => v > 0).length };
+  // Kept as [day, close with dividends added back].
+  const r = JSON.parse(readFileSync(f, "utf8")).filter((x) => x[1] > 0);
+  charts[s] = r.length ? { from: r[0][0], to: r.at(-1)[0], closes: r.length } : null;
 }
 const out = { readAt: got.readAt, exportVersions: got.versions, store, charts };
 writeFileSync(process.argv[3], JSON.stringify(out, null, 1) + "\n");
