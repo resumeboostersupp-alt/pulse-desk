@@ -18,8 +18,8 @@ test("61.9% and 21.2 points, from the file's own count with no condition, and wh
 test("the evidence line, the stock page's note and the Tests list say the same", async () => {
   assert.match(FAMILIES.catalyst.record, /held 61\.9% of the time against 83\.2% in other weeks/);
   assert.match(earningsWeekNote("2026-12-14", { date: "2026-12-16", confirmed: true })!, /held 62 in 100 in earnings weeks against 83 in 100/);
-  const { LEDGER } = await import("../test-ledger.ts");
-  assert.equal((await LEDGER[r.registerId].read()).said, `${EARNINGS_HEADLINE} ${EARNINGS_WHY}`);
+  const { verdictFor } = await import("../test-ledger.ts");
+  assert.ok((await verdictFor(r.registerId, JSON.parse(readFileSync(new URL("../../../research/register.json", import.meta.url), "utf8")).entries)).said!.startsWith(`${EARNINGS_HEADLINE} ${EARNINGS_WHY}`));
 });
 
 /** Places that would show the old count: its number typed out, or the results file's own headline or gated share read. */

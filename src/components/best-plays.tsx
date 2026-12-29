@@ -5,13 +5,12 @@ import { TestLink } from "@/components/ui/site-link";
 import { useVerdicts } from "@/components/verdict-line";
 import { bestPlaysState, SURVIVOR_FREE_TESTS } from "@/lib/best-plays";
 import { m6RegisterFdr } from "@/lib/m6-register-fdr-results";
-import { m6NextOpenResults } from "@/lib/m6-next-open-results";
-import { m7VolMatchedResults } from "@/lib/m7-vol-matched-results";
+import { EARLIER_BOTH, under10NextOpen, under10VolMatched } from "@/lib/tests2/under10-traded";
 
 export function BestPlays() {
   const v = useVerdicts([...SURVIVOR_FREE_TESTS]);
   const free = SURVIVOR_FREE_TESTS.map((id) => ({ registerId: id, verdict: v[id]?.verdict ?? "not yet run" }));
-  const s = bestPlaysState(m6RegisterFdr, m6NextOpenResults, free, m7VolMatchedResults);
+  const s = bestPlaysState(m6RegisterFdr, under10NextOpen, free, under10VolMatched);
   return (
     <Panel>
       <PanelHeader eyebrow="Best plays" title={s.head} as="h2">
@@ -26,6 +25,7 @@ export function BestPlays() {
             </li>
           ))}
         </ol>
+        <p className="text-xs text-muted">{EARLIER_BOTH}</p>
         <p className="text-xs text-muted">Nothing here is advice, a size or an order.</p>
       </div>
     </Panel>

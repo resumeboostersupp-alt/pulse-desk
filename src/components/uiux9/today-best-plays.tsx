@@ -8,8 +8,7 @@ import { TestLink } from "@/components/ui/site-link";
 import { useVerdicts } from "@/components/verdict-line";
 import { bestPlaysState, SURVIVOR_FREE_TESTS } from "@/lib/best-plays";
 import { m6RegisterFdr } from "@/lib/m6-register-fdr-results";
-import { m6NextOpenResults } from "@/lib/m6-next-open-results";
-import { m7VolMatchedResults } from "@/lib/m7-vol-matched-results";
+import { under10NextOpen, under10VolMatched } from "@/lib/tests2/under10-traded";
 import { todayLead } from "@/lib/uiux9/lead";
 
 /** Brings Today's open-windows card into view (the desk card "today:windows"); `onGo` opens its tab when it is not drawn. */
@@ -21,7 +20,7 @@ function toWindows(onGo: () => void) {
 
 export function TodayBestPlays({ onGo }: { onGo: () => void }) {
   const v = useVerdicts([...SURVIVOR_FREE_TESTS]);
-  const state = bestPlaysState(m6RegisterFdr, m6NextOpenResults, SURVIVOR_FREE_TESTS.map((id) => ({ registerId: id, verdict: v[id]?.verdict ?? "not yet run" })), m7VolMatchedResults);
+  const state = bestPlaysState(m6RegisterFdr, under10NextOpen, SURVIVOR_FREE_TESTS.map((id) => ({ registerId: id, verdict: v[id]?.verdict ?? "not yet run" })), under10VolMatched);
   const lead = todayLead(state);
   return (
     <Panel tone="accent" label="Best plays" className="today-best-plays">

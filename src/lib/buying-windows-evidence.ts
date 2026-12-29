@@ -1,7 +1,7 @@
 // The evidence lines behind buying windows, read from the generated results files (never typed in), and the
 // context-only lines (tests that passed but do not measure a price rise, or did not pass). Pure: imports data only.
 // Server-side only, so the results files stay out of the page's bundle.
-import { cheapStocksResults } from "./cheap-stocks-results.ts";
+import { under10History } from "./tests2/under10-traded.ts";
 import { breakoutResults } from "./breakout-results.ts";
 import { optionsLeanResults } from "./options-lean-results.ts";
 import { ruleSweepResults } from "./rule-sweep-results.ts";
@@ -119,7 +119,7 @@ export function evidenceFor(verdicts: Readonly<Record<string, VerdictLite | unde
           caveat: `${rule.beatAverage ? "" : "Its average return did NOT beat the average; "}${num((rule as { medianExcess?: number }).medianExcess) != null ? `the typical (median) flag did ${pctWords(num((rule as { medianExcess?: number }).medianExcess), 1)} against it` : ""}${rule.halves[0]?.collapseRate != null ? `, and sharp falls were more common too (${shareWords(rule.halves[0].collapseRate)} against ${shareWords(rule.halves[0].baseCollapseRate)} in the first half)` : ""}. ${cls === "equity" ? "Today's listings only: failed companies are missing." : ""}`.trim(),
         };
       } else if (def.id === "cheap-arm-a" || def.id === "cheap-arm-b") {
-        const arm = cheapStocksResults.arms.find((x) => x.id === (def.id === "cheap-arm-a" ? "A" : "B")) as
+        const arm = under10History.arms.find((x) => x.id === (def.id === "cheap-arm-a" ? "A" : "B")) as
           | { verdict?: string; first?: { z?: number; rate?: number; baseRate?: number }; second?: { z?: number; rate?: number; baseRate?: number }; summary?: { flagged?: { n?: number; jumpRate?: number; dropRate?: number; median?: number } } }
           | undefined;
         if (!arm) continue;
@@ -129,14 +129,14 @@ export function evidenceFor(verdicts: Readonly<Record<string, VerdictLite | unde
           partPassed: partPassed(def.id, v, /PASS/.test(arm.verdict ?? "")),
           strength: minOf(num(arm.first?.z), num(arm.second?.z)),
           cases: num(f?.n),
-          period: `${month(cheapStocksResults.from)} to ${month(cheapStocksResults.to)}`,
+          period: `${month(under10History.from)} to ${month(under10History.to)}`,
           against: "any stock from $1 to under $10 the same day",
           plain: `In ${count(num(f?.n))} past flags, ${shareWords(num(f?.jumpRate))} jumped 30% within 20 sessions, against about ${shareWords(num(arm.first?.baseRate))}–${shareWords(num(arm.second?.baseRate))} for any cheap stock.`,
           afterCost: "not checked",
           costWords: "Its pass was about how often a 30% jump came within 20 sessions; it had no cost check.",
           base: `Any stock from $1 to under $10: about ${shareWords(num(arm.first?.baseRate))}–${shareWords(num(arm.second?.baseRate))} jumped 30% within 20 sessions (the two halves of history).`,
           caveat: `${shareWords(num(f?.dropRate))} fell 30% too, and the typical (median) flag returned ${pctWords(num(f?.median), 1)}. History is flattered by missing dead companies; the forward record is the final word.`,
-          figures: { n: num(f?.n), jumpRate: num(f?.jumpRate), baseJump: num(cheapStocksResults.base?.whole?.jumpRate), dropRate: num(f?.dropRate), baseDrop: num(cheapStocksResults.base?.whole?.dropRate), median: num(f?.median) },
+          figures: { n: num(f?.n), jumpRate: num(f?.jumpRate), baseJump: num(under10History.base?.whole?.jumpRate), dropRate: num(f?.dropRate), baseDrop: num(under10History.base?.whole?.dropRate), median: num(f?.median) },
         };
       } else if (def.id.startsWith("rule-sweep-buy:")) {
         const ruleId = def.id.split(":")[1];

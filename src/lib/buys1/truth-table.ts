@@ -69,9 +69,8 @@ const swing = async (id: string): Promise<Past | null> => {
   return { n: f.full.trades, unit: "trades", dates: f.full.weeks, from: h.data.from, to: h.data.cutoff, horizon: `up to ${f.hold} sessions`, hit: num(f.full.winRate), baseHit: null, net: num(f.full.meanExcess), baseNet: num(f.random?.mean), gap: null, gapT: null, meanT: num(f.full.nw?.t), against: "SPY over the same days; random entries beside it", registerId: h.registerId };
 };
 const cheap = async (id: "A" | "B"): Promise<Past | null> => {
-  const { m7VolMatchedResults } = await import("../m7-vol-matched-results.ts");
-  const { cheapStocksResults } = await import("../cheap-stocks-results.ts");
-  const m = m7VolMatchedResults as any, a = m?.arms?.find((x: any) => x.id === id), c = cheapStocksResults as any;
+  const { under10VolMatched, under10History } = await import("../tests2/under10-traded.ts");
+  const m = under10VolMatched as any, a = m?.arms?.find((x: any) => x.id === id), c = under10History as any;
   if (!a) return null;
   return { n: a.whole.n, unit: "flags", dates: a.whole.months, from: c.from, to: c.to, horizon: "20 sessions", hit: null, baseHit: null, net: null, baseNet: null, gap: num(a.whole.mean.r1), gapT: num(a.whole.z.r1), meanT: null, against: "stocks as volatile on the same day", registerId: m.registerId };
 };
