@@ -51,26 +51,3 @@ jobs:
           name: tests2-out
           retention-days: 30
           path: ${{ runner.temp }}/out/
-  rows:
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    env:
-      CRON_SECRET: ${{ secrets.CRON_SECRET }}
-      SITE: https://pulse-desk-kappa-two.vercel.app
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-      - name: Every stored row through the checker
-        run: |
-          mkdir -p "$RUNNER_TEMP/out"
-          set +e +o pipefail
-          node --max-old-space-size=6000 --experimental-strip-types research/tests/round2-check-rows.mjs "$RUNNER_TEMP/out" > "$RUNNER_TEMP/out/check-rows.log" 2>&1
-          echo "exit code $?" | tee -a "$RUNNER_TEMP/out/check-rows.log"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: tests2-rows
-          retention-days: 30
-          path: ${{ runner.temp }}/out/
