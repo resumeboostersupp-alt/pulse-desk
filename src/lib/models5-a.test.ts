@@ -136,6 +136,16 @@ test("Bitcoin against the price-so-far rule: q is the earlier rows' rate, 0.5 un
   assert.equal(b.inRange.n, 120);
 });
 
+test("Bitcoin against the price-so-far rule is read on the first 1,000 rows: later ones change nothing (algo21)", () => {
+  const from = Date.parse(FORWARD_FROM[BTC_ID]);
+  const row = (i: number, right: boolean): BtcRow => { const above = (i * 7) % 11 < 5; return { slot: `s${i}`, madeAt: new Date(from + i * 900_000).toISOString(), pAbove: above === right ? 0.8 : 0.2, price: i % 3 ? 101 : 99, line: 100, above, inRange: true }; };
+  const good = Array.from({ length: 1000 }, (_, i) => row(i, true)), after = Array.from({ length: 400 }, (_, i) => row(1000 + i, false));
+  assert.equal(scoreBtc(good.slice(0, 999), nw).verdict, "too few to tell");
+  const [at, later] = [scoreBtc(good, nw), scoreBtc([...after, ...good], nw)];
+  assert.notEqual(at.verdict, "too few to tell");
+  assert.deepEqual([later.n, later.verdict, later.gain, later.t, later.line], [1000, at.verdict, at.gain, at.t, at.line]);
+});
+
 test("Bitcoin against the exchange: nothing paired is 'not yet run'; the read waits for 500 pairs", () => {
   assert.equal(scoreExchange([], {}, nw).verdict, "not yet run");
   assert.match(scoreExchange([], {}, nw).line, /Untested against the exchange price/);
