@@ -12,6 +12,7 @@ import { SEQUENTIAL_LOOKS } from "../bp7/sequential-looks.ts";
 import { BP8_ROLE_Q_ENTRY, BP9_LATE_NEWS_ENTRY } from "../test-ledger.ts";
 import { gateOf, roleQCell, type Cell, type Gate, type RoleUnit } from "./looks.ts";
 import { januaryLooks as J } from "./params.ts";
+import { ENDED_WHY, stopOf } from "../algo21/stops.ts";
 
 type Kept = { registerId: string; checkpoint: number; date: string; readAt: string; cell: Cell; /** algo8: splits printed beside the look, no verdict. */ also?: unknown };
 export type Counts = { units: number; graded: number; dueDays: number; note?: string };
@@ -74,7 +75,9 @@ export async function readLooks(sql: Sql, list: readonly LookEntry[], now: numbe
     const prior = looks[e.entry.id] ?? [];
     const counts = await e.counts(sql);
     const ended = prior.length > 0 && judgeSequential(design, [...prior], today).verdict !== "CONTINUE";
-    let gate: Gate = ended ? { checkpoint: null, date: null, target: null, open: false, why: "the entry has its verdict: no further look" } : gateOf(design, prior.length, counts.graded, today);
+    // algo21: an overlapping test has one look and no later one.
+    const stopped = prior.length > 0 && stopOf(e.entry.id) != null;
+    let gate: Gate = ended || stopped ? { checkpoint: null, date: null, target: null, open: false, why: ended ? "the entry has its verdict: no further look" : ENDED_WHY } : gateOf(design, prior.length, counts.graded, today);
     let kept: Kept | null = null;
     if (gate.checkpoint != null) {
       const key = `${J.keyPrefix}${e.entry.id}:${gate.checkpoint}`;

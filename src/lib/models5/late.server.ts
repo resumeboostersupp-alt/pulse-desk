@@ -10,6 +10,7 @@ import { reportReadOf } from "../nfl-injury.server.ts";
 import type { InjReport, InjSeason } from "../weak4/props-injury.ts";
 import type { Calibration } from "../props.ts";
 import type { LateBoardGame } from "../models3/props-late.ts";
+import { endedTests } from "../algo21/stops.server.ts";
 import { lateRowsTeamWeek } from "./late.ts";
 import { models5Params } from "./params.ts";
 
@@ -30,7 +31,7 @@ export async function writePropsLateV2(sql: Sql, deps: Late2Deps = {}): Promise<
   try {
     const core = await kv<CoreKept>(sql, "nfl-desk-core");
     const read = reportReadOf(core as never);
-    if (!read || read.kind !== "pre-kickoff") return "";
+    if (!read || read.kind !== "pre-kickoff" || (await endedTests(sql)).has(models5Params.propsInjTeamWeek.registerId)) return "";
     const board = await kv<{ at?: number; data?: { games?: LateBoardGame[] } }>(sql, "page:props");
     const season = deps.season ? await deps.season() : ((await (await import("../nfl-season.server.ts")).loadNflSeason()) as unknown as InjSeason);
     const cal = deps.cal ?? (await import("../props-results.ts")).propsResults.calibration;

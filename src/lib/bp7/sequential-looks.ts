@@ -5,6 +5,7 @@
 // checkpoint's date, out of order, after a pass, or on a design whose hash changed.
 //
 // IMPORTS: relative ".ts" paths, so the node test runs this file.
+import { stopOf } from "../algo21/stops.ts";
 import { designOf, judgeSequential, sequentialCells, type Look, type SequentialOutcome } from "./sequential.ts";
 
 /** registerId -> its looks, in checkpoint order. Empty until the first sequential entry reaches its first checkpoint. */
@@ -27,6 +28,8 @@ export function sequentialRegisterCells(entries: Entry[], today: string, looks: 
 /** A test-ledger read for a sequential entry: its verdict word and what was said, from the recorded looks. */
 export function sequentialLedgerRead(entry: Entry, today: string, looks: Readonly<Record<string, readonly Look[]>> = SEQUENTIAL_LOOKS): { registerId: string; verdict: "running" | "passed" | "did not pass" | "too few to tell"; said: string } {
   const out = judgeSequential(designOf(entry), [...(looks[entry.id] ?? [])], today);
+  // algo21: an overlapping test that ended at its one look without passing was stopped before its planned rows.
+  if (out.verdict === "CONTINUE" && out.at >= 0 && stopOf(entry.id)) return { registerId: entry.id, verdict: "too few to tell", said: `Read once and ended there, by the owner's decision to end overlapping tests: below the bar of so early a look, and short of the rows it was planned for. ${out.said.split(";")[0]}.` };
   const verdict = out.verdict === "PASSES" ? "passed" : out.verdict === "DID NOT PASS" ? "did not pass" : out.verdict === "TOO FEW TO TELL" ? "too few to tell" : "running";
   return { registerId: entry.id, verdict, said: out.said };
 }
