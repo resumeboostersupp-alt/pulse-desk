@@ -16,8 +16,9 @@
 //
 // Pure apart from the global fetch it wraps and the clock; net-meter.test.ts pins the counting rules down.
 
-import { REFUSAL_STATUSES, hostOf, isChallenge } from "./polite-fetch.ts";
+import { REFUSAL_STATUSES, hostOf, isChallenge, retryAfterMs } from "./polite-fetch.ts";
 import { gatedHost } from "./ingest/refused-hosts.ts";
+import { askStoredPause, hostPausedError, mayBePaused, noteAnswer, noteAsk, noteRefusalWords, pausesHost } from "./ingest/stored-pauses.ts";
 import { personalHost } from "./sources4/catalog.ts";
 
 /** The header on an answer the gate made itself: no request left the server (feeds round 4). */
@@ -236,8 +237,41 @@ export function hourOf(ms: number): string {
   return new Date(Math.floor(ms / 3600_000) * 3600_000).toISOString();
 }
 
+/**
+ * weak47: Open-Meteo is asked one request at a time by a process, its three hosts together, a short gap apart. The board
+ * asked it for nine stations at the same instant, on two hosts; its day's total is under a tenth of what it allows, so
+ * what it turns down is taken to be the burst. The wait counts against the caller's own time limit.
+ */
+const LINE_HOST = /(^|\.)open-meteo\.com$/;
+export const LINE_GAP_MS = 250;
+const LINE_MAX_MS = 10_000;
+let line: Promise<unknown> = Promise.resolve();
+function inLine(host: string, init: RequestInit | undefined, ask: () => Promise<Response>): Promise<Response> {
+  if (!LINE_HOST.test(host)) return ask();
+  const turn = line.then(() => {
+    init?.signal?.throwIfAborted();
+    return ask();
+  });
+  const done = turn.then(() => undefined, () => undefined);
+  line = Promise.race([done, new Promise((r) => setTimeout(r, LINE_MAX_MS))]).then(() => new Promise((r) => setTimeout(r, LINE_GAP_MS)));
+  return turn;
+}
+
 /** A fetch wrapped so every request it makes to an http(s) address is counted on `meter`. */
-export function meteredFetch(inner: typeof fetch, meter: NetMeter): typeof fetch {
+export function meteredFetch(inner: typeof fetch, meter: NetMeter, /** weak47: obey and feed this process's stored pauses; the installed fetch does. */ pauses: boolean = meter === netMeter()): typeof fetch {
+  const answered = (host: string, res: Response | null, caller: string | null, scope: ScopeTally | null) => {
+    const status = res?.status ?? null;
+    const challenge = res != null && isChallenge(res);
+    meter.noteRequest(host, status, challenge, caller, scope);
+    if (!pauses) return;
+    const wait = res ? retryAfterMs(res.headers.get("retry-after"), Date.now()) : null;
+    noteAnswer(host, status, challenge, Date.now(), wait);
+    // The host's own words say which limit was met (weak47: Open-Meteo's 429s); read from a copy, never waited for.
+    if (res && pausesHost(host, status, challenge)) {
+      noteRefusalWords(host, status, "", wait);
+      void res.clone().text().then((t) => noteRefusalWords(host, status, t.slice(0, 2000), wait)).catch(() => undefined);
+    }
+  };
   return function meteredFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : (input as Request).url;
     const host = /^https?:\/\//i.test(url) ? hostOf(url) : "";
@@ -254,6 +288,19 @@ export function meteredFetch(inner: typeof fetch, meter: NetMeter): typeof fetch
     }
     const caller = host ? callerNow() : null;
     const scope = host ? scopeNow() : null;
+    // weak47: a host in a stored wait is asked by no reader until it ends, and then by one (the rules: ingest/stored-pauses.ts).
+    if (host && pauses && mayBePaused(host)) {
+      return askStoredPause(host).then((why) => {
+        if (why == null) return inLine(host, init, () => send(input, init, host, caller, scope));
+        meter.gated.set(host, (meter.gated.get(host) ?? 0) + 1);
+        throw hostPausedError(host, why);
+      });
+    }
+    return pauses ? inLine(host, init, () => send(input, init, host, caller, scope)) : send(input, init, host, caller, scope);
+  } as typeof fetch;
+
+  function send(input: RequestInfo | URL, init: RequestInit | undefined, host: string, caller: string | null, scope: ScopeTally | null): Promise<Response> {
+    if (host && pauses) noteAsk(host, caller ?? "unknown");
     const turn = host ? (hostGate()?.(host, init?.signal ?? (typeof input === "object" && "signal" in input ? (input as Request).signal : null)) ?? null) : null;
     if (turn) {
       return turn.then((t) => {
@@ -269,13 +316,13 @@ export function meteredFetch(inner: typeof fetch, meter: NetMeter): typeof fetch
         return sent.then(
           (res) => {
             t.release();
-            meter.noteRequest(host, res.status, isChallenge(res), caller, scope);
+            answered(host, res, caller, scope);
             meter.noteHeaders(host, res.headers);
             return res;
           },
           (e) => {
             t.release();
-            meter.noteRequest(host, null, false, caller, scope);
+            answered(host, null, caller, scope);
             throw e;
           },
         );
@@ -285,16 +332,16 @@ export function meteredFetch(inner: typeof fetch, meter: NetMeter): typeof fetch
     if (!host) return p;
     return p.then(
       (res) => {
-        meter.noteRequest(host, res.status, isChallenge(res), caller, scope);
+        answered(host, res, caller, scope);
         meter.noteHeaders(host, res.headers);
         return res;
       },
       (e) => {
-        meter.noteRequest(host, null, false, caller, scope);
+        answered(host, null, caller, scope);
         throw e;
       },
     );
-  } as typeof fetch;
+  }
 }
 
 // --------------------------------------------------------------------------------------- the instance's meter

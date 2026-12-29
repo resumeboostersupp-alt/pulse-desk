@@ -1,7 +1,8 @@
 // Reads the rows behind the health page's "jobs" block (jobs-health.ts judges them). Seven queries on job_runs (its
 // lane/slot index) and host_state, none over more than seven days. Never throws: null when the tables are missing.
 import type { Sql } from "../db.ts";
-import { judgeJobs, SINCE_ON_TAKEOVERS_SQL, type HostLockRow, type JobsBlock, type LaneLastRow, type LaneWeekRow, type PausedRow, type ShadowRow, type StepTimeRow, type UndeclaredRow } from "./jobs-health.ts";
+import { judgeJobs, SINCE_ON_TAKEOVERS_SQL, type HostLockRow, type JobsBlock, type LaneLastRow, type LaneWeekRow, type PausedRow, type RefusingRow, type ShadowRow, type StepTimeRow, type UndeclaredRow } from "./jobs-health.ts";
+import { LIST_KEY, waitFor, type Wait } from "../ingest/stored-pauses.ts";
 import { readJobsMode } from "./run-lane.server.ts";
 
 const ISO = `'YYYY-MM-DD"T"HH24:MI:SS"Z"'`;
@@ -49,6 +50,9 @@ export async function jobsBlock(sql: Sql, now = Date.now()): Promise<JobsBlock |
        group by j.job, h.key order by requests desc limit 40`,
     );
     const paused = await sql.query<PausedRow>(`select host, paused_until::text as until, last_status as "lastStatus" from host_state where paused_until > now() order by paused_until desc limit 40`);
+    // weak47: the public data hosts that are refusing in a row, with the next ask (none when the list cannot be read).
+    const [list] = await sql.query<{ waits: Record<string, Wait | null> | null }>(`select value->'waits' as waits from kv where key = $1`, [LIST_KEY]).catch(() => []);
+    const refusing: RefusingRow[] = Object.entries(list?.waits ?? {}).flatMap(([host, w]) => (w && Number.isFinite(w.at) ? [{ host, n: w.n, since: new Date(w.at).toISOString(), next: new Date(w.at + waitFor(w.n)).toISOString() }] : []));
     // ownerdec1: the shared hosts' lease rows (null when migration 0352 is not applied yet).
     const locks = await sql
       .query<HostLockRow>(
@@ -71,7 +75,7 @@ export async function jobsBlock(sql: Sql, now = Date.now()): Promise<JobsBlock |
             .catch(() => null),
         }
       : null;
-    return judgeJobs({ mode, last, week, grading, shadow: shadow ?? { windows: 0, wouldSkip: 0, firstSlot: null }, undeclared, paused, locks, sinceOn }, now);
+    return judgeJobs({ mode, last, week, grading, shadow: shadow ?? { windows: 0, wouldSkip: 0, firstSlot: null }, undeclared, paused, refusing, locks, sinceOn }, now);
   } catch {
     return null;
   }

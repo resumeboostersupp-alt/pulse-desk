@@ -82,7 +82,7 @@ test("a read where one request fails keeps that part's last figures", async () =
 
 test("New York Fed: another reader's pause on the host is honoured, and this feed's refusal pauses the host for the others", async () => {
   const sql = await memory();
-  await (sql as Q)`insert into kv (key, value) values ('rates-extra:pause:markets.newyorkfed.org', ${JSON.stringify({ at: NOW - HOUR, status: 429 })}::jsonb)`;
+  await (sql as Q)`insert into kv (key, value) values ('rates-extra:pause:markets.newyorkfed.org', ${JSON.stringify({ at: NOW - HOUR, status: 429, own: true })}::jsonb)`;
   const a = fakeFetch(NYFED);
   const v = await loadNyfedMoney({ sql, fetch: a.fetch, now: NOW });
   assert.equal(a.calls.length, 0);
@@ -93,10 +93,18 @@ test("New York Fed: another reader's pause on the host is honoured, and this fee
   assert.equal(b.calls.length, 1, "the first refusal stops the read: no second request to the host");
   assert.match(r.note ?? "", /turned a request down just now \(answer 403\)/);
   const shared = (await kv(sql, "rates-extra:pause:markets.newyorkfed.org")) as { at: number; status: number };
-  assert.deepEqual(shared, { at: NOW + 25 * HOUR, status: 403 });
+  assert.deepEqual(shared, { at: NOW + 25 * HOUR, status: 403, own: true }, "no gate in this test, so the reader keeps its own day");
   // And this feed stays off the host for the day.
   await loadNyfedMoney({ sql, fetch: b.fetch, now: NOW + 30 * HOUR });
   assert.equal(b.calls.length, 1);
+});
+
+test("weak47: a day's pause written for this host before the short-wait rule no longer holds the feed", async () => {
+  const sql = await memory();
+  await (sql as Q)`insert into kv (key, value) values ('rates-extra:pause:markets.newyorkfed.org', ${JSON.stringify({ at: NOW - HOUR, status: 403 })}::jsonb)`;
+  const a = fakeFetch(NYFED);
+  await loadNyfedMoney({ sql, fetch: a.fetch, now: NOW });
+  assert.ok(a.calls.length > 0);
 });
 
 test("Board: a bot-check page counts as a refusal, and the H.10 feed's record is paused without losing its figures", async () => {

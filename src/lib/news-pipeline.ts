@@ -689,9 +689,15 @@ export function assignClusters<T extends { id: string; titleNorm: string; lane: 
 
 // ------------------------------------------------------------------ the read plan
 
-export type SourceState = { lastTry?: string; lastOk?: string; lastCount?: number; lastNew?: number; note?: string; cursor?: number; days?: Record<string, number> };
+export type SourceState = { /** weak47: reads in a row that got no usable answer (a good read ends the run). */ fails?: number; lastTry?: string; lastOk?: string; lastCount?: number; lastNew?: number; note?: string; cursor?: number; days?: Record<string, number> };
 /** audit21: `type` and `sample` (audit21/pause-sample.ts) keep the answer that caused the pause; pauses written before have neither. */
 export type Refusals = Record<string, { status: number | null; at: string; why: string; source: string; type?: string; sample?: string }>;
+
+/**
+ * weak47: how long a source waits after `fails` reads in a row with no usable answer: its own interval for the first two,
+ * then doubled each time, up to a week. www.nasdaq.com was asked 44 times on 2026-12-28 and failed every time.
+ */
+export const waitMinutes = (everyMin: number, fails: number | undefined): number => Math.max(everyMin, Math.min(7 * 1440, everyMin * 2 ** Math.min(20, Math.max(0, (fails ?? 0) - 2))));
 
 /**
  * The sources to read on this run: due by their own interval, host not paused, at most one per host, at most `max`.
@@ -702,7 +708,7 @@ export function dueSources(sources: readonly NewsSource[], state: Record<string,
   const due = sources
     .filter((s) => !refusals[s.host])
     .map((s) => ({ s, last: Date.parse(state[s.id]?.lastTry ?? "") }))
-    .filter(({ s, last }) => !Number.isFinite(last) || nowMs - last >= s.everyMin * 60_000 - 30_000)
+    .filter(({ s, last }) => !Number.isFinite(last) || nowMs - last >= waitMinutes(s.everyMin, state[s.id]?.fails) * 60_000 - 30_000)
     .sort((a, b) => (Number.isFinite(a.last) ? a.last : 0) - (Number.isFinite(b.last) ? b.last : 0));
   const out: NewsSource[] = [];
   for (const { s } of due) {

@@ -8,6 +8,8 @@
 // Only the collector's warm step asks the hosts; pages and question readers read the kept copies here. A refusal pauses
 // the feed for a day (feed-cache.server.ts); no other host is asked in its place. No key is logged, stored or returned.
 import { FeedRefused, keyOffText, loadFeed, makeGetter, safeFeed, type FeedDeps, type FeedView, type Getter } from "../feed-cache.server.ts";
+import { ruleFor } from "../feed-classes.ts";
+import { oldPauseLapsed } from "../ingest/stored-pauses.ts";
 import { readSecret } from "../outside/keyed-sources.ts";
 import type { BankData } from "../outside/central-banks.ts";
 import type { Sql } from "../db.ts";
@@ -70,7 +72,7 @@ export async function src21Due(sql: Sql, feed: "bea" | "canada", now: number): P
   const at = Number(store?.at ?? NaN);
   if (!on) return store?.data == null && !(now - at < EVERY_MS);
   // A failed read waits two hours and a refused one a day, so a source that keeps failing is not asked every half hour.
-  if (now - Number(store?.triedAt ?? NaN) < 2 * HOUR || now - Number(store?.pausedAt ?? NaN) < 24 * HOUR) return false;
+  if (now - Number(store?.triedAt ?? NaN) < 2 * HOUR || (now - Number(store?.pausedAt ?? NaN) < 24 * HOUR && !oldPauseLapsed(ruleFor(KEY[feed])?.hosts ?? [], store))) return false;
   return store?.data == null || !(now - at < EVERY_MS - 10 * 60_000);
 }
 

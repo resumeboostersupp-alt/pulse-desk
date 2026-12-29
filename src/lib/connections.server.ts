@@ -16,6 +16,8 @@ import {
   KEYED,
   isConnReport,
   gateNote,
+  lastAnswer,
+  lastWords,
   mayReuse,
   pageConnectionPlan,
   probeUrl,
@@ -26,6 +28,8 @@ import {
   type ConnReport,
   type ConnResult,
 } from "@/lib/connections";
+
+import { checkHold } from "@/lib/ingest/stored-pauses";
 
 const KV_KEY = "connections:-v2";
 const KEEP_MINUTES = 30;
@@ -53,7 +57,11 @@ async function probe(c: Connection, prev: ConnResult | undefined): Promise<ConnR
   if (c.needsKey && !key) return { ...base(c, now), state: "needs key", ok: false, status: null, ms: null, note: `Set ${c.needsKey} on the server to use this source.` };
   if (c.noProbe) return { ...base(c, now), state: "not probed", ok: false, status: null, ms: null, note: c.noProbe };
   const gated = gateNote(c);
-  if (gated) return { ...base(c, now), state: "not probed", ok: false, status: null, ms: null, note: gated };
+  // weak47: neither a gated host nor one in a stored pause is asked; the last real answer is shown with the reason.
+  const last = lastAnswer(prev);
+  if (gated) return { ...base(c, now), state: "not probed", ok: false, status: null, ms: null, note: gated + lastWords(last), ...(last ? { last } : {}) };
+  const held = checkHold(c.host, now);
+  if (held) return { ...base(c, now), state: "cooling off", ok: false, status: null, ms: null, note: `Not asked: ${c.host} is paused after a refusal (${held}).${lastWords(last)}`, ...(last ? { last } : {}) };
   const cooling = refusedSince(c.host, now);
   if (cooling != null) return { ...base(c, now), state: "cooling off", ok: false, status: null, ms: null, note: `Refused this site at ${new Date(cooling).toISOString()}; not asked while it cools off.` };
   if (mayReuse(prev, c, now) && prev) return { ...prev, keySet: base(c, now).keySet };
@@ -127,6 +135,8 @@ export async function checkConnections(sql: Sql): Promise<ConnReport> {
     const [kept] = await sql<{ value: unknown; age: number }>`select value, extract(epoch from (now() - at)) / 60 as age from kv where key = ${KV_KEY}`;
     const old = parseKept(kept?.value, isConnReport);
     if (old && Number(kept?.age) < KEEP_MINUTES && !keyAdded(old)) return { ...old, fresh: false, keyed: keyedNow() };
+    // weak47: first the hosts that refused every ask for a week, so this check does not ask them again.
+    await (await import("@/lib/weak47/refused-week.server")).listRefusedWeek(sql).catch(() => null);
     const report = await runCheck(old);
     await sql`insert into kv (key, value, at) values (${KV_KEY}, ${JSON.stringify(report)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
     return report;

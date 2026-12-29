@@ -59,3 +59,11 @@ test("skipped names from a lane's note", () => {
   assert.deepEqual(skippedFrom("38 steps; none skipped"), []);
   assert.deepEqual(skippedFrom(null), []);
 });
+
+test("weak47: a public data host refusing in a row is named from the second refusal, with its next ask", () => {
+  const row = (n: number) => ({ host: "api.weather.gov", n, since: "2026-12-29T06:38:36.000Z", next: "2026-12-29T08:38:36.000Z" });
+  assert.doesNotMatch(judgeJobs(base({ refusing: [row(1)] }), NOW).text, /in a row/);
+  const v = judgeJobs(base({ refusing: [row(2)] }), NOW);
+  assert.equal(v.level, "amber");
+  assert.match(v.text, /api\.weather\.gov has refused 2 asks in a row \(last 2026-12-29 06:38 UTC\); asked again 2026-12-29 08:38 UTC/);
+});

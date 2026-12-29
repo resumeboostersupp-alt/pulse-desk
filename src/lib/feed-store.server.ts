@@ -18,6 +18,7 @@ import { parserVersion } from "./parser-versions.ts";
 import { rereadDue } from "./parser-reread.server.ts";
 import { politeRequest, REFUSAL_STATUSES } from "./polite-fetch.ts";
 import { noteCache } from "./net-meter.ts";
+import { gateHolds, oldPauseLapsed, storedHold } from "./ingest/stored-pauses.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
@@ -125,7 +126,9 @@ export async function runSections<S extends Record<string, Section<unknown>>>(
   const store = new Map(rows.map((r) => [r.key, asJson(r.value)]));
   const writes: Array<[string, unknown]> = [];
   const pausedAt = (host: string): number | null => {
-    const p = store.get(`${prefix}:pause:${host}`) as { at?: number } | null | undefined;
+    const p = store.get(`${prefix}:pause:${host}`) as { at?: number; status?: number; own?: boolean } | null | undefined;
+    // weak47: for the short-wait hosts the one gate keeps the wait, for every reader alike; no day of this reader's own.
+    if (!deps.fetch && oldPauseLapsed([host], p)) return null;
     return p && typeof p.at === "number" && now - p.at < PAUSE_MS ? p.at : null;
   };
   const newlyPaused = new Set<string>();
@@ -143,6 +146,11 @@ export async function runSections<S extends Record<string, Section<unknown>>>(
       const freshMs = readEveryMs(key, s.freshMs, now);
       const fresh = !!kept && now - kept.at < freshMs && !rereadDue(key, kept, now);
       noteCache(s.host, fresh);
+      const held = deps.fetch ? null : storedHold(s.host);
+      if (held) {
+        out[name] = show(`Not asked: ${s.host} is paused after a refusal (${held}).${old}`);
+        return;
+      }
       if (fresh) {
         out[name] = show(null);
         return;
@@ -184,7 +192,11 @@ export async function runSections<S extends Record<string, Section<unknown>>>(
       } catch (e) {
         if (e instanceof HostRefused) {
           newlyPaused.add(e.host);
-          writes.push([`${prefix}:pause:${e.host}`, { at: now, status: e.status }]);
+          if (!deps.fetch && gateHolds(e.host, e.status)) {
+            out[name] = show(`${e.host} turned a request down just now (${e.status}); it is asked again after a short wait.${old}`);
+            return;
+          }
+          writes.push([`${prefix}:pause:${e.host}`, { at: now, status: e.status, own: true }]);
           out[name] = show(`${e.host} turned a request down just now (${e.status}), so it is not being asked again for a day.${old}`);
         } else {
           writes.push([key, kept ? { ...kept, triedAt: now } : { v: 0, at: 0, data: null, triedAt: now }]);

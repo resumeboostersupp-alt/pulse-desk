@@ -13,6 +13,7 @@
 // against (payrolls, unemployment, CPI, PCE prices, GDP, retail sales, industrial production, housing starts, durable
 // goods, job openings, sentiment, jobless claims). Daily market series (yields, spreads) are not revised.
 import type { Sql } from "../db.ts";
+import { shortWait } from "../ingest/stored-pauses.ts";
 import { politeFetch } from "../polite-fetch.ts";
 import { alfredToObservations, type Observation, type SeriesSpec } from "./pit.ts";
 import { ensureSeries } from "./pit.server.ts";
@@ -92,7 +93,8 @@ export async function collectVintages(sql: Sql, deps: VintageDeps = {}): Promise
   if (!key) return "macro vintages not run: no FRED key is set on this server";
   const [kept] = await sql<{ value: unknown }>`select value from kv where key = ${STATE_KEY}`;
   const state: State = asJson<State>(kept?.value) ?? {};
-  if (state.pausedAt && now - state.pausedAt < 86_400_000) return `macro vintages paused: ${state.pausedWhy ?? "FRED refused"}; not asked for a day`;
+  // weak47: FRED is a short-wait host: the one gate keeps its wait for every reader (ingest/stored-pauses.ts).
+  if ((deps.fetch || !shortWait("api.stlouisfed.org")) && state.pausedAt && now - state.pausedAt < 86_400_000) return `macro vintages paused: ${state.pausedWhy ?? "FRED refused"}; not asked for a day`;
   const read = { ...(state.read ?? {}) };
   const due = VINTAGE_SERIES.filter((s) => !(now - (read[s.id] ?? 0) < EVERY_MS)).sort((a, b) => (read[a.id] ?? 0) - (read[b.id] ?? 0));
   if (!due.length) return "macro vintages up to date";

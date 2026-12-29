@@ -7,7 +7,8 @@
 // 2026-12-22, KLAX's newest stored report stayed 12-21 for five daily writes, and KPVD never got a report at all.
 //
 // The fix (forward only; the stop-on-refusal rule unchanged; owner 2026-12-27: api.weather.gov stays refused, find
-// another free source): the record is listed in the source watch as a decided hold (never lifted), and the rain
+// another free source): the record is listed in the source watch as a decided hold (never lifted; since weak47,
+// 2026-12-29, the store itself asks api.weather.gov again after a short wait: climate-days.server.ts), and the rain
 // stations' month so far can come from ACIS (acis-feed.ts, its own registered switch). This file reads the record and
 // counts the store's days per station for the check route. Pure: no database, no request, no clock.
 import { holdsOf, readHold, type ForwardHold } from "../audit17/weather-forward-clear.ts";

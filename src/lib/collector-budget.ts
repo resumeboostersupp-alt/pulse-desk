@@ -198,6 +198,11 @@ export const CHECK_REFUSED = /\b(Kalshi|Polymarket)(?:'s order books)? refused (
  * once as a failed note. Read as the routine it says it is.
  */
 export const STALE_LEASE = /\blet go of a stopped run, not a takeover\b/g;
+/**
+ * weak47: the one gate's words for a host whose stored pause is running (ingest/stored-pauses.ts hostPausedError): nothing
+ * was sent, so a step that met it stopped short; it did not fail. Any other failure word in the note still fails it.
+ */
+export const HOST_PAUSE_CLAUSE = /\b(?:failed|stopped): ([a-z0-9-]+(?:\.[a-z0-9-]+)+) is paused after a refusal \(([^)]*)\) and was not asked\b/gi;
 /** The note with each cooling-off pause clause written as the pause it is ("paused: Kalshi cooling off after a refusal"). */
 export const pauseWords = (note: string): string =>
   note
@@ -206,6 +211,7 @@ export const pauseWords = (note: string): string =>
     .replace(OUTSIDE_REFUSAL, ", $1 left for later (partial: an exchange paused after a refusal)")
     .replace(GUARD_COOLED, "$1 paused: cooling off after a refusal")
     .replace(CHECK_REFUSED, "$1 paused $2 after a refusal")
+    .replace(HOST_PAUSE_CLAUSE, "paused: $1 after a refusal ($2)")
     .replace(STALE_LEASE, "let go of an ended run, not a takeover");
 
 export function noteState(note: string): NoteState {

@@ -20,6 +20,7 @@
 // keys are counted beside them.
 
 import { gatedHost, gateWords } from "./ingest/refused-hosts.ts";
+import { oldPauseLapsed, storedHold } from "./ingest/stored-pauses.ts";
 import { FEED_RULES, ruleFor, warmedCadenceMs, type FeedClass } from "./feed-classes.ts";
 import { feedMaxAgeHours } from "./source-watch.ts";
 
@@ -124,7 +125,8 @@ function judgeBase(row: FeedRow, now: number): FeedCheck {
   const at = cls === "step" ? (num(v.at) ?? isoAt ?? num(v.rowAt)) : (num(v.at) ?? readAtMs(v));
   // A warmed feed is held to its warmed cadence; the others to the "every" their reader stored (or their rule's).
   const every = rule?.cls === "warmed" ? warmedCadenceMs(rule) : (num(v.every) ?? rule?.everyMs ?? null);
-  const pausedAt = num(v.pausedAt);
+  // weak47: a day kept by the reader itself is let go for the hosts the gate waits on (ingest/stored-pauses.ts).
+  const pausedAt = oldPauseLapsed(rule?.hosts ?? [], v) ? null : num(v.pausedAt);
   const failures = num(v.failures) ?? 0;
   const emptyReads = num(v.emptyReads) ?? 0;
   const ageHours = at != null && at > 0 ? hours(now - at) : null;
@@ -135,6 +137,9 @@ function judgeBase(row: FeedRow, now: number): FeedCheck {
   // reason line saying no request is made until the owner clears it. It now says what the reason line says.
   const gated = (rule?.hosts ?? []).filter((h) => gatedHost(h) != null);
   if (pausedAt != null && now - pausedAt < DAY && gated.length > 0 && gated.length === (rule?.hosts ?? []).length) return { ...base, state: "paused", text: `${row.key}: not asked: ${gated.join(", ")} ${gateWords(gated, gated.length === 1 ? "is on the refused list" : "are on the refused list")}; no request is made until the owner clears it${ageHours != null ? `; last read ${span(ageHours)} ago` : ""}.` };
+  // weak47: the site-wide pause (ingest/stored-pauses.ts), whichever reader was refused.
+  const held = (rule?.hosts ?? []).map((h) => storedHold(h, now));
+  if (held.length && held.every((h) => h != null)) return { ...base, state: "paused", text: `${row.key}: not asked: ${rule!.hosts!.join(", ")} paused after a refusal (${held[0]}).` };
   if (pausedAt != null && now - pausedAt < DAY) return { ...base, state: "paused", text: `${row.key}: paused after a refusal ${span((now - pausedAt) / HOUR)} ago; asked again a day after it.` };
   if (cls === "retired") return { ...base, state: "ok", text: `${row.key}: retired (${rule?.why ?? "no longer read"}).` };
   if (cls === "step" && stepLimit != null) {
@@ -234,4 +239,4 @@ export function feedsSentence(v: Pick<FeedVerdict, "counts" | "total"> & Partial
 }
 
 /** The kv read behind judgeFeeds: only the small fields, never the feeds' data. */
-export const FEED_ROWS_SQL = `select key, jsonb_build_object('at', value->'at', 'readAt', value->'readAt', 'every', value->'every', 'pausedAt', value->'pausedAt', 'pv', value->'pv', 'triedAt', value->'triedAt', 'failures', value->'failures', 'emptyReads', value->'emptyReads', 'rowAt', (extract(epoch from at) * 1000)::bigint) as value from kv where (key like 'feed:%' or ${SECTION_PREFIXES.map((p) => `key like '${p}%'`).join(" or ")}) and key not like '%:pause:%' and key not like '%:tried:%' order by key`;
+export const FEED_ROWS_SQL = `select key, jsonb_build_object('at', value->'at', 'readAt', value->'readAt', 'every', value->'every', 'pausedAt', value->'pausedAt', 'status', value->'status', 'own', value->'own', 'pv', value->'pv', 'triedAt', value->'triedAt', 'failures', value->'failures', 'emptyReads', value->'emptyReads', 'rowAt', (extract(epoch from at) * 1000)::bigint) as value from kv where (key like 'feed:%' or ${SECTION_PREFIXES.map((p) => `key like '${p}%'`).join(" or ")}) and key not like '%:pause:%' and key not like '%:tried:%' order by key`;

@@ -145,11 +145,11 @@ export const PAUSE_KEYS: Record<string, PauseDef> = {
   "factor-tilt-refusal": { source: "Yahoo prices for the factor tilts (picker chips)", rule: "day", connections: ["yahoo-chart"] },
   "weather-forward-refusals": { source: "Weather forecast readers", rule: "manual", connections: ["nws", "open-meteo"] },
   // e2e12 (2026-12-27): the climate-report store (climate-days.server.ts) writes a refused host here and never asks it
-  // again by itself. Unlisted until now, it held every station's reports off api.weather.gov from 2026-12-22 unseen.
-  // Owner 2026-12-27 ("If we get rejected, try to find an alternative free source"): api.weather.gov is not asked again
-  // by the store, so this hold is never lifted for one more try; the rain stations' month so far comes from ACIS
-  // (register 2026-12-27-e2e12-climate-store-acis-feed). Shown as a decided hold, not an alarm.
-  "climate-days:refused": { source: "Weather Service climate reports (the weather desk's own store)", rule: "manual", connections: ["nws", "ncei", "acis"], held: "held by owner decision (2026-12-27): the store does not ask a refusing host again; the rain stations' month so far is filled from ACIS (the NOAA regional climate centers) once its dry read is clean" },
+  // again by itself. Unlisted until then, it held every station's reports off api.weather.gov from 2026-12-22 unseen.
+  // weak47 (owner 2026-12-29: "i want nothing paused we need all data"): the store asks api.weather.gov again by itself
+  // after a short wait (climate-days.server.ts), so this watch need not lift it; any other host in the record stays held.
+  // The rain stations' month so far still adds ACIS's days (register 2026-12-27-e2e12-climate-store-acis-feed).
+  "climate-days:refused": { source: "Weather Service climate reports (the weather desk's own store)", rule: "manual", connections: ["nws", "ncei", "acis"], held: "api.weather.gov is asked again by itself after a short wait (an hour, doubling to a day while it refuses), any other host only once a person clears it; the rain stations' month so far is filled from ACIS (the NOAA regional climate centers)" },
   // Only the exchanges' own hosts count: the record was also catching other hosts' refusals (see PauseDef.hosts).
   "exchange-refusals": { source: "Kalshi and Polymarket readers", rule: "day", connections: ["kalshi", "polymarket-gamma"], hosts: /(^|\.)(kalshi|polymarket)\.com$/i },
   "data-quality-refusals": { source: "Data-quality cross-checks (Yahoo, Coinbase, ECB, Alpaca)", rule: "day", connections: ["yahoo-chart", "coinbase", "ecb", "alpaca"] },
