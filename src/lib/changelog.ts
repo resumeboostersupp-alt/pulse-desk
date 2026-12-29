@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-29",
+    title: "Weather and economy data keep coming after a brief refusal",
+    changes: [
+      { kind: "fix", text: "When the Weather Service, FRED or one of three regional Feds turns a request down, the site now waits an hour and asks once, instead of leaving the source alone for a day. You keep getting its forecasts and figures after a brief refusal." },
+      { kind: "data", text: "The Weather Service's daily climate reports are read again. The store had stopped on December 22 after one refusal. Reports still listed are read back; forward test rows that were missed stay missing." },
+      { kind: "fix", text: "Forecast requests to Open-Meteo go out one at a time instead of all at once, to stay clear of its rate limit. When it does say to wait, every reader waits." },
+      { kind: "fix", text: "The source check no longer asks a source that refused in the last day or has refused for a week. It shows what the source last answered and why it is not being asked." },
+      { kind: "fix", text: "Company newsrooms and news feeds that never answer are asked less and less often, instead of on every run." },
+    ],
+  },
+  {
+    date: "2026-12-29",
     title: "Looking for where our own chances are weakest",
     changes: [
       { kind: "model", text: "We planned a weekly check that would name where our own forecasts are weakest and see if that spot stays weak. We stopped before reading any result: without the contracts our open tests still hold, we have at most 15 days of results where 30 are needed." },
