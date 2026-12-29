@@ -15180,6 +15180,25 @@
       "unchanged": "No rule, word, page or other record changes. The older entry 2026-12-14-signals1-indicator-rule-forward keeps its own description of coins and futures.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-sig23-currencies-page-reading-record'.",
       "entered": "2026-12-29 by the sig23 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-29-weak48-weather-forward-short-wait-amendment",
+      "registered": "2026-12-29",
+      "registeredAt": "2026-12-29T21:46Z",
+      "family": "weak48-2026-12-29",
+      "planItem": "weak48 brief item 5; the second draft in research/weak47/acis-settlement-draft.md. Entered alone in its commit with its test-ledger line, before the code.",
+      "amends": "2026-12-02-weather-forward-nbm, kill condition (5) only, for api.weather.gov only. Nothing else in the entry.",
+      "expected": "EXPECTED ANSWER, written first: this changes how many days the log can fill, not which forecast is right. A refusal of a few seconds, like that of 2026-12-29, costs the Weather Service voice no day or one day instead of every day until a person clears it. No expectation about any voice's verdict is added or changed.",
+      "why": "Kill condition (5) stops the collector at the host's first refusal and it stays stopped until a person clears it. The rest of the site now waits an hour and asks once (src/lib/ingest/stored-pauses.ts, weak47), so one short refusal stops only this log.",
+      "seenBefore": "The entry, the collector's code and the time of the refusals. No row, figure, result or count of the log was read for this amendment.",
+      "rule": "After a 403 or a 429 from api.weather.gov the collector and the settler stop at once and record it with its time, as now: no retry in that run, no other client, address or host. They may ask again once the site-wide wait has run: for a 429 the host's own Retry-After, else an hour; for a 403 an hour; doubling with each refusal in a row, a day at most; and never sooner than an hour after a 403. A bot check, a 451 or a web page in place of data keeps the rule as registered (stopped until a person clears it), and so does any refusal by open-meteo.com.",
+      "effective": "Refusals recorded after this entry's registration. A stop recorded before it stays until a person clears it.",
+      "unchanged": "The write window: a row not written inside it stays missing and counts against coverage. No missed day is filled in. The voices, the range pick, the spread, the outcome and its source, every bar, count, date and other kill condition.",
+      "mustAlsoReport": "Every refusal with its host, status and time, kept in a list that is never shortened by a later answer.",
+      "passRule": "None of its own: an input amendment.",
+      "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-weak48-weather-forward-short-wait-amendment' (descriptive record).",
+      "strategyMap": "rule"
     }
   ]
 }
