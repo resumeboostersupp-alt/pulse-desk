@@ -50,7 +50,7 @@ import { eventTally, EVENT_RECORD_RULE, type EventRecordRow, type EventTally } f
 import { toneV2 } from "./headline-tone-v2.ts";
 import { accelOf, type Accel } from "./attention-accel.ts";
 import { pauseSample } from "./audit21/pause-sample.ts";
-import { isHostPaused } from "./ingest/stored-pauses.ts";
+import { isHostPaused, onlySlowDown } from "./ingest/stored-pauses.ts";
 
 export const STATE_KEY = "news-sources-state";
 export const REFUSALS_KEY = "news-sources-refusals";
@@ -202,7 +202,8 @@ export async function collectNewsSources(sql: Sql, deps: CollectDeps = {}): Prom
         note: `${r.ok ? `${r.rows.length} items, ${fresh.length} new` : r.note}${r.symbol ? ` (${r.symbol})` : ""}`,
       };
       // audit21: the pause keeps the answer that caused it (audit21/pause-sample.ts).
-      if (r.refused) newRefusals[r.source.host] = { status: r.status, at: new Date(nowMs).toISOString(), why: r.refused, source: r.source.id, ...(r.sample ?? {}) };
+      // weak48: a plain rate limit is the gate's to wait out, not a week's hold.
+      if (r.refused && !onlySlowDown(r.source.host, r.status, r.sample?.sample, !deps.fetch)) newRefusals[r.source.host] = { status: r.status, at: new Date(nowMs).toISOString(), why: r.refused, source: r.source.id, ...(r.sample ?? {}) };
     }
     await kvMerge(sql, STATE_KEY, patch);
     if (Object.keys(newRefusals).length) await kvMerge(sql, REFUSALS_KEY, newRefusals);

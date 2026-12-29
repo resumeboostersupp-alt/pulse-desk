@@ -107,7 +107,7 @@ test("a stored row keeps its first-seen time and first values when its date is r
   assert.equal(after.dates.find((x) => x.date === "2026-11-13")!.firstSeen, NOW.toISOString());
 });
 
-test("a 429 pauses the host for six hours and nothing else is asked; a 403 pauses until cleared by hand", async () => {
+test("a 429 pauses the host for an hour and nothing else is asked; a 403 pauses until cleared by hand", async () => {
   const sql = await memoryDb();
   const asked: Asked[] = [];
   const slow = finra({}, asked, () => new Response("", { status: 429 }));
@@ -116,8 +116,8 @@ test("a 429 pauses the host for six hours and nothing else is asked; a 403 pause
   assert.match(note, /stopped: .*slow down/);
   const pause = (await kv<SiPause>(sql, SI_PAUSE_KEY))!;
   assert.equal(pause.status, 429);
-  assert.equal(pause.until, new Date(NOW.getTime() + 6 * 3600_000).toISOString());
-  assert.match(await collectShortInterest(sql, new Date(NOW.getTime() + 3600_000), slow, FAST), /paused until/);
+  assert.equal(pause.until, new Date(NOW.getTime() + 3600_000).toISOString());
+  assert.match(await collectShortInterest(sql, new Date(NOW.getTime() + 59 * 60_000), slow, FAST), /paused until/);
   assert.equal(asked.length, 1);
 
   const sql2 = await memoryDb();

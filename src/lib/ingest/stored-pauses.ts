@@ -12,7 +12,9 @@
 //  - The copy is read at most once a minute, and only straight after a query the site was making anyway (db.ts), so it
 //    never wakes the database. Refusals and clears this process saw are written at the same moment.
 //  - THE RULES, in one place (waitFor, holdsEveryone, secondRefusal below):
-//      a rate limit (429, 418): every reader waits, for the host's own Retry-After, else an hour;
+//      a rate limit (429, 418): every reader waits, for the host's own Retry-After, else an hour, doubling to a day while
+//        it keeps answering so (weak48). No reader keeps a day of its own on top of it (gateHolds). One whose text is a
+//        bot check (BOT_WORDS) counts as a bot check;
 //      a 403 from a public data host that normally answers (SHORT_WAIT_HOSTS; owner 2026-12-29: "i want nothing paused we
 //        need all data"): every reader waits an hour, one asks again, and each further refusal doubles the wait, up to a
 //        day. Never longer, never held for good; health names a host that keeps refusing. Same client, same address,
@@ -61,18 +63,26 @@ export const waitFor = (n: number): number => Math.min(DAY, HOUR * 2 ** Math.min
 const shortBan = (host: string, status: number | null, challenge: boolean): boolean => !challenge && status === 403 && shortWait(host);
 /** Whether this refusal stops every reader, or only the one it was given to (and the source check). */
 export const holdsEveryone = (host: string, status: number | null, challenge: boolean): boolean => challenge || status === 451 || rateLimit(status, challenge) || shortBan(host, status, challenge);
-const gateKeeps = (host: string, status: number | null | undefined): boolean => STORED_PAUSES_ON && shortWait(host) && (status == null || status === 403 || status === 429);
+const gateKeeps = (host: string, status: number | null | undefined): boolean =>
+  STORED_PAUSES_ON && ((shortWait(host) && (status == null || status === 403 || status === 429)) || ((status === 429 || status === 418) && exchangeOfHost(host) == null));
+/**
+ * weak48: a plain rate limit, told by status and words: the gate waits it out for every reader, so a feed list does not
+ * write the host down as refusing (one more try a week later). `gated` false (a reader handed its own fetch): the gate saw nothing.
+ */
+export const onlySlowDown = (host: string, status: number | null, text: string | null | undefined, gated = true): boolean => gated && gateHolds(host, status) && (status === 429 || status === 418) && !BOT_WORDS.test(text ?? "");
+/** Words of a page that asks whether a person is there. Google's comes with a 429 or a redirect. */
+export const BOT_WORDS = /unusual traffic|automated (?:queries|requests)|not a robot|captcha|google\.com\/sorry|cf-chl-|challenge-platform|just a moment/i;
 /** A reader was just refused: true when the gate is already holding the host for all, so it keeps no day of its own. */
 export const gateHolds = (host: string, status: number | null | undefined): boolean => gateKeeps(host, status) && storedHold(host) != null;
 /**
- * Whether a day-long pause a reader wrote down for these hosts is let go: they are short-wait hosts, and it was made
- * before this rule. One made since (`own`: a bot-check page the gate could not see) runs its day.
+ * Whether a day-long pause a reader wrote down for these hosts is let go: they are short-wait hosts or it was a rate
+ * limit, and it was made before this rule. One made since (`own`: a bot-check page the gate could not see) runs its day.
  */
 export const oldPauseLapsed = (hosts: readonly string[], rec: { status?: unknown; own?: unknown } | null | undefined): boolean =>
   hosts.length > 0 && rec != null && rec.own !== true && hosts.every((h) => gateKeeps(h, typeof rec.status === "number" ? rec.status : null));
 const rateLimit = (status: number | null, challenge: boolean) => !challenge && (status === 429 || status === 418);
 /** A day for a ban or a challenge; for a rate limit the host's own Retry-After, else an hour (job-runs.ts pauseMsFor). */
-export const storedPauseMs = (status: number | null, challenge: boolean, retryAfter: number | null = null): number => (rateLimit(status, challenge) ? (retryAfter != null ? Math.min(DAY, Math.max(1000, retryAfter)) : HOUR) : DAY);
+export const storedPauseMs = (status: number | null, challenge: boolean, retryAfter: number | null = null): number => (rateLimit(status, challenge) ? (retryAfter != null ? Math.max(1000, retryAfter) : HOUR) : DAY);
 
 export const SECOND_MS = 7 * DAY;
 /**
@@ -87,7 +97,7 @@ export type RefusalNote = { at: string; status: number | null; says: string; ret
 export type StoredPause = { host: string; until: number; status: number | null; challenge: boolean; /** Another process holds the one ask, or this one's got no answer: wait until then. */ waitUntil?: number; /** This process's one ask is out since. */ asking?: number };
 export type Run = (text: string, params: unknown[]) => Promise<unknown[]>;
 export type Wait = { n: number; at: number };
-type State = { pauses: Map<string, StoredPause>; listed: Map<string, string>; /** The first ban of the last week, by host. */ bans: Map<string, number>; notes: Map<string, RefusalNote>; asks: Map<string, Array<{ at: number; by: string }>>; newBans: Map<string, number>; /** Refusals in a row by a short-wait host, and the last one's time. */ waits: Map<string, Wait>; newWaits: Map<string, Wait | null>; /** A 403 by any other host: until when the source check leaves it. */ noted: Map<string, StoredPause>; newListed: Map<string, string>; refused: Map<string, StoredPause>; cleared: Set<string>; syncedAt: number; startedAt: number; syncing: Promise<void> | null; run: Run | null };
+type State = { pauses: Map<string, StoredPause>; listed: Map<string, string>; /** The first ban of the last week, by host. */ bans: Map<string, number>; notes: Map<string, RefusalNote>; asks: Map<string, Array<{ at: number; by: string }>>; newBans: Map<string, number>; /** Refusals in a row the gate doubles its wait for, and the last one's time. */ waits: Map<string, Wait>; newWaits: Map<string, Wait | null>; /** A 403 by any other host: until when the source check leaves it. */ noted: Map<string, StoredPause>; newListed: Map<string, string>; refused: Map<string, StoredPause>; cleared: Set<string>; syncedAt: number; startedAt: number; syncing: Promise<void> | null; run: Run | null };
 
 const MARK = Symbol.for("pulse-desk.stored-pauses");
 const fresh = (): State => ({ pauses: new Map(), listed: new Map(), bans: new Map(), notes: new Map(), asks: new Map(), newBans: new Map(), waits: new Map(), newWaits: new Map(), noted: new Map(), newListed: new Map(), refused: new Map(), cleared: new Set(), syncedAt: 0, startedAt: 0, syncing: null, run: null });
@@ -182,7 +192,7 @@ export function noteAnswer(host: string, status: number | null, challenge: boole
       return;
     }
     const had = s.pauses.get(h);
-    if (shortBan(h, status, challenge)) {
+    if (shortBan(h, status, challenge) || (rateLimit(status, challenge) && retryAfter == null)) {
       const w = s.waits.get(h);
       // More refusals inside the running wait (a burst, or a process that had not heard yet) are the same refusal.
       const next = w && now < w.at + waitFor(w.n) ? w : { n: (w?.n ?? 0) + 1, at: now };

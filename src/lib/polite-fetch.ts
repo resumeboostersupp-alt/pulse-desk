@@ -139,13 +139,13 @@ const drop = (res: Response) => {
 
 const isTimeout = (e: unknown) => e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
 
-/** A Retry-After header in ms (seconds, or an HTTP date), or null. Never negative; capped at a day. */
+/** A Retry-After header in ms (seconds, or an HTTP date), or null. Never negative; capped at 31 days (weak48: a day, and a longer wait was cut short). */
 export function retryAfterMs(value: string | null | undefined, now: number): number | null {
   if (!value) return null;
   const v = value.trim();
-  if (/^\d+$/.test(v)) return Math.min(86_400_000, Number(v) * 1000);
+  if (/^\d+$/.test(v)) return Math.min(31 * 86_400_000, Number(v) * 1000);
   const at = Date.parse(v);
-  return Number.isFinite(at) ? Math.min(86_400_000, Math.max(0, at - now)) : null;
+  return Number.isFinite(at) ? Math.min(31 * 86_400_000, Math.max(0, at - now)) : null;
 }
 
 /** A Cloudflare (or similar) challenge page: a refusal whatever its status. */

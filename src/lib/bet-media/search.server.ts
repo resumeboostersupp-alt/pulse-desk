@@ -20,6 +20,7 @@
 import type { Sql } from "../db.ts";
 import { ensureEnvAliases } from "../outside/env-alias.ts";
 import { takeGnews, type QuotaTake } from "../outside/gnews-quota.ts";
+import { waitFor } from "../ingest/stored-pauses.ts";
 import { SITE_NONCOMMERCIAL } from "../site-terms.ts";
 import { bare, norm, profileOf, type EventIn, type Profile } from "./relevance.ts";
 
@@ -37,7 +38,7 @@ const asJson = <T,>(v: unknown): T | null => {
     return null;
   }
 };
-type Hold = Record<string, { until: string; status: number | null; lastTry?: string; lastOk?: string; note?: string }>;
+type Hold = Record<string, { until: string; status: number | null; lastTry?: string; lastOk?: string; note?: string; /** Rate limits in a row. */ n?: number }>;
 async function holds(sql: Sql): Promise<Hold> {
   const [row] = (await sql.query(`select value from kv where key = $1`, [SEARCH_HOLD_KEY])) as Array<{ value: unknown }>;
   return (row ? asJson<Hold>(row.value) : null) ?? {};
@@ -200,8 +201,9 @@ export async function searchEvents(sql: Sql, events: readonly SearchEvent[], dep
       added += stored;
       await sql.query(`update bet_news_asks set status = $5, items = $6 where source = 'gnews' and day = $1::date and venue = $2 and event_id = $3 and query = $4`, [day, e.venue, e.eventId, q, status, items.length]);
       if (status === 401 || status === 403 || status === 429) {
-        // The next UTC midnight: GNews resets the allowance then.
-        const until = new Date(Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), new Date(now).getUTCDate() + 1, 0, 5)).toISOString();
+        // The next UTC midnight: GNews resets the allowance then. A 429 is its limit per second (its own words): an hour,
+        // as the site's one gate waits (weak48; the day's allowance answers 403).
+        const until = status === 429 ? new Date(now + waitFor(1)).toISOString() : new Date(Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), new Date(now).getUTCDate() + 1, 0, 5)).toISOString();
         await setHold(sql, { gnews: { until, status } });
         notes.push(`answered ${status}: paused until ${until.slice(0, 16)}Z`);
         break;
@@ -249,8 +251,8 @@ export async function collectAlpacaNews(sql: Sql, deps: SearchDeps = {}): Promis
     const res = await (deps.fetch ?? fetch)(ALPACA_NEWS, { headers: { Accept: "application/json", "User-Agent": UA, "APCA-API-KEY-ID": id, "APCA-API-SECRET-KEY": secret }, redirect: "manual", signal: AbortSignal.timeout(8000) });
     if (res.status === 401 || res.status === 403 || res.status === 429) {
       await res.body?.cancel().catch(() => undefined);
-      await setHold(sql, { alpaca: { ...stamp, until: new Date(now + 6 * 3600_000).toISOString(), status: res.status } });
-      return `licensed news answered ${res.status}: paused six hours`;
+      await setHold(sql, { alpaca: { ...stamp, until: new Date(now + (res.status === 429 ? 1 : 6) * 3600_000).toISOString(), status: res.status } });
+      return `licensed news answered ${res.status}: paused ${res.status === 429 ? "an hour" : "six hours"}`;
     }
     if (res.status !== 200) {
       await res.body?.cancel().catch(() => undefined);
@@ -287,8 +289,9 @@ export async function collectAlpacaNews(sql: Sql, deps: SearchDeps = {}): Promis
 // Rules, the same for all: only events with NO on-question story are searched, the ones whose price jumped 5 points
 // in a day first and then the most traded; one host is asked by one reader, one request at a time; each reader has a
 // per-run and a per-day allowance counted in the database (bet_news_asks); an event is not searched again by the same
-// reader for three days (one day after a price jump); a 403, 418, 429 or 451, or a challenge page, holds the reader
-// for 30 days and is written down (a person clears it; no other host or client is tried). What comes back is stored as
+// reader for three days (one day after a price jump); a 403 or 451, or a challenge page, holds the reader
+// for 30 days and is written down (a person clears it; no other host or client is tried); a 429 or 418 holds it for an
+// hour, doubling to a day (weak48). What comes back is stored as
 // headline, outlet, time and link (lane 'search') and then passes the SAME relevance and quality rules as every other
 // headline: a result is never shown because it was searched for, and a card with nothing keeps saying so.
 
@@ -303,6 +306,11 @@ export const EVENT_READER_RULE: Readonly<Record<EventReaderId, { perRun: number;
 export const EVENT_JUMP = 0.05;
 const REFUSALS = new Set([403, 418, 429, 451]);
 const REFUSAL_HOLD_MS = 30 * 86400_000;
+/**
+ * weak48: a rate limit (429, 418) is not a refusal for a month: the reader waits an hour, doubling to a day while it
+ * keeps answering so. When a hold ends; a 30-day hold written for a rate limit before this rule ends by it too.
+ */
+const heldUntil = (h: Hold[string]): number => ((h.status === 429 || h.status === 418) && h.lastTry ? Date.parse(h.lastTry) + waitFor(h.n ?? 1) : Date.parse(h.until));
 
 /** The search as plain words for a reader with no AND/OR: the main name in quotes, then one more name or word. */
 export function plainEventQuery(e: EventIn, p: Profile = profileOf(e)): string | null {
@@ -442,7 +450,7 @@ export const EVENT_READERS: readonly EventReader[] = [
     read: async (q, c) => {
       const { guardianHeadlines, guardianGate } = await import("../outside/guardian-news.ts");
       const items = await guardianHeadlines(q.replace(/"/g, ""), c.now, { fetch: c.fetch ?? fetch, env: c.env });
-      return { status: guardianGate.state().off ? 403 : 200, items: items.map((i) => ({ id: newsId(i.url), source: "guardian", outlet: "The Guardian", url: i.url, title: i.title.slice(0, 400), published: i.date })) };
+      return { status: guardianGate.state(c.now).refused ?? 200, items: items.map((i) => ({ id: newsId(i.url), source: "guardian", outlet: "The Guardian", url: i.url, title: i.title.slice(0, 400), published: i.date })) };
     },
   },
   {
@@ -455,7 +463,7 @@ export const EVENT_READERS: readonly EventReader[] = [
     read: async (q, c) => {
       const { nytHeadlines, nytGate } = await import("../outside/nyt-news.ts");
       const items = await nytHeadlines(q.replace(/"/g, ""), c.now, { fetch: c.fetch ?? fetch, env: c.env });
-      return { status: nytGate.state().off ? 403 : 200, items: items.map((i) => ({ id: newsId(i.url), source: "nyt", outlet: "The New York Times", url: i.url, title: i.title.slice(0, 400), published: i.date })) };
+      return { status: nytGate.state(c.now).refused ?? 200, items: items.map((i) => ({ id: newsId(i.url), source: "nyt", outlet: "The New York Times", url: i.url, title: i.title.slice(0, 400), published: i.date })) };
     },
   },
   {
@@ -487,7 +495,7 @@ export async function eventReadersNow(sql: Sql, deps: SearchDeps = {}): Promise<
   const held = await holds(sql).catch(() => ({}) as Hold);
   return EVENT_READERS.map((r) => {
     const h = held[`event:${r.id}`];
-    const why = !(deps.noncommercial ?? SITE_NONCOMMERCIAL) ? "off: the site is set as commercial" : h && Date.parse(h.until) > now ? `held after it answered ${h.status ?? "a refusal"} on ${String(h.lastTry ?? "").slice(0, 10)}; a person clears it` : r.blocked(env, now);
+    const why = !(deps.noncommercial ?? SITE_NONCOMMERCIAL) ? "off: the site is set as commercial" : h && heldUntil(h) > now ? `held after it answered ${h.status ?? "a refusal"} on ${String(h.lastTry ?? "").slice(0, 10)}; ${h.status === 429 || h.status === 418 ? `asked again after ${new Date(heldUntil(h)).toISOString().slice(0, 16).replace("T", " ")} UTC` : "a person clears it"}` : r.blocked(env, now);
     return { id: r.id, listId: r.listId, on: !why, why };
   });
 }
@@ -523,7 +531,7 @@ export async function searchEventsWide(sql: Sql, events: readonly SearchEvent[],
         const src = `event:${r.id}`;
         const rule = EVENT_READER_RULE[r.id];
         const h = held[src];
-        if (h && Date.parse(h.until) > now) return `${r.id} held (answered ${h.status ?? "a refusal"})`;
+        if (h && heldUntil(h) > now) return `${r.id} held (answered ${h.status ?? "a refusal"})`;
         const why = r.blocked(env, now);
         if (why) return `${r.id} ${why}`;
         let n = usedOf.get(src) ?? 0;
@@ -555,11 +563,15 @@ export async function searchEventsWide(sql: Sql, events: readonly SearchEvent[],
           } catch {
             ans = { status: null, items: [] };
           }
+          // A good answer ends the run of rate limits.
+          if (ans.status === 200 && h?.n) await setHold(sql, { [src]: { until: new Date(now).toISOString(), status: 200, lastTry: new Date(now).toISOString() } });
           const stored = await storeItems(sql, ans.items.slice(0, 30), "search", now);
           added += stored;
           await sql.query(`update bet_news_asks set status = $5, items = $6 where source = $1 and day = $2::date and venue = $3 and event_id = $4`, [src, day, e.venue, e.eventId, ans.status, ans.items.length]);
           if (ans.status != null && REFUSALS.has(ans.status)) {
-            await setHold(sql, { [src]: { until: new Date(now + REFUSAL_HOLD_MS).toISOString(), status: ans.status, lastTry: new Date(now).toISOString(), note: `${r.host} refused; not asked again until a person clears this` } });
+            const limit = ans.status === 429 || ans.status === 418;
+            const runs = limit ? (h?.n ?? 0) + 1 : undefined;
+            await setHold(sql, { [src]: { until: new Date(now + (runs ? waitFor(runs) : REFUSAL_HOLD_MS)).toISOString(), status: ans.status, lastTry: new Date(now).toISOString(), note: runs ? `${r.host} asked for fewer requests` : `${r.host} refused; not asked again until a person clears this`, ...(runs ? { n: runs } : {}) } });
             return `${r.id} refused (${ans.status}): held, ${asked} asked`;
           }
         }

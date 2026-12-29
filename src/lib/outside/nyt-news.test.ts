@@ -71,7 +71,7 @@ test("a refusal stops all further requests", async () => {
   const env = { NYT_API_KEY: "k" };
   const refuse = (async () => { calls++; return new Response("{}", { status: 429 }); }) as unknown as typeof fetch;
   assert.deepEqual(await nytHeadlines("Ethereum Buterin price", NOW + 60_000, { env, fetch: refuse }), []);
-  assert.equal(nytGate.state().off, true);
+  assert.equal(nytGate.state(NOW + 60_000).off, true);
   assert.deepEqual(await nytHeadlines("Solana Yakovenko price", NOW + 120_000, { env, fetch: refuse }), []);
   assert.equal(calls, 1);
 });

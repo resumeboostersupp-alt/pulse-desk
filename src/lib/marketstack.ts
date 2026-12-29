@@ -1033,7 +1033,7 @@ export function mergeState(kept: Partial<State> | null | undefined): State {
 export const EMPTY_RUN_STOP = 25;
 export const HISTORY_TRIES = 3;
 export const REFUSAL_PAUSE_MS = 24 * 3600_000;
-/** The provider's pace limit (five a second) was hit: a short rest, not a day's. */
+/** The provider's pace limit (five a second) was hit and it named no wait: a short rest, not a day's. */
 export const PACE_PAUSE_MS = 10 * 60_000;
 
 // ------------------------------------------------------------------ what the later tabs' stores ask for

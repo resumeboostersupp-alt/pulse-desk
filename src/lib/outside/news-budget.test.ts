@@ -12,13 +12,21 @@ test("the gate keeps to the day's allowance and the pace gap, and resets each UT
   assert.equal(g.take(Date.parse("2026-12-03T00:00:01Z")), true, "new day");
 });
 
-test("a refusal turns the provider off for good; other statuses do not", () => {
+test("a refusal turns the provider off for good; a rate limit for an hour, doubling; other statuses do not", () => {
   const g = makeGate({ perDay: 10, minGapMs: 0, cacheMs: 1 });
   g.note(500);
   assert.equal(g.take(1), true);
-  g.note(429);
-  assert.equal(g.take(2), false);
-  assert.equal(g.state().off, true);
+  const H = 3600_000;
+  g.note(429, 0);
+  assert.equal(g.take(H - 1), false);
+  assert.deepEqual([g.state(2).off, g.state(2).refused], [true, 429]);
+  assert.equal(g.take(H), true);
+  g.note(429, H);
+  assert.equal(g.take(3 * H - 1), false, "the second in a row waits two hours");
+  assert.equal(g.take(3 * H), true);
+  g.note(200, 3 * H);
+  g.note(429, 4 * H);
+  assert.equal(g.take(5 * H), true, "a good answer starts the run again");
   for (const s of [401, 403]) {
     const h = makeGate({ perDay: 10, minGapMs: 0, cacheMs: 1 });
     h.note(s);

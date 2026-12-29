@@ -164,9 +164,21 @@ test("the wide search: keyless readers read, keyed ones wait for their key and s
   const refuse = textFetch((url) => (url.includes("bing.com") ? { status: 429, body: "slow down" } : { status: 200, body: "{}" }));
   assert.match(await searchEventsWide(sql2, events, { fetch: refuse.f, now: NOW, env: {}, noncommercial: true }), /bing refused \(429\): held, 1 asked/);
   assert.equal(refuse.asked.length, 1);
-  assert.match(await searchEventsWide(sql2, events, { fetch: refuse.f, now: NOW + 5 * 86400_000, env: {}, noncommercial: true }), /bing held \(answered 429\)/);
-  assert.equal(refuse.asked.length, 1, "a held reader is not asked five days later");
-  assert.match((await eventReadersNow(sql2, { now: NOW + 86400_000, env: {}, noncommercial: true }))[0].why ?? "", /held after it answered 429/);
+  const again2 = (now: number) => searchEventsWide(sql2, events, { fetch: refuse.f, now, env: {}, noncommercial: true });
+  assert.match(await again2(NOW + 59 * 60_000), /bing held \(answered 429\)/);
+  assert.match((await eventReadersNow(sql2, { now: NOW + 60_000, env: {}, noncommercial: true }))[0].why ?? "", /held after it answered 429 .*; asked again after/);
+  assert.equal(refuse.asked.length, 1);
+  // weak48: a rate limit is an hour, then two; it was thirty days.
+  assert.match(await again2(NOW + 3600_000), /bing refused \(429\)/);
+  assert.match(await again2(NOW + 2.9 * 3600_000), /bing held/);
+  assert.equal(refuse.asked.length, 2);
+  // A thirty-day hold written for a rate limit before this rule ends by it; one written for a 403 does not.
+  const old = (status: number) => sql2.query(`update kv set value = $1::jsonb where key = 'bet-news-search-hold'`, [JSON.stringify({ "event:bing": { until: new Date(NOW + 30 * 86400_000).toISOString(), status, lastTry: new Date(NOW).toISOString() } })]);
+  const bing = async () => (await eventReadersNow(sql2, { now: NOW + 86400_000, env: {}, noncommercial: true }))[0].on;
+  await old(429);
+  assert.equal(await bing(), true);
+  await old(403);
+  assert.equal(await bing(), false);
   // A challenge page counts as a refusal.
   const sql3 = await migratedDb();
   const challenge = textFetch(() => ({ status: 200, body: "<html>", headers: { "cf-mitigated": "challenge" } }));
