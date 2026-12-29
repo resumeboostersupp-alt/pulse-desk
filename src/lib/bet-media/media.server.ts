@@ -27,6 +27,7 @@
 //
 // IMPORTS: relative ".ts" paths and a type-only Sql, so the node test can run this file.
 import type { Sql } from "../db.ts";
+import { onlySlowDown } from "../ingest/stored-pauses.ts";
 import { parseRss, refusalOf } from "../news-pipeline.ts";
 import { pauseSample } from "../audit21/pause-sample.ts";
 import { MATCH_VERSION, indexWords, profileOf, retrievalWords, type EventIn } from "./relevance.ts";
@@ -140,7 +141,8 @@ export async function collectBetNews(sql: Sql, deps: NewsDeps = {}): Promise<str
         const refused = refusalOf(r.status, r.headers.get("content-type"), text.slice(0, 600), "rss");
         if (refused) {
           // audit21: the pause keeps the answer that caused it (audit21/pause-sample.ts).
-          await kvMerge(sql, REFUSALS_KEY, { [s.host]: { status, at: new Date(now).toISOString(), why: refused, source: s.id, ...pauseSample(r.headers.get("content-type"), text) } });
+          // weak48: a plain rate limit is the gate's to wait out, not a hold a person clears.
+          if (!onlySlowDown(s.host, status, text, !deps.fetch)) await kvMerge(sql, REFUSALS_KEY, { [s.host]: { status, at: new Date(now).toISOString(), why: refused, source: s.id, ...pauseSample(r.headers.get("content-type"), text) } });
           await kvMerge(sql, STATE_KEY, { [s.id]: { ...claim[s.id], note: refused } });
           notes.push(`${s.id} paused: ${refused}`);
           continue;

@@ -11,7 +11,13 @@ export const GNEWS_PLAN = Object.freeze({ perDay: 100, margin: 10 });
 
 export type QuotaTake = (now: number) => Promise<boolean>;
 
+/** The longest a caller waits for its turn (ingest/turn.server.ts); past it the search is left for the next run. */
+export const GNEWS_TURN_WAIT_MS = 6_000;
+
 /**
+ * weak48: it also waits for the caller's turn, one request per second and a half over every server process: gnews.io
+ * answered "too many requests per second" twice on 2026-12-29 to processes that had each sent one.
+ *
  * Takes one GNews request from the shared database count. True when the request may go out. With no database
  * configured (tests, a local run) it is true and the caller's own caps hold; a database that does not answer is also
  * true (takeQuota's documented rule: an outage never stops a reader that is within its own caps).
@@ -21,7 +27,11 @@ export async function takeGnews(now: number, sql?: Sql): Promise<boolean> {
   try {
     const q = await import("../ingest/quota.server.ts");
     const db = sql ?? (await (await import("../db.ts")).getSql());
-    return (await q.takeQuota(db, GNEWS_QUOTA_ID, now)).ok;
+    const { takeTurn } = await import("../ingest/turn.server.ts");
+    const wait = await takeTurn(db, "gnews", GNEWS_TURN_WAIT_MS);
+    if (wait == null || !(await q.takeQuota(db, GNEWS_QUOTA_ID, now)).ok) return false;
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    return true;
   } catch {
     return true;
   }

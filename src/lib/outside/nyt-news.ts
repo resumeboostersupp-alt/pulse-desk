@@ -65,7 +65,7 @@ export async function nytHeadlines(query: string, now: number = Date.now(), deps
     if (!gate.take(now)) return [];
     const p = new URLSearchParams({ q, begin_date: ymd(now - 14 * 86_400_000), sort: "newest", "api-key": key });
     const res = await (deps.fetch ?? fetch)(`${ENDPOINT}?${p.toString()}`, { headers: { Accept: "application/json", "User-Agent": "PulseDesk/1.0" }, signal: AbortSignal.timeout(8000) });
-    gate.note(res.status);
+    gate.note(res.status, now);
     if (!res.ok) {
       await res.body?.cancel().catch(() => undefined);
       return [];
