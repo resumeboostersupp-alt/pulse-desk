@@ -130,7 +130,12 @@ The plan (research/backend-plan-2026-12-08.md) assumed about 120,000. The table 
 
 ## Checks
 
-CIRUN
+- Types: clean on the code as pushed. The round's four test files, buys12's placement, buys14's, the ledger's, e2e13's coin test and e2e14's: pass, and pass with the clock 120 days ahead.
+- CI run 52377705723 failed on one test, `parser-versions.test.ts`: the commodity prices' kept copy uses the futures' stored row, whose reader changed. Its figures read
+  the same, so its version stays and only its print was renewed. That test should have been run here first.
+- CI run 52406537183, with that mended (commit 17975ef22): green. Its clock-ahead job does not run on a branch push, so only the files above have met the later clock.
+- The personal-information grep: 0 hits.
+- The commit that adds this audit has the subject "x", a slip. It was already pushed, so it was not rewritten.
 
 ## Changelog lines
 
