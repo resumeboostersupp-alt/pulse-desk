@@ -1,9 +1,8 @@
 // tabs12: the first line of a list tab: which of its markets read BUY today under the shared reading (the same cell the
 // Screener, the market page and every list show), how many read NOT A BUY and how many are not read, from which
 // close, and the rule's record. Pure; the component is src/components/tab-buy-line.tsx.
-import { isBuyCode, COMPOSITE_ID } from "./signals/asset-signal.ts";
-import { verdictWord, type Board } from "./rating-words.ts";
-import { ratingEvidence } from "./rating-evidence.ts";
+import { isBuyCode } from "./signals/asset-signal.ts";
+import { ratingWords, verdictWord, type Board } from "./rating-words.ts";
 
 export type BuyCell = { code: number; rank: number; day: string | null };
 export type BuySummary = { buys: string[]; strong: number; notBuy: number; notRead: number; day: string | null; asked: number };
@@ -37,8 +36,14 @@ export function buySummary(items: readonly BuyItem[], cells: ReadonlyMap<string,
   return { buys: buys.map((b) => b.s), strong: buys.filter((b) => b.code === 2).length, notBuy, notRead, day, asked: seen.size };
 }
 
-/** The rule's record in words (ratings4: from rating-evidence.ts, the one wording rule), with its register id. */
-export const BUY_RECORD_WORDS = `${ratingEvidence("stocks-indicator", "buy").line} Register ${COMPOSITE_ID}. A reading, not an order.`;
+/**
+ * The line's record in words, for the market the list holds. tests1: Crypto and Commodities quoted the stock record ("its
+ * calls beat SPY 41.2% of the time"); a list now quotes a record of its own market, or says there is none yet.
+ */
+export function buyRecordWords(board: Board): string {
+  const w = ratingWords(board, "buy");
+  return w.proven ? `${w.phrase}: ${w.why}. A reading, not an order.` : `${w.phrase}: ${w.why}${/^no test/.test(w.why) ? ", so there is no record to show" : ""}. A reading, not an order.`;
+}
 
 /** The line's sentence: "3 BUY today on this page (BTC, ETH, SOL), 71 NOT A BUY, 108 not read." */
 export function buySentence(s: BuySummary, what: string, show = 5, board: Board = "stocks-indicator"): string {

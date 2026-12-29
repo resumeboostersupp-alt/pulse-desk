@@ -45,7 +45,7 @@ const DAILY = /(-day|-hour)$|^(btc15|crowd|entry|exit|props-book|props-gate|prop
 /** Records that are a log or bookkeeping, not a prediction (the halts log; the props tallies and markers). */
 const NOT_A_PREDICTION = new Set(["halt", ...RECORD_ONLY_KINDS]);
 /** Leaderboard rows whose forward record is stored under an estimates kind the board does not count (dataaudit10 O7). */
-const BOARD_KINDS: Readonly<Record<string, readonly string[]>> = { "weather-corrected": ["weather-fwd"], "squeeze-v2": ["squeeze-v2-day"] };
+const BOARD_KINDS: Readonly<Record<string, readonly string[]>> = { "squeeze-v2": ["squeeze-v2-day"] };
 
 const days = (iso: string | null, now: number) => (iso && Number.isFinite(Date.parse(iso)) ? (now - Date.parse(iso)) / 86_400_000 : null);
 /** A said-versus-happened band this many percentage points off is drift worth a look. */
@@ -84,7 +84,7 @@ export function modelHealth(args: { records: readonly RecordLine[]; calibrations
       flags.push("shown although its history test did not pass (labelled on its page)");
     }
     if (b.forward && n === 0 && b.status === "no live record") flags.push("no graded live row yet");
-    const forward = b.skill ?? (n ? `${n.toLocaleString("en-US")} graded, ${b.status === "holding" ? "holding" : "too few to read yet"}` : b.forward ? "nothing graded yet" : "no forward test");
+    const forward = b.skill ?? (b.judged ? `judged once on ${b.judged}` : n ? `${n.toLocaleString("en-US")} graded, ${b.status === "holding" ? "holding" : "too few to read yet"}` : b.forward ? "nothing graded yet" : "no forward test");
     out.push({ id: `model:${b.id}`, name: b.name, group: "model", level, history: b.historyVerdict, forward, flags });
   }
 

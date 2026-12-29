@@ -24,8 +24,9 @@ import type { EdgeLedger } from "./edge-ledger.ts";
 import type { VerdictState } from "./test-ledger.ts";
 
 export type HoldsGroup = "size" | "price";
-/** Where a claim's live record is kept: a leaderboard row (leaderboard.ts CATALOGUE id) or an estimates kind. */
-export type LiveSource = { board: string } | { kind: string; what: string };
+/** Where a claim's live record is kept: a leaderboard row (leaderboard.ts CATALOGUE id), an estimates kind, or (tests1) a
+ *  register entry of its own whose rows sit inside another record, read only on its day. */
+export type LiveSource = { board: string } | { kind: string; what: string } | { test: string; what: string; judged: string };
 
 export type HoldsUpEntry = {
   id: string;
@@ -52,7 +53,7 @@ export const HOLDS_UP: readonly HoldsUpEntry[] = [
   { id: "catalysts4-events", group: "size", point: 3, claim: "Earnings reports come before 25% two-session moves, either way, more often than ordinary days", registerId: "2026-12-13-catalysts4-event-study", live: { kind: "c4-explode", what: "the 'explode next' record of stocks with a report due" }, caveat: "Size, not direction." },
   { id: "earnings-week-ranges", group: "size", point: 3, claim: "Weekly stock ranges break more often in earnings weeks", registerId: "2026-12-07-catalyst-range-coverage", live: null, caveat: "The widening it tried did not repair the range." },
   { id: "bb-squeeze-size", group: "size", point: 1, claim: "After a Bollinger squeeze, moves are bigger than for stocks equally quiet today", registerId: "2026-12-14-bb-squeeze-expansion-history", live: null, caveat: "Against the stock's own calm; not larger in plain size." },
-  { id: "weather-correction", group: "price", point: 4, claim: "The per-station correction of the weather forecast, against the uncorrected forecast", registerId: "2026-12-02-weather-bias-correction", live: { kind: "weather-fwd", what: "the weather forward record" }, caveat: "Still worse than the exchange's own price, on history and live: the price is shown first." },
+  { id: "weather-correction", group: "price", point: 4, claim: "The per-station correction of the weather forecast, against the uncorrected forecast", registerId: "2026-12-02-weather-bias-correction", live: { test: "2026-12-14-weather-correction-cli-forward", what: "the corrected against the uncorrected chance", judged: "2027-04-07" }, caveat: "Still worse than the exchange's own price, on history and live: the price is shown first." },
   { id: "devig", group: "price", point: 4, claim: "Taking a bookmaker's margin out of the odds by the power method", registerId: "2026-12-02-devig-method", live: null, caveat: "A very small gain, not in every league." },
 ];
 
@@ -129,7 +130,7 @@ export function resultWords(said: string | null, max = 420): string {
 const fmtN = (n: number) => n.toLocaleString("en-US");
 
 /** The live record of one claim, from the leaderboard row or the estimates kind. */
-export function liveLine(src: LiveSource, board: readonly BoardLite[] | null, kinds: readonly KindLite[] | null): LiveLine {
+export function liveLine(src: LiveSource, board: readonly BoardLite[] | null, kinds: readonly KindLite[] | null, ledger: Record<string, LedgerRead> = {}): LiveLine {
   if ("board" in src) {
     if (!board) return { state: "unread", text: "The live record could not be read just now.", n: null, lastGraded: null };
     const row = board.find((b) => b.id === src.board);
@@ -140,6 +141,12 @@ export function liveLine(src: LiveSource, board: readonly BoardLite[] | null, ki
     if (row.status === "holding") return { state: "holding", text: `Live: ${fmtN(row.forwardN)} graded${row.skill ? `, ${row.skill}` : ""}${lastWords}: holding so far.`, n: row.forwardN, lastGraded: last };
     if (row.forwardN > 0) return { state: "too few", text: `Live: ${fmtN(row.forwardN)} graded${lastWords}; too few to read against the backtest yet (record ${row.forward}).`, n: row.forwardN, lastGraded: last };
     return { state: "none yet", text: `Live record ${row.forward} is being written; nothing graded yet.`, n: 0, lastGraded: null };
+  }
+  if ("test" in src) {
+    const v = ledger[src.test]?.verdict;
+    if (!v) return { state: "unread", text: "The live record could not be read just now.", n: null, lastGraded: null };
+    if (v === "running" || v === "not yet run") return { state: "none yet", text: `Live: its own test (${src.test}) is judged once on ${src.judged}; nothing is said before then.`, n: null, lastGraded: null };
+    return { state: v === "passed" ? "holding" : v === "did not pass" ? "below" : "too few", text: `Live: its own test (${src.test}), ${src.what}: ${v}.`, n: null, lastGraded: null };
   }
   if (!kinds) return { state: "unread", text: "The live record could not be read just now.", n: null, lastGraded: null };
   const k = kinds.find((x) => x.kind === src.kind);
@@ -176,7 +183,7 @@ export function holdsUpView(inp: HoldsUpInputs, entries: readonly HoldsUpEntry[]
       out.dropped.push({ id: e.id, claim: e.claim, registerId: e.registerId, verdict: read?.verdict ?? "could not be read" });
       continue;
     }
-    const record = e.live ? liveLine(e.live, inp.board, inp.kinds) : { state: "none yet" as const, text: "No live record is kept for it yet.", n: null, lastGraded: null };
+    const record = e.live ? liveLine(e.live, inp.board, inp.kinds, inp.ledger) : { state: "none yet" as const, text: "No live record is kept for it yet.", n: null, lastGraded: null };
     const line: HoldsUpLine = { ...e, verdict: read.verdict, result: resultWords(read.said), correction: correctionWord(inp.fdr, e.registerId), record };
     // A board row whose forward record is not kept (forward null) counts as no live record.
     const noRecord = !e.live || (record.state === "none yet" && "board" in e.live && /No live record/.test(record.text));

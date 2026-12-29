@@ -129,7 +129,7 @@ export function CommodityOverview({ v, onPick }: { v: CommoditiesView; onPick?: 
       <h2 className="text-sm font-medium">Every market at a glance</h2>
       <DayLead rows={rows} readAt={v.prices.readAt} />
       {/* tabs12: which commodities read BUY today (the front-month future's shared reading), each opening its card. */}
-      <TabBuyLine className="mt-2" items={buyItems} what="commodities" onOpen={(name) => { const r = rows.find((x) => x.name === name); if (r) go(r.id); }} />
+      <TabBuyLine className="mt-2" items={buyItems} what="commodities" board="futures" onOpen={(name) => { const r = rows.find((x) => x.name === name); if (r) go(r.id); }} />
       <div className="my-1"><BuysOnlyToggle on={onlyBuys} onChange={setOnlyBuys} /></div>
       <p className="text-xs text-muted">
         Click a heading to sort, a row to jump to its card. Colour shows each column&apos;s biggest moves (green up, red down). Prices follow the live stream while a market trades; the changes are from daily closes.

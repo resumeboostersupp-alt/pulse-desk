@@ -240,8 +240,8 @@ export function betBoardWords(r: Pick<CardRow, "id" | "verdict">): string {
   const kind = m[2];
   const known = ["passed", "did not pass", "too few to tell", "void"] as const;
   const verdict = (known as readonly string[]).includes(r.verdict) ? (r.verdict as (typeof known)[number]) : "running";
-  const yes = ratingWords(venue, "yes", { verdict });
-  const no = ratingWords(venue, "no", { verdict });
+  const yes = ratingWords(venue, "yes", { verdict, kind });
+  const no = ratingWords(venue, "no", { verdict, kind });
   const said = yes.proven ? `${yes.word} / ${no.word}` : `${yes.word} / ${no.word} · ${yes.note}`;
   if (kind === "history") return "On the boards: NO BET since 2026-12-20. The record keeps grading what the rule would have called.";
   return `On the boards: ${said}${yes.proven ? "" : ` (${verdict === "running" ? "its record is still running" : `its record: ${verdict}`})`}.`;

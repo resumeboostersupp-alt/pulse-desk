@@ -45,6 +45,8 @@ export type CatalogueRow = {
   forward: string | null;
   /** estimates kinds that hold its forward rows (for the forward N when no kept record reads it). */
   kinds: string[];
+  /** tests1: its rows sit inside another record, so none are counted here; the one day its test is read. */
+  judged?: string;
   where: string;
   fwd?: { range?: string; chance?: "S" | "G" | "H5" | "D5"; btc?: true; vol?: true };
 };
@@ -77,7 +79,7 @@ export const CATALOGUE: readonly CatalogueRow[] = [
   { id: "learn1-wl", name: "Winners and losers model (chance to beat SPY after costs)", kind: "chance", version: "wl-1 (2026-12-14)", role: "champion", baseline: "the share of all stocks that beat SPY after costs", history: "2026-12-14-learn1-wl-model-history", forward: "2026-12-14-learn1-wl-model-forward", kinds: ["learn1-wl-day"], where: "Stock Signal cards (rating; HOLD where the test does not back a call)" },
   { id: "regime", name: "Market state (calm, mixed, stressed)", kind: "range", version: "1 (2026-12-13)", role: "champion", baseline: "the range's coverage in each state", history: "2026-12-13-m5-regime-history", forward: "2026-12-13-m5-stage-b-forward", kinds: ["m5-regime-day"], where: "'Where prices are heading'" },
   { id: "nfl-game", name: "NFL game model", kind: "chance", version: "1 (2026-12-05)", role: "recorded only", baseline: "the betting market", history: "2026-12-05-nfl-game-model-history", forward: "2026-12-05-nfl-game-model-forward", kinds: ["game"], where: "NFL desk" },
-  { id: "weather-corrected", name: "Weather corrected chance", kind: "chance", version: "1 (2026-12-02)", role: "champion", baseline: "the market price", history: "2026-12-02-weather-bias-correction", forward: "2026-12-02-weather-forward-nbm", kinds: ["weather-fwd"], where: "Weather bets" },
+  { id: "weather-corrected", name: "Weather corrected chance", kind: "chance", version: "1 (2026-12-02)", role: "champion", baseline: "the uncorrected forecast", history: "2026-12-02-weather-bias-correction", forward: "2026-12-14-weather-correction-cli-forward", kinds: [], judged: "2027-04-07", where: "Weather bets" },
 ];
 
 // ------------------------------------------------------------------ live skill and status
@@ -104,6 +106,8 @@ export type Board = {
   skill: string | null;
   status: "below its baseline" | "holding" | "too few to tell" | "no live record" | "not shown";
   demotion: string | null;
+  /** The one day its test is read, where its rows are not counted here. */
+  judged?: string;
 };
 
 const in100 = (x: number | null) => (x == null ? "–" : `${Math.round(x * 100)} in 100`);
@@ -140,11 +144,12 @@ export function buildBoard(live: Live, history: Record<string, History>): Board[
     }
     const hv = c.history ? history[c.history]?.verdict ?? "see results file" : "no history test";
     const below = belowBaseline(state);
-    const status: Board["status"] = c.role === "not shown" ? "not shown" : below ? "below its baseline" : state === "holding" || state === "passed" ? "holding" : c.forward ? (n ? "too few to tell" : "no live record") : "no live record";
+    const status: Board["status"] = c.role === "not shown" ? "not shown" : below ? "below its baseline" : state === "holding" || state === "passed" ? "holding" : c.forward ? (n || c.judged ? "too few to tell" : "no live record") : "no live record";
     return {
       id: c.id, name: c.name, kind: c.kind, version: c.version, role: c.role, baseline: c.baseline, where: c.where,
       history: c.history, historyVerdict: hv, forward: c.forward, forwardN: n, skill, status,
       demotion: below ? demotionWords(c.name, n, c.baseline) : null,
+      ...(c.judged ? { judged: c.judged } : {}),
     };
   });
 }
@@ -157,8 +162,9 @@ export function onScreen(model: string, challengerForwardPassed: boolean, decisi
 }
 
 /** The Live skill cell (dataaudit8 A5): the figure once read; else whether a live record exists and how far it has got. Pure. */
-export function skillText(r: Pick<Board, "skill" | "forward" | "forwardN">): string {
+export function skillText(r: Pick<Board, "skill" | "forward" | "forwardN" | "judged">): string {
   if (r.skill) return r.skill;
   if (!r.forward) return "no live record";
+  if (r.judged) return `not read yet (judged once on ${r.judged})`;
   return `not read yet (${r.forwardN.toLocaleString("en-US")} graded)`;
 }

@@ -20,7 +20,7 @@ test("a capped card holds the cap from its first paint instead of drawing in ful
 });
 
 test("the first line of Crypto, Commodities and Small deals: BUYs strongest first, the rest counted, the newest close", async () => {
-  const { buySummary, buySentence, BUY_RECORD_WORDS } = await import("./tab-buy-line.ts");
+  const { buySummary, buySentence, buyRecordWords } = await import("./tab-buy-line.ts");
   const W = (await import("./rating-words.ts")).verdictWord("stocks-indicator", true);
   const cells = new Map([
     ["BTC-USD", { code: 1, rank: 5, day: "2026-12-18" }],
@@ -35,15 +35,18 @@ test("the first line of Crypto, Commodities and Small deals: BUYs strongest firs
   assert.equal(buySentence(s, "coins", 1), `2 of these coins read ${W} today (ETH and 1 more), 1 of them strong; 1 NOT A BUY, 1 not read.`);
   assert.equal(buySentence(buySummary(["CL=F"], cells), "commodities"), `None of these commodities reads ${W} today; 1 NOT A BUY.`);
   assert.equal(buySentence(buySummary([], cells), "deal stocks"), "No deal stocks listed yet.");
-  // ratings4: the rule's record from rating-evidence.ts (n, when the first grade is due, the past record), with its register id.
-  assert.match(BUY_RECORD_WORDS, /^Leans up, not a proven edge: no live call graded yet \(n = 0\); the first grade (is|was) due \d{4}-\d{2}-\d{2}.*Register 2026-12-14-signals1-indicator-rule-forward\./);
+  // tests1: a list quotes a record of its own market or says there is none; Crypto and Commodities quoted the stock record.
+  assert.equal(buyRecordWords("crypto"), "Leans up, not a proven edge: no test judges this rule on coins yet, so there is no record to show. A reading, not an order.");
+  assert.equal(buyRecordWords("futures"), "Leans up, not a proven edge: no test judges this rule on futures yet, so there is no record to show. A reading, not an order.");
+  for (const b of ["crypto", "futures", "fx", "funds"] as const) assert.doesNotMatch(buyRecordWords(b), /SPY|any stock|signals1|\d/, b);
+  assert.match(buyRecordWords("stocks-indicator"), /2026-12-27-buys1-strict-buy-forward/);
 });
 
 test("Crypto, Commodities and Small deals open on that line; Crypto's figures row holds its place while the board is read", () => {
   const desk = src("desk.tsx");
   assert.match(desk, /tab === "crypto" && \(\s*<TabBuyLine\s+items=\{coinItems\}/);
   assert.match(desk, /hold=\{!board && !boardError \? 6 : 0\} holdSubs=\{3\}/);
-  assert.match(src("commodities-round2.tsx"), /<TabBuyLine className="mt-2" items=\{buyItems\} what="commodities"/);
+  assert.match(src("commodities-round2.tsx"), /<TabBuyLine className="mt-2" items=\{buyItems\} what="commodities" board="futures"/);
   assert.match(src("small-deals.tsx"), /<TabBuyLine items=\{listed\} what="deal stocks" stocks \/>/);
   const line = src("tab-buy-line.tsx");
   assert.match(line, /useSignalCells\(asked\)/, "the same shared cells as every Signal column");

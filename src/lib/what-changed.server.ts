@@ -2,7 +2,7 @@
 // Store only: screen_days, estimates (kinds "confluence-day", "pick", "crowd"), congress_trades, kv. No outside host.
 import { MIN_BET_MOVE, pairAt, sinceView, starredChanges, type SlotPair, type StarredRow, betChanges, changedHeadline, evidenceChanges, filingChanges, pickChanges, priceChanges, shortageChanges, testChanges, verdictFlips, FLIPS_KEPT, type ShortageLevelChange, type ConfluenceSnap, type CrowdMove, type FilingRow, type FlagRow, type PickSnapRow, type VerdictFlip, type VerdictSnapshot, type WhatChanged } from "./what-changed.ts";
 import { CONFLUENCE_KIND } from "./evidence.ts";
-import { ratingWords } from "./rating-words.ts";
+import { boardOfAsset, ratingWords, type Board } from "./rating-words.ts";
 import { readStrictDays } from "./buys6/shown.server.ts";
 import { NOT_CHECKED, codeOn, type StrictDays } from "./buys6/shown.ts";
 import { PICK_KIND, SECTIONS, type Section } from "./top-picks.ts";
@@ -127,8 +127,8 @@ function stockWord(symbol: string, r: string, day: string, strict: StrictDays): 
   const code = codeOn(symbol, day, strict);
   return code === NOT_CHECKED ? null : code === 2 ? readingWord("buy") : "watch";
 }
-/** What the site calls each stored reading (rating-words.ts): the indicator rule's record is still running. */
-const readingWord = (r: string): string => (r === "buy" ? ratingWords("stocks-indicator", "buy").word.toLowerCase() : r === "sell" ? ratingWords("stocks-indicator", "sell").word.toLowerCase() : r === "watch" ? "watch" : "no signal");
+/** What the site calls each stored reading (rating-words.ts), from the board of its own market. */
+const readingWord = (r: string, board: Board = "stocks-indicator"): string => (r === "buy" ? ratingWords(board, "buy").word.toLowerCase() : r === "sell" ? ratingWords(board, "sell").word.toLowerCase() : r === "watch" ? "watch" : "no signal");
 
 const sinceMemo = new Map<string, { at: number; value: Promise<WhatChanged> }>();
 /** Looks are compared from the start of their ten minutes, so looks close together share one answer. */
@@ -218,7 +218,7 @@ async function buildSince(sql: Sql, asked: number, since: number, symbols: reado
       const cell = { r: String(Array.isArray(v) ? v[1] : o.r), close, day: isStock ? x.slot : String(o.day ?? x.slot).slice(0, 10) };
       by.set(symbol, { ...by.get(symbol), ...(x.slot === p.now ? { now: cell } : { prev: cell }) });
     }
-    for (const [symbol, c] of by) if (c.now) starredRows.push({ symbol, title: symbol, reading: (isStock ? stockWord(symbol, c.now.r, c.now.day, strict) : readingWord(c.now.r)) ?? "not checked yet", wasReading: c.prev ? (isStock ? stockWord(symbol, c.prev.r, c.prev.day, strict) : readingWord(c.prev.r)) : null, close: c.now.close, closeDay: c.now.day, wasClose: c.prev?.close ?? null, wasDay: c.prev?.day ?? null });
+    for (const [symbol, c] of by) if (c.now) starredRows.push({ symbol, title: symbol, reading: (isStock ? stockWord(symbol, c.now.r, c.now.day, strict) : readingWord(c.now.r, boardOfAsset(symbol))) ?? "not checked yet", wasReading: c.prev ? (isStock ? stockWord(symbol, c.prev.r, c.prev.day, strict) : readingWord(c.prev.r, boardOfAsset(symbol))) : null, close: c.now.close, closeDay: c.now.day, wasClose: c.prev?.close ?? null, wasDay: c.prev?.day ?? null });
   };
   collect(stockRows, stocks, true);
   collect(assetRows, assets, false);

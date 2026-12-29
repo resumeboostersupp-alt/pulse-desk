@@ -10,6 +10,7 @@ import { BADGE_EVENT, type AlertsToday } from "@/lib/nav-badges";
 import { readWatch, WATCH_EVENT } from "@/components/watch-star";
 import { loadAssetSignal } from "@/lib/signals/signal.functions";
 import { FLIP_EVERY_MS, FLIP_KEY, FLIP_MAX, buyFlips, flipNotice, readFlipState, verdictFromAnswer } from "@/lib/buy-flip";
+import { boardOfListing, type Board } from "@/lib/rating-words";
 
 export const SHOWN_KEY = "pulse-desk-alerts-shown";
 /** Which alert kinds this browser switched on (the squeeze kinds start off) or off (the others start on). */
@@ -124,9 +125,12 @@ export function BuyFlipWatcher() {
       busy.current = true;
       try {
         const now: Record<string, "BUY" | "NOT A BUY" | null> = {};
+        const boards = new Map<string, Board>();
         for (const s of stocks) {
           const sym = s.symbol.toUpperCase();
-          now[sym] = verdictFromAnswer(await ask({ data: { kind: "equity", id: sym } }).catch(() => null), "equity", sym);
+          const got = await ask({ data: { kind: "equity", id: sym } }).catch(() => null);
+          now[sym] = verdictFromAnswer(got, "equity", sym);
+          boards.set(sym, boardOfListing("stocks-indicator", got?.strict?.kind));
         }
         const { flipped, next } = buyFlips(before.verdicts, now);
         try {
@@ -136,7 +140,7 @@ export function BuyFlipWatcher() {
         }
         const allowed = typeof Notification !== "undefined" && Notification.permission === "granted";
         if (!allowed) return;
-        for (const sym of flipped) { const t = flipNotice(sym); new Notification(t.title, { body: t.body, tag: `buy-flip|${sym}` }); }
+        for (const sym of flipped) { const t = flipNotice(sym, boards.get(sym)); new Notification(t.title, { body: t.body, tag: `buy-flip|${sym}` }); }
       } finally {
         busy.current = false;
       }

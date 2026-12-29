@@ -48,10 +48,11 @@ test("model health: logs and bookkeeping are not listed as predictions; not-show
   assert.equal(healthSummary(rows), "1 models and records: 0 need a look now, 0 to watch, 1 fine");
 });
 
-test("model health: the weather and squeeze leaderboard rows count their own forward kinds (O7)", () => {
-  const rows = modelHealth({ records: [rec("weather-fwd", { scored: 40 })], calibrations: [], boards: [board("weather-corrected", { forwardN: 0, status: "no live record" })], datasets: [], now: NOW });
+test("model health: the squeeze row counts its own forward kind (O7); the weather correction waits for its own test and counts no other record (tests1)", () => {
+  const rows = modelHealth({ records: [rec("weather-fwd", { scored: 40 }), rec("squeeze-v2-day", { scored: 40 })], calibrations: [], boards: [board("weather-corrected", { forwardN: 0, status: "too few to tell", judged: "2027-04-07" }), board("squeeze-v2", { forwardN: 0, status: "no live record" })], datasets: [], now: NOW });
   assert.doesNotMatch(one(rows, "model:weather-corrected").flags.join(" "), /no graded live row/);
-  assert.match(one(rows, "model:weather-corrected").forward, /^40 graded/);
+  assert.equal(one(rows, "model:weather-corrected").forward, "judged once on 2027-04-07");
+  assert.match(one(rows, "model:squeeze-v2").forward, /^40 graded/);
 });
 
 // ---------------------------------------------------------------- B5: the stale-quarter line while the readers are paused

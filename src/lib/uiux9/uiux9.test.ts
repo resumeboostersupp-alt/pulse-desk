@@ -84,7 +84,7 @@ test("the verdict badge: quiet look and the one Untested tag for an untested buy
 
 test("Today's calls pass the row's tested state and sit under the tag; a phone starts with five", () => {
   const src = read("components/signals-today.tsx");
-  assert.match(src, /sell=\{x\.r === "sell"\} tested=\{x\.tested\} tag="under" wordDay=\{x\.wordDay\} \/>/);
+  assert.match(src, /sell=\{x\.r === "sell"\} tested=\{x\.tested && x\.kind !== "equity"\} tag="under" wordDay=\{x\.wordDay\} \/>/);
   assert.match(src, /<PhoneList first=\{CALLS_PHONE_FIRST\} total=\{rows\.strongest\.length\} noun="calls"/);
   assert.match(src, /const CALLS_PHONE_FIRST = 5;/);
   // The held place keeps the same cut and the button's height, so nothing moves when the calls land.

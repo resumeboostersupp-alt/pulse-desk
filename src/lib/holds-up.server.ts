@@ -41,7 +41,7 @@ export async function holdsUpFrom(card: CallScorecard | null): Promise<HoldsUpVi
     import("./leaderboard.ts"),
     import("./test-ledger.ts"),
   ]);
-  const ids = [...HOLDS_UP.map((e) => e.registerId), SURVIVOR_CHECK_ID, ...SIGNALS_REGISTRY.map((s) => s.registerIds[0])];
+  const ids = [...HOLDS_UP.flatMap((e) => (e.live && "test" in e.live ? [e.registerId, e.live.test] : [e.registerId])), SURVIVOR_CHECK_ID, ...SIGNALS_REGISTRY.map((s) => s.registerIds[0])];
   const ledger = await ledgerReads(ids);
   const retired = retiredSignals(edgeLedger, (id) => {
     const r = ledger.get(id);
