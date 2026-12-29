@@ -4,6 +4,7 @@
 import type { Sql } from "../db.ts";
 import { lastClosedSession, sessionsBetween } from "../nyse-calendar.ts";
 import { sessionAfter } from "../signals/forward.ts";
+import { onTime } from "../sig6/on-time.ts";
 import * as S from "./strict.ts";
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
@@ -132,7 +133,9 @@ export async function gradeStrictRecords(sql: Sql, o: Deps): Promise<{ graded: n
 
 /** The learn5-card call's step: write the newest closed session, grade what is due, keep the counts. */
 export async function runStrict(sql: Sql, now: Date = new Date()): Promise<string> {
-  const wrote = await writeStrict(sql, lastClosedSession(now.getTime(), 15));
+  const day = lastClosedSession(now.getTime(), 15);
+  // tests2 (register 2026-12-29-tests2-strict-buy-written-on-time): never a session written after the next one opened.
+  const wrote = onTime(day, now).onTime ? await writeStrict(sql, day) : `${day} not written: the next session has opened, so it is left out`;
   const { labelCloses, spyOn } = await import("../screener-forward.server.ts");
   const [latest] = await sql<{ day: string | null }>`select max(day)::text as day from closes_daily where symbol = 'SPY'`;
   const g = await gradeStrictRecords(sql, { stored: latest?.day ? String(latest.day).slice(0, 10) : null, until: Date.now() + 15_000, closesFor: (s, a, b) => labelCloses(sql, s, a, b), spyFor: (d) => spyOn(sql, d) });
