@@ -167,8 +167,8 @@ export function stallItems(raw, nowMs) {
 
 /** cicd2: the conclusions that mean a run did not do its work. */
 export const FAILED_CONCLUSIONS = new Set(["failure", "timed_out", "startup_failure"]);
-/** cicd2: workflows whose red run is not a failure of the job (none since alerts-send keeps an issue instead). */
-export const FAIL_EXEMPT = new Set([]);
+/** cicd5: judged by its own rule, one verdict per kind of check, with the test's name (ci-red-lib.mjs). */
+export const FAIL_EXEMPT = new Set(["ci.yml"]);
 
 /**
  * cicd2 (CI/CD audit 2 item 4, 2026-12-20): whether a workflow keeps failing, read from its runs on main (newest first,

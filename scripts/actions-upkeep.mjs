@@ -9,6 +9,8 @@
 // and run links.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { cachePlan, FAIL_EXEMPT, failingState, firesBetween, isDue, lastFire, readWorkflow, runWord, stalledSince } from "./actions-upkeep-lib.mjs";
+import { mainRedItems, readMainReds } from "./ci-red-lib.mjs";
+import { fetchRetry } from "./net-retry.mjs";
 
 const env = process.env;
 const repo = env.GITHUB_REPOSITORY;
@@ -19,13 +21,17 @@ if (!repo || (!token && env.UPKEEP_DISPATCH === "1")) {
   process.exit(1);
 }
 const SELF = "actions-upkeep.yml";
-const api = async (path, init = {}) => {
-  const r = await fetch(`https://api.github.com/repos/${repo}${path}`, {
+const ask = async (path, init = {}) => {
+  const r = await fetchRetry(`https://api.github.com/repos/${repo}${path}`, () => ({
     ...init,
     headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "pulse-desk-actions-upkeep", ...(init.headers ?? {}) },
     signal: AbortSignal.timeout(30_000),
-  });
+  }));
   if (!r.ok && r.status !== 204) throw new Error(`GitHub answered ${r.status} for ${path.split("?")[0]}`);
+  return r;
+};
+const api = async (path, init) => {
+  const r = await ask(path, init);
   return r.status === 204 ? null : r.json();
 };
 
@@ -37,7 +43,7 @@ const weekAgo = now - 7 * 86_400_000;
 // against the job token's 1,000): no loop spends the allowance.
 const own = await api(`/actions/workflows/${SELF}/runs?branch=main&per_page=5`).catch(() => null);
 const recent = (own?.workflow_runs ?? []).find((r) => String(r.id) !== String(env.UPKEEP_SELF_RUN ?? "") && r.status === "completed" && r.conclusion === "success" && now - Date.parse(r.created_at) < 10 * 60_000);
-if (recent && env.GITHUB_EVENT_NAME !== "workflow_dispatch") {
+if (recent && env.GITHUB_EVENT_NAME !== "workflow_dispatch" && env.UPKEEP_CI_RED !== "1") {
   console.log(`Another upkeep ran ${Math.round((now - Date.parse(recent.created_at)) / 1000)} s ago (${recent.html_url}); nothing to do.`);
   process.exit(0);
 }
@@ -47,7 +53,15 @@ if (recent && env.GITHUB_EVENT_NAME !== "workflow_dispatch") {
 // here (PUT .../enable, the documented way; this job's token has actions: write) while this job still runs. Once a
 // month (the 1st, 03:00 to 03:59 UTC) every active timed workflow is also enabled again, which GitHub's documentation
 // does not promise resets the 60-day count: the runbook says what to do if GitHub's warning email comes anyway.
-const states = new Map(((await api(`/actions/workflows?per_page=100`).catch(() => null))?.workflows ?? []).map((w) => [String(w.path).split("/").pop(), w.state]));
+// cicd5: every page. The list held 111 on 2026-12-29 (GitHub keeps deleted files' entries), so the 11 past the first
+// hundred were never seen as switched off.
+const known = [];
+for (let page = 1; page <= 5; page++) {
+  const got = (await api(`/actions/workflows?per_page=100&page=${page}`).catch(() => null))?.workflows ?? [];
+  known.push(...got);
+  if (got.length < 100) break;
+}
+const states = new Map(known.map((w) => [String(w.path).split("/").pop(), w.state]));
 const monthlyTouch = new Date(now).getUTCDate() === 1 && new Date(now).getUTCHours() === 3;
 const files = readdirSync(".github/workflows").filter((f) => /\.ya?ml$/.test(f)).sort();
 const rows = [];
@@ -145,6 +159,16 @@ if (env.GITHUB_STEP_SUMMARY) writeFileSync(env.GITHUB_STEP_SUMMARY, md, { flag: 
 // The upkeep's own work is done whatever the other jobs said: their failures are theirs, read by the Health alert.
 // ops1: stalls go to the Health alert (Actions cache file upkeep-stalls.json), which keeps one GitHub issue per stalled
 // workflow; this job does not fail for them (a failure every 15 minutes would be an email every 15 minutes).
-writeFileSync("upkeep-stalls.json", JSON.stringify({ at: new Date(now).toISOString(), stalls: rows.filter((r) => r.stalled != null || r.stuck).map((r) => ({ file: r.file, name: r.name, hours: r.stalled === Infinity ? null : r.stalled ?? null, never: r.stalled === Infinity, action: r.action })), failing: rows.filter((r) => r.failing).map((r) => ({ file: r.file, name: r.name, why: r.failing.why, hours: r.failing.hours, url: r.failing.url })) }));
+// cicd5: what is red on main in CI, each kind of check by its own newest verdict, with the tests' names. null: unreadable.
+const ciRed = await readMainReds({
+  runs: async () => (await api("/actions/workflows/ci.yml/runs?branch=main&status=completed&per_page=30")).workflow_runs,
+  jobs: async (id) => (await api(`/actions/runs/${id}/jobs?per_page=100`)).jobs,
+  log: async (id) => (await ask(`/actions/jobs/${id}/logs`)).text(),
+}).catch((e) => {
+  console.log(`CI on main could not be read: ${e instanceof Error ? e.message : "unknown"}`);
+  return null;
+});
+for (const i of mainRedItems(ciRed)) console.log(i.text);
+writeFileSync("upkeep-stalls.json", JSON.stringify({ at: new Date(now).toISOString(), ciRed, stalls: rows.filter((r) => r.stalled != null || r.stuck).map((r) => ({ file: r.file, name: r.name, hours: r.stalled === Infinity ? null : r.stalled ?? null, never: r.stalled === Infinity, action: r.action })), failing: rows.filter((r) => r.failing).map((r) => ({ file: r.file, name: r.name, why: r.failing.why, hours: r.failing.hours, url: r.failing.url })) }));
 const failedStarts = rows.filter((r) => r.action?.startsWith("could not start"));
 process.exit(failedStarts.length ? 1 : 0);

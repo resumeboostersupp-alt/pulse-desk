@@ -216,3 +216,31 @@ jobs:
           TEST_SHARD: ${{ matrix.shard }}/4
           TEST_CONCURRENCY: "8"
         run: node scripts/clock-ahead-run.mjs
+
+  # The calendar walk (cicd5, 2026-12-29): the time-bomb guard above cannot see tomorrow (120 days ahead is one date).
+  # Every test that reads the clock runs again on the coming days and on the coming year's special days (holidays, early
+  # closes, month ends, clock changes, with the days around them): the light ones on about 30 dates a night, the ones
+  # with a database, which are slow, on four; scripts/clock-walk-lib.mjs. One job, on main only: nightly, and after each release, so a red walk clears when the release that mends it is out. It
+  # is not one of the two checks a release waits for.
+  clock-walk:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: node_modules for this lock file
+        id: nm
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: nm-${{ runner.os }}-node22-npm11.9.0-${{ hashFiles('package-lock.json') }}
+      - if: steps.nm.outputs.cache-hit != 'true'
+        run: npm install -g npm@11.9.0 --no-audit --no-fund
+      - if: steps.nm.outputs.cache-hit != 'true'
+        run: npm ci
+      - name: Tests that read the clock, on the coming dates
+        run: node --experimental-strip-types scripts/clock-walk.mjs

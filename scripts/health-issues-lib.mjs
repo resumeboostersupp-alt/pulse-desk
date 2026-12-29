@@ -9,6 +9,10 @@
 export const LABEL = "health-alert";
 export const CLOSE_AFTER_HOURS = 6;
 export const REOPEN_WITHIN_DAYS = 14;
+/** cicd5: keys whose every new run is news: an open issue gets a comment (an e-mail) when its text names another run.
+ * CI's issue stood open through several reds in December, and an edit of an open issue tells nobody. */
+export const TELL_EACH_RUN = new Set(["actions:failed:ci"]);
+const runsIn = (text) => [...String(text ?? "").matchAll(/\/actions\/runs\/(\d+)/g)].map((m) => m[1]);
 const MARK = (id) => `<!-- health-key: ${id} -->`;
 const SEEN = /<!-- last-red: ([0-9TZ:.-]+) -->/;
 
@@ -46,7 +50,7 @@ export function bodyOf(row, nowIso, runUrl) {
 /**
  * The plan for one run. failing: the verdict's failing rows (red, not acknowledged). issues: this job's issues
  * (label LABEL), open and recently closed, as the API lists them ({ number, state, body, closed_at }).
- * Returns actions: { op: "open", row } | { op: "update", number, row } | { op: "reopen", number, row } |
+ * Returns actions: { op: "open", row } | { op: "update", number, row, tell } (tell: also comment, TELL_EACH_RUN) | { op: "reopen", number, row } |
  * { op: "close", number, id }.
  */
 export function issuePlan(failing, issues, nowMs, runUrl = "") {
@@ -64,7 +68,7 @@ export function issuePlan(failing, issues, nowMs, runUrl = "") {
   for (const row of failing) {
     const i = byKey.get(row.id);
     const body = bodyOf(row, nowIso, runUrl);
-    if (i?.state === "open") plan.push({ op: "update", number: i.number, row, body });
+    if (i?.state === "open") plan.push({ op: "update", number: i.number, row, body, tell: TELL_EACH_RUN.has(row.id) && runsIn(row.text).some((r) => !runsIn(i.body).includes(r)) });
     else if (i && i.closed_at && nowMs - Date.parse(i.closed_at) < REOPEN_WITHIN_DAYS * 86_400_000) plan.push({ op: "reopen", number: i.number, row, body });
     else plan.push({ op: "open", row, title: titleOf(row), body });
   }

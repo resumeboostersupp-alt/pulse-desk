@@ -15,7 +15,7 @@ export const MAX_RUNS = 260;
 /** jobs1: how far back the failed-run list reaches. */
 export const FAILED_WINDOW_MS = 24 * 3_600_000;
 
-export type ActionsRun = { workflow: string; at: number; status: string; conclusion: string | null; event: string; url: string | null; /** jobs1: the run's branch, when the list carried it. */ branch?: string | null };
+export type ActionsRun = { workflow: string; at: number; status: string; conclusion: string | null; event: string; url: string | null; /** jobs1: the run's branch, when the list carried it. */ branch?: string | null; /** cicd5: the failing tests' names, for CI on main. */ note?: string | null };
 export type ActionsLog = {
   storedAt: number;
   latest: ActionsRun[];
@@ -35,7 +35,7 @@ function cleanRun(raw: unknown): ActionsRun | null {
   const status = text(r?.status, 20);
   if (!workflow || !Number.isFinite(at) || !status) return null;
   const url = text(r?.url, 200);
-  return { workflow, at, status, conclusion: text(r?.conclusion, 20), event: text(r?.event, 30) ?? "", url: url && URL_OK.test(url) ? url : null, branch: text(r?.headBranch, 120) };
+  return { workflow, at, status, conclusion: text(r?.conclusion, 20), event: text(r?.event, 30) ?? "", url: url && URL_OK.test(url) ? url : null, branch: text(r?.headBranch, 120), ...(text(r?.note, 280) ? { note: text(r?.note, 280) } : {}) };
 }
 
 /**
@@ -66,11 +66,15 @@ const isFailure = (r: ActionsRun) => r.status === "completed" && (r.conclusion =
 
 export type FailureItem = { id: string; level: "red" | "amber"; text: string };
 
+/** cicd5: failures in 24 hours that stay red even when the newest run succeeded. */
+export const KEEPS_FAILING = 3;
+
 /**
  * jobs1: the health items for the last 24 hours' failed runs, one per workflow and kind of branch. RED for a run on main
  * (a scheduled job, a hand start, main's own CI): the site's own jobs. AMBER for any other branch (a builder's or a pull
  * request's CI): shown on Data status and /api/health, no issue. A stored list over 3 hours old says so (the Watch
- * stores it twice an hour).
+ * stores it twice an hour). cicd5: AMBER too once the job has succeeded on main since, unless it failed KEEPS_FAILING
+ * times: a job that failed once and is well again used to stay red for the rest of the 24 hours.
  */
 export function failureItems(log: ActionsLog | null, now: number): FailureItem[] {
   if (!log || !Array.isArray(log.failed24)) return [];
@@ -87,10 +91,13 @@ export function failureItems(log: ActionsLog | null, now: number): FailureItem[]
     const branches = [...new Set(list.map((r) => r.branch).filter((b): b is string => !!b))];
     const slug = workflow.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     const newest = list.reduce((a, r) => Math.max(a, r.at), 0);
+    const since = where === "main" && log.latest.find((r) => r.workflow === workflow && (!r.branch || r.branch === "main") && r.conclusion === "success" && r.at > newest);
+    const well = !!since && list.length < KEEPS_FAILING;
+    const note = list.find((r) => r.note)?.note;
     out.push({
       id: `${where === "main" ? "failed" : "failed-branch"}:${slug}`,
-      level: where === "main" ? "red" : "amber",
-      text: `${workflow} failed ${list.length} time${list.length === 1 ? "" : "s"} in the last 24 hours ${where === "main" ? "on main" : `on ${branches.slice(0, 3).join(", ")}${branches.length > 3 ? ` and ${branches.length - 3} more` : ""}`} (newest ${nyClock(newest, now)}).`,
+      level: where === "main" && !well ? "red" : "amber",
+      text: `${workflow} failed ${list.length} time${list.length === 1 ? "" : "s"} in the last 24 hours ${where === "main" ? "on main" : `on ${branches.slice(0, 3).join(", ")}${branches.length > 3 ? ` and ${branches.length - 3} more` : ""}`} (newest ${nyClock(newest, now)})${since ? `; it has succeeded since (${nyClock(since.at, now)})` : ""}${note && !since ? `: ${note}` : ""}.`,
     });
   }
   if (now - log.storedAt > 3 * 3_600_000) out.push({ id: "failed:list-old", level: "amber", text: `The list of failed GitHub runs was last stored ${Math.round((now - log.storedAt) / 3_600_000)} hours ago (the Watch job stores it twice an hour).` });

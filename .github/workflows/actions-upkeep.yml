@@ -43,6 +43,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           UPKEEP_DISPATCH: "1"
           UPKEEP_SELF_RUN: ${{ github.run_id }}
+          UPKEEP_CI_RED: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.name == 'CI' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'failure' && '1' || '' }}
         run: node scripts/actions-upkeep.mjs
       # ops1: the stalled workflows, for the Health alert (one GitHub issue per stalled job).
       - name: Keep the stall list for the Health alert
@@ -51,3 +52,10 @@ jobs:
         with:
           path: upkeep-stalls.json
           key: upkeep-stalls-${{ github.run_id }}
+      # cicd5: a red CI run on main starts the Health alert at once, so its issue names the test within minutes and not at
+      # the alert's next two-hourly turn.
+      - name: Tell the Health alert at once when CI went red on main
+        if: github.event_name == 'workflow_run' && github.event.workflow_run.name == 'CI' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'failure' && hashFiles('upkeep-stalls.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run health-alert.yml -R "$GITHUB_REPOSITORY" --ref main
