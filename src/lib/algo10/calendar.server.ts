@@ -11,6 +11,7 @@ import { LOOK_PARTS } from "../algo11/looks.server.ts";
 import { ownFees } from "../bp13/own-fees.ts";
 import { src7Params } from "../src7/params.ts";
 import { stopOf } from "../algo21/stops.ts";
+import { countedLooks, looksUnjudged } from "../algo21/counted.server.ts";
 import { chanceReady, looksIn, type Entry, type SoFar } from "./calendar.ts";
 
 /** Which stored field marks an entry's rows, for a count: the fence's list, and three entries that judge no new chance. */
@@ -69,11 +70,18 @@ export async function algo10Calendar(sql: Sql, now: number = Date.now(), year = 
     const soFar = r ? { rows: r.graded, byDay: c?.byDay ?? {}, group: c?.group ?? "Props" } : (c ?? null);
     return { ...l, ...(stopOf(l.id) ? { of: 1, endsHere: stopOf(l.id)!.why } : {}), daysLeft: Math.round((Date.parse(l.date) - Date.parse(today)) / 86_400_000), soFar: soFar?.rows ?? null, countedBy: r ? "the entry's own rule" : c ? "graded contracts carrying its field" : null, ...chanceReady(l, soFar, today), readBy: r?.route ?? null };
   });
+  // algo21: the tests read at a count, each with its expected day; and what is due in two weeks with nothing to read it.
+  const openOf = async (id: string) => isOpen.get(id) ?? (deps.open ?? stillOpen)(id, entries);
+  const counted = await countedLooks(sql, now, { entries, open: openOf });
+  const unjudged = await looksUnjudged(sql, now, { entries, open: openOf, counted });
   const tally = (of: (l: (typeof looks)[number]) => boolean) => looks.filter(of).length;
   return {
     ok: true, today, year, registerEntries: entries.length,
     summary: { looks: looks.length, entries: new Set(looks.map((l) => l.id)).size, dates: new Set(looks.map((l) => l.date)).size, withRowsSoFar: tally((l) => l.soFar != null), withALookRoute: tally((l) => l.readBy != null), likelyReady: tally((l) => l.chance != null && l.chance >= 0.8), unlikelyReady: tally((l) => l.chance != null && l.chance < 0.2) },
     looks,
+    /** Read at a count, or at a count or a date, whichever comes first: the count now, rows a day, the expected day and the judge. */
+    counted,
+    unjudged,
     /** Judging words that name a date of the year this route could not place: read these by hand. */
     unread: named.unread.filter((id) => isOpen.get(id)),
     note: "Dates and counts asked are read from the register's own words. A later entry that amends an older one's date is not followed. readBy null: no look route reads it; a study or a builder must. Counts only: no settlement, chance or price is selected; nothing is written.",

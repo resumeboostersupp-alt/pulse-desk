@@ -3,7 +3,7 @@
 //   2. `judgedBy`: another function already gives its verdict, and a route, a collector step or a script calls it;
 //   3. `notJudged`: nothing gives its verdict yet, with the reason.
 // judges.test.ts fails for an entry in none of them, for a judge that is gone or that nothing calls, and for a reason given
-// to an entry registered after 2026-12-28: a new forward entry needs its judge first. Nothing reads this file at run time.
+// to an entry registered after 2026-12-28: a new forward entry needs its judge first. The calendar reads `judgedBy` (algo21).
 
 /** The function that gives the verdict, the file that calls it, and the entries it judges. Paths from src/lib. */
 export const judgedBy: ReadonlyArray<readonly [judge: string, caller: string, ids: readonly string[]]> = [
@@ -79,6 +79,16 @@ export const judgedBy: ReadonlyArray<readonly [judge: string, caller: string, id
   ["evidence.ts#tallyOf", "evidence.server.ts", ["2026-12-12-confluence-forward"]],
   ["after-hours.server.ts#gradeAfterHours", "ledger.server.ts", ["2026-12-07-after-hours-forward"]],
   ["buying-windows.ts#recordOf", "buying-windows.server.ts", ["2026-12-07-buying-windows-tiers-forward"]],
+  // algo21: entries read at a count, with no date a calendar can place. Their records are worked out again at every write.
+  ["chance-record.ts#scoreBtc", "chance-record.server.ts", ["2026-12-12-m5-btc15-forward"]],
+  ["chance-table.ts#scoreTableForward", "chance-record.ts", ["2026-12-12-m5-chance-table-forward", "2026-12-13-m5-drawer-horizons-forward"]],
+  ["range-record.ts#modelRecord", "range-record.server.ts", ["2026-12-12-m5-shown-ranges-forward", "2026-12-12-m5-conformal-stocks-forward", "2026-12-13-m5-conformal-assets-forward"]],
+  ["stage-b-record.ts#scoreVolForward", "stage-b.server.ts", ["2026-12-13-m5-stage-b-forward", "2026-12-13-m5-vol-forward-pages"]],
+  ["outside-ledger.ts#verdictOf", "outside-record.ts", ["2026-12-02-outside-forward"]],
+  ["props-book-line.ts#decideBook", "../../scripts/backtest-props-sportsbook-line.mjs", ["2026-12-02-props-sportsbook-line"]],
+  ["props-gate.ts#decideGate", "../../scripts/backtest-props-gate.mjs", ["2026-12-02-props-model-gate"]],
+  ["pm-edge.ts#scoreForward", "pm-edge.server.ts", ["2026-12-07-pm-source-vs-mid-forward"]],
+  ["breakout-forward.ts#keepJudged", "breakout-forward.server.ts", ["2026-12-05-breakout-rules-forward"]],
   ["sec-history.ts#scoreSecHistory", "sec-history.server.ts", ["2026-12-07-sec-fundamentals-history"]],
 ];
 
@@ -89,7 +99,7 @@ export const notJudged: ReadonlyArray<readonly [why: string, ids: readonly strin
   ["Its tally says decided at the count and gives the Fisher p, but never HOLDS or FAILS, and nothing makes it decide on 2027-12-31 (h8: 2028-06-30).", ["2026-12-06-explosive-h2-dtc-catalyst-rvol-forward", "2026-12-06-explosive-h3-otm-calls-forward", "2026-12-06-explosive-h4-dealer-delta-forward", "2026-12-06-explosive-h5-gap-rvol-5min-forward", "2026-12-06-explosive-h8-crypto-flush-forward"]],
   ["Its tally judges at 100 rows a kind, but its caller never hands it the day, so a kind short of 100 would not be judged on 2027-12-31.", ["2026-12-07-news-press-events-forward"]],
   ["Its cells give a word as soon as they have enough sessions, not once on 2027-06-30, and do not stop at records written by 2027-05-31.", ["2026-12-14-sentiment4-asset-ic", "2026-12-14-sentiment4-event-study"]],
-  ["The module its rows come from names it; no function that scores this entry was found.", ["2026-12-08-bet-media-forward", "2026-12-09-bet-media-forward-v2", "2026-12-13-bet-media-forward-v3", "2026-12-14-bet-media-forward-v4", "2026-12-14-bet-media-forward-v5", "2026-12-14-bet-media-forward-v6", "2026-12-14-sentiment4-bet-leadlag", "2026-12-14-sentiment4-bet-gap", "2026-12-14-media6-entity-features-forward", "2026-12-07-congress-trades-forward", "2026-12-07-pm-source-vs-mid-forward", "2026-12-21-signals1-best-buys-formula-challenger"]],
+  ["The module its rows come from names it; no function that scores this entry was found.", ["2026-12-08-bet-media-forward", "2026-12-09-bet-media-forward-v2", "2026-12-13-bet-media-forward-v3", "2026-12-14-bet-media-forward-v4", "2026-12-14-bet-media-forward-v5", "2026-12-14-bet-media-forward-v6", "2026-12-14-sentiment4-bet-leadlag", "2026-12-14-sentiment4-bet-gap", "2026-12-14-media6-entity-features-forward", "2026-12-07-congress-trades-forward", "2026-12-21-signals1-best-buys-formula-challenger"]],
   ["Its scorer is meant to run in Actions at the judging day (scripts/filings-score.mjs is the history's scorer); no script names this forward entry yet.", ["2026-12-14-filings-d1-forward", "2026-12-14-filings-f1-tone"]],
   ["Due 2028: the scores are shown as untested and kept; the scorer against later dividend cuts and returns is not written.", ["2026-12-12-dividend-safety-cut-forward", "2026-12-12-dividend-portfolios-forward"]],
   ["Named only in a list of tests or sources (signals/registry, sources4/catalog, bet-models/types, pm-edge); no scorer was found in the code.", ["2026-12-02-live-scorecard-tier-test", "2026-12-08-sig-01-weather-prob-vs-price", "2026-12-08-sig-05-sportsbook-consensus-vs-exchange", "2026-12-08-sig-06-iv-spread", "2026-12-08-sig-07-earnings-realized-vs-implied", "2026-12-08-sig-08-longshot-by-category-horizon", "2026-12-08-sig-13-weather-intraday-observed", "2026-12-08-sig-16-implied-borrow", "2026-12-08-sig-23-crypto-threshold-options-implied", "2026-12-08-catalyst-size-vs-implied-forward", "2026-12-08-s4-weather-observed-in-reference", "2026-12-08-s4-nbm-percentiles", "2026-12-08-s4-eia-retail-gasoline", "2026-12-08-s4-global-temperature", "2026-12-08-s4-cfb-reference"]],

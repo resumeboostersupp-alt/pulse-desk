@@ -326,3 +326,14 @@ test("sources: a manual hold on a host on the refused-host gate is amber, as the
   assert.match(h.items.find((i) => i.id === "pause-analyst-insider-refusal")!.text, /held: api\.nasdaq\.com refused since 12-08 \(owner 2026-12-24: keep holding\)/);
   assert.ok(ids(h, "red").includes("pause-options-refusals"), "a hold on a host not on the gate still turns red after a day");
 });
+
+test("algo21: a test due in two weeks with nothing to read it is one amber line, and no line when the list was not asked for", () => {
+  const f = healthy();
+  assert.equal(judgeDaily(f).items.find((i) => i.id === "looks-unjudged"), undefined);
+  f.looksUnjudged = [{ id: "x-test", date: "2026-12-12", by: "count", daysLeft: 7, why: "no judge is built" }];
+  const line = judgeDaily(f).items.find((i) => i.id === "looks-unjudged")!;
+  assert.equal(line.level, "amber");
+  assert.match(line.text, /^1 test is due .*x-test \(about 2026-12-12: no judge is built\)/);
+  f.looksUnjudged = [];
+  assert.equal(judgeDaily(f).items.find((i) => i.id === "looks-unjudged")!.level, "green");
+});
