@@ -14921,6 +14921,31 @@
       "multipleTesting": "No test, no cell: another look at days already judged.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-tests2-under-ten-same-close-on-traded-prices'.",
       "entered": "2026-12-29 by the tests2 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-29-tests2-strict-buy-from-next-close",
+      "registered": "2026-12-29",
+      "registeredAt": "2026-12-29T22:39Z",
+      "family": "tests2-2026-12-29",
+      "strategyMap": "described",
+      "planItem": "tests2-b (round 2 of the audit of all tests: only what was known). A CLARIFICATION, not a signal, by the integrator's yes of 2026-12-29. Entered alone in its commit with its test-ledger row, before its code and before the first row of the record exists.",
+      "claim": "Descriptive only, with no pass or fail. Beside the registered figures of the stock BUY we show, the same figures are kept counted from the next session's close, a price a reader could really have got.",
+      "clarifies": [
+        "2026-12-27-buys1-strict-buy-forward"
+      ],
+      "why": "The registered label counts from the close the list is made from. The list is written about seven hours after that close, so nobody could buy at it.",
+      "rule": [
+        "The same written lists, the same comparison stocks and the same last day (20 sessions after the list's day). Only the first price moves: the close of the session after the list's day, for each stock and for SPY alike. So it covers 19 sessions, and the difference between the two readings is the first night and day.",
+        "The same round trip cost, by the same price band as the registered label. A stock with no close on that next session is left out of this reading only, and counted.",
+        "Written in the same outcome row, under its own name, when the session is graded. If its prices cannot be read, the registered grade is written without it.",
+        "Read at the registered looks only (2028-01-31, 2029-01-31, 2030-01-31), never before, with the same block arithmetic. Printed beside the registered figures with these words: described only, from the next session's close, the first closing price a reader could have got."
+      ],
+      "expected": "Written first: the two readings differ by less than 0.2 points a 20-session span on average, with no known direction. On past dates the rule was 0.26% behind SPY; the next close is expected to leave it behind SPY too.",
+      "unchanged": "The registered label, statistic, bar, looks and verdict. This reading can pass nothing, fail nothing and stop nothing.",
+      "notCovered": "The history result (2026-12-27-buys1-strict-buy-history) and the version with stopped companies (2026-12-28-buys8-strict-buy-stopped-forward) keep counting from the same close only.",
+      "multipleTesting": "No test, no cell.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-tests2-strict-buy-from-next-close'.",
+      "entered": "2026-12-29 by the tests2 builder, alone in its commit."
     }
   ]
 }
