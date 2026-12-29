@@ -702,6 +702,9 @@ export function leftOutReason(symbol: string, a: { foreign?: boolean; newest: st
   return null;
 }
 
+/** audit31: " (1,204 of them already at the 2026-12-29 close)" while the header still stands on the finished close; else nothing. */
+export const newerWords = (c: { newer?: { day: string; n: number } }): string => (c.newer ? ` (${c.newer.n.toLocaleString("en-US")} of them already at the ${c.newer.day} close)` : "");
+
 /**
  * The page's plain coverage line (stage B): how many rows carry every figure, and when the rest fill. `waiting` is the
  * seed lane's list (US listings still to get their first year of closes) and `etaDays` its days at the daily ceiling;

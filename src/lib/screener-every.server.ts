@@ -181,6 +181,10 @@ export type EveryCounts = {
   readToday: number;
   buyToday: number;
   thinBuyToday: number;
+  /** audit31: the same three counts at the session before (or later): what the header says until `day` has prices. Absent on counts stored before it. */
+  before?: { day: string; today: number; measuredToday: number; readToday: number };
+  /** audit31: of the counts of the session before, how many are already at the newest close (countsShown). */
+  newer?: { day: string; n: number };
   byExchange: Record<string, number>;
   byKind: Record<string, number>;
   bySource: Record<string, number>;
@@ -199,6 +203,16 @@ export type EveryCounts = {
   whyNo?: import("./screener-scan.ts").WhyNoSummary & { text: string[] };
   columns?: { sector: number; range52: number; earnings: number; shorts: number; insiders: number; reason: number; asof: { sector: string | null; earnings: string | null; shorts: string | null; insiders: string | null } };
 };
+/**
+ * audit31: the counts as a page says them. The lists stay on the finished close until the new one is checked
+ * (buys6/shown.ts listDay), and the header stands on the same close: the counts of the newest session are said once the
+ * lists are on it and it has prices; until then the session before keeps its own, a stock already at the new close
+ * counted in. Nothing else in the counts depends on the session.
+ */
+export function countsShown<C extends EveryCounts | null>(c: C, listed: string): C {
+  if (!c?.before || (c.day <= listed && c.today > 0)) return c;
+  return { ...c, ...c.before, ...(c.today > 0 ? { newer: { day: c.day, n: c.today } } : {}) };
+}
 export type EveryState = {
   cursor: string; lapStartedAt: string | null; lapDoneAt: string | null; counts: EveryCounts | null; note: string | null; everySessions: number | null;
   /** stage B: the newest completeness reconciliation, and the first one ever run (the "before"). */
@@ -560,7 +574,7 @@ export async function readEveryState(sql: Sql): Promise<EveryState> {
 
 /** The header's counts, from screener_rows (once a lap; 25,000-odd small rows). */
 export async function everyCounts(sql: Sql, last: string, deps: { mainScan?: ReadonlySet<string>; now?: number } = {}): Promise<EveryCounts> {
-  const week = weekFrom(last);
+  const week = weekFrom(last), prior = previousSession(last);
   const backlog = async (): Promise<{ waiting?: number; etaDays?: number; deepWaiting?: number; deepEtaDays?: number }> => {
     try {
       const u = await import("./universe-wide.server.ts");
@@ -589,6 +603,9 @@ export async function everyCounts(sql: Sql, last: string, deps: { mainScan?: Rea
       count(*) filter (where day >= ${last}::date and verdict is not null)::int as read,
       count(*) filter (where day >= ${last}::date and verdict in (1, 2))::int as buy,
       count(*) filter (where day >= ${last}::date and verdict in (1, 2) and liquidity in ('thin', 'very-thin'))::int as thin_buy,
+      count(*) filter (where day >= ${prior}::date)::int as p_today,
+      count(*) filter (where day >= ${prior}::date and (z is not null or ret5 is not null))::int as p_measured,
+      count(*) filter (where day >= ${prior}::date and verdict is not null)::int as p_read,
       count(*) filter (where z is not null or ret5 is not null)::int as figures,
       count(*) filter (where verdict is not null)::int as read_any,
       count(sector)::int as c_sector, count(range52)::int as c_range52, count(earnings_day)::int as c_earnings, count(si_dtc)::int as c_shorts,
@@ -609,6 +626,7 @@ export async function everyCounts(sql: Sql, last: string, deps: { mainScan?: Rea
   const out: EveryCounts = {
     day: last, rows: Number(c?.rows ?? 0), today: Number(c?.today ?? 0), week: Number(c?.week ?? 0), older: Number(c?.older ?? 0),
     measuredToday: Number(c?.measured ?? 0), readToday: Number(c?.read ?? 0), buyToday: Number(c?.buy ?? 0), thinBuyToday: Number(c?.thin_buy ?? 0),
+    before: { day: prior, today: Number(c?.p_today ?? 0), measuredToday: Number(c?.p_measured ?? 0), readToday: Number(c?.p_read ?? 0) },
     byExchange: await group("exchange"), byKind: await group("kind"), bySource: await group("source"),
     figures: Number(c?.figures ?? 0), readAny: Number(c?.read_any ?? 0), ...(await backlog()),
     bySector: Object.fromEntries(Object.entries(await group("sector")).filter(([k]) => k)),
@@ -1084,7 +1102,7 @@ export async function everyStockPage(sql: Sql, input: Partial<Record<keyof Every
   );
   return {
     rows: rows.map((r) => pageRow(r, last)),
-    total, page, pages, pageSize: q.pageSize, query: q, last, weekFrom: week, counts: state.counts, lapDoneAt: state.lapDoneAt, everySessions: state.everySessions,
+    total, page, pages, pageSize: q.pageSize, query: q, last, weekFrom: week, counts: countsShown(state.counts, last), lapDoneAt: state.lapDoneAt, everySessions: state.everySessions,
     record: recordLine(rec), strict: strictCounts(days, last),
   };
 }

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { PhoneList } from "@/components/ui/phone-list";
 import { useServerFn } from "@tanstack/react-start";
 import { loadEveryCsv, loadEveryStock } from "@/lib/screener-every.functions";
-import { ADDRESS_PARAM, BAND_LABEL, EARNINGS_SOON_DAYS, EVERY_START as START, EXCHANGE_NAME, KIND_LABEL, LIQUIDITY_LABEL, PRESETS, UNUSUAL_VOLUME, decodeEveryFilters as decodeFilters, encodeEveryFilters as encodeFilters, presetOn, ratingStatus, topReasons, type EveryFilters as Filters, type EveryQuery, type FlagId, type SortId } from "@/lib/screener-every";
+import { ADDRESS_PARAM, BAND_LABEL, EARNINGS_SOON_DAYS, EVERY_START as START, EXCHANGE_NAME, KIND_LABEL, LIQUIDITY_LABEL, PRESETS, UNUSUAL_VOLUME, decodeEveryFilters as decodeFilters, encodeEveryFilters as encodeFilters, newerWords, presetOn, ratingStatus, topReasons, type EveryFilters as Filters, type EveryQuery, type FlagId, type SortId } from "@/lib/screener-every";
 import type { EveryPage, EveryRow } from "@/lib/screener-every.server";
 import { REASON_WORDS, INDICATOR_JUDGED_BY } from "@/lib/signals/asset-signal";
 import { VerdictBadge } from "@/components/signal-card";
@@ -237,7 +237,7 @@ export function EveryStock({ onOpen }: { onOpen: (symbol: string, name: string) 
     <section className="rounded-xl border border-border bg-surface" data-every-stock>
       <div className="border-b border-border px-4 py-3">
         <h2 className="text-sm font-medium">
-          {c ? `${n(c.rows)} US stocks and listings with a price · ${n(c.today)} closed ${c.day} · ${n(c.measuredToday)} measured that day` : "Every US stock with a stored price"}
+          {c ? `${n(c.rows)} US stocks and listings with a price · ${n(c.today)} closed ${c.day}${newerWords(c)} · ${n(c.measuredToday)} measured that day` : "Every US stock with a stored price"}
         </h2>
         {c && (
           <p className="mt-1 text-xs text-muted">
