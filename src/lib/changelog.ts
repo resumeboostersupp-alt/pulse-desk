@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-29",
+    title: "What every test asks, and what a pass may say",
+    changes: [
+      { kind: "fix", text: "A stock's BUY now waits for the test of the very rule that picks it. Before, an older rule's test could have made it look proven. No word on a page changed today." },
+      { kind: "fix", text: "Coins, commodities, currencies and funds say plainly that no test judges their readings yet. The Crypto and Commodities lists no longer quote a record that was about stocks." },
+      { kind: "fix", text: "Proof's line on our weather correction now names the correction's own live test, judged on 2027-04-07. Before, it showed the count of a different record." },
+      { kind: "fix", text: "Every one of our 685 tests now has a plain question beside it and an honest answer on whether it can settle that question." },
+    ],
+  },
+  {
+    date: "2026-12-29",
     title: "Tests that were not ready to be read now are",
     changes: [
       { kind: "model", text: "The Bitcoin 15-minute card will say whether our chance or Kalshi's own price was the better forecast. It is decided once, on the first 500 windows, in early January; until then the card shows how many are in." },
