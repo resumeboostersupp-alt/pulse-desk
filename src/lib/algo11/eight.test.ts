@@ -1,6 +1,6 @@
 // algo11: the judges of the eight entries that had none, each walked from stored rows to its look on made-up rows with a
 // known answer: one that must pass, one that must fail, one with too few. In-memory Postgres, injected clocks, no network.
-import { aliasImports, migratedDb } from "../test-pglite.ts";
+import { aliasImports } from "../test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -11,7 +11,7 @@ import { coverageRule as C } from "../algo4/params.ts";
 import { finishLook, type Cell } from "../algo7/looks.ts";
 import { designOf } from "../bp7/sequential.ts";
 import { clvCell, dayRead, finishOnce, onceCell, seqCell } from "./cells.ts";
-import { at, DAY, H, iso, joinsSettlement, seg, spied, store, stream, type Row } from "./made-up.ts";
+import { at, DAY, freshStore, H, iso, joinsSettlement, seg, spied, store, stream, type Row } from "./made-up.ts";
 import { algo11Params, bars, seqEntries as S } from "./params.ts";
 
 aliasImports();
@@ -90,7 +90,7 @@ function moreRows(days: number, better: number): Row[] {
   return out;
 }
 test("01-18, nine more stations: the first row only, shut before the day, a pass, a fail and too few", async () => {
-  const id = S.src7.id, sql = await migratedDb();
+  const id = S.src7.id, sql = await freshStore();
   await store(sql, moreRows(17, 0.1));
   // Its first row is silent, its second speaks: a unit under the other reading only.
   const silent = { kind: "wx-more", subject: "KXHIGHDEN-LATE-K1", due_at: iso(at("2027-01-05")), quoted: 0.2, hit: true };
@@ -107,12 +107,12 @@ test("01-18, nine more stations: the first row only, shut before the day, a pass
   await sql`update estimates set hit = false where kind = 'wx-more'`;
   assert.deepEqual(lookOf(await read(sql, id, at("2027-01-19", 1))), JSON.parse(JSON.stringify(look)));
 
-  const worse = await migratedDb();
+  const worse = await freshStore();
   await store(worse, moreRows(17, -0.1));
   const bad = lookOf(await read(worse, id, at("2027-01-18", 1)))!;
   assert.deepEqual([bad.cell.barsOk, verdict(id, 0, "2027-01-18", bad.cell)], [false, "CONTINUE"]);
 
-  const few = await migratedDb();
+  const few = await freshStore();
   await store(few, moreRows(12, 0.1));
   const short = (await read(few, id, at("2027-01-18", 1))).entries[0];
   assert.deepEqual([short.counts.graded, short.look, short.gate.open], [288, null, false]);
@@ -139,7 +139,7 @@ function priceRows(group: "Weather" | "Props", names: readonly string[], from: s
 const WX = ["KXHIGHCHI", "KXHIGHMIA", "KXHIGHAUS", "KXHIGHTBOS", "KXHIGHTDC", "KXHIGHLAX", "KXLOWTNYC"], STATS = ["KXNFLREC", "KXNFLRECYDS", "KXNFLRSHYDS"];
 const mostly = (d: number, s: number) => (d * 3 + s) % 10 !== 0;
 test("01-20, closing price, Weather: agreement by station-day, flat prices left out, a pass, a fail and too few", async () => {
-  const id = S.clvWeather.id, sql = await migratedDb();
+  const id = S.clvWeather.id, sql = await freshStore();
   const near = (d: number, s: number) => (d + s) % 2 === 0;
   // The first station's price never moves on odd days: known before the outcome, so it leaves the count.
   await store(sql, priceRows("Weather", WX, "2026-12-30", 24, (d, s) => (s === 0 && d % 2 ? null : near(d, s) === mostly(d, s)), near));
@@ -154,14 +154,14 @@ test("01-20, closing price, Weather: agreement by station-day, flat prices left 
   assert.ok(also.agreement > 0.85 && also.ties === 9 && also.units === 133);
   assert.ok(also.byCell.KXHIGHCHI.moved < 0.6 && also.byCell.KXHIGHMIA.moved === 1);
 
-  const coin = await migratedDb();
+  const coin = await freshStore();
   await store(coin, priceRows("Weather", WX, "2026-12-30", 24, (d, s) => near(d, s) === ((d * 5 + s * 3) % 4 < 2), near));
   const flat = lookOf(await read(coin, id, at("2027-01-20", 1)))!;
   assert.deepEqual([flat.cell.rows, flat.cell.barsOk, verdict(id, 0, "2027-01-20", flat.cell)], [126, false, "CONTINUE"]);
 });
 
 test("a tie only the outcome shows brings a cell under its target: nothing is kept or said, and it waits", async () => {
-  const id = S.clvWeather.id, sql = await migratedDb();
+  const id = S.clvWeather.id, sql = await freshStore();
   const rows = priceRows("Weather", WX, "2026-12-30", 24, () => true, (d, s) => (d + s) % 2 === 0);
   // One station's price moved toward us, and what we gained on two contracts we lost on a third: a tie no price shows.
   const ours = [0.6, 0.6, 1 - Math.sqrt(0.23), 0.5, 0.5], hit = [true, false, true, true, true];
@@ -177,7 +177,7 @@ test("a tie only the outcome shows brings a cell under its target: nothing is ke
 
 test("01-27 and 01-30, closing price, Props: the close is before kickoff; the second version takes the later store", async () => {
   const near = (d: number, s: number) => (d + s) % 2 === 0;
-  const v1 = await migratedDb();
+  const v1 = await freshStore();
   await store(v1, priceRows("Props", STATS, "2027-01-02", 20, (d, s) => near(d, s) === ((d * 3 + s) % 13 !== 0), near));
   await shut(v1, S.clvProps.id, "2027-01-27", { graded: 60 });
   const look = lookOf(await read(v1, S.clvProps.id, at("2027-01-27", 1)))!;
@@ -185,7 +185,7 @@ test("01-27 and 01-30, closing price, Props: the close is before kickoff; the se
   assert.equal((look.also as { all: { moved: number } }).all.moved, 1);
 
   // Only the later store holds a second price: v1 has no close, v2 has one for every contract.
-  const v2 = await migratedDb();
+  const v2 = await freshStore();
   await store(v2, priceRows("Props", STATS, "2027-01-02", 20, (d, s) => near(d, s) === ((d * 3 + s) % 13 !== 0), near, "props-offline").filter((r) => r.slot !== "c"));
   assert.equal((await read(v2, S.clvProps.id, at("2027-01-27", 1))).entries[0].counts.graded, 0);
   await shut(v2, S.clv2.id, "2027-01-30", { graded: 60 });
@@ -194,7 +194,7 @@ test("01-27 and 01-30, closing price, Props: the close is before kickoff; the se
   const also = second.also as { oneCrowdWriteOnly: { units: number }; closeShare: number; closeByStore: Record<string, number>; meanAbsMove: number };
   assert.deepEqual([also.oneCrowdWriteOnly.units, also.closeShare, also.closeByStore, also.meanAbsMove], [60, 1, { "props-offline": 300 }, 0.05]);
 
-  const few = await migratedDb();
+  const few = await freshStore();
   await store(few, priceRows("Props", STATS, "2027-01-02", 6, () => true, near, "props-offline"));
   assert.match((await read(few, S.clv2.id, at("2027-01-30", 1))).entries[0].gate.why, /18 graded units are short of 22/);
   // At the last look the target no longer holds it back: too few is said, never a pass.
@@ -217,7 +217,7 @@ function feeRows(group: "Props" | "Weather", from: string, days: number, each: n
   return out;
 }
 test("02-17, Props after fees: the first flagged row, its own cost, a pass, a fail, too few rows and too few days", async () => {
-  const id = S.feesProps.id, sql = await migratedDb();
+  const id = S.feesProps.id, sql = await freshStore();
   await store(sql, feeRows("Props", "2027-01-10", 25, 24, 6));
   await shut(sql, id, "2027-02-17", { graded: 600, dueDays: 25 });
   const r = await read(sql, id, at("2027-02-17", 1)), look = lookOf(r)!;
@@ -227,19 +227,19 @@ test("02-17, Props after fees: the first flagged row, its own cost, a pass, a fa
   assert.deepEqual([also.rowsWithAQuote, also.rowsFlagged, also.bySide.yes.flags, Object.keys(also.byCell).length], [1400, 1200, 300, 3]);
   assert.ok(also.atTheMiddleNoFee.mean !== look.cell.meanD);
 
-  const lose = await migratedDb();
+  const lose = await freshStore();
   await store(lose, feeRows("Props", "2027-01-10", 25, 24, 3));
   const bad = lookOf(await read(lose, id, at("2027-02-17", 1)))!;
   assert.deepEqual([bad.cell.meanD! < 0, bad.cell.barsOk, verdict(id, 0, "2027-02-17", bad.cell)], [true, false, "CONTINUE"]);
-  const few = await migratedDb();
+  const few = await freshStore();
   await store(few, feeRows("Props", "2027-01-10", 20, 24, 6));
   assert.match((await read(few, id, at("2027-02-17", 1))).entries[0].gate.why, /480 graded units are short of 500/);
-  const days = await migratedDb();
+  const days = await freshStore();
   await store(days, feeRows("Props", "2027-01-10", 15, 40, 6));
   assert.deepEqual([lookOf(await read(days, id, at("2027-02-17", 1)))!.cell.dueDays, lookOf(await read(days, id, at("2027-02-17", 1)))!.cell.barsOk], [15, false], "under 20 due days cannot pass");
 });
 test("03-31, Weather after fees: both kinds of row, sixty days", async () => {
-  const id = S.feesWeather.id, sql = await migratedDb();
+  const id = S.feesWeather.id, sql = await freshStore();
   await store(sql, feeRows("Weather", "2027-01-10", 70, 24, 6));
   await shut(sql, id, "2027-03-31", { graded: 1680, dueDays: 70 });
   const look = lookOf(await read(sql, id, at("2027-03-31", 1)))!;
@@ -261,7 +261,7 @@ async function ruleRows(sql: Sql, group: "Props" | "Weather", days: number, each
   await sql.query(`insert into algo_rule_blend (subject, grp, made_at, version, night, ours, blend) select s, $2, m, $3, '2026-12-29', o, b from jsonb_to_recordset($1::jsonb) as x(s text, m timestamptz, o float8, b float8)`, [JSON.stringify(blend), group, R.version]);
 }
 test("02-20, the learning rule: each group by its own counts, a pass, a fail and too few", async () => {
-  const sql = await migratedDb();
+  const sql = await freshStore();
   await ruleRows(sql, "Props", 8, 60, 0.05);
   await ruleRows(sql, "Weather", 30, 24, -0.05);
   await shut(sql, R.registerId, R.judgeOn, { graded: 480, dueDays: 8 });
@@ -275,7 +275,7 @@ test("02-20, the learning rule: each group by its own counts, a pass, a fail and
   assert.deepEqual(onceVerdicts(r.entries, () => [], finishOnce).map((v) => [v.part, v.verdict]), [["Props", "PASSES"], ["Weather", "DID NOT PASS"]]);
   assert.equal(onceVerdicts([{ ...r.entries[0] }, { ...r.entries[1], look: null }], () => [], finishOnce)[0].verdict, null, "both groups first");
 
-  const few = await migratedDb();
+  const few = await freshStore();
   await ruleRows(few, "Props", 4, 120, 0.05);
   const c = lookOf(await read(few, R.registerId, at(R.judgeOn, 1)))!.cell as Parameters<typeof finishOnce>[0];
   assert.deepEqual([c.rows, c.dueDays, finishOnce(c, []).verdict], [480, 4, "TOO FEW TO TELL"]);
@@ -297,10 +297,10 @@ async function rangeRows(sql: Sql, days: number, q: number) {
 test("03-03, the 80% range: covers enough without covering all, too wide, and too few days", async () => {
   // The width that covers about eight in ten of these made-up station-days is worked out from them first.
   const { unitsOf } = await import("../algo4/conformal.ts"), { scoredRows } = await import("../algo1/scan.ts"), { readBoard } = await import("../algo1/engine.server.ts");
-  const probe = await migratedDb();
+  const probe = await freshStore();
   await rangeRows(probe, 58, 1);
   const rs = unitsOf(scoredRows(await readBoard(probe)).rows, "Weather").map((u) => u.r).sort((a, b) => a - b), q = rs[Math.floor(rs.length * 0.82)];
-  const sql = await migratedDb();
+  const sql = await freshStore();
   await rangeRows(sql, 58, q);
   await shut(sql, C.registerId, C.judgeOn, { graded: 7 * 57, dueDays: 57 });
   const good = lookOf(await read(sql, C.registerId, at(C.judgeOn, 1)))!;
@@ -308,11 +308,11 @@ test("03-03, the 80% range: covers enough without covering all, too wide, and to
   const also = good.also as { covered: number; at80: { covered: number; meanWidth: number }; at90: { covered: number }; byStation: Record<string, unknown> };
   assert.ok(Math.abs(also.at80.covered - also.covered) < 0.001 && also.at90.covered >= also.at80.covered && Object.keys(also.byStation).length === 7);
 
-  const wide = await migratedDb();
+  const wide = await freshStore();
   await rangeRows(wide, 58, q * 50);
   const all = lookOf(await read(wide, C.registerId, at(C.judgeOn, 1)))!.cell as Parameters<typeof finishOnce>[0];
   assert.deepEqual([all.enough, finishOnce(all, []).verdict], [true, "DID NOT PASS"], "covering everything is no pass");
-  const few = await migratedDb();
+  const few = await freshStore();
   await rangeRows(few, 25, q);
   assert.equal(finishOnce(lookOf(await read(few, C.registerId, at(C.judgeOn, 1)))!.cell as Parameters<typeof finishOnce>[0], []).verdict, "TOO FEW TO TELL");
 });

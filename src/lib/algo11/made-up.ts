@@ -1,5 +1,6 @@
 // algo11's made-up store for its tests: rows into an in-memory Postgres, every statement kept, no network. Test code only.
 import type { Sql } from "../db.ts";
+import { migratedDb } from "../test-pglite.ts";
 
 export type Row = { kind: string; subject: string; slot: string; made_at: string; due_at: string; quoted: number | null; detail: Record<string, unknown>; hit: boolean | null; outcome?: Record<string, unknown> | null };
 export async function store(sql: Sql, rows: readonly Row[]): Promise<void> {
@@ -24,3 +25,30 @@ export function stream(seed: number) {
 }
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 export const seg = (ms: number) => { const d = new Date(ms); return `${String(d.getUTCFullYear()).slice(2)}${MONTHS[d.getUTCMonth()]}${String(d.getUTCDate()).padStart(2, "0")}`; };
+
+let one: Promise<{ sql: Sql; tables: string[]; seeded: string[] }> | null = null;
+/**
+ * algo21: an empty migrated database, the same one each time. Applying every migration was nearly all of these tests' time
+ * and they need the result fifty times over, so it is done once and what a case stored is taken out again before the next:
+ * every table is emptied, its counters start over, and the rows the migrations themselves put in are put back. Ask for it
+ * only when the case before is over: the last caller's rows are gone.
+ */
+export async function freshStore(): Promise<Sql> {
+  one ??= (async () => {
+    const sql = await migratedDb();
+    const tables = (await sql.query<{ t: string }>("select format('%I.%I', schemaname, tablename) as t from pg_tables where schemaname not in ('pg_catalog', 'information_schema') order by 1")).map((r) => r.t);
+    const seeded: string[] = [];
+    await sql.query("create schema made_up_seed");
+    for (const t of await filled(sql, tables)) {
+      await sql.query(`create table made_up_seed.t${seeded.length} as table ${t}`);
+      seeded.push(t);
+    }
+    return { sql, tables, seeded };
+  })();
+  const { sql, tables, seeded } = await one;
+  const used = await filled(sql, tables);
+  if (used.length) await sql.query(`truncate ${used.join(", ")} restart identity cascade`);
+  for (const [i, t] of seeded.entries()) await sql.query(`insert into ${t} select * from made_up_seed.t${i}`);
+  return sql;
+}
+const filled = async (sql: Sql, tables: readonly string[]) => (await sql.query<{ t: string }>(tables.map((t) => `select '${t}' as t where exists (select 1 from ${t})`).join(" union all "))).map((r) => r.t);
