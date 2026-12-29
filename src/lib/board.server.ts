@@ -184,7 +184,7 @@ async function passedLine(def: SignalDef): Promise<{ line: string; caveat: strin
       };
     }
     if (def.source === "cheap-arm") {
-      const r = (await import("./cheap-stocks-results.ts")).cheapStocksResults;
+      const r = (await import("./tests2/under10-traded.ts")).under10History;
       const a = r.arms.find((x) => x.id === def.arg!.arm) as { first?: { rate: number; baseRate: number; z?: number }; second?: { rate: number; baseRate: number; z?: number } } | undefined;
       return {
         line: `On history its flags jumped 30% within 20 sessions ${share(a?.first?.rate)} and ${share(a?.second?.rate)} of the time in the two halves, against ${share(a?.first?.baseRate)} and ${share(a?.second?.baseRate)} for any cheap stock (${sureHalves(a?.first?.z, a?.second?.z)}).`,

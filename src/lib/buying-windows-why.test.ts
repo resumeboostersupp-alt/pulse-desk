@@ -119,7 +119,7 @@ test("PCT: five labelled lines, from data, no 'buy'", () => {
   assert.deepEqual(lines.map((l) => l.label), ["What opened it", "What this signal has done before", "This company, now", "What argues against it", "What would close it"]);
   const all = lines.flatMap((l) => [l.text, ...l.details]).join(" ");
   assert.doesNotMatch(all, /\bbuy\b/i);
-  assert.match(lines[1].text, /In 7,763 past flags .*20% jumped 30% within 20 sessions against 12% for any cheap stock; 11% fell 30% against 6%; the typical \(median\) flag returned −0\.6%/);
+  assert.match(lines[1].text, /In 8,091 past flags .*19% jumped 30% within 20 sessions against 12% for any cheap stock; 12% fell 30% against 6%; the typical \(median\) flag returned −1\.1%/);
   assert.ok(lines[1].details.some((d) => /Its own forward record, the final word: 4 flags written, 0 graded \(0 of 300 graded flags\)/.test(d)));
   assert.match(lines[2].text, /^Revenue \$2\.3M in the quarter to Sep 30, between −22% and \+17% on a year earlier \(rose in 2 to 3 of the last 4 quarters\)/);
   assert.match(lines[2].text, /\$184M cash, about 5\.8 quarters at the latest quarter's burn of \$32\.0M/);
@@ -128,7 +128,7 @@ test("PCT: five labelled lines, from data, no 'buy'", () => {
   assert.ok(lines[2].details.some((d) => /−78% from its 52-week high close/.test(d)));
   assert.ok(lines[2].details.some((d) => /Sector or peer move that day: not read/.test(d)));
   // Against: the fall rate first, then the chart below its 50-day average (PCT's 50-close average is about $2.73).
-  assert.match(lines[3].text, /11% of flags fell 30% within 20 sessions, against 6% for any cheap stock/);
+  assert.match(lines[3].text, /12% of flags fell 30% within 20 sessions, against 6% for any cheap stock/);
   const allAgainst = [lines[3].text, ...lines[3].details].join(" ");
   assert.match(allAgainst, /below its 50-day average/);
   assert.match(allAgainst, /1 share-offering paper filed in a year/);

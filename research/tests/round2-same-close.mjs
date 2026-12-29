@@ -14,10 +14,11 @@ import { cheapStocksResults as published } from "../../src/lib/cheap-stocks-resu
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const FILE = "scripts/backtest-cheap-stocks.mjs";
-/** Both runs: nothing is fetched, and the newest-day rule reads the published run's own time. */
+/** Both runs: nothing is fetched, the newest-day rule reads the published run's own time, and the 12 listings taken off the list since are put back. */
 export const OFFLINE = [
   [FILE, "  const res = await fetch(`https://${HOST}/v8", "  if (HOST) return { failed: \"not saved\" };\n  const res = await fetch(`https://${HOST}/v8"],
   [FILE, "const now = new Date();", `const now = new Date("${published.generatedAt}");`],
+  [FILE, "const symbols = cheapUniverse.markets.map((m) => m.s);", "const symbols = [...cheapUniverse.markets, ...cheapUniverse.pruned.dropped].map((m) => m.s);"],
 ];
 export const BAND = [
   ...EDITS.filter(([f]) => f === "src/lib/cheap-screen.ts"),
@@ -31,7 +32,7 @@ async function main([cache, parts, scratch, outFile]) {
   const symbols = [];
   for (const f of readdirSync(parts).filter((x) => /^c5-\d+\.json\.gz$/.test(x)).sort()) symbols.push(...JSON.parse(gunzipSync(readFileSync(`${parts}/${f}`)).toString("utf8")).symbols);
   const factors = splitsOf(symbols);
-  if (Object.keys(factors).length < 2000) throw new Error(`only ${Object.keys(factors).length} stocks have dated splits: the run stops with no result`);
+  if (Object.keys(factors).length < 2000 && !process.env.TESTS2_PLAIN_ONLY) throw new Error(`only ${Object.keys(factors).length} stocks have dated splits: the run stops with no result`);
   mkdirSync(scratch, { recursive: true });
   writeFileSync(`${scratch}/same-close-factors.json`, JSON.stringify(factors));
   const run = async (name, edits) => {
@@ -45,6 +46,7 @@ async function main([cache, parts, scratch, outFile]) {
     return (await import(`${dir}/src/lib/cheap-stocks-results.ts`)).cheapStocksResults;
   };
   const first = await run("same-close-plain", OFFLINE);
+  if (process.env.TESTS2_PLAIN_ONLY) return console.log("gives back the published figures:", same(first, published));
   if (!same(first, published)) {
     writeFileSync(outFile, JSON.stringify({ matchesPublished: false }));
     throw new Error("the first run does not give back the published figures: nothing is reported");

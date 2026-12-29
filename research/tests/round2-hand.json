@@ -25,7 +25,7 @@
  "2026-12-02-xasset-comovement-discover-confirm": "settings: chosen on the earlier half, judged on the later; the entry says the later half had been read for other questions",
  "2026-12-02-levels-wait-or-now": "timing read: buys at the next open, never at the close it decides on. Clean",
  "2026-12-02-stock-fund-range-repair": "settings: a second look at a range that had failed, on the same funds; decided on French data not used before, and the entry says so",
- "2026-12-02-cheap-stock-jump": "its two later versions from the next open were rerun on prices as they traded: both lists still jump more often than other cheap stocks (lead 6.0 points, not 6.3, and 6.8, not 7.3). The verdict stands; the average gain about halves (0.3%, not 1.5%; 1.1%, not 2.2%). This one, which decides and counts from the same close, was not rerun; its shown averages are flattered the same way",
+ "2026-12-02-cheap-stock-jump": "rerun on prices as they traded, after the first run gave back every published figure: list A leads on 30% rises by 7.6 points, not 8.1, list B by 7.0, not 7.4, and both still meet the test's rule. Average gains from the flag day's close: 2.6%, not 3.8%; 2.8%, not 3.9%; any cheap stock 1.6%, not 2.1%. The verdict stands. It counts from a close no reader could buy at",
  "2026-12-02-entry-all-at-once-or-spread": "no forecast is made, so nothing can leak; leans on today's list of companies",
  "2026-12-02-exploder-anatomy": "proved: its 16 company conditions use nothing after their day (future-bars.test.ts); company size of today is left out on purpose. Leans on today's list of companies",
  "2026-12-05-options-lean-history": "timing read: OCC's file for a day comes out that evening and the test buys the next session. Clean",
@@ -62,12 +62,14 @@
  "2026-12-07-explosive-direction-commodity-forward": "the live rows take the fear reading of the same day, 16:15, after the commodity has settled. On history it does not change the result (see 2026-12-07-explosive-direction-logit-history); the live rows count from the settlement",
  "2026-12-14-m6-commodity-direction-roll-clean-forward": "same as 2026-12-07-explosive-direction-commodity-forward: the fear reading is later than the settlement; no change on history",
  "2026-12-13-m5-vol-forward-pages": "LEAK found and mended: a stock whose chart is behind got a row for an old session with the newest fear reading, or after the next session had opened. 18 of 73 rows were late, and 3 of 26 traced carry a later reading. None had been graded. Mended by 2026-12-29-tests2-swing-forecast-rows-on-time",
- "2026-12-27-buys1-strict-buy-forward": "code read before its first row: one gap, a session could have been written after the next one opened. Closed by 2026-12-29-tests2-strict-buy-written-on-time. By design it counts from the close it decides on, which nobody could buy at; the same reading from the next session's close is not planned yet",
+ "2026-12-27-buys1-strict-buy-forward": "code read before its first row: one gap, a session could have been written after the next one opened. Closed by 2026-12-29-tests2-strict-buy-written-on-time. By design it counts from the close it decides on, which nobody could buy at; the same figures from the next session's close are kept beside it, described only (2026-12-29-tests2-strict-buy-from-next-close)",
  "2026-12-28-buys8-strict-buy-stopped-forward": "reads the rows of 2026-12-27-buys1-strict-buy-forward: same answer",
- "2026-12-27-buys1-strict-buy-history": "proved: the indicator BUY uses nothing after its day (future-bars.test.ts). Bought at the close it decides on. It did not pass",
+ "2026-12-27-buys1-strict-buy-history": "proved: the indicator BUY uses nothing after its day (future-bars.test.ts). Bought at the close it decides on. Its $5 floor stands on prices later splits moved, not measured (src/lib/tests2/price-basis.ts). It did not pass",
  "2026-12-29-tests2-direction-fear-reading-day-before": "this round's own rerun; the first figures came out the same to the last digit before anything was changed",
  "2026-12-29-tests2-under-ten-band-on-traded-prices": "this round's own rerun: both lists still jump more often than other cheap stocks (lead 6.0 points, not 6.3, and 6.8, not 7.3). The verdict stands; the average gain about halves (0.3%, not 1.5%; 1.1%, not 2.2%)",
  "2026-12-29-tests2-swing-forecast-rows-on-time": "this round's own repair; a test shows the old code failing",
  "2026-12-29-tests2-strict-buy-written-on-time": "this round's own repair, before the record's first row",
- "2026-12-29-tests2-direction-positions-when-published": "this round's own rerun: the result stands (t 2.64 with positions as published, 2.57 with the day before's fear reading as well)"
+ "2026-12-29-tests2-direction-positions-when-published": "this round's own rerun: the result stands (t 2.64 with positions as published, 2.57 with the day before's fear reading as well)",
+ "2026-12-29-tests2-strict-buy-from-next-close": "this round's own clarification, before the record's first row",
+ "2026-12-29-tests2-under-ten-same-close-on-traded-prices": "this round's own rerun; the first figures came out the same to the last digit before anything was changed"
 }

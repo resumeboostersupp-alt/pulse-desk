@@ -66,8 +66,9 @@ test("the grader keeps both readings in one row, and the registered grade stands
 });
 
 test("the entry stands before its code and the Tests list says what each look prints", async () => {
-  const e = (JSON.parse(readFileSync(new URL("../../../research/register.json", import.meta.url), "utf8")).entries as Array<Record<string, any>>).find((x) => x.id === N.NEXT_CLOSE_ID)!;
+  const register = JSON.parse(readFileSync(new URL("../../../research/register.json", import.meta.url), "utf8")).entries;
+  const e = (register as Array<Record<string, any>>).find((x) => x.id === N.NEXT_CLOSE_ID)!;
   assert.deepEqual(e.clarifies, ["2026-12-27-buys1-strict-buy-forward"]);
-  const { LEDGER } = await import("../test-ledger.ts");
-  assert.ok((await LEDGER["2026-12-27-buys1-strict-buy-forward"].read()).said.endsWith(N.NEXT_CLOSE_NOTE));
+  const { verdictFor } = await import("../test-ledger.ts");
+  assert.ok((await verdictFor("2026-12-27-buys1-strict-buy-forward", register)).said!.includes(N.NEXT_CLOSE_NOTE));
 });

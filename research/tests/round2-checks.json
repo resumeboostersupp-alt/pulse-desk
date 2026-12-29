@@ -64,7 +64,7 @@
   {
    "id": "2026-12-01-cheap-yes-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -154,7 +154,7 @@
   {
    "id": "2026-12-02-outside-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -304,7 +304,7 @@
   {
    "id": "2026-12-02-live-scorecard-tier-test",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -346,7 +346,7 @@
   {
    "id": "2026-12-02-cheap-stock-jump",
    "checks": {
-    "2": "its two later versions from the next open were rerun on prices as they traded: both lists still jump more often than other cheap stocks (lead 6.0 points, not 6.3, and 6.8, not 7.3). The verdict stands; the average gain about halves (0.3%, not 1.5%; 1.1%, not 2.2%). This one, which decides and counts from the same close, was not rerun; its shown averages are flattered the same way"
+    "2": "rerun on prices as they traded, after the first run gave back every published figure: list A leads on 30% rises by 7.6 points, not 8.1, list B by 7.0, not 7.4, and both still meet the test's rule. Average gains from the flag day's close: 2.6%, not 3.8%; 2.8%, not 3.9%; any cheap stock 1.6%, not 2.1%. The verdict stands. It counts from a close no reader could buy at"
    }
   },
   {
@@ -460,7 +460,7 @@
   {
    "id": "2026-12-05-nfl-game-model-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -514,7 +514,7 @@
   {
    "id": "2026-12-06-explosive-h8-crypto-flush-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -556,7 +556,7 @@
   {
    "id": "2026-12-06-nfl-game-anchored-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -580,13 +580,13 @@
   {
    "id": "2026-12-07-catalyst-window-forward",
    "checks": {
-    "2": "every stored row read by the checker (18 rows of cheap-base; 18 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (19 rows of cheap-base; 19 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
    "id": "2026-12-07-big-calls-forward",
    "checks": {
-    "2": "every stored row read by the checker (38 rows of big-calls-base, big-calls-event, options-day; 91 times): found and explained: the first day's 9 rows were written 1 to 22 minutes after the next open; the record is confirmed that next morning by design; 5 stored copies of the clearing house's files, filled in later; the file, not a forecast"
+    "2": "every stored row read by the checker (38 rows of big-calls-base, big-calls-event, options-day; 92 times): found and explained: the first day's 9 rows were written 1 to 22 minutes after the next open; the record is confirmed that next morning by design; 5 stored copies of the clearing house's files, filled in later; the file, not a forecast"
    }
   },
   {
@@ -610,7 +610,7 @@
   {
    "id": "2026-12-07-crypto-orderflow-forward",
    "checks": {
-    "2": "every stored row read by the checker (2,680 rows of coin-flow-hour; 5,360 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (2,685 rows of coin-flow-hour; 5,370 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
@@ -634,7 +634,7 @@
   {
    "id": "2026-12-07-drivers-ensemble-forward",
    "checks": {
-    "2": "every stored row read by the checker (14 rows of drivers-day; 14 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (15 rows of drivers-day; 15 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
@@ -658,7 +658,7 @@
   {
    "id": "2026-12-07-catalyst-size-forward",
    "checks": {
-    "2": "every stored row read by the checker (18 rows of cheap-base; 18 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (19 rows of cheap-base; 19 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
@@ -676,7 +676,7 @@
   {
    "id": "2026-12-07-buying-windows-forward",
    "checks": {
-    "2": "every stored row read by the checker (232 rows of buying-window; 232 times): found and explained: 54 windows of 2026-12-04, before the record began, are marked and not counted (sig6)"
+    "2": "every stored row read by the checker (243 rows of buying-window; 243 times): found and explained: 54 windows of 2026-12-04, before the record began, are marked and not counted (sig6)"
    }
   },
   {
@@ -700,7 +700,7 @@
   {
    "id": "2026-12-07-cheap-accel-forward",
    "checks": {
-    "2": "every stored row read by the checker (18 rows of cheap-growth-base; 1,536 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (19 rows of cheap-growth-base; 1,623 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
@@ -790,7 +790,7 @@
   {
    "id": "2026-12-07-pm-source-vs-mid-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -832,13 +832,13 @@
   {
    "id": "2026-12-07-sports-exchange-favourites-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
    "id": "2026-12-07-buying-windows-tiers-forward",
    "checks": {
-    "2": "every stored row read by the checker (232 rows of buying-window; 232 times): found and explained: 54 windows of 2026-12-04, before the record began, are marked and not counted (sig6)"
+    "2": "every stored row read by the checker (243 rows of buying-window; 243 times): found and explained: 54 windows of 2026-12-04, before the record began, are marked and not counted (sig6)"
    }
   },
   {
@@ -856,7 +856,7 @@
   {
    "id": "2026-12-07-dfs-projection-vs-salary-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -910,7 +910,7 @@
   {
    "id": "2026-12-07-commodity-shock-headlines-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -1048,7 +1048,7 @@
   {
    "id": "2026-12-08-kalshi-dear-maker-tapes-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -1072,7 +1072,7 @@
   {
    "id": "2026-12-08-swing-setups-forward",
    "checks": {
-    "2": "every stored row read by the checker (13 rows of swing-setups-day; 26 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (14 rows of swing-setups-day; 28 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
@@ -1240,13 +1240,13 @@
   {
    "id": "2026-12-08-favourite-longshot-bands-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
    "id": "2026-12-08-late-favourite-drift-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -1300,31 +1300,31 @@
   {
    "id": "2026-12-08-bm-flags-crypto-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
    "id": "2026-12-08-bm-flags-fed-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
    "id": "2026-12-08-bm-flags-econ-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
    "id": "2026-12-08-bm-flags-weather-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
    "id": "2026-12-08-bm-flags-sports-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -1354,7 +1354,7 @@
   {
    "id": "2026-12-08-sw2-ensemble-forward",
    "checks": {
-    "2": "every stored row read by the checker (10 rows of swing2-top20-day; 30 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (11 rows of swing2-top20-day; 33 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
@@ -1408,7 +1408,7 @@
   {
    "id": "2026-12-08-picks-bets-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -1426,13 +1426,13 @@
   {
    "id": "2026-12-08-picks-stocks-monthly-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
    "id": "2026-12-08-bet-media-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -1492,13 +1492,13 @@
   {
    "id": "2026-12-09-bet-media-forward-v2",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
    "id": "2026-12-12-sw2-ensemble-forward-v2",
    "checks": {
-    "2": "every stored row read by the checker (10 rows of swing2-top20-day; 30 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (11 rows of swing2-top20-day; 33 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
@@ -1528,7 +1528,7 @@
   {
    "id": "2026-12-12-bet-outside-view-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -1540,7 +1540,7 @@
   {
    "id": "2026-12-13-bet-media-forward-v3",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -1582,7 +1582,7 @@
   {
    "id": "2026-12-12-shortage-tightness-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -1642,25 +1642,25 @@
   {
    "id": "2026-12-12-m5-chance-table-forward",
    "checks": {
-    "2": "every stored row read by the checker (471 rows of revgrowth-est, swing2-top20-day; 491 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (472 rows of revgrowth-est, swing2-top20-day; 494 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
    "id": "2026-12-12-m5-btc15-forward",
    "checks": {
-    "2": "every stored row read by the checker (1,507 rows of btc15; 1,341 times): no input later than its row and no row written after its outcome began; rows that keep no input time cannot be shown clean from the row"
+    "2": "every stored row read by the checker (1,511 rows of btc15; 1,377 times): no input later than its row and no row written after its outcome began; rows that keep no input time cannot be shown clean from the row"
    }
   },
   {
    "id": "2026-12-13-m5-drawer-horizons-forward",
    "checks": {
-    "2": "every stored row read by the checker (13 rows of m5-stock-ranges-day, swing2-top20-day; 42 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (14 rows of m5-stock-ranges-day, swing2-top20-day; 45 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
    "id": "2026-12-13-m5-btc15-vs-exchange-forward",
    "checks": {
-    "2": "every stored row read by the checker (1,507 rows of btc15; 1,341 times): no input later than its row and no row written after its outcome began; rows that keep no input time cannot be shown clean from the row"
+    "2": "every stored row read by the checker (1,511 rows of btc15; 1,377 times): no input later than its row and no row written after its outcome began; rows that keep no input time cannot be shown clean from the row"
    }
   },
   {
@@ -1720,37 +1720,37 @@
   {
    "id": "2026-12-13-catalysts4-explode-next-forward",
    "checks": {
-    "2": "every stored row read by the checker (1,298 rows of c4-explode; 1,303 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (1,632 rows of c4-explode; 1,637 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
    "id": "2026-12-12-sentiment3-media-score-forward",
    "checks": {
-    "2": "every stored row read by the checker (25 rows of breakout-day, sentiment3-day; 4,274 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (26 rows of breakout-day, sentiment3-day; 4,276 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
    "id": "2026-12-12-sentiment3-expert-blend-forward",
    "checks": {
-    "2": "every stored row read by the checker (25 rows of breakout-day, sentiment3-day; 4,274 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (26 rows of breakout-day, sentiment3-day; 4,276 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
    "id": "2026-12-13-sentiment3-disagreement-forward",
    "checks": {
-    "2": "every stored row read by the checker (25 rows of breakout-day, sentiment3-day; 4,274 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (26 rows of breakout-day, sentiment3-day; 4,276 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
    "id": "2026-12-13-sentiment3-analyst-trend-forward",
    "checks": {
-    "2": "every stored row read by the checker (25 rows of breakout-day, sentiment3-day; 4,274 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (26 rows of breakout-day, sentiment3-day; 4,276 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
    "id": "2026-12-13-sentiment3-priced-in-forward",
    "checks": {
-    "2": "every stored row read by the checker (25 rows of breakout-day, sentiment3-day; 4,274 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (26 rows of breakout-day, sentiment3-day; 4,276 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
@@ -1768,7 +1768,7 @@
   {
    "id": "2026-12-13-under10-setup-forward",
    "checks": {
-    "2": "every stored row read by the checker (10 rows of under10-setup-day; 10 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (11 rows of under10-setup-day; 11 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
@@ -1792,7 +1792,7 @@
   {
    "id": "2026-12-14-bet-media-forward-v4",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -1810,7 +1810,7 @@
   {
    "id": "2026-12-14-bet-media-forward-v5",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -1840,7 +1840,7 @@
   {
    "id": "2026-12-14-catalysts5-calendar-forward",
    "checks": {
-    "2": "every stored row read by the checker (3,098 rows of c5-cal; 3,098 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (3,428 rows of c5-cal; 3,428 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
@@ -1864,7 +1864,7 @@
   {
    "id": "2026-12-14-bet-media-forward-v6",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -1930,7 +1930,7 @@
   {
    "id": "2026-12-14-weather-correction-cli-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -1978,7 +1978,7 @@
   {
    "id": "2026-12-14-filings-d1-forward",
    "checks": {
-    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+    "2": "not checked, because its 1 rows (filings-fwd) keep no time of any input, so they cannot be shown clean from the row"
    }
   },
   {
@@ -1990,7 +1990,7 @@
   {
    "id": "2026-12-14-filings-d1-forward-rows-addendum",
    "checks": {
-    "2": "not checked, because no stored row could be tied to it by name: it has written none yet, or keeps them outside the forward table"
+    "2": "not checked, because its 1 rows (filings-fwd) keep no time of any input, so they cannot be shown clean from the row"
    }
   },
   {
@@ -2068,7 +2068,7 @@
   {
    "id": "2026-12-14-m9-live-vs-history-read",
    "checks": {
-    "2": "every stored row read by the checker (1,507 rows of btc15; 1,341 times): no input later than its row and no row written after its outcome began; rows that keep no input time cannot be shown clean from the row"
+    "2": "every stored row read by the checker (1,511 rows of btc15; 1,377 times): no input later than its row and no row written after its outcome began; rows that keep no input time cannot be shown clean from the row"
    }
   },
   {
@@ -2098,13 +2098,13 @@
   {
    "id": "2026-12-14-signals1-indicator-rule-forward",
    "checks": {
-    "2": "every stored row read by the checker (9 rows of signals1-day; 9 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (10 rows of signals1-day; 10 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
    "id": "2026-12-14-bets5-verdict-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -2206,7 +2206,7 @@
   {
    "id": "2026-12-19-bets6-ladder-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -2254,13 +2254,13 @@
   {
    "id": "2026-12-20-bets8-history-v2-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
    "id": "2026-12-20-bets8-time-decay-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -2572,7 +2572,7 @@
   {
    "id": "2026-12-22-ratings4-buy-challengers-forward",
    "checks": {
-    "2": "every stored row read by the checker (13 rows of ratings4-challenger-day, signals1-day; 13 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (15 rows of ratings4-challenger-day, signals1-day; 15 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
@@ -2650,7 +2650,7 @@
   {
    "id": "2026-12-22-ratings6-forward-graders",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -2680,7 +2680,7 @@
   {
    "id": "2026-12-22-outside1-ladder-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -2734,7 +2734,7 @@
   {
    "id": "2026-12-22-sentiment7-live-record",
    "checks": {
-    "2": "every stored row read by the checker (26 rows of breakout-day, sentiment3-day, sentiment7-live; 4,276 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (28 rows of breakout-day, sentiment3-day, sentiment7-live; 4,280 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
@@ -2782,7 +2782,7 @@
   {
    "id": "2026-12-22-outside3-live-record-display",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -2800,7 +2800,7 @@
   {
    "id": "2026-12-23-bets14-stance-first-seen-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -2830,7 +2830,7 @@
   {
    "id": "2026-12-23-models8-challengers-forward",
    "checks": {
-    "2": "every stored row read by the checker (1,507 rows of btc15; 1,341 times): no input later than its row and no row written after its outcome began; rows that keep no input time cannot be shown clean from the row"
+    "2": "every stored row read by the checker (1,511 rows of btc15; 1,377 times): no input later than its row and no row written after its outcome began; rows that keep no input time cannot be shown clean from the row"
    }
   },
   {
@@ -2842,7 +2842,7 @@
   {
    "id": "2026-12-23-models8-live-scorecard-read",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -2860,7 +2860,7 @@
   {
    "id": "2026-12-23-weak1-stance-fast-entry-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -2890,7 +2890,7 @@
   {
    "id": "2026-12-23-weak2-stance-maker-entry-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -2950,13 +2950,13 @@
   {
    "id": "2026-12-24-weak3-weather-sharpened-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
    "id": "2026-12-24-weak3-props-stat-recalibrated-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -2998,25 +2998,25 @@
   {
    "id": "2026-12-24-weak4-weather-observed-today-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
    "id": "2026-12-24-weak4-props-injury-news-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
    "id": "2026-12-24-weak4-gas-rbob-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
    "id": "2026-12-24-weak4-rain-month-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -3094,7 +3094,7 @@
   {
    "id": "2026-12-24-models1-weather-nws-blend-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -3112,7 +3112,7 @@
   {
    "id": "2026-12-24-weak7-rain-month-normals-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -3130,7 +3130,7 @@
   {
    "id": "2026-12-24-models2-forward-plumbing-read",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -3166,7 +3166,7 @@
   {
    "id": "2026-12-25-models3-props-injury-late-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -3190,7 +3190,7 @@
   {
    "id": "2026-12-25-src2-cflmi-unemployment-chance-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -3382,7 +3382,7 @@
   {
    "id": "2026-12-26-bp2-props-role-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -3400,13 +3400,13 @@
   {
    "id": "2026-12-26-bp3-props-count-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
    "id": "2026-12-26-bp3-props-book-v2-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -3424,19 +3424,19 @@
   {
    "id": "2026-12-26-bp4-weather-settlement-day-forward",
    "checks": {
-    "2": "every stored row read by the checker (528 rows of wx-sday; 2,454 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (546 rows of wx-sday; 2,544 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
    "id": "2026-12-26-bp4-btc15-exchange-quote-forward",
    "checks": {
-    "2": "every stored row read by the checker (1,507 rows of btc15; 1,341 times): no input later than its row and no row written after its outcome began; rows that keep no input time cannot be shown clean from the row"
+    "2": "every stored row read by the checker (1,511 rows of btc15; 1,377 times): no input later than its row and no row written after its outcome began; rows that keep no input time cannot be shown clean from the row"
    }
   },
   {
    "id": "2026-12-26-bp5-weather-nbm-centre-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -3454,7 +3454,7 @@
   {
    "id": "2026-12-27-algo2-learning-rule-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -3484,13 +3484,13 @@
   {
    "id": "2026-12-27-algo3-clv-leads-weather-forward",
    "checks": {
-    "2": "every stored row read by the checker (1,930 rows of props-inj-late2, props-news, wx-sday; 8,866 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (1,948 rows of props-inj-late2, props-news, wx-sday; 8,956 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
    "id": "2026-12-27-algo3-clv-leads-props-forward",
    "checks": {
-    "2": "every stored row read by the checker (1,930 rows of props-inj-late2, props-news, wx-sday; 8,866 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (1,948 rows of props-inj-late2, props-news, wx-sday; 8,956 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
@@ -3508,7 +3508,7 @@
   {
    "id": "2026-12-26-models9-gtemp-ytd-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -3544,7 +3544,7 @@
   {
    "id": "2026-12-27-algo4-clv-v2-props-last-price-forward",
    "checks": {
-    "2": "every stored row read by the checker (1,590 rows of props-inj-late2, props-news, props-offline; 6,600 times): no input later than its row and no row written after its outcome began"
+    "2": "every stored row read by the checker (1,621 rows of props-inj-late2, props-news, props-offline; 6,631 times): no input later than its row and no row written after its outcome began"
    }
   },
   {
@@ -3574,7 +3574,7 @@
   {
    "id": "2026-12-27-models10-gtemp-rule-line-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -3598,13 +3598,13 @@
   {
    "id": "2026-12-27-buys1-strict-buy-history",
    "checks": {
-    "2": "proved: the indicator BUY uses nothing after its day (future-bars.test.ts). Bought at the close it decides on. It did not pass"
+    "2": "proved: the indicator BUY uses nothing after its day (future-bars.test.ts). Bought at the close it decides on. Its $5 floor stands on prices later splits moved, not measured (src/lib/tests2/price-basis.ts). It did not pass"
    }
   },
   {
    "id": "2026-12-27-buys1-strict-buy-forward",
    "checks": {
-    "2": "code read before its first row: one gap, a session could have been written after the next one opened. Closed by 2026-12-29-tests2-strict-buy-written-on-time. By design it counts from the close it decides on, which nobody could buy at; the same reading from the next session's close is not planned yet"
+    "2": "code read before its first row: one gap, a session could have been written after the next one opened. Closed by 2026-12-29-tests2-strict-buy-written-on-time. By design it counts from the close it decides on, which nobody could buy at; the same figures from the next session's close are kept beside it, described only (2026-12-29-tests2-strict-buy-from-next-close)"
    }
   },
   {
@@ -3790,13 +3790,13 @@
   {
    "id": "2026-12-28-algo5-weather-width-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
    "id": "2026-12-28-algo5-weather-which-model-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -3850,7 +3850,7 @@
   {
    "id": "2026-12-28-algo6-weather-joint-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -3916,7 +3916,7 @@
   {
    "id": "2026-12-28-bp13-props-after-fees-forward",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -3946,7 +3946,7 @@
   {
    "id": "2026-12-28-algo8-shadow-looks-reading-rule",
    "checks": {
-    "2": "checked in part: the site's stored bet rows (16,855 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
+    "2": "checked in part: the site's stored bet rows (16,908 rows of crowd) were read by the checker, with no input later than its row; whether this test also reads other tables was not looked at"
    }
   },
   {
@@ -4139,6 +4139,18 @@
    "id": "2026-12-29-tests2-direction-positions-when-published",
    "checks": {
     "2": "this round's own rerun: the result stands (t 2.64 with positions as published, 2.57 with the day before's fear reading as well)"
+   }
+  },
+  {
+   "id": "2026-12-29-tests2-under-ten-same-close-on-traded-prices",
+   "checks": {
+    "2": "this round's own rerun; the first figures came out the same to the last digit before anything was changed"
+   }
+  },
+  {
+   "id": "2026-12-29-tests2-strict-buy-from-next-close",
+   "checks": {
+    "2": "this round's own clarification, before the record's first row"
    }
   }
  ]
