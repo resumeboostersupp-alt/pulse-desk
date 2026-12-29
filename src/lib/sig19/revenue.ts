@@ -17,11 +17,11 @@ export const CHECK = { offBy: 0.2, minQuarters: 4, minYears: 2, sameQuarterDays:
 export type OtherQuarter = { end: string; revenue: { lo: number; hi: number } | null };
 export type Why = "cash" | "margin" | "most" | "year" | "second source";
 export const WHY_WORDS: Readonly<Record<Why, string>> = {
-  cash: "the revenue read from its filings is below the cash it took in every quarter, so it may be only a part of its sales",
+  cash: "the revenue read from its filings is below the cash it took in every quarter, so it may be only a part of its sales; that is not clear for a company that also takes in cash by selling land or loans",
   margin: "the revenue read from its filings is below its profit in every year, so it may be only a part of its sales",
   most: "the revenue read from its filings is below its profit or the cash it took in most quarters, so it may be only a part of its sales",
   year: "the four quarters read from its filings do not add up to the sales it filed for the same year, so the last twelve months cannot be worked out from them",
-  "second source": "the revenue read from its filings is more than 20% away from Nasdaq's company page",
+  "second source": "the revenue read from its filings is more than 20% away from Nasdaq's company page, and it is not clear which of the two is right",
 };
 /** What a check reads of a copy: the periods' own figures as filed. */
 export type Checked = { quarters: ReadonlyArray<Pick<FundPeriod, "end" | "revenue" | "operatingCashFlow"> & { netIncome?: number | null }>; years: ReadonlyArray<Pick<FundPeriod, "end" | "revenue" | "netIncome">> };
