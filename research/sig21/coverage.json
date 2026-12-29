@@ -1,0 +1,563 @@
+{
+ "readAt": "2026-12-29T17:04:11.499Z",
+ "exportVersions": [
+  4
+ ],
+ "store": {
+  "GLD": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3753,
+   "longestGapDays": 7,
+   "withVolume": 3753,
+   "splits": 0
+  },
+  "SLV": {
+   "from": "2011-12-27",
+   "to": "2026-12-25",
+   "closes": 3769,
+   "longestGapDays": 5,
+   "withVolume": 3768,
+   "splits": 0
+  },
+  "PPLT": {
+   "from": "2026-01-02",
+   "to": "2026-12-25",
+   "closes": 248,
+   "longestGapDays": 4,
+   "withVolume": 247,
+   "splits": 1
+  },
+  "PALL": {
+   "from": "2026-01-02",
+   "to": "2026-12-24",
+   "closes": 247,
+   "longestGapDays": 4,
+   "withVolume": 247,
+   "splits": 1
+  },
+  "CPER": {
+   "from": "2011-12-22",
+   "to": "2026-12-21",
+   "closes": 3765,
+   "longestGapDays": 5,
+   "withVolume": 3565,
+   "splits": 0
+  },
+  "DBB": {
+   "from": "2011-12-22",
+   "to": "2026-12-21",
+   "closes": 3765,
+   "longestGapDays": 5,
+   "withVolume": 3765,
+   "splits": 0
+  },
+  "USO": null,
+  "UNG": null,
+  "UGA": null,
+  "CORN": {
+   "from": "2011-12-22",
+   "to": "2026-12-21",
+   "closes": 3765,
+   "longestGapDays": 5,
+   "withVolume": 3765,
+   "splits": 0
+  },
+  "WEAT": null,
+  "SOYB": {
+   "from": "2011-12-27",
+   "to": "2026-12-25",
+   "closes": 3768,
+   "longestGapDays": 5,
+   "withVolume": 3761,
+   "splits": 0
+  },
+  "CANE": {
+   "from": "2011-12-22",
+   "to": "2026-12-21",
+   "closes": 3765,
+   "longestGapDays": 5,
+   "withVolume": 3670,
+   "splits": 0
+  },
+  "FXE": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3766,
+   "longestGapDays": 5,
+   "withVolume": 3766,
+   "splits": 0
+  },
+  "FXB": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3764,
+   "longestGapDays": 5,
+   "withVolume": 3764,
+   "splits": 0
+  },
+  "FXY": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3765,
+   "longestGapDays": 5,
+   "withVolume": 3765,
+   "splits": 0
+  },
+  "FXA": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3764,
+   "longestGapDays": 5,
+   "withVolume": 3764,
+   "splits": 0
+  },
+  "FXC": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3765,
+   "longestGapDays": 5,
+   "withVolume": 3765,
+   "splits": 0
+  },
+  "FXF": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3765,
+   "longestGapDays": 5,
+   "withVolume": 3765,
+   "splits": 0
+  },
+  "XLB": null,
+  "XLE": null,
+  "XLF": null,
+  "XLI": null,
+  "XLK": null,
+  "XLP": null,
+  "XLU": null,
+  "XLV": null,
+  "XLY": null,
+  "XLRE": null,
+  "XLC": null,
+  "EWA": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3766,
+   "longestGapDays": 5,
+   "withVolume": 3766,
+   "splits": 0
+  },
+  "EWC": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3766,
+   "longestGapDays": 5,
+   "withVolume": 3766,
+   "splits": 0
+  },
+  "EWD": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3766,
+   "longestGapDays": 5,
+   "withVolume": 3766,
+   "splits": 0
+  },
+  "EWG": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3767,
+   "longestGapDays": 5,
+   "withVolume": 3767,
+   "splits": 1
+  },
+  "EWH": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3766,
+   "longestGapDays": 5,
+   "withVolume": 3766,
+   "splits": 1
+  },
+  "EWI": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3766,
+   "longestGapDays": 5,
+   "withVolume": 3766,
+   "splits": 1
+  },
+  "EWJ": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3767,
+   "longestGapDays": 5,
+   "withVolume": 3767,
+   "splits": 1
+  },
+  "EWK": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3766,
+   "longestGapDays": 5,
+   "withVolume": 3766,
+   "splits": 0
+  },
+  "EWL": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3766,
+   "longestGapDays": 5,
+   "withVolume": 3766,
+   "splits": 0
+  },
+  "EWM": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3767,
+   "longestGapDays": 5,
+   "withVolume": 3767,
+   "splits": 1
+  },
+  "EWN": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3766,
+   "longestGapDays": 5,
+   "withVolume": 3766,
+   "splits": 0
+  },
+  "EWO": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3766,
+   "longestGapDays": 5,
+   "withVolume": 3766,
+   "splits": 0
+  },
+  "EWP": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3766,
+   "longestGapDays": 5,
+   "withVolume": 3766,
+   "splits": 0
+  },
+  "EWQ": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3766,
+   "longestGapDays": 5,
+   "withVolume": 3766,
+   "splits": 0
+  },
+  "EWS": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3768,
+   "longestGapDays": 5,
+   "withVolume": 3768,
+   "splits": 1
+  },
+  "EWT": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3767,
+   "longestGapDays": 5,
+   "withVolume": 3767,
+   "splits": 1
+  },
+  "EWU": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3767,
+   "longestGapDays": 5,
+   "withVolume": 3767,
+   "splits": 1
+  },
+  "EWW": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3767,
+   "longestGapDays": 5,
+   "withVolume": 3767,
+   "splits": 0
+  },
+  "EWY": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3766,
+   "longestGapDays": 5,
+   "withVolume": 3766,
+   "splits": 0
+  },
+  "EWZ": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3766,
+   "longestGapDays": 5,
+   "withVolume": 3766,
+   "splits": 0
+  },
+  "EZA": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3765,
+   "longestGapDays": 5,
+   "withVolume": 3765,
+   "splits": 0
+  },
+  "TUR": null,
+  "THD": null,
+  "ECH": {
+   "from": "2011-12-22",
+   "to": "2026-12-21",
+   "closes": 3765,
+   "longestGapDays": 5,
+   "withVolume": 3765,
+   "splits": 0
+  },
+  "EPU": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3765,
+   "longestGapDays": 5,
+   "withVolume": 3765,
+   "splits": 0
+  },
+  "FXI": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3767,
+   "longestGapDays": 5,
+   "withVolume": 3767,
+   "splits": 0
+  },
+  "INDA": {
+   "from": "2012-02-03",
+   "to": "2026-12-23",
+   "closes": 3734,
+   "longestGapDays": 7,
+   "withVolume": 3709,
+   "splits": 0
+  },
+  "EIDO": {
+   "from": "2011-12-22",
+   "to": "2026-12-21",
+   "closes": 3765,
+   "longestGapDays": 5,
+   "withVolume": 3765,
+   "splits": 0
+  },
+  "EPHE": {
+   "from": "2011-12-23",
+   "to": "2026-12-22",
+   "closes": 3765,
+   "longestGapDays": 5,
+   "withVolume": 3765,
+   "splits": 0
+  },
+  "EPOL": {
+   "from": "2020-06-02",
+   "to": "2026-12-22",
+   "closes": 1642,
+   "longestGapDays": 5,
+   "withVolume": 1642,
+   "splits": 0
+  },
+  "IEF": {
+   "from": "2011-12-27",
+   "to": "2026-12-23",
+   "closes": 3770,
+   "longestGapDays": 5,
+   "withVolume": 3602,
+   "splits": 0
+  },
+  "TLT": null,
+  "LQD": {
+   "from": "2011-12-27",
+   "to": "2026-12-24",
+   "closes": 3759,
+   "longestGapDays": 7,
+   "withVolume": 3759,
+   "splits": 0
+  },
+  "HYG": {
+   "from": "2011-12-27",
+   "to": "2026-12-23",
+   "closes": 3758,
+   "longestGapDays": 7,
+   "withVolume": 3758,
+   "splits": 0
+  },
+  "SPY": {
+   "from": "2011-12-27",
+   "to": "2026-12-25",
+   "closes": 3769,
+   "longestGapDays": 5,
+   "withVolume": 3768,
+   "splits": 0
+  },
+  "BIL": {
+   "from": "2011-12-21",
+   "to": "2026-12-18",
+   "closes": 3766,
+   "longestGapDays": 5,
+   "withVolume": 3766,
+   "splits": 1
+  },
+  "SHY": {
+   "from": "2011-12-27",
+   "to": "2026-12-25",
+   "closes": 3772,
+   "longestGapDays": 5,
+   "withVolume": 3602,
+   "splits": 0
+  },
+  "TIP": null,
+  "AGG": {
+   "from": "2011-12-21",
+   "to": "2026-12-18",
+   "closes": 3766,
+   "longestGapDays": 5,
+   "withVolume": 3766,
+   "splits": 0
+  },
+  "EMB": {
+   "from": "2011-12-22",
+   "to": "2026-12-21",
+   "closes": 3770,
+   "longestGapDays": 5,
+   "withVolume": 3603,
+   "splits": 0
+  },
+  "MUB": {
+   "from": "2011-12-27",
+   "to": "2026-12-24",
+   "closes": 3761,
+   "longestGapDays": 7,
+   "withVolume": 3761,
+   "splits": 0
+  },
+  "SHV": {
+   "from": "2011-12-27",
+   "to": "2026-12-25",
+   "closes": 3772,
+   "longestGapDays": 5,
+   "withVolume": 3602,
+   "splits": 0
+  }
+ },
+ "charts": {
+  "BIL": {
+   "from": "2007-05-30",
+   "to": "2026-12-01",
+   "closes": 4909
+  },
+  "DBC": {
+   "from": "2006-02-06",
+   "to": "2026-12-01",
+   "closes": 5238
+  },
+  "DIA": {
+   "from": "1998-01-20",
+   "to": "2026-12-01",
+   "closes": 7262
+  },
+  "EEM": {
+   "from": "2003-04-14",
+   "to": "2026-12-01",
+   "closes": 5947
+  },
+  "EFA": {
+   "from": "2001-08-27",
+   "to": "2026-12-01",
+   "closes": 6353
+  },
+  "EWA": {
+   "from": "1996-03-18",
+   "to": "2026-12-01",
+   "closes": 7727
+  },
+  "EWC": {
+   "from": "1996-03-18",
+   "to": "2026-12-01",
+   "closes": 7727
+  },
+  "EWG": {
+   "from": "1996-03-18",
+   "to": "2026-12-01",
+   "closes": 7727
+  },
+  "EWJ": {
+   "from": "1996-03-18",
+   "to": "2026-12-01",
+   "closes": 7727
+  },
+  "EWU": {
+   "from": "1996-03-18",
+   "to": "2026-12-01",
+   "closes": 7727
+  },
+  "GLD": {
+   "from": "2004-11-18",
+   "to": "2026-12-01",
+   "closes": 5543
+  },
+  "HYG": {
+   "from": "2007-04-11",
+   "to": "2026-12-01",
+   "closes": 4943
+  },
+  "IEF": {
+   "from": "2002-07-30",
+   "to": "2026-12-01",
+   "closes": 6125
+  },
+  "IWM": {
+   "from": "2000-05-26",
+   "to": "2026-12-01",
+   "closes": 6668
+  },
+  "LQD": {
+   "from": "2002-07-30",
+   "to": "2026-12-01",
+   "closes": 6125
+  },
+  "MDY": {
+   "from": "1995-05-04",
+   "to": "2026-12-01",
+   "closes": 7947
+  },
+  "QQQ": {
+   "from": "1999-03-10",
+   "to": "2026-12-01",
+   "closes": 6976
+  },
+  "SLV": {
+   "from": "2006-04-28",
+   "to": "2026-12-01",
+   "closes": 5181
+  },
+  "SPY": {
+   "from": "1993-01-29",
+   "to": "2026-12-01",
+   "closes": 8518
+  },
+  "TLT": {
+   "from": "2002-07-30",
+   "to": "2026-12-01",
+   "closes": 6125
+  },
+  "USO": {
+   "from": "2006-04-10",
+   "to": "2026-12-01",
+   "closes": 5194
+  },
+  "VNQ": {
+   "from": "2004-09-29",
+   "to": "2026-12-01",
+   "closes": 5579
+  }
+ }
+}

@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-export const SUITE = ["src/lib/sig21/map.test.ts"];
+export const SUITE = ["src/lib/sig21/map.test.ts", "src/lib/sig21/study.test.ts"];
 const root = fileURLToPath(new URL("..", import.meta.url)).replace(/\/$/, "");
 const childEnv = { ...process.env };
 delete childEnv.NODE_TEST_CONTEXT;
