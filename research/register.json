@@ -15199,6 +15199,26 @@
       "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-weak48-weather-forward-short-wait-amendment' (descriptive record).",
       "strategyMap": "rule"
+    },
+    {
+      "id": "2026-12-29-weak48-weather-forward-acis-dry",
+      "registered": "2026-12-29",
+      "registeredAt": "2026-12-29T21:46Z",
+      "family": "weak48-2026-12-29",
+      "planItem": "weak48 brief item 5; the first draft in research/weak47/acis-settlement-draft.md, entered as a dry count only. Entered alone in its commit with its test-ledger line, before the code.",
+      "describes": "Descriptive only, with no pass or fail. Counts how often a second source of daily highs and lows (ACIS, data.rcc-acis.org, NOAA Regional Climate Centers) says the same as the final climate report that settles 2026-12-02-weather-forward-nbm, at the seven stations of that log, and how many of its waiting station-days ACIS could settle.",
+      "expected": "EXPECTED ANSWER, written first: the two readings are the same whole degree on at least 99 of 100 station-days that hold both. The dry compare of 2026-12-27 found 107 of 107, which still allows about 3 in 100 (95% bound).",
+      "why": "The log reads its results from api.weather.gov only. While that host refuses, no voice is settled.",
+      "seenBefore": "The weak47 dry compare of 2026-12-27 19:31 UTC (107 of 107 highs and 107 of 107 lows the same). No row, pick or result of the forward log.",
+      "data": "climate_reports (source 'cli', final) and climate_acis, both already stored. No new request to any host. The high at KMDW KMIA KAUS KBOS KDCA KLAX, the low at KNYC. An ACIS day counts only when its stored read was made at least 12 hours after the climate day ended at the station in local standard time.",
+      "output": "Counts only: station-days holding both, the same, different, by station; the log's waiting station-days past their due time, and how many of those have a counted ACIS day. No reading, range, pick, hit or price is returned, and none is joined to a contract.",
+      "rule": "DRY ONLY. Nothing is written: no row of the log is settled, closed, changed or filled in from ACIS under this entry. The outcome of 2026-12-02-weather-forward-nbm stays the final climate report. Letting ACIS settle anything needs its own later amendment, accepted by the owner, before the first climate day it would apply to.",
+      "stop": "If the two differ on more than 1 in 100 station-days, counted from at least 100, the settlement draft is dropped.",
+      "passRule": "None: a count of agreement between two records of the same weather.",
+      "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
+      "display": "None on a page.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-weak48-weather-forward-acis-dry' (descriptive record).",
+      "strategyMap": "described"
     }
   ]
 }
