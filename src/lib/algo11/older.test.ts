@@ -1,13 +1,13 @@
 // algo11: the older test versions judged once on a fixed day. Every one is walked on made-up rows with a known answer (a
 // pass, a fail, too few), and its date, last due day and bars are held to the register's own words. In-memory Postgres,
 // injected clocks, no network.
-import { aliasImports, migratedDb } from "../test-pglite.ts";
+import { aliasImports } from "../test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import type { Sql } from "../db.ts";
 import { finishOnce, type OnceCell } from "./cells.ts";
-import { at, DAY, H, iso, joinsSettlement, spied, store, stream, type Row } from "./made-up.ts";
+import { at, DAY, freshStore, H, iso, joinsSettlement, spied, store, stream, type Row } from "./made-up.ts";
 
 aliasImports();
 const { algo11Looks, allLooks, answerLooks, isLookRoute } = await import("./looks.server.ts");
@@ -69,7 +69,7 @@ async function settle(sql: Sql, s: Spec, against: boolean) {
 
 for (const s of OLD) test(`${name(s)}: shut before its day, then a pass, a fail and too few`, async () => {
   const days = s.days + 1, n = Math.ceil((s.rows / days + 1) / 18) * 18;
-  const sql = await migratedDb();
+  const sql = await freshStore();
   await store(sql, rowsFor(s, days, n));
   assert.equal(await settle(sql, s, false), days * n, "every contract is one unit");
   const { spy, asked } = spied(sql);
@@ -91,7 +91,7 @@ for (const s of OLD) test(`${name(s)}: shut before its day, then a pass, a fail 
   const bad = (await pick(sql, s, at(s.date, 1))).look as unknown as Kept;
   assert.deepEqual([bad.cell.enough, bad.cell.meanD! < 0, finishOnce(bad.cell, []).verdict], [true, true, "DID NOT PASS"]);
 
-  const few = await migratedDb();
+  const few = await freshStore();
   await store(few, rowsFor(s, s.days - 1, Math.ceil((s.rows / (s.days - 1) + 1) / 18) * 18));
   await settle(few, s, false);
   const c = ((await pick(few, s, at(s.date, 1))).look as unknown as Kept).cell;
@@ -100,7 +100,7 @@ for (const s of OLD) test(`${name(s)}: shut before its day, then a pass, a fail 
 });
 
 test("the entries that wait for the props gate stay shut until it has its verdict, and after it failed", async () => {
-  const s = OLD.find((x) => x.id === "2026-12-26-bp3-props-book-forward")!, sql = await migratedDb();
+  const s = OLD.find((x) => x.id === "2026-12-26-bp3-props-book-forward")!, sql = await freshStore();
   await store(sql, rowsFor(s, 9, 54));
   const { spy, asked } = spied(sql);
   for (const [verdict, why] of [["running", /waits for the props gate/], ["did not pass", /the props gate failed/]] as const) {
@@ -113,7 +113,7 @@ test("the entries that wait for the props gate stay shut until it has its verdic
 });
 
 test("weak3's Weather version uses only station-days whose every range can be used, and makes them add to one", async () => {
-  const s = OLD.find((x) => x.id === "2026-12-24-weak3-weather-sharpened-forward")!, sql = await migratedDb();
+  const s = OLD.find((x) => x.id === "2026-12-24-weak3-weather-sharpened-forward")!, sql = await freshStore();
   const rows = rowsFor(s, 2, 18);
   // One range of one station-day has no price: that whole day of the station goes.
   for (const r of rows) if (r.subject === "KXHIGHCHI-crowd0-K2" && r.slot === "a") r.quoted = null;
@@ -128,7 +128,7 @@ const injury = (i: number, week: number, d: number | null, late: boolean): Row =
 test("the injury record: opens at sixty cases or after 02-15, and the late report's rows are their own cell", async () => {
   const id1 = "2026-12-08-nfl-injury-benefit-forward", id2 = "2026-12-25-models2-injury-report-pre-kickoff-read";
   const get = async (sql: Sql, id: string, now: number) => (await algo11Looks(sql, now, { only: id })).entries[0];
-  const sql = await migratedDb();
+  const sql = await freshStore();
   const core = (n: number, sign = 1) => Array.from({ length: n }, (_, i) => injury(i, 14 + (i % 5), sign * (0.05 + (i % 7) / 100), false));
   await store(sql, core(59));
   await store(sql, Array.from({ length: 24 }, (_, i) => injury(100 + i, 14 + (i % 5), -0.05 - (i % 7) / 100, true)));
@@ -145,7 +145,7 @@ test("the injury record: opens at sixty cases or after 02-15, and the late repor
   const { injuryTally } = await import("../nfl-injury.server.ts");
   assert.equal((await injuryTally(sql, at("2027-01-11"))).written, 60);
 
-  const few = await migratedDb();
+  const few = await freshStore();
   await store(few, core(12));
   assert.equal((await get(few, id1, at("2027-02-15", 12))).look, null);
   assert.equal(((await get(few, id1, at("2027-02-16", 1))).look as unknown as Kept).cell.own!["a, the player ranked first"], "too few to tell");
@@ -157,7 +157,7 @@ test("Sleeper's drop list: forty priced rows from four days, or after 02-16", as
     const slot = iso(at("2027-01-03") + (i % days) * DAY).slice(0, 10), subject = `KXNFLREC-D${i}`, made = Date.parse(`${slot}T18:00:00Z`), hit = i % 10 < yes;
     return [{ kind: "props-sleeper", subject, slot, made_at: iso(made), due_at: iso(made + 8 * H), quoted: 0.5, detail: { list: "drop", game: `G${i % 12}` }, hit }, { kind: "crowd", subject, slot, made_at: iso(made - 5 * H), due_at: iso(made + 8 * H), quoted: 0.5, detail: { group: "Props", ours: 0.5 }, hit }];
   }).flat();
-  const look = async (r: Row[], now: number) => { const sql = await migratedDb(); await store(sql, r); return (await algo11Looks(sql, now, { only: id })).entries[0]; };
+  const look = async (r: Row[], now: number) => { const sql = await freshStore(); await store(sql, r); return (await algo11Looks(sql, now, { only: id })).entries[0]; };
   assert.equal((await look(rows(39, 1, 5), at("2027-01-20"))).look, null);
   assert.equal((await look(rows(44, 1, 3), at("2027-01-20"))).look, null, "three days are not four");
   assert.equal(((await look(rows(44, 1, 5), at("2027-01-20"))).look as unknown as Kept).cell.own!["players on the drop list"], "passes");
@@ -166,7 +166,7 @@ test("Sleeper's drop list: forty priced rows from four days, or after 02-16", as
 });
 
 test("one route: every look by date, the older names answer their part, one entry alone, and a part that fails is named", async () => {
-  const sql = await migratedDb();
+  const sql = await freshStore();
   const all = await allLooks(sql, at("2027-01-05"), { dry: true });
   assert.deepEqual([all.ok, all.entries.every((e) => e.look === null)], [true, true]);
   const dates = all.entries.map((e) => e.gate.date ?? "9");
@@ -186,7 +186,7 @@ test("one route: every look by date, the older names answer their part, one entr
 
 test("the night's block: only looks a week away or open early are counted, a due one is read and kept that night, no figure is stored", async () => {
   const { algo11Store } = await import("./engine.server.ts");
-  const s = OLD.find((x) => x.id === "2026-12-24-models1-weather-nws-blend-forward")!, sql = await migratedDb();
+  const s = OLD.find((x) => x.id === "2026-12-24-models1-weather-nws-blend-forward")!, sql = await freshStore();
   await store(sql, rowsFor(s, 11, 36));
   await settle(sql, s, false);
   const block = async (day: string) => {
