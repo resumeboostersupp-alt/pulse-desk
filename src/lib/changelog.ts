@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-29",
+    title: "Code that failed its tests cannot go live",
+    changes: [
+      { kind: "fix", text: "A new version of the site is now built only when all of its tests and safety checks have passed; before this, a version with a failing test could still go live and change the database." },
+    ],
+  },
+  {
+    date: "2026-12-29",
     title: "Weather and economy data keep coming after a brief refusal",
     changes: [
       { kind: "fix", text: "When the Weather Service, FRED or one of three regional Feds turns a request down, the site now waits an hour and asks once, instead of leaving the source alone for a day. You keep getting its forecasts and figures after a brief refusal." },
