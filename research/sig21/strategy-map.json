@@ -1,13 +1,13 @@
 {
  "upTo": "2026-12-29-sig21-empty-cells-batch",
- "entries": 679,
- "strategies": 345,
+ "entries": 681,
+ "strategies": 346,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 79,
-  "rule": 139
+  "rule": 140
  },
  "counts": {
   "passed": 22,
@@ -6828,7 +6828,7 @@
     [
      "2026-12-20-bets8-history-v3-backtest",
      "after",
-     "not yet run"
+     "too few to tell"
     ],
     [
      "2026-12-28-algo15-which-contracts-mispriced-history",
@@ -6889,7 +6889,7 @@
     [
      "2026-12-20-bets8-history-v3-backtest",
      "after",
-     "not yet run"
+     "too few to tell"
     ],
     [
      "2026-12-28-algo15-which-contracts-mispriced-history",
@@ -6950,7 +6950,7 @@
     [
      "2026-12-20-bets8-history-v3-backtest",
      "after",
-     "not yet run"
+     "too few to tell"
     ],
     [
      "2026-12-28-algo15-which-contracts-mispriced-history",
@@ -7011,7 +7011,7 @@
     [
      "2026-12-20-bets8-history-v3-backtest",
      "after",
-     "not yet run"
+     "too few to tell"
     ],
     [
      "2026-12-28-algo15-which-contracts-mispriced-history",
@@ -7077,7 +7077,7 @@
     [
      "2026-12-20-bets8-history-v3-backtest",
      "after",
-     "not yet run"
+     "too few to tell"
     ]
    ]
   },
@@ -7138,7 +7138,7 @@
     [
      "2026-12-20-bets8-history-v3-backtest",
      "after",
-     "not yet run"
+     "too few to tell"
     ]
    ]
   },
@@ -7199,7 +7199,7 @@
     [
      "2026-12-20-bets8-history-v3-backtest",
      "after",
-     "not yet run"
+     "too few to tell"
     ]
    ]
   },
@@ -7260,7 +7260,7 @@
     [
      "2026-12-20-bets8-history-v3-backtest",
      "after",
-     "not yet run"
+     "too few to tell"
     ]
    ]
   },
@@ -7326,7 +7326,7 @@
     [
      "2026-12-20-bets8-history-v3-backtest",
      "after",
-     "not yet run"
+     "too few to tell"
     ],
     [
      "2026-12-28-algo15-which-contracts-mispriced-history",
@@ -7382,7 +7382,7 @@
     [
      "2026-12-20-bets8-history-v3-backtest",
      "after",
-     "not yet run"
+     "too few to tell"
     ],
     [
      "2026-12-28-algo15-which-contracts-mispriced-history",
@@ -7423,7 +7423,7 @@
     [
      "2026-12-20-bets8-history-v3-backtest",
      "after",
-     "not yet run"
+     "too few to tell"
     ],
     [
      "2026-12-28-algo15-which-contracts-mispriced-history",
@@ -9663,6 +9663,11 @@
      "2026-12-21-bets11-nfl-exchange-closing-line",
      "score",
      "running"
+    ],
+    [
+     "2026-12-29-algo18-own-college-rating-history",
+     "score",
+     "too few to tell"
     ]
    ]
   },

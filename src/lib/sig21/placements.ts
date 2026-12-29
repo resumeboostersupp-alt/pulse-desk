@@ -367,6 +367,7 @@ export const PLACED: Record<string, readonly Row[]> = {
   "2026-12-28-algo9-weather-morning-forward": [["OWN", "w", "score"]],
   "2026-12-28-algo9-weather-morning-after-fees-forward": [["OWN", "w", "after"]],
   "2026-12-28-algo15-which-contracts-mispriced-history": [["FAV", "ke km kp ko w pr sp", "after"]],
+  "2026-12-29-algo18-own-college-rating-history": [["OWN", "sp", "score"]],
 };
 
 /** Entries that are not a strategy that makes money, by reason. */
@@ -575,6 +576,7 @@ export const NOT_STRATEGY: Record<Reason, readonly string[]> = {
     "2026-12-28-algo17-drift-alarm-v2-own-chance",
   ],
   rule: [
+    "2026-12-28-weak46-own-chance-version",
     "2026-12-02-our-pick-rule",
     "2026-12-12-u10explode-ground-rules",
     "2026-12-14-catalysts5-precursors-control-addendum",
