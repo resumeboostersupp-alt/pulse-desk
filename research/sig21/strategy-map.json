@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-29-algo19-weekly-weak-spot",
- "entries": 682,
+ "upTo": "2026-12-29-algo20-open-test-contracts-rule",
+ "entries": 683,
  "strategies": 346,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 80,
-  "rule": 140
+  "rule": 141
  },
  "counts": {
   "passed": 22,
