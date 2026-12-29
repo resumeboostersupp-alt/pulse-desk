@@ -108,6 +108,21 @@ alert reads these rules every two hours and keeps the `job:main-protected` issue
 For Vercel to wait for the same checks before a deploy goes live: Vercel, the project, Settings, Deployment Checks,
 add `ci-check` and `ci-safety`.
 
+## A build was refused
+
+Every production build first asks GitHub whether `ci-check` and `ci-safety` are green on its commit, and stops before
+building or changing the database when they are not. The live site stays as it was. The Vercel build log says why, on
+the line that starts `[release-gate] BUILD REFUSED`.
+
+- **FAILED**: mend the test and release again. If the failure was chance, GitHub, Actions, the CI run, Re-run failed
+  jobs; when it is green, Vercel, the deployment, Redeploy.
+- **no CI has run**: GitHub, Actions, CI, Run workflow on main; then Redeploy.
+- **GitHub refused the read** or **could not be read**: wait an hour, then Redeploy.
+- **To go back to an earlier build**: Vercel, Deployments, the good one, Promote. It builds nothing, so it is never refused.
+- **Emergency, checks or not**: push a commit to main whose message holds a line of its own,
+  `Release-Without-Checks: 2026-12-29 the reason in a few words`, with today's date. It works for that commit on that
+  day, stays in the public history, and `/api/version` says `emergency` with the reason while that build is live.
+
 ## What heals by itself
 
 - A half-hourly or hourly job GitHub forgets to start is started by the clock a minute after its time; any other job
