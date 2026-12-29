@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-29",
+    title: "Our own college basketball rating, and the BUY list checked again",
+    changes: [
+      { kind: "model", text: "We built our own college basketball rating from who won alone. On 243 later games it did slightly better than just knowing who was at home. We cannot yet say how it compares with the market price, so it is not shown anywhere." },
+      { kind: "data", text: "The stock BUY list of the December 28 close was worked out again from the stored closes with separate code. All 47 names and all 512 reasons for leaving a stock out hold." },
+    ],
+  },
+  {
+    date: "2026-12-29",
     title: "Coin and futures day changes stay right after an update",
     changes: [
       { kind: "fix", text: "Right after an update of the site, coins and finished futures should show their change over the last day straight away. Before, they could show a shorter span, and say so, for up to half an hour." },
