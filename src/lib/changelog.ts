@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-29",
+    title: "Looking for where our own chances are weakest",
+    changes: [
+      { kind: "model", text: "We planned a weekly check that would name where our own forecasts are weakest and see if that spot stays weak. We stopped before reading any result: without the contracts our open tests still hold, we have at most 15 days of results where 30 are needed." },
+    ],
+  },
+  {
+    date: "2026-12-29",
     title: "Every kind of strategy against every market",
     changes: [
       { kind: "model", text: "We made a map of every kind of strategy against every market we cover, from stocks and bonds to sports and weather. It shows what we have tested, what failed and what cannot be tested yet. We then tried 20 well-known strategies on stock, commodity, currency and bond funds where we had never tried them. None made more than its comparison after costs in a way we can trust, so nothing on the site changes." },
