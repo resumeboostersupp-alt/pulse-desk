@@ -9,7 +9,8 @@
 // Hosts: api.weather.gov and api.open-meteo.com only, with the same User-Agent the site's weather
 // readers send. Kalshi is read only through loadWeather, on the deployed server. A 403, a 429 or a page
 // that is not JSON from either host is a refusal: the host is written down in kv and not asked again
-// until someone clears it by hand. No retry, no other client.
+// until someone clears it by hand. No retry, no other client. Since 2026-12-29 (weak48, registered) a 403 or 429 from
+// api.weather.gov is waited out instead, an hour or more, and then asked once.
 import { getSql, type Sql } from "@/lib/db";
 import { loadWeather, type WeatherCity } from "@/lib/weather.functions";
 import { gridTemp, parseClimateReport } from "@/lib/outside/nws";
@@ -40,19 +41,22 @@ import {
   type Voice,
 } from "@/lib/weather-forward";
 
+import { BOT_WORDS, storedHold, storedUntil } from "@/lib/ingest/stored-pauses";
 import { shiftedVoice } from "@/lib/models2/voice-shift";
 import { voiceMisses } from "@/lib/models2/voice-shift.server";
+import { isChallenge } from "@/lib/polite-fetch";
+import { refusalLine, waitOver } from "@/lib/weak48/weather-wait";
 
 const UA = "PulseDesk/1.0";
 const REFUSALS_KEY = "weather-forward-refusals";
 
 class Refused extends Error {
-  constructor(readonly host: string, readonly status: number) {
+  constructor(readonly host: string, readonly status: number, readonly bot = false) {
     super(`${host} refused (${status})`);
   }
 }
 
-async function refusedHosts(sql: Sql): Promise<Record<string, string>> {
+async function refusalRecord(sql: Sql): Promise<Record<string, string>> {
   try {
     const [row] = await sql<{ value: unknown }>`select value from kv where key = ${REFUSALS_KEY}`;
     const value = row ? (typeof row.value === "string" ? JSON.parse(row.value) : row.value) : {};
@@ -61,11 +65,23 @@ async function refusedHosts(sql: Sql): Promise<Record<string, string>> {
     return {};
   }
 }
+/** The hosts the log leaves alone now: those recorded, less one whose short wait has run (weak48/weather-wait.ts). */
+const refusedHosts = async (sql: Sql, now = Date.now()): Promise<Record<string, string>> =>
+  Object.fromEntries(Object.entries(await refusalRecord(sql)).filter(([h, line]) => !waitOver(h, String(line), now, storedHold(h, now) != null)));
+/** Before a run asks: a wait that has run out is taken off the record, so the source watch does not show it as a hold. */
+async function openAgain(sql: Sql): Promise<Record<string, string>> {
+  const [all, live] = [await refusalRecord(sql), await refusedHosts(sql)];
+  if (Object.keys(all).length !== Object.keys(live).length) await sql`update kv set value = ${JSON.stringify(live)}::jsonb, at = now() where key = ${REFUSALS_KEY}`;
+  return live;
+}
 
-async function noteRefusal(sql: Sql, host: string, status: number): Promise<void> {
+async function noteRefusal(sql: Sql, host: string, status: number, bot = false): Promise<void> {
   const before = await refusedHosts(sql);
   if (before[host]) return;
-  const next = { ...before, [host]: `${new Date().toISOString()} status ${status}` };
+  const line = refusalLine(host, status, bot, storedUntil(host), Date.now());
+  // Every refusal, kept: the amendment's own report. Never shortened by a later answer.
+  await sql`insert into kv (key, value, at) values (${`${REFUSALS_KEY}:log`}, ${JSON.stringify([{ host, line }])}::jsonb, now()) on conflict (key) do update set value = kv.value || excluded.value, at = excluded.at`.catch(() => undefined);
+  const next = { ...before, [host]: line };
   await sql`insert into kv (key, value, at) values (${REFUSALS_KEY}, ${JSON.stringify(next)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
 }
 
@@ -75,8 +91,8 @@ async function getJson(url: string, accept: string): Promise<unknown> {
   if (host !== "api.weather.gov" && host !== "api.open-meteo.com") throw new Error(`host not allowed: ${host}`);
   const res = await fetch(url, { headers: { "User-Agent": UA, Accept: accept }, signal: AbortSignal.timeout(12000) });
   if (res.status === 403 || res.status === 429) {
-    await res.body?.cancel().catch(() => undefined);
-    throw new Refused(host, res.status);
+    const bot = isChallenge(res) || BOT_WORDS.test((await res.text().catch(() => "")).slice(0, 20_000));
+    throw new Refused(host, res.status, bot);
   }
   if (!res.ok) {
     await res.body?.cancel().catch(() => undefined);
@@ -149,7 +165,7 @@ export async function collectWeatherForward(now = Date.now()): Promise<string> {
   for (const r of existing) if (r.subject.endsWith("|crowd")) storedRanges.set(r.subject.split("|")[0], revive(asDetail(r.detail).ranges));
   const todo = FORWARD_STATIONS.filter((st) => (["crowd", "nws", "nbm", "hrrr"] as Voice[]).some((v) => !have.has(`${st.station}|${v}`)));
   if (!todo.length) return `weather forward: ${date} already written`;
-  const refused = await refusedHosts(sql);
+  const refused = await openAgain(sql);
   const cities: WeatherCity[] = todo.some((st) => !have.has(`${st.station}|crowd`)) ? await loadWeather().catch(() => []) : [];
   const madeAt = new Date(now).toISOString();
   // models2 (register 2026-12-24-models2-weather-voices-station-shift-forward, wx-fwd-shift-v1): the NBM and HRRR rows
@@ -208,7 +224,7 @@ export async function collectWeatherForward(now = Date.now()): Promise<string> {
       } catch (error) {
         if (error instanceof Refused) {
           nwsStopped = true;
-          await noteRefusal(sql, error.host, error.status);
+          await noteRefusal(sql, error.host, error.status, error.bot);
           notes.push(`STOPPED ${error.message}`);
         } else notes.push(`${st.station} nws unavailable`);
       }
@@ -223,7 +239,7 @@ export async function collectWeatherForward(now = Date.now()): Promise<string> {
       } catch (error) {
         if (error instanceof Refused) {
           omStopped = true;
-          await noteRefusal(sql, error.host, error.status);
+          await noteRefusal(sql, error.host, error.status, error.bot);
           notes.push(`STOPPED ${error.message}`);
         } else notes.push(unavailableNote(st.station, error));
       }
@@ -285,7 +301,7 @@ export async function settleWeatherForward(now = Date.now()): Promise<string> {
   const sql = await getSql();
   const open = await sql<OpenRow>`select id, subject, slot, detail, due_at from estimates where kind = ${KIND} and graded_at is null and due_at < now() order by due_at limit 400`;
   if (!open.length) return "weather forward settled 0";
-  const refused = await refusedHosts(sql);
+  const refused = await openAgain(sql);
   if (refused["api.weather.gov"]) return "weather forward: api.weather.gov refused earlier; not asked";
   let done = 0;
   for (const st of FORWARD_STATIONS) {
@@ -297,7 +313,7 @@ export async function settleWeatherForward(now = Date.now()): Promise<string> {
       readings = await climateReadings(st, dates);
     } catch (error) {
       if (error instanceof Refused) {
-        await noteRefusal(sql, error.host, error.status);
+        await noteRefusal(sql, error.host, error.status, error.bot);
         return `weather forward settled ${done}; STOPPED ${error.message}`;
       }
       continue;

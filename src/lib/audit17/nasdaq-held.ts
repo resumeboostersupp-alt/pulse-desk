@@ -46,10 +46,18 @@ export function heldWords(kind: string, host: string | null = NASDAQ_HELD_KINDS.
   return `held: ${g.host} refused since ${monthDay(g.since)}`;
 }
 
+/**
+ * weak48: the four option records' entries carry a rule of their own for a long refusal (kill): when api.nasdaq.com stays
+ * refused for 20 sessions, collection stops for good and the test ends as too few to tell on its last day. Counting
+ * 2026-12-08 as the first, the 20th session is 2027-01-06. No other source gives the same figures (research/weak48/audit.md).
+ */
+const TWENTY_SESSIONS: Record<string, string> = { "big-calls-base": "2027-12-31", "big-calls-event": "2027-12-31", "options-card-day": "2027-09-30", "unusual-cluster-day": "2027-09-30" };
+export const TWENTIETH_SESSION = "2027-01-06";
+
 /** The longer line under a held record: why it does not grade, and that the owner chose to keep it held. */
 export function heldWhy(kind: string, host?: string | null): string | null {
   const words = heldWords(kind, host === undefined ? undefined : host);
   if (!words) return null;
   const g = gatedHost(host ?? NASDAQ_HOST);
-  return `Held, not failed: ${g?.host ?? NASDAQ_HOST} refused this site on ${g?.since ?? "an earlier day"} and is not asked again by any route; the owner chose on 2026-12-24 to keep its records held (not retired), so nothing new is written or graded until the owner clears the host, and the site never switches to another host on a refusal.`;
+  return `Held, not failed: ${g?.host ?? NASDAQ_HOST} refused this site on ${g?.since ?? "an earlier day"} and is not asked again by any route; the owner chose on 2026-12-24 to keep its records held (not retired), so nothing new is written or graded until the owner clears the host, and the site never switches to another host on a refusal.${TWENTY_SESSIONS[kind] ? ` By this test's own rule its collection ends for good if the host is still refusing on ${TWENTIETH_SESSION} (20 sessions), and it is then reported as too few to tell on ${TWENTY_SESSIONS[kind]}, with what was counted.` : ""}`;
 }
