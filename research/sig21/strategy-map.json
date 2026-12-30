@@ -1,12 +1,12 @@
 {
- "upTo": "2026-12-29-tests2-strict-buy-from-next-close",
- "entries": 694,
+ "upTo": "2026-12-29-sig23-currencies-page-reading-record",
+ "entries": 697,
  "strategies": 346,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
-  "described": 85,
+  "described": 88,
   "rule": 147
  },
  "counts": {

@@ -2,14 +2,14 @@
 
 Written by scripts/sig21-map.mjs from the register, the test ledger and the results files. Do not edit by hand.
 
-The register up to 2026-12-29-tests2-strict-buy-from-next-close. Run the script again after new results; the test only fails when a new entry has no place.
+The register up to 2026-12-29-sig23-currencies-page-reading-record. Run the script again after new results; the test only fails when a new entry has no place.
 
-694 register entries. 346 test a strategy and are on the map; 348 do not:
+697 register entries. 346 test a strategy and are on the map; 351 do not:
 
 - 98: how big a move, how often one comes, or a price range: no side to take
 - 11: a company, a player or a fantasy score, not a price
 - 7: how well a reader or matcher of words works
-- 85: a reading with no pass or fail, or a check of an alarm or an older result
+- 88: a reading with no pass or fail, or a check of an alarm or an older result
 - 147: a data rule, a change to how an entry is read, or how a page shows something
 
 ## Counts
