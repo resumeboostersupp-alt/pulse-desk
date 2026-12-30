@@ -15811,6 +15811,42 @@
       "lookahead": "None: each quote carries the moment it was read.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-kpm2-reading-plan' (amendment, descriptive).",
       "entered": "2026-12-30 by the kpm2 builder, before its code. No covered record's result was read for this entry."
+    },
+    {
+     "id": "2026-12-30-rise2-big-rises-list-v2",
+     "registered": "2026-12-30",
+     "registeredAt": "2026-12-30T06:13Z",
+     "family": "rise-2026-12-30",
+     "strategyMap": "described",
+     "planItem": "rise2 item a: a new version of 2026-12-30-rise1-big-rises-list, which stays as it is with its counts. Entered alone in its commit with its test-ledger row, before any rise was counted under it.",
+     "claim": "Descriptive only, with no pass or fail. The same list of big rises, with the rises of an earlier company under the same ticker told apart from today's, windows run on real trading days, and the starting price right where a split is stored twice.",
+     "notAsked": "No cause of any rise, and nothing about what happened after one.",
+     "unchanged": "Windows 1, 21, 63, 252, 756; the lines 15, 40, 75, 150, 300%; both over SPY and over the matched stocks; how stocks are matched; once a window; $5 and $1M at the start for the main list; what makes a window suspect; the held-back years 2023 and 2024.",
+     "changed": {
+      "calendar": "Windows run on the exchange's own trading days, 2011-12-27 to 2026-12-24, not on SPY's stored rows. For a trading day on which the store has no SPY close, the SPY close kept earlier from Yahoo is used, only when the two sources are within 0.1% of each other on all of the five stored days before and the five after. Otherwise no window starts or ends on that day. No price is worked out or carried over.",
+      "holders": "A history is cut into stretches. The last stretch is today's company. Each earlier one is 'an earlier company', or 'not settled' when the facts do not say. No window crosses a cut, and each stretch counts as its own stock, also as a matched stock.",
+      "facts": "Three stored facts: F, the first day today's shares traded, from the Yahoo files kept from earlier rounds; R, whether one-day moves in our store and in those files are the same (on up to 60 common days: 'same' when at least 80% are within half a point, 'other' when fewer than 50% are, at least 20 days needed); O, an outage of our store: at least 10 listings whose missing days start and end on the same two days.",
+      "cuts": [
+       "1. F more than 5 sessions after the first stored day: cut at the first stored day on or after F, unless R says 'same' for the 60 days before it. The stretch before is an earlier company when 60 or more sessions are missing at the cut, or R says 'other', or the close steps by a quarter or more at the cut; else not settled.",
+       "2. 60 or more trading days missing in a row, away from F: no cut when R says 'same' for the days before the gap, or when the gap is O. Else a cut; the stretch before is an earlier company when R says 'other', else not settled.",
+       "3. No gap and no late F, but R says 'other' over a block of 20 common days while the newest 60 common days are 'same': cut at the first day after the last such block; the stretch before is an earlier company.",
+       "4. What lies before an earlier company's stretch is also an earlier company's. What lies before a stretch that is not settled is not settled, unless a rule above calls it an earlier company's."
+      ],
+      "gaps": "A gap that is not cut is given a kind: lost data (O, or the Yahoo files hold closes on at least half of its days), or halt or lost data, not known which.",
+      "missingDays": "Every missing trading day of every listing between its first and last stored day is counted, by year and by length of the gap. A rise whose window has one inside is marked with the number, and one whose last day follows a missing day is marked as possibly reached earlier. A move of 15% or more over SPY between two stored days with 1 to 9 trading days missing between them is counted apart as 'a rise of one to ten days, day not known', never as a one-day rise.",
+      "thin": "A trading day on which fewer than half of the listings between their first and last day have a close is called thin, and a rise that starts or ends on one is marked.",
+      "splitTwice": "Two stored splits of the same factor (within 1%) no more than 25 sessions apart are one split when the price then is worked out. Closes are not touched."
+     },
+     "lists": "Main and smaller names as before, each in three parts: today's company, an earlier company, not settled. Only the first is matched with filings in later rounds.",
+     "handCheck": "200 rises of the main list, today's company, 40 a window, drawn by lot from the open years (sampleKey, seed 'rise2 hand check 2026-12-30'). Read by the AI model that built this round, not by a person, beside our closes and volumes, the stored splits and Yahoo's kept closes where they reach. Right, wrong or cannot tell. Nothing is taken out because of it.",
+     "seenBefore": "Before this was written: version 1's counts and its 5 wrong rows, the gaps of all listings, their first trade dates, repeated splits, and that five SPY days are missing. sig24 reported that 2026-06-09, 06-10, 06-15 and 06-04 are missing for most stocks. No rise had been counted under these rules.",
+     "limits": "F and R come from files that mostly reach back to December 2021 only. A ticker that passed to an older company without a gap before then is not seen. The store still holds hardly any company that has gone.",
+     "expected": "Written before any count: about 150 to 250 listings cut; main list of today's companies about 16,300 rises, an earlier company's about 300, not settled about 200; about 5% of the rises longer than one day with a missing day inside, most of them in 2026; about 1% wrong in the hand check.",
+     "secondImplementation": "Worked out twice by separately written code; every difference explained or the list is not handed back. Version 1 must come out of the changed program with the same file hashes.",
+     "kill": "The rules are fixed here. Any change is a new entry and a new list.",
+     "multipleTesting": "No test, no cell.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise2-big-rises-list-v2'.",
+     "entered": "2026-12-30 by the rise2 builder, alone in its commit."
     }
   ]
 }
