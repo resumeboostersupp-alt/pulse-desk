@@ -16688,6 +16688,73 @@
       "kill": "Each question is scored once; a second scoring is refused by the program. A run that stops before a result may be started again unchanged. No other setting, hold or group is tried on these dates by this round.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-sig25-faulty-ones-again'.",
       "entered": "2026-12-30 by the sig25 builder, before any of the ten was scored."
+    },
+    {
+      "id": "2026-12-30-rise5-sector-waves",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T12:27Z",
+      "family": "rise-2026-12-30",
+      "strategyMap": [
+        [
+          "LEAD",
+          "L M S",
+          "after"
+        ],
+        [
+          "EARN",
+          "L M S",
+          "after"
+        ]
+      ],
+      "planItem": "rise5 (program round 24, sector waves). Entered alone in its commit with its test-ledger row. Before it, only the waves and their followers were counted (research/rise/round5-waves-counts.json) and the spread was measured on other days drawn by lot (round5-waves-power.json); no price after the day of the news was read.",
+      "claim": "Question B: of ALL times one US main-list stock jumped, or dropped, 10% or more over SPY on its results or company news, did the other stocks of its industry follow over the next 1, 5 and 20 sessions, from the next open one could buy at, by more than like stocks of the same sector in other industries, and by more than SPY after costs?",
+      "expected": "Written before any price after the news was read. Nothing holds up as a rise (93%); something holds up as a fall 10%. On the day itself the others move the same way, by about 0.4 points over like stocks after a jump and 0.4 the other way after a drop. After the next open the mean lead over like stocks is within 0.1 points at 1 session, 0.2 at 5 and 0.5 at 20, against a cost of about 0.65. The others that had not moved yet do not catch up. So: the wave is mostly over before anyone could buy it.",
+      "seenBefore": "Not tested before. Near it: large firms leading their industry by a month (Hou 2007, IndRetBig in the site's check of published signals) failed there; a stock's strength against its own sector (2026-12-02-rule-sweep B16) failed; industries' 12-month momentum (2026-12-08-sig-02-industry-momentum) is void; other markets leading stocks (2026-12-07-history-lead-lag) failed; 2026-12-14-catalysts5-explosion-precursors-history counts how often a stock explodes after one of its industry did, a question of size, not of gain. The stock's own path after its results (2026-12-30-rise3-after-results) and news (2026-12-30-rise4-after-company-news) is judged and is not asked again: the stock that jumped is never bought here. sig25's cells (its working files read today) do not touch this.",
+      "data": {
+        "prices": "rise2's board of today's companies with rise3's checked opens, 2011-12-27 to 2026-12-14. No request.",
+        "news": "Results as rise3 dates them (calendar and filings, one a company within 20 sessions); company news since 2019: other news (8-K 7.01, 8.01), agreements (1.01), closed deals or change of control (2.01, 5.01), not within a session of results. No text is read. A move on the day happened with the news; no cause is claimed.",
+        "industry": "The site's own industry for each listed company, 150 names, as it is TODAY, for all years. Industries differ in size from 1 to 275 stocks and some are loose groups.",
+        "stocks": "Main list: $5 or more and $1 million or more a day, for the first stock at the last close before its news, for all others at the close of the day."
+      },
+      "wave": "Session z is the first whose close comes after the news: the first session the news could move, or one later where only the calendar day is held. The first stock's change from its last close before the news to the close of z, over SPY's, is 10% or more (jump) or -10% or less (drop). All such stocks of an industry on one session are one wave. An industry with a jump and a drop on one session is left out. 2023 and 2024 stay closed: a window that touches them, from the last close before the news on, is left out.",
+      "followers": "Every other main-list stock of the industry with no results and none of the three kinds of news of its own from the last close before the first stock's news to z. Three at least, or the wave is not used.",
+      "likeStocks": "2026-12-30-rise2-matched-controls-and-power, the same distances, chosen at the close of z: same sector, ANOTHER industry with no wave of its own that session, no news of their own by z. Up to five, three at least. Looks at nothing after z.",
+      "trade": "The shared bench (2026-12-30-buytest2-bench-check-v2), src/lib/buytest/bench.ts unchanged: seen seven hours after the close of z, bought at the next open, sold at the close of the 1st, 5th and 20th session, its own costs by price and dollars traded; like stocks and SPY pay nothing. The like stocks are priced by the same bench function and handed to its own mean and error, as its round 2 advised for a study with dated events.",
+      "groups": {
+        "of jumps and of drops": [
+          "all others of the industry",
+          "after a move of 20% or more",
+          "the first stock trades three times as many dollars or more",
+          "had not moved with it (less than 1% over SPY)",
+          "had already moved 3% or more the same way",
+          "small industry (15 main-list stocks or fewer)",
+          "a second stock of the industry moved the same way within the five sessions before"
+        ]
+      },
+      "test": {
+        "judged": "2 ways x 7 groups x 3 horizons, each asked two one-sided questions: 84.",
+        "buy": "Result after costs less the like stocks' mean.",
+        "stayAway": "Result before costs less the like stocks' mean, below zero.",
+        "error": "The bench's: one decision day is one case, days whose holds overlap move together, Student's t.",
+        "correction": "Benjamini-Hochberg over the 84, the edge ledger's own cells and p = 1 for every other entry tried on the register, once for each cell where it had many (registerPs)."
+      },
+      "power": "On days drawn by lot on which the industry had no wave, the error of the mean lead was 0.02 points at 1 session, 0.05 at 5 and 0.13 at 20 (about 90,000 trades on 1,780 days). So the first group can show a mean lead of 0.08, 0.23 and 0.64 points 8 times in 10 at the strict line of 0.05 in 1,000. The groups of a second stock and of moves of 20% stand on half the days or fewer and see about one and a half times that. After a real wave prices swing more, so the truth is somewhat worse. Costs are 0.65: an edge worth trading would be seen.",
+      "passRule": {
+        "halves": "z before 2019; z from 2019 on.",
+        "holds up as a rise": "corrected p at most 0.05, and in BOTH halves the mean after costs is above like stocks' and above SPY's",
+        "holds up as a fall": "corrected p at most 0.05, and in both halves the mean before costs is below like stocks' and below SPY's",
+        "too few to tell": "fewer than 500 trades or 100 days in either half",
+        "else": "did not hold up"
+      },
+      "meaning": "A cell that holds up as a rise is a candidate for a live record, never a BUY.",
+      "alsoShown": [
+        "Looking back at the day itself: the others' move over their like stocks from the last close before the news to the close of z, and from that close to the next open, so that one can see how much was gone before anyone could buy",
+        "For every cell the shares that rose, fell, ended ahead of SPY and of like stocks"
+      ],
+      "survivors": "Today's companies only. Followers that failed or were bought later are missing on both sides, so the lead over like stocks leans little either way; the share that rose leans too high. After a drop the leaning is worse: an industry whose members went under is seen through those that lived, so 'others recovered after a drop' would look too good.",
+      "kill": "One scoring. No group, line or horizon is added after it; a cell that fails is not tried again on these dates.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise5-sector-waves'.",
+      "entered": "2026-12-30 by the rise5 builder, alone in its commit."
     }
   ]
 }
