@@ -102,11 +102,11 @@ export function clipOf(x: readonly number[]): (v: number) => number {
   return (v) => Math.min(hi, Math.max(lo, v));
 }
 /** One group at one horizon. Buying pays its round trip and the like stocks pay nothing; staying away costs nothing. */
-export function cellOf(group: string, h: number, rows: readonly Row[], cutLike: (v: number) => number, cutSpy: (v: number) => number): Cell {
+export function cellOf(group: string, h: number, rows: readonly Row[], cutLike: (v: number) => number, cutSpy: (v: number) => number, half: string = AFTER.half): Cell {
   const lag = AFTER.lag[h], like = rows.map((q) => cutLike(q.r - q.like)), spy = rows.map((q) => cutSpy(q.r - q.spy)), cost = rows.map(costOf);
   const buy = monthlyT(rows.map((q, k) => ({ month: q.month, x: like[k] - cost[k] })), lag), stay = monthlyT(rows.map((q, k) => ({ month: q.month, x: like[k] })), lag);
   const part = (f: (q: Row) => boolean): Half => { const k = rows.flatMap((q, z) => (f(q) ? [z] : [])); return { n: k.length, months: new Set(k.map((z) => rows[z].month)).size, overLike: mean(k.map((z) => like[z])), overSpy: mean(k.map((z) => spy[z])) }; };
-  return { group, h, n: rows.length, months: buy.months, overLike: stay.mean, overSpy: mean(spy), rawOverLike: mean(rows.map((q) => q.r - q.like)), cost: mean(cost), tBuy: buy.t, pBuy: tail(buy.t), tAvoid: stay.t, pAvoid: tail(-stay.t), halves: [part((q) => q.day < AFTER.half), part((q) => q.day >= AFTER.half)] };
+  return { group, h, n: rows.length, months: buy.months, overLike: stay.mean, overSpy: mean(spy), rawOverLike: mean(rows.map((q) => q.r - q.like)), cost: mean(cost), tBuy: buy.t, pBuy: tail(buy.t), tAvoid: stay.t, pAvoid: tail(-stay.t), halves: [part((q) => q.day < half), part((q) => q.day >= half)] };
 }
 
 export type Word = "holds up as a rise" | "holds up as a fall" | "too few to tell" | "did not hold up";
