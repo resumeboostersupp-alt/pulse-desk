@@ -15,7 +15,7 @@ import { ladderLogRow } from "@/lib/audit20/gap-rows";
 import { crossLogRow, fieldLogRow, recordLadder } from "@/lib/audit22/record-rows";
 import { bookOrder, bookWords, readBooks, type BookReads } from "@/lib/audit21/gap-books";
 import { cashEarned, ruleFlags, rulesDiffer, walkPair, type Leg, type Level, type Step } from "@/lib/gap-math";
-import { fieldComplete, fieldLocked, outcomeState, findDeadlinePairs, findFieldYes, findThresholdPairs, pairLocked, type LockedRow, type StoredBet } from "@/lib/mispriced";
+import { fieldComplete, fieldLocked, outcomeState, restStated, findDeadlinePairs, findFieldYes, findThresholdPairs, pairLocked, type LockedRow, type StoredBet } from "@/lib/mispriced";
 import { asOfFor, BET_FIELDS_STATE_KEY, cleanBets, emptyRead, FIELD_RULE_SQL, eventsRead, fieldsDue, fieldsFresh, isBetFieldsState, type BetFieldsState, EXCHANGE_HOST, exchangeRefusals, getJson as fetchJson, gradeChecks, gradeRows, isCover, overdueSql, recheckSql, isRefusal, kalshiStep, keptPause, keyHost, mayPrunePass, notePause, openOnExchange, parseKept, pastCeiling, pausesNow, polymarketGradeUrl, readKalshiMarkets, readPolymarketMarkets, staleListedIds, timeLeft } from "@/lib/bets-guard";
 import { flushCounts, type Share } from "@/lib/exchange-pacer";
 import { RECHECK_PER_ASK, spareOf, type Stored } from "@/lib/audit23/settle-check";
@@ -1888,7 +1888,7 @@ async function relatedGapsLive(sql: Sql, venueIn?: string, deadline = Date.now()
       for (const e of ev.status === 200 && Array.isArray(ev.body) ? (ev.body as Array<Record<string, unknown>>) : []) {
         const f = polyFields.find((x) => x.eventId === String(e?.id));
         if (!f || !Array.isArray(e.markets)) continue;
-        const live = (e.markets as Array<Record<string, unknown>>).map((m) => ({ id: String(m?.id ?? ""), state: outcomeState("polymarket", m ?? {}) }));
+        const live = (e.markets as Array<Record<string, unknown>>).map((m) => ({ id: String(m?.id ?? ""), state: outcomeState("polymarket", m ?? {}), rest: restStated("polymarket", m ?? {}) }));
         whole.set(`polymarket|${f.eventId}`, fieldComplete(f.outcomes.map((o) => o.id), live, e.negRiskAugmented === true));
       }
     }
@@ -1903,7 +1903,7 @@ async function relatedGapsLive(sql: Sql, venueIn?: string, deadline = Date.now()
       if (!Array.isArray(list)) continue;
       // A list cut short is not the whole list. Only a stored final No means an outcome cannot win (outcomeState).
       if (list.length >= 200 || (res.body as { cursor?: unknown } | null)?.cursor) continue;
-      const live = list.map((m) => ({ id: String(m?.ticker ?? ""), state: outcomeState("kalshi", m ?? {}) }));
+      const live = list.map((m) => ({ id: String(m?.ticker ?? ""), state: outcomeState("kalshi", m ?? {}), rest: restStated("kalshi", m ?? {}) }));
       whole.set(`kalshi|${f.eventId}`, fieldComplete(f.outcomes.map((o) => o.id), live, false));
     }
     await saveRefusals(sql).catch(() => undefined);
