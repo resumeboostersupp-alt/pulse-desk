@@ -1,0 +1,41 @@
+{
+ "registerId": "2026-12-30-strat1-closes-bench-check",
+ "part": "luck",
+ "market": "currencies",
+ "ranAt": "2026-12-30T13:57:25.493Z",
+ "result": {
+  "hold": 10,
+  "callsARun": 619.4775,
+  "refusedARun": {
+   "doubt: a print that did not hold": 4.605,
+   "hole in the prices": 1.15,
+   "not trading when it was seen": 0.4275
+  },
+  "group": {
+   "runs": 400,
+   "saidYesToNothing": 0.0275,
+   "meanOfNothing": -0.000063,
+   "errorStated": 0.000785,
+   "errorSeen": 0.000715,
+   "planted": 0.002,
+   "leadOverIt": 0.001344,
+   "plantedRuns": 200,
+   "meanFound": 0.001384,
+   "statedShare": 0.545487,
+   "foundShare": 0.535
+  },
+  "own": {
+   "runs": 400,
+   "saidYesToNothing": 0.04,
+   "meanOfNothing": -0.000165,
+   "errorStated": 0.001111,
+   "errorSeen": 0.001095,
+   "planted": 0.002,
+   "leadOverIt": 0.002,
+   "plantedRuns": 200,
+   "meanFound": 0.00184,
+   "statedShare": 0.573666,
+   "foundShare": 0.575
+  }
+ }
+}

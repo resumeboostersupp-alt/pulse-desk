@@ -10,6 +10,8 @@ export type CloseRow = { at: number; c: number; contract?: string | null };
 export type CloseResult = { state: "bought" | "refused" | "open"; why: string | null; first: number | null; last: number | null; changes: number; before: number | null; after: number | null };
 
 /**
+ * REPLACED by runCloses in closes.ts (strat1). It counts rows and not days, takes faulty prints for prices, leaves a call
+ * open for ever when its contract stops, and has no opponents. Kept only so that the registered comparison can be run again.
  * One buy held `hold` closes. `rows`: the closes in order. For a commodity each row says which contract was in front that
  * day, and `contracts` holds each contract's own closes by time.
  */

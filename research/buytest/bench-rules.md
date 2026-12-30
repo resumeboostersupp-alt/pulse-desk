@@ -52,6 +52,8 @@ Prices are on today's share basis; `closeAsTraded` is the close as it stood that
 
 ## Markets with closes only (coins, currencies, commodities)
 
+Replaced on 2026-12-30 by research/strat1/closes-rules.md and src/lib/buytest/closes.ts (register 2026-12-30-strat1-closes-bench-check). What follows is kept as it was first used.
+
 Rows `[atMs, close, contract or null]`. First price: coins, the first close at least 60 minutes after seenAt; the others, the first close after seenAt. Sold `hold` rows later. Cost: coins 1.0% (2.0% small), currencies 0.05%, 0.2% or 0.5% by class, commodities 0.1%, taken as in step 12.
 A commodity must have, for each contract, its own closes, and for each day the contract held that day (`front`). A row without a contract is refused. The call buys the front contract. On the first day the front differs from the one held, and both have a close, the old is sold and the new bought at that day's closes, for one more round trip. The result multiplies the pieces, each inside one contract.
 

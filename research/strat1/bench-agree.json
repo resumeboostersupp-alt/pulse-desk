@@ -1,0 +1,188 @@
+{
+ "registerId": "2026-12-30-strat1-closes-bench-check",
+ "part": "agree",
+ "ranAt": "2026-12-30T13:52:07.321Z",
+ "result": {
+  "coins": {
+   "names": 28,
+   "from": "2016-12-05",
+   "to": "2026-12-01",
+   "calls": 4000,
+   "counts": {
+    "bought": 2863,
+    "could not be bought": 0,
+    "refused": 1111,
+    "open": 26
+   },
+   "refused": {
+    "no price before it": 989,
+    "written after it says it was seen": 43,
+    "no such name": 20,
+    "doubt: the price stands still": 58,
+    "not trading when it was seen": 1
+   },
+   "open": {
+    "not over": 24,
+    "not started": 2
+   },
+   "exits": {
+    "time": 2863,
+    "sold late": 0,
+    "ended": 0
+   },
+   "greatFalls": 0,
+   "different": [],
+   "firstBench": {
+    "bothPriced": 2863,
+    "sameWithinHundredth": 2863,
+    "pricedThenRefusedNow": {
+     "no price before it": 989,
+     "doubt: the price stands still": 58,
+     "not trading when it was seen": 1
+    },
+    "longerHold": 0,
+    "largestGap": 0
+   }
+  },
+  "coins on Coinbase": {
+   "names": 62,
+   "from": "2015-07-20",
+   "to": "2026-11-30",
+   "calls": 4000,
+   "counts": {
+    "bought": 1267,
+    "could not be bought": 0,
+    "refused": 2697,
+    "open": 36
+   },
+   "refused": {
+    "no price before it": 2620,
+    "no such name": 22,
+    "written after it says it was seen": 39,
+    "doubt: the price stands still": 16
+   },
+   "open": {
+    "not over": 35,
+    "not started": 1
+   },
+   "exits": {
+    "time": 1267,
+    "sold late": 0,
+    "ended": 0
+   },
+   "greatFalls": 0,
+   "different": [],
+   "firstBench": {
+    "bothPriced": 1267,
+    "sameWithinHundredth": 1167,
+    "pricedThenRefusedNow": {
+     "no price before it": 2562,
+     "doubt: the price stands still": 16
+    },
+    "longerHold": 0,
+    "largestGap": 1.056132
+   }
+  },
+  "currencies": {
+   "names": 23,
+   "from": "2006-12-04",
+   "to": "2026-12-01",
+   "calls": 4000,
+   "counts": {
+    "bought": 3828,
+    "could not be bought": 2,
+    "refused": 145,
+    "open": 25
+   },
+   "refused": {
+    "doubt: a print that did not hold": 52,
+    "written after it says it was seen": 45,
+    "hole in the prices": 28,
+    "no such name": 20
+   },
+   "open": {
+    "not over": 25
+   },
+   "exits": {
+    "time": 3816,
+    "sold late": 12,
+    "ended": 0
+   },
+   "greatFalls": 0,
+   "different": [],
+   "firstBench": {
+    "bothPriced": 3828,
+    "sameWithinHundredth": 3475,
+    "pricedThenRefusedNow": {
+     "doubt: a print that did not hold": 52,
+     "hole in the prices": 28,
+     "could not be bought": 2
+    },
+    "longerHold": 364,
+    "largestGap": 0.036301
+   }
+  },
+  "commodities": {
+   "names": 24,
+   "from": "2000-01-03",
+   "to": "2026-11-27",
+   "calls": 4000,
+   "counts": {
+    "bought": 1431,
+    "could not be bought": 4,
+    "refused": 2563,
+    "open": 2
+   },
+   "refused": {
+    "may hold a change of contract": 2328,
+    "not trading when it was seen": 28,
+    "no such name": 27,
+    "written after it says it was seen": 36,
+    "no price before it": 130,
+    "hole in the prices": 10,
+    "doubt: the price stands still": 4
+   },
+   "open": {
+    "not over": 2
+   },
+   "exits": {
+    "time": 1425,
+    "sold late": 6,
+    "ended": 0
+   },
+   "greatFalls": 0,
+   "different": [],
+   "firstBench": "refused every one: no contract names"
+  },
+  "commodity funds": {
+   "names": 8,
+   "from": "2006-12-04",
+   "to": "2026-12-01",
+   "calls": 4000,
+   "counts": {
+    "bought": 3438,
+    "could not be bought": 0,
+    "refused": 535,
+    "open": 27
+   },
+   "refused": {
+    "no price before it": 434,
+    "doubt: the price stands still": 28,
+    "written after it says it was seen": 44,
+    "doubt: a print that did not hold": 10,
+    "no such name": 19
+   },
+   "open": {
+    "not over": 27
+   },
+   "exits": {
+    "time": 3438,
+    "sold late": 0,
+    "ended": 0
+   },
+   "greatFalls": 0,
+   "different": [],
+   "firstBench": "refused every one: no contract names"
+  }
+ }
+}
