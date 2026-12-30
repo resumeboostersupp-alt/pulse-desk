@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-algo28-starts-still-not-known",
- "entries": 768,
+ "upTo": "2026-12-30-cause2-days-drawn-again",
+ "entries": 769,
  "strategies": 362,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 102,
-  "rule": 188
+  "rule": 189
  },
  "counts": {
   "passed": 22,
