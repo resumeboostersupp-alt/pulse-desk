@@ -4,6 +4,7 @@
 // pages are read once only; the day is the first session the filing could move,
 // by the export's own rule (catalysts5/export.server.ts sessionOf).
 import { filingTypes } from "../catalysts5/study.ts";
+import { insideEdgarHours } from "../filings/clock.ts";
 import { acceptedAt, reactionSession } from "../history/digest.ts";
 
 export const KINDS = [
@@ -65,8 +66,13 @@ export const sessionOf = (acceptedIso: string | null, filed: string): string => 
   return Number.isFinite(ms) ? reactionSession(ms) : filed;
 };
 
+/** Papers with a time, and those whose time falls when the SEC takes none in. Only days are kept, so the clock can only be checked while reading (earn3). */
+export type Hours = { timed: number; outside: number };
+/** Whether a company's times are on another clock than the one they are read by: on the wrong one a tenth or more fall outside. */
+export const clockWrong = (h: Hours): boolean => h.timed >= 20 && h.outside > 0.05 * h.timed;
+
 /** One page's columns -> its [day, kind] pairs filed from FROM to KEEP_TO. Null when the columns are not what the site knows. */
-export function readPage(page: unknown): DayKind[] | null {
+export function readPage(page: unknown, hours?: Hours): DayKind[] | null {
   const p = page as Record<string, unknown> | null, col = (k: string) => (Array.isArray(p?.[k]) ? (p[k] as unknown[]) : null);
   const forms = col("form"), filed = col("filingDate"), accepted = col("acceptanceDateTime"), items = col("items");
   if (!forms || !filed || !accepted || !items || [filed, accepted, items].some((c) => c.length !== forms.length)) return null;
@@ -76,7 +82,11 @@ export function readPage(page: unknown): DayKind[] | null {
     if (typeof forms[i] !== "string" || typeof f !== "string" || !DAY.test(f)) return null;
     if (f < FROM || f > KEEP_TO) continue;
     const kinds = kindsOf(forms[i] as string, typeof items[i] === "string" ? (items[i] as string) : "");
-    if (kinds.length) { const day = sessionOf(acceptedAt(accepted[i]), f); for (const k of kinds) out.push([day, k]); }
+    if (kinds.length) {
+      const at = acceptedAt(accepted[i]), day = sessionOf(at, f);
+      if (at && hours) { hours.timed++; if (!insideEdgarHours(Date.parse(at))) hours.outside++; }
+      for (const k of kinds) out.push([day, k]);
+    }
   }
   return out;
 }

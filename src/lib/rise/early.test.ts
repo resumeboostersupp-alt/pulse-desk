@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import * as E from "./early.ts";
 import { EARLY_FIRST } from "./early-first.ts";
-import { AGAIN_MS, check2019, earlyStatus, MOST_PAGES, runEarlyFilings, TRIES } from "./early.server.ts";
+import { AGAIN_MS, check2019, CLOCK_DOUBT, earlyStatus, MOST_PAGES, runEarlyFilings, TRIES } from "./early.server.ts";
 import { setSwitch } from "../history/switches.ts";
 import { keepFilings } from "../history/sec-filings.server.ts";
 import { secPausedAt } from "../company-fundamentals.server.ts";
@@ -103,7 +103,7 @@ test("the first list goes first; only the pages needed are read; an unread page 
   };
   const said = await run(deps);
   assert.deepEqual(asked, ["45", NAME("45", 1), "41", NAME("41", 1), NAME("41", 2), "42", "43", "44"]);
-  assert.match(said, /8 requests, 2 companies read in full, 6 days and kinds kept, 1 marked \(page not read\), 1 marked \(too many pages\), 1 left; the SEC refused \(429\)/);
+  assert.match(said, /8 requests, 2 companies read in full, 6 days and kinds kept, 1 marked \(page not read\), 1 marked \(too many pages\), 6 of 7 times outside the SEC's hours, 1 left; the SEC refused \(429\)/);
   assert.equal(await secPausedAt(sql, NOW), NOW);
   assert.match(await run({}), /paused reads after a refusal/);
   const rows = await rowsOf();
@@ -136,6 +136,20 @@ test("rows kept on the late clock are read again, and until then are neither cou
   const [r] = await sql<{ clock: number; tries: number; body: string }>`select clock, tries, body from early_filings where cik = '45'`;
   assert.deepEqual([r.clock, r.tries, E.unpack(r.body)], [2, 1, [["2014-02-03", "earnings"], ["2014-02-05", "other-events"]]]);
   assert.equal((await earlyStatus(sql, NOW)).readAgainForTheClock, 0);
+  await sql`delete from early_filings where cik = '44'`;
+});
+
+test("times on another clock mark the company: its days are not kept (earn3)", async () => {
+  // Every half hour of the SEC's day, 6:00 to 21:30 New York in winter: as the SEC writes it, and as New York time called UTC.
+  const at = (behind: number) => Array.from({ length: 32 }, (_, i): F => ["8-K", "2014-02-03", new Date(Date.parse("2014-02-03T06:00:00Z") + i * 1_800_000 + behind * 3_600_000).toISOString(), "2.02"]);
+  const right: E.Hours = { timed: 0, outside: 0 }, wrong: E.Hours = { timed: 0, outside: 0 };
+  E.readPage(cols(at(5)), right); E.readPage(cols(at(0)), wrong);
+  assert.deepEqual([right, E.clockWrong(right), wrong, E.clockWrong(wrong)], [{ timed: 32, outside: 0 }, false, { timed: 32, outside: 10 }, true]);
+  const later = NOW + DAY + 2;
+  await sql`delete from early_filings where cik = '44'`;
+  await runEarlyFilings(sql, later + 30_000, { now: later, clock: () => later, contact: true, pace: async () => undefined, page: never, list: async (c: string) => (Number(c) === 44 ? list(at(0)) : null) });
+  const [r] = await sql<{ why: string; body: string }>`select why, body from early_filings where cik = '44'`;
+  assert.deepEqual([r.why, r.body], [CLOCK_DOUBT, ""]);
   await sql`delete from early_filings where cik = '44'`;
 });
 

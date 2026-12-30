@@ -70,7 +70,9 @@ Routes, in the database window, in this order:
 - `/api/jobs?rise=early` says how many are to be read again.
 - The 2019 check compares only companies read on the right clock with the stored times worked out from the SEC's own text.
   It works before or after the mend.
-- To go on: `/api/jobs?mode=filings-before-2019-on`, any time after this is live.
+- Only days are kept, so the clock is checked while reading: a company with more than 5% of its times outside the SEC's
+  hours is marked and not kept, and each run says how many such times it met. This is part b, so switch the reading on after it.
+- To go on: `/api/jobs?mode=filings-before-2019-on`, once part b is live.
 
 ## 4. Records still running
 
@@ -171,7 +173,7 @@ entry, then the waves. Not run in this round: the route was not live yet.
 
 - The mend on the live tables: how long it takes and how much they grow. Tried on a small database only.
 - Whether the SEC's own times before 2019 are in UTC too. The pages have the same form; the 2019 check covers 2019 only.
-  After the first companies are read, look at the hours: papers should fall between 6:00 and 22:00 New York.
+  The reading now says in its note how many times fall outside the SEC's hours: near none means yes.
 - The shares above leave out holidays and half days.
 
 ## Changelog lines
