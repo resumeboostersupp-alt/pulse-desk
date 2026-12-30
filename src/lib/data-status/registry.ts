@@ -227,7 +227,7 @@ export const DATASETS: readonly Dataset[] = [
   {
     // sig24 (2026-12-30): which exchange sessions the stored histories lack, and the closes added for them from other stores.
     id: "history-gaps", name: "Missing sessions of the long price history", what: "The exchange sessions a stored 15-year history lacks, and the closes added for them from prices the site already held.",
-    tables: ["history_gaps", "history_fills"], newest: "select max(checked_at) as newest from history_gaps", rule: { kind: "none", why: "written when a history is stored or filled" },
+    tables: ["history_gaps", "history_fills", "universe_fixes"], newest: "select max(checked_at) as newest from history_gaps", rule: { kind: "none", why: "written when a history is stored or filled" },
     validity: [
       { id: "session-missing", level: "amber", text: "sessions missing from 1% or more of the stored histories", sql: GAP_ALARM_SQL },
       { id: "daily-session-missing", level: "amber", text: "recent sessions missing from the daily rows of 25 or more of the 500 most traded names", sql: EOD_ALARM_SQL },
