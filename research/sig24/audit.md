@@ -61,15 +61,17 @@ Two faults were in the second programs, not in the site: the first Explosive run
 
 ## Part b: how far each answer can be trusted
 
-`verdicts.json` holds one call for each of the 444 strategy entries, with the reason and, where buys12 measured it, the size a fair test needs. Written by `scripts/sig24-verdicts.mjs`; the calls were read by hand. They change no verdict in the test ledger.
+`verdicts.json` holds one call for each of the 448 strategy entries, with the reason and, where buys12 measured it, the size a fair test needs. Written by `scripts/sig24-verdicts.mjs`; the calls were read by hand. They change no verdict in the test ledger.
 
 | Call | Tests |
 |---|---|
-| Fair test and failed | 80 |
-| Not a fair test | 67 |
+| Fair test and failed | 81 |
+| Not a fair test | 70 |
 | Fragile pass | 31 |
 | Pass that holds, but is about the size of a move, a range or a company's figures, not a profit | 22 |
 | Untested: running, not run yet, or a record without a pass or fail | 244 |
+
+Fifteen entries other rounds registered on the same day are placed too. Four are sig22's tests: following the BUY on currency pages was a fair test and failed; coins, commodities and the five coin rules were not, because only a very large lead would have shown (about 177 points a year on coins, 27 on commodities). The other eleven are corrections, checks and descriptions, not strategies.
 
 **No pass in the register is a proven way to make money.** The passes that hold say how far a price may move, not which way.
 

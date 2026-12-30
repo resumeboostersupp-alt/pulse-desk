@@ -45,7 +45,7 @@ export async function build() {
     const own = e.strategyMap, placed = PLACED[e.id] ?? (Array.isArray(own) ? own : null);
     const reason = placed ? null : why.get(e.id) ?? (typeof own === "string" ? own : "described");
     // A chance of a big move is a rule the pages use, so it is a strategy here though the map leaves it out.
-    if (!placed && reason !== "size") { left[reason] = (left[reason] ?? 0) + 1; continue; }
+    if (!placed && reason !== "size") { (left[reason] ??= []).push(e.id); continue; }
     const k = stemOf(e.id), s = by.get(k) ?? { id: k, name: null, kinds: new Set(), markets: new Set(), entries: [], code: new Set(), shown: new Set() };
     const v = await verdictFor(e.id, entries);
     s.name ??= v.name ?? String(e.claim ?? "").split(/(?<=[.:;])\s/)[0].slice(0, 220);
@@ -63,5 +63,5 @@ export async function build() {
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const r = await build();
   writeFileSync(root + "research/sig24/strategies.json", JSON.stringify(r, null, 1) + "\n");
-  console.log(r.strategies.length, "strategies of", r.entries, "entries;", r.strategies.filter((s) => s.shown.length).length, "shown;", r.strategies.filter((s) => !s.code.length).length, "with no code found; left out", JSON.stringify(r.leftOut));
+  console.log(r.strategies.length, "strategies of", r.entries, "entries;", r.strategies.filter((s) => s.shown.length).length, "shown;", r.strategies.filter((s) => !s.code.length).length, "with no code found; left out", JSON.stringify(Object.fromEntries(Object.entries(r.leftOut).map(([k, v]) => [k, v.length]))));
 }

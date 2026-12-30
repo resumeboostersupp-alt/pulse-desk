@@ -214,12 +214,16 @@ m5-conformal-price-12m-history|F|Held 28 in 100 in 2008
 m5-calibration-weather-history|F|13,779 contracts, no gain
 explosive4-contraction-ablation|F|Tight ranges add nothing
 algo8-weather-morning-write-history|H|Later is better informed. Read on another forecast than ours
+sig22-pages-buy-coins-history|U|In on 7% of days. Only a lead of about 177 points a year would have shown. Coins that died are missing
+sig22-pages-buy-commodities-history|U|Eight markets. Only a lead of about 27 points a year on days in would have shown
+sig22-pages-buy-currencies-history|F|23 pairs over 19 years. A lead of 8 points a year on days in, about 0.6 a month, had an even chance to show
+sig22-coin-cells-batch|U|28 coins still listed today. Gains of a point or two a month would often be missed
 `;
 
 export async function build() {
   const all = json("research/register.json").entries.filter((e) => typeof e.id === "string");
   const { upTo } = json("research/sig24/strategies.json");
-  const entries = all.slice(0, all.findIndex((e) => e.id === upTo) + 1);
+  const entries = all; // each is matched by name below, so the order branches merged in changes nothing
   const strategy = new Map(json("research/sig24/strategies.json").strategies.flatMap((s) => s.entries.map((e) => [e.id, s.id])));
   const hand = new Map(HAND.trim().split("\n").map((l) => l.split("|")).map(([id, call, why]) => [id, { call, why }]));
   const cells = json("research/buys12/league-cells.json");

@@ -1,6 +1,6 @@
 {
  "upTo": "2026-12-30-sig24-price-history-missing-sessions",
- "entries": 702,
+ "entries": 717,
  "strategies": [
   {
    "id": "accuracy",
@@ -1259,7 +1259,6 @@
    ],
    "code": [
     "scripts/buys13.mjs",
-    "src/components/price-chart.tsx",
     "src/lib/algo11/judges.ts",
     "src/lib/algo14/no-hit.ts",
     "src/lib/algo21/counted.ts",
@@ -1944,6 +1943,7 @@
    "code": [
     "scripts/buys12-map.mjs",
     "src/lib/algo1/params.ts",
+    "src/lib/algo22/weather-yes.ts",
     "src/lib/algo6/air-read.server.ts",
     "src/lib/algo6/params.ts",
     "src/lib/algo6/wx-joint.ts",
@@ -3059,6 +3059,7 @@
     "src/lib/algo1/params.ts",
     "src/lib/algo11/older.server.ts",
     "src/lib/algo21/stops.ts",
+    "src/lib/algo22/weather-yes.ts",
     "src/lib/bp5/nbm-centre.ts",
     "src/lib/bp5/nbm-read.server.ts",
     "src/lib/bp5/params.ts",
@@ -3609,8 +3610,9 @@
     }
    ],
    "code": [
-    "src/lib/algo11/judges.ts",
     "src/lib/algo21/counted.ts",
+    "src/lib/algo22/explode.ts",
+    "src/lib/algo22/ids.ts",
     "src/lib/catalyst-explode.server.ts",
     "src/lib/catalyst-explode.ts",
     "src/lib/ledger.server.ts"
@@ -3632,8 +3634,9 @@
    ],
    "code": [
     "src/components/catalysts-tab.tsx",
-    "src/lib/algo11/judges.ts",
     "src/lib/algo21/counted.ts",
+    "src/lib/algo22/calendar.ts",
+    "src/lib/algo22/ids.ts",
     "src/lib/catalysts5/calendar.server.ts",
     "src/lib/catboll/catalyst-extras.ts",
     "src/lib/ledger.server.ts"
@@ -3818,6 +3821,8 @@
    ],
    "code": [
     "src/lib/algo21/counted.ts",
+    "src/lib/algo22/cheap-yes.ts",
+    "src/lib/algo22/ids.ts",
     "src/lib/pm-edge.ts"
    ],
    "shown": []
@@ -6429,8 +6434,9 @@
     }
    ],
    "code": [
-    "src/lib/algo11/judges.ts",
     "src/lib/algo21/counted.ts",
+    "src/lib/algo22/ids.ts",
+    "src/lib/algo22/scorecard.ts",
     "src/lib/pm-edge.ts"
    ],
    "shown": []
@@ -8289,6 +8295,7 @@
    ],
    "code": [
     "src/lib/algo21/counted.ts",
+    "src/lib/algo22/ids.ts",
     "src/lib/algo5/params.ts",
     "src/lib/ledger.server.ts",
     "src/lib/pm-edge.ts",
@@ -9765,6 +9772,105 @@
    "shown": []
   },
   {
+   "id": "sig22-coin-cells-batch",
+   "name": "Five published rules on 28 coins together, after costs, against the whole register's false-discovery check",
+   "kinds": [
+    "Quiet stretch, then a break upward",
+    "Buy a dip inside an uptrend",
+    "Buy what just fell",
+    "Own less when it swings more",
+    "Own the calmest (or the wildest) of the group"
+   ],
+   "markets": [
+    "Coins"
+   ],
+   "entries": [
+    {
+     "id": "2026-12-30-sig22-coin-cells-batch",
+     "verdict": "did not pass"
+    }
+   ],
+   "code": [
+    "scripts/sig22-coins.mjs",
+    "src/lib/sig21/map.ts",
+    "src/lib/sig21/study.ts",
+    "src/lib/sig22/coin-cells.ts"
+   ],
+   "shown": []
+  },
+  {
+   "id": "sig22-pages-buy-coins",
+   "name": "History: following the BUY shown on coin pages, after costs, against cash and against holding the coins",
+   "kinds": [
+    "The site's own stock BUY rule"
+   ],
+   "markets": [
+    "Coins"
+   ],
+   "entries": [
+    {
+     "id": "2026-12-30-sig22-pages-buy-coins-history",
+     "verdict": "did not pass"
+    }
+   ],
+   "code": [
+    "src/lib/rating-words.ts",
+    "src/lib/sig21/study.ts",
+    "src/lib/sig22/pages-rule.ts",
+    "src/lib/sig22/results.ts",
+    "src/lib/sig22/shown-figures.ts"
+   ],
+   "shown": []
+  },
+  {
+   "id": "sig22-pages-buy-commodities",
+   "name": "History: following the BUY shown on commodity pages, after costs, against cash and against holding them",
+   "kinds": [
+    "The site's own stock BUY rule"
+   ],
+   "markets": [
+    "Commodities"
+   ],
+   "entries": [
+    {
+     "id": "2026-12-30-sig22-pages-buy-commodities-history",
+     "verdict": "did not pass"
+    }
+   ],
+   "code": [
+    "src/lib/rating-words.ts",
+    "src/lib/sig21/study.ts",
+    "src/lib/sig22/pages-rule.ts",
+    "src/lib/sig22/results.ts",
+    "src/lib/sig22/shown-figures.ts"
+   ],
+   "shown": []
+  },
+  {
+   "id": "sig22-pages-buy-currencies",
+   "name": "History: following the BUY shown on currency pages, after costs, against cash and against holding the pairs",
+   "kinds": [
+    "The site's own stock BUY rule"
+   ],
+   "markets": [
+    "Currencies"
+   ],
+   "entries": [
+    {
+     "id": "2026-12-30-sig22-pages-buy-currencies-history",
+     "verdict": "did not pass"
+    }
+   ],
+   "code": [
+    "src/lib/rating-words.ts",
+    "src/lib/sig21/study.ts",
+    "src/lib/sig22/pages-rule.ts",
+    "src/lib/sig22/results.ts",
+    "src/lib/sig22/shown-figures.ts"
+   ],
+   "shown": []
+  },
+  {
    "id": "sig4-si-change",
    "name": "Forward record: do stocks whose FINRA short interest rose most trail stocks that swing as much over 20 sessions? (expected: no edge)",
    "kinds": [
@@ -11065,11 +11171,283 @@
    "note": "Written before the register began."
   }
  ],
- "mergedLater": ["2026-12-30-sig22-pages-buy-coins-history", "2026-12-30-sig22-pages-buy-commodities-history", "2026-12-30-sig22-pages-buy-currencies-history", "2026-12-30-sig22-coin-cells-batch", "2026-12-29-algo22-cheap-yes-rows", "2026-12-29-algo22-live-scorecard-rows", "2026-12-29-algo22-catalysts-calendar-rows", "2026-12-29-algo22-explode-next-rows", "2026-12-29-algo22-props-usage-matchup-rows", "2026-12-29-algo22-nfl-role-news-rows", "2026-12-30-kpm1-matched-pair-quotes", "2026-12-30-rise1-held-back-years", "2026-12-30-rise1-bar-fields-against-yahoo", "2026-12-30-rise1-big-rises-list", "2026-12-30-rise1-listings-gone-by-year"],
  "leftOut": {
-  "described": 89,
-  "rule": 151,
-  "business": 11,
-  "reader": 7
+  "described": [
+   "2026-12-02-archive-calibration-atlas",
+   "2026-12-06-h10-gap-sightings",
+   "2026-12-07-sports-exchange-favourites-forward",
+   "2026-12-13-datafound-j5-halts-descriptive",
+   "2026-12-14-m6-register-wide-fdr",
+   "2026-12-14-m9-live-vs-history-read",
+   "2026-12-20-screener3-wide-60-describe",
+   "2026-12-20-learn5-formula-robustness",
+   "2026-12-21-learn6-bets-why-study",
+   "2026-12-21-learn7-bets-mark-fill-study",
+   "2026-12-21-bets11-mark-fill-floored-read",
+   "2026-12-21-learn8-rating-base-rates",
+   "2026-12-21-learn8-edge-scan-early-look",
+   "2026-12-22-ratings5-survivorship-measure",
+   "2026-12-22-ratings5-before-costs-breakeven",
+   "2026-12-22-formulas2-crowd-gap-clustered",
+   "2026-12-22-ratings6-lag-short-attack",
+   "2026-12-22-sentiment7-event-score-change",
+   "2026-12-22-sentiment7-bet-stance-lead-or-follow",
+   "2026-12-22-outside3-corpus-as-drawn",
+   "2026-12-22-outside3-v3-measure",
+   "2026-12-23-models8-live-scorecard-read",
+   "2026-12-23-weak2-bet-input-age-read",
+   "2026-12-23-sig2-unlabelled-last-close-read",
+   "2026-12-24-weak3-pick-gap-why-read",
+   "2026-12-23-sig3-record-liquidity-basis",
+   "2026-12-24-sig3-own-cost-reread",
+   "2026-12-24-audit20-register-wide-fdr",
+   "2026-12-24-models1-inventory-read",
+   "2026-12-24-sig8-first-one-class-records-read",
+   "2026-12-24-models2-forward-plumbing-read",
+   "2026-12-25-e2e4-squeeze-chart-by-session",
+   "2026-12-25-models4-weather-obs-trail-read",
+   "2026-12-25-models4-props-current-record-read",
+   "2026-12-25-audit23-settlement-cross-check",
+   "2026-12-25-src3-kalshi-archive-settle",
+   "2026-12-25-e2e6-squeeze-rvol2-by-session",
+   "2026-12-25-audit24-bar-volume-gaps",
+   "2026-12-25-audit24-bars-b2-proposal",
+   "2026-12-26-sig14-sessions-read-v1-stocks",
+   "2026-12-26-sig15-blank-check-corpus",
+   "2026-12-26-bp2-scoreboard-read",
+   "2026-12-26-audit28-metar-newest-report-age",
+   "2026-12-26-algo1-learning-engine-read",
+   "2026-12-27-sig17-weekly-scorecard-read",
+   "2026-12-27-algo3-skeptic-gate-read",
+   "2026-12-27-algo3-edge-labels-read",
+   "2026-12-27-algo4-clv-censoring-read",
+   "2026-12-27-algo4-conformal-intervals-read",
+   "2026-12-27-algo4-search-skips-repeats-read",
+   "2026-12-27-bp10-weather-gap-cells-read",
+   "2026-12-27-buys1-formula-attack",
+   "2026-12-27-bp11-weather-correction-age-read",
+   "2026-12-27-buys3-company-base-recheck",
+   "2026-12-27-buys3-round-trip-cost-record",
+   "2026-12-27-buys3-failed-companies-bound",
+   "2026-12-28-models11-role-coverage-read",
+   "2026-12-28-models11-thin-history-bias-read",
+   "2026-12-28-bp12-climate-gap-trace",
+   "2026-12-28-buys8-stopped-company-endings",
+   "2026-12-28-buys8-fails-file-prices-dry",
+   "2026-12-28-algo5-missing-input-nightly-read",
+   "2026-12-28-algo5-stock-records-watch-read",
+   "2026-12-28-algo6-stock-watch-two-read",
+   "2026-12-28-algo6-idea-kinds-read",
+   "2026-12-28-algo7-weather-base-gap-read",
+   "2026-12-28-bp13-buy-gate-map-read",
+   "2026-12-28-buys11-strict-buy-bad-stretches",
+   "2026-12-28-buys11-strict-buy-crowding",
+   "2026-12-28-buys11-spy-line-flips",
+   "2026-12-28-buys12-stock-idea-league-table",
+   "2026-12-28-buys12-shown-calls-against-spy",
+   "2026-12-28-buys13-noise-split",
+   "2026-12-28-buys13-steady-buy-noise",
+   "2026-12-28-algo9-overnight-write-why-read",
+   "2026-12-28-algo9-props-rungs-record",
+   "2026-12-28-algo13-college-elo-curve-fit-history",
+   "2026-12-28-algo17-drift-alarm-own-chance",
+   "2026-12-28-algo17-drift-alarm-v2-own-chance",
+   "2026-12-29-algo19-weekly-weak-spot",
+   "2026-12-29-tests2-direction-fear-reading-day-before",
+   "2026-12-29-tests2-under-ten-band-on-traded-prices",
+   "2026-12-29-tests2-direction-positions-when-published",
+   "2026-12-29-tests2-under-ten-same-close-on-traded-prices",
+   "2026-12-29-tests2-strict-buy-from-next-close",
+   "2026-12-29-sig23-coins-page-reading-record",
+   "2026-12-29-sig23-commodities-page-reading-record",
+   "2026-12-29-sig23-currencies-page-reading-record",
+   "2026-12-29-weak48-weather-forward-acis-dry",
+   "2026-12-30-rise1-big-rises-list",
+   "2026-12-30-rise1-listings-gone-by-year"
+  ],
+  "rule": [
+   "2026-12-02-our-pick-rule",
+   "2026-12-12-u10explode-ground-rules",
+   "2026-12-14-catalysts5-precursors-control-addendum",
+   "2026-12-14-catalysts5-onset-day-addendum",
+   "2026-12-14-catalysts5-data-addendum",
+   "2026-12-14-filings-e1-composite-candidate",
+   "2026-12-14-filings-d1-forward-rows-addendum",
+   "2026-12-14-filings-size-addendum",
+   "2026-12-14-m7-forward-judge-day-ny",
+   "2026-12-14-m9-catalysts5-vol-companion",
+   "2026-12-14-smalldeals-firm-machine-labels",
+   "2026-12-14-smalldeals-keyword-discovery",
+   "2026-12-14-learn1-wl-model-history-spy-addendum",
+   "2026-12-14-learn1-wl-model-history-spy-addendum-2",
+   "2026-12-19-learn1-wl-promotion-rule",
+   "2026-12-19-learn1-wl-challenger-b-survivorship",
+   "2026-12-19-learn1-wl-challenger-value-ranking",
+   "2026-12-20-value1-value-score-forward-december-marks",
+   "2026-12-20-value1-value-score-forward-common-shares-only",
+   "2026-12-20-nfl2-qb-starter-from-play-by-play",
+   "2026-12-20-learn5-wl-promotion-rule",
+   "2026-12-20-learn5-chance-recalibration-history",
+   "2026-12-20-lists1-scan-lists-common-shares-only",
+   "2026-12-21-tabs20-history-price-screen",
+   "2026-12-21-learn6-champion-on-screened-export",
+   "2026-12-21-audit1-dividend-marks-impossible-excluded",
+   "2026-12-21-signals1-empty-session-not-recorded",
+   "2026-12-21-formulas1-sentiment4-session-close",
+   "2026-12-21-formulas1-cboe-sessions-calendar",
+   "2026-12-21-ratings2-wide-unread-session",
+   "2026-12-21-pipeline7-scan-store-by-session",
+   "2026-12-21-pipeline7-screener-newest-read",
+   "2026-12-21-ratings2-opportunities-unread-session",
+   "2026-12-21-ratings2-scan-stock-label-closes",
+   "2026-12-21-pipeline7-split-basis-nearer",
+   "2026-12-21-ratings2-undervalued-sell-other-listings",
+   "2026-12-21-ratings2-formula-tied-chances",
+   "2026-12-21-pipeline8-early-read-second-source",
+   "2026-12-21-pipeline9-previous-session-close",
+   "2026-12-21-pipeline9-holes-and-repeats",
+   "2026-12-21-pipeline10-dropped-days",
+   "2026-12-21-pipeline11-share-basis",
+   "2026-12-22-pipeline12-same-day-shares",
+   "2026-12-22-ratings4-union-long-store-wins",
+   "2026-12-22-ratings4-newest-jump-not-rated",
+   "2026-12-22-formulas2-one-session-spike-not-a-price",
+   "2026-12-22-formulas2-uncertain-copy-and-sub-cent-rows",
+   "2026-12-22-ratings6-forward-graders",
+   "2026-12-22-sentiment5-inputs-fresh-and-matched",
+   "2026-12-22-bets13-kalshi-dear-maker-recorder-rules",
+   "2026-12-22-bets13-coverage-spike-grader-readings",
+   "2026-12-22-outside2-view-history-age-split",
+   "2026-12-22-outside2-ladder-forward-versions",
+   "2026-12-22-datacheck2-one-basis-one-payment",
+   "2026-12-22-datacheck2-pair-keys-once",
+   "2026-12-22-sentiment7-no-lean-and-v3",
+   "2026-12-22-outside3-live-record-display",
+   "2026-12-23-bets14-stance-model-key-amendment",
+   "2026-12-23-models8-wl-chance-shrunk-forward",
+   "2026-12-23-ownerdec1-weather-pick-price-amendment",
+   "2026-12-23-sig1-laggard-dollar-volume",
+   "2026-12-23-sig1-insider-cluster-dollar-volume",
+   "2026-12-23-sig1-insider-evidence-known-by-close",
+   "2026-12-23-sig2-pack-label-splits",
+   "2026-12-23-sig2-liquid-five-volumes",
+   "2026-12-23-sig2-best-tier-a-session",
+   "2026-12-23-sig2-sig12-scoring-choices",
+   "2026-12-23-audit16-gap-sightings-field-fee",
+   "2026-12-24-weak3-weather-pick-own-amendment",
+   "2026-12-23-sig3-tier-a-board-sessions",
+   "2026-12-23-sig3-laggard-list-in-force",
+   "2026-12-23-sig3-squeeze-si-known-by-close",
+   "2026-12-24-sig3-family-placebo-gross-one-sided",
+   "2026-12-24-sig4-value-list-in-force",
+   "2026-12-24-sig4-month-flags-session",
+   "2026-12-24-sig5-picks-first-session-deadline",
+   "2026-12-24-sig5-si-change-cost-close",
+   "2026-12-24-sig6-monthly-on-time",
+   "2026-12-24-sig6-windows-from-registration",
+   "2026-12-24-audit20-gap-sightings-at-size",
+   "2026-12-24-sig7-one-class-per-company",
+   "2026-12-24-sig7-scan-marketstack-liquidity",
+   "2026-12-24-models1-economy-no-copied-pick",
+   "2026-12-24-e2e1-polymarket-unknown-fee",
+   "2026-12-24-audit21-gap-books-walked",
+   "2026-12-24-models2-nfl-favourite-tie-void",
+   "2026-12-25-models2-injury-report-pre-kickoff-read",
+   "2026-12-25-e2e3-board-cut-dollars",
+   "2026-12-25-models3-nfl-tie-row-void",
+   "2026-12-25-audit22-gap-record-at-100",
+   "2026-12-25-audit22-gap-fields-at-sets",
+   "2026-12-25-e2e4-sec-ttm-same-twelve-months",
+   "2026-12-25-audit23-gap-reading-by-rule",
+   "2026-12-25-e2e6-record-write-counts",
+   "2026-12-25-e2e6-futures-rolls-kept-joined",
+   "2026-12-25-src4-props-gate-archive-amendment",
+   "2026-12-25-e2e7-gap-spells-joined-reading",
+   "2026-12-25-src5-props-gate-settlement-value",
+   "2026-12-25-src5-event-candles-same-quote",
+   "2026-12-25-models7-props-gate-freeze-trigger",
+   "2026-12-25-sig13-blank-check-trust-band",
+   "2026-12-25-e2e8-gap-spell-two-missed",
+   "2026-12-26-audit26-squeeze-under10-chart-for-session",
+   "2026-12-26-models8-props-gate-exam-reader",
+   "2026-12-26-models8-weather-challengers-write-time",
+   "2026-12-26-src6-props-exam-injury-site-read",
+   "2026-12-26-e2e9-futures-tab-kept-rolls-direction",
+   "2026-12-26-e2e9-futures-tab-kept-rolls-roll-clean",
+   "2026-12-26-e2e9-roll-clean-roll-day-raw-step",
+   "2026-12-26-sig16-corpus-sic-source",
+   "2026-12-26-e2e10-props-hours-to-kickoff",
+   "2026-12-26-audit27-weather-trace",
+   "2026-12-27-src7-s4-nbm-percentiles-input-amendment",
+   "2026-12-27-e2e12-climate-store-ncei-feed",
+   "2026-12-27-e2e12-climate-store-acis-feed",
+   "2026-12-27-sig18-blank-check-form-label",
+   "2026-12-27-sig18-props-wide-gap-label",
+   "2026-12-27-algo4-conformal-weather-coverage-forward",
+   "2026-12-27-buys2-traded-close-addendum",
+   "2026-12-27-buys2-history-source-addendum",
+   "2026-12-27-bp11-weather-correction-acis-input",
+   "2026-12-28-buys6-strict-buy-shown",
+   "2026-12-28-bp12-nbm-denver-philadelphia-input",
+   "2026-12-28-audit29-weekly-scorecard-shown-wording",
+   "2026-12-28-audit29-accel-partial-revenue-left-out",
+   "2026-12-28-sig19-revenue-not-known-when-wrong",
+   "2026-12-28-sig19-total-revenue-tag-rule",
+   "2026-12-28-sig19-records-on-wrong-revenue-note",
+   "2026-12-28-buys10-quality-value-readiness-addendum",
+   "2026-12-28-buys10-quality-value-part-sales-addendum",
+   "2026-12-28-algo7-weather-family-one-count",
+   "2026-12-28-algo8-shadow-looks-reading-rule",
+   "2026-12-28-audit30-year-and-quarters-disagree",
+   "2026-12-28-src21-role-news-source-stop-amendment",
+   "2026-12-28-sig20-worked-out-figures-not-known-when-wrong",
+   "2026-12-28-sig20-quality-value-doubtful-rows-addendum",
+   "2026-12-28-src21-federal-register-source-amendment",
+   "2026-12-28-algo14-weather-morning-bulletin-copy",
+   "2026-12-28-buys14-own-chance-buy-shown",
+   "2026-12-28-weak46-own-chance-version",
+   "2026-12-29-algo20-open-test-contracts-rule",
+   "2026-12-29-audit31-debt-share-count-two-versions",
+   "2026-12-29-audit31-sales-below-zero",
+   "2026-12-29-algo21-overlapping-tests-end",
+   "2026-12-29-algo21-voices-first-such-row",
+   "2026-12-29-tests2-swing-forecast-rows-on-time",
+   "2026-12-29-tests2-strict-buy-written-on-time",
+   "2026-12-29-weak48-weather-forward-short-wait-amendment",
+   "2026-12-30-src22-dwd-station-forecast-feed",
+   "2026-12-30-src22-futures-positions-history-feed",
+   "2026-12-29-algo22-cheap-yes-rows",
+   "2026-12-29-algo22-live-scorecard-rows",
+   "2026-12-29-algo22-catalysts-calendar-rows",
+   "2026-12-29-algo22-explode-next-rows",
+   "2026-12-29-algo22-props-usage-matchup-rows",
+   "2026-12-29-algo22-nfl-role-news-rows",
+   "2026-12-30-kpm1-matched-pair-quotes",
+   "2026-12-30-rise1-held-back-years",
+   "2026-12-30-rise1-bar-fields-against-yahoo",
+   "2026-12-30-sig24-price-history-missing-sessions"
+  ],
+  "business": [
+   "2026-12-02-earnings-beat",
+   "2026-12-07-dfs-projection-vs-salary-forward",
+   "2026-12-07-nfl-role-news-history",
+   "2026-12-07-nfl-role-news-forward",
+   "2026-12-08-revgrowth-a-keeps-growing-history",
+   "2026-12-08-revgrowth-b-keeps-pace-history",
+   "2026-12-08-revgrowth-c-next-quarter-range-history",
+   "2026-12-08-revgrowth-d-year-ahead-history",
+   "2026-12-08-revgrowth-extras-history",
+   "2026-12-08-revgrowth-forward",
+   "2026-12-12-dividend-safety-cut-forward"
+  ],
+  "reader": [
+   "2026-12-14-sentiment4-bet-stance-model",
+   "2026-12-14-sentiment4-asset-stance-model",
+   "2026-12-14-media6-scorer",
+   "2026-12-20-media7-scorer-v4",
+   "2026-12-22-sentiment6-matching-and-asof",
+   "2026-12-22-outside2-matcher-corpus",
+   "2026-12-22-sentiment7-corpus-pool-widened"
+  ]
  }
 }
