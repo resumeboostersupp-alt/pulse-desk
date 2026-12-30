@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-strat3-currency-line-check",
- "entries": 755,
+ "upTo": "2026-12-30-algo27-prices-during-games",
+ "entries": 756,
  "strategies": 360,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 99,
-  "rule": 180
+  "rule": 181
  },
  "counts": {
   "passed": 22,

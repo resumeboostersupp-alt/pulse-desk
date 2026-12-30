@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Bet prices taken during games",
+    changes: [
+      { kind: "fix", text: "On a question's page, the site's daily prices now say when one was taken after the game had started, so it is not mistaken for a price from before it." },
+      { kind: "fix", text: "When two teams play twice in one day, a bookmaker's line for one game is no longer shown on a bet whose own start time shows it is the other game." },
+      { kind: "data", text: "The site now keeps the start of each game it is told of, and uses it for every bet on that game. More stored prices can be placed before or after the start." },
+      { kind: "model", text: "The tests that read the site's daily bet prices keep prices from during games, because their own rules count time to the close. How many there were can now be counted for each test. No verdict or pass mark changed." },
+      { kind: "model", text: "On 30 June 2027 the best bets, outside view and boards' BUY records will also say how they read without games not shown to be written down over an hour before the start. The verdict stays on every row." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Currencies: what the interest gap pays or costs",
     changes: [
       { kind: "feature", text: "Currency pages now say in one plain sentence what the gap between the two countries' interest rates pays or costs someone who holds the pair for a year, with the date of each rate. On dollar pairs it adds that a real dollar fund earned about 0.6 points a year less than such rates say." },
