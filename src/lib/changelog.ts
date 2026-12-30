@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Past gains on prices you could really have paid",
+    changes: [
+      { kind: "fix", text: "The Under $10 pages now show past gains on prices as they really traded: 0.3% for list A and 1.1% for list B from the next open after costs, against 0.1% for any cheap stock. They used to say 1.5%, 2.2% and 0.6%, on prices changed by later share splits and merges. Both lists still find more big jumps." },
+      { kind: "fix", text: "Earnings weeks: the usual weekly range held 61.9% of the time, not 57.4%, now that every listed report is counted and not only the busy ones. The gap to other weeks is 21.2 points, and the result stands." },
+      { kind: "model", text: "The live test of the BUY we show will also print its figures from the next day's close, the first closing price you could really have got. That second reading decides nothing." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "What a pass may say, everywhere",
     changes: [
       { kind: "fix", text: "Kalshi and Polymarket cards no longer show how a test is doing before it is judged. They show how many bets are graded." },
