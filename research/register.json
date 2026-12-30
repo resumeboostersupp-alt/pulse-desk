@@ -19580,6 +19580,40 @@
       "effective": "Runs while the switch is on. It is off when the code is deployed.",
       "lookahead": "None: each quote carries the moment it was read.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-kpm156-outside-chance-reading-places': descriptive record."
+    },
+    {
+      "id": "2026-12-30-kpm156-outside-matching-resumes",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T23:06Z",
+      "family": "kpm156-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "kpm156, part 1: two readers of ours that leave stored rows out. Entered before the code. No rule, threshold, weight, bar, judge date or grade changes.",
+      "expected": "Written first. The outside table loses most of its rows older than a day, because they were left over; a few questions with an outside figure are found that were never reached. The Both board goes from some 53 questions to some 150 or more. No BUY is promised.",
+      "amends": "What two readers hand on: the matching pass behind bet_outside (read by 2026-12-12-bet-outside-view-forward, 2026-12-12-bestbets-outside-forward and 2026-12-22-outside1-ladder-forward), and the list a visitor's boards are drawn from.",
+      "defect": "(1) The matching pass has about ten seconds. At 22:39 UTC on 2026-12-30 it reached 2,008 of 4,800 open events, starting from the most traded each time, so the other 2,792 were not reached, and old rows are removed only by a run that reaches every event. At 23:00 most stored figures were over a day old, though the readers of Manifold, PredictIt and the options market had answered that day. (2) A board holds the 20,000 most traded listings. A question on both exchanges with one side below that line is not on the Both board: 179 matched questions were stored, 53 were on it.",
+      "rule": "(1) Each run matches first the events that have a stored outside row or a reference of the last two days, then goes on through the other events from where the last run stopped, round and round. A row is removed when its event is no longer open, or when this run reached the event and found nothing. How an event is matched, weighed and worded is unchanged. (2) The list a visitor's boards are drawn from also holds both listings of every question stored exactly once on each exchange, read in the last 12 hours, that the cut left out. The board the recorders of registered tests read keeps its cut.",
+      "records": "Rows the named records write from the first run after this is live rest on inputs of the same rule, newly reached or newly removed. None is rewritten. Their day of writing tells them apart; whoever judges them says how many fall on each side.",
+      "effective": "From the first run after it is live. No switch: a reader that stops part way is a fault, not a choice.",
+      "requests": "None added.",
+      "lookahead": "None.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-kpm156-outside-matching-resumes': descriptive record."
+    },
+    {
+      "id": "2026-12-30-kpm156-party-source-read",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T23:06Z",
+      "family": "kpm156-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "kpm156, part 1: a settlement source that the stored rule states and our reader misses. Entered before the code. The rule check itself does not change.",
+      "expected": "Written first. The 93 matched questions on the two parties' 2028 nominees stop reading 'cannot be shown to be the same bet' and read as one bet. Three of them then cost 0.6 to 0.9 cents under $1 after fees at 23:01 UTC, so some BUYs of the pair kind may show. Each earns under a cent a share and is held until November 2028.",
+      "amends": "The source read out of a listing's rule text (bets.ts settlementSourceOf), on which the rule check of a pair rests (2026-12-30-kpm5-lockin-pairs-unchecked).",
+      "defect": "Polymarket's rule on these questions says: the resolution source for this market will be a consensus of official Democratic Party sources (or Republican Party). The reader looks for a name right after 'resolution source will be', finds the words 'a consensus of official', and stores no source. So the check says that the rule names none.",
+      "rule": "A sentence 'resolution source (for this market) is/will be (a consensus of) official X sources' gives X, where X starts with a capital letter. 'A consensus of credible reporting' and the like still give nothing. The check is as before: both sources named, one source, closes within a day, and nothing the two rules pay on differently.",
+      "readByHand": "Three pairs (Mark Kelly, Elissa Slotkin, Rahm Emanuel). Kalshi: wins and accepts the nomination for the Presidency for the Democratic party in 2028. Polymarket: wins and accepts the 2028 nomination of the Democratic Party for U.S. president. Same event, same party source. One sentence stands in Polymarket's alone: a replacement of the nominee before election day does not change the result; Kalshi's stored text does not speak of it.",
+      "records": "Pair rows and price savings written after this is live can hold these questions; none written before is changed. The day of writing tells them apart.",
+      "effective": "From the first reading of Polymarket's list after it is live. It is a commit of its own, so it can be left out.",
+      "lookahead": "None.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-kpm156-party-source-read': descriptive record."
     }
   ]
 }
