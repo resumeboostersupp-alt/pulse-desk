@@ -337,7 +337,7 @@ One wrong label found on the way and put right: the table's file said the two st
 ## 6. Not verified, and left out as low value
 
 - "Big", "some" and "small" are judgements from the rules. Round 2 can measure them for the rules whose past prices we hold.
-- The entries were read, and the code behind the shown records was (buys1, buys11, learn8, picks, learn3). For the other open tests the grading code was not compared with the entry's words.
+- The entries were read. Of the code behind the shown records, only that of buys1, buys11 and learn8 was read; for Picks and learn3 the entries and stored results were read, not the code (corrected in round 2: this line said all five had been). For the open tests the grading code was not compared with the entry's words.
 - The seven hours between close and list is tests2's reading, not measured again. For other pages the delay is not known; round 2 should store it.
 - The 30 minutes, 1 hour, 60 minutes, $10,000 and 1% in section 4 are choices, made before any of our rules was run under them. They are not findings.
 - Left out: changing the hover text on the BUY word (the line beside it says it already); a note on each open test (the table is enough until the bench has figures); new live records from the next open (round 10, and tests2 keeps one).

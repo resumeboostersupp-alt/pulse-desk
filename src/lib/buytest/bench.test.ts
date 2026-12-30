@@ -8,6 +8,7 @@ import { callsOf, costFor, looksAhead, priceCall, runBench, statOf, studentTail,
 import { OTHER, priceBet, priceCloses, pricePair, restingFill, type Leg, type Quote } from "./bench-other.ts";
 import { blank, buyMarked, calendar, lots, made, markedWorld, roughWorld } from "./worlds.ts";
 import { legFee } from "../bets-strategy.ts";
+import { run } from "../../../scripts/bench.mjs";
 
 const HOUR = 3_600_000, FROM = "2025-01-06";
 const flat = (n: number, x = 100) => new Array<number>(n).fill(x);
@@ -207,6 +208,13 @@ test("where sizes are not held the cost goes by price alone, no like names are c
   const w = world(40, { A: made(flat(40), flat(40), { shares: Number.NaN }), B: made(flat(40, 3), flat(40, 3), { shares: Number.NaN }) }, { sizesHeld: false }), r = runBench(w, [call(w, "A", 25, 5), call(w, "B", 25, 5)]);
   assert.deepEqual(r.calls.map((x) => [x.k, x.thin, x.sizeKnown, x.likeIds]), [[0.005, false, false, null], [0.01, false, false, null]]);
   assert.equal(r.whole.sizeNotKnown, 2);
+});
+
+test("the command runs a strategy given as a function, and refuses one that looks ahead", () => {
+  const w = markedWorld({ seed: 6, sessions: 120, lead: 0 }).world, ok = run(w, () => (v) => v.names.slice(0, 3).map((name) => ({ name, hold: 5 })));
+  assert.ok((ok.counts?.bought ?? 0) > 20 && ok.spy?.after);
+  const peek = run(w, (x) => (v) => v.names.filter((s) => { const n = x.names.get(s) as Name; return n.c[v.t + 5] > n.c[v.t] * 1.02; }).map((name) => ({ name, hold: 5 })));
+  assert.match(String(peek.refused), /looks ahead/);
 });
 
 test("every call is counted once, and the parts add up", () => {

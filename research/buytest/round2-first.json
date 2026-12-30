@@ -1,0 +1,247 @@
+{
+ "registerId": "2026-12-30-buytest2-bench-check",
+ "ranAt": "2026-12-30T11:35:07.126Z",
+ "parts": [
+  {
+   "sessions": 250,
+   "lead": 0,
+   "runs": 1000,
+   "yes": 0.034,
+   "meanLeadPoints": 0.03780132108422682,
+   "spreadOfTheMeanPoints": 0.7354561989034355,
+   "meanErrorPoints": 0.7191757069538853,
+   "degrees": 6.396449704141851
+  },
+  {
+   "sessions": 250,
+   "lead": 1,
+   "runs": 1000,
+   "yes": 0.335,
+   "meanLeadPoints": 1.0480987394672114,
+   "spreadOfTheMeanPoints": 0.7427933384673061,
+   "meanErrorPoints": 0.7260097094184808,
+   "degrees": 6.396449704141851
+  },
+  {
+   "sessions": 250,
+   "lead": 2,
+   "runs": 1000,
+   "yes": 0.807,
+   "meanLeadPoints": 2.0680294778308443,
+   "spreadOfTheMeanPoints": 0.7503874384836564,
+   "meanErrorPoints": 0.7330917527569256,
+   "degrees": 6.396449704141851
+  },
+  {
+   "sessions": 250,
+   "lead": 3,
+   "runs": 1000,
+   "yes": 0.98,
+   "meanLeadPoints": 3.097680513102296,
+   "spreadOfTheMeanPoints": 0.7582384812282127,
+   "meanErrorPoints": 0.7404240478065052,
+   "degrees": 6.396449704141851
+  },
+  {
+   "sessions": 500,
+   "lead": 0,
+   "runs": 1000,
+   "yes": 0.038,
+   "meanLeadPoints": -0.00589846508497389,
+   "spreadOfTheMeanPoints": 0.521358880872589,
+   "meanErrorPoints": 0.5238773113207301,
+   "degrees": 13.53488372092997
+  },
+  {
+   "sessions": 500,
+   "lead": 1,
+   "runs": 1000,
+   "yes": 0.557,
+   "meanLeadPoints": 1.0041721477793768,
+   "spreadOfTheMeanPoints": 0.5261946928099411,
+   "meanErrorPoints": 0.5288227806863202,
+   "degrees": 13.53488372092997
+  },
+  {
+   "sessions": 500,
+   "lead": 2,
+   "runs": 1000,
+   "yes": 0.973,
+   "meanLeadPoints": 2.023874042829364,
+   "spreadOfTheMeanPoints": 0.53121947782006,
+   "meanErrorPoints": 0.5339450233950654,
+   "degrees": 13.53488372092997
+  },
+  {
+   "sessions": 500,
+   "lead": 3,
+   "runs": 1000,
+   "yes": 1,
+   "meanLeadPoints": 3.0532941796902113,
+   "spreadOfTheMeanPoints": 0.5364334634273396,
+   "meanErrorPoints": 0.539245027928639,
+   "degrees": 13.53488372092997
+  },
+  {
+   "sessions": 500,
+   "lead": "free",
+   "runs": 1000,
+   "yes": 0.005,
+   "meanLeadPoints": -0.5073490143727512,
+   "spreadOfTheMeanPoints": 0.5190117405353111,
+   "meanErrorPoints": 0.5214707907208322,
+   "degrees": 13.53488372092997
+  },
+  {
+   "sessions": 1250,
+   "lead": 0,
+   "runs": 1000,
+   "yes": 0.036,
+   "meanLeadPoints": -0.00412246753793478,
+   "spreadOfTheMeanPoints": 0.3243122450040964,
+   "meanErrorPoints": 0.3344290114774629,
+   "degrees": 34.960874568469876
+  },
+  {
+   "sessions": 1250,
+   "lead": 1,
+   "runs": 1000,
+   "yes": 0.909,
+   "meanLeadPoints": 1.006012182118843,
+   "spreadOfTheMeanPoints": 0.32759286428174217,
+   "meanErrorPoints": 0.33768112508709486,
+   "degrees": 34.960874568469876
+  },
+  {
+   "sessions": 1250,
+   "lead": 2,
+   "runs": 1000,
+   "yes": 1,
+   "meanLeadPoints": 2.025778699868718,
+   "spreadOfTheMeanPoints": 0.330990216281025,
+   "meanErrorPoints": 0.3410494770064327,
+   "degrees": 34.960874568469876
+  },
+  {
+   "sessions": 1250,
+   "lead": 3,
+   "runs": 1000,
+   "yes": 1,
+   "meanLeadPoints": 3.0552640504124446,
+   "spreadOfTheMeanPoints": 0.3345042549110766,
+   "meanErrorPoints": 0.34453412169865566,
+   "degrees": 34.960874568469876
+  }
+ ],
+ "twoPrograms": {
+  "worlds": 300,
+  "calls": 18000,
+  "states": {
+   "bought": 10972,
+   "refused": 5167,
+   "open": 1625,
+   "could not be bought": 236
+  },
+  "reasons": {
+   "written after it says it was seen": 526,
+   "not over": 1617,
+   "dividends not held": 917,
+   "not trading when it was seen": 892,
+   "no SPY price": 397,
+   "asks for a price from before it was seen": 338,
+   "dividends on one side only": 547,
+   "no such name": 349,
+   "doubt: step without trading": 43,
+   "no price yet": 6,
+   "like names chosen with later prices": 305,
+   "no price before it": 663,
+   "doubt: hole": 41,
+   "doubt: split-size step": 47,
+   "SPY doubt: split-size step": 49,
+   "not started": 2,
+   "SPY doubt: step without trading": 34,
+   "SPY doubt: hole": 19
+  },
+  "exits": {
+   "time": 8594,
+   "target": 476,
+   "sold late": 236,
+   "stop at the open": 313,
+   "stop": 1067,
+   "ended": 166,
+   "target at the open": 120
+  },
+  "withLike": 451,
+  "thin": 4849,
+  "different": 1
+ },
+ "lines": {
+  "noLead": true,
+  "found": [
+   {
+    "sessions": 250,
+    "lead": 1,
+    "stated": 0.27,
+    "found": 0.335,
+    "holds": true
+   },
+   {
+    "sessions": 250,
+    "lead": 2,
+    "stated": 0.68,
+    "found": 0.807,
+    "holds": true
+   },
+   {
+    "sessions": 250,
+    "lead": 3,
+    "stated": 0.94,
+    "found": 0.98,
+    "holds": true
+   },
+   {
+    "sessions": 500,
+    "lead": 1,
+    "stated": 0.52,
+    "found": 0.557,
+    "holds": true
+   },
+   {
+    "sessions": 500,
+    "lead": 2,
+    "stated": 0.96,
+    "found": 0.973,
+    "holds": true
+   },
+   {
+    "sessions": 500,
+    "lead": 3,
+    "stated": 1,
+    "found": 1,
+    "holds": true
+   },
+   {
+    "sessions": 1250,
+    "lead": 1,
+    "stated": 0.89,
+    "found": 0.909,
+    "holds": true
+   },
+   {
+    "sessions": 1250,
+    "lead": 2,
+    "stated": 1,
+    "found": 1,
+    "holds": true
+   },
+   {
+    "sessions": 1250,
+    "lead": 3,
+    "stated": 1,
+    "found": 1,
+    "holds": true
+   }
+  ],
+  "agree": false
+ }
+}
