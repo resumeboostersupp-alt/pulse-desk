@@ -21,6 +21,7 @@ export const CHANGELOG: Release[] = [
     title: "What we know about cheap Yes bets, beside each one",
     changes: [
       { kind: "fix", text: "Bets that lean to a cheap Yes (2 to 20 cents) now say what our test found: 300 such bets on each exchange were asked about 12 cents and came true 6 or 7 times in 100. The test's limits stand beside it. No call changed." },
+      { kind: "data", text: "Kalshi's prices for questions both exchanges list are now read again each half hour. In the first trial, pairs whose two prices were both under 45 minutes old went from 8 to 152 of 164. It stops whenever Kalshi turns a request away." },
     ],
   },
   {
