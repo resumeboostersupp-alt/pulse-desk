@@ -181,6 +181,7 @@ export const PAGE_WORDS: Partial<Record<Tab, string>> = {
   crypto: "bitcoin btc ethereum eth coins etf flows",
   cryptodev: "developer github commits",
   futures: "es nq oil gold rates cot positioning",
+  catalysts: "earnings results guidance filings filing search sec 10-k 10-q 8-k press release dates",
   commodities: "oil gold silver copper wheat corn cattle hogs livestock cash",
   fx: "forex dollar euro yen",
   kalshi: "bets prediction markets event spread",

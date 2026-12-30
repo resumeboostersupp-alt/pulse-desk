@@ -97,6 +97,18 @@ test("docs: lists first, then each filing's text in filing order; events carry n
   assert.equal(lines(again.body).length, 1);
 });
 
+test("the room left is kept for new papers: the years before 2018 stop short of the cap (earn1)", async () => {
+  const sql = await setup();
+  await sql`insert into filing_companies (cik, symbol, lists1_at, pass1_done) values ('1234', 'ACME', now(), true)`;
+  const log: string[] = [];
+  const full = await R.serveDocs(sql, { ...fakes(log), until: Date.now() + 8_000, capBytes: R.NEW_PAPERS_ROOM_BYTES });
+  assert.equal(log.length, 0);
+  assert.match(JSON.stringify(lines(full.body)[0]), /years before 2018 wait/);
+  await R.dropLease(sql);
+  await R.serveDocs(sql, { ...fakes(log), until: Date.now() + 8_000 });
+  assert.ok(log.length > 0, "with room, the older lists are read");
+});
+
 test("store: features merge per filing, events and changes land, docs close; a bad batch is refused", async () => {
   const sql = await setup();
   await R.serveDocs(sql, { ...fakes([]), until: Date.now() + 20_000 });

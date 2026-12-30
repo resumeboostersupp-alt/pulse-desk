@@ -296,7 +296,7 @@ export const DATASETS: readonly Dataset[] = [
     nulls: { from: "from sec_filings where form in ('8-K', '10-Q', '10-K', '4') and filed >= current_date - 7", columns: ["accepted_at", "primary_doc", "report_date"], window: "8-K, 10-Q, 10-K and Form 4 filings of the last 7 days" },
     coverage: { sql: "select (select count(distinct cik) from sec_filings)::int as n, (select count(distinct cik) from securities where active and kind in ('s', 'a') and cik is not null)::int as of", of: "listed companies with an SEC number" },
     validity: [{ id: "accepted-before-filed", level: "amber", text: "filings whose acceptance time is more than five days from their filing day (a date or time-zone reading gone wrong)", sql: "select count(*)::int as bad from sec_filings where accepted_at is not null and abs(extract(epoch from (accepted_at - filed::timestamptz))) > 5 * 86400 and first_seen > now() - interval '7 days'" }],
-    usedBy: "the J1 filing-reaction store; nothing on a page yet", source: "SEC EDGAR filing lists the site's existing readers already fetch; the backfill of the other listed companies is built, off: owner decision",
+    usedBy: "the J1 filing-reaction store and the filings search on the Catalysts page", source: "SEC EDGAR filing lists the site's existing readers already fetch; the backfill of the other listed companies is built, off: owner decision",
   },
   {
     id: "early-filings", name: "SEC filings, 2011 to 2018", what: "The day and the kind of each listed company's filings before 2019, one packed row a company. A company not read in full is marked, never shown as one with no filings.",

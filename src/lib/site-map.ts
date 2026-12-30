@@ -1744,6 +1744,11 @@ export const SITE_MAP: Readonly<Record<string, readonly SiteSection[]>> = {
    "shows": "Company events of the last # hours, largest move first."
   },
   {
+   "text": "Search earnings and company filings",
+   "level": 2,
+   "shows": "Find a company's results, reports and news filed with the SEC."
+  },
+  {
    "text": "Past explosions and what came before them",
    "level": 2,
    "shows": "An explosion here is a close at least #% above the lowest of the # closes before it."

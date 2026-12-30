@@ -25,6 +25,8 @@ const FACTS_PLAIN_CAP = MAX_ANSWER_BYTES * 4;
 /** A document larger than this (raw) is not read: the full-text submission of an old filing can run to 50 MB. */
 export const MAX_DOC_BYTES = 25_000_000;
 export const SIZE_CAP_BYTES = 400 * 1024 * 1024;
+/** earn1 (2026-12-30): past the cap the reader stops for new papers too, so the years before 2018 stop this far short of it. */
+export const NEW_PAPERS_ROOM_BYTES = 60 * 1024 * 1024;
 /** A served document whose features have not come back after this long is served again (at most three times). */
 const RESERVE_MS = 2 * 3600_000;
 const FACTS_AGAIN_MS = 90 * 86_400_000;
@@ -49,6 +51,8 @@ export type Deps = {
   /** Skip the window, switch and contact checks (tests). */
   force?: boolean;
   until?: number;
+  /** The tables' cap (tests). */
+  capBytes?: number;
 };
 
 const cik10 = (cik: string) => String(Number(cik)).padStart(10, "0");
@@ -85,6 +89,12 @@ export async function dropLease(sql: Sql): Promise<void> {
   await sql`update kv set value = ${JSON.stringify({ until: 0 })}::jsonb where key = ${LEASE_KEY}`.catch(() => undefined);
 }
 
+/** The filings tables' size on disk, indexes and all. */
+export async function tableBytes(sql: Sql): Promise<number> {
+  const [size] = await sql<{ b: number }>`select coalesce(sum(pg_total_relation_size(t::regclass)), 0)::float8 as b from unnest(${TABLES}::text[]) as t`;
+  return Number(size?.b ?? 0);
+}
+
 /** Why nothing may be asked now, or null when the reader may run. */
 export async function gate(sql: Sql, now: number, deps: Deps = {}): Promise<string | null> {
   if (!deps.force) {
@@ -98,8 +108,7 @@ export async function gate(sql: Sql, now: number, deps: Deps = {}): Promise<stri
   const { secPausedAt } = await import("../company-fundamentals.server.ts");
   const paused = await secPausedAt(sql, now);
   if (paused != null) return `the SEC refused a request; every SEC reader is paused until ${new Date(paused + 86_400_000).toISOString().slice(0, 16)}Z`;
-  const [size] = await sql<{ b: number }>`select coalesce(sum(pg_total_relation_size(t::regclass)), 0)::float8 as b from unnest(${TABLES}::text[]) as t`;
-  if (Number(size?.b ?? 0) > SIZE_CAP_BYTES) return `the filings tables are past ${SIZE_CAP_BYTES / 1048576} MB; the reader stops (an integrator decision to raise it)`;
+  if ((await tableBytes(sql)) > SIZE_CAP_BYTES) return `the filings tables are past ${SIZE_CAP_BYTES / 1048576} MB; the reader stops (an integrator decision to raise it)`;
   return null;
 }
 
@@ -257,9 +266,14 @@ export async function serveDocs(sql: Sql, deps: Deps = {}, only?: readonly strin
         await emit(r, await readDocument(countingCtx, r));
       }
     } else {
+      const bytesHeld = await tableBytes(sql);
       while (Date.now() < until - 3_000 && bytes < PLAIN_CAP) {
         const pass1 = (await sql<{ n: number }>`select count(*)::int as n from filing_companies where not pass1_done and not (cik = any(${[...waiting]}::text[]))`)[0]?.n ?? 0;
         const pass: 1 | 2 = pass1 > 0 ? 1 : 2;
+        if (pass === 2 && bytesHeld > (deps.capBytes ?? SIZE_CAP_BYTES) - NEW_PAPERS_ROOM_BYTES) {
+          stop = "the years before 2018 wait: the room left is kept for new papers";
+          break;
+        }
         const doneCol = pass === 1 ? "pass1_done" : "pass2_done";
         const listCol = pass === 1 ? "lists1_at" : "lists2_at";
         const [co] = await sql.query<{ cik: string; symbol: string | null; listed: boolean }>(
@@ -571,8 +585,17 @@ export async function filingsStatus(sql: Sql, now: number): Promise<Record<strin
   const [feat] = await sql<{ n: number; newest: unknown }>`select count(*)::int as n, max(written_at) as newest from filing_features`;
   const [ev] = await sql<{ n: number }>`select count(*)::int as n from filing_events`;
   const [secCov] = await sql<{ n: number; of: number }>`select (select count(distinct cik) from sec_filings)::int as n, (select count(distinct ltrim(cik, '0')) from securities where active and kind in ('s', 'a') and cik is not null)::int as of`;
+  // earn1: what the registered tests still wait for, counted by the papers their own dates name (scripts/filings-score-lib.mjs
+  // readiness). "Every company marked done" is never true for long: a company with a new paper is marked open again.
+  const [w] = await sql<Record<string, number>>`
+    select count(*) filter (where q.pass = 1 and q.kind in ('periodic', 'auditor', 'event') and q.filed <= '2026-10-31')::int as papers, count(*) filter (where q.pass = 1 and q.kind = 'pr' and q.filed <= '2026-09-30')::int as releases,
+      count(*) filter (where q.pass = 2)::int as older, (select count(*) from filing_companies where lists1_at is null)::int as "listsUnread", (select count(*) from filing_companies where lists2_at is null)::int as "olderListsUnread", (select count(*) from filing_companies where facts_at is null)::int as "factsUnread",
+      (select count(*) from filing_companies where facts_status = 'ok' and lists2_at > facts_at)::int as "figuresBeforeOlderLists"
+    from filing_queue q where q.status = 'due' or (q.status = 'served' and q.tries < 3)`;
   const paused = await secPausedAt(sql, now);
   return {
+    waiting: { papers: Number(w?.papers ?? 0), releases: Number(w?.releases ?? 0), older: Number(w?.older ?? 0), listsUnread: Number(w?.listsUnread ?? 0), olderListsUnread: Number(w?.olderListsUnread ?? 0), factsUnread: Number(w?.factsUnread ?? 0), figuresBeforeOlderLists: Number(w?.figuresBeforeOlderLists ?? 0) },
+    bytes: await tableBytes(sql), capBytes: SIZE_CAP_BYTES,
     on: await readSwitch(sql, "filings"), pausedUntil: paused != null ? new Date(paused + 86_400_000).toISOString() : null,
     companies: cos, queue, features: { rows: feat?.n ?? 0, newest: iso(feat?.newest) }, events: ev?.n ?? 0,
     secFilingLists: { companiesHeld: secCov?.n ?? 0, of: secCov?.of ?? 0 },

@@ -119,10 +119,8 @@ export function FilingsPanel({ symbol }: { symbol: string }) {
                 <h3 className="text-sm font-semibold">Latest results release {ext(view.guidance.url, `(${day(view.guidance.filed)})`)}</h3>
                 <TestBadge verdict={view.verdicts.guidance} />
               </div>
-              <p className="mt-1 text-sm">
-                {{ RAISED: "Guidance raised.", CUT: "Guidance cut, lowered or withdrawn.", REAFFIRMED: "Guidance reaffirmed.", NONE: "No guidance change found in the release." }[view.guidance.cls] ?? DASH}
-              </p>
-              {view.guidance.sentence && <p className="mt-1 text-xs text-muted">"{view.guidance.sentence}"</p>}
+              {/* earn1: the rule that sorts a forecast into raised, kept or cut has not had its accuracy check (300 releases read by hand), so its word is not shown; the release's own sentence is. */}
+              {view.guidance.sentence ? <p className="mt-1 text-sm">What it says about its forecast: &ldquo;{view.guidance.sentence}&rdquo;</p> : <p className="mt-1 text-sm text-muted">No sentence about a changed or repeated forecast was found in it.</p>}
             </div>
           )}
           {m && m.asOf && (
