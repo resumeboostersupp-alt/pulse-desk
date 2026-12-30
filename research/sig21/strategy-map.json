@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-sig24-reread-result",
- "entries": 731,
+ "upTo": "2026-12-30-buytest2-bench-check-v2",
+ "entries": 734,
  "strategies": 352,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 95,
-  "rule": 168
+  "rule": 171
  },
  "counts": {
   "passed": 22,
