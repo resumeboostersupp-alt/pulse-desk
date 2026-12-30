@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { gzipSync } from "node:zlib";
+import type { Sql } from "../db.ts";
 import type { HistoryRow, SalesByTag } from "../filings/history.ts";
 import { HISTORY_KEYS } from "../filings/history.ts";
+import * as W from "./accounts-words.ts";
 import * as A from "./accounts.ts";
+import { ownAccounts } from "./own-accounts.server.ts";
 
 const none = () => 1;
 type V = Partial<Record<(typeof HISTORY_KEYS)[number], number>>;
@@ -64,4 +69,29 @@ test("three years that cannot be read give nothing", () => {
   assert.equal(A.pathOf(holes, flat, 0), null, "a fifth of the sessions missing");
   const end = grow(2); end[756] = Number.NaN;
   assert.equal(A.pathOf(end, flat, 0)!.slow, true, "a close at most four sessions before the end stands in");
+});
+
+test("the page's numbers are the stored study's", () => {
+  const j = JSON.parse(readFileSync(new URL("../../../research/rise/round6-look.json", import.meta.url), "utf8")), S = W.STUDY, r = (x: number) => Math.round(1000 * x) / 1000;
+  assert.deepEqual(S.marks.map((m) => [...m]), A.MARKS.map((m) => [m.id, m.what, r(j.marks[m.id].atTheStart.had), r(j.marks[m.id].atTheStart.like)]));
+  const y = j.marks.four.after.with, n = j.marks.four.after.without;
+  assert.deepEqual({ ...S.four }, { cases: y.n, went: y.slowCount, lower: Math.round(y.lower * y.n), without: n.n, withoutWent: n.slowCount });
+  assert.deepEqual([S.starts, S.companies, S.from, S.to], [j.winners.starts, j.winners.companies, j.starts[0].year, j.starts.at(-1).year]);
+  const g = Object.values(j.missingCompanies.byStart as Record<string, { goneForEach100Held: number }>).map((q) => q.goneForEach100Held);
+  assert.deepEqual([...S.gone], [Math.round(Math.min(...g)), Math.round(Math.max(...g))]);
+  assert.equal(JSON.parse(readFileSync(new URL("../../../research/rise/round6-counts.json", import.meta.url), "utf8")).companiesWithFigures + 2, S.loaded, "two companies are in with no figures");
+  assert.match(W.followed, /31 went on to a long, slow rise, about 5 in 100\. Without all four it was also about 5 in 100\./);
+});
+test("the server reads one company's figures, takes a split out, and says nothing it does not know", async () => {
+  const rows = [row("2025-11-01", "2025-09-30", { ttm_rev: 100, ttm_ni: 5 }), row("2026-11-02", "2026-09-30", { ...good, share_chg_12m: Math.log(2.02) })];
+  const d = ["2025-09-30", "2026-03-02", "2026-03-03", "2026-10-01"], nul = d.map(() => null), c = [40, 42, 21.5, 22];
+  const body = gzipSync(Buffer.from(JSON.stringify({ v: 1, symbol: "AB.C", d, o: nul, h: nul, l: nul, c, a: c, vol: c.map(() => 1e6), sf: [1, 1, 2, 1], dv: c.map(() => 0) })));
+  const db = (prices: boolean) => (async (q: TemplateStringsArray, ...v: unknown[]) => { const t = q.join(""); return t.includes("filing_history") ? ((v[0] as string[]).includes("AB-C") ? [{ rows }] : []) : t.includes("marketstack_bars") && prices ? [{ body, last: "2026-10-01" }] : []; }) as unknown as Sql;
+  const a = (await ownAccounts(db(true), "ab-c", "2026-12-30"))!;
+  assert.equal(a.symbol, "AB.C"); assert.equal(a.marks.four, true); assert.ok(Math.abs(a.figures!.shareChange! - 0.01) < 1e-9);
+  const b = (await ownAccounts(db(false), "AB.C", "2026-12-30"))!;
+  assert.equal(b.marks.shares, null, "without prices a split cannot be told from new shares"); assert.equal(b.marks.four, null); assert.equal(b.marks.sales10, true);
+  const old = (await ownAccounts(db(true), "AB.C", "2027-12-30"))!;
+  assert.equal(old.figures, null); assert.equal(old.newest, "2026-11-02");
+  assert.equal(await ownAccounts(db(true), "NONE", "2026-12-30"), null);
 });

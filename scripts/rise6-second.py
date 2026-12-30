@@ -84,7 +84,7 @@ def swing(i, a):
 J = json.load(open(ROWS)); theirs = {(y, s): (f, slow, lead, growth, mk) for y, s, f, slow, lead, growth, mk in J["all"]}; pairs = {(y, s): like for y, s, like in J["pairs"]}
 off, n, seen, matched = [], 0, set(), 0
 same = lambda a, b: (a is None and b is None) or (a is not None and b is not None and (a == b if isinstance(a, (str, bool)) else abs(a - b) <= 1e-7 * max(1, abs(a), abs(b))))
-for y in sorted({k[0] for k in theirs}):
+for y in range(2013, 2020):  # the seven starts of the register entry, not those the first program used
     a = max(t for t in range(T) if days[t].startswith(f"{y}-06")); here = {}
     for i in range(N):
         if not main_list(i, a): continue
