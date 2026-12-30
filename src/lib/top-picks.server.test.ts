@@ -286,7 +286,7 @@ test("a database with nothing stored: every section has an empty state and the r
   assert.match(note, /^picks: 0 bet candidates of 0 ranked, 0 matched questions, 0 movers, 0 monthly stocks, 0 coins; wrote 0 bets, 0 list, 0 monthly; graded 0$/);
   const view: TopPicksView = await readTopPicks(sql, NOW);
   assert.match(view.bets.note ?? "", /No reference has been worked out yet/);
-  assert.match(view.prices.note ?? "", /No question is listed on both exchanges/);
+  assert.match(view.prices.note ?? "", /No question on both exchanges has two stored prices/);
   assert.equal(view.records.length, 4);
 });
 
