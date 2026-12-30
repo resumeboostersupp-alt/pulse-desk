@@ -1,0 +1,95 @@
+{
+ "registerId": "2026-12-30-rise8-stocks-that-moved-with-it",
+ "theme": {
+  "labels": 54,
+  "measured": 40,
+  "group": 13,
+  "overSpyAlone": 14
+ },
+ "themeRemembered": {
+  "labels": 27,
+  "measured": 21,
+  "group": 4,
+  "overSpyAlone": 4
+ },
+ "others": {
+  "labels": 106,
+  "measured": 75,
+  "group": 5,
+  "overSpyAlone": 9
+ },
+ "byLabel": {
+  "cannot say": {
+   "labels": 61,
+   "measured": 42,
+   "group": 4,
+   "overSpyAlone": 6
+  },
+  "the market turning": {
+   "labels": 3,
+   "measured": 2,
+   "group": 0,
+   "overSpyAlone": 2
+  },
+  "drug or trial": {
+   "labels": 9,
+   "measured": 8,
+   "group": 0,
+   "overSpyAlone": 0
+  },
+  "a crowd of small buyers or a squeeze": {
+   "labels": 18,
+   "measured": 12,
+   "group": 0,
+   "overSpyAlone": 0
+  },
+  "an industry or theme moving": {
+   "labels": 54,
+   "measured": 40,
+   "group": 13,
+   "overSpyAlone": 14
+  },
+  "takeover": {
+   "labels": 3,
+   "measured": 2,
+   "group": 0,
+   "overSpyAlone": 0
+  },
+  "contract, product or partner": {
+   "labels": 4,
+   "measured": 4,
+   "group": 0,
+   "overSpyAlone": 0
+  },
+  "results or outlook not in our lists": {
+   "labels": 1,
+   "measured": 0,
+   "group": 0,
+   "overSpyAlone": 0
+  },
+  "coins": {
+   "labels": 2,
+   "measured": 0,
+   "group": 0,
+   "overSpyAlone": 0
+  },
+  "other": {
+   "labels": 3,
+   "measured": 3,
+   "group": 0,
+   "overSpyAlone": 0
+  },
+  "money raised or debt": {
+   "labels": 1,
+   "measured": 1,
+   "group": 0,
+   "overSpyAlone": 0
+  },
+  "analyst or short report": {
+   "labels": 1,
+   "measured": 1,
+   "group": 1,
+   "overSpyAlone": 1
+  }
+ }
+}
