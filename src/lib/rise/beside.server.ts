@@ -2,6 +2,8 @@
 // the found part is the study's own; for newer days the same rule is worked out from the site's stores when a visitor opens
 // the part. Store reads only, nothing written, no outside request. Prices stay on the server: only the size of a rise goes out.
 import { eventDays } from "../catalysts5/export.server.ts";
+import { lastResults } from "../cause/last-results.server.ts";
+import type { LastResults } from "../cause/state-words.ts";
 import type { Sql } from "../db.ts";
 import { sessionNumber, windowDoubt } from "./bars.ts";
 import { LIST, TO } from "./beside-days.ts";
@@ -21,7 +23,7 @@ import { type DayMove, listBefore, movesBetween, studiedMoved, together } from "
 import type { Closes } from "./in-falls.ts";
 import { LINE, middle, touchesHeldBack } from "./rises.ts";
 
-export type BesideRises = { symbol: string; rows: BigRise[]; to: string; /** rise9: what stood at the close before the study's own rises of this stock; null: none of its rises is in it. */ before: Before | null; /** cause6: a company that makes drugs, devices or tests. */ maker: boolean };
+export type BesideRises = { symbol: string; rows: BigRise[]; to: string; /** rise9: what stood at the close before the study's own rises of this stock; null: none of its rises is in it. */ before: Before | null; /** cause6: a company that makes drugs, devices or tests. */ maker: boolean; /** cause9: how far it moved on its last results days; null: fewer than two can be read. */ results: LastResults | null };
 /** FDA decisions and first postings of trial results the study found beside this rise. */
 export const studiedDrug = (symbol: string, day: string): DrugFound[] | undefined => DRUG_DAYS[symbol]?.[day]?.map(([kind, id, d, what]) => ({ text: drugText(kind, what), day: d, url: pageOf(kind, id), source: kind === "results-posted" ? "ClinicalTrials.gov" : "FDA" }));
 async function makes(symbol: string): Promise<boolean> {
@@ -96,7 +98,7 @@ export async function besideRises(sql: Sql, symbol: string, now = Date.now()): P
     for (const n of newer.slice(0, 10)) rows.push({ day: n.t, gain: n.g, found: first <= dayNo(n.a) ? await beside(sql, s, n.a, n.t, n.spy, news) : "Q" });
   }
   rows.sort((p, q) => (p.day < q.day ? 1 : -1));
-  return { symbol: s, rows, to: x.d[x.d.length - 1], before: beforeOf(s), maker: await makes(s) };
+  return { symbol: s, rows, to: x.d[x.d.length - 1], before: beforeOf(s), maker: await makes(s), results: await lastResults(sql, s, x, spy).catch(() => null) };
 }
 /** Tests only. */
 export const forgetKept = (): void => { spyKept = null; };

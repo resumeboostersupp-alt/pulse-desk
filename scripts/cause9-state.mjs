@@ -133,7 +133,7 @@ function cellOf(z, name) {
     parts: [0, 1].map((v) => { const m = make(flag.map((f, r) => (z.part[r] === v ? f : -1))); return { lift: m.lift, fallLift: m.fallLift, tilt: m.tilt }; }),
     own: { events: mine.length, news: [per(s[0], s[1]), per(s[0], s[2])], ordinary: [per(s[0], s[3]), per(s[0], s[4])], tilt: tiltOwn(s)[0], from: ownRange[0], to: ownRange[1] },
     thereByTheOpen: { rises: mean(big(z.up)), falls: mean(big(z.down)) },
-    fromTheNextOpen: Object.fromEntries(AFTER.map((h, k) => { const v = at.filter((r) => Number.isFinite(z.after[k].like[r])); return [h, { n: v.length, overSpy: mean(v.map((r) => z.after[k].spy[r])), overLike: mean(v.map((r) => z.after[k].like[r])), cost: mean(v.map((r) => z.cost[r])) }]; })) };
+    fromTheNextOpen: Object.fromEntries(AFTER.map((h, k) => { const v = at.filter((r) => Number.isFinite(z.after[k].like[r])); return [h, { n: v.length, overSpy: mean(v.map((r) => z.after[k].spy[r]).filter(Number.isFinite)), overLike: mean(v.map((r) => z.after[k].like[r])), cost: mean(v.map((r) => z.cost[r])) }]; })) };
 }
 const lines = (z, at) => { const n = at.length, u = at.reduce((p, r) => p + z.up[r], 0), d = at.reduce((p, r) => p + z.down[r], 0); return { events: n, rises: per(n, u), falls: per(n, d) }; };
 /** What was left from the next open for a state that tilts: over like stocks, after a round trip, months together. */
@@ -151,7 +151,7 @@ export function reckon(w, cols, others = []) {
     S.KINDS.forEach((k, b) => { const at = all.filter((r) => (z.mask[r] >> b) & 1); if (at.length) G.kinds[k] = lines(z, at); });
     if (g) G.withoutStakesAndInsiders = lines(z, all.filter((r) => z.mask[r] & 62));
     const big = (v) => mean(all.filter((r) => v[r] && Number.isFinite(z.open[r])).map((r) => z.open[r])); G.thereByTheOpen = { rises: big(z.up), falls: big(z.down) };
-    G.fromTheNextOpen = Object.fromEntries(AFTER.map((h, k) => { const v = all.filter((r) => Number.isFinite(z.after[k].like[r])); return [h, { n: v.length, overSpy: mean(v.map((r) => z.after[k].spy[r])), overLike: mean(v.map((r) => z.after[k].like[r])), cost: mean(v.map((r) => z.cost[r])) }]; }));
+    G.fromTheNextOpen = Object.fromEntries(AFTER.map((h, k) => { const v = all.filter((r) => Number.isFinite(z.after[k].like[r])); return [h, { n: v.length, overSpy: mean(v.map((r) => z.after[k].spy[r]).filter(Number.isFinite)), overLike: mean(v.map((r) => z.after[k].like[r])), cost: mean(v.map((r) => z.cost[r])) }]; }));
     for (const s of namesOf(g)) { const c = (G.states[s] = cellOf(z, s)); order.push([c, "p"], [c, "fallP"], [c, "tiltP"]); }
   });
   const adj = bhAdjust([...order.map(([c, k]) => c[k]), ...others]); order.forEach(([c, k], j) => { c[k.replace("p", "q").replace("P", "Q")] = adj[j]; });

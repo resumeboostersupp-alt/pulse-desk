@@ -1,0 +1,2861 @@
+{
+ "registerId": "2026-12-30-cause9-state-when-news-lands",
+ "rule": {
+  "move": 0.15,
+  "past": 63,
+  "year": 250,
+  "yearHeld": 225,
+  "week": 5,
+  "weekUp": 0.1,
+  "near": 0.05,
+  "over": 0.1,
+  "small": 500000000,
+  "countAge": 130,
+  "quiet": 42,
+  "results": 4,
+  "resultsLeast": 2,
+  "resultsAge": 260,
+  "jumpy": 0.1,
+  "shorted": 0.1,
+  "shortLag": 8,
+  "shortAge": 15,
+  "mood": -0.05,
+  "lean": 0.2,
+  "repeatResults": 20,
+  "repeatPapers": 5,
+  "lateFrom": 2,
+  "lateTo": 10,
+  "draw": 2,
+  "seed": 20261230,
+  "bands": 10,
+  "some": 30,
+  "least": 100,
+  "lift": 1.25,
+  "tilt": 1.25,
+  "each": 1.1,
+  "q": 0.05,
+  "ownDays": 20,
+  "from": "2019-01-01",
+  "lastDay": "2026-12-01"
+ },
+ "groups": {
+  "results": {
+   "all": {
+    "events": 41308,
+    "rises": 41.90472,
+    "falls": 41.59001,
+    "stocks": 2728,
+    "months": 69
+   },
+   "years": {
+    "2019": {
+     "events": 5331,
+     "rises": 31.88895,
+     "falls": 36.20334
+    },
+    "2020": {
+     "events": 5873,
+     "rises": 32.69198,
+     "falls": 20.9433
+    },
+    "2021": {
+     "events": 6971,
+     "rises": 22.66533,
+     "falls": 23.81294
+    },
+    "2022": {
+     "events": 7383,
+     "rises": 33.72613,
+     "falls": 41.85291
+    },
+    "2025": {
+     "events": 6553,
+     "rises": 65.00839,
+     "falls": 57.3783
+    },
+    "2026": {
+     "events": 9197,
+     "rises": 58.27987,
+     "falls": 59.91084
+    }
+   },
+   "base": {
+    "fifthsBySize": [
+     {
+      "events": 8271,
+      "rises": 5.5616,
+      "falls": 5.19889
+     },
+     {
+      "events": 8263,
+      "rises": 14.76461,
+      "falls": 16.21687
+     },
+     {
+      "events": 8258,
+      "rises": 30.51586,
+      "falls": 33.90651
+     },
+     {
+      "events": 8263,
+      "rises": 65.10952,
+      "falls": 64.74646
+     },
+     {
+      "events": 8253,
+      "rises": 93.66291,
+      "falls": 87.96801
+     }
+    ],
+    "said": {
+     "rises": 48.62614,
+     "falls": 48.45709
+    },
+    "weights": {
+     "rises": [
+      [
+       "-3.74537098201",
+       "0.992809647532",
+       "-0.00256159446074",
+       "-0.0161899123169",
+       "-0.124418244415",
+       "-0.176036618683",
+       "-0.383266667280",
+       "0.0410240441364",
+       "0.0670170860468",
+       "0.0756201609658",
+       "0.00954671820733"
+      ],
+      [
+       "-2.82901736652",
+       "1.06959240032",
+       "0.0272395400131",
+       "0.112986916438",
+       "-0.126600778463",
+       "-0.109174859426",
+       "-0.436555824043",
+       "0.0331112615190",
+       "0.0361420423304",
+       "0.0238204106180",
+       "-0.0105581225609"
+      ]
+     ],
+     "falls": [
+      [
+       "-3.59249378047",
+       "0.794910248088",
+       "0.0183332074183",
+       "-0.00580018362466",
+       "-0.173625965265",
+       "-0.135929276984",
+       "-0.254127117006",
+       "0.0375531514983",
+       "0.0138173010727",
+       "0.00496698717438",
+       "0.0269069635151"
+      ],
+      [
+       "-2.81089939531",
+       "1.05763822667",
+       "-0.0540516554110",
+       "0.0657101517058",
+       "-0.0385879909035",
+       "-0.145652068445",
+       "-0.308090226257",
+       "-0.0210867975498",
+       "0.0150226041851",
+       "0.00990138741962",
+       "-0.0322975214054"
+      ]
+     ]
+    },
+    "scale": [
+     [
+      "-3.75103851438",
+      "0.506736063478"
+     ],
+     [
+      "0.0182613380231",
+      "0.129880132582"
+     ],
+     [
+      "0.0131984030867",
+      "0.237242015197"
+     ],
+     [
+      "3.83178839506",
+      "1.08643468335"
+     ],
+     [
+      "17.1847910624",
+      "1.72696597966"
+     ]
+    ]
+   },
+   "readings": {
+    "swing": [
+     {
+      "events": 8271,
+      "rises": 5.07798,
+      "falls": 5.31979
+     },
+     {
+      "events": 8263,
+      "rises": 14.40155,
+      "falls": 17.42708
+     },
+     {
+      "events": 8258,
+      "rises": 34.39089,
+      "falls": 32.09009
+     },
+     {
+      "events": 8263,
+      "rises": 62.44705,
+      "falls": 62.44705
+     },
+     {
+      "events": 8253,
+      "rises": 93.29941,
+      "falls": 90.75488
+     }
+    ],
+    "gain21": [
+     {
+      "events": 8271,
+      "rises": 53.43973,
+      "falls": 56.34143
+     },
+     {
+      "events": 8263,
+      "rises": 36.79051,
+      "falls": 34.37008
+     },
+     {
+      "events": 8258,
+      "rises": 27.00412,
+      "falls": 30.15258
+     },
+     {
+      "events": 8263,
+      "rises": 32.31272,
+      "falls": 32.67578
+     },
+     {
+      "events": 8253,
+      "rises": 59.97819,
+      "falls": 54.40446
+     }
+    ],
+    "gain63": [
+     {
+      "events": 8271,
+      "rises": 58.39681,
+      "falls": 64.20022
+     },
+     {
+      "events": 8263,
+      "rises": 34.24906,
+      "falls": 30.86046
+     },
+     {
+      "events": 8258,
+      "rises": 25.1877,
+      "falls": 23.49237
+     },
+     {
+      "events": 8263,
+      "rises": 29.77127,
+      "falls": 32.43374
+     },
+     {
+      "events": 8253,
+      "rises": 61.91688,
+      "falls": 56.94899
+     }
+    ],
+    "price": [
+     {
+      "events": 8271,
+      "rises": 74.7189,
+      "falls": 67.22283
+     },
+     {
+      "events": 8263,
+      "rises": 49.7398,
+      "falls": 51.31308
+     },
+     {
+      "events": 8258,
+      "rises": 32.09009,
+      "falls": 35.96512
+     },
+     {
+      "events": 8263,
+      "rises": 26.74573,
+      "falls": 29.28718
+     },
+     {
+      "events": 8253,
+      "rises": 26.1723,
+      "falls": 24.11244
+     }
+    ],
+    "dollars": [
+     {
+      "events": 8271,
+      "rises": 57.30867,
+      "falls": 56.82505
+     },
+     {
+      "events": 8263,
+      "rises": 48.28755,
+      "falls": 47.80346
+     },
+     {
+      "events": 8258,
+      "rises": 42.62533,
+      "falls": 44.56285
+     },
+     {
+      "events": 8263,
+      "rises": 33.76498,
+      "falls": 30.25536
+     },
+     {
+      "events": 8253,
+      "rises": 27.50515,
+      "falls": 28.47449
+     }
+    ]
+   },
+   "kinds": {
+    "results": {
+     "events": 41308,
+     "rises": 41.90472,
+     "falls": 41.59001
+    },
+    "agreement": {
+     "events": 846,
+     "rises": 62.64775,
+     "falls": 75.65012
+    },
+    "deal-closed": {
+     "events": 59,
+     "rises": 84.74576,
+     "falls": 16.94915
+    },
+    "share-sale": {
+     "events": 121,
+     "rises": 157.02479,
+     "falls": 74.38017
+    },
+    "chiefs": {
+     "events": 1697,
+     "rises": 47.14202,
+     "falls": 88.39128
+    },
+    "other-news": {
+     "events": 12485,
+     "rises": 37.24469,
+     "falls": 36.84421
+    },
+    "passive-stake": {
+     "events": 1253,
+     "rises": 44.69274,
+     "falls": 48.68316
+    },
+    "insider-forms": {
+     "events": 810,
+     "rises": 38.2716,
+     "falls": 49.38272
+    }
+   },
+   "states": {
+    "small": {
+     "what": "Worth less than $500 million",
+     "known": 39276,
+     "there": 3539,
+     "stocks": 905,
+     "months": 69,
+     "compared": 3539,
+     "per1000": {
+      "rises": 91.26872,
+      "risesRange": [
+       79.31034,
+       104.03397
+      ],
+      "falls": 88.1605,
+      "fallsRange": [
+       73.69719,
+       102.12097
+      ],
+      "likeRises": 75.41628,
+      "likeFalls": 66.62992
+     },
+     "rises": 323,
+     "likeRises": 266.8982,
+     "falls": 312,
+     "likeFalls": 235.80328,
+     "lift": 1.2102,
+     "fallLift": 1.32314,
+     "tilt": 0.91464,
+     "p": 0.00914,
+     "fallP": 0.00015,
+     "tiltP": 0.38739,
+     "parts": [
+      {
+       "lift": 1.59585,
+       "fallLift": 1.56056,
+       "tilt": 1.02262
+      },
+      {
+       "lift": 0.97817,
+       "fallLift": 1.17223,
+       "tilt": 0.83445
+      }
+     ],
+     "own": {
+      "events": 3393,
+      "news": [
+       89.59623,
+       87.53316
+      ],
+      "ordinary": [
+       2.95328,
+       1.19556
+      ],
+      "tilt": 0.41437,
+      "from": 0.30092,
+      "to": 0.5682
+     },
+     "thereByTheOpen": {
+      "rises": 0.5182,
+      "falls": 0.5624
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 3481,
+       "overSpy": 0.00053,
+       "overLike": 0.00017,
+       "cost": 0.0093
+      },
+      "21": {
+       "n": 3243,
+       "overSpy": 0.00616,
+       "overLike": -0.00333,
+       "cost": 0.00931
+      }
+     },
+     "q": 0.64505,
+     "fallQ": 0.02941,
+     "tiltQ": 1,
+     "word": "more falls"
+    },
+    "upweek": {
+     "what": "Up 10% or more in the week before",
+     "known": 41287,
+     "there": 2306,
+     "stocks": 1298,
+     "months": 68,
+     "compared": 2306,
+     "per1000": {
+      "rises": 83.69471,
+      "risesRange": [
+       64.81079,
+       103.27706
+      ],
+      "falls": 75.02168,
+      "fallsRange": [
+       58.06142,
+       91.14448
+      ],
+      "likeRises": 76.83875,
+      "likeFalls": 68.71836
+     },
+     "rises": 193,
+     "likeRises": 177.19016,
+     "falls": 173,
+     "likeFalls": 158.46453,
+     "lift": 1.08923,
+     "fallLift": 1.09173,
+     "tilt": 0.99771,
+     "p": 0.2724,
+     "fallP": 0.34836,
+     "tiltP": 0.98524,
+     "parts": [
+      {
+       "lift": 0.90895,
+       "fallLift": 1.34321,
+       "tilt": 0.6767
+      },
+      {
+       "lift": 1.25437,
+       "fallLift": 0.91447,
+       "tilt": 1.37169
+      }
+     ],
+     "own": {
+      "events": 1679,
+      "news": [
+       87.55211,
+       80.405
+      ],
+      "ordinary": [
+       6.00085,
+       2.56354
+      ],
+      "tilt": 0.46517,
+      "from": 0.31839,
+      "to": 0.67499
+     },
+     "thereByTheOpen": {
+      "rises": 0.56649,
+      "falls": 0.60334
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 2267,
+       "overSpy": -0.00348,
+       "overLike": -0.00324,
+       "cost": 0.00682
+      },
+      "21": {
+       "n": 2113,
+       "overSpy": 0.00745,
+       "overLike": 0.00072,
+       "cost": 0.00684
+      }
+     },
+     "q": 1,
+     "fallQ": 1,
+     "tiltQ": 1,
+     "word": "adds nothing we can measure"
+    },
+    "high": {
+     "what": "Within 5% of its year's high",
+     "known": 33737,
+     "there": 7795,
+     "stocks": 2015,
+     "months": 59,
+     "compared": 7795,
+     "per1000": {
+      "rises": 23.86145,
+      "risesRange": [
+       17.81943,
+       30.82924
+      ],
+      "falls": 20.14112,
+      "fallsRange": [
+       14.8368,
+       26.2471
+      ],
+      "likeRises": 25.28733,
+      "likeFalls": 24.64601
+     },
+     "rises": 186,
+     "likeRises": 197.11475,
+     "falls": 157,
+     "likeFalls": 192.11566,
+     "lift": 0.94361,
+     "fallLift": 0.81722,
+     "tilt": 1.15467,
+     "p": 0.53238,
+     "fallP": 0.04454,
+     "tiltP": 0.24645,
+     "parts": [
+      {
+       "lift": 0.93579,
+       "fallLift": 0.9221,
+       "tilt": 1.01485
+      },
+      {
+       "lift": 0.95329,
+       "fallLift": 0.7089,
+       "tilt": 1.34474
+      }
+     ],
+     "own": {
+      "events": 7487,
+      "news": [
+       22.17176,
+       17.22987
+      ],
+      "ordinary": [
+       0.37075,
+       0.21282
+      ],
+      "tilt": 0.73868,
+      "from": 0.42226,
+      "to": 1.27694
+     },
+     "thereByTheOpen": {
+      "rises": 0.55303,
+      "falls": 0.56783
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 7668,
+       "overSpy": -0.00081,
+       "overLike": -0.00038,
+       "cost": 0.00628
+      },
+      "21": {
+       "n": 7413,
+       "overSpy": -0.00442,
+       "overLike": -0.00032,
+       "cost": 0.00628
+      }
+     },
+     "q": 1,
+     "fallQ": 1,
+     "tiltQ": 1,
+     "word": "adds nothing we can measure"
+    },
+    "low": {
+     "what": "Within 10% of its year's low",
+     "known": 33737,
+     "there": 4451,
+     "stocks": 1801,
+     "months": 57,
+     "compared": 4451,
+     "per1000": {
+      "rises": 33.92496,
+      "risesRange": [
+       25.48638,
+       43.75396
+      ],
+      "falls": 42.68704,
+      "fallsRange": [
+       32.73626,
+       53.00113
+      ],
+      "likeRises": 34.32953,
+      "likeFalls": 38.96396
+     },
+     "rises": 151,
+     "likeRises": 152.80073,
+     "falls": 190,
+     "likeFalls": 173.4286,
+     "lift": 0.98822,
+     "fallLift": 1.09555,
+     "tilt": 0.90203,
+     "p": 0.92055,
+     "fallP": 0.251,
+     "tiltP": 0.45795,
+     "parts": [
+      {
+       "lift": 1.12134,
+       "fallLift": 0.99537,
+       "tilt": 1.12655
+      },
+      {
+       "lift": 0.77752,
+       "fallLift": 1.30077,
+       "tilt": 0.59774
+      }
+     ],
+     "own": {
+      "events": 4245,
+      "news": [
+       31.09541,
+       40.51826
+      ],
+      "ordinary": [
+       1.13037,
+       1.34294
+      ],
+      "tilt": 0.91176,
+      "from": 0.62648,
+      "to": 1.33368
+     },
+     "thereByTheOpen": {
+      "rises": 0.51587,
+      "falls": 0.73022
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 4389,
+       "overSpy": 0.00465,
+       "overLike": 0.00454,
+       "cost": 0.00659
+      },
+      "21": {
+       "n": 4169,
+       "overSpy": 0.00208,
+       "overLike": 0.00434,
+       "cost": 0.00658
+      }
+     },
+     "q": 1,
+     "fallQ": 1,
+     "tiltQ": 1,
+     "word": "adds nothing we can measure"
+    },
+    "quiet": {
+     "what": "No such paper in two months",
+     "known": 39926,
+     "there": 5504,
+     "stocks": 1690,
+     "months": 64,
+     "compared": 5504,
+     "per1000": {
+      "rises": 41.78779,
+      "risesRange": [
+       34.79602,
+       48.98184
+      ],
+      "falls": 42.69622,
+      "fallsRange": [
+       33.48608,
+       51.27266
+      ],
+      "likeRises": 38.5096,
+      "likeFalls": 39.0832
+     },
+     "rises": 230,
+     "likeRises": 211.95684,
+     "falls": 235,
+     "likeFalls": 215.11394,
+     "lift": 1.08513,
+     "fallLift": 1.09244,
+     "tilt": 0.9933,
+     "p": 0.25786,
+     "fallP": 0.20035,
+     "tiltP": 0.94638,
+     "parts": [
+      {
+       "lift": 1.19639,
+       "fallLift": 1.0865,
+       "tilt": 1.10114
+      },
+      {
+       "lift": 0.9735,
+       "fallLift": 1.09927,
+       "tilt": 0.88558
+      }
+     ],
+     "own": {
+      "events": 3651,
+      "news": [
+       35.33279,
+       37.25007
+      ],
+      "ordinary": [
+       0.36296,
+       0.18114
+      ],
+      "tilt": 0.47338,
+      "from": 0.07688,
+      "to": 1.33263
+     },
+     "thereByTheOpen": {
+      "rises": 0.5971,
+      "falls": 0.61358
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 5439,
+       "overSpy": 0.00155,
+       "overLike": 0.00134,
+       "cost": 0.00684
+      },
+      "21": {
+       "n": 5164,
+       "overSpy": 0.00179,
+       "overLike": -0.00123,
+       "cost": 0.00684
+      }
+     },
+     "q": 1,
+     "fallQ": 1,
+     "tiltQ": 1,
+     "word": "adds nothing we can measure"
+    },
+    "jumpy": {
+     "what": "Moved 10% or more on average on its last results days",
+     "known": 36010,
+     "there": 4951,
+     "stocks": 1200,
+     "months": 66,
+     "compared": 4951,
+     "per1000": {
+      "rises": 128.25692,
+      "risesRange": [
+       116.62592,
+       138.33618
+      ],
+      "falls": 125.22723,
+      "fallsRange": [
+       111.43781,
+       135.72886
+      ],
+      "likeRises": 65.8068,
+      "likeFalls": 60.91858
+     },
+     "rises": 635,
+     "likeRises": 325.80947,
+     "falls": 620,
+     "likeFalls": 301.60788,
+     "lift": 1.94899,
+     "fallLift": 2.05565,
+     "tilt": 0.94812,
+     "p": 0,
+     "fallP": 0,
+     "tiltP": 0.52217,
+     "parts": [
+      {
+       "lift": 2.4795,
+       "fallLift": 2.33024,
+       "tilt": 1.06405
+      },
+      {
+       "lift": 1.72874,
+       "fallLift": 1.92635,
+       "tilt": 0.89742
+      }
+     ],
+     "own": {
+      "events": 4892,
+      "news": [
+       129.80376,
+       125.71545
+      ],
+      "ordinary": [
+       2.64769,
+       1.07915
+      ],
+      "tilt": 0.42084,
+      "from": 0.32494,
+      "to": 0.53849
+     },
+     "thereByTheOpen": {
+      "rises": 0.64333,
+      "falls": 0.68465
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 4844,
+       "overSpy": -0.00298,
+       "overLike": -0.00053,
+       "cost": 0.00683
+      },
+      "21": {
+       "n": 4406,
+       "overSpy": 0.00077,
+       "overLike": -0.00217,
+       "cost": 0.00685
+      }
+     },
+     "q": 0,
+     "fallQ": 0,
+     "tiltQ": 1,
+     "word": "more of both"
+    },
+    "sold": {
+     "what": "5% or more new shares since the quarter before",
+     "known": 24486,
+     "there": 1173,
+     "stocks": 692,
+     "months": 64,
+     "compared": 1173,
+     "per1000": {
+      "rises": 50.29838,
+      "risesRange": [
+       33.52892,
+       67.92144
+      ],
+      "falls": 40.0682,
+      "fallsRange": [
+       28.96452,
+       52.38971
+      ],
+      "likeRises": 55.10713,
+      "likeFalls": 52.77326
+     },
+     "rises": 59,
+     "likeRises": 64.64067,
+     "falls": 47,
+     "likeFalls": 61.90303,
+     "lift": 0.91274,
+     "fallLift": 0.75925,
+     "tilt": 1.20215,
+     "p": 0.56857,
+     "fallP": 0.14979,
+     "tiltP": 0.51315,
+     "parts": [
+      {
+       "lift": 0.95644,
+       "fallLift": 0.81525,
+       "tilt": 1.17319
+      },
+      {
+       "lift": 0.87885,
+       "fallLift": 0.71236,
+       "tilt": 1.23372
+      }
+     ],
+     "own": {
+      "events": 1029,
+      "news": [
+       52.47813,
+       41.78814
+      ],
+      "ordinary": [
+       4.62455,
+       1.50059
+      ],
+      "tilt": 0.40749,
+      "from": 0.22453,
+      "to": 0.74131
+     },
+     "thereByTheOpen": {
+      "rises": 0.42918,
+      "falls": 0.5174
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 1158,
+       "overSpy": 0.00161,
+       "overLike": 0.00202,
+       "cost": 0.00692
+      },
+      "21": {
+       "n": 1068,
+       "overSpy": 0.00805,
+       "overLike": -0.00188,
+       "cost": 0.00692
+      }
+     },
+     "q": 1,
+     "fallQ": 1,
+     "tiltQ": 1,
+     "word": "too few to tell"
+    },
+    "shorted": {
+     "what": "A tenth or more of its shares sold short",
+     "known": 25098,
+     "there": 3521,
+     "stocks": 922,
+     "months": 39,
+     "compared": 3521,
+     "per1000": {
+      "rises": 93.15535,
+      "risesRange": [
+       83.29964,
+       101.3204
+      ],
+      "falls": 94.29139,
+      "fallsRange": [
+       82.32604,
+       104.98268
+      ],
+      "likeRises": 87.08181,
+      "likeFalls": 87.04809
+     },
+     "rises": 328,
+     "likeRises": 306.61506,
+     "falls": 332,
+     "likeFalls": 306.49632,
+     "lift": 1.06975,
+     "fallLift": 1.08321,
+     "tilt": 0.98757,
+     "p": 0.48713,
+     "fallP": 0.29661,
+     "tiltP": 0.93301,
+     "parts": [
+      {
+       "lift": 1.21536,
+       "fallLift": 1.25787,
+       "tilt": 0.96621
+      },
+      {
+       "lift": 1.0418,
+       "fallLift": 1.04378,
+       "tilt": 0.9981
+      }
+     ],
+     "own": {
+      "events": 3369,
+      "news": [
+       92.31226,
+       93.49955
+      ],
+      "ordinary": [
+       3.47236,
+       1.2406
+      ],
+      "tilt": 0.35274,
+      "from": 0.25285,
+      "to": 0.48505
+     },
+     "thereByTheOpen": {
+      "rises": 0.57387,
+      "falls": 0.6944
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 3443,
+       "overSpy": 0.00009,
+       "overLike": 0.00067,
+       "cost": 0.0061
+      },
+      "21": {
+       "n": 3005,
+       "overSpy": 0.0038,
+       "overLike": -0.00352,
+       "cost": 0.0061
+      }
+     },
+     "q": 1,
+     "fallQ": 1,
+     "tiltQ": 1,
+     "word": "adds nothing we can measure"
+    },
+    "mood": {
+     "what": "A weak market: SPY down 5% or more in a quarter",
+     "known": 41308,
+     "there": 7339,
+     "stocks": 2281,
+     "months": 20,
+     "compared": 7339,
+     "per1000": {
+      "rises": 42.10383,
+      "risesRange": [
+       28.39942,
+       54.68573
+      ],
+      "falls": 40.33247,
+      "fallsRange": [
+       27.73882,
+       52.61902
+      ],
+      "likeRises": 49.38083,
+      "likeFalls": 51.37516
+     },
+     "rises": 309,
+     "likeRises": 362.40589,
+     "falls": 296,
+     "likeFalls": 377.04234,
+     "lift": 0.85264,
+     "fallLift": 0.78506,
+     "tilt": 1.08608,
+     "p": 0.29478,
+     "fallP": 0.21652,
+     "tiltP": 0.60875,
+     "parts": [
+      {
+       "lift": 1.06682,
+       "fallLift": 0.8647,
+       "tilt": 1.23374
+      },
+      {
+       "lift": 0.6231,
+       "fallLift": 0.67793,
+       "tilt": 0.91911
+      }
+     ],
+     "own": {
+      "events": 6984,
+      "news": [
+       40.23482,
+       38.94616
+      ],
+      "ordinary": [
+       2.17148,
+       1.87789
+      ],
+      "tilt": 0.89341,
+      "from": 0.68786,
+      "to": 1.15789
+     },
+     "thereByTheOpen": {
+      "rises": 0.51257,
+      "falls": 0.59028
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 7275,
+       "overSpy": 0.00353,
+       "overLike": 0.00298,
+       "cost": 0.00659
+      },
+      "21": {
+       "n": 7058,
+       "overSpy": 0.00833,
+       "overLike": 0.00025,
+       "cost": 0.00659
+      }
+     },
+     "q": 1,
+     "fallQ": 1,
+     "tiltQ": 1,
+     "word": "adds nothing we can measure"
+    },
+    "lean": {
+     "what": "The fifth that swing, past gain, price and dollars traded lean most to a rise",
+     "known": 41308,
+     "there": 8271,
+     "stocks": 2060,
+     "months": 69,
+     "compared": 8271,
+     "per1000": {
+      "rises": 68.19006,
+      "risesRange": [
+       55.5733,
+       81.43066
+      ],
+      "falls": 65.28836,
+      "fallsRange": [
+       53.82612,
+       75.46718
+      ],
+      "likeRises": 67.68006,
+      "likeFalls": 70.75608
+     },
+     "rises": 564,
+     "likeRises": 559.78176,
+     "falls": 540,
+     "likeFalls": 585.22355,
+     "lift": 1.00754,
+     "fallLift": 0.92272,
+     "tilt": 1.09191,
+     "p": 0.93013,
+     "fallP": 0.21422,
+     "tiltP": 0.36094,
+     "parts": [
+      {
+       "lift": 0.91275,
+       "fallLift": 0.89196,
+       "tilt": 1.02331
+      },
+      {
+       "lift": 1.09216,
+       "fallLift": 0.94851,
+       "tilt": 1.15145
+      }
+     ],
+     "own": {
+      "events": 8077,
+      "news": [
+       68.83744,
+       65.12319
+      ],
+      "ordinary": [
+       2.305,
+       1.53823
+      ],
+      "tilt": 0.7054,
+      "from": 0.56787,
+      "to": 0.87766
+     },
+     "thereByTheOpen": {
+      "rises": 0.59684,
+      "falls": 0.60876
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 8152,
+       "overSpy": -0.00054,
+       "overLike": -0.00085,
+       "cost": 0.00687
+      },
+      "21": {
+       "n": 7729,
+       "overSpy": 0.00046,
+       "overLike": -0.00354,
+       "cost": 0.00688
+      }
+     },
+     "q": 1,
+     "fallQ": 1,
+     "tiltQ": 1,
+     "word": "adds nothing we can measure"
+    },
+    "shorted+jumpy": {
+     "what": "A tenth or more of its shares sold short, and Moved 10% or more on average on its last results days",
+     "known": 23140,
+     "there": 1054,
+     "stocks": 404,
+     "months": 37,
+     "compared": 1054,
+     "per1000": {
+      "rises": 148.00759,
+      "risesRange": [
+       127.07722,
+       167.08229
+      ],
+      "falls": 156.54649,
+      "fallsRange": [
+       132.64346,
+       182.07681
+      ],
+      "likeRises": 97.45676,
+      "likeFalls": 93.21251
+     },
+     "rises": 156,
+     "likeRises": 102.71942,
+     "falls": 165,
+     "likeFalls": 98.24598,
+     "lift": 1.5187,
+     "fallLift": 1.67946,
+     "tilt": 0.90428,
+     "p": 0.00049,
+     "fallP": 0.00001,
+     "tiltP": 0.57225,
+     "parts": [
+      {
+       "lift": 2.29305,
+       "fallLift": 1.9793,
+       "tilt": 1.15851
+      },
+      {
+       "lift": 1.41844,
+       "fallLift": 1.63111,
+       "tilt": 0.86962
+      }
+     ],
+     "own": {
+      "events": 973,
+      "news": [
+       152.10689,
+       162.38438
+      ],
+      "ordinary": [
+       5.28053,
+       1.65416
+      ],
+      "tilt": 0.29343,
+      "from": 0.18363,
+      "to": 0.44417
+     },
+     "thereByTheOpen": {
+      "rises": 0.65134,
+      "falls": 0.7557
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 1024,
+       "overSpy": -0.00291,
+       "overLike": -0.00142,
+       "cost": 0.0061
+      },
+      "21": {
+       "n": 868,
+       "overSpy": -0.00446,
+       "overLike": -0.00817,
+       "cost": 0.00611
+      }
+     },
+     "q": 0.07594,
+     "fallQ": 0.00317,
+     "tiltQ": 1,
+     "word": "more falls"
+    },
+    "small+jumpy": {
+     "what": "Worth less than $500 million, and Moved 10% or more on average on its last results days",
+     "known": 34529,
+     "there": 920,
+     "stocks": 359,
+     "months": 61,
+     "compared": 920,
+     "per1000": {
+      "rises": 156.52174,
+      "risesRange": [
+       128.18004,
+       185.92297
+      ],
+      "falls": 135.86957,
+      "fallsRange": [
+       110.71429,
+       160.67864
+      ],
+      "likeRises": 95.97007,
+      "likeFalls": 86.03478
+     },
+     "rises": 144,
+     "likeRises": 88.29246,
+     "falls": 125,
+     "likeFalls": 79.15199,
+     "lift": 1.63094,
+     "fallLift": 1.57924,
+     "tilt": 1.03274,
+     "p": 0.00013,
+     "fallP": 0,
+     "tiltP": 0.83649,
+     "parts": [
+      {
+       "lift": 2.27751,
+       "fallLift": 1.75548,
+       "tilt": 1.29737
+      },
+      {
+       "lift": 1.32909,
+       "fallLift": 1.48623,
+       "tilt": 0.89427
+      }
+     ],
+     "own": {
+      "events": 849,
+      "news": [
+       154.29918,
+       138.98704
+      ],
+      "ordinary": [
+       3.35609,
+       0.84139
+      ],
+      "tilt": 0.27832,
+      "from": 0.15384,
+      "to": 0.4903
+     },
+     "thereByTheOpen": {
+      "rises": 0.602,
+      "falls": 0.61283
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 901,
+       "overSpy": 0.00321,
+       "overLike": 0.00496,
+       "cost": 0.00919
+      },
+      "21": {
+       "n": 813,
+       "overSpy": 0.01316,
+       "overLike": 0.00478,
+       "cost": 0.00921
+      }
+     },
+     "q": 0.02701,
+     "fallQ": 0.00148,
+     "tiltQ": 1,
+     "word": "more of both"
+    },
+    "upweek+jumpy": {
+     "what": "Up 10% or more in the week before, and Moved 10% or more on average on its last results days",
+     "known": 35990,
+     "there": 574,
+     "stocks": 401,
+     "months": 58,
+     "compared": 574,
+     "per1000": {
+      "rises": 132.40418,
+      "risesRange": [
+       105.54562,
+       154.95868
+      ],
+      "falls": 130.66202,
+      "fallsRange": [
+       105.26316,
+       157.32759
+      ],
+      "likeRises": 91.76541,
+      "likeFalls": 83.42978
+     },
+     "rises": 76,
+     "likeRises": 52.67335,
+     "falls": 75,
+     "likeFalls": 47.88869,
+     "lift": 1.44285,
+     "fallLift": 1.56613,
+     "tilt": 0.92129,
+     "p": 0.00105,
+     "fallP": 0.00009,
+     "tiltP": 0.63197,
+     "parts": [
+      {
+       "lift": 1.53967,
+       "fallLift": 1.95941,
+       "tilt": 0.78578
+      },
+      {
+       "lift": 1.3918,
+       "fallLift": 1.39022,
+       "tilt": 1.00114
+      }
+     ],
+     "own": {
+      "events": 285,
+      "news": [
+       168.42105,
+       154.38596
+      ],
+      "ordinary": [
+       10.95506,
+       5.59834
+      ],
+      "tilt": 0.55748,
+      "from": 0.30544,
+      "to": 1.01181
+     },
+     "thereByTheOpen": {
+      "rises": 0.62051,
+      "falls": 0.6224
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 558,
+       "overSpy": -0.0062,
+       "overLike": -0.00742,
+       "cost": 0.00683
+      },
+      "21": {
+       "n": 509,
+       "overSpy": 0.00499,
+       "overLike": 0.00442,
+       "cost": 0.00683
+      }
+     },
+     "q": 0.12076,
+     "fallQ": 0.02129,
+     "tiltQ": 1,
+     "word": "more falls"
+    },
+    "low+mood": {
+     "what": "Within 10% of its year's low, and A weak market: SPY down 5% or more in a quarter",
+     "known": 33737,
+     "there": 1424,
+     "stocks": 1035,
+     "months": 18,
+     "compared": 1424,
+     "per1000": {
+      "rises": 38.6236,
+      "risesRange": [
+       20.32176,
+       64.78102
+      ],
+      "falls": 36.51685,
+      "fallsRange": [
+       21.61785,
+       54.126
+      ],
+      "likeRises": 33.10134,
+      "likeFalls": 39.55548
+     },
+     "rises": 55,
+     "likeRises": 47.1363,
+     "falls": 52,
+     "likeFalls": 56.327,
+     "lift": 1.16683,
+     "fallLift": 0.92318,
+     "tilt": 1.26392,
+     "p": 0.50661,
+     "fallP": 0.59457,
+     "tiltP": 0.28735,
+     "parts": [
+      {
+       "lift": 1.11803,
+       "fallLift": 0.89674,
+       "tilt": 1.24677
+      },
+      {
+       "lift": 1.81304,
+       "fallLift": 1.27709,
+       "tilt": 1.41967
+      }
+     ],
+     "own": {
+      "events": 966,
+      "news": [
+       19.66874,
+       35.19669
+      ],
+      "ordinary": [
+       2.55957,
+       2.35647
+      ],
+      "tilt": 0.51448,
+      "from": 0.21444,
+      "to": 1.05634
+     },
+     "thereByTheOpen": {
+      "rises": 0.42714,
+      "falls": 0.68729
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 1408,
+       "overSpy": 0.01199,
+       "overLike": 0.00669,
+       "cost": 0.00669
+      },
+      "21": {
+       "n": 1368,
+       "overSpy": 0.01147,
+       "overLike": 0.00426,
+       "cost": 0.00668
+      }
+     },
+     "q": 1,
+     "fallQ": 1,
+     "tiltQ": 1,
+     "word": "too few to tell"
+    },
+    "high+quiet": {
+     "what": "Within 5% of its year's high, and No such paper in two months",
+     "known": 32385,
+     "there": 964,
+     "stocks": 632,
+     "months": 50,
+     "compared": 964,
+     "per1000": {
+      "rises": 17.63485,
+      "risesRange": [
+       9.71817,
+       25.97403
+      ],
+      "falls": 24.89627,
+      "fallsRange": [
+       13.09524,
+       38.46154
+      ],
+      "likeRises": 22.04928,
+      "likeFalls": 20.46972
+     },
+     "rises": 17,
+     "likeRises": 21.2555,
+     "falls": 24,
+     "likeFalls": 19.73281,
+     "lift": 0.79979,
+     "fallLift": 1.21625,
+     "tilt": 0.65759,
+     "p": 0.40335,
+     "fallP": 0.34422,
+     "tiltP": 0.28637,
+     "parts": [
+      {
+       "lift": 0.9089,
+       "fallLift": 1.17094,
+       "tilt": 0.77621
+      },
+      {
+       "lift": 0.57534,
+       "fallLift": 1.30009,
+       "tilt": 0.44254
+      }
+     ],
+     "own": {
+      "events": 94,
+      "news": [
+       21.2766,
+       10.6383
+      ],
+      "ordinary": [
+       0,
+       0
+      ],
+      "tilt": null,
+      "from": 1000000000,
+      "to": 1000000000
+     },
+     "thereByTheOpen": {
+      "rises": 0.47439,
+      "falls": 0.53099
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 951,
+       "overSpy": -0.00233,
+       "overLike": -0.00108,
+       "cost": 0.00657
+      },
+      "21": {
+       "n": 913,
+       "overSpy": -0.0101,
+       "overLike": -0.0045,
+       "cost": 0.0066
+      }
+     },
+     "q": 1,
+     "fallQ": 1,
+     "tiltQ": 1,
+     "word": "too few to tell"
+    },
+    "small+shorted": {
+     "what": "Worth less than $500 million, and A tenth or more of its shares sold short",
+     "known": 25098,
+     "there": 606,
+     "stocks": 313,
+     "months": 39,
+     "compared": 606,
+     "per1000": {
+      "rises": 102.31023,
+      "risesRange": [
+       81.26036,
+       128.88889
+      ],
+      "falls": 122.11221,
+      "fallsRange": [
+       87.16707,
+       151.62455
+      ],
+      "likeRises": 101.80227,
+      "likeFalls": 94.08103
+     },
+     "rises": 62,
+     "likeRises": 61.69217,
+     "falls": 74,
+     "likeFalls": 57.0131,
+     "lift": 1.00499,
+     "fallLift": 1.29795,
+     "tilt": 0.77429,
+     "p": 0.97284,
+     "fallP": 0.09418,
+     "tiltP": 0.24997,
+     "parts": [
+      {
+       "lift": 1.31876,
+       "fallLift": 1.97575,
+       "tilt": 0.66747
+      },
+      {
+       "lift": 0.93406,
+       "fallLift": 1.12404,
+       "tilt": 0.83098
+      }
+     ],
+     "own": {
+      "events": 498,
+      "news": [
+       104.41767,
+       116.46586
+      ],
+      "ordinary": [
+       4.97804,
+       0.97738
+      ],
+      "tilt": 0.17603,
+      "from": 0.06392,
+      "to": 0.40322
+     },
+     "thereByTheOpen": {
+      "rises": 0.48197,
+      "falls": 0.7229
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 589,
+       "overSpy": -0.00356,
+       "overLike": -0.00543,
+       "cost": 0.00784
+      },
+      "21": {
+       "n": 515,
+       "overSpy": -0.00955,
+       "overLike": -0.02188,
+       "cost": 0.00784
+      }
+     },
+     "q": 1,
+     "fallQ": 1,
+     "tiltQ": 1,
+     "word": "too few to tell"
+    }
+   },
+   "thereByTheOpen": {
+    "rises": 0.58509,
+    "falls": 0.63008
+   },
+   "fromTheNextOpen": {
+    "5": {
+     "n": 40758,
+     "overSpy": 0.00004,
+     "overLike": 0.00019,
+     "cost": 0.00652
+    },
+    "21": {
+     "n": 39090,
+     "overSpy": 0.0012,
+     "overLike": -0.00084,
+     "cost": 0.00652
+    }
+   }
+  },
+  "papers": {
+   "all": {
+    "events": 119820,
+    "rises": 3.97263,
+    "falls": 2.76248,
+    "stocks": 3235,
+    "months": 69
+   },
+   "years": {
+    "2019": {
+     "events": 15233,
+     "rises": 1.64117,
+     "falls": 1.44423
+    },
+    "2020": {
+     "events": 18110,
+     "rises": 5.74268,
+     "falls": 4.47267
+    },
+    "2021": {
+     "events": 21162,
+     "rises": 3.44958,
+     "falls": 2.83527
+    },
+    "2022": {
+     "events": 20077,
+     "rises": 2.59003,
+     "falls": 2.34099
+    },
+    "2025": {
+     "events": 18683,
+     "rises": 5.78066,
+     "falls": 2.72975
+    },
+    "2026": {
+     "events": 26555,
+     "rises": 4.29298,
+     "falls": 2.63604
+    }
+   },
+   "base": {
+    "fifthsBySize": [
+     {
+      "events": 23976,
+      "rises": 0,
+      "falls": 0.04171
+     },
+     {
+      "events": 23962,
+      "rises": 0.2504,
+      "falls": 0.04173
+     },
+     {
+      "events": 23964,
+      "rises": 1.0015,
+      "falls": 0.08346
+     },
+     {
+      "events": 23962,
+      "rises": 2.71263,
+      "falls": 1.62758
+     },
+     {
+      "events": 23956,
+      "rises": 15.90416,
+      "falls": 12.02204
+     }
+    ],
+    "said": {
+     "rises": 4.4261,
+     "falls": 2.79741
+    },
+    "weights": {
+     "rises": [
+      [
+       "-7.06494180503",
+       "1.15599813785",
+       "-0.0644705220769",
+       "0.0780462000761",
+       "-0.415363688977",
+       "-0.192554892726",
+       "-0.192132788493",
+       "0.0648807916249",
+       "0.0720382810634",
+       "0.0207092989070",
+       "-0.00740081479646",
+       "-0.0435926721640",
+       "-0.0175027579924",
+       "0.971647948862",
+       "-0.354805240748",
+       "1.19487563027",
+       "-0.383899006919",
+       "-0.285804769066"
+      ],
+      [
+       "-6.53780745723",
+       "1.54824693278",
+       "-0.0105546845635",
+       "0.0385451268138",
+       "-0.266395501300",
+       "-0.115651635939",
+       "-0.250184071461",
+       "0.0115183567511",
+       "0.0402985676586",
+       "-0.0561089397894",
+       "-0.0124724725208",
+       "-0.138868811913",
+       "-0.862408386300",
+       "0.720060667465",
+       "-0.797608387167",
+       "1.51675275185",
+       "-0.385179834947",
+       "-0.761133197162"
+      ]
+     ],
+     "falls": [
+      [
+       "-6.94704696572",
+       "1.36178907532",
+       "-0.0767352650946",
+       "0.109186677662",
+       "-0.246535030674",
+       "-0.284028990125",
+       "-0.315455325992",
+       "0.130517511115",
+       "0.0427910441865",
+       "-0.0290427690626",
+       "-0.152670334428",
+       "-0.139661440190",
+       "-12.5267288355",
+       "0.668390133680",
+       "-0.221458434650",
+       "1.25443194184",
+       "-1.40951496189",
+       "-0.852081047558"
+      ],
+      [
+       "-6.54810478008",
+       "1.59316001148",
+       "0.162062476375",
+       "0.0255173558094",
+       "-0.178718324170",
+       "-0.247996217378",
+       "-0.297012530924",
+       "-0.0301980940604",
+       "0.0680122681563",
+       "-0.0806853753060",
+       "-0.169249593026",
+       "-0.280038070565",
+       "0.408663107639",
+       "-0.432507800209",
+       "-0.864348166634",
+       "1.34322780795",
+       "-1.28505443005",
+       "-1.24871875253"
+      ]
+     ]
+    },
+    "scale": [
+     [
+      "-3.67317611300",
+      "0.516072380008"
+     ],
+     [
+      "0.0101418420635",
+      "0.160644690316"
+     ],
+     [
+      "0.0224848770182",
+      "0.269348973610"
+     ],
+     [
+      "3.83718852038",
+      "1.08721547357"
+     ],
+     [
+      "17.3858240992",
+      "1.74858833217"
+     ]
+    ]
+   },
+   "readings": {
+    "swing": [
+     {
+      "events": 23976,
+      "rises": 0.20854,
+      "falls": 0.16683
+     },
+     {
+      "events": 23962,
+      "rises": 0.58426,
+      "falls": 0.33386
+     },
+     {
+      "events": 23964,
+      "rises": 1.41879,
+      "falls": 0.83459
+     },
+     {
+      "events": 23962,
+      "rises": 3.63075,
+      "falls": 2.50396
+     },
+     {
+      "events": 23956,
+      "rises": 14.02571,
+      "falls": 9.97662
+     }
+    ],
+    "gain21": [
+     {
+      "events": 23976,
+      "rises": 6.67334,
+      "falls": 4.83817
+     },
+     {
+      "events": 23962,
+      "rises": 2.33703,
+      "falls": 1.58584
+     },
+     {
+      "events": 23964,
+      "rises": 2.12819,
+      "falls": 1.41879
+     },
+     {
+      "events": 23962,
+      "rises": 2.12837,
+      "falls": 1.29372
+     },
+     {
+      "events": 23956,
+      "rises": 6.59542,
+      "falls": 4.67524
+     }
+    ],
+    "gain63": [
+     {
+      "events": 23976,
+      "rises": 7.00701,
+      "falls": 5.17184
+     },
+     {
+      "events": 23962,
+      "rises": 2.00317,
+      "falls": 1.33545
+     },
+     {
+      "events": 23964,
+      "rises": 1.91955,
+      "falls": 0.91804
+     },
+     {
+      "events": 23962,
+      "rises": 1.96144,
+      "falls": 1.25198
+     },
+     {
+      "events": 23956,
+      "rises": 6.97111,
+      "falls": 5.13441
+     }
+    ],
+    "price": [
+     {
+      "events": 23976,
+      "rises": 10.42709,
+      "falls": 6.71505
+     },
+     {
+      "events": 23962,
+      "rises": 4.54887,
+      "falls": 3.33862
+     },
+     {
+      "events": 23964,
+      "rises": 2.62894,
+      "falls": 2.08646
+     },
+     {
+      "events": 23962,
+      "rises": 1.29372,
+      "falls": 1.08505
+     },
+     {
+      "events": 23956,
+      "rises": 0.96009,
+      "falls": 0.5844
+     }
+    ],
+    "dollars": [
+     {
+      "events": 23976,
+      "rises": 5.9643,
+      "falls": 3.71205
+     },
+     {
+      "events": 23962,
+      "rises": 4.7158,
+      "falls": 4.00634
+     },
+     {
+      "events": 23964,
+      "rises": 3.96428,
+      "falls": 2.83759
+     },
+     {
+      "events": 23962,
+      "rises": 3.21342,
+      "falls": 1.96144
+     },
+     {
+      "events": 23956,
+      "rises": 2.00367,
+      "falls": 1.29404
+     }
+    ]
+   },
+   "kinds": {
+    "agreement": {
+     "events": 9847,
+     "rises": 7.51498,
+     "falls": 4.56992
+    },
+    "deal-closed": {
+     "events": 956,
+     "rises": 6.27615,
+     "falls": 3.13808
+    },
+    "share-sale": {
+     "events": 1035,
+     "rises": 32.85024,
+     "falls": 11.5942
+    },
+    "chiefs": {
+     "events": 15593,
+     "rises": 2.82178,
+     "falls": 2.50112
+    },
+    "other-news": {
+     "events": 31376,
+     "rises": 10.19888,
+     "falls": 7.936
+    },
+    "passive-stake": {
+     "events": 28815,
+     "rises": 2.15166,
+     "falls": 0.69408
+    },
+    "insider-forms": {
+     "events": 45100,
+     "rises": 1.57428,
+     "falls": 0.84257
+    }
+   },
+   "states": {
+    "small": {
+     "what": "Worth less than $500 million",
+     "known": 111064,
+     "there": 9487,
+     "stocks": 1036,
+     "months": 69,
+     "compared": 9487,
+     "per1000": {
+      "rises": 10.85696,
+      "risesRange": [
+       8.20714,
+       13.84615
+      ],
+      "falls": 8.64341,
+      "fallsRange": [
+       5.80422,
+       12.50952
+      ],
+      "likeRises": 11.60217,
+      "likeFalls": 6.83266
+     },
+     "rises": 103,
+     "likeRises": 110.06976,
+     "falls": 82,
+     "likeFalls": 64.82146,
+     "lift": 0.93577,
+     "fallLift": 1.26501,
+     "tilt": 0.73973,
+     "p": 0.61038,
+     "fallP": 0.12305,
+     "tiltP": 0.10092,
+     "parts": [
+      {
+       "lift": 1.25929,
+       "fallLift": 1.63303,
+       "tilt": 0.77114
+      },
+      {
+       "lift": 0.68884,
+       "fallLift": 0.88178,
+       "tilt": 0.78119
+      }
+     ],
+     "own": {
+      "events": 8949,
+      "news": [
+       10.28048,
+       6.92815
+      ],
+      "ordinary": [
+       3.28992,
+       1.3689
+      ],
+      "tilt": 0.61742,
+      "from": 0.38921,
+      "to": 0.95036
+     },
+     "thereByTheOpen": {
+      "rises": 0.38683,
+      "falls": 0.40772
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 9206,
+       "overSpy": 0.00385,
+       "overLike": 0.00252,
+       "cost": 0.00916
+      },
+      "21": {
+       "n": 8845,
+       "overSpy": 0.01282,
+       "overLike": 0.00584,
+       "cost": 0.00916
+      }
+     },
+     "q": 1,
+     "fallQ": 1,
+     "tiltQ": 1,
+     "word": "too few to tell"
+    },
+    "upweek": {
+     "what": "Up 10% or more in the week before",
+     "known": 119495,
+     "there": 8371,
+     "stocks": 2288,
+     "months": 69,
+     "compared": 8371,
+     "per1000": {
+      "rises": 9.91518,
+      "risesRange": [
+       7.44971,
+       12.65681
+      ],
+      "falls": 8.12328,
+      "fallsRange": [
+       6.43801,
+       10.06236
+      ],
+      "likeRises": 12.45492,
+      "likeFalls": 7.98677
+     },
+     "rises": 83,
+     "likeRises": 104.26017,
+     "falls": 68,
+     "likeFalls": 66.85722,
+     "lift": 0.79609,
+     "fallLift": 1.01709,
+     "tilt": 0.78271,
+     "p": 0.13499,
+     "fallP": 0.93835,
+     "tiltP": 0.26726,
+     "parts": [
+      {
+       "lift": 1.04314,
+       "fallLift": 1.06425,
+       "tilt": 0.98016
+      },
+      {
+       "lift": 0.59351,
+       "fallLift": 0.95297,
+       "tilt": 0.6228
+      }
+     ],
+     "own": {
+      "events": 5906,
+      "news": [
+       11.68303,
+       7.95801
+      ],
+      "ordinary": [
+       6.88263,
+       2.32183
+      ],
+      "tilt": 0.49525,
+      "from": 0.31989,
+      "to": 0.79529
+     },
+     "thereByTheOpen": {
+      "rises": 0.44419,
+      "falls": 0.43893
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 8132,
+       "overSpy": -0.00131,
+       "overLike": -0.00182,
+       "cost": 0.00647
+      },
+      "21": {
+       "n": 7869,
+       "overSpy": 0.00406,
+       "overLike": -0.00184,
+       "cost": 0.00648
+      }
+     },
+     "q": 1,
+     "fallQ": 1,
+     "tiltQ": 1,
+     "word": "too few to tell"
+    },
+    "high": {
+     "what": "Within 5% of its year's high",
+     "known": 98173,
+     "there": 22572,
+     "stocks": 2509,
+     "months": 60,
+     "compared": 22572,
+     "per1000": {
+      "rises": 1.7278,
+      "risesRange": [
+       1.01138,
+       2.43966
+      ],
+      "falls": 1.6392,
+      "fallsRange": [
+       1.12188,
+       2.18371
+      ],
+      "likeRises": 1.81048,
+      "likeFalls": 1.53222
+     },
+     "rises": 39,
+     "likeRises": 40.8662,
+     "falls": 37,
+     "likeFalls": 34.58531,
+     "lift": 0.95433,
+     "fallLift": 1.06982,
+     "tilt": 0.89205,
+     "p": 0.8291,
+     "fallP": 0.7295,
+     "tiltP": 0.66952,
+     "parts": [
+      {
+       "lift": 1.16664,
+       "fallLift": 1.11261,
+       "tilt": 1.04857
+      },
+      {
+       "lift": 0.62467,
+       "fallLift": 0.98068,
+       "tilt": 0.63698
+      }
+     ],
+     "own": {
+      "events": 21531,
+      "news": [
+       1.48623,
+       0.69667
+      ],
+      "ordinary": [
+       0.39947,
+       0.24661
+      ],
+      "tilt": 1.31697,
+      "from": 0.60614,
+      "to": 3.10547
+     },
+     "thereByTheOpen": {
+      "rises": 0.44219,
+      "falls": 0.41889
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 22058,
+       "overSpy": -0.00059,
+       "overLike": -0.00049,
+       "cost": 0.0061
+      },
+      "21": {
+       "n": 21387,
+       "overSpy": -0.0032,
+       "overLike": -0.00039,
+       "cost": 0.00611
+      }
+     },
+     "q": 1,
+     "fallQ": 1,
+     "tiltQ": 1,
+     "word": "too few to tell"
+    },
+    "low": {
+     "what": "Within 10% of its year's low",
+     "known": 98173,
+     "there": 14364,
+     "stocks": 2309,
+     "months": 60,
+     "compared": 14364,
+     "per1000": {
+      "rises": 3.96825,
+      "risesRange": [
+       1.8888,
+       7.24192
+      ],
+      "falls": 4.10749,
+      "fallsRange": [
+       1.24254,
+       9.2406
+      ],
+      "likeRises": 3.0318,
+      "likeFalls": 1.98699
+     },
+     "rises": 57,
+     "likeRises": 43.54872,
+     "falls": 59,
+     "likeFalls": 28.54115,
+     "lift": 1.30888,
+     "fallLift": 2.06719,
+     "tilt": 0.63317,
+     "p": 0.36558,
+     "fallP": 0.06686,
+     "tiltP": 0.04033,
+     "parts": [
+      {
+       "lift": 1.58161,
+       "fallLift": 3.02277,
+       "tilt": 0.52323
+      },
+      {
+       "lift": 0.79487,
+       "fallLift": 0.20652,
+       "tilt": 3.84887
+      }
+     ],
+     "own": {
+      "events": 13549,
+      "news": [
+       3.69031,
+       3.91173
+      ],
+      "ordinary": [
+       1.22411,
+       1.48805
+      ],
+      "tilt": 1.14681,
+      "from": 0.72533,
+      "to": 1.88986
+     },
+     "thereByTheOpen": {
+      "rises": 0.32669,
+      "falls": 0.29945
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 13969,
+       "overSpy": 0.00092,
+       "overLike": 0.00023,
+       "cost": 0.0064
+      },
+      "21": {
+       "n": 13346,
+       "overSpy": -0.0012,
+       "overLike": 0.00145,
+       "cost": 0.0064
+      }
+     },
+     "q": 1,
+     "fallQ": 1,
+     "tiltQ": 1,
+     "word": "too few to tell"
+    },
+    "quiet": {
+     "what": "No such paper in two months",
+     "known": 114273,
+     "there": 4994,
+     "stocks": 1915,
+     "months": 65,
+     "compared": 4994,
+     "per1000": {
+      "rises": 1.80216,
+      "risesRange": [
+       0.71531,
+       3.02185
+      ],
+      "falls": 1.60192,
+      "fallsRange": [
+       0.46264,
+       2.88652
+      ],
+      "likeRises": 2.90239,
+      "likeFalls": 1.71311
+     },
+     "rises": 9,
+     "likeRises": 14.49454,
+     "falls": 8,
+     "likeFalls": 8.55526,
+     "lift": 0.62092,
+     "fallLift": 0.9351,
+     "tilt": 0.66402,
+     "p": 0.15849,
+     "fallP": 0.86988,
+     "tiltP": 0.41423,
+     "parts": [
+      {
+       "lift": 0.64997,
+       "fallLift": 0.8829,
+       "tilt": 0.73617
+      },
+      {
+       "lift": 0.58808,
+       "fallLift": 1.03731,
+       "tilt": 0.56692
+      }
+     ],
+     "own": {
+      "events": 3646,
+      "news": [
+       1.91991,
+       0.27427
+      ],
+      "ordinary": [
+       1.31851,
+       0.81023
+      ],
+      "tilt": 4.30156,
+      "from": 0.7998,
+      "to": 1000000000
+     },
+     "thereByTheOpen": {
+      "rises": 0.2271,
+      "falls": 0.39614
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 4905,
+       "overSpy": 0.00225,
+       "overLike": 0.00031,
+       "cost": 0.00682
+      },
+      "21": {
+       "n": 4747,
+       "overSpy": 0.00319,
+       "overLike": -0.0023,
+       "cost": 0.00682
+      }
+     },
+     "q": 1,
+     "fallQ": 1,
+     "tiltQ": 1,
+     "word": "too few to tell"
+    },
+    "jumpy": {
+     "what": "Moved 10% or more on average on its last results days",
+     "known": 105265,
+     "there": 14854,
+     "stocks": 1260,
+     "months": 68,
+     "compared": 14854,
+     "per1000": {
+      "rises": 8.07863,
+      "risesRange": [
+       6.49866,
+       9.74587
+      ],
+      "falls": 3.63538,
+      "fallsRange": [
+       2.53114,
+       4.90302
+      ],
+      "likeRises": 9.44344,
+      "likeFalls": 6.84193
+     },
+     "rises": 120,
+     "likeRises": 140.27285,
+     "falls": 54,
+     "likeFalls": 101.62998,
+     "lift": 0.85548,
+     "fallLift": 0.53134,
+     "tilt": 1.61004,
+     "p": 0.18287,
+     "fallP": 0.00021,
+     "tiltP": 0.01416,
+     "parts": [
+      {
+       "lift": 1.09929,
+       "fallLift": 0.59404,
+       "tilt": 1.85052
+      },
+      {
+       "lift": 0.74191,
+       "fallLift": 0.48702,
+       "tilt": 1.52336
+      }
+     ],
+     "own": {
+      "events": 14580,
+      "news": [
+       7.81893,
+       3.63512
+      ],
+      "ordinary": [
+       2.95693,
+       1.13476
+      ],
+      "tilt": 0.82545,
+      "from": 0.56973,
+      "to": 1.21834
+     },
+     "thereByTheOpen": {
+      "rises": 0.47204,
+      "falls": 0.4989
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 14375,
+       "overSpy": 0.00157,
+       "overLike": -0.00006,
+       "cost": 0.00651
+      },
+      "21": {
+       "n": 13677,
+       "overSpy": 0.00394,
+       "overLike": 0.00087,
+       "cost": 0.00652
+      }
+     },
+     "q": 1,
+     "fallQ": 0.03641,
+     "tiltQ": 0.90074,
+     "word": "adds nothing we can measure"
+    },
+    "sold": {
+     "what": "5% or more new shares since the quarter before",
+     "known": 95257,
+     "there": 5371,
+     "stocks": 964,
+     "months": 69,
+     "compared": 5371,
+     "per1000": {
+      "rises": 14.15007,
+      "risesRange": [
+       10.03147,
+       18.8783
+      ],
+      "falls": 10.05399,
+      "fallsRange": [
+       7.20758,
+       13.22599
+      ],
+      "likeRises": 11.79606,
+      "likeFalls": 7.0696
+     },
+     "rises": 76,
+     "likeRises": 63.35663,
+     "falls": 54,
+     "likeFalls": 37.9708,
+     "lift": 1.19956,
+     "fallLift": 1.42215,
+     "tilt": 0.84349,
+     "p": 0.22748,
+     "fallP": 0.05267,
+     "tiltP": 0.45135,
+     "parts": [
+      {
+       "lift": 1.55989,
+       "fallLift": 1.56675,
+       "tilt": 0.99562
+      },
+      {
+       "lift": 1.01893,
+       "fallLift": 1.27505,
+       "tilt": 0.79913
+      }
+     ],
+     "own": {
+      "events": 4762,
+      "news": [
+       14.9097,
+       9.8698
+      ],
+      "ordinary": [
+       6.40809,
+       1.7546
+      ],
+      "tilt": 0.41363,
+      "from": 0.24147,
+      "to": 0.73075
+     },
+     "thereByTheOpen": {
+      "rises": 0.47128,
+      "falls": 0.47053
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 5214,
+       "overSpy": 0.00119,
+       "overLike": 0,
+       "cost": 0.00654
+      },
+      "21": {
+       "n": 5050,
+       "overSpy": 0.00193,
+       "overLike": 0.00143,
+       "cost": 0.00655
+      }
+     },
+     "q": 1,
+     "fallQ": 1,
+     "tiltQ": 1,
+     "word": "too few to tell"
+    },
+    "shorted": {
+     "what": "A tenth or more of its shares sold short",
+     "known": 67723,
+     "there": 10385,
+     "stocks": 979,
+     "months": 40,
+     "compared": 10385,
+     "per1000": {
+      "rises": 12.42176,
+      "risesRange": [
+       9.55889,
+       16.11587
+      ],
+      "falls": 7.31825,
+      "fallsRange": [
+       5.46763,
+       9.31052
+      ],
+      "likeRises": 8.72762,
+      "likeFalls": 5.38593
+     },
+     "rises": 129,
+     "likeRises": 90.63638,
+     "falls": 76,
+     "likeFalls": 55.9329,
+     "lift": 1.42327,
+     "fallLift": 1.35877,
+     "tilt": 1.04747,
+     "p": 0.03679,
+     "fallP": 0.06943,
+     "tiltP": 0.82978,
+     "parts": [
+      {
+       "lift": 1.75799,
+       "fallLift": 1.42509,
+       "tilt": 1.2336
+      },
+      {
+       "lift": 1.358,
+       "fallLift": 1.33505,
+       "tilt": 1.01719
+      }
+     ],
+     "own": {
+      "events": 9958,
+      "news": [
+       12.65314,
+       7.23037
+      ],
+      "ordinary": [
+       4.17097,
+       1.53629
+      ],
+      "tilt": 0.64458,
+      "from": 0.38516,
+      "to": 1.09218
+     },
+     "thereByTheOpen": {
+      "rises": 0.54961,
+      "falls": 0.62099
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 9974,
+       "overSpy": 0.0028,
+       "overLike": 0.00036,
+       "cost": 0.00589
+      },
+      "21": {
+       "n": 9323,
+       "overSpy": 0.00336,
+       "overLike": -0.0003,
+       "cost": 0.00588
+      }
+     },
+     "q": 1,
+     "fallQ": 1,
+     "tiltQ": 1,
+     "word": "too few to tell"
+    },
+    "mood": {
+     "what": "A weak market: SPY down 5% or more in a quarter",
+     "known": 119820,
+     "there": 17765,
+     "stocks": 2689,
+     "months": 20,
+     "compared": 17765,
+     "per1000": {
+      "rises": 5.34759,
+      "risesRange": [
+       3.05717,
+       8.7507
+      ],
+      "falls": 4.84098,
+      "fallsRange": [
+       1.88877,
+       10.55134
+      ],
+      "likeRises": 5.8496,
+      "likeFalls": 3.71346
+     },
+     "rises": 95,
+     "likeRises": 103.91807,
+     "falls": 86,
+     "likeFalls": 65.96965,
+     "lift": 0.91418,
+     "fallLift": 1.30363,
+     "tilt": 0.70126,
+     "p": 0.70766,
+     "fallP": 0.60775,
+     "tiltP": 0.28267,
+     "parts": [
+      {
+       "lift": 0.92559,
+       "fallLift": 1.37459,
+       "tilt": 0.67335
+      },
+      {
+       "lift": 0.86175,
+       "fallLift": 0.90424,
+       "tilt": 0.95301
+      }
+     ],
+     "own": {
+      "events": 16832,
+      "news": [
+       5.10932,
+       4.63403
+      ],
+      "ordinary": [
+       2.1657,
+       1.98967
+      ],
+      "tilt": 1.01295,
+      "from": 0.70491,
+      "to": 1.46948
+     },
+     "thereByTheOpen": {
+      "rises": 0.35003,
+      "falls": 0.26987
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 17300,
+       "overSpy": 0.00235,
+       "overLike": -0.00039,
+       "cost": 0.00633
+      },
+      "21": {
+       "n": 17060,
+       "overSpy": 0.00613,
+       "overLike": 0.00126,
+       "cost": 0.00633
+      }
+     },
+     "q": 1,
+     "fallQ": 1,
+     "tiltQ": 1,
+     "word": "too few to tell"
+    },
+    "lean": {
+     "what": "The fifth that swing, past gain, price and dollars traded lean most to a rise",
+     "known": 119820,
+     "there": 23976,
+     "stocks": 2931,
+     "months": 69,
+     "compared": 23976,
+     "per1000": {
+      "rises": 4.29596,
+      "risesRange": [
+       2.9589,
+       6.26806
+      ],
+      "falls": 2.91959,
+      "fallsRange": [
+       1.25033,
+       5.97346
+      ],
+      "likeRises": 2.51875,
+      "likeFalls": 2.03272
+     },
+     "rises": 103,
+     "likeRises": 60.38955,
+     "falls": 70,
+     "likeFalls": 48.73656,
+     "lift": 1.70559,
+     "fallLift": 1.43629,
+     "tilt": 1.1875,
+     "p": 0.00001,
+     "fallP": 0.14983,
+     "tiltP": 0.45293,
+     "parts": [
+      {
+       "lift": 1.77001,
+       "fallLift": 1.62219,
+       "tilt": 1.09113
+      },
+      {
+       "lift": 1.57816,
+       "fallLift": 0.88954,
+       "tilt": 1.77412
+      }
+     ],
+     "own": {
+      "events": 4619,
+      "news": [
+       4.11344,
+       2.59796
+      ],
+      "ordinary": [
+       3.8622,
+       3.02008
+      ],
+      "tilt": 1.2381,
+      "from": 0.51243,
+      "to": 3.26653
+     },
+     "thereByTheOpen": {
+      "rises": 0.44659,
+      "falls": 0.25218
+     },
+     "fromTheNextOpen": {
+      "5": {
+       "n": 23312,
+       "overSpy": 0.00175,
+       "overLike": -0.00007,
+       "cost": 0.00643
+      },
+      "21": {
+       "n": 22421,
+       "overSpy": 0.00243,
+       "overLike": 0.00006,
+       "cost": 0.00643
+      }
+     },
+     "q": 0.00187,
+     "fallQ": 1,
+     "tiltQ": 1,
+     "word": "more rises"
+    }
+   },
+   "withoutStakesAndInsiders": {
+    "events": 49091,
+    "rises": 7.35369,
+    "falls": 5.7648
+   },
+   "thereByTheOpen": {
+    "rises": 0.47657,
+    "falls": 0.5114
+   },
+   "fromTheNextOpen": {
+    "5": {
+     "n": 117108,
+     "overSpy": 0.00038,
+     "overLike": -0.00026,
+     "cost": 0.00633
+    },
+    "21": {
+     "n": 113164,
+     "overSpy": 0.00012,
+     "overLike": -0.00013,
+     "cost": 0.00634
+    }
+   }
+  }
+ },
+ "family": {
+  "own": 78,
+  "others": 1640
+ }
+}
