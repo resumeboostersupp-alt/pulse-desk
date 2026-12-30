@@ -92,6 +92,7 @@ The answer: `{ "calls": [{ id, state, why, a, e, last, exit, p, q, changes, befo
 
 - A daily bar is stamped when it BEGINS. A coin's close is known 24 hours after its stamp; a currency's at the end of its London day; a future's at 17:00 New York time on its day. The newest bar of a file was still running when it was fetched and is dropped.
 - Currency days are Monday to Friday by the London date. Commodity days are those on which any of the names has a row. Coin days are all days.
+- A day a file holds twice is one day: its last row stands. (Added after the first scoring; see audit.md.)
 - A joined commodity chart is handed over with the windows of `rollWindows` (src/lib/futures-roll.ts), never as if it were one contract.
 - Costs: coins 1.0%, or 2.0% outside the thirty the site calls large; currency pairs 0.05% (seven majors and their crosses); commodities 0.1%.
 

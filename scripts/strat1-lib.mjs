@@ -48,8 +48,9 @@ export function worldOf(kind, lines, costs, cash = null, windowsOf = () => null)
   const at = new Map(dates.map((d, i) => [d, i])), firstFrom = (d) => { let lo = 0, hi = dates.length; while (lo < hi) { const m = (lo + hi) >> 1; if (dates[m] < d) lo = m + 1; else hi = m; } return lo; };
   let k = -1;
   const kept = cash && dates.map((d) => { while (k + 1 < cash.length && cash[k + 1][0] <= d) k++; return k < 0 ? null : cash[k][1]; });
-  const names = Object.fromEntries(Object.entries(lines).map(([s, l]) => {
-    const w = windowsOf(s, dates);
+  const names = Object.fromEntries(Object.entries(lines).map(([s, twice]) => {
+    // a day a file holds twice is one day: its last row stands (a slip found after the first scoring; research/strat1/audit.md)
+    const l = [...new Map(twice)], w = windowsOf(s, dates);
     return [s, { cost: costs(s), ended: false, doubts: [], front: null, contracts: null, rows: l.filter((r) => at.has(r[0])).map(([d, c]) => [at.get(d), c]), windows: w && w.map((x) => [firstFrom(x.from), firstFrom(`${x.to}~`) - 1]).filter(([a, b]) => a <= b) }];
   }));
   return { dates, world: { kind, days: dates.map(closing[kind]), asOf: dates.length - 1, cash: kept, names } };

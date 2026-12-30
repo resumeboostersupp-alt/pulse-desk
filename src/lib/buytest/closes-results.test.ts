@@ -25,6 +25,12 @@ test("lines 1, 2, 3 and 5 hold on the stored results, and the ledger says so", a
   const v = await verdictFor(ID, [{ id: ID }]);
   assert.equal(v.verdict, "passed"); assert.ok(v.said?.includes(`${inside} of ${all}`));
 });
+test("the set whose days were held twice was scored again, the first score is kept, and both show no difference", async () => {
+  const first = read("agree").result["coins on Coinbase"], again = read("agree-second").result["coins on Coinbase"];
+  assert.deepEqual(first.different, []); assert.deepEqual(again.different, []); assert.deepEqual(again.counts, first.counts);
+  assert.notEqual(first.firstBench.largestGap, again.firstBench.largestGap, "the first score is not the second one copied");
+  assert.match((await verdictFor(ID, [{ id: ID }])).said ?? "", /scored again, both scores are kept/);
+});
 test("the metals alone do not reach the bar, and the ledger tells it", async () => {
   const r = read("windows").result as Windows, m = ["GC=F", "SI=F", "PL=F"].map((x) => r[x]), all = m.reduce((n, x) => n + x.partings, 0), inside = m.reduce((n, x) => n + x.inWindows, 0);
   assert.ok(inside / all < 0.9);

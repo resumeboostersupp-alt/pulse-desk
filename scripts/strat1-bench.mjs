@@ -2,6 +2,7 @@
 // run once and refuses to write over a result it already gave.
 //   node --experimental-strip-types scripts/strat1-bench.mjs made <file> <worlds>          made-up worlds: the two programs
 //   node --experimental-strip-types scripts/strat1-bench.mjs agree <file>                  stored charts: the two programs
+//   node --experimental-strip-types scripts/strat1-bench.mjs again <file>                  the set whose repeated days were found after the first scoring
 //   node --experimental-strip-types scripts/strat1-bench.mjs luck <file> <market> [try]    picks by lot, and a lead planted in them ("try": an invented market)
 //   node --experimental-strip-types scripts/strat1-bench.mjs windows <file>                do the joined charts jump only inside their windows
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -101,9 +102,10 @@ function rough(n, from) {
   }
   return s;
 }
-function agree() {
+function agree(only = null) {
   const out = {};
   Object.entries(STORED).forEach(([m, load], k) => {
+    if (only && m !== only) return;
     const { world, dates } = load(), calls = drawnCalls(world, 4000, 20271000 + k, HOLDS[m]), one = runCloses(world, calls), [two] = secondCloses([{ ...world, calls }]), w = one.whole;
     // counts and reasons only: the stored figures of these drawn calls answer no question about a strategy
     out[m] = { names: Object.keys(world.names).length, from: dates[0], to: dates.at(-1), calls: calls.length, counts: w.counts, refused: w.refused, open: w.open, exits: w.exits, greatFalls: w.greatFalls, different: closesDifferences(one, two), firstBench: world.kind === "commodity" ? "refused every one: no contract names" : firstBench(world, calls, one) };
@@ -118,6 +120,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   let got;
   if (part === "made") got = rough(Number(x), 300_001);
   else if (part === "agree") got = agree();
+  else if (part === "again") got = agree("coins on Coinbase");
   else if (part === "windows") got = windowsCheck(STORED.commodities(), STORED["commodity funds"]());
   else if (part === "luck" && tryIt) {
     // an invented market of the same shape: 28 names, a shared swing, wild and quiet spells

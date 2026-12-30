@@ -10,7 +10,7 @@
 
 ## What was wrong with the first bench
 
-- It counted rows, not days. One coin's chart has 70 days missing, and a five-day hold across it would have run for eleven weeks. On the second venue's coins 100 of 1,267 comparable calls differed, one by 106 points, because its files hold 257 days twice and the old bench counted each as a day.
+- It counted rows, not days. One coin's chart has 70 days missing, and a five-day hold across it would have run for eleven weeks.
 - It took calls made before a name had any price and started them at its first price. That was 989 of 4,000 drawn calls on the large coins and 2,562 on the second venue's.
 - It took a faulty print, or a price standing still, for a market.
 - On currencies 353 of 3,828 comparable calls differed by more than a hundredth of a point, the largest by 3.6 points, mostly from missing days.
@@ -21,7 +21,7 @@
 
 | Line | Bar fixed first | Result |
 |---|---|---|
-| Two programs agree | no difference | none on 20,000 stored calls and 18,000 made-up ones |
+| Two programs agree | no difference | none on 20,000 stored calls and 18,000 made-up ones; none again on the 4,000 scored a second time |
 | Yes to nothing | at most 7.5 in 100 | 1.5 to 4.8 in 100 |
 | A true lead is found | no more than 8 points under what was stated | 1.5 over to 6.9 under |
 | Planted mistakes | all caught | 14 of 14 kinds |
@@ -44,6 +44,7 @@ It prices a hold only when no day of it could hold a change of contract. That le
 - The first draft also said long bond yields were unused. Two entries had used them for trend rules.
 - Before registration, a trial on an invented market showed that the stated share of leads found was wrong against the group, because other picks sit in the group. The statement was corrected before any stored price was read. 
 - A slip found after scoring. The second venue's files repeat 257 daily candles where their pages join, always with the same price. The program that loads the charts passed them on twice. Both bench programs read the same rows, so they agreed, but on input that was slightly wrong: a repeated day can count twice in a name's own usual move, and can help make a price look as if it stood still. This touches one of the five stored sets in line 1 and no other line: the other four sets hold no repeated day, and lines 2, 3 and 5 do not use that venue. This was written before anything was scored again. The first score stays in bench-agree.json, and the set is scored once more, on the same drawn calls, into bench-agree-second.json.
+- What the second score said: again no difference between the two programs, and the same calls bought, refused and open. The verdict stands on both. One thing did change. On the first score the old bench differed from the new on 100 of that venue's 1,267 comparable calls, one by 106 points. With each day held once it differs on none, so that was the slip and not a fault of the old bench.
 
 ## Sources
 

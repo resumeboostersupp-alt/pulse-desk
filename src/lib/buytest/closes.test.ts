@@ -86,9 +86,12 @@ test("a stored bar carries the moment it began: the loader gives the moment it c
   assert.equal(new Date(strike("2024-01-05", 17, "America/New_York")).toISOString(), "2024-01-05T22:00:00.000Z");
 });
 test("currencies have no weekend closes, and coins have", () => {
-  const l = { A: [["2024-07-05", 1], ["2024-07-06", 1.1], ["2024-07-08", 1.2]] };
+  const l: Record<string, Array<[string, number]>> = { A: [["2024-07-05", 1], ["2024-07-06", 1.1], ["2024-07-08", 1.2]] };
   assert.deepEqual(worldOf("currency", l, () => 0).world.names.A.rows, [[0, 1], [1, 1.2]]);
   assert.equal(worldOf("coin", l, () => 0).world.days.length, 4);
+});
+test("a day a file holds twice is one day", () => {
+  assert.deepEqual(worldOf("coin", { A: [["2024-07-05", 1], ["2024-07-06", 2], ["2024-07-06", 2], ["2024-07-07", 3]] }, () => 0).world.names.A.rows, [[0, 1], [1, 2], [2, 3]]);
 });
 test("the newest stored bar was still running when it was fetched, and is dropped", async () => {
   const { mkdtempSync, rmSync, writeFileSync } = await import("node:fs"), { tmpdir } = await import("node:os"), dir = mkdtempSync(`${tmpdir()}/closes-`);
