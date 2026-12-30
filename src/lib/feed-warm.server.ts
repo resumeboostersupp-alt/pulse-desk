@@ -117,6 +117,11 @@ export const WARM_JOBS: Readonly<Record<string, WarmJob>> = {
   // each off until its dry read and mode=src21-on (src21/feeds.server.ts). Their own rule says when they are due.
   "src21 bea": { budgetMs: 27_000, run: async (d) => (await import("./src21/feeds.server.ts")).warmSrc21(d.sql, "bea", { now: d.now }), due: async (d) => (await import("./src21/feeds.server.ts")).src21Due(d.sql, "bea", d.now) },
   "src21 canada": { budgetMs: 17_000, run: async (d) => (await import("./src21/feeds.server.ts")).warmSrc21(d.sql, "canada", { now: d.now }), due: async (d) => (await import("./src21/feeds.server.ts")).src21Due(d.sql, "canada", d.now) },
+  // sent1 (2026-12-30): what people and central banks say, each off until its dry read and mode=voices-on
+  // (voices/store.server.ts). The first also carries the cleaner that keeps the privacy rule, reader on or off.
+  "voices mastodon": { budgetMs: 55_000, run: async (d) => (await import("./voices/store.server.ts")).warmVoices(d.sql, "mastodon", { now: d.now }), due: async (d) => (await import("./voices/store.server.ts")).voicesDue(d.sql, "mastodon", d.now) },
+  "voices lemmy": { budgetMs: 18_000, run: async (d) => (await import("./voices/store.server.ts")).warmVoices(d.sql, "lemmy", { now: d.now }), due: async (d) => (await import("./voices/store.server.ts")).voicesDue(d.sql, "lemmy", d.now) },
+  "voices speeches": { budgetMs: 22_000, run: async (d) => (await import("./voices/store.server.ts")).warmVoices(d.sql, "speeches", { now: d.now }), due: async (d) => (await import("./voices/store.server.ts")).voicesDue(d.sql, "speeches", d.now) },
   // src22 (2026-12-30): station forecasts of the German weather service every six hours and the CFTC's weekly positions every
   // 12, each off until its dry read and mode=src22-on (src22/feeds.server.ts). Their own rule says when they are due.
   "src22 stations": { budgetMs: 52_000, run: async (d) => (await import("./src22/feeds.server.ts")).warmSrc22(d.sql, "stations", { now: d.now }), due: async (d) => (await import("./src22/feeds.server.ts")).src22Due(d.sql, "stations", d.now) },

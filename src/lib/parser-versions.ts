@@ -179,6 +179,7 @@ export const PARSERS: Readonly<Record<string, readonly [v: number, print: string
   "feed:sweep3-fdic": [1, "5762fbf4da"],
   "feed:tftc-etf-flows": [1, "6c5a4ecca0"],
   "feed:tmdb-films": [1, "161bf4008a"],
+  "feed:voices-speeches": [1, "f3afb1c4a0"],
   "feed:votehub-polls": [1, "f51dd7ce83"],
   "hazards:openfema": [1, "d2b81bbe3b"],
   "hazards:spc-today": [1, "691f6e74b0"],

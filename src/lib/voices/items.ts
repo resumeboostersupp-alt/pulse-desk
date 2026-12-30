@@ -23,8 +23,8 @@ const str = (v: unknown): string => (typeof v === "string" ? v : "");
 export function blank(s: string): string {
   return s
     .replace(/\b(?:https?:\/\/|www\.)\S+/gi, " ")
-    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, " ")
     .replace(/(^|[^\w])@[\w.-]+(?:@[\w.-]+)?/g, "$1 ")
+    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, " ")
     .replace(/(^|[\s(])\/?u\/[\w-]+/g, "$1 ")
     .replace(/(^|[\s(])![\w-]+@?/g, "$1 ");
 }

@@ -163,6 +163,25 @@ export const DATASETS: readonly Dataset[] = [
     waiting: "built, off until its dry read is clean (/api/jobs?mode=src22-on&feed=stations)", waitsOn: "src22-stations-mode",
   },
   {
+    // sent1 (2026-12-30): what people say in public posts, counted without names (research/sent/round1.md).
+    id: "voices", name: "What people say in public posts, by hour", what: "How many people named a stock, a coin or a commodity in public posts and comments each hour, and how many spoke well or badly of it. No name is kept, and the words go after three days.",
+    tables: ["voice_items", "voice_hours"], kv: ["voices-salt"], newest: "select max(last_read_at) as newest from voice_hours", rule: { kind: "hours", hours: 12 },
+    validity: [
+      { id: "words-kept", text: "posts whose words were kept longer than three days", sql: "select count(*)::int as bad from voice_items where words <> '' and read_at < now() - interval '72 hours'", level: "red" },
+      { id: "writers-kept", text: "posts whose writer's hash was kept longer than two days", sql: "select count(*)::int as bad from voice_items where writer is not null and read_at < now() - interval '48 hours'", level: "red" },
+      { id: "from-the-future", text: "posts dated after they were read", sql: "select count(*)::int as bad from voice_items where at > read_at + interval '6 minutes'" },
+    ],
+    usedBy: "nothing yet: the coming rounds on what is said about stocks and coins", source: "mastodon.social and lemmy.world, public posts only",
+    waiting: "built, off until its dry read is clean (/api/jobs?mode=voices-on&feed=mastodon)", waitsOn: "voices-mastodon-mode",
+  },
+  {
+    id: "bank-speeches", name: "Central banks' speeches", what: "The title, day and bank of each speech by a central bank, for what is said about rates and currencies.",
+    tables: ["bank_speeches"], newest: "select max(read_at) as newest from bank_speeches", rule: { kind: "hours", hours: 24 * 21 },
+    validity: [{ id: "day", text: "speeches dated after they were read", sql: "select count(*)::int as bad from bank_speeches where day > read_at::date + 1" }],
+    usedBy: "nothing yet: the coming round on currencies and rates", source: "Bank for International Settlements and the Federal Reserve Board",
+    waiting: "built, off until its dry read is clean (/api/jobs?mode=voices-on&feed=speeches)", waitsOn: "voices-speeches-mode",
+  },
+  {
     id: "futures-positions", name: "Who holds currency, coin and rates futures, by week", what: "The CFTC's weekly count of dealers', asset managers' and leveraged funds' futures since 2006, with the moment each week was published.",
     tables: ["futures_positions"], newest: "select max(day)::text as newest from futures_positions", rule: { kind: "hours", hours: 336 },
     validity: [{ id: "early", text: "weeks marked published before they were counted", sql: "select count(*)::int as bad from futures_positions where published_at < day" }],
