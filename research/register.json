@@ -16814,6 +16814,40 @@
       "multipleTesting": "See test.correction.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise5-crash-rebounds'.",
       "entered": "2026-12-30 by the rise5 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-30-algo25-no-college-live-test",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T15:35Z",
+      "family": "algo25-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "Round 25 of the plan in research/algo20/audit.md: college basketball, decide once by 2027-01-04.",
+      "describes": "Descriptive only, with no pass or fail. A DECISION, written down so that no later round picks the drafts up by mistake: no live test of a men's college basketball forecast is started in the 2026-27 season.",
+      "notRegistered": "Two drafts are dropped: research/algo13/audit.md section 3 (an outside publisher's rating) and research/algo18/audit.md section 5 (our own rating, own-elo-v1). Neither was ever in this register, neither wrote a row, and no college price was compared with a result for either. So there is no test here to withdraw, void or judge.",
+      "figures": [
+        "Counts only (Actions run 52780678420, 2026-12-30T15:30Z; research/algo25/counts.json): in the three full weeks from 2026-11-30, 241 games a week were listed and 175 (73%) had a usable price before 10:00 US Eastern on their day.",
+        "From 2027-01-05 to early April that gives about 1,820 priced games (1,580 to 2,160; 2,980 if every game had a price).",
+        "Chance of a pass at 1,820 games (research/algo25/power.json) for a forecast 4.75 points from the price and wholly right: 74% at the plain one-sided 2.5% bar, 15% with the whole-register correction the drafts also asked for (754 cells today). If the truth lay three quarters of the way to our chance: 25% and 1%.",
+        "Both drafts expected DID NOT PASS."
+      ],
+      "why": [
+        "Even a good forecast would most likely miss the bar, and we expect ours not to be better than the price.",
+        "A pass could be read on 2027-07-01 at the earliest, after the season. It could reach a visitor in November 2027 at the earliest, and only with the owner's yes.",
+        "Waiting loses little: prices and results are stored for other reasons, and the source still showed the same rating before a game on the game's own row once it was over (154 of 154 team-sides, one evening of games). About two requests after the season should fetch them all; how many games one answer holds is not checked."
+      ],
+      "whatItCosts": "If the outside rating is in truth better than the price, proof on new games comes a season later than it could have.",
+      "askAgain": [
+        "After 2027-06-30, one reading of the season that is over, as HISTORY, registered before it is made: the rating before each game, as the source then gives it, against the last price stored before 10:00 US Eastern of the game's day. It must say that the ratings were fetched afterwards, check them against the copies the dry reads kept before the games, and name the open tests that still hold these contracts then.",
+        "Only if the rating does better than the price there: a live test from the first games of November 2027, with a whole season ahead of it.",
+        "Or a forecast that knows something an Elo rating does not, such as who is hurt."
+      ],
+      "ifEverLive": "A live writer stores the rating before the start of the game, with the time it was read, from a read made after both teams' earlier games were over. It never reads that rating back later. The price is an opponent and never an input.",
+      "unchanged": "Every entry, bar, date and verdict. 2026-12-28-algo13-college-elo-curve-fit-history stays as registered and has not been run: it serves a forward entry, and there is none. The reader stays switched off.",
+      "seenBefore": "Counts, prices without results, and the three dry reads' counts and names. No college game's result was read.",
+      "multipleTesting": "None: nothing is scored.",
+      "display": "One line on men's college basketball games, on the Other sports tab and on a game's own question, and one line in the Tests list.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-algo25-no-college-live-test'.",
+      "entered": "2026-12-30 by the algo25 builder, alone in its commit with its test-ledger line."
     }
   ]
 }
