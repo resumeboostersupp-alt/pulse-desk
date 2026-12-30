@@ -15,6 +15,7 @@ import { volumeResults } from "@/lib/volume-results";
 import { StockFactsFor } from "@/components/stock-facts";
 import { NowCell } from "@/components/ui/now-cell";
 import { StockSignal, useSignalCells } from "@/components/signals-today";
+import { MovedWithIt } from "@/components/moved-with";
 import { noHeadline } from "@/lib/rise/beside-words";
 import { SpikeExtras, SpikeFollowTable, useSpikeFollow } from "@/components/spikes-extra";
 import type { SpikeFollowLoad } from "@/lib/daily-tabs.functions";
@@ -41,7 +42,7 @@ function keptRate(id: string, sessions: number): { rate: number; n: number } | n
   return n ? { rate: (h.first.kept * h.first.n + h.second.kept * h.second.n) / n, n } : null;
 }
 
-function SpikeCard({ item, onOpen, studyFloor, follow, read }: { item: SpikeItem; onOpen: (pick: { symbol: string; name: string }) => void; studyFloor: number | null; follow: SpikeFollowLoad | null; read: ReturnType<typeof useSignalCells> }) {
+function SpikeCard({ item, day, onOpen, studyFloor, follow, read }: { item: SpikeItem; day: string | null; onOpen: (pick: { symbol: string; name: string }) => void; studyFloor: number | null; follow: SpikeFollowLoad | null; read: ReturnType<typeof useSignalCells> }) {
   const fetchNews = useServerFn(loadCompanyNews);
   const [news, setNews] = useState<CompanyNews | null | "loading" | "failed">(null);
   // Each headline request gets a number; a reply to an older request, or one that lands after the card is gone or
@@ -115,8 +116,9 @@ function SpikeCard({ item, onOpen, studyFloor, follow, read }: { item: SpikeItem
         <SpikeExtras item={item} follow={follow} />
         <StockFactsFor symbol={item.symbol} className="mt-2" />
         <button type="button" onClick={why} aria-expanded={!!news} className="mt-2 text-xs text-primary hover:underline">
-          {news ? "Hide the headlines" : "Why? Show the headlines"}
+          {news ? "Hide this" : up ? "Why? Headlines and the stocks that moved with it" : "Why? Show the headlines"}
         </button>
+        {news && up && <div className="mt-2"><MovedWithIt symbol={item.symbol} day={day} /></div>}
         {news === "loading" && <p className="mt-2 text-xs text-muted">Loading headlines…</p>}
         {news === "failed" && <p className="mt-2 text-xs text-down">The headlines did not load.</p>}
         {news && typeof news === "object" && (
@@ -232,7 +234,7 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
         <Boxed label="Heavy-volume days" max={62}>
         <ul className="grid grid-cols-1 lg:grid-cols-2">
           {rows.slice(0, more ? 200 : 10).map((item) => (
-            <SpikeCard key={item.symbol} item={item} onOpen={onOpen} studyFloor={result?.studyFloor ?? null} follow={follow} read={read} />
+            <SpikeCard key={item.symbol} item={item} day={result?.day ?? null} onOpen={onOpen} studyFloor={result?.studyFloor ?? null} follow={follow} read={read} />
           ))}
         </ul>
         </Boxed>
