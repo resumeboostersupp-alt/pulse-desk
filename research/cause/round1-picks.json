@@ -1,0 +1,104 @@
+{
+ "registerId": "2026-12-30-cause1-news-archive-and-its-clock",
+ "note": "Counts of names and days only. Nothing after a day was read.",
+ "strata": {
+  "2019": {
+   "jumps": {
+    "held": 308,
+    "drawn": 60
+   },
+   "falls": {
+    "held": 365,
+    "drawn": 60
+   },
+   "withLikeStocks": 118,
+   "withTwoOrdinaryDays": 117,
+   "windows": 180
+  },
+  "2020": {
+   "jumps": {
+    "held": 1225,
+    "drawn": 60
+   },
+   "falls": {
+    "held": 910,
+    "drawn": 60
+   },
+   "withLikeStocks": 118,
+   "withTwoOrdinaryDays": 115,
+   "windows": 189
+  },
+  "2021": {
+   "jumps": {
+    "held": 864,
+    "drawn": 60
+   },
+   "falls": {
+    "held": 585,
+    "drawn": 60
+   },
+   "withLikeStocks": 102,
+   "withTwoOrdinaryDays": 117,
+   "windows": 186
+  },
+  "2022": {
+   "jumps": {
+    "held": 743,
+    "drawn": 60
+   },
+   "falls": {
+    "held": 715,
+    "drawn": 60
+   },
+   "withLikeStocks": 117,
+   "withTwoOrdinaryDays": 113,
+   "windows": 182
+  },
+  "2025": {
+   "jumps": {
+    "held": 1579,
+    "drawn": 60
+   },
+   "falls": {
+    "held": 1108,
+    "drawn": 60
+   },
+   "withLikeStocks": 110,
+   "withTwoOrdinaryDays": 109,
+   "windows": 182
+  },
+  "2026 from 04-29 to 12-24": {
+   "jumps": {
+    "held": 1147,
+    "drawn": 300
+   },
+   "falls": {
+    "held": 854,
+    "drawn": 300
+   },
+   "withLikeStocks": 577,
+   "withTwoOrdinaryDays": 560,
+   "windows": 223
+  },
+  "2026 to 04-28": {
+   "jumps": {
+    "held": 543,
+    "drawn": 60
+   },
+   "falls": {
+    "held": 366,
+    "drawn": 60
+   },
+   "withLikeStocks": 117,
+   "withTwoOrdinaryDays": 97,
+   "windows": 78
+  }
+ },
+ "moves": 1320,
+ "windows": 1220,
+ "stockWindows": 6247,
+ "falls": {
+  "leftOutAsPlainSplits": 321,
+  "leftOutNotUnderTheMiddleStock": 470
+ }
+}

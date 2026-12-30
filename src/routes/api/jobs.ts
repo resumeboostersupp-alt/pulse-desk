@@ -399,6 +399,13 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  clock (late=1: as read before), for a study run again (earn3).
 //   /api/jobs?clock=mend|undo[&again=1]           rewrites those times from the SEC's text, a chunk at a time, on from where
 //                                                  the last call stopped; undo puts the late ones back.
+//   /api/jobs?cause=probe[&go=1]                  cause1: how far back the news feed goes: 18 requests, once, for times, numbers and
+//                                                  tickers, and whether past minute prices answer. Without go=1 it asks nothing and says what it would ask.
+//   /api/jobs?mode=cause-news-on|off              cause1: past headlines around the days drawn by lot (off by default).
+//   /api/jobs?mode=cause-news-days-on|off         cause1: whole days after those, newest first (off by default).
+//   /api/jobs?cause=status|run|clock              cause1: counts; one run of the reader (cause-news.yml); the proof of the times.
+//   /api/jobs?cause=part[&after=UNIT]             cause1: the kept windows WITH headlines, 100 at a time, gzipped, for our own
+//                                                  research only: never into the repository, a log or an artifact.
 //   /api/jobs?rise=status                         rise1: what the 15-year price history holds, by first year and last month, the
 //                                                  work list's state, and the listings that stopped trading. Reads only.
 //   /api/jobs?rise=years                          rows and names a year in each dated store since 2011 (rise/held.server.ts).
@@ -840,6 +847,11 @@ export const Route = createFileRoute("/api/jobs")({
           if (modeArg === "filings-history-on" || modeArg === "filings-history-off") {
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]);
             return Response.json({ ok: true, "filings-history": await setSwitch(await getSql(), "filings-history", modeArg === "filings-history-on") });
+          }
+          if (modeArg === "cause-news-on" || modeArg === "cause-news-off" || modeArg === "cause-news-days-on" || modeArg === "cause-news-days-off") {
+            // cause1: past headlines for research (cause/reader.server.ts). Both off by default; the second needs the first.
+            const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]), which = modeArg.startsWith("cause-news-days") ? "cause-news-days" as const : "cause-news" as const;
+            return Response.json({ ok: true, [which]: await setSwitch(await getSql(), which, modeArg.endsWith("-on")) });
           }
           if (modeArg === "filings-before-2019-on" || modeArg === "filings-before-2019-off") {
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]);
@@ -2122,6 +2134,23 @@ export const Route = createFileRoute("/api/jobs")({
               return Response.json({ ok: true, ...r }, { headers: { "cache-control": "no-store" } });
             }
             return Response.json({ ok: false, error: "rise is one of status, years, papers, gone, gone-test, early, early-check, bars" }, { status: 400 });
+          }
+          const cause = params.get("cause");
+          if (cause) {
+            // cause1: what makes a stock jump, timed against the news (research/cause/round1.md). Inside the database window.
+            // Every answer but part is counts and times; part holds headlines, for a folder outside the repository.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const sql = await (await import("@/lib/db")).getSql(), noStore = { headers: { "cache-control": "no-store" } };
+            if (cause === "probe") return Response.json({ ok: true, ...(await (await import("@/lib/cause/probe.server")).runProbe(sql, { go: params.get("go") === "1", again: params.get("again") === "1", until: Date.now() + 200_000 })) }, noStore);
+            if (cause === "status") return Response.json({ ok: true, ...(await (await import("@/lib/cause/reader.server")).newsStatus(sql)) }, noStore);
+            if (cause === "run") {
+              const { withLease } = await import("@/lib/cause/feed.server"), { runNews } = await import("@/lib/cause/reader.server");
+              return Response.json({ ok: true, ...((await withLease(sql, Date.now(), () => runNews(sql, Date.now() + 170_000))) ?? { note: "past headlines: another run is reading", requests: 0, done: 0, stopped: null }) }, noStore);
+            }
+            if (cause === "clock") return Response.json({ ok: true, ...(await (await import("@/lib/cause/clock.server")).clockCheck(sql, Date.now() + 150_000)) }, noStore);
+            if (cause === "part") return new Response(new Uint8Array(await (await import("@/lib/cause/reader.server")).newsPart(sql, (params.get("after") ?? "").slice(0, 40))), { headers: { "content-type": "application/gzip", "cache-control": "no-store" } });
+            return Response.json({ ok: false, error: "cause is one of probe, status, run, clock, part" }, { status: 400 });
           }
           const c5 = params.get("catalysts5");
           if (c5) {
