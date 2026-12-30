@@ -211,7 +211,7 @@ export async function collectBreakoutForward(sql: Sql, opts: { now?: Date; budge
   const deps = opts.deps ?? {};
   const { clockNotes, seeing } = await import("./audit32/clocks.server.ts");
   const clocks = clockNotes(nowMs);
-  const fetcher: Fetcher = seeing(deps.fetch ?? ((url, init) => fetch(url, init)), clocks.see);
+  const fetcher: Fetcher = seeing<Fetcher>(deps.fetch ?? ((url, init) => fetch(url, init)), clocks.see);
   const markets = deps.markets ?? breakoutForwardList.markets;
   const win = windowAt(nowMs);
   if (!win) return "breakout forward waits for the close";

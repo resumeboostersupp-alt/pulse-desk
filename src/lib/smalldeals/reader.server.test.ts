@@ -298,3 +298,21 @@ test("smalldeals-3 job route: inside the write window only; one reader at a time
   assert.ok(bad.summary.pauseLifts);
   await sql`delete from kv where key in ('sec-refusal', 'smalldeals-lease')`;
 });
+
+test("audit32: a paper the SEC refuses is set aside, so it does not stop the queue again at the next run", async () => {
+  await sql`delete from kv where key in ('sec-refusal', 'smalldeals-state', 'smalldeals-lease')`;
+  await sql`delete from small_deals where accession like '0001234567-26-00099%'`;
+  const { SecRefused } = await import("../outside/sec-facts.ts");
+  const q = (n: number) => ({ cik: "1234567", accession: `0001234567-26-00099${n}`, form: "D", filed: "2026-12-11", symbol: "ACME" });
+  await kv("smalldeals-state", { next: "2026-12-15", queue: [q(1), q(2)], listed: ["1234567"] });
+  const asked: string[] = [];
+  const deps = { contact: true, pace: async () => undefined, maxFilings: 1, maxLists: 0, submissions: async () => null, facts: async () => null, text: async (u: string) => { asked.push(u); if (u.includes("00099")) throw new SecRefused(403); return null; } } as unknown as Parameters<typeof R.runSmallDeals>[2];
+  assert.match(await R.runSmallDeals(sql, LATER(), { ...deps, now: NOW }), /refused \(403\).*set aside/);
+  const [c] = await sql<{ why: string }>`select why from small_deal_checks where accession = ${q(1).accession}`;
+  assert.equal(c.why, R.REFUSED_WHY);
+  const [st] = await sql<{ value: { queue: Array<{ accession: string }> } }>`select value from kv where key = 'smalldeals-state'`;
+  assert.deepEqual(st.value.queue.map((x) => x.accession), [q(2).accession]);
+  await sql`delete from kv where key in ('sec-refusal', 'smalldeals-lease')`;
+  await R.runSmallDeals(sql, LATER(), { ...deps, now: NOW });
+  assert.ok(asked.some((u) => u.replace(/-/g, "").includes("000123456726000992")), "the second paper is asked next");
+});

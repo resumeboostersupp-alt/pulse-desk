@@ -246,3 +246,41 @@ test("the year-end figures are worked out once and kept; commodities use the con
   assert.match(got.markets.commodities.verdict, /no verdict/);
   assert.equal(((await R.describeReadings(sql, now + 86400_000)) as { kept: boolean }).kept, true);
 });
+
+// ---- audit32 (2026-12-30-audit32-currency-end-price)
+test("a currency's row keeps the end of its day, the next weekday's open, and gains run from end to end", async () => {
+  const sql = (await migratedDb()) as Sql;
+  await R.setReadingsMode(sql, true, NOW);
+  const withOpens = (running: number | null) => {
+    const c = chart("2027-01-11", true), q = c.chart.result[0].indicators.quote[0], open: Array<number | null> = q.close.map(() => 1.5);
+    open[open.length - 1] = running;
+    return { chart: { result: [{ ...c.chart.result[0], indicators: { quote: [{ ...q, open }] } }] } };
+  };
+  let asked = 0;
+  const run = (now: number, running: number | null) => R.collectReadings(sql, { now, pauseMs: 0, budgetMs: 60_000, pairs, spy, fetch: async (u) => (u.includes("%3DX") && asked++, json(u.includes("%3DX") ? withOpens(running) : { chart: { result: [] } })) });
+  const early = Date.parse("2027-01-12T01:07:00Z");
+  // The next day's bar has no open yet: read, kept for its reading, and asked again three hours later.
+  await run(early, null);
+  await run(early, null);
+  assert.equal((await rows(sql, "sig23-fx-day")).length, 0);
+  assert.equal(asked, 46);
+  await run(early + 3 * 3600_000 + 60_000, 7);
+  await run(early + 3 * 3600_000 + 120_000, 7);
+  const [fx] = await rows(sql, "sig23-fx-day");
+  assert.equal(fx.detail.rows.length, 46);
+  assert.ok(fx.detail.rows.every((r) => (r as unknown[])[3] === 7 && r[2] !== 7 && r[2] !== 999));
+  const day = (e?: number): Day => ({ day: "2027-01-11", cells: new Map<string, Cell>([["A", { v: 1, c: 100, ...(e ? { e } : {}) }]]) });
+  const days = [day(), day(200), day(210)];
+  near(R.endToEnd(days)("A", 1), 0.05);
+  assert.equal(R.endToEnd(days)("A", 0), null, "a row from before the change gives no gain");
+});
+
+test("a pair whose end of day never comes keeps its reading and is written without one", async () => {
+  const sql = (await migratedDb()) as Sql;
+  await R.setReadingsMode(sql, true, NOW);
+  const c = chart("2027-01-11", true), r = c.chart.result[0], cut = { chart: { result: [{ ...r, timestamp: r.timestamp.slice(0, -1) }] } };
+  for (let i = 0; i < 9; i++) await R.collectReadings(sql, { now: Date.parse("2027-01-12T01:07:00Z") + i * 1.6 * 3600_000, pauseMs: 0, budgetMs: 60_000, pairs, spy, fetch: async (u) => json(u.includes("%3DX") ? cut : { chart: { result: [] } }) });
+  await R.collectReadings(sql, { now: Date.parse("2027-01-12T18:07:00Z"), pauseMs: 0, budgetMs: 60_000, pairs, spy, fetch: async (u) => json(u.includes("%3DX") ? cut : { chart: { result: [] } }) });
+  const [fx] = await rows(sql, "sig23-fx-day");
+  assert.ok(fx && fx.detail.rows.length === 46 && fx.detail.rows.every((x) => x.length === 3));
+});
