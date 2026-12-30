@@ -60,7 +60,9 @@ Buying that same morning, before some of the news was out, adds 0.10 points afte
 
 ## 4. The companies that are gone
 
-The history holds almost none of them, and that flatters every figure above. By the site's own count, for each 100 listed stocks we hold from July 2012 there were about 93 more trading then that have since gone; for July 2022, 76; for July 2026, 5.
+The history holds almost none of them, and that flatters every figure above. By the site's own count, for each 100 listed stocks we hold from July 2012 there were about 93 more trading then that have since gone; for July 2022, 76; for July 2026, 5. Of the 4,252 US listings trading in July 2012, 1,922 have stopped since and none of those is in our price history.
+
+They will stay missing. Marketstack was asked for 20 of them on 2026-12-30 and gave the full prices of 1 (`round2.md`, section 4). So the table below is the best we can say, and no result here can be called proven for all companies.
 
 If the ones that left behaved like those we hold, apart from a share that fell to nothing after their last results, the mean lead over like stocks becomes:
 
@@ -133,6 +135,7 @@ The step follows `backfill-plan.md`. It reads each company's SEC filing list, th
 - model: After results a big move is a little more likely, but a big fall is about as common as a big rise: 3.0% against 3.8% of stocks within 21 trading days.
 - data: The stored opening, high and low prices since 2011 passed a check against a second source, so tests can now buy at the next morning's open instead of a price nobody could get.
 - feature: The site can now read which kinds of company filings came out on which day from 2011 to 2018, so the big rises of those years can be matched to their news. It is off until you switch it on, and it stops for a day if the SEC says no.
+- data: You can now see that our long price history will stay without the companies that failed or were bought: of 20 asked, Marketstack had the full prices of 1. Read every long test as "of the companies still here".
 
 ## For the owner
 

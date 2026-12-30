@@ -1224,7 +1224,8 @@ export async function probeMarketstack(sql: Sql, deps: MsDeps = {}): Promise<Pro
   await step("commodities", "one commodity (a later tab's store)", "commodities", urls.commodity(COMMODITIES[0]), 1, (j) => ({ rows: miscRows(j).length, fields: Object.keys(miscRows(j)[0] ?? {}).slice(0, 12).join(",") }));
   // Not asked, on purpose (live findings of 2026-12-12, research/marketstack-terms.md section 9): the EDGAR endpoints
   // (403: not on this plan), the "real-time price" endpoint (it answered with a trade seven months old) and a
-  // ticker long gone (Lehman Brothers, 2008: 422). That one name does not settle companies gone since 2011: rise2-d asks twenty.
+  // ticker long gone (Lehman Brothers, 2008: 422). Settled on 2026-12-30: of twenty US companies gone since 2012, 15 were
+  // refused, 2 came back empty and 1 of 3 answers was full (research/rise/round2-gone-test.json). Not a source for them.
   const onPlan = steps.filter((x) => x.ok).map((x) => x.id);
   const notOnPlan = Object.keys(s.restricted);
   const summary = !key.found

@@ -64,7 +64,7 @@ so picks and comparison names are counted together.
 | Pubmarks (GitHub) | About 20 companies, all still trading | No licence stated | No |
 | USEquity (GitHub) | Code, not data: it needs Alpaca and Massive keys | Open licence for the code; each provider's terms for the data | No |
 | EODHD, Massive, Sharadar, Norgate, FirstRate, Algoseek, QuantRocket | Yes, to different depths | Key, account or payment | No |
-| Yahoo, Marketstack (both in use) | Yahoo drops delisted tickers; Marketstack answers 422 for them | In use for listed stocks | No past prices |
+| Yahoo, Marketstack (both in use) | Yahoo drops delisted tickers; Marketstack answers 422 for most of them (15 of 20 asked on 2026-12-30; 1 full) | In use for listed stocks | No past prices |
 | Nasdaq Data Link's old free table | Ends in 2018 | Needs a key; the host refused this project before | No; not asked again |
 
 So: no source gives a full daily history for free. `2026-12-28-buys8-fails-file-prices-dry` proposes reading ONE file on the

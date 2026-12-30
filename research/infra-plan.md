@@ -47,7 +47,7 @@ It is implemented and running; what limits it is the plan's request allowance, n
 3. **Gap to measure (stage A):** the universe step's "listed" group is 21,167 listings of which 7,141 are priced;
    today's Yahoo pass missed 1,872 of 3,760 asked. Most misses are likely warrants, units, preferreds and delisted
    tickers in Marketstack's directory (has_eod not false is not "trading"). Every miss after three tries enters the
-   Marketstack rotation, where a delisted ticker answers 422 and wastes a request. Plan: count misses by kind on
+   Marketstack rotation, where a delisted ticker mostly answers 422 (15 of 20 asked on 2026-12-30) and wastes a request. Plan: count misses by kind on
    the deployed server before changing anything.
 4. **Splits and dividends**: already carried on every daily bar (`split_factor`, `dividend`); no separate request.
 5. **Accuracy cross-check**: starts automatically (350 of 200 stored; `accuracy` step on); costs 0 Marketstack
