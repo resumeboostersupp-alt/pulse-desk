@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "A judge for the company filings records",
+    changes: [
+      { kind: "feature", text: "The two running records of what company filings say now have a judge. It answers once, on the day each record names, and nothing is shown before." },
+      { kind: "data", text: "Most of those filing readings will not have enough cases by their day, and the list of tests now says so." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "A second record of company filings, with the right times",
     changes: [
       { kind: "model", text: "A second forward record of our company filing readings begins on December 31, with each filing's time read right. A paper from before the market opens counts from that morning, not the next day. The first record goes on unchanged, the two are never mixed, and nothing is judged before 2028." },
