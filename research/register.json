@@ -19099,6 +19099,87 @@
       "kill": "No cut, bar, unit or date changes after a row is read; a change is a new entry.",
       "display": "Until a kind's judge has spoken, the boards say how many BUYs are written and settled, that right and wrong are not read yet, and the day. No stake, order or advice.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-kpm151-where-buys-go-wrong': descriptive record."
+    },
+    {
+      "id": "2026-12-30-fund1-what-funds-hold",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T22:20Z",
+      "family": "fund-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "fund1 (what hedge funds buy and sell), the ground. Entered alone in its commit with its test-ledger row, before the reader's code, before one 13F filing or one of the SEC's 13F data sets was read, and before any sorting rule was written.",
+      "claim": "Descriptive only, with no pass or fail for any stock. It fixes what counts as a buy, a sale, a new and a closed position between two quarter ends, which filing counts, how wrong units and shares reported twice are handled, how a holding's number is given a ticker, and how good a rule that sorts managers into kinds must be before anybody is called hedge-fund-like. No price after any filing is read under this entry and nothing here feeds a buy or a sell.",
+      "expected": "Written first. (1) A quarter of 2025 or 2026 has 7,000 to 9,500 managers with holdings and about 3 million lines. (2) In the first quarters after the change of units in January 2023 more than 1 filing in 100 is in the wrong unit; in 2025 and 2026 fewer than 1 in 100. (3) Shares reported twice by a parent and a child are 2 to 8 in 100 of all value. (4) By name and class, 70 to 85 in 100 of the stocks and at least 90 in 100 of the value get a ticker; of 200 matches drawn by lot at most 4 are wrong. (5) Advisers to private clients are the largest kind, more than half of all managers; hedge-fund-like about 1 in 6. (6) The sorter passes for index houses and for advisers; it misses the bar for hedge-fund-like at the first try, because small stock pickers and concentrated advisers look alike in these filings; pension, insurer and company or family are too few to tell.",
+      "seenBefore": "Nothing of any 13F filing. The site holds none. The layout of the SEC's files is taken from its documentation as the builder knows it, not from a file.",
+      "limits": "A 13F shows long positions in US-listed stocks and some options at a quarter's end, filed up to 45 days later. It has no shorts, no price paid and no day of purchase. Managers under 100 million dollars of such holdings need not file. A manager may leave out a position under 10,000 shares and under 200,000 dollars. Some positions are held back as confidential and come later. Funds that closed stop filing.",
+      "firstFiling": {
+        "rule": "For a manager and a quarter the first holdings report (13F-HR) by filing date, then by number, counts and is never replaced. A correction (13F-HR/A) is kept beside it with its own date: a restatement as 'corrected', new holdings as 'added'. A manager with only a correction in the set has no first filing and is counted as such.",
+        "knownFrom": "The SEC's data sets hold the filing date, not the minute. A filing counts as known from the open of the first market session after its filing date, whatever the minute. Where the SEC's own minute is read later it is kept beside the date and may only be used to say that a filing was out earlier in a description, never to move a study's entry forward without a new entry."
+      },
+      "units": {
+        "stated": "Values in filings made before 2023-01-03 are taken as thousands of dollars, later ones as dollars.",
+        "check": "For every stock with at least 3 managers, the middle one of value over shares is its reference. A filing with at least 5 such stocks whose middle ratio to the reference lies between 1/2 and 2 is as stated; between 500 and 2,000 its values are divided by 1,000; between 1/2,000 and 1/500 they are multiplied by 1,000; anything else is 'unit not clear' and its values are left out of every sum of money while its shares count. Under 5 such stocks: as stated, 'not checked'. The references are worked out twice, the second time after mending.",
+        "line": "A line whose value over shares is more than 5 times, or less than a fifth of, the reference after mending is 'odd': left out of lists and counted."
+      },
+      "twice": {
+        "declared": "Manager A names manager B in its report as a manager it reports for (by SEC number or 13F file number), and B also filed its own holdings for the quarter. If at least 80 in 100 of B's stocks, and at least 3, stand in A's report with the same number of shares on a line or in total, B is a double of A.",
+        "silent": "Without a name: two reports of at least 20 stocks each, of which at least 90 in 100 of the smaller one's stocks stand in the other with the same number of shares. The one with fewer stocks is the double; if equal, the one filed later; if still equal, the one with the higher SEC number.",
+        "effect": "A double is left out of every sum and list over managers. Its own page still shows it, with the name of the other."
+      },
+      "position": {
+        "what": "Shares (not principal amounts) of one stock number in the first filing, added up over the report's lines. Puts and calls are kept apart, are never added to shares and are never a buy or a sale.",
+        "pair": "Two quarter ends in a row, for which the manager has a first filing each, neither a double. Without a filing for the earlier quarter nothing is a buy or new: it is 'first report'. Without one for the later quarter nothing is a sale or closed: it is 'no report'.",
+        "splits": "Shares of the earlier quarter are put on the later quarter's basis. A split is taken from the site's stored splits between the two quarter ends; without one, from the filings: at least 10 managers hold the stock at both ends, at least 30 in 100 of them have exactly the same usual split ratio other than 1 (within half a percent), and the reference price moved the other way by that ratio within a factor of 1.5. If the store and the filings name different ratios, the stock is left out of that pair and counted.",
+        "newNumber": "A stock number that at least 10 managers held and at most a tenth of them still hold, and another that none or at most a tenth of its holders had before: the same stock under a new number if at least 60 in 100 of the old one's holders now hold it and at least 30 in 100 of those have the same shares, or the same usual split ratio. Then nothing was closed and nothing is new.",
+        "buy": "More shares than at the earlier quarter end, splits taken out.",
+        "sale": "Fewer shares than at the earlier quarter end, splits taken out.",
+        "new": "None reported at the earlier end, and at the later end at least 10,000 shares or 200,000 dollars. A smaller one may only have grown past the reporting line: 'small, not told'.",
+        "closed": "None reported at the later end, and at the earlier end at least 10,000 shares or 200,000 dollars. A smaller one: 'small, not told'.",
+        "money": "Change in shares times the stock's reference at the later quarter end (at the earlier one if nobody reports it any more). It is not what was paid."
+      },
+      "lists": {
+        "mostBought": "Stocks by money bought less money sold over all managers counted, highest first; the number of managers who bought and who sold stand beside it.",
+        "mostSold": "The same, lowest first.",
+        "newPositions": "Stocks by the number of managers for whom they are new.",
+        "closedPositions": "Stocks by the number of managers who closed them.",
+        "widelyHeld": "Stocks by the number of managers who hold them.",
+        "biggestBets": "Stocks by the number of managers for whom they are at least 10 in 100 of all shares' value reported and among their three largest.",
+        "ties": "More managers first, then the lower store number.",
+        "together": "Two programs written apart must give the same lists."
+      },
+      "tickers": {
+        "rule": "A holding's number gets a ticker of the site's own list by (a) the open identifier (FIGI) in the filing equal to the one the site stores; else (b) the same name after common words are written one way, and a class that does not contradict, with exactly one candidate; if a stored close of that quarter end is there it must lie within 10 in 100 of the reference, else the match is refused. A match carries the quarter it was made for. Everything else stays 'not matched' and is counted by value.",
+        "error": "200 matches by lot (SHA-256 of 'fund1 names 2026-12-30' and the store number), read one by one. At most 4 wrong: names are shown as matched. More: only matches with the open identifier or a price are used until the rule is mended and 200 fresh ones are read.",
+        "not": "The holding's number itself is owned by others: it stays in the store and is on no page, in no answer and not in the repository."
+      },
+      "kinds": {
+        "list": [
+          "hedge-fund-like",
+          "index house",
+          "bank or broker",
+          "adviser to private clients",
+          "pension or endowment",
+          "insurer",
+          "company or family",
+          "unclear"
+        ],
+        "from": "The manager's own filings only: number of stocks, share of the ten largest, turnover between quarter ends, puts and calls, size, funds among the holdings, other managers named, and the filer's name with care. No list from memory. 'Hedge fund' is said of nobody; the words are 'hedge-fund-like', and only where the rule says so and has passed. 'Unclear' is an answer.",
+        "corpus": "Managers with a first filing for the newest quarter read, in the order of the SHA-256 of 'fund1 managers 2026-12-30' and the SEC number. The first 300 are read and labelled before the rule is written; the next 300 are kept aside, labelled without sight of the rule's answer and sealed by a checksum first. For learning only, up to 40 more of a kind with fewer than 15.",
+        "reader": "The labels are an AI reader's and are called so. Each says what it rests on: the name, the holdings, or general knowledge of a well-known firm. 60 of those kept aside are read a second time without sight of the first; fewer than 48 alike and the sheet is not clear enough: void.",
+        "bars": "On the 300 kept aside. A kind passes with at least 10 sorted into it, at least 85 in 100 of them right, the lower end of the 90% range (Wilson) at 70 in 100 or more, and at least 50 in 100 of its managers found. Hedge-fund-like needs 90 in 100 right. 'Unclear' has no bar; how many it takes is told. Under 10 sorted and under 10 labelled: too few to tell. A kind that did not pass is shown as 'unclear'.",
+        "after": "The bars are not moved. A rule that misses may be mended on the learning part and judged once more on 300 fresh managers; the first answer stays beside it.",
+        "code": "src/lib/funds/kinds.ts"
+      },
+      "years": {
+        "closed": "A quarter is closed when its end or the last day for filing it (45 days later) falls in 2023 or 2024 (2026-12-30-rise1-held-back-years). So no quarter from the end of 2022 to the end of 2024 is read, stored or counted, and no pair that touches one.",
+        "open": "Quarter ends 2013-06-30 to 2022-09-30 (38) and 2025-03-31 to 2026-09-30 (7), and new ones as they come: 43 pairs today.",
+        "order": "The newest first, then backwards."
+      },
+      "requests": "Only the site asks the SEC, through its one helper, after every other SEC reader, at one pace, one lease and one pause. At most 12 requests a run and 120 a UTC day.",
+      "kill": "If a probe or a file is not in the expected shape, nothing is stored until the parser is mended. If the sum of a filing's lines differs from the number of lines its summary page gives in more than 2 of 100 filings, the quarter is not used until it is explained.",
+      "multipleTesting": "One bar a kind (7). No test of any strategy, no cell. Every question about gains after a filing is a later entry.",
+      "display": "Nothing on a page in this round but a line on Data status with counts.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-fund1-what-funds-hold'.",
+      "entered": "2026-12-30 by the fund1 builder, alone in its commit."
     }
   ]
 }
