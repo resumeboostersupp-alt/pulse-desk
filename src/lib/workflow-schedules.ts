@@ -25,6 +25,7 @@ export const WORKFLOW_SCHEDULES: WorkflowSchedule[] = [
   { workflow: "Weekly digest", file: "proof-digest.yml", crons: ["2 22 * * 0","2 23 * * 0"] },
   { workflow: "Reconcile", file: "reconcile.yml", crons: ["33 6 * * *"] },
   { workflow: "Repo files rebuild", file: "repo-files.yml", crons: ["17 7 * * 1","37 7 1 * *"] },
+  { workflow: "Stocks that move alike (rise8)", file: "rise-movers.yml", crons: ["1 15 * * 6"] },
   { workflow: "Screener grading (screener3)", file: "screener-grade.yml", crons: ["3 13 * * *"] },
   { workflow: "Senate trades (eFD)", file: "senate-ptr.yml", crons: ["4 11 * * *"] },
   { workflow: "Bet stance scoring", file: "sentiment-score.yml", crons: ["48 * * * *"] },
