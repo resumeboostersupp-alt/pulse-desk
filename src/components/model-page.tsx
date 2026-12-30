@@ -31,7 +31,8 @@ import { RangeCoverageChart, ScoreboardChart } from "@/components/accuracy-chart
 import { SourceWatchBlock } from "@/components/sources";
 import { verdictIs } from "@/lib/test-ledger";
 import { cautionFor } from "@/lib/buytest/cautions";
-import { clockNote } from "@/lib/filings/clock-notes";
+import { TestLink } from "@/components/ui/site-link";
+import { askedAgain, clockNote } from "@/lib/filings/clock-notes";
 
 // The site's predictive model on one page: how a prediction is made, how accurate the price has been, what the
 // registered tests found, every outside source's track record, the forward paper record and what data is missing.
@@ -666,6 +667,7 @@ function TestsSection({ register, onRetry }: { register: Loaded<RegisteredTest[]
                 {VERDICT_MEANING[t.verdict] && <p className="mt-2 text-xs text-muted">{VERDICT_MEANING[t.verdict]}</p>}
                 {t.parts && <PartsLine parts={t.parts} />}
                 {t.said && <p className="mt-2">Its results say: {t.said}</p>}
+                {askedAgain(t.id) && <p className="mt-2"><TestLink id={askedAgain(t.id)!}>See the test that asked this again with the right times</TestLink></p>}
                 {verdictIs(t.verdict, "see results file") && !t.said && <p className="mt-2 text-muted">{t.resultsFile ? "Its results file cannot settle the pass rule on its own; see the file." : "No results file is scored for it yet: a forward record that fills over time, or a test still to run."}</p>}
                 {t.resultsFile && <p className="mt-2 text-xs text-muted">Results file: {t.resultsFile}</p>}
                 {t.claimFull && t.claimFull !== t.claim && (

@@ -10,8 +10,16 @@ export const JUDGED: readonly string[] = [
   "2026-12-21-learn6-signal-inputs-challenger", "2026-12-21-learn7-quality-value-challenger", "2026-12-21-learn8-edge-scan", "2026-12-22-ratings5-edge-family",
   "2026-12-30-rise2-events-at-rises-first-look",
 ];
-/** The two judged on the late times that are run once more with the right ones. */
-export const AGAIN: readonly string[] = ["2026-12-30-rise3-after-results", "2026-12-30-rise4-after-company-news"];
+export const WAVES_AGAIN_ID = "2026-12-30-earn3-sector-waves-right-clock";
+/** Judged on the late times and run once more with the right ones (earn4): the test that did it, and what it found. */
+const SAME = "Its answer stands as it was given. Run once more with the right times, the answer is the same:";
+export const AGAIN: Readonly<Record<string, { by: string; said: string }>> = {
+  "2026-12-30-rise3-after-results": { by: AGAIN_ID, said: "results are no reason to buy or sell." },
+  "2026-12-30-rise4-after-company-news": { by: AGAIN_ID, said: "none of the seven kinds of news is a reason to buy or sell." },
+  "2026-12-30-rise5-sector-waves": { by: WAVES_AGAIN_ID, said: "the others move the same day, and nothing is left by the next open." },
+};
+/** The test that asked the same question again on the right times, or null. */
+export const askedAgain = (id: string): string | null => (Object.hasOwn(AGAIN, id) ? AGAIN[id].by : null);
 /** Still running, by the late reading they were written down with. */
 export const RUNNING: readonly string[] = [
   "2026-12-14-smalldeals-forward", "2026-12-14-filings-d1-forward", "2026-12-20-screener3-opportunities-forward", "2026-12-21-screener4-best-buys-forward", "2026-12-22-ratings5-insider-cluster-forward",
@@ -19,7 +27,7 @@ export const RUNNING: readonly string[] = [
 
 export function clockNote(id: string): string | null {
   if (RUNNING.includes(id)) return `${LATE} This test keeps that rule to its end, so its rows stay alike.`;
-  if (AGAIN.includes(id)) return `${LATE} Its answer stands as it was given; the test is run once more with the right times as an entry of its own.`;
+  if (Object.hasOwn(AGAIN, id)) return `${LATE} ${SAME} ${AGAIN[id].said}`;
   return JUDGED.includes(id) ? `${LATE} Its answer stands as it was given.` : null;
 }
 /** For the list of ideas searched for an edge: four of them start from a filing. */

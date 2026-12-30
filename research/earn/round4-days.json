@@ -1,0 +1,146 @@
+{
+ "note": "Each stored paper's day on the late clock beside its day on the right one. Moved: the late day is the trading day after the right one, which is all a clock 4 to 5 hours late can do. Not explained: any other difference. No price was read.",
+ "lastDayOfTheStudies": "2026-12-14",
+ "stocks": {
+  "late": 11573,
+  "right": 11694,
+  "onlyLate": 0,
+  "onlyRight": 121
+ },
+ "all": {
+  "papers": 1756526,
+  "moved": 263364,
+  "notExplained": 0,
+  "afterTheLastDay": 0
+ },
+ "usedByTheStudies": [
+  "earnings",
+  "agreement",
+  "agreement-ended",
+  "acquisition-done",
+  "bankruptcy",
+  "listing-notice",
+  "unregistered-sale",
+  "exec-change",
+  "charter",
+  "other-events",
+  "offering",
+  "activist",
+  "passive-stake",
+  "insider-buy",
+  "deal-strategic",
+  "deal-financing",
+  "halt"
+ ],
+ "kinds": {
+  "exec-change": {
+   "papers": 58117,
+   "moved": 3257,
+   "notExplained": 0,
+   "afterTheLastDay": 0
+  },
+  "other-events": {
+   "papers": 152945,
+   "moved": 9149,
+   "notExplained": 0,
+   "afterTheLastDay": 0
+  },
+  "agreement": {
+   "papers": 45085,
+   "moved": 1992,
+   "notExplained": 0,
+   "afterTheLastDay": 0
+  },
+  "offering": {
+   "papers": 161893,
+   "moved": 51519,
+   "notExplained": 0,
+   "afterTheLastDay": 0
+  },
+  "passive-stake": {
+   "papers": 131748,
+   "moved": 48156,
+   "notExplained": 0,
+   "afterTheLastDay": 0
+  },
+  "charter": {
+   "papers": 11456,
+   "moved": 706,
+   "notExplained": 0,
+   "afterTheLastDay": 0
+  },
+  "earnings": {
+   "papers": 101545,
+   "moved": 3299,
+   "notExplained": 0,
+   "afterTheLastDay": 0
+  },
+  "acquisition-done": {
+   "papers": 4777,
+   "moved": 288,
+   "notExplained": 0,
+   "afterTheLastDay": 0
+  },
+  "form 4": {
+   "papers": 1037661,
+   "moved": 141449,
+   "notExplained": 0,
+   "afterTheLastDay": 0
+  },
+  "agreement-ended": {
+   "papers": 4007,
+   "moved": 150,
+   "notExplained": 0,
+   "afterTheLastDay": 0
+  },
+  "unregistered-sale": {
+   "papers": 11456,
+   "moved": 508,
+   "notExplained": 0,
+   "afterTheLastDay": 0
+  },
+  "activist": {
+   "papers": 24637,
+   "moved": 2460,
+   "notExplained": 0,
+   "afterTheLastDay": 0
+  },
+  "deal-strategic": {
+   "papers": 1637,
+   "moved": 97,
+   "notExplained": 0,
+   "afterTheLastDay": 0
+  },
+  "deal-financing": {
+   "papers": 2666,
+   "moved": 119,
+   "notExplained": 0,
+   "afterTheLastDay": 0
+  },
+  "insider-buy": {
+   "papers": 469,
+   "moved": 46,
+   "notExplained": 0,
+   "afterTheLastDay": 0
+  },
+  "listing-notice": {
+   "papers": 4893,
+   "moved": 169,
+   "notExplained": 0,
+   "afterTheLastDay": 0
+  },
+  "halt": {
+   "papers": 1464,
+   "moved": 0,
+   "notExplained": 0,
+   "afterTheLastDay": 0
+  },
+  "bankruptcy": {
+   "papers": 70,
+   "moved": 0,
+   "notExplained": 0,
+   "afterTheLastDay": 0
+  }
+ },
+ "stocksOnlyRight": "121 listings, none on the studies' list of 3,746: the site's list grew between the two readings. The other rows are complete."
+}
