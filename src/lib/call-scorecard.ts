@@ -178,6 +178,7 @@ export const KIND_LINKS: Readonly<Record<string, { pause?: string; steps?: reado
   "squeeze-watch-day": { steps: ["grade squeeze watch"] },
   "c4-explode": { steps: ["grade catalyst explode"], note: "Graded from closes_daily the session after each report (catalyst-explode.server.ts)." },
   "filings-fwd": { note: "Written at month ends and on filing events (filings/forward.server.ts); judged once on 2027-12-31 by the registered scorer, not graded row by row." },
+  "filings-fwd-right": { note: "The filings record once more with the SEC's times read right, from 2026-12-31 (filings/forward.server.ts); judged once on 2028-01-18 by the same scorer, not graded row by row." },
   "c5-cal": { steps: ["grade catalysts5 forward"], note: "Graded from closes_daily the session after each event (catalysts5/calendar.server.ts)." },
   "m7-pdufa": { steps: ["catalysts5 calendar"], note: "FDA decision dates a company states in its own release, logged the first time the calendar holds them and graded against SPY from closes_daily after the last session before the date (media7/pdufa-forward.server.ts, register 2026-12-20-media7-pdufa-runup-forward); judged once at 60 graded or on 2027-12-31." },
   "squeeze-v2-day": { steps: ["grade squeeze v2"] },

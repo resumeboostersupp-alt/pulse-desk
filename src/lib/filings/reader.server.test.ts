@@ -278,6 +278,22 @@ test("the panel and the row flags read the store; the forward record writes even
   assert.deepEqual(row.detail.readings.events, ["LATE"]);
   assert.equal(row.detail.registerId, "2026-12-14-filings-d1-forward");
   assert.match(await F.writeForward(sql, Date.parse("2025-05-13T22:00:00Z")), /0 rows/, "never written twice");
+  // The second record: nothing before its first session; begun, the paper of 08:00 is entered that same morning, under a name of its own.
+  const at = Date.parse("2025-05-12T22:00:00Z");
+  assert.deepEqual([F.RIGHT.from, F.RIGHT.registerId], ["2026-12-31", "2026-12-30-earn-filings-readings-forward-right-clock"]);
+  assert.equal(await F.writeForward(sql, at, F.RIGHT), "", "not before its first session");
+  assert.match(await F.writeForward(sql, at, { ...F.RIGHT, from: "2025-05-12" }), /1 rows for 2025-05-12/);
+  assert.match(await F.writeForward(sql, at, { ...F.RIGHT, from: "2025-05-12" }), /0 rows/, "never written twice");
+  const kinds = await sql<{ kind: string; slot: string; reg: string }>`select kind, slot, detail->>'registerId' as reg from estimates where kind like 'filings-fwd%' order by kind`;
+  assert.deepEqual(kinds.map((k) => [k.kind, k.slot, k.reg]), [["filings-fwd", "2025-05-13", F.FWD_REGISTER], ["filings-fwd-right", "2025-05-12", F.RIGHT.registerId]]);
+  // The daily call: before the first session it says when the second begins; a second one that fails leaves the first as written.
+  assert.deepEqual(await F.writeBoth(sql, Date.parse("2025-05-13T22:00:00Z")), { ok: true, note: "filings forward: 0 rows for 2025-05-13", right: "begins 2026-12-31" });
+  let calls = 0;
+  const failing = Object.assign(async () => [], { query: async () => { if (++calls > 2) throw new Error("the store said no"); return []; } }) as unknown as Parameters<typeof F.writeBoth>[0];
+  const bad = await F.writeBoth(failing, Date.parse("2027-01-05T23:00:00Z"));
+  assert.equal(bad.ok, false);
+  assert.match(bad.note, /nothing decided on 2027-01-05/);
+  assert.match(bad.right, /not written: the store said no/);
 });
 
 const COMPANYFACTS = { facts: { "us-gaap": { Assets: { units: { USD: [{ end: "2024-12-31", val: 10, accn: "0000001234-25-000010", filed: "2025-02-20", form: "10-K" }] } } } } };

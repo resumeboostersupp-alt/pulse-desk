@@ -360,8 +360,9 @@ async function main() {
   if (!process.env.FILINGS_TEST_MINUTE && nyHour >= 17 && windowOpen()) {
     const res = await fetch(`${BASE}/api/jobs?filings=forward`, { headers: auth, signal: AbortSignal.timeout(120_000) });
     const j = await res.json().catch(() => ({}));
-    say(`forward: ${j.note ?? j.why ?? res.status}`);
-    tally.stops.push(`forward: ${j.note ?? j.why ?? res.status}`);
+    const said = `forward: ${j.note ?? j.why ?? res.status}${j.right ? `; right clock: ${j.right}` : ""}`;
+    say(said);
+    tally.stops.push(said);
   }
 }
 

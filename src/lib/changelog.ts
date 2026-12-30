@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "A second record of company filings, with the right times",
+    changes: [
+      { kind: "model", text: "A second forward record of our company filing readings begins on December 31, with each filing's time read right. A paper from before the market opens counts from that morning, not the next day. The first record goes on unchanged, the two are never mixed, and nothing is judged before 2028." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Bond strategies, tested once each",
     changes: [
       { kind: "feature", text: "Treasury yield pages and bond fund pages now say which bond strategies we tested and what came of each. They also say in plain words how much a bond of 2, 5, 10 or 30 years loses when yields rise by one point." },
