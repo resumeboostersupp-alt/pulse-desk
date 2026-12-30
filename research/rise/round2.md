@@ -81,3 +81,122 @@ A second program, written separately in another language, made the cuts, the fil
 - Volume did not pass its check in round 1. It decides which rises are "main".
 - Companies that failed or were bought are still missing.
 - The full lists stay outside the repository.
+
+## 2. Stocks like the ones that rose (rise2-b)
+
+Entry: `2026-12-30-rise2-matched-controls-and-power`. Code: `src/lib/rise/like.ts`, `scripts/rise2-match.mjs`.
+
+An event before a rise says little on its own. The question is whether the same event was just as common at stocks like it that did not rise. So each main rise now has up to five such stocks: same sector, traded in like amounts, with like daily swings before the start, on the same days, and with no big rise of their own then.
+
+| Sessions | Main rises | With at least three like stocks | Share |
+|---|---:|---:|---:|
+| 1 | 8,355 | 7,767 | 93% |
+| 21 | 5,093 | 4,815 | 95% |
+| 63 | 1,951 | 1,836 | 94% |
+| 252 | 726 | 650 | 90% |
+| 756 | 161 | 118 | 73% |
+| **All** | **16,286** | **15,186** | **93%** |
+
+For 2,140 of them the limits had to be widened once to find three.
+
+**How alike are they?** "Apart" is the gap in means over the usual spread; 0.1 or less counts as even.
+
+| Known before the rise | Stocks that rose | Like stocks | Apart | |
+|---|---:|---:|---:|---|
+| Dollars traded a day (typical) | $17.5M | $17.8M | -0.01 | even |
+| Days with a filing, 60 sessions before | 4.8 | 4.7 | 0.01 | even |
+| Usual daily move | 4.9% | 4.2% | 0.30 | **not even** |
+| Price then (typical) | $19.6 | $24.8 | -0.27 | **not even** |
+| Gain over SPY, 21 sessions before | +2.1% | -1.8% | 0.15 | **not even** |
+| Gain over SPY, 63 sessions before | +9.7% | -1.0% | 0.23 | **not even** |
+
+So the stocks that rose were a bit wilder, cheaper and had already been rising. A later test on earlier gains or on swings cannot lean on this matching alone. The gain over the year before is left out of the table: one stock with a wrong stored price (RGC, up 18,000 times) carries its mean. It is in the counts file.
+
+**The same code looks forward.** For an event, it picks stocks alike at the close before it that had no such event within 20 sessions either side. The first price one could get is the open of the session after the filing's. We hold no checked opens in this copy, so **no gain after any event was worked out**.
+
+### Do we hold enough events to learn anything?
+
+Measured on 20,000 stock-days drawn by lot, not on events: over 20 sessions a stock ends about 11.7 points away from the mean of its like stocks, either side; the wildest third 17.0 points.
+
+| To see an average edge of | Events needed for one test | Shared over 30 kinds | Shared, wildest third |
+|---|---:|---:|---:|
+| 1 point | 1,066 | 2,158 | 4,591 |
+| 2 points | 267 | 540 | 1,148 |
+| 3 points | 119 | 240 | 511 |
+| 5 points | 43 | 87 | 184 |
+
+Stocks move more after an event than on a random day, so the last column is the safer one. Events held on main-list stocks, open years since 2019:
+
+| Smallest edge we could see (last column) | Kinds of event, with the number held |
+|---|---|
+| 1 point | runs of insider forms 46,976; results 45,301; other news 39,777; stakes over 5% (passive) 27,281; change of chiefs 21,440; agreements 13,013; offering papers 7,752; activist stakes 5,193 |
+| 2 points | charter changes 3,085; private share sales 1,647; deals closed 1,556; agreements ended 1,513 |
+| 5 points | splits 251; listing notices 225 |
+| **Too few for any of these** | small-company deals read 113; financings read 113; insider purchases read 53; halts 19; bankruptcies 5 |
+
+This says what could be seen, not that there is an edge. The companies that failed are missing, which hurts bankruptcies and listing notices most.
+
+## 3. What happened around the rises since 2019 (rise2-c)
+
+Entry: `2026-12-30-rise2-events-at-rises-first-look`. Code: `src/lib/rise/events.ts`, `scripts/rise2-look.mjs`. **This looks back from rises only. It does not say how often a rise follows an event, and nothing here can feed a BUY.** Every event "happened with" the rise. No document was read, so "caused" is not used.
+
+"With news" means results, an agreement, a deal, a change of chiefs, an activist stake or another 8-K news item on the days around the start. The like stocks are looked at on the same calendar days.
+
+| Sessions | Rises compared | With news | Like stocks | Difference (95% range) | No event found | Like stocks |
+|---|---:|---:|---:|---|---:|---:|
+| 1 | 5,991 | **49%** | 12% | 37 points (32 to 43) | **46%** | 81% |
+| 21 | 3,835 | 55% | 33% | 22 (19 to 25) | 33% | 50% |
+| 63 | 1,447 | 63% | 33% | 30 (26 to 34) | 28% | 50% |
+| 252 | 434 | 69% | 31% | 38 (32 to 43) | 24% | 52% |
+| 756 | 9 | too few to say | | | | |
+
+The rest had only routine papers (insider forms, passive stakes, offering papers, charter changes): 5% of one-session rises against 7% of like stocks.
+
+**Read the first row; be careful with the others.** For longer rises the days looked at are picked from the stock's own path (its biggest day, its lowest close). A stock's biggest day tends to be its own news day, and the like stocks are judged on that day, not on their own biggest. That makes the difference look larger than it is.
+
+**What stands out in one-session rises**
+
+| Event on the day or the session before | Rises | Like stocks |
+|---|---:|---:|
+| Results | 38.2% | 7.0% |
+| Other news (8-K 7.01, 8.01) | 17.7% | 4.3% |
+| Agreement | 3.5% | 1.1% |
+| Change of chiefs | 3.4% | 1.7% |
+| Private share sale | 1.3% | 0.2% |
+| Offering papers | 1.8% | 1.0% |
+| Activist stake | 1.1% | 0.7% |
+| Runs of insider forms | 3.9% | 3.9% |
+
+- **Results are the one big thing we can see.** Taking results out, other news explains 6.5% of one-session rises against 2.1% of like stocks, and agreements 2.2% against 0.9%.
+- **Runs of insider forms are no more common** at stocks that rose than at stocks like them, in any window.
+- **By year** the share with news runs from 35% in 2020, when the whole market swung, to 75% in 2019.
+- **Nearly half of the one-session rises have nothing on file.** 501 of those 2,759 fell on days when 20 or more main stocks jumped together (19 March and 9 November 2020 lead). Reading the names and days of 50 drawn by lot, I recognise drug approvals (Biogen, 7 June 2021), days when Chinese stocks jumped together, and foreign companies. Foreign companies report on form 6-K, which our store does not sort by kind, so their news reads as "nothing found".
+- On longer rises, 27% to 28% of the gain came on days with news and the session after, which are 10% to 12% of the days.
+
+**What I expected, and what came out:** 60% of one-session rises with news against 12%; it is 49% against 12%. Results 40% against 5%; they are 38% against 7%. A quarter with nothing found; it is 46%. For longer rises 75% against 45%; they are 55% to 69% against 31% to 33%.
+
+Of the 13,026 main rises since 2019, 533 have days before our filing list for that company begins and 777 have no like stocks to compare; both are apart. The one-session shares were worked out again by a second program and agree to the last digit shown.
+
+**Not in this look:** headlines, economic figures, dividends, drug approvals, Congress trades. They are not in the copy we worked from. The Fed's decision days we hold start in 2026; they are counted, not compared, because they are the same day for everyone.
+
+The years before 2019: `research/rise/backfill-plan.md`.
+
+## Changelog lines
+
+- The list of big stock rises since 2011 no longer mixes in an earlier company that used the same ticker, so you can trust that a rise belongs to the company named.
+- Big rises that cross a day with no stored price are now marked, so you can tell which ones we did not watch every day.
+- You can now see how often news came with a big one-day rise since 2019, next to stocks like it that did not rise: 49% against 12%.
+- You can now see how often we found nothing behind a big one-day rise: 46%, stated instead of guessed at.
+
+## For the owner
+
+| Question | Answer |
+|---|---|
+| Can I trust the list? | Mostly. An AI model read 200 at random: 1 was wrong. 6 known wrong ones remain among 16,286. |
+| What came with the big one-day rises? | Company results in 38%. Some other company news in 11% more. Nothing we hold in 46%. |
+| Does this tell me what to buy? | No. It looks back from rises. Whether a rise follows an event is the next question. |
+| What is the biggest hole? | Companies that failed or were bought are not in the price history. |
+
+**Requests:** none to any outside host and none to Marketstack. On our own site: one filings status read, one refused call to a round 1 route that is not live yet, one database size read and 12 page views, all inside the agreed minutes. **Storage:** nothing written.
+
+**Not verified:** round 1's live routes (`?rise=gone`, `?rise=years`) have not been run. Opens, highs and lows are unchecked. The matching was not worked out by a second program.
