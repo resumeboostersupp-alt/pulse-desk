@@ -1,0 +1,1215 @@
+{
+ "registerId": "2026-12-30-rise4-after-company-news",
+ "note": "Counts only: no price after an event was read. Halves: entered before 2022, and 2022 with 2025 and 2026. Lead: the smallest mean lead 8 tries in 10 would show at a one-sided p of 0.05 in 1,000.",
+ "kinds": {
+  "agreement": {
+   "21": {
+    "alone": {
+     "events": 11108,
+     "stocks": 2378,
+     "withLike": 10850,
+     "halves": [
+      5204,
+      5646
+     ],
+     "months": [
+      35,
+      35
+     ]
+    },
+    "results": {
+     "events": 1347,
+     "stocks": 948,
+     "withLike": 1326,
+     "halves": [
+      536,
+      790
+     ],
+     "months": [
+      35,
+      34
+     ]
+    },
+    "small": {
+     "events": 2828,
+     "stocks": 1028,
+     "withLike": 2750,
+     "halves": [
+      1427,
+      1323
+     ],
+     "months": [
+      35,
+      35
+     ]
+    },
+    "leftOut": {
+     "held-back years": 5618,
+     "not on the main list that day": 3306,
+     "window not over": 364
+    },
+    "smallestLead": {
+     "all": 0.005294162201418517,
+     "widestThird": 0.007722835593242455
+    }
+   },
+   "63": {
+    "alone": {
+     "events": 8293,
+     "stocks": 2299,
+     "withLike": 8097,
+     "halves": [
+      4083,
+      4014
+     ],
+     "months": [
+      35,
+      31
+     ]
+    },
+    "results": {
+     "events": 983,
+     "stocks": 751,
+     "withLike": 966,
+     "halves": [
+      418,
+      548
+     ],
+     "months": [
+      34,
+      30
+     ]
+    },
+    "small": {
+     "events": 2163,
+     "stocks": 955,
+     "withLike": 2107,
+     "halves": [
+      1146,
+      961
+     ],
+     "months": [
+      35,
+      31
+     ]
+    },
+    "leftOut": {
+     "held-back years": 4852,
+     "window not over": 747,
+     "not on the main list that day": 2467
+    },
+    "smallestLead": {
+     "all": 0.0114305998419103,
+     "widestThird": 0.016362057104278516
+    }
+   },
+   "set": "fresh",
+   "held": 26435
+  },
+  "deal-closed": {
+   "21": {
+    "alone": {
+     "events": 1312,
+     "stocks": 899,
+     "withLike": 1276,
+     "halves": [
+      596,
+      680
+     ],
+     "months": [
+      35,
+      34
+     ]
+    },
+    "results": {
+     "events": 203,
+     "stocks": 193,
+     "withLike": 196,
+     "halves": [
+      85,
+      111
+     ],
+     "months": [
+      26,
+      27
+     ]
+    },
+    "small": {
+     "events": 381,
+     "stocks": 289,
+     "withLike": 368,
+     "halves": [
+      178,
+      190
+     ],
+     "months": [
+      35,
+      34
+     ]
+    },
+    "leftOut": {
+     "held-back years": 610,
+     "not on the main list that day": 530,
+     "window not over": 41
+    },
+    "smallestLead": {
+     "all": 0.01543784850867448,
+     "widestThird": 0.022519892932999178
+    }
+   },
+   "63": {
+    "alone": {
+     "events": 1166,
+     "stocks": 850,
+     "withLike": 1131,
+     "halves": [
+      569,
+      562
+     ],
+     "months": [
+      35,
+      30
+     ]
+    },
+    "results": {
+     "events": 176,
+     "stocks": 169,
+     "withLike": 170,
+     "halves": [
+      82,
+      88
+     ],
+     "months": [
+      26,
+      24
+     ]
+    },
+    "small": {
+     "events": 332,
+     "stocks": 265,
+     "withLike": 319,
+     "halves": [
+      166,
+      153
+     ],
+     "months": [
+      35,
+      30
+     ]
+    },
+    "leftOut": {
+     "held-back years": 645,
+     "window not over": 126,
+     "not on the main list that day": 457
+    },
+    "smallestLead": {
+     "all": 0.030126552415914228,
+     "widestThird": 0.04377928568393162
+    }
+   },
+   "set": "fresh",
+   "held": 2794
+  },
+  "share-sale": {
+   "21": {
+    "alone": {
+     "events": 1376,
+     "stocks": 751,
+     "withLike": 1331,
+     "halves": [
+      591,
+      740
+     ],
+     "months": [
+      35,
+      34
+     ]
+    },
+    "results": {
+     "events": 207,
+     "stocks": 183,
+     "withLike": 204,
+     "halves": [
+      76,
+      128
+     ],
+     "months": [
+      24,
+      29
+     ]
+    },
+    "small": {
+     "events": 309,
+     "stocks": 227,
+     "withLike": 298,
+     "halves": [
+      152,
+      146
+     ],
+     "months": [
+      34,
+      33
+     ]
+    },
+    "leftOut": {
+     "held-back years": 917,
+     "not on the main list that day": 843,
+     "window not over": 62
+    },
+    "smallestLead": {
+     "all": 0.01511551972487049,
+     "widestThird": 0.022049697251495307
+    }
+   },
+   "63": {
+    "alone": {
+     "events": 1114,
+     "stocks": 701,
+     "withLike": 1080,
+     "halves": [
+      511,
+      569
+     ],
+     "months": [
+      35,
+      30
+     ]
+    },
+    "results": {
+     "events": 168,
+     "stocks": 153,
+     "withLike": 165,
+     "halves": [
+      63,
+      102
+     ],
+     "months": [
+      23,
+      24
+     ]
+    },
+    "small": {
+     "events": 260,
+     "stocks": 208,
+     "withLike": 252,
+     "halves": [
+      137,
+      115
+     ],
+     "months": [
+      34,
+      29
+     ]
+    },
+    "leftOut": {
+     "held-back years": 844,
+     "window not over": 145,
+     "not on the main list that day": 662
+    },
+    "smallestLead": {
+     "all": 0.030826212433617738,
+     "widestThird": 0.0448010400218203
+    }
+   },
+   "set": "fresh",
+   "held": 3901
+  },
+  "chiefs": {
+   "21": {
+    "alone": {
+     "events": 17835,
+     "stocks": 2585,
+     "withLike": 17440,
+     "halves": [
+      7748,
+      9692
+     ],
+     "months": [
+      35,
+      35
+     ]
+    },
+    "results": {
+     "events": 2629,
+     "stocks": 1402,
+     "withLike": 2585,
+     "halves": [
+      1130,
+      1455
+     ],
+     "months": [
+      35,
+      35
+     ]
+    },
+    "small": {
+     "events": 4590,
+     "stocks": 1212,
+     "withLike": 4473,
+     "halves": [
+      2215,
+      2258
+     ],
+     "months": [
+      35,
+      35
+     ]
+    },
+    "leftOut": {
+     "held-back years": 9653,
+     "window not over": 625,
+     "not on the main list that day": 4612
+    },
+    "smallestLead": {
+     "all": 0.0041757921332253615,
+     "widestThird": 0.006091418224363032
+    }
+   },
+   "63": {
+    "alone": {
+     "events": 12525,
+     "stocks": 2514,
+     "withLike": 12191,
+     "halves": [
+      5742,
+      6449
+     ],
+     "months": [
+      35,
+      31
+     ]
+    },
+    "results": {
+     "events": 1857,
+     "stocks": 1160,
+     "withLike": 1819,
+     "halves": [
+      855,
+      964
+     ],
+     "months": [
+      35,
+      30
+     ]
+    },
+    "small": {
+     "events": 3270,
+     "stocks": 1129,
+     "withLike": 3169,
+     "halves": [
+      1650,
+      1519
+     ],
+     "months": [
+      35,
+      31
+     ]
+    },
+    "leftOut": {
+     "held-back years": 7769,
+     "window not over": 1099,
+     "not on the main list that day": 3302
+    },
+    "smallestLead": {
+     "all": 0.009396604048428245,
+     "widestThird": 0.013334609684486158
+    }
+   },
+   "set": "fresh",
+   "held": 41852
+  },
+  "other-news": {
+   "21": {
+    "alone": {
+     "events": 25227,
+     "stocks": 2654,
+     "withLike": 24564,
+     "halves": [
+      11422,
+      13142
+     ],
+     "months": [
+      35,
+      35
+     ]
+    },
+    "results": {
+     "events": 12494,
+     "stocks": 2075,
+     "withLike": 12217,
+     "halves": [
+      4615,
+      7602
+     ],
+     "months": [
+      35,
+      35
+     ]
+    },
+    "small": {
+     "events": 6983,
+     "stocks": 1312,
+     "withLike": 6779,
+     "halves": [
+      3465,
+      3314
+     ],
+     "months": [
+      35,
+      35
+     ]
+    },
+    "leftOut": {
+     "held-back years": 17959,
+     "window not over": 1026,
+     "not on the main list that day": 9291
+    },
+    "smallestLead": {
+     "all": 0.0035185406086408284,
+     "widestThird": 0.0051326554825614525
+    }
+   },
+   "63": {
+    "alone": {
+     "events": 14324,
+     "stocks": 2510,
+     "withLike": 13832,
+     "halves": [
+      6695,
+      7137
+     ],
+     "months": [
+      35,
+      31
+     ]
+    },
+    "results": {
+     "events": 6921,
+     "stocks": 1771,
+     "withLike": 6728,
+     "halves": [
+      2958,
+      3770
+     ],
+     "months": [
+      35,
+      30
+     ]
+    },
+    "small": {
+     "events": 3958,
+     "stocks": 1149,
+     "withLike": 3806,
+     "halves": [
+      2025,
+      1781
+     ],
+     "months": [
+      35,
+      31
+     ]
+    },
+    "leftOut": {
+     "held-back years": 12007,
+     "window not over": 1880,
+     "not on the main list that day": 5444
+    },
+    "smallestLead": {
+     "all": 0.008851908985730104,
+     "widestThird": 0.012518649598398096
+    }
+   },
+   "set": "fresh",
+   "held": 103712
+  },
+  "passive-stake": {
+   "21": {
+    "alone": {
+     "events": 23523,
+     "stocks": 3096,
+     "withLike": 20062,
+     "halves": [
+      4581,
+      15481
+     ],
+     "months": [
+      35,
+      35
+     ]
+    },
+    "results": {
+     "events": 2566,
+     "stocks": 1535,
+     "withLike": 2175,
+     "halves": [
+      357,
+      1818
+     ],
+     "months": [
+      32,
+      31
+     ]
+    },
+    "small": {
+     "events": 6164,
+     "stocks": 1551,
+     "withLike": 5181,
+     "halves": [
+      1429,
+      3752
+     ],
+     "months": [
+      35,
+      34
+     ]
+    },
+    "leftOut": {
+     "held-back years": 10800,
+     "not on the main list that day": 5397,
+     "window not over": 792
+    },
+    "smallestLead": {
+     "all": 0.0038933639120545247,
+     "widestThird": 0.005679427311351361
+    }
+   },
+   "63": {
+    "alone": {
+     "events": 16380,
+     "stocks": 3028,
+     "withLike": 13384,
+     "halves": [
+      3660,
+      9724
+     ],
+     "months": [
+      35,
+      31
+     ]
+    },
+    "results": {
+     "events": 1628,
+     "stocks": 1145,
+     "withLike": 1296,
+     "halves": [
+      295,
+      1001
+     ],
+     "months": [
+      27,
+      25
+     ]
+    },
+    "small": {
+     "events": 4504,
+     "stocks": 1456,
+     "withLike": 3663,
+     "halves": [
+      1176,
+      2487
+     ],
+     "months": [
+      34,
+      30
+     ]
+    },
+    "leftOut": {
+     "held-back years": 9225,
+     "window not over": 1653,
+     "not on the main list that day": 3985
+    },
+    "smallestLead": {
+     "all": 0.008990441491908396,
+     "widestThird": 0.012726442208687794
+    }
+   },
+   "set": "fresh",
+   "held": 85792
+  },
+  "insider-forms": {
+   "21": {
+    "alone": {
+     "events": 41346,
+     "stocks": 2884,
+     "withLike": 40083,
+     "halves": [
+      17420,
+      22663
+     ],
+     "months": [
+      35,
+      35
+     ]
+    },
+    "results": {
+     "events": 2831,
+     "stocks": 1207,
+     "withLike": 2735,
+     "halves": [
+      1174,
+      1561
+     ],
+     "months": [
+      35,
+      35
+     ]
+    },
+    "small": {
+     "events": 9525,
+     "stocks": 1480,
+     "withLike": 9280,
+     "halves": [
+      4369,
+      4911
+     ],
+     "months": [
+      35,
+      35
+     ]
+    },
+    "leftOut": {
+     "held-back years": 20741,
+     "window not over": 1399,
+     "not on the main list that day": 8052
+    },
+    "smallestLead": {
+     "all": 0.0027544316671766237,
+     "widestThird": 0.004018014958575724
+    }
+   },
+   "63": {
+    "alone": {
+     "events": 22974,
+     "stocks": 2803,
+     "withLike": 22083,
+     "halves": [
+      10240,
+      11843
+     ],
+     "months": [
+      35,
+      31
+     ]
+    },
+    "results": {
+     "events": 1387,
+     "stocks": 793,
+     "withLike": 1333,
+     "halves": [
+      604,
+      729
+     ],
+     "months": [
+      35,
+      30
+     ]
+    },
+    "small": {
+     "events": 5679,
+     "stocks": 1369,
+     "withLike": 5484,
+     "halves": [
+      2745,
+      2739
+     ],
+     "months": [
+      35,
+      31
+     ]
+    },
+    "leftOut": {
+     "held-back years": 13305,
+     "window not over": 1899,
+     "not on the main list that day": 5111
+    },
+    "smallestLead": {
+     "all": 0.0071250090271409465,
+     "widestThird": 0.009907656416262761
+    }
+   },
+   "set": "fresh",
+   "held": 100649
+  },
+  "activist": {
+   "21": {
+    "alone": {
+     "events": 4624,
+     "stocks": 1327
+    },
+    "results": {
+     "events": 269,
+     "stocks": 220
+    },
+    "small": {
+     "events": 1618,
+     "stocks": 648
+    },
+    "leftOut": {
+     "not on the main list that day": 2197,
+     "held-back years": 2938,
+     "window not over": 235
+    }
+   },
+   "63": {
+    "alone": {
+     "events": 3379,
+     "stocks": 1269
+    },
+    "results": {
+     "events": 167,
+     "stocks": 148
+    },
+    "small": {
+     "events": 1182,
+     "stocks": 599
+    },
+    "leftOut": {
+     "not on the main list that day": 1607,
+     "held-back years": 2397,
+     "window not over": 398
+    }
+   },
+   "set": "judged before",
+   "held": 13597
+  },
+  "offering": {
+   "21": {
+    "alone": {
+     "events": 6381,
+     "stocks": 1967
+    },
+    "results": {
+     "events": 1024,
+     "stocks": 674
+    },
+    "small": {
+     "events": 1672,
+     "stocks": 810
+    },
+    "leftOut": {
+     "held-back years": 3764,
+     "window not over": 219,
+     "not on the main list that day": 2760
+    }
+   },
+   "63": {
+    "alone": {
+     "events": 4888,
+     "stocks": 1887
+    },
+    "results": {
+     "events": 712,
+     "stocks": 536
+    },
+    "small": {
+     "events": 1263,
+     "stocks": 742
+    },
+    "leftOut": {
+     "held-back years": 3186,
+     "window not over": 437,
+     "not on the main list that day": 2001
+    }
+   },
+   "set": "judged before",
+   "held": 27626
+  },
+  "listing-notice": {
+   "21": {
+    "alone": {
+     "events": 200,
+     "stocks": 164
+    },
+    "results": {
+     "events": 12,
+     "stocks": 11
+    },
+    "small": {
+     "events": 77,
+     "stocks": 63
+    },
+    "leftOut": {
+     "held-back years": 315,
+     "not on the main list that day": 314,
+     "window not over": 24
+    }
+   },
+   "63": {
+    "alone": {
+     "events": 173,
+     "stocks": 153
+    },
+    "results": {
+     "events": 11,
+     "stocks": 11
+    },
+    "small": {
+     "events": 65,
+     "stocks": 58
+    },
+    "leftOut": {
+     "held-back years": 313,
+     "not on the main list that day": 259,
+     "window not over": 34
+    }
+   },
+   "set": "judged before",
+   "held": 905
+  },
+  "agreement-ended": {
+   "21": {
+    "alone": {
+     "events": 1307,
+     "stocks": 845
+    },
+    "results": {
+     "events": 162,
+     "stocks": 145
+    },
+    "small": {
+     "events": 290,
+     "stocks": 237
+    },
+    "leftOut": {
+     "held-back years": 640,
+     "not on the main list that day": 369,
+     "window not over": 36
+    }
+   },
+   "63": {
+    "alone": {
+     "events": 1171,
+     "stocks": 800
+    },
+    "results": {
+     "events": 146,
+     "stocks": 130
+    },
+    "small": {
+     "events": 259,
+     "stocks": 216
+    },
+    "leftOut": {
+     "held-back years": 670,
+     "window not over": 102,
+     "not on the main list that day": 328
+    }
+   },
+   "set": "not on this round's list",
+   "held": 2585
+  },
+  "charter": {
+   "21": {
+    "alone": {
+     "events": 2554,
+     "stocks": 1344
+    },
+    "results": {
+     "events": 345,
+     "stocks": 282
+    },
+    "small": {
+     "events": 556,
+     "stocks": 402
+    },
+    "leftOut": {
+     "held-back years": 2015,
+     "not on the main list that day": 1014,
+     "window not over": 69
+    }
+   },
+   "63": {
+    "alone": {
+     "events": 2218,
+     "stocks": 1279
+    },
+    "results": {
+     "events": 277,
+     "stocks": 238
+    },
+    "small": {
+     "events": 491,
+     "stocks": 374
+    },
+    "leftOut": {
+     "held-back years": 2060,
+     "not on the main list that day": 882,
+     "window not over": 153
+    }
+   },
+   "set": "not on this round's list",
+   "held": 6170
+  },
+  "bankruptcy": {
+   "21": {
+    "alone": {
+     "events": 4,
+     "stocks": 3
+    },
+    "results": {
+     "events": 1,
+     "stocks": 1
+    },
+    "small": {
+     "events": 1,
+     "stocks": 1
+    },
+    "leftOut": {
+     "held-back years": 4,
+     "not on the main list that day": 2,
+     "window not over": 1
+    }
+   },
+   "63": {
+    "alone": {
+     "events": 4,
+     "stocks": 3
+    },
+    "results": {
+     "events": 1,
+     "stocks": 1
+    },
+    "small": {
+     "events": 1,
+     "stocks": 1
+    },
+    "leftOut": {
+     "held-back years": 3,
+     "not on the main list that day": 2,
+     "window not over": 1
+    }
+   },
+   "set": "not on this round's list",
+   "held": 13
+  },
+  "small-deal": {
+   "21": {
+    "alone": {
+     "events": 77,
+     "stocks": 44
+    },
+    "results": {
+     "events": 30,
+     "stocks": 22
+    },
+    "small": {
+     "events": 26,
+     "stocks": 15
+    },
+    "leftOut": {
+     "not on the main list that day": 262,
+     "window not over": 43
+    }
+   },
+   "63": {
+    "alone": {
+     "events": 49,
+     "stocks": 37
+    },
+    "results": {
+     "events": 20,
+     "stocks": 16
+    },
+    "small": {
+     "events": 17,
+     "stocks": 12
+    },
+    "leftOut": {
+     "not on the main list that day": 154,
+     "window not over": 85
+    }
+   },
+   "set": "not on this round's list",
+   "held": 532
+  },
+  "financing": {
+   "21": {
+    "alone": {
+     "events": 67,
+     "stocks": 55
+    },
+    "results": {
+     "events": 36,
+     "stocks": 28
+    },
+    "small": {
+     "events": 34,
+     "stocks": 28
+    },
+    "leftOut": {
+     "not on the main list that day": 267,
+     "window not over": 52
+    }
+   },
+   "63": {
+    "alone": {
+     "events": 47,
+     "stocks": 44
+    },
+    "results": {
+     "events": 22,
+     "stocks": 21
+    },
+    "small": {
+     "events": 23,
+     "stocks": 21
+    },
+    "leftOut": {
+     "window not over": 102,
+     "not on the main list that day": 171
+    }
+   },
+   "set": "not on this round's list",
+   "held": 509
+  },
+  "insider-buy": {
+   "21": {
+    "alone": {
+     "events": 35,
+     "stocks": 33
+    },
+    "results": {
+     "events": 0,
+     "stocks": 0
+    },
+    "small": {
+     "events": 18,
+     "stocks": 17
+    },
+    "leftOut": {
+     "not on the main list that day": 46,
+     "window not over": 47,
+     "held-back years": 3
+    }
+   },
+   "63": {
+    "alone": {
+     "events": 22,
+     "stocks": 22
+    },
+    "results": {
+     "events": 0,
+     "stocks": 0
+    },
+    "small": {
+     "events": 9,
+     "stocks": 9
+    },
+    "leftOut": {
+     "not on the main list that day": 26,
+     "window not over": 61,
+     "held-back years": 3
+    }
+   },
+   "set": "not on this round's list",
+   "held": 242
+  },
+  "halt": {
+   "21": {
+    "alone": {
+     "events": 0,
+     "stocks": 0
+    },
+    "results": {
+     "events": 0,
+     "stocks": 0
+    },
+    "small": {
+     "events": 0,
+     "stocks": 0
+    },
+    "leftOut": {
+     "window not over": 57
+    }
+   },
+   "63": {
+    "alone": {
+     "events": 0,
+     "stocks": 0
+    },
+    "results": {
+     "events": 0,
+     "stocks": 0
+    },
+    "small": {
+     "events": 0,
+     "stocks": 0
+    },
+    "leftOut": {
+     "window not over": 57
+    }
+   },
+   "set": "not on this round's list",
+   "held": 70
+  }
+ },
+ "split": {
+  "forward": 215,
+  "reverse": 35
+ },
+ "dividends": {
+  "files": 2306,
+  "note": "companies worth about $1 billion or more today; by ex-dividend day, the day of the news is not held",
+  "start": 150,
+  "raise": 2011,
+  "cut": 603
+ },
+ "onTheSameDay": {
+  "agreement": {
+   "deal-closed": 0.037270435722002164,
+   "share-sale": 0.07066978754051134,
+   "chiefs": 0.042851998559596684,
+   "other-news": 0.25,
+   "passive-stake": 0.009182571119913576,
+   "insider-forms": 0.018995318689232984
+  },
+  "deal-closed": {
+   "agreement": 0.3155487804878049,
+   "share-sale": 0.1402439024390244,
+   "chiefs": 0.16615853658536586,
+   "other-news": 0.43064024390243905,
+   "passive-stake": 0.007621951219512195,
+   "insider-forms": 0.022865853658536585
+  },
+  "share-sale": {
+   "agreement": 0.5704941860465116,
+   "deal-closed": 0.13372093023255813,
+   "chiefs": 0.061046511627906974,
+   "other-news": 0.36627906976744184,
+   "passive-stake": 0.00872093023255814,
+   "insider-forms": 0.0188953488372093
+  },
+  "chiefs": {
+   "agreement": 0.02668909447715167,
+   "deal-closed": 0.012223156714325764,
+   "share-sale": 0.004709840201850294,
+   "other-news": 0.17650686851696104,
+   "passive-stake": 0.009419680403700588,
+   "insider-forms": 0.046033081020465376
+  },
+  "other-news": {
+   "agreement": 0.11008046933840726,
+   "deal-closed": 0.022396638522218258,
+   "share-sale": 0.019978594363182306,
+   "chiefs": 0.12478693463352757,
+   "passive-stake": 0.008522614658897214,
+   "insider-forms": 0.022832679272208348
+  },
+  "passive-stake": {
+   "agreement": 0.004336181609488586,
+   "deal-closed": 0.0004251158440675084,
+   "share-sale": 0.0005101390128810101,
+   "chiefs": 0.007141946180334141,
+   "other-news": 0.00913999064745143,
+   "insider-forms": 0.01470900820473579
+  },
+  "insider-forms": {
+   "agreement": 0.005103274802882987,
+   "deal-closed": 0.0007255840951966333,
+   "share-sale": 0.0006288395491704155,
+   "chiefs": 0.019856818071881197,
+   "other-news": 0.013931214627775359,
+   "passive-stake": 0.008368403231267836
+  }
+ }
+}
