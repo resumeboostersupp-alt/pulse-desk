@@ -1,7 +1,7 @@
 {
- "upTo": "2026-12-30-algo26-rows-after-the-start",
- "entries": 748,
- "strategies": 358,
+ "upTo": "2026-12-30-earn-filings-readings-forward-right-clock",
+ "entries": 749,
+ "strategies": 359,
  "notStrategies": {
   "size": 98,
   "business": 11,
@@ -3221,6 +3221,11 @@
      "2026-12-27-buys2-quality-value-buy",
      "after",
      "not yet run"
+    ],
+    [
+     "2026-12-30-earn-filings-readings-forward-right-clock",
+     "after",
+     "running"
     ]
    ]
   },
@@ -3272,6 +3277,11 @@
      "2026-12-27-buys2-quality-value-buy",
      "after",
      "not yet run"
+    ],
+    [
+     "2026-12-30-earn-filings-readings-forward-right-clock",
+     "after",
+     "running"
     ]
    ]
   },
@@ -3318,6 +3328,11 @@
      "2026-12-27-buys2-quality-value-buy",
      "after",
      "not yet run"
+    ],
+    [
+     "2026-12-30-earn-filings-readings-forward-right-clock",
+     "after",
+     "running"
     ]
    ]
   },
@@ -3494,6 +3509,11 @@
      "2026-12-30-earn3-sector-waves-right-clock",
      "after",
      "did not pass"
+    ],
+    [
+     "2026-12-30-earn-filings-readings-forward-right-clock",
+     "after",
+     "running"
     ]
    ]
   },
@@ -3585,6 +3605,11 @@
      "2026-12-30-earn3-sector-waves-right-clock",
      "after",
      "did not pass"
+    ],
+    [
+     "2026-12-30-earn-filings-readings-forward-right-clock",
+     "after",
+     "running"
     ]
    ]
   },
@@ -3686,6 +3711,11 @@
      "2026-12-30-earn3-sector-waves-right-clock",
      "after",
      "did not pass"
+    ],
+    [
+     "2026-12-30-earn-filings-readings-forward-right-clock",
+     "after",
+     "running"
     ]
    ]
   },
@@ -3817,6 +3847,11 @@
      "2026-12-30-earn3-company-news-right-clock",
      "after",
      "did not pass"
+    ],
+    [
+     "2026-12-30-earn-filings-readings-forward-right-clock",
+     "after",
+     "running"
     ]
    ]
   },
@@ -3868,6 +3903,11 @@
      "2026-12-30-earn3-company-news-right-clock",
      "after",
      "did not pass"
+    ],
+    [
+     "2026-12-30-earn-filings-readings-forward-right-clock",
+     "after",
+     "running"
     ]
    ]
   },
@@ -3929,6 +3969,11 @@
      "2026-12-30-earn3-company-news-right-clock",
      "after",
      "did not pass"
+    ],
+    [
+     "2026-12-30-earn-filings-readings-forward-right-clock",
+     "after",
+     "running"
     ]
    ]
   },
