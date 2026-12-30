@@ -19517,6 +19517,242 @@
       "display": "With the switch on, our chance stands on the row of the bet, before the start and with the score during the game, whatever the call (BUY or NO BET), labelled untested, and only for a kind that passed its history test. For the during-game record this widens where the line stands (its entry spoke of the present BUY); nothing else of that entry changes.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-algo29-before-start-nfl-forward'.",
       "entered": "2026-12-30 by the algo29 builder, before any figure of the history entry."
+    },
+    {
+      "id": "2026-12-30-kpm158-coins-own-chance-history",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T23:53Z",
+      "family": "kpm158-2026-12-30",
+      "strategyMap": [
+        [
+          "OWN",
+          "km",
+          "score"
+        ],
+        [
+          "OWN",
+          "pm",
+          "score"
+        ]
+      ],
+      "planItem": "kpm158 brief, part 159: our own chance for questions on where Bitcoin or Ether ends at a set time, from the coin's own past prices only. Entered with the forward record and the display rule, alone in their commit, before any program of the round read a coin price.",
+      "claim": "From a coin's own last month of hourly prices, a chance that it ends above a level 1 to 168 hours from now can be given that (a) has a smaller log loss than the plain bell curve of the last 30 days' swing, and (b) is right as often as it says, near the price and far from it.",
+      "why": "The boards hold almost no chance to set beside a price and none of ours for coins. Cheap Yes bets of 2 to 20 cents lost badly in our own test, so the far ends must be right, not only the middle.",
+      "expected": "Written first. Better than the plain curve: yes (80%), by little: 0.002 to 0.010 of log loss over all levels, nearly all from calm and wild weeks being told apart and from the far ends. Candidate 5 is chosen (55%), candidate 3 or 4 otherwise. Calibration: up to 6 hours and 8 to 24 hours hold (75% each), 36 to 72 hours (50%), 96 to 168 hours do not hold or are too few to tell (65%). It says nothing about beating a price: firms with faster prices watch these markets, so a good chance will mostly agree with the price and make few BUYs.",
+      "neverUsed": "No price of a bet, no bookmaker's line and no option price (Deribit's included) enters the chance. Deribit's is a market's opinion of the same question: it stays an outside chance, beside ours. The coin's own price history is data.",
+      "noOutcomeRead": "No ending of any contract is read. The levels are made up, and the prices end on 2025-12-02, before the first row of any open forward test on these questions (2026-12-08). The site's own stored coin prices of December 2026 are not replayed, because where the coin stood at a real close is the ending of a real contract that open tests hold.",
+      "seenBefore": "2026-12-07-pm-price-ladder-history read these same hourly prices and scored a plain bell curve against Kalshi's price; it did not win, and its kill forbids another fit on those Kalshi rows. None of them is read here. Of the files only the number of hours, the first and last hour and the first line were looked at before this entry.",
+      "data": {
+        "source": "Coinbase hourly candles kept from 2026-12-07 (data/cache/pm-fair). Price at an hour = the close of the candle that ends there.",
+        "span": {
+          "BTC-USD": "13,500 hours, 2024-05-19 to 2025-12-02",
+          "ETH-USD": "10,200 hours, 2024-10-04 to 2025-12-02"
+        },
+        "gaps": "A case that needs an hour that is not there is left out and counted."
+      },
+      "cases": {
+        "closes": "Every day at 12:00 and at 17:00 New York time (when Polymarket's and Kalshi's daily questions settle).",
+        "hoursLeft": [
+          1,
+          2,
+          3,
+          4,
+          6,
+          8,
+          12,
+          16,
+          20,
+          24,
+          36,
+          48,
+          72,
+          96,
+          120,
+          168
+        ],
+        "groups": {
+          "1 to 6": [
+            1,
+            2,
+            3,
+            4,
+            6
+          ],
+          "8 to 24": [
+            8,
+            12,
+            16,
+            20,
+            24
+          ],
+          "36 to 72": [
+            36,
+            48,
+            72
+          ],
+          "96 to 168": [
+            96,
+            120,
+            168
+          ]
+        },
+        "levelsPercent": [
+          -15,
+          -10,
+          -7,
+          -5,
+          -4,
+          -3,
+          -2,
+          -1.5,
+          -1,
+          -0.5,
+          -0.25,
+          0,
+          0.25,
+          0.5,
+          1,
+          1.5,
+          2,
+          3,
+          4,
+          5,
+          7,
+          10,
+          15
+        ],
+        "parts": {
+          "fit": "moves that end before 2025-03-01",
+          "choose": "closes from 2025-03-01 to 2025-07-15",
+          "keptAside": "closes from 2025-07-16 to 2025-12-02, read once by the final run"
+        }
+      },
+      "known": "Only prices up to the moment of the chance. On the site the newest stored price is some minutes old; the time left is counted from the minute of that price, never from the clock, so the test and the site do the same sum. The site gives no chance on a price more than 40 minutes old.",
+      "candidates": [
+        "1 plain (the control): bell curve of the log price, no drift (less half the variance), swing = standard deviation of the last 720 hourly moves, times the square root of the hours left. The formula of 2026-12-07.",
+        "2 hour of the week: as 1, the hours left weighted by how much coins move in each of the 168 hours of the UTC week. Weights: mean of (move squared / mean square of the 720 moves before), each such value capped at 25, over the fit part, both coins together, averaged with the hour before and after, scaled to mean 1.",
+        "3 recent swing: as 1, with variance an hour = exp(a) x v24^b x v168^c x v720^d, the mean squares of the last 24, 168 and 720 hourly moves; a, b, c, d for each group of hours left by least mean of (realised / said + log said) on the fit part, both coins together.",
+        "4 fat ends: as 1, with Student's t in place of the bell, its middle at the last price; degrees of freedom (3, 4, 5, 6, 8, 10, 15, 30, 200) and scale (0.50 to 1.50 by 0.02) for each group by the likelihood of the coins' own past moves of that length on the fit part.",
+        "5 all three: 3 with the moves and the hours left weighted as in 2, then the ends of 4 fitted on it."
+      ],
+      "chosen": "The one with the least mean log loss over all cases of the choosing part. A simpler one (lower number) within 0.0002 of it is taken instead. Everything fitted is then frozen as 'coins-own-v1', and the kept-aside part is read once for the chosen one and the control.",
+      "measure": "Log loss (chance held inside 0.001 and 0.999) and Brier, chosen less control, mean over all cases. The error by the New York day of the close and again by the ISO week, because longer stretches overlap; the larger error counts.",
+      "calibration": "The chance is folded to the less likely side, so a rise or fall of the whole stretch does not hide an error at the ends: said under 2%, 2 to 10%, 10 to 20%, 20 to 35%, 35 to 50%. In each, what was said against what came true. Unfolded tenths are printed beside it.",
+      "passRule": {
+        "better": "gain in log loss above zero with t at least 2 on the kept-aside part, above zero in each half of it by date and for each coin, and Brier not worse",
+        "calibrated": "for a group of hours left: every folded band with at least 200 cases on at least 30 days is off by at most 1.0, 2.0, 3.0, 4.0 and 5.0 points (in the order above). A band with fewer is said to be too few and shown, and does not count. A group with fewer than three bands to judge does not pass.",
+        "else": "did not pass, with the figures"
+      },
+      "meaning": "A group of hours left that is calibrated may be shown as our own chance, labelled untested, if the chosen one is also not worse than the control on the kept-aside part. 'Better than a plain curve' only if 'better' passes. A group that is not calibrated gets no chance on the site in this version. Never 'beats the price'.",
+      "alsoShown": [
+        "the five candidates on the choosing part",
+        "by coin and by each number of hours left",
+        "log loss by folded band",
+        "ranges 1% wide around made-up middles, from the same chances",
+        "the smallest gain the kept-aside part can show, worked out from the choosing part before it is read"
+      ],
+      "secondProgram": "The chosen chance is written twice, sharing only the frozen numbers; they agree to 0.0005 on at least 4,000 made-up cases.",
+      "limits": "One stretch of 19 months; the kept-aside part holds one crash and one long fall. Two coins that move together. Coinbase's price, not the CF index (Kalshi) or Binance's Tether pair (Polymarket). Other coins are not tested and get no chance.",
+      "kill": "One final run. No candidate, level, hour or part changes after it; another try needs a new entry and prices after 2025-12-02 that no open test holds.",
+      "multipleTesting": "One question, after a choice among five made on other days. The calibration bars are conditions, not extra chances to pass.",
+      "display": "Nothing until the switch is on; see 2026-12-30-kpm158-coins-own-chance-forward.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-kpm158-coins-own-chance-history'.",
+      "entered": "2026-12-30 by the kpm158 builder."
+    },
+    {
+      "id": "2026-12-30-kpm158-coins-own-chance-forward",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T23:53Z",
+      "family": "kpm158-2026-12-30",
+      "strategyMap": [
+        [
+          "OWN",
+          "km",
+          "after"
+        ],
+        [
+          "OWN",
+          "pm",
+          "after"
+        ],
+        [
+          "OWN",
+          "km",
+          "score"
+        ],
+        [
+          "OWN",
+          "pm",
+          "score"
+        ]
+      ],
+      "planItem": "kpm158 brief, part 160: the live record of our own coin chance beside the price.",
+      "claim": "FORWARD: on open Kalshi and Polymarket questions about where Bitcoin or Ether ends at a set time, our own chance ('coins-own-v1') is closer to what happens than the middle of the exchange's price of the same minute, and buying the side it favours at the asking price makes money after the fee.",
+      "expected": "Written first. Closer than the price: DID NOT PASS (90%). After fees: DID NOT PASS (92%), a loss of 2 to 6 cents a share. Few flags, because our chance mostly agrees with the price.",
+      "question": "Kept only when title, outcome and stored rule together say all of: the coin (Bitcoin or Ether, in dollars or Tether), the level or range, the side, one settling minute with its time zone, and whose price settles it (CF Benchmarks' index over the last 60 seconds, or the close of one Binance minute). Two programs that share nothing must read the same. Anything missing, cut off or in disagreement is 'not sure' and gets no chance. 'Touches at any time', 'which first', 'up or down', yearly highs and lows and other coins are left out by name.",
+      "chance": "The frozen 'coins-own-v1' on the site's own stored coin prices, no request added: the newest one, at most 40 minutes old, and the 30 days before it. At least 500 of the last 720 hours, and 18 of the last 24, must hold a price. Time left runs from the minute of that price to the settling minute; only for groups of hours left that passed 2026-12-30-kpm158-coins-own-chance-history. Its range: the chance with the swing 15% smaller and larger and the price 0.15% lower and higher, widest of these, and at least 3 points each way.",
+      "data": "Table coin_chances (migration 0397): one row a question, written once and never edited, at the first run with 12 to 15 hours left in which the exchange's bid and ask were read at most 30 minutes before. It holds our chance and range, the coin price with its minute, the outside chance if the site holds one, bid, ask, their time and the fee rate, and the flag. A question with no such price in those hours gets no row and is counted. Rows count when the question closes on or after 2027-01-08 00:00 UTC; earlier ones are kept, marked and never judged.",
+      "flag": "src/lib/bet-models/mismatch.ts flagFor, unchanged, on our chance and range: a two-sided price no wider than 10 cents; the near end of the range must beat the asking price and its fee by 2 cents. Where the exchange gives the size, $25 must fill at that price.",
+      "cell": "Result per flagged share = 1 if the bought side won, else 0, less cost with fee; mean with t clustered by the UTC day of the close.",
+      "sequential": {
+        "version": "seq-v1",
+        "alpha": 0.025,
+        "spending": "obf",
+        "plannedRows": 1500,
+        "checkpoints": [
+          {
+            "date": "2027-04-20",
+            "rows": 300
+          },
+          {
+            "date": "2027-07-20",
+            "rows": 800
+          },
+          {
+            "date": "2027-12-31"
+          }
+        ],
+        "minRows": 200,
+        "statistic": "mean result per flagged share after the fee (unit = the one row a question has, when it carries a flag, settled yes or no), clustered t by the UTC day the question closes (CR1), to z through the Student tail with G - 1 df",
+        "hash": "469284ebc0ef0fdc"
+      },
+      "passRule": "By the sequential design (bp7, seq-v1), looks 2027-04-20 with at least 300 settled flags, 2027-07-20 with at least 800, 2027-12-31 (final). PASSES at the first look whose z clears that look's boundary (one-sided 0.025 over all looks) with ALL other bars: both halves of the days above zero, at least 60 days, and, on every settled row, flagged or not, a log loss smaller than that of the price's middle with t at least 2 by day. DID NOT PASS at the final look otherwise; TOO FEW TO TELL under 200 settled flags or 60 days at the final look.",
+      "power": "A rough sum, not a measurement: all questions of one day rest on the same one or two price moves, so a day is nearly one bet. With a daily spread of about 35 cents a share the record can show a gain of about 12 cents by the first look, 6 by the second and 4 by the last. Smaller gains cannot be told from luck by the end of 2027.",
+      "outcome": "How a contract settled is read by the judge only, on a look's day, from the site's stored results. Until then counts: rows, prices, flags, how many are settled. Other open tests hold the same contracts; no reader of theirs is changed.",
+      "heldBack": "Until a look, counts only.",
+      "mustAlsoReport": [
+        "log loss and Brier of ours, the price's middle and the outside chance on the same rows",
+        "calibration in tenths of ours and of the price",
+        "by exchange, coin, kind of question and side",
+        "flags on long shots (cost under 20 cents) alone",
+        "questions left without a row and why"
+      ],
+      "judge": "src/lib/kpm158/judge.server.ts, called by /api/jobs?mode=looks",
+      "size": "At most 400 rows a run and 40,000 in all, then it stops and says so. About 100 to 250 rows a day, 1 to 3 MB a month with its index, 12 MB at the ceiling. The newest chances are one stored value, written over. Rows are dropped 60 days after the last look.",
+      "kill": "The chance, range, distance, flag and looks never change under this entry; a change is a new version with a new entry.",
+      "display": "Two switches, both off. Recording: the step runs. Showing: one sentence on the bet, 'We think this happens about 4 times in 10 (untested).', whatever the call. It changes no call.",
+      "unchanged": "2026-12-08-bm-flags-crypto-forward, 2026-12-08-sig-23-crypto-threshold-options-implied and the 15-minute Bitcoin tests: none of their rows, rules or endings is touched or read.",
+      "multipleTesting": "One new primary cell, entered in the whole-register step by its stagewise-ordering p.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-kpm158-coins-own-chance-forward' (reads sequentialLedgerRead).",
+      "entered": "2026-12-30 by the kpm158 builder, before any figure of the history entry."
+    },
+    {
+      "id": "2026-12-30-kpm158-coins-own-chance-buy-shown",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T23:53Z",
+      "family": "kpm158-2026-12-30",
+      "planItem": "kpm158 brief, part 160 item 3: the group 'Coins' of the 'own chance' BUYs, beside Props and Weather.",
+      "describes": "DESCRIPTIVE, no pass or fail: when the bet pages may call a BUY from our own coin chance.",
+      "opens": "Only when 2026-12-30-kpm158-coins-own-chance-forward has a recorded look, committed in the site's list of looks, at which its own frozen design says PASSES; the first reading of that look kept in the store agrees with it on day, rows and z and says its other bars are met; and the site still runs 'coins-own-v1'. Then only on an exchange whose own flags had a mean above zero in that reading. No setting, stored value or date opens it. Anything missing or in disagreement reads as not open.",
+      "row": "A bet is called BUY YES or BUY NO only when all hold now: our chance was worked out at most 45 minutes ago; the bid and ask were read at most 30 minutes ago; the entry's flag rule clears on them; 12 to 15 hours are left, as in the test; $25 fills at the price; the present vetoes pass; and no other kind of BUY points to the other side.",
+      "closes": "On the flags settled after the look: a mean below zero at a day-clustered t of -1.64 or lower with at least 100 flags on at least 10 days, or a mean of zero or less over at least 300 flags in any 91 days after it. Kept the first time it is seen; only a new entry opens it again.",
+      "until": "Until a pass no page calls a BUY from it. The bet may show the sentence of the record's display line.",
+      "practiceCards": "One function hands a practice card its facts: side, our chance with its range, the highest price still worth paying after the fee at the near end of the range, or no card with the reason. It says 'practice only' until this group is open. It gives no amount.",
+      "expected": "Never opens (92%).",
+      "unchanged": "2026-12-28-buys14-own-chance-buy-shown, its groups, rules and version.",
+      "multipleTesting": "No tested part.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-kpm158-coins-own-chance-buy-shown' (descriptive record).",
+      "entered": "2026-12-30 by the kpm158 builder."
     }
   ]
 }
