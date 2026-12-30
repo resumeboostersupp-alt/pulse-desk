@@ -17637,6 +17637,159 @@
       "display": "No page says less than before. No stake, order or advice.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-algo27-prices-during-games' (a clarification; no verdict of its own).",
       "entered": "2026-12-30 by the algo27 builder."
+    },
+    {
+      "id": "2026-12-30-rise9-before-the-rise",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T18:29Z",
+      "family": "rise-2026-12-30",
+      "strategyMap": "described",
+      "planItem": "rise9 (research/rise/round8.md section 9): before the rise, first of two rounds. Entered alone in its commit with its test-ledger row. The program had been tried on made-up markets only: with nothing hidden it found nothing in four of them, with an activist's paper made to bring rises it found that and nothing else. On real stocks the days had been drawn and the days behind each condition counted (research/rise/round9-counts.json); what followed was counted once over all days together, and never by a condition.",
+      "claim": "Does anything seen at the close before point to a rise of 15%, beyond what swing, past gain, price and dollars traded already say? Told as: of 1,000 such stock-days, how many were followed by a rise of 15% and how many by a fall of 15%.",
+      "expected": "Written before any day was split by a condition. The base carries nearly everything: its top twentieth has two to three times as many rises within 21 sessions as all days, and as many times more falls. Results due: a bigger move within 5 sessions, both ways alike. New to the market and shares sold: a little more of both, falls first. Like movers rising: a bigger move, not a direction. Insiders' forms, results just out and an activist's paper: nothing measurable. No condition points to a rise (75%); one at most does, and none would pay a round trip of about 0.7 points.",
+      "seenBefore": "Read, not scored again: 2026-12-02-exploder-anatomy (30 conditions; all that carried were swing, a deep fall or a low price, and brought collapses too), 2026-12-07-explosive-v2-history (coil, quiet buying, quiet high, peers' jump, results ahead by a dates-only calendar, squeeze), 2026-12-07-explosive-v3-history (12 more), 2026-12-07-explosive-lifecycle-history, 2026-12-06-explosive-h6-max-effect, 2026-12-08-explosive4-stocks-history (a ranker of big moves either way; it held results ahead and just out). Overlap: 2026-12-14-catalysts5-explosion-precursors-history asks which filings come before a rise of 50% in five sessions against other matched stocks; it has not been run, is not scored here, and shares the papers but not the outcome, the matching or the base. Not tried anywhere before: like movers found from prices alone, results due by the company's own habit, new shares from filed counts, as additions to a fitted base.",
+      "days": {
+        "board": "The stock-days of today's companies held outside the repository (list v3), 2011-12-27 to 2026-12-24. Main list that day: price then at least $5, usual dollars traded at least $1 million a day.",
+        "draw": "By lot, seed 20260109: one session in every run of five for every stock. A day counts when it is on the main list, has 63 sessions either side that touch neither 2023 nor 2024 (2026-12-30-rise1-held-back-years), 90% of the closes ahead are held, and no price in that stretch is in doubt.",
+        "open forward records": "No window goes past 2026-12-01: the first forward stock record still open starts on 2026-12-02, and from then on such records cover practically every listed stock. So no outcome held by one is counted.",
+        "fitted": "604,207 days whose windows end by 2019-12-31",
+        "examined": "488,416 days, 2020-01-02 to 2026-09-01",
+        "code": "src/lib/rise/before.ts, scripts/rise9-before.mjs"
+      },
+      "followed": "Within 1, 5, 21 and 63 sessions: a first close 15% or more above the close of the day, and separately a first close 15% or more below it. Both can happen to one day. Closes, adjusted for splits.",
+      "base": "Eight plain logistic fits on the fitted days (four distances, rises and falls): logs of swing over 60 sessions, gain over 21 and over 63 sessions, price, and dollars traded a day, on one scale, cut at 4 either way, and their squares. Never refitted.",
+      "conditions": {
+        "like": "The 20 stocks whose daily moves had been most like its own (2026-12-30-rise8-stocks-that-moved-with-it; the list ends at the close five sessions before): over those five sessions the middle one of them rose 5% or more over SPY and 5% or more over stocks that swing as much.",
+        "results": "A results 8-K (item 2.02) public by this close or by one of the four before.",
+        "due": "58 to 62 sessions since the last results 8-K. A company that reports every 63 sessions is then one to five sessions away. Its own habit only; no calendar. By dates alone, results did come within five sessions for 64 in 100 such days and 6 in 100 others.",
+        "insiders": "Three or more Forms 4 in the last ten sessions, whatever they say.",
+        "activist": "A Schedule 13D or an amendment in the last 21 sessions.",
+        "sold": "The newest filed share count, public for less than 63 sessions, is 5% or more above the one before, on one share basis. More than three times or less than half of it: not known.",
+        "fresh": "First held close less than 250 sessions ago (listings in the first week of the history are not counted as new)."
+      },
+      "clock": "Every paper counts from the first close by which the SEC had accepted it, on the right clock (2026-12-30-earn3; no stored filing lacks the time). A share count counts from the day it was filed. Filings are held since 2019; without 63 sessions of them a condition is 'not known', never 'not there'. Nothing before a held-back year is read for a day after it.",
+      "droppedBeforeMeasuring": {
+        "its industry rising": "We hold today's industry label only; a company that changed its business carries the later one. The clock cannot be shown. The like movers ask the same from prices.",
+        "results due by the calendar": "The stored calendar gives a day, not an hour, and as later corrected. Replaced by the company's own habit.",
+        "distance under the year's high": "Tried before (exploder-anatomy, v2)."
+      },
+      "behindEach": {
+        "like": {
+          "known": 437073,
+          "there": 13291,
+          "stocks": 2488,
+          "2020 to 2022": 7429,
+          "2025 and 2026": 5862,
+          "rises at the rate of all days": {
+            "1": 40,
+            "5": 462,
+            "21": 2479,
+            "63": 5563
+          }
+        },
+        "results": {
+          "known": 386698,
+          "there": 33348,
+          "stocks": 2625,
+          "2020 to 2022": 19469,
+          "2025 and 2026": 13879,
+          "rises at the rate of all days": {
+            "1": 100,
+            "5": 1160,
+            "21": 6221,
+            "63": 13957
+          }
+        },
+        "due": {
+          "known": 386698,
+          "there": 19874,
+          "stocks": 2527,
+          "2020 to 2022": 11956,
+          "2025 and 2026": 7918,
+          "rises at the rate of all days": {
+            "1": 60,
+            "5": 691,
+            "21": 3708,
+            "63": 8318
+          }
+        },
+        "insiders": {
+          "known": 452819,
+          "there": 87719,
+          "stocks": 2781,
+          "2020 to 2022": 52652,
+          "2025 and 2026": 35067,
+          "rises at the rate of all days": {
+            "1": 264,
+            "5": 3052,
+            "21": 16364,
+            "63": 36713
+          }
+        },
+        "activist": {
+          "known": 452819,
+          "there": 16552,
+          "stocks": 1236,
+          "2020 to 2022": 9236,
+          "2025 and 2026": 7316,
+          "rises at the rate of all days": {
+            "1": 50,
+            "5": 576,
+            "21": 3088,
+            "63": 6927
+          }
+        },
+        "sold": {
+          "known": 339717,
+          "there": 16640,
+          "stocks": 890,
+          "2020 to 2022": 9791,
+          "2025 and 2026": 6849,
+          "rises at the rate of all days": {
+            "1": 50,
+            "5": 579,
+            "21": 3104,
+            "63": 6964
+          }
+        },
+        "fresh": {
+          "known": 481848,
+          "there": 16020,
+          "stocks": 617,
+          "2020 to 2022": 13894,
+          "2025 and 2026": 2126,
+          "rises at the rate of all days": {
+            "1": 48,
+            "5": 557,
+            "21": 2989,
+            "63": 6705
+          }
+        }
+      },
+      "cannotBeSettled": {
+        "like": "within 1 sessions",
+        "due": "within 1 sessions",
+        "activist": "within 1 sessions",
+        "sold": "within 1 sessions",
+        "fresh": "within 1 sessions"
+      },
+      "comparison": "Days with the condition against days without it of the same month and the same twentieth of the base's chance, put at the condition days' own base chance: 'like days'. LIFT is rises seen over rises on like days; the same for falls.",
+      "error": "One month (1 and 5 sessions) or one quarter (21 and 63) is one case: Student's t over the cases. Ranges: whole cases drawn again 2,000 times.",
+      "lines": {
+        "too few to tell": "fewer than 100 rises expected on like days",
+        "points to a rise": "rises: lift 1.25 or more, p below 0.05/28, and 1.1 or more in both 2020 to 2022 and 2025 to 2026; AND the lift of rises over the lift of falls is 1.15 or more with the low end of its range above 1",
+        "a bigger move, not a direction": "rises or falls clear their line, the second part does not hold",
+        "adds nothing we can measure": "everything else"
+      },
+      "onlyIfOnePoints": "It goes once through the shared bench (2026-12-30-buytest2-bench-check-v2): bought at the next open, held that many sessions, after costs, against like stocks and SPY. None points: no buying is priced.",
+      "lookBack": "No line, for the stock pages: at the close before each one-day rise of 15% or more over SPY since 2019 (round 7's rises, main list), how often was each condition there, and three facts of the base (among the fifth of stocks that swing the most; up 15% or more in 21 sessions; down 15% or more), beside the ordinary days drawn here for the same stocks, each stock counted as often as it rose. It looks back from rises: it can say what came before, never how often a rise came after. Code scripts/rise9-back.mjs.",
+      "checkedTwice": "A second program in another language, written from this entry, makes the draw, the readings, the conditions, what followed, the like days and the words again, shows that the weights are the best ones, and finds the like movers again for a share of the days.",
+      "limits": "Companies that have gone are missing: a sign of coming rises among today's companies is flattered by it, and falls are too few. Said beside every figure. A touch at a close is not a price anyone got. Past traded dollars are not exact. Days of one stock lie close together; the cases by month and quarter answer for it.",
+      "heldBack": "2023 and 2024 stay closed, also as the past of a later day. The second round registers one final list and opens them once.",
+      "multipleTesting": "Seven conditions at four distances: 28, all shown.",
+      "kill": "Fixed here. One scoring. Another number, window, condition or line is a new entry.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise9-before-the-rise'.",
+      "entered": "2026-12-30 by the rise9 builder."
     }
   ]
 }

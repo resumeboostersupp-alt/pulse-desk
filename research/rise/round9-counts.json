@@ -1,0 +1,120 @@
+{
+ "registerId": "2026-12-30-rise9-before-the-rise",
+ "what": "days behind each condition; what followed is counted once over all days together, never by condition",
+ "signs": {
+  "like": {
+   "known": 437073,
+   "there": 13291,
+   "share": 0.03041,
+   "stocks": 2488,
+   "early": 7429,
+   "late": 5862,
+   "risesAtPooledRate": {
+    "1": 40.00231,
+    "5": 462.44852,
+    "21": 2479.46313,
+    "63": 5562.63465
+   }
+  },
+  "results": {
+   "known": 386698,
+   "there": 33348,
+   "share": 0.08624,
+   "stocks": 2625,
+   "early": 19469,
+   "late": 13879,
+   "risesAtPooledRate": {
+    "1": 100.36846,
+    "5": 1160.31398,
+    "21": 6221.13735,
+    "63": 13957.01906
+   }
+  },
+  "due": {
+   "known": 386698,
+   "there": 19874,
+   "share": 0.05139,
+   "stocks": 2527,
+   "early": 11956,
+   "late": 7918,
+   "risesAtPooledRate": {
+    "1": 59.81536,
+    "5": 691.49814,
+    "21": 3707.5352,
+    "63": 8317.79407
+   }
+  },
+  "insiders": {
+   "known": 452819,
+   "there": 87719,
+   "share": 0.19372,
+   "stocks": 2781,
+   "early": 52652,
+   "late": 35067,
+   "risesAtPooledRate": {
+    "1": 264.01045,
+    "5": 3052.10453,
+    "21": 16364.15819,
+    "63": 36712.71904
+   }
+  },
+  "activist": {
+   "known": 452819,
+   "there": 16552,
+   "share": 0.03655,
+   "stocks": 1236,
+   "early": 9236,
+   "late": 7316,
+   "risesAtPooledRate": {
+    "1": 49.81704,
+    "5": 575.91211,
+    "21": 3087.80933,
+    "63": 6927.44931
+   }
+  },
+  "sold": {
+   "known": 339717,
+   "there": 16640,
+   "share": 0.04898,
+   "stocks": 890,
+   "early": 9791,
+   "late": 6849,
+   "risesAtPooledRate": {
+    "1": 50.0819,
+    "5": 578.97399,
+    "21": 3104.22591,
+    "63": 6964.27963
+   }
+  },
+  "fresh": {
+   "known": 481848,
+   "there": 16020,
+   "share": 0.03325,
+   "stocks": 617,
+   "early": 13894,
+   "late": 2126,
+   "risesAtPooledRate": {
+    "1": 48.21587,
+    "5": 557.40164,
+    "21": 2988.56364,
+    "63": 6704.79325
+   }
+  }
+ },
+ "days": {
+  "fitted": 604207,
+  "examined": 488416,
+  "from": "2020-01-02",
+  "to": "2026-09-01"
+ },
+ "risesPer1000": {
+  "1": 3.00973,
+  "5": 34.79411,
+  "21": 186.55204,
+  "63": 418.52642
+ },
+ "dueCameTrue": {
+  "due": 0.63581,
+  "other": 0.0559
+ }
+}
