@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Search companies' filings and earnings",
+    changes: [
+      { kind: "feature", text: "You can now search companies' results, reports and SEC news on the Catalysts page, by company, kind, date and words. Each result links to the paper and shows when it became public." },
+      { kind: "fix", text: "A stock's filings panel no longer says \"guidance raised\" or \"guidance cut\". That sorting has not been checked for accuracy yet, so the page shows the company's own sentence instead." },
+      { kind: "data", text: "The search covers the sentences we keep from each paper, not the whole paper, and a new filing can take about a week to appear. The page says so." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "One fair way to test a BUY, and a caution on 19 live tests",
     changes: [
       { kind: "feature", text: "19 live tests in the Tests list now say how far their way of counting is from what a person could really have done. Three count the best price in the weeks after, which on past trades looks 13 to 25 points too good. No test was changed." },
