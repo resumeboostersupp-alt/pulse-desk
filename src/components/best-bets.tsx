@@ -110,6 +110,8 @@ function RowBody({ r }: { r: BestBet }) {
         {r.second ? <span className="block"><LegLine l={r.second} lead="plus " /></span> : null}
         {r.other ? <span className="block text-muted">The same side on {VENUE[r.other.venue]} costs <span className="num">{cents(r.other.cost)}</span> with its fee, quote {agoMin(quoteMinutes(r.other.quoteAt, Date.now()))}.</span> : null}
         {r.staleLine ? <span className="block text-warn">{r.staleLine}</span> : null}
+        {r.sourceLine ? <span className="block text-warn">{r.sourceLine}</span> : null}
+        {r.newerLine ? <span className="block text-warn">{r.newerLine}</span> : null}
       </p>
       <p className="text-[13px]"><span className="font-semibold">Why:</span> {r.reason.sentence}</p>
       {r.setLegs.length > 0 && <p className="text-xs text-muted">The legs: {r.setLegs.join(" · ")}</p>}

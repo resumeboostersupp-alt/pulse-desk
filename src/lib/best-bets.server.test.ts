@@ -119,6 +119,21 @@ test("an outside reading stored for an event becomes an outside-view row for the
   assert.equal(await drawerEvent(sql, "kalshi", "NOPE"), null);
 });
 
+test("kpm151: a newer price and a newer chance the site already held are said on the row, which stays as it was", async () => {
+  const sql = await seeded();
+  await bet(sql, "kalshi", "BTC-48", { eventId: "BTC", event: "Bitcoin above on Friday", outcome: "48,000", bid: 0.29, ask: 0.31, price: 0.3, ageMin: 100, settles: "CF Benchmarks" });
+  const read = { v: 1, at: new Date(NOW).toISOString(), family: "crypto", familyLabel: "Crypto", where: [], state: "same", consensus: null, whyNone: null, checked: { crowdMarkets: 0, crowdSources: [], crowdAt: null }, line: "", rows: [{ source: "crypto", sourceName: "The options market", kind: "reference", relation: "same", why: "the same question", question: "q", url: "", asOf: new Date(NOW - 20 * 3600_000).toISOString(), pairs: [{ outcomeId: "BTC-48", label: "48,000", theirs: "x", chance: 0.6 }], chance: null, note: "", traders: null }] };
+  await sql.query(`insert into bet_outside (venue, event_id, read) values ('kalshi', 'BTC', $1::jsonb)`, [JSON.stringify(read)]);
+  const of = async (flags: unknown[]) => (await buildBest(sql, flags as never, NOW)).rows.find((x) => x.reason.type === "outside-view");
+  const before = await of([]);
+  assert.match(before?.sourceLine ?? "", /^The options market: 18 h older than the price here\./);
+  assert.equal(before?.newerLine, undefined);
+  await sql.query(`insert into bet_snaps (venue, id, at, price, bid, ask, src) values ('kalshi', 'BTC-48', $1::timestamptz, 0.36, 0.35, 0.37, 'hot')`, [new Date(NOW - 6 * 60_000).toISOString()]);
+  const after = await of([{ venue: "kalshi", id: "BTC-48", side: "no", chance: 0.65, asOf: new Date(NOW).toISOString(), band: "none" }]);
+  assert.match(after?.newerLine ?? "", /newest chance is 35%, not 60% and the price is 3[89]\.\d¢ with the fee, read 6 min before the list was made\. That leaves nothing after the fee/);
+  assert.deepEqual({ ...after, newerLine: undefined, at: 0 }, { ...before, newerLine: undefined, at: 0 }, "nothing else on the row moves");
+});
+
 test("a stored price path sets what the quote's age can move: a pair whose path swung more than its gap is not a lock-in", async () => {
   const sql = await migratedDb();
   await bet(sql, "kalshi", "K1", { key: "q | a", bid: 0.44, ask: 0.46, price: 0.45, settles: "TIME", ageMin: 50 });
