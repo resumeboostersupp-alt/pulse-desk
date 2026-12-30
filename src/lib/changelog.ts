@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Whether prices of gone companies can be had",
+    changes: [
+      { kind: "fix", text: "A small, capped check is ready that asks our price source whether it still holds daily prices for 20 companies that failed, were bought or were taken off an exchange. It stops at 80 requests." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "What came with big stock rises, and two bet tests read",
     changes: [
       { kind: "fix", text: "The list of big stock rises since 2011 no longer mixes in an earlier company that used the same ticker, and marks rises that cross a day with no stored price." },
