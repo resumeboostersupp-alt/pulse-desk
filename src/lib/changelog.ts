@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Older chart prices checked stock by stock, and plainer words on three chances",
+    changes: [
+      { kind: "fix", text: "Stock charts reach back past ten years again, only for stocks where the older prices agree with the newer ones; the line under the chart says when older prices were left out and why." },
+      { kind: "fix", text: "The Marketstack explorer leaves out days that hold another listing's price (RTX and FTAI in 2026) and says which." },
+      { kind: "fix", text: "Explosive, Squeeze watch and Swing now say that their tests took a wider group of stocks than the lists show, and that we do not yet know if the chances hold for the stocks picked here." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Lock-in sets must really lock in",
     changes: [
       { kind: "fix", text: "Kalshi and Polymarket: a set of bets is called a lock-in only when one of its outcomes must win and every one can be bought now. A film chart was wrongly shown as locking in $54.36 on $16.64; it did not have to pay." },
