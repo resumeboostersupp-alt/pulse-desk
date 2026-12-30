@@ -3,6 +3,7 @@
 Audit only. No rule, page, verdict or bar is changed here. Licensed prices are quoted as totals only.
 
 - `strategies.json`: every strategy of every market with its code, register entries, verdicts and where it is shown. Written by `scripts/sig24-strategies.mjs`.
+- `verdicts.json`: how far each test's answer can be trusted (part b).
 - `second/`: the second programs. Each was written from the register's words alone and shares no code with the site.
 
 ## Part a: the shown rules
@@ -58,9 +59,128 @@ Two faults were in the second programs, not in the site: the first Explosive run
 - **Three swing names were recorded and not rebuilt (HMC, PAY, BFLY), two the other way (BRBR, GCT).** Their newest volumes are not kept, so the $20M line is the likely cause. Not confirmed.
 - **Opportunities: 516 recorded, 520 rebuilt, 514 in both.**
 
+## Part b: how far each answer can be trusted
+
+`verdicts.json` holds one call for each of the 444 strategy entries, with the reason and, where buys12 measured it, the size a fair test needs. Written by `scripts/sig24-verdicts.mjs`; the calls were read by hand. They change no verdict in the test ledger.
+
+| Call | Tests |
+|---|---|
+| Fair test and failed | 80 |
+| Not a fair test | 67 |
+| Fragile pass | 31 |
+| Pass that holds, but is about the size of a move, a range or a company's figures, not a profit | 22 |
+| Untested: running, not run yet, or a record without a pass or fail | 244 |
+
+**No pass in the register is a proven way to make money.** The passes that hold say how far a price may move, not which way.
+
+"Fair" here means no known fault that decides the answer, and one of these: a good chance of seeing a lead of half a point per 20 sessions, enough settled bets, or a result clearly behind. A smaller lead could still be there.
+
+### For the owner: what a fair test could still teach, best first
+
+| # | Idea | What we saw | Why it is not settled | What a fair test needs |
+|---|---|---|---|---|
+| 1 | Likely laggards: stocks to avoid, or sell short | Sold short they made 4.3% against SPY over 120 days (t 3.5), and 0.8% a month in an earlier test (t 2.1). Nothing over 20 days | 9 separate stretches; it was the best of many tries; the cost of borrowing is assumed | About 12 stretches of 120 days, 6 years in all. The live record is running: leave it alone |
+| 2 | Strong industries keep going | +0.45% and +0.39% a month after costs in the two halves (t 3.2 and 2.6) | Thrown out by a check now known to be faulty. But since 2006 only +0.14% a month (t 0.6), and nothing on real sector funds | New data only: other countries' industries, or a live record. The old years are used up |
+| 3 | Trend following on futures | Commodity funds +7% a year (t 1.6) | Three small groups. The published rule spreads over about 60 markets | Futures prices free of contract changes, for 20 or more markets. We hold none |
+| 4 | A fixed list of 20 strong stocks | +1.25% a month over the average stock (t 2.0) | Failed companies are missing, which helps exactly this rule. 13% chance to see half a point | Lists of stocks as they stood, with the failed ones |
+| 5 | Companies that file late | 1.9% behind SPY over 60 days and 3.0% over 120 (t 2.5 each) | 16 separate stretches at 120 days | About 21, 10 years in all |
+| 6 | The Best buys formula | Its top ten gained 3.1% over 20 days (t 2.4) | 45 overlapping dates, 12 separate; 3 of 11 attacks broke it | A live record. It is running |
+| 7 | Holding currencies that pay more interest | +0.32% a month to 2012 (t 1.6), +0.07% since (t 0.6) | Nine currencies, and interest was worked out from policy rates, not paid | Real overnight interest and 20 or more currencies |
+| 8 | Strong coins keep going | +0.32% a week in the later years (t 1.1) | Dead coins are missing; fewer than 12 coins in most early weeks | Prices of coins that were delisted |
+| 9 | After an earnings surprise | A 5% jump: 1.1% behind SPY in 20 days (t -2.9). The rule on surprises had two stretches | The long record with failed companies found no lead for the published version | Analysts' estimates as they stood before each report |
+| 10 | Stocks where option traders buy protection | One of four cells passed | Two years; gone after the correction | About 6 years. The live record is running |
+
+Not worth another try: averages, new highs, squeezes that break upward, copying Congress, the turn of the month, dividend rises, and sub-groups of the BUY. Each had a fair chance and failed.
+
+### The 25 kinds of strategy for stocks, funds and other markets
+
+How each is built. "At the signal's close" means the test bought at the price that made the signal, which nobody can quite do; "next close" is a price anyone could get.
+
+| Kind | Published rule | Ours | Bought at | Cost a round trip | Failed companies in? |
+|---|---|---|---|---|---|
+| Trend and averages | 12-month trend on about 60 futures (Moskowitz and others 2012) | Averages on single stocks; 12-month trend on 7 currencies, 3 funds, 2 coins | Signal's close | 0.05% to 1% | Yes for one long record, else no |
+| Strength against others | Best tenth of the past year, skipping a month (Jegadeesh and Titman 1993) | The same on stocks; industries; coins by the week | Signal's close | 0.1% to 0.5% | Yes for the long records |
+| New highs and breakouts | Near the 52-week high (George and Hwang 2004) | The same, and highs of 20, 50 and 63 days on heavy volume, which are chart rules without a paper | Both | 0.5% | Long record yes, chart rules no |
+| Tight range, then a break | Bollinger's bands; no academic test | Four versions, see Duplicates | Next close | 0.5% | No |
+| Dips in an uptrend | Connors' 2-day RSI under 10 | The same; funds also by distance under the average | Next close | 0.5%; funds before costs | No |
+| Fallen stocks bounce | Last month's losers (Jegadeesh 1990) | The same by month; a 5-day version against SPY | Signal's close; 5-day at next close | 0.1%; 0.5% | No |
+| Long-run rebound | Losers of 3 to 5 years | Years two and three back, stocks only | Signal's close | 0.1% | No |
+| Calm stocks | Lowest swings (Blitz and van Vliet 2007) | The same | Signal's close | 0.1%; long record before costs | Long record yes |
+| Size by calmness | Less after wild months (Moreira and Muir 2017) | The same, at most 1.5 times | Next close | 0.1% to 0.2% | Whole market, yes |
+| Calendar | Turn of month, holidays, January | The same | Known ahead | None taken | Whole market, yes |
+| After extreme days | Bounce after big falls | Rank in ten years of days | Signal's close | None taken | Whole market, yes |
+| One market leads another | Industries lead (Hong and others 2007) | Ten pairs into SPY | Signal's close | None taken | Not needed |
+| Interest and carry | High against low interest currencies (Lustig and others 2011) | Nine currencies, spot plus policy rates | Month end | 0.1% | Not needed |
+| Short sellers and big traders | Days to cover, low short interest | The same; futures traders by the week | Signal's close or next | 0.5%; borrowing not charged | Long record yes |
+| Options | Dear calls, cheap protection | The same by month; our own call and put volume lean over 2 years | Next close for our own | 0.5% | Long record yes |
+| Company accounts | Piotroski's score, taxes, sales surprise | The same; and sales speeding up from filings | Signal's close | 0.5% times what changes | Long record yes |
+| Earnings | Surprise and drift (Bernard and Thomas 1989) | The same; and a 5% jump on the day, which is not the published rule | Close of the first day it was public | 0.5% to 1% | Long record yes |
+| Corporate events | Splits, share sales, dividend rises, late notices | The same | Close of the first day it was public | 0.5% to 1% | No |
+| Insiders and Congress | Unusual insider buys (Cohen and others 2012) | Two or more insiders in 30 days; Congress from the day after disclosure | First public close; next close | 0.2% to 1% | No |
+| News and mood | Many, mostly weekly | Own headline scores and mood gauges | Next close | Varies | No |
+| Volume and flows | High-volume days (Gervais and others 2001) | The same on funds; bitcoin fund flows | Next close | 0.1% | Not needed for funds |
+| Supply shortages | No standard rule | Our own shortage scores | Next close | 0.4% | Not needed |
+| Our own models | None | Winners and losers model, picks engine, ranker | Signal's close | 0.5% to 1% | No |
+| The BUY itself | None: our own mix of common indicators | See part a | Signal's close; the next close was also tried and does no better | 0.5% to 1% | No |
+| How to buy or sell | Wait for a price, sell at a gain | The same | Next open or close | 0.5% | No |
+
+What each showed. "Separate tries" is the number of stretches that do not overlap in the largest test, in the half that decides.
+
+| Kind | Years | Separate tries | How often it trades | Against | Best honest reading | What a page shows because of it | Call |
+|---|---|---|---|---|---|---|---|
+| Trend and averages | 2001 on | 150 | 9 in 10 names change a month | SPY | -0.46% a month (t -1.3) | A condition in the BUY; no claim | Failed for stocks; not fair for futures |
+| Strength against others | 2001 on | 150 | 4 in 10 a month | SPY | -0.21% a month (t -1.2) | A condition in the BUY | Failed; industries not fair |
+| New highs and breakouts | 2001 on | 150 | 4 in 10 a month | SPY | -0.50% a month (t -2.7) | Strict BUY's 5% rule; Under $10 breakout chance | Failed; Under $10 fragile |
+| Tight range, then a break | 2021-2026 | 51 | Held 10 to 15 days | SPY | -0.83% a trade (t -2.5) | "Watching" on Swing | Failed |
+| Dips in an uptrend | 1950-2026 | 339 | A few a year a fund | Other uptrend days | +0.48% before costs (t 1.9) | "Watching" on Swing | Failed, closest of all |
+| Fallen stocks bounce | 2004-2026 | 137 | Monthly | Average stock | +1.8% a month (t 1.5) | Nothing | Fragile: missing failures flatter it most |
+| Long-run rebound | 2004-2026 | 137 | Slow | Average stock | +2.9% a month (t 2.3) | Nothing | Fragile, same reason |
+| Calm stocks | 1963-2025 | 378 | Slow | SPY, same risk | +0.25% a month before costs (t 2.0) | Nothing | Failed, close |
+| Size by calmness | 1927-2025 | About 590 months | Monthly | Owning less | No lead (t 0.9, 0.0) | Nothing | Failed |
+| Calendar | 1926-2026 | 189 | Known days | Other days | +0.13% a holiday eve (t 2.0) | History page | Fragile |
+| After extreme days | 1926-2026 | 35 to 103 | Rare | Usual days | 3 of 30 checks passed | History page | Fragile |
+| One market leads another | Up to 1993-2026 | 1,704 | Daily | SPY's usual day | 0.05% (t 0.8) | Nothing | Failed |
+| Interest and carry | 1999-2025 | About 156 months | Monthly | Zero | +0.07% a month (t 0.6) | Nothing | Not fair |
+| Short sellers and big traders | 2001 on | 150 | 2 in 10 a month | SPY | -0.32% a month (t -1.6) | Squeeze chances | Failed as a BUY; the chance is fragile |
+| Options | 2001 on; ours 2 years | 132; 47 | 9 in 10 a month | SPY | -0.47% a month (t -1.3) | A line on Today's board | Failed; our lean fragile |
+| Company accounts | 2001 on | 150 | 1 to 4 in 10 a month | SPY | -0.09% a month (t -0.5) | Quality marks on Undervalued | Failed |
+| Earnings | 2001 on | 150 | 4 in 10 a month | SPY | +0.03% a month (t 0.1) | Size of the move only | Failed |
+| Corporate events | 2007-2026, by event | 20 to 81 | By event | SPY | Late notice: -0.41% (t -0.6) | Dates only | Not fair for most; dividends failed |
+| Insiders and Congress | 2022-2026 for Congress | 59 | By filing | SPY | -0.32% in 20 days (t -1.5) | "Copying disclosed buys has not beaten the market" | Failed |
+| News and mood | Varies | Few | Daily to weekly | Usual days | 1 of 36 cells | Mood words, no side | Fragile or running |
+| Volume and flows | 2006-2026 for funds | Months | 20 days | Usual weight | No lead | Nothing | Failed; bitcoin flows not fair |
+| Supply shortages | About 9 years | 465 weeks | Weekly | Usual weeks | Wrong way (t -3.0) | Shortage page, no side | Failed |
+| Our own models | To 2026 | 323 | 5 or 20 days | Top less bottom | -0.47% in 5 days (t -1.8) | "Not a proven edge" band, likely laggard | Not fair at 20 days, failed at 5 |
+| The BUY itself | 2020-2026 | 61 | 20 days | SPY | -0.26% (t -0.7) | "Leans up, not a proven edge" | Failed |
+| How to buy or sell | 2001-2026 | 50 | By trade | Holding | Selling at +20%: -6.1% (t -2.6) | Plain words only | Failed |
+
+### Same idea, built more than once
+
+| Idea | Versions | Which is right |
+|---|---|---|
+| **Cost of the same trade** | The older rule's live record charges 0.2% (0.5% under $5) for the main list, and 0.5% (1% under $5) for the wide list. Undervalued charges 0.4%, Under $10 0.5% (1% under $2), the models up to 1% by dollars traded. The page's own cost line says 2% under $5, 1% to $10, 0.3% above | Each is as registered, so none is a fault. But one rule is judged at two costs. The one by dollars traded (`learn2.ts costRT`) is the most sensible. Nothing measures the true cost |
+| Tight range | Swing: narrowest band of 5 days in the lowest fifth of 250 days. Swing two: also a tested ceiling and shrinking ranges. The squeeze page's own test. sig21: lowest of about 125 days | sig21's is nearest to Bollinger's own six months. All four failed, so it does not matter |
+| Near the high | 252 trading days in the BUY; 365 calendar days in the watch mark; 12 month-ends in the long test | 252 days, as published. Under 0.01 points apart |
+| Average of 200 days or 10 months | Days in the BUY, months in the long tests | Same thing; monthly trades less |
+| RSI | Wilder's in the BUY; plain two-day in Swing | Both right for their rule |
+| Earnings drift | Published surprise; percent surprise; 5% jump; gap at large companies | The published surprise |
+| Squeeze | First version, second, rebuilt, third, combined | The second. The later ones add almost nothing |
+| Under $10 breakout | The jump test, the day-after test, the test against equally jumpy stocks | The last: it is the one that asks the right question |
+| Fitting a chance | At least nine copies of the same fitting code in `src/lib` | explosive4's and algo1's halve a step that overshoots. My own copy without that never settled on explosive4's rows. squeeze-v2, explosive-v2, coin drivers and the winners and losers model take full steps. squeeze-v2 settles (my second program agrees). The others were not checked. A fit that did not settle would show up as a failed history test, so no pass is in doubt |
+
+### Strategies without a test of their own
+
+Five are used or shown without an entry of their own (`withoutEntry` in `strategies.json`), and four entries have no code left to find: commodity producers the next day, index yield ranges, forward size companions, and the third outside-forecast mix.
+
+### Decisions for the owner
+
+1. **One cost for one trade.** Print every judged stock result at a single cost, by dollars traded, beside its registered one. My advice: yes. It changes no verdict.
+2. **Buy lists of stocks as they stood, with failed companies?** Ideas 4 and 1 cannot be settled without them. Free sources do not have them.
+3. **Leave the running records alone.** Ideas 1, 6 and 10 are being answered now, and starting again would throw those days away. My advice: yes.
+
 ## Changelog lines
 
-- None for part a: no page changed.
+- None: no page changed.
 
 ## After deploy
 
@@ -74,8 +194,14 @@ Two faults were in the second programs, not in the site: the first Explosive run
 - The gap swing setup of a finished day.
 - The missing sessions' effect on any study but the stock BUY's.
 - Bets, Weather, Props, NFL and Bitcoin 15-minute chances: listed and judged, but no second program was written here.
+- Part b's calls rest on the stored entries and results. Only the shown rules, industry strength and its false-pass check were run again.
+- What the papers say comes from the register's own notes and general knowledge. No paper was opened.
+- For news, volume and event ideas the number of separate tries is not worked out where the table gives no number.
+- Whether the other copies of the fitting code settle on their real rows.
 
 ## Skipped as low value
 
 - A planted cost mistake for rules that charge no cost.
 - The cause of the four watch marks.
+- A second program for passes that are ranges or sizes of moves (explosive and squeeze were done).
+- A call on tests that are still running: their own judge dates settle them.
