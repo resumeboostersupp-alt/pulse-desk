@@ -1,0 +1,81 @@
+{
+ "registerIds": [
+  "2026-12-30-cause2-when-the-move-began",
+  "2026-12-30-cause2-what-was-left"
+ ],
+ "note": "Counts of names and days only. No minute price was asked for.",
+ "seed": "cause2 days 2026-12-30",
+ "first": "2019-01-03",
+ "last": "2026-12-01",
+ "lots": {
+  "drawn": {
+   "stockDays": 6037,
+   "new": 5989,
+   "jump": 642,
+   "like": 2452,
+   "ordinary": 2299,
+   "fall": 644
+  },
+  "open": {
+   "stockDays": 26850,
+   "new": 26451,
+   "up held": 42714,
+   "up": 15776,
+   "down held": 59852,
+   "down": 11074
+  },
+  "during": {
+   "stockDays": 17831,
+   "new": 16572,
+   "up held": 358851,
+   "up": 11888,
+   "down held": 353720,
+   "down": 5943
+  },
+  "papers": {
+   "stockDays": 6000,
+   "new": 5333,
+   "results held 2019": 5731,
+   "results": 3000,
+   "results held 2020": 6517,
+   "results held 2021": 7687,
+   "results held 2022": 7905,
+   "results held 2025": 9336,
+   "results held 2026": 10019,
+   "news held 2019": 6936,
+   "news": 3000,
+   "news held 2020": 9133,
+   "news held 2021": 10067,
+   "news held 2022": 8242,
+   "news held 2025": 10955,
+   "news held 2026": 10678
+  },
+  "moves": {
+   "stockDays": 19272,
+   "new": 15230,
+   "jump": 5707,
+   "like": 9345,
+   "fall": 4220
+  }
+ },
+ "asked": {
+  "drawn": {
+   "units": 1151,
+   "sessions": 1141,
+   "stockDays": 5989
+  },
+  "seen": {
+   "units": 1715,
+   "sessions": 1486,
+   "stockDays": 48356
+  },
+  "moves": {
+   "units": 1448,
+   "sessions": 1378,
+   "stockDays": 15230
+  }
+ },
+ "stockDays": 69575,
+ "units": 4314,
+ "sha256": "fa59439bf0e527379fe9183afed918bec3a759ade36c1162223114a337d10155"
+}
