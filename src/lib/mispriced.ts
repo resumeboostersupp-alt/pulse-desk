@@ -389,6 +389,8 @@ export type LockedRow = {
   paysPerSet: number | null;
   /** How many sets stand at those prices. null when an exchange does not publish the size. */
   sets: number | null;
+  /** The shares on offer were never read, so nobody can say one set could be done: listed last, with no money figure (kpm2-d). */
+  noSize?: true;
   /** Dollars in (fees included) and dollars locked in, for all the sets that can be done at once. */
   outlay: number;
   profit: number;
@@ -525,6 +527,8 @@ export function fromGapLog(rows: LogRow[], lastAt: string | null, closes: Record
       days: daysUntil(closesAt, now),
       condition: r.kind === "cross" ? "Both exchanges must settle the question the same way; their rules are set side by side in the full list below." : null,
       url: r.url,
+      // The regular check reads the bids of a Polymarket field but not the shares behind them.
+      ...(kind === "field-no" && rowVenue === "polymarket" ? { noSize: true as const } : {}),
     });
   }
   return out;
@@ -537,7 +541,7 @@ export function sortLocked(rows: LockedRow[]): LockedRow[] {
     const had = byKey.get(r.key);
     if (!had || (had.how !== "live" && r.how === "live")) byKey.set(r.key, r);
   }
-  return [...byKey.values()].sort((a, b) => b.profit - a.profit || b.percent - a.percent);
+  return [...byKey.values()].sort((a, b) => Number(a.noSize === true) - Number(b.noSize === true) || b.profit - a.profit || b.percent - a.percent);
 }
 
 /**
@@ -548,8 +552,9 @@ export function withCash(rows: LockedRow[], rate: number | null): LockedRow[] {
   return rows.map((r) => ({ ...r, cash: rate != null && r.days != null ? cashEarned(r.outlay, rate, r.days / 365.25) : null }));
 }
 
-/** The headline of part 1: how many sets lock in money, the dollars locked in on the dollars put in, and how many of them beat cash over the wait. */
-export function lockedHeadline(rows: LockedRow[]): { count: number; profit: number; outlay: number; beatCash: number; cashKnown: number } {
+/** The headline of part 1, over the sets whose size is known: how many lock in money, the dollars locked in on the dollars put in, and how many of them beat cash over the wait. */
+export function lockedHeadline(all: LockedRow[]): { count: number; profit: number; outlay: number; beatCash: number; cashKnown: number } {
+  const rows = all.filter((r) => !r.noSize);
   const known = rows.filter((r) => r.cash != null);
   return { count: rows.length, profit: rows.reduce((s, r) => s + r.profit, 0), outlay: rows.reduce((s, r) => s + r.outlay, 0), beatCash: known.filter((r) => r.profit > (r.cash as number)).length, cashKnown: known.length };
 }

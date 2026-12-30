@@ -459,7 +459,7 @@ export function ladderOf(x: LadderInputs): Ladder {
     }
   }
   if (x.field && x.field.n >= 2 && !rungs.some((r) => r.chance != null)) {
-    rungs.push({ id: "d", name: "even split", chance: 1 / x.field.n, n: x.field.n, asOf: null, ageHours: null, rule: `One of ${x.field.n} listed outcomes must win: 1 in ${x.field.n} each, a floor shown only when nothing else exists, not a forecast.`, record: "context", recordLine: "Never scored as a forecast: a floor only." });
+    rungs.push({ id: "d", name: "even split", chance: 1 / x.field.n, n: x.field.n, asOf: null, ageHours: null, rule: `If one of the ${x.field.n} listed outcomes wins, an even split is 1 in ${x.field.n} each: a floor shown only when nothing else exists, not a forecast.`, record: "context", recordLine: "Never scored as a forecast: a floor only." });
   }
   const best = rungs.find((r) => r.chance != null) ?? null;
   const market = o?.price ?? null;

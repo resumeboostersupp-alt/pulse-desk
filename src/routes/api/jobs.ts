@@ -161,6 +161,7 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  most two requests (100 a day, its own cap) into kv bets-pair-quotes, which
 //                                                  the board lays over older stored quotes. dry=1 asks and reports but keeps no
 //                                                  quote; status=1 asks nothing. Off until ?mode=pair-quotes-on (-off ends it).
+//   /api/jobs?mode=catch-all-rules               kpm2: which stored Kalshi catch-all rules the lock-in test accepts (a count).
 //   /api/jobs?mode=reading-plan[-on|-off]          kpm2: the switch of the Kalshi reading plan (reading-plan.ts), off until -on:
 //                                                  the bets-hot re-read passes over markets known to be over. Asks nothing.
 //   /api/jobs?mode=alerts-send                    each family member's alerts written to their private outbox, and the ones
@@ -870,6 +871,13 @@ export const Route = createFileRoute("/api/jobs")({
             const run = await runPairQuotes(sql, { dry: params.get("dry") === "1", status: params.get("status") === "1" });
             if (run.requests) await (await import("@/lib/net-meter")).flushNetMeter(sql).catch(() => 0);
             return Response.json(run, { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "catch-all-rules") {
+            // kpm2-d: how the lock-in rule reads the stored rules of Kalshi's catch-all outcomes. Stored rows only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { catchAllRules }] = await Promise.all([import("@/lib/db"), import("@/lib/mispriced.server")]);
+            return Response.json(await catchAllRules(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "reading-plan" || modeArg === "reading-plan-on" || modeArg === "reading-plan-off") {
             // kpm2-c (register 2026-12-30-kpm2-reading-plan): the switch of the Kalshi reading plan; with no suffix it only

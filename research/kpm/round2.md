@@ -132,6 +132,19 @@ removes the added quotes at once. The re-read's own note then says how many were
 
 Left as it is: about two in three of the open Kalshi rows counted here would still be over 45 minutes old. Reading them all needs more requests.
 
+## Part d: what a page may promise (kpm2-d, 2026-12-30)
+
+- **Bets against every outcome, Polymarket.** The check reads the bids but not how many shares stand behind them. The page
+  still gave dollars or cents in green. It now says "size not known", gives no money figure, lists the set last and leaves
+  it out of the total. Kalshi's answers carry the size and are unchanged. The gap record is written as before.
+- **"One of n listed outcomes must win"** under an event card's even split now reads "if one of the listed outcomes wins".
+  The 1-in-n figure of the registered record (2026-12-22-outside1-ladder-forward) is the same. Two help texts that said
+  one outcome "must win" now say only one can.
+- **Real sets lost to wording.** `/api/jobs?mode=catch-all-rules`, in the database window, counts Kalshi's catch-all
+  outcomes whose stored rule the lock-in test accepts and refuses, and lists the refused wordings. It reads stored rows
+  and asks nobody. Stored rules are the first 400 characters, kept for matched outcomes and ones traded in the last day.
+  The count needs the deploy, so it has not been run.
+
 ## Not verified
 
 - None of the new screens has been seen in a browser. They need the live check after release.
@@ -147,6 +160,7 @@ Left as it is: about two in three of the open Kalshi rows counted here would sti
 - data: The strategy view no longer quotes two average results that had no source. It now gives the published figure for Kalshi buyers and sellers, with a link to the study.
 - fix: Kalshi and Polymarket markets that have closed, settled or paused no longer sit in the lists with an old price and a verdict once the exchange says they are not trading. They are named apart with the reason, and return when they trade again.
 - feature: On the Kalshi and Polymarket tabs a chance is now always a percentage, and a price in cents is always what a share costs to buy: Yes at the asking price, No at one dollar less the bid. Where nobody is selling a side, the page says so.
+- fix: A Polymarket question whose bids add to more than $1 no longer shows a dollar gain, because the number of shares on offer is not read. The page says the size is not known.
 
 For when the reading plan is switched on, not before:
 

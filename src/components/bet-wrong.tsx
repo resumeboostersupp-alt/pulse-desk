@@ -107,17 +107,17 @@ function FailedPanel({ eyebrow, failed, onRetry }: { eyebrow: string; failed: st
 
 // ------------------------------------------------------------------ part 1
 
-function LockedPanel({ part, only }: { part: LockedPart; only?: string }) {
+export function LockedPanel({ part, only }: { part: LockedPart; only?: string }) {
   const { count, profit, outlay, beatCash, cashKnown } = part.headline;
   const r = part.related;
   const lookedLine = `Just now this page looked at ${plural(r.looked.deadlineGroups, "group")} of questions that differ only in a deadline, ${plural(r.looked.thresholdGroups, "ladder")} the ladder check cannot read, and ${plural(r.looked.fields, "one-winner question")}${r.stored ? `; ${plural(r.stored, "contradiction")} in the stored prices, ${r.asked} asked of the exchange again` : ""}${r.liveAt ? ` at ${when(r.liveAt)}` : ""}.${r.note ? ` ${r.note}.` : ""}`;
   return (
     <Panel tone={count && beatCash ? "accent" : "plain"} label="Provably wrong right now">
-      <PanelHeader tone={count && beatCash ? "accent" : "plain"} eyebrow="Provably wrong right now" title={count ? `${plural(count, "set")} ${count === 1 ? "locks" : "lock"} in money right now: ${money(profit)} on ${money(outlay)}${part.cash && cashKnown === count ? `; ${beatCash ? `${beatCash} ${beatCash === 1 ? "beats" : "beat"}` : "none beats"} cash over the wait` : ""}` : "No prices contradict each other right now"}>
+      <PanelHeader tone={count && beatCash ? "accent" : "plain"} eyebrow="Provably wrong right now" title={count ? `${plural(count, "set")} ${count === 1 ? "locks" : "lock"} in money right now: ${money(profit)} on ${money(outlay)}${part.cash && cashKnown === count ? `; ${beatCash ? `${beatCash} ${beatCash === 1 ? "beats" : "beat"}` : "none beats"} cash over the wait` : ""}` : part.rows.length ? `${plural(part.rows.length, "set")} whose size is not known` : "No prices contradict each other right now"}>
         Prices that cannot all be right: buying the set pays more than it costs whatever happens, after the exchanges' fees. This is the only kind of "wrong" that can be proved on the day.
         {count > 0 && part.cash && cashKnown > 0 && cashKnown < count ? ` ${beatCash === 0 ? "None" : `${beatCash} of ${cashKnown}`} ${beatCash === 1 ? "locks" : "lock"} in more than the same money would earn in Treasury bills (${(part.cash.rate * 100).toFixed(2)}% a year) while it waits to pay.` : ""}
       </PanelHeader>
-      {count === 0 ? (
+      {part.rows.length === 0 ? (
         <Status kind="empty">No prices contradict each other right now: that is the normal state.</Status>
       ) : (
         <Fold summary={`The ${plural(part.rows.length, "set")}`} hint="most dollars locked in first" open={part.rows.length <= 3 ? true : undefined}>
@@ -173,7 +173,7 @@ function LockedItem({ row, only }: { row: LockedRow; only?: string }) {
             <span className="mt-1 block text-sm font-medium leading-snug">{row.title}</span>
           )}
         </span>
-        <Chance value={money(row.profit)} note={`on ${money(row.outlay)} · ${pct(row.percent)}`} tone="up" size="md" />
+        {row.noSize ? <span className="shrink-0 text-right text-[13px] text-muted">size not known</span> : <Chance value={money(row.profit)} note={`on ${money(row.outlay)} · ${pct(row.percent)}`} tone="up" size="md" />}
       </span>
       {row.legs.length > 0 && (
         <ul className="mt-1.5 space-y-0.5 text-[13px]">
@@ -187,11 +187,12 @@ function LockedItem({ row, only }: { row: LockedRow; only?: string }) {
         </ul>
       )}
       <span className="mt-1.5 block text-[13px] text-muted" suppressHydrationWarning>
+        {row.noSize ? "The bids add to more than $1 after fees, but how many shares stand behind them was not read, so no money figure is given. " : ""}
         {row.costPerSet != null && row.paysPerSet != null ? `A set costs ${money(row.costPerSet)} with fees and pays at least ${money(row.paysPerSet)}. ` : ""}
         {row.sets != null ? `${plural(row.sets, "set")} ${row.sets === 1 ? "stands" : "stand"} at these prices. ` : row.how === "live" ? "The exchange does not publish how many shares stand at every price, so the figures are for one set. " : ""}
         {row.how === "live" ? `Checked live ${when(row.checkedAt)}.` : `Seen by the regular check ${when(row.checkedAt)}; the full list below asks again.`}{" "}
         {row.days != null ? `Pays when the last bet closes, in ${plural(row.days, "day")}: the money is tied up until then.` : "When it pays is not known: the money is tied up until the last bet closes."}
-        {row.cash != null ? ` Left in Treasury bills that long, the same ${money(row.outlay)} would earn about ${money(row.cash)}${row.profit > row.cash ? ", less than this locks in." : ", more than this locks in."}` : ""}
+        {row.cash != null && !row.noSize ? ` Left in Treasury bills that long, the same ${money(row.outlay)} would earn about ${money(row.cash)}${row.profit > row.cash ? ", less than this locks in." : ", more than this locks in."}` : ""}
       </span>
       {row.condition && <span className="mt-1 block text-[13px] text-muted">{row.condition}</span>}
     </li>
