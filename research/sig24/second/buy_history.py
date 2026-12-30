@@ -1,11 +1,14 @@
 """sig24: the plain and the stricter stock BUY over the kept charts, dates every 5 sessions, 20 sessions held.
-usage: buy_history.py <rows-out|-> [lookahead|lookback|nocost|sign]"""
+usage: buy_history.py <rows-out|-> [lookahead|lookback|nocost|sign|holes]
+holes: the sessions most stocks lack in the licensed export (and SPY's own five) taken out, to size that fault"""
 import sys, json
 from bars import stocks, spy, newey_west
 from rule import Line, read, near_high, near_high_year, usual_volume
 
 def run(out=None, bad=None):
-    m = spy(); sd = sorted(m); S = Line(sd, [m[d] for d in sd]); at = {d: i for i, d in enumerate(sd)}
+    m = spy()
+    if bad == "holes": m = {d: x for d, x in m.items() if d not in ("2026-04-07", "2026-04-08", "2026-06-09", "2026-06-10", "2026-06-15")}
+    sd = sorted(m); S = Line(sd, [m[d] for d in sd]); at = {d: i for i, d in enumerate(sd)}
     dates = [i for i in range(260, len(sd) - 20) if i % 5 == 0]
     names = ("buy", "buy_next", "strict", "strict_next", "strict_year")
     # per date: every readable stock, the easy-to-trade ones and each rule's names, as [count, sum], at both entries
@@ -16,6 +19,9 @@ def run(out=None, bad=None):
     def add(cell, v):
         if v is not None: cell[0] += 1; cell[1] += v
     for k, b in stocks():
+        if bad == "holes":
+            keep = [i for i, d in enumerate(b["d"]) if d not in ("2026-06-04", "2026-06-09", "2026-06-10", "2026-06-15")]
+            b = {q: [w[i] for i in keep] for q, w in b.items()}
         if len(b["d"]) < 253: continue
         x = Line(b["d"], b["c"], b["v"]); idx = {d: i for i, d in enumerate(x.d)}
         jump = [i for i in range(1, len(x.c)) if not 1 / 3 <= x.c[i] / x.c[i - 1] <= 3]
