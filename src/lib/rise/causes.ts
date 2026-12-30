@@ -77,7 +77,7 @@ export function beside(h: Held, x: Case): Beside {
   const ind = h.industry[i], m = ind ? groupMove(h.C, h.spy, h.peers.get(ind) ?? [], i, a, t) : null;
   if (m != null && m >= groupLine(w, h.line)) joins.push("group");
   if (w !== 1) return { news, joins };
-  const up = (f: string) => { const c = h.funds[f]; return c != null && c[t] / c[a] - 1 >= CAUSE.goods; };
+  const up = (f: string) => { const c = h.funds[f]; return c != null && c[a] > 0 && c[t] / c[a] - 1 >= CAUSE.goods; };
   if ((ind ? GOODS[ind] ?? [] : []).some(up) || (h.coin[i] && up(COIN_FUND))) joins.push("goods");
   if (h.spy[t] / h.spy[a] - 1 >= CAUSE.market) joins.push("market");
   if (h.crowd[t] - (over(h.C[i], h.spy, a, t) >= CAUSE.crowdMove ? 1 : 0) >= CAUSE.crowd) joins.push("crowd");

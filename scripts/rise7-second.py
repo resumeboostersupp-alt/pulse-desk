@@ -101,4 +101,5 @@ for r in R:
         if len(none) > 1: z[0] += 1; z[1] += sum(none[1:]) / (len(none) - 1)
 print(LIST, len(R), "rises,", looks, "looks; differences:", dict(bad) or "none")
 J = json.load(open(COUNTS))[LIST]["windows"]
-for w, z in sorted(tot.items()): print(w, "nothing found", int(z[2]), "against", J[str(w)]["noneCount"], "| ordinary days", round(z[1] / z[0], 5), "against", J[str(w)]["none"]["y"])
+for w, z in sorted(tot.items()):
+    if z[0] >= 30: print(w, "nothing found", int(z[2]), "against", J[str(w)]["noneCount"], "| ordinary days", round(z[1] / z[0], 5), "against", J[str(w)]["none"]["y"])

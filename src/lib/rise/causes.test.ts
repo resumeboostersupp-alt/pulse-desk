@@ -32,6 +32,8 @@ test("goods, SPY, the crowd, the Fed and the stock's own papers", () => {
   const all = Z.beside(held({ funds: { CPER: row({ 70: 0.03 }) }, spy: row({ 70: 0.021 }), crowd: Int32Array.from({ length: T }, (_, t) => (t === 70 ? 21 : 0)), fed: new Set([70]), reports: [[70]], warnings: [[69]], dividends: [[70]], events: [ev({ split: [70], "insider-forms": [69], offering: [70] })] }), one).joins;
   assert.deepEqual(all, ["goods", "market", "crowd", "fed", "report", "warning", "split", "dividend", "stake", "sale"]);
   assert.ok(!Z.beside(held({ crowd: Int32Array.from({ length: T }, () => 20) }), one).joins.includes("crowd"), "the stock itself is not its own crowd");
+  const gap = row({ 70: 0.03 }); gap[69] = 0;
+  assert.ok(!Z.beside(held({ funds: { CPER: gap } }), one).joins.includes("goods"), "a fund with no price the day before says nothing");
   assert.ok(Z.beside(held({ coin: [true], funds: { GBTC: row({ 70: 0.05 }) } }), one).joins.includes("goods"));
 });
 
