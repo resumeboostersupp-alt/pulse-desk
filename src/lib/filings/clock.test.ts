@@ -109,6 +109,9 @@ test("a run stops for the time, the window and a table grown too much, and goes 
   assert.match((await runClock(sql, "mend", far(), { ...deps, open: () => false })).note, /window closed/);
   assert.match((await runClock(sql, "mend", far(), { ...deps, secStop: 1 })).note, /stopped: sec_filings/);
   assert.equal((await clockState(sql))!.changed.sec_filings, undefined);
+  const stuck = await runClock(sql, "mend", far(), { clean: async () => { throw new Error("no lock"); }, cleanEvery: 1 });
+  assert.match(stuck.note, /could not be cleared \(no lock\)/);
+  assert.deepEqual([stuck.done, stuck.sinceClean, stuck.changed.sec_filings], [false, 28, 28], "what is mended stays, and the clearing is still owed");
   assert.equal((await runClock(sql, "mend", far(), deps)).done, true);
   assert.ok(CLEAN_EVERY >= 20_000);
 });

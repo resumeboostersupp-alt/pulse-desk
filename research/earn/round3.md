@@ -51,7 +51,7 @@ A paper from the evening, which is most results, keeps its session either way.
 - **Left out, by name:** rows without the text. The dry count lists how many and which forms. Queue rows among them are
   filled when their company's list is read again anyway, within about a week; no request is made for it.
 - **Room.** Changing a row leaves its old copy until it is cleared. The run clears every 100,000 rows, and stops if a table
-  has grown 90 MB or the lists reach 580 MB of their 600.
+  has grown 90 MB in one call, if the old copies cannot be cleared, or if the lists reach 580 MB of their 600.
 - **Undo** puts the late times back from the same text. Run it before an older build is put back, not after.
 - **Migration 0374** only adds: the text on `filing_queue` and `small_deals`, and a clock number on `early_filings` and
   `filing_reactions`, 1 for every row there is.
