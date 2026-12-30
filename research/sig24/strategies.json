@@ -1,6 +1,6 @@
 {
- "upTo": "2026-12-30-src22-futures-positions-history-feed",
- "entries": 701,
+ "upTo": "2026-12-30-sig24-price-history-missing-sessions",
+ "entries": 702,
  "strategies": [
   {
    "id": "accuracy",
@@ -11067,7 +11067,7 @@
  ],
  "leftOut": {
   "described": 89,
-  "rule": 150,
+  "rule": 151,
   "business": 11,
   "reader": 7
  }
