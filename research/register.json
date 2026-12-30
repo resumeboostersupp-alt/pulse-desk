@@ -17052,6 +17052,64 @@
       "multipleTesting": "Descriptive. Ten marks looked at, all shown.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise6-long-slow-winners'.",
       "entered": "2026-12-30 by the rise6 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-30-rise7-rises-with-no-cause-found",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T15:47Z",
+      "family": "rise-2026-12-30",
+      "strategyMap": "described",
+      "planItem": "rise7 (program rounds 29 and 30, rises with no cause found). Entered alone in its commit with its test-ledger row, before any filing day on the right clock was set beside a rise and before anything new was joined.",
+      "claim": "Question A only, descriptive, with no pass or fail. Of the big rises we hold, how many have nothing we can name beside them; how many of those get a name from things we hold and never joined; and what the ones left have in common that like stocks on the same day did not.",
+      "notAsked": "How often a rise follows any of these things, and what came after the rises. Nothing here can feed a BUY.",
+      "seenBefore": "2026-12-30-rise2-events-at-rises-first-look on the late clock: 46% of 5,991 one-session rises since 2019 with nothing, 81% of like stocks. Its rises (2026-12-30-rise2-big-rises-list-v3) and like stocks (2026-12-30-rise2-matched-controls-and-power) are used as they are.",
+      "rises": "The main list and the list of smaller and cheaper stocks, today's companies, all five windows, open years. Since 2019 for company news, where a filing list is held at the start; before 2019 only the results calendar and the industry can be looked at, so those years are apart and never called unexplained.",
+      "clock": "Filing days from /api/jobs?catalysts5=days on the right clock and, as a check of what the clock changed, late=1, both read on 2026-12-30. The change is right against late on the same store. Quarterly and yearly reports and warnings: the filings export of 2026-12-30, its late times turned back.",
+      "news": {
+        "kinds": "As in rise2: results (filing or calendar), agreement, agreement ended, deal closed or change of control, bankruptcy, listing notice, change of chiefs, other news, activist stake, insider purchase, small-company deal or financing.",
+        "days": "One session: the day of the rise and the session before it. Longer: rise2's days (the biggest day over SPY and the session before it; from one session before to five after the lowest close). New here: ordinary stretches and like stocks are looked at on their OWN such days, not on the rise's, which made rise2's longer windows look better than they were."
+      },
+      "joins": {
+        "one session": {
+          "group": "The middle of the others of its industry (five at least) up 3% or more over SPY",
+          "goods": "The fund of what its industry digs up, pumps or grows up 3% or more: Brent oil, gold, silver, copper, steel, base metals, lithium, farm goods; GBTC for 23 coin companies named by ticker",
+          "market": "SPY up 2% or more",
+          "crowd": "20 or more OTHER main-list stocks up 15% or more over SPY",
+          "fed": "A scheduled Fed decision day",
+          "report": "A quarterly or yearly report filed on the day or the session before",
+          "warning": "A late notice, auditor or restatement paper on those days",
+          "later": "An 8-K news paper (agreement, agreement ended, deal closed, bankruptcy, listing notice, chiefs, other news) or an activist's paper one to four sessions AFTER: the SEC gives four working days",
+          "split": "A split took effect",
+          "dividend": "First day without the dividend (2,306 stocks' days held)",
+          "stake": "A passive stake or a run of insider forms",
+          "sale": "A private share sale or offering paper",
+          "short": "Five days or more to buy back the shares sold short, by the last report settled eight sessions before (2026 only)",
+          "fresh": "60 sessions or fewer of its own prices"
+        },
+        "longer": "group only: the middle of its industry up a third of the rise's own line or more over SPY over the same sessions.",
+        "states": "short and fresh are true of a stock for weeks. They are shown and never named as a cause."
+      },
+      "luck": {
+        "ordinary days": "For each rise up to five other stretches of the SAME stock and length, drawn by lot (seed 20261230), on the same list by price and dollars traded, open years, filing list held; one session: same calendar year and 20 sessions or more away from any one-session rise of the stock; longer: not overlapping one of its rises of that length.",
+        "like stocks": "rise2's like stocks on the very same days, main list only. They cannot test a thing that is the same for all stocks that day (SPY, crowd, Fed).",
+        "shown": "Beside every figure. 'Beyond luck' = (share beside rises - share on ordinary days) / (1 - share on ordinary days).",
+        "range": "95%, whole months drawn again 2,000 times."
+      },
+      "earnsItsPlace": "Measured on main-list rises WITHOUT company news, against their ordinary days without company news. A join is used when the low end of the range of the difference is 1 point or more AND it is twice as common beside rises as on ordinary days. All that pass are joined together and the count is made again; the same ones are used on the smaller stocks. None is added or dropped after the counts are read.",
+      "causeFound": "A rise has a cause named when it has company news or a join that earned its place. That means 'happened with': no paper is read and 'caused' is not written.",
+      "shown": [
+        "rises that change from none to a name and back through the clock",
+        "by year, size of the rise (up to 1.5, to 2.5, over 2.5 times the line), company value then (last filed share count before the day at that day's price; not known where none is held), dollars traded, price, sector, and whether the company files quarterly reports at all (many foreign ones do not, and we do not sort their news)"
+      ],
+      "handCheck": "160 one-session main-list rises since 2019 with no cause named after the joins, in the fixed order of seed 'rise7 hand check 2026-12-30'. One reader, the AI model that built this round, not a person. For each, from what is stored here and what the reader knows: is the price move real, in error, or not to be told; what kind of cause is likely (drug or trial; takeover; results or outlook not in our lists; contract, product or partner; an industry or theme moving; the market turning; coins; a crowd of small buyers or a squeeze; money raised or debt; analyst or short report; other; cannot say); and whether the reader remembers the event, infers it from the pattern, or neither. The labels are written to a file in the repository, without prices, and committed BEFORE any summary of them is worked out.",
+      "whatTheyShare": "Left-over one-session main-list rises against their like stocks at the close before: price, dollars traded, daily swing, gain over SPY in 21, 63 and 252 sessions before, distance under the year's highest close, sessions since the last results, new to the market, files no quarterly report, company value. Against rises WITH company news: share of the rise already there at the open. 'Apart' is the gap in means over the usual spread. A description: like stocks were chosen on sector, dollars and swing, so those are no finding.",
+      "notHeld": "By stock and day over these years: headlines, drug and trial decisions, index changes, attention, analyst changes, contracts apart from filings, Congress trades and short interest before 2026. They are named as not looked at, never as absent.",
+      "heldBack": "Rises and ordinary stretches that touch 2023 or 2024 are not looked at.",
+      "expected": "Written before any count. The clock: 2% to 4% of one-session rises go from none to a name, under 1% back; none found 44% of one-session main-list rises on the right clock, about 81% of ordinary days. Joins that earn their place: group (8 to 12 points beyond ordinary days), later (3 to 6), crowd and market (5 each), report (2). Not: Fed, split, dividend, warning, stake. After joining, 30% with none found, against about 70% of ordinary days. More are left among smaller companies, cheaper stocks and those that file no quarterly report. In the hand check 97% of moves are real; the likeliest cause is a drug or trial result in a quarter, and the reader cannot say for a third.",
+      "kill": "Fixed here. A changed rule is a new entry.",
+      "multipleTesting": "Descriptive. 14 joins looked at, all shown.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise7-rises-with-no-cause-found'.",
+      "entered": "2026-12-30 by the rise7 builder, alone in its commit."
     }
   ]
 }
