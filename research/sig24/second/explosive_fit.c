@@ -9,6 +9,14 @@ typedef struct { int m, free, y[2]; double x[20]; } Row;
 typedef struct { double p; int y; } PY;
 static int up(const void *a, const void *b) { double d = ((const PY *)a)->p - ((const PY *)b)->p; return d < 0 ? -1 : d > 0; }
 static double sig(double z) { return 1 / (1 + exp(-z)); }
+static double loss(const Row *r, int n, int M, int k, const double *w, const double *mu, const double *sd) {
+  double L = 0; for (int j = 1; j < D; j++) L += w[j] * w[j] / 2;
+  for (int i = 0; i < n; i++) if (r[i].free <= M) {
+    double e = w[0]; for (int j = 0; j < 20; j++) e += w[j + 1] * (r[i].x[j] - mu[j]) / sd[j];
+    L += (e > 0 ? e + log1p(exp(-e)) : log1p(exp(e))) - r[i].y[k] * e;
+  }
+  return L;
+}
 static void fit(const Row *r, int n, int M, int k, double *w, double *mu, double *sd) {
   double cnt = 0, y = 0; memset(mu, 0, 160); memset(sd, 0, 160);
   for (int i = 0; i < n; i++) if (r[i].free <= M) { cnt++; y += r[i].y[k]; for (int j = 0; j < 20; j++) mu[j] += r[i].x[j]; }
@@ -26,7 +34,12 @@ static void fit(const Row *r, int n, int M, int k, double *w, double *mu, double
     }
     for (int a = 0; a < D; a++) { for (int b = 0; b < a; b++) H[a][b] = H[b][a]; if (a) { H[a][a] += 1; g[a] -= w[a]; } H[a][D] = g[a]; }
     for (int a = 0; a < D; a++) for (int b = 0; b < D; b++) if (b != a) { double f = H[b][a] / H[a][a]; for (int c = a; c <= D; c++) H[b][c] -= f * H[a][c]; }
-    double top = 0; for (int a = 0; a < D; a++) { double s = H[a][D] / H[a][a]; if (fabs(s) > 2) s = s > 0 ? 2 : -2; w[a] += s; if (fabs(s) > top) top = fabs(s); }
+    // the full Newton step can overshoot, so it is halved until the penalised loss falls
+    double step[D], from[D], top = 0, was = loss(r, n, M, k, w, mu, sd), t = 1;
+    for (int a = 0; a < D; a++) { step[a] = H[a][D] / H[a][a]; from[a] = w[a]; }
+    for (int h = 0; h < 40; h++, t /= 2) { for (int a = 0; a < D; a++) w[a] = from[a] + t * step[a]; if (loss(r, n, M, k, w, mu, sd) <= was) break; }
+    for (int a = 0; a < D; a++) if (fabs(w[a] - from[a]) > top) top = fabs(w[a] - from[a]);
+    if (it == 39) fprintf(stderr, "month %d did not settle: %g\n", M, top);
     if (top < 1e-8) break;
   }
 }
