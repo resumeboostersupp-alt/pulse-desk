@@ -17536,6 +17536,28 @@
       "multipleTesting": "Descriptive. Seven kinds, all shown.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise8-papers-beside-rises'.",
       "entered": "2026-12-30 by the rise8 builder."
+    },
+    {
+      "id": "2026-12-30-strat3-currency-line-check",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T17:41Z",
+      "family": "strat3-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "strat3, first step: what holding a currency really earned, the gap in interest included, checked against a real dollar fund before any strategy is looked at.",
+      "claim": "Daily exchange rates and month-end policy rates, joined by one written formula, give a line that follows the dollar fund UUP closely, and the interest part of the line follows what that fund earned beside price and cash.",
+      "expected": "Written before any line was worked out. All points hold. The likeliest to fail is point 3, the interest by year: the euro's main lending rate stood above the market's rate for years, and a noon price is set against a 16:00 one. Next, point 2: the fund's older fee is not known exactly.",
+      "why": "The bench holds no interest on a currency pair, and the older carry test never checked its interest against something that was traded.",
+      "rules": "research/strat3/line-rules.md, as committed with this entry.",
+      "data": "Only files stored by earlier rounds: the Federal Reserve's H.10 daily rates to 2026-11-20, the BIS's month-end policy rates from 1998, Yahoo's kept charts of UUP, the dollar index, the seven pairs and the 13-week bill, and the yearly file of Jorda, Schularick and Taylor. Nothing after 2026-12-01. The files stay outside the repository.",
+      "test": "Points 1 to 6 of the rules page: month by month against the fund, whole and by halves; the yearly gap; the interest alone by calendar year; the prices against two other records; the policy rates against market rates before 2007; two programs written apart.",
+      "passRule": "PASSES when points 1 to 5 hold and the two programs agree to one part in a million. Otherwise DID NOT PASS and no strategy is asked. Point 6 decides only whether years before 2007 may be used.",
+      "seenBefore": "Counted before this was written: first and last days, gaps and one-day moves over 4.5% of the price file, the months with no policy rate, a few single policy rates, the yearly market rates of 1999, 2010 and 2020, and the days on which UUP paid. The stored result of the older carry test was read. No line, basket or yearly interest had been worked out.",
+      "limits": "A check of a tool. The fund proves the basket, mostly the euro. The Australian and New Zealand dollars are not in it.",
+      "costs": "None in the check. The fund's yearly fee is added back.",
+      "kill": "Run once. If a point of 1 to 5 fails the round stops there. No bar is moved.",
+      "multipleTesting": "None: a check of a tool. It is not counted as a try at a strategy.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-strat3-currency-line-check'.",
+      "entered": "2026-12-30 by the strat3 builder. No result of an open test was read."
     }
   ]
 }
