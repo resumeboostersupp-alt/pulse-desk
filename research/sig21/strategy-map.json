@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-29-weak48-weather-forward-acis-dry",
- "entries": 699,
+ "upTo": "2026-12-30-src22-futures-positions-history-feed",
+ "entries": 701,
  "strategies": 346,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 89,
-  "rule": 148
+  "rule": 150
  },
  "counts": {
   "passed": 22,
