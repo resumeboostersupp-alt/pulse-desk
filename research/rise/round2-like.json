@@ -1,0 +1,1212 @@
+{
+ "registerId": "2026-12-30-rise2-matched-controls-and-power",
+ "matched": {
+  "1": {
+   "rises": 8355,
+   "matched": 7767,
+   "wide": 1005,
+   "five": 7139,
+   "noSector": 0
+  },
+  "21": {
+   "rises": 5093,
+   "matched": 4815,
+   "wide": 632,
+   "five": 4369,
+   "noSector": 0
+  },
+  "63": {
+   "rises": 1951,
+   "matched": 1836,
+   "wide": 293,
+   "five": 1646,
+   "noSector": 0
+  },
+  "252": {
+   "rises": 726,
+   "matched": 650,
+   "wide": 159,
+   "five": 562,
+   "noSector": 0
+  },
+  "756": {
+   "rises": 161,
+   "matched": 118,
+   "wide": 51,
+   "five": 97,
+   "noSector": 0
+  }
+ },
+ "balance": {
+  "1": {
+   "price then (log)": {
+    "n": 7767,
+    "mean": 3.0416029372542255,
+    "controls": 3.2277646248929184,
+    "apart": -0.21326718385965848
+   },
+   "dollars a day (log)": {
+    "n": 7767,
+    "mean": 16.761384735334094,
+    "controls": 16.759649951615415,
+    "apart": 0.0010329276551839278
+   },
+   "daily spread, %": {
+    "n": 7767,
+    "mean": 4.995605366205045,
+    "controls": 4.3433903513821015,
+    "apart": 0.275841510074466
+   },
+   "over SPY, 21 sessions before": {
+    "n": 7743,
+    "mean": 0.059700586063275066,
+    "controls": -0.01790002591404026,
+    "apart": 0.26508005679764285
+   },
+   "over SPY, 63 sessions before": {
+    "n": 7650,
+    "mean": 0.1483641943724616,
+    "controls": -0.005173266333070108,
+    "apart": 0.2896613314723274
+   },
+   "over SPY, 252 sessions before": {
+    "n": 6909,
+    "mean": 5.924126008153765,
+    "controls": 0.170374850398091,
+    "apart": 0.04687211322204996
+   },
+   "days with a filing, 60 sessions before": {
+    "n": 6145,
+    "mean": 4.796908055329536,
+    "controls": 4.818852725793315,
+    "apart": -0.007727325532627099
+   }
+  },
+  "21": {
+   "price then (log)": {
+    "n": 4815,
+    "mean": 2.943846408214183,
+    "controls": 3.1835633350468924,
+    "apart": -0.27957162740582203
+   },
+   "dollars a day (log)": {
+    "n": 4815,
+    "mean": 16.662534075082135,
+    "controls": 16.677250847021387,
+    "apart": -0.008701341375917134
+   },
+   "daily spread, %": {
+    "n": 4815,
+    "mean": 4.869901472026784,
+    "controls": 4.270508154773828,
+    "apart": 0.3155387328098618
+   },
+   "over SPY, 21 sessions before": {
+    "n": 4799,
+    "mean": -0.0060712734852204344,
+    "controls": -0.017201616321712975,
+    "apart": 0.05469481596103826
+   },
+   "over SPY, 63 sessions before": {
+    "n": 4741,
+    "mean": 0.062434388661485186,
+    "controls": -0.012998788825206813,
+    "apart": 0.18950736955205977
+   },
+   "over SPY, 252 sessions before": {
+    "n": 4302,
+    "mean": 3.83182932758376,
+    "controls": 0.1657647786449491,
+    "apart": 0.03859999428211934
+   },
+   "days with a filing, 60 sessions before": {
+    "n": 3954,
+    "mean": 4.739504299443602,
+    "controls": 4.627187658067791,
+    "apart": 0.04158678891712024
+   }
+  },
+  "63": {
+   "price then (log)": {
+    "n": 1836,
+    "mean": 2.858415297395864,
+    "controls": 3.175417903159629,
+    "apart": -0.3763839525172724
+   },
+   "dollars a day (log)": {
+    "n": 1836,
+    "mean": 16.56816940346102,
+    "controls": 16.597832845697674,
+    "apart": -0.017402581883131818
+   },
+   "daily spread, %": {
+    "n": 1836,
+    "mean": 4.722507469761456,
+    "controls": 4.087660158092301,
+    "apart": 0.3775873586470625
+   },
+   "over SPY, 21 sessions before": {
+    "n": 1832,
+    "mean": -0.030293150170111093,
+    "controls": -0.02279635752326056,
+    "apart": -0.033257945003626145
+   },
+   "over SPY, 63 sessions before": {
+    "n": 1816,
+    "mean": 0.04050935314583092,
+    "controls": -0.016687860607982,
+    "apart": 0.17044624830097319
+   },
+   "over SPY, 252 sessions before": {
+    "n": 1656,
+    "mean": 2.966617534379752,
+    "controls": 0.17969312839657137,
+    "apart": 0.036716757327474994
+   },
+   "days with a filing, 60 sessions before": {
+    "n": 1509,
+    "mean": 4.662027833001988,
+    "controls": 4.602507179147335,
+    "apart": 0.023135850550893816
+   }
+  },
+  "252": {
+   "price then (log)": {
+    "n": 650,
+    "mean": 2.823335517789974,
+    "controls": 3.280682645629787,
+    "apart": -0.5609776644612108
+   },
+   "dollars a day (log)": {
+    "n": 650,
+    "mean": 16.290244366067586,
+    "controls": 16.395894836592525,
+    "apart": -0.06422861588563862
+   },
+   "daily spread, %": {
+    "n": 650,
+    "mean": 4.1917269066164335,
+    "controls": 3.4167392937778898,
+    "apart": 0.47187257639148533
+   },
+   "over SPY, 21 sessions before": {
+    "n": 650,
+    "mean": -0.07486814610597241,
+    "controls": -0.02003255877091715,
+    "apart": -0.28407281516833766
+   },
+   "over SPY, 63 sessions before": {
+    "n": 642,
+    "mean": -0.06447125331284337,
+    "controls": -0.030578428990658862,
+    "apart": -0.10853008966827322
+   },
+   "over SPY, 252 sessions before": {
+    "n": 576,
+    "mean": 0.04381303287962804,
+    "controls": -0.020913907563148555,
+    "apart": 0.11245578269309141
+   },
+   "days with a filing, 60 sessions before": {
+    "n": 450,
+    "mean": 4.533333333333333,
+    "controls": 4.339518518518522,
+    "apart": 0.07495359543613526
+   }
+  },
+  "756": {
+   "price then (log)": {
+    "n": 118,
+    "mean": 2.7744080902996195,
+    "controls": 3.4027334326126,
+    "apart": -0.8508797694871111
+   },
+   "dollars a day (log)": {
+    "n": 118,
+    "mean": 15.73591498669823,
+    "controls": 15.999960081735127,
+    "apart": -0.16757964637477607
+   },
+   "daily spread, %": {
+    "n": 118,
+    "mean": 3.152977199902704,
+    "controls": 2.3819492363078094,
+    "apart": 0.8796645834283233
+   },
+   "over SPY, 21 sessions before": {
+    "n": 118,
+    "mean": -0.05273496802987242,
+    "controls": -0.0017350320412072978,
+    "apart": -0.3206777607063501
+   },
+   "over SPY, 63 sessions before": {
+    "n": 112,
+    "mean": -0.07498634428199968,
+    "controls": -0.008185938320354557,
+    "apart": -0.2762144627296792
+   },
+   "over SPY, 252 sessions before": {
+    "n": 82,
+    "mean": -0.10635416334705329,
+    "controls": 0.008219188401584301,
+    "apart": -0.306985710534872
+   },
+   "days with a filing, 60 sessions before": {
+    "n": 9,
+    "mean": 4.111111111111111,
+    "controls": 2.838888888888889,
+    "apart": 0.6245197775039438
+   }
+  },
+  "all": {
+   "price then (log)": {
+    "n": 15186,
+    "mean": 2.9770413009641934,
+    "controls": 3.2110456232518696,
+    "apart": -0.2712256632692866
+   },
+   "dollars a day (log)": {
+    "n": 15186,
+    "mean": 16.678548178716586,
+    "controls": 16.692487293608337,
+    "apart": -0.008256830803301958
+   },
+   "daily spread, %": {
+    "n": 15186,
+    "mean": 4.874005003325077,
+    "controls": 4.234459648723697,
+    "apart": 0.3006572062573564
+   },
+   "over SPY, 21 sessions before": {
+    "n": 15142,
+    "mean": 0.02131432598892589,
+    "controls": -0.018236645181936767,
+    "apart": 0.1542330007750541
+   },
+   "over SPY, 63 sessions before": {
+    "n": 14961,
+    "mean": 0.09723704924268689,
+    "controls": -0.01016349686760711,
+    "apart": 0.23223243354379133
+   },
+   "over SPY, 252 sessions before": {
+    "n": 13525,
+    "mean": 4.609504640301425,
+    "controls": 0.1609197266135497,
+    "apart": 0.04190074539071638
+   },
+   "days with a filing, 60 sessions before": {
+    "n": 12067,
+    "mean": 4.750890859368526,
+    "controls": 4.709643380017103,
+    "apart": 0.014975929772043784
+   }
+  }
+ },
+ "power": {
+  "stockDays": 3506623,
+  "drawn": 20000,
+  "withoutLikeStocks": 193,
+  "monthsOpen": 72,
+  "spread": {
+   "5": {
+    "all": {
+     "n": 19664,
+     "sd": 0.0576953987499982,
+     "share": 0.00008965008124565518,
+     "cut": [
+      -0.22042154404895253,
+      0.23381225375421524
+     ]
+    },
+    "widestThird": {
+     "n": 6555,
+     "sd": 0.08339439016968651,
+     "share": 0.0005523934910737063,
+     "cut": [
+      -0.2788627658806847,
+      0.3236220648924223
+     ]
+    }
+   },
+   "20": {
+    "all": {
+     "n": 19219,
+     "sd": 0.11653270218206771,
+     "share": 0,
+     "cut": [
+      -0.40480598235765436,
+      0.46218363578160065
+     ]
+    },
+    "widestThird": {
+     "n": 6407,
+     "sd": 0.16999156163882914,
+     "share": 0,
+     "cut": [
+      -0.5191794363744296,
+      0.6964688563956452
+     ]
+    }
+   },
+   "63": {
+    "all": {
+     "n": 17953,
+     "sd": 0.21359524914266578,
+     "share": 0.0002650298047854075,
+     "cut": [
+      -0.6899782939809291,
+      0.934769522236414
+     ]
+    },
+    "widestThird": {
+     "n": 5985,
+     "sd": 0.3111255509375352,
+     "share": 0,
+     "cut": [
+      -0.8506846435003325,
+      1.3273066892927021
+     ]
+    }
+   }
+  },
+  "needWithoutMonths": {
+   "5": {
+    "1": {
+     "p05": 262,
+     "shared30": 529
+    },
+    "2": {
+     "p05": 66,
+     "shared30": 133
+    },
+    "3": {
+     "p05": 30,
+     "shared30": 59
+    },
+    "5": {
+     "p05": 11,
+     "shared30": 22
+    }
+   },
+   "20": {
+    "1": {
+     "p05": 1066,
+     "shared30": 2158
+    },
+    "2": {
+     "p05": 267,
+     "shared30": 540
+    },
+    "3": {
+     "p05": 119,
+     "shared30": 240
+    },
+    "5": {
+     "p05": 43,
+     "shared30": 87
+    }
+   },
+   "63": {
+    "1": {
+     "p05": 3581,
+     "shared30": 7248
+    },
+    "2": {
+     "p05": 896,
+     "shared30": 1812
+    },
+    "3": {
+     "p05": 398,
+     "shared30": 806
+    },
+    "5": {
+     "p05": 144,
+     "shared30": 290
+    }
+   }
+  },
+  "kinds": {
+   "results-calendar": {
+    "open": 53924,
+    "heldBack": 18911,
+    "perMonth": 748.9444444444445,
+    "need20": {
+     "1 points, all": {
+      "p05": 1066,
+      "shared30": 2158
+     },
+     "1 points, widestThird": {
+      "p05": 2269,
+      "shared30": 4591
+     },
+     "2 points, all": {
+      "p05": 267,
+      "shared30": 540
+     },
+     "2 points, widestThird": {
+      "p05": 568,
+      "shared30": 1148
+     },
+     "3 points, all": {
+      "p05": 119,
+      "shared30": 240
+     },
+     "3 points, widestThird": {
+      "p05": 253,
+      "shared30": 511
+     },
+     "5 points, all": {
+      "p05": 43,
+      "shared30": 87
+     },
+     "5 points, widestThird": {
+      "p05": 91,
+      "shared30": 184
+     }
+    }
+   },
+   "insider-forms": {
+    "open": 46976,
+    "heldBack": 16919,
+    "perMonth": 652.4444444444445,
+    "need20": {
+     "1 points, all": {
+      "p05": 1066,
+      "shared30": 2158
+     },
+     "1 points, widestThird": {
+      "p05": 2269,
+      "shared30": 4591
+     },
+     "2 points, all": {
+      "p05": 267,
+      "shared30": 540
+     },
+     "2 points, widestThird": {
+      "p05": 568,
+      "shared30": 1148
+     },
+     "3 points, all": {
+      "p05": 119,
+      "shared30": 240
+     },
+     "3 points, widestThird": {
+      "p05": 253,
+      "shared30": 511
+     },
+     "5 points, all": {
+      "p05": 43,
+      "shared30": 87
+     },
+     "5 points, widestThird": {
+      "p05": 91,
+      "shared30": 184
+     }
+    }
+   },
+   "results": {
+    "open": 45301,
+    "heldBack": 16355,
+    "perMonth": 629.1805555555555,
+    "need20": {
+     "1 points, all": {
+      "p05": 1066,
+      "shared30": 2158
+     },
+     "1 points, widestThird": {
+      "p05": 2269,
+      "shared30": 4591
+     },
+     "2 points, all": {
+      "p05": 267,
+      "shared30": 540
+     },
+     "2 points, widestThird": {
+      "p05": 568,
+      "shared30": 1148
+     },
+     "3 points, all": {
+      "p05": 119,
+      "shared30": 240
+     },
+     "3 points, widestThird": {
+      "p05": 253,
+      "shared30": 511
+     },
+     "5 points, all": {
+      "p05": 43,
+      "shared30": 87
+     },
+     "5 points, widestThird": {
+      "p05": 91,
+      "shared30": 184
+     }
+    }
+   },
+   "other-news": {
+    "open": 39777,
+    "heldBack": 13714,
+    "perMonth": 552.4583333333334,
+    "need20": {
+     "1 points, all": {
+      "p05": 1066,
+      "shared30": 2158
+     },
+     "1 points, widestThird": {
+      "p05": 2269,
+      "shared30": 4591
+     },
+     "2 points, all": {
+      "p05": 267,
+      "shared30": 540
+     },
+     "2 points, widestThird": {
+      "p05": 568,
+      "shared30": 1148
+     },
+     "3 points, all": {
+      "p05": 119,
+      "shared30": 240
+     },
+     "3 points, widestThird": {
+      "p05": 253,
+      "shared30": 511
+     },
+     "5 points, all": {
+      "p05": 43,
+      "shared30": 87
+     },
+     "5 points, widestThird": {
+      "p05": 91,
+      "shared30": 184
+     }
+    }
+   },
+   "passive-stake": {
+    "open": 27281,
+    "heldBack": 8523,
+    "perMonth": 378.90277777777777,
+    "need20": {
+     "1 points, all": {
+      "p05": 1066,
+      "shared30": 2158
+     },
+     "1 points, widestThird": {
+      "p05": 2269,
+      "shared30": 4591
+     },
+     "2 points, all": {
+      "p05": 267,
+      "shared30": 540
+     },
+     "2 points, widestThird": {
+      "p05": 568,
+      "shared30": 1148
+     },
+     "3 points, all": {
+      "p05": 119,
+      "shared30": 240
+     },
+     "3 points, widestThird": {
+      "p05": 253,
+      "shared30": 511
+     },
+     "5 points, all": {
+      "p05": 43,
+      "shared30": 87
+     },
+     "5 points, widestThird": {
+      "p05": 91,
+      "shared30": 184
+     }
+    }
+   },
+   "chiefs": {
+    "open": 21440,
+    "heldBack": 7428,
+    "perMonth": 297.77777777777777,
+    "need20": {
+     "1 points, all": {
+      "p05": 1066,
+      "shared30": 2158
+     },
+     "1 points, widestThird": {
+      "p05": 2269,
+      "shared30": 4591
+     },
+     "2 points, all": {
+      "p05": 267,
+      "shared30": 540
+     },
+     "2 points, widestThird": {
+      "p05": 568,
+      "shared30": 1148
+     },
+     "3 points, all": {
+      "p05": 119,
+      "shared30": 240
+     },
+     "3 points, widestThird": {
+      "p05": 253,
+      "shared30": 511
+     },
+     "5 points, all": {
+      "p05": 43,
+      "shared30": 87
+     },
+     "5 points, widestThird": {
+      "p05": 91,
+      "shared30": 184
+     }
+    }
+   },
+   "agreement": {
+    "open": 13013,
+    "heldBack": 4085,
+    "perMonth": 180.73611111111111,
+    "need20": {
+     "1 points, all": {
+      "p05": 1066,
+      "shared30": 2158
+     },
+     "1 points, widestThird": {
+      "p05": 2269,
+      "shared30": 4591
+     },
+     "2 points, all": {
+      "p05": 267,
+      "shared30": 540
+     },
+     "2 points, widestThird": {
+      "p05": 568,
+      "shared30": 1148
+     },
+     "3 points, all": {
+      "p05": 119,
+      "shared30": 240
+     },
+     "3 points, widestThird": {
+      "p05": 253,
+      "shared30": 511
+     },
+     "5 points, all": {
+      "p05": 43,
+      "shared30": 87
+     },
+     "5 points, widestThird": {
+      "p05": 91,
+      "shared30": 184
+     }
+    }
+   },
+   "offering": {
+    "open": 7752,
+    "heldBack": 2422,
+    "perMonth": 107.66666666666667,
+    "need20": {
+     "1 points, all": {
+      "p05": 1066,
+      "shared30": 2158
+     },
+     "1 points, widestThird": {
+      "p05": 2269,
+      "shared30": 4591
+     },
+     "2 points, all": {
+      "p05": 267,
+      "shared30": 540
+     },
+     "2 points, widestThird": {
+      "p05": 568,
+      "shared30": 1148
+     },
+     "3 points, all": {
+      "p05": 119,
+      "shared30": 240
+     },
+     "3 points, widestThird": {
+      "p05": 253,
+      "shared30": 511
+     },
+     "5 points, all": {
+      "p05": 43,
+      "shared30": 87
+     },
+     "5 points, widestThird": {
+      "p05": 91,
+      "shared30": 184
+     }
+    }
+   },
+   "activist": {
+    "open": 5193,
+    "heldBack": 1913,
+    "perMonth": 72.125,
+    "need20": {
+     "1 points, all": {
+      "p05": 1066,
+      "shared30": 2158
+     },
+     "1 points, widestThird": {
+      "p05": 2269,
+      "shared30": 4591
+     },
+     "2 points, all": {
+      "p05": 267,
+      "shared30": 540
+     },
+     "2 points, widestThird": {
+      "p05": 568,
+      "shared30": 1148
+     },
+     "3 points, all": {
+      "p05": 119,
+      "shared30": 240
+     },
+     "3 points, widestThird": {
+      "p05": 253,
+      "shared30": 511
+     },
+     "5 points, all": {
+      "p05": 43,
+      "shared30": 87
+     },
+     "5 points, widestThird": {
+      "p05": 91,
+      "shared30": 184
+     }
+    }
+   },
+   "charter": {
+    "open": 3085,
+    "heldBack": 1378,
+    "perMonth": 42.84722222222222,
+    "need20": {
+     "1 points, all": {
+      "p05": 1066,
+      "shared30": 2158
+     },
+     "1 points, widestThird": {
+      "p05": 2269,
+      "shared30": 4591
+     },
+     "2 points, all": {
+      "p05": 267,
+      "shared30": 540
+     },
+     "2 points, widestThird": {
+      "p05": 568,
+      "shared30": 1148
+     },
+     "3 points, all": {
+      "p05": 119,
+      "shared30": 240
+     },
+     "3 points, widestThird": {
+      "p05": 253,
+      "shared30": 511
+     },
+     "5 points, all": {
+      "p05": 43,
+      "shared30": 87
+     },
+     "5 points, widestThird": {
+      "p05": 91,
+      "shared30": 184
+     }
+    }
+   },
+   "share-sale": {
+    "open": 1647,
+    "heldBack": 512,
+    "perMonth": 22.875,
+    "need20": {
+     "1 points, all": {
+      "p05": 1066,
+      "shared30": 2158
+     },
+     "1 points, widestThird": {
+      "p05": 2269,
+      "shared30": 4591
+     },
+     "2 points, all": {
+      "p05": 267,
+      "shared30": 540
+     },
+     "2 points, widestThird": {
+      "p05": 568,
+      "shared30": 1148
+     },
+     "3 points, all": {
+      "p05": 119,
+      "shared30": 240
+     },
+     "3 points, widestThird": {
+      "p05": 253,
+      "shared30": 511
+     },
+     "5 points, all": {
+      "p05": 43,
+      "shared30": 87
+     },
+     "5 points, widestThird": {
+      "p05": 91,
+      "shared30": 184
+     }
+    }
+   },
+   "deal-closed": {
+    "open": 1556,
+    "heldBack": 405,
+    "perMonth": 21.61111111111111,
+    "need20": {
+     "1 points, all": {
+      "p05": 1066,
+      "shared30": 2158
+     },
+     "1 points, widestThird": {
+      "p05": 2269,
+      "shared30": 4591
+     },
+     "2 points, all": {
+      "p05": 267,
+      "shared30": 540
+     },
+     "2 points, widestThird": {
+      "p05": 568,
+      "shared30": 1148
+     },
+     "3 points, all": {
+      "p05": 119,
+      "shared30": 240
+     },
+     "3 points, widestThird": {
+      "p05": 253,
+      "shared30": 511
+     },
+     "5 points, all": {
+      "p05": 43,
+      "shared30": 87
+     },
+     "5 points, widestThird": {
+      "p05": 91,
+      "shared30": 184
+     }
+    }
+   },
+   "agreement-ended": {
+    "open": 1513,
+    "heldBack": 459,
+    "perMonth": 21.01388888888889,
+    "need20": {
+     "1 points, all": {
+      "p05": 1066,
+      "shared30": 2158
+     },
+     "1 points, widestThird": {
+      "p05": 2269,
+      "shared30": 4591
+     },
+     "2 points, all": {
+      "p05": 267,
+      "shared30": 540
+     },
+     "2 points, widestThird": {
+      "p05": 568,
+      "shared30": 1148
+     },
+     "3 points, all": {
+      "p05": 119,
+      "shared30": 240
+     },
+     "3 points, widestThird": {
+      "p05": 253,
+      "shared30": 511
+     },
+     "5 points, all": {
+      "p05": 43,
+      "shared30": 87
+     },
+     "5 points, widestThird": {
+      "p05": 91,
+      "shared30": 184
+     }
+    }
+   },
+   "split": {
+    "open": 251,
+    "heldBack": 82,
+    "perMonth": 3.486111111111111,
+    "need20": {
+     "1 points, all": {
+      "p05": 1066,
+      "shared30": 2158
+     },
+     "1 points, widestThird": {
+      "p05": 2269,
+      "shared30": 4591
+     },
+     "2 points, all": {
+      "p05": 267,
+      "shared30": 540
+     },
+     "2 points, widestThird": {
+      "p05": 568,
+      "shared30": 1148
+     },
+     "3 points, all": {
+      "p05": 119,
+      "shared30": 240
+     },
+     "3 points, widestThird": {
+      "p05": 253,
+      "shared30": 511
+     },
+     "5 points, all": {
+      "p05": 43,
+      "shared30": 87
+     },
+     "5 points, widestThird": {
+      "p05": 91,
+      "shared30": 184
+     }
+    }
+   },
+   "listing-notice": {
+    "open": 225,
+    "heldBack": 99,
+    "perMonth": 3.125,
+    "need20": {
+     "1 points, all": {
+      "p05": 1066,
+      "shared30": 2158
+     },
+     "1 points, widestThird": {
+      "p05": 2269,
+      "shared30": 4591
+     },
+     "2 points, all": {
+      "p05": 267,
+      "shared30": 540
+     },
+     "2 points, widestThird": {
+      "p05": 568,
+      "shared30": 1148
+     },
+     "3 points, all": {
+      "p05": 119,
+      "shared30": 240
+     },
+     "3 points, widestThird": {
+      "p05": 253,
+      "shared30": 511
+     },
+     "5 points, all": {
+      "p05": 43,
+      "shared30": 87
+     },
+     "5 points, widestThird": {
+      "p05": 91,
+      "shared30": 184
+     }
+    }
+   },
+   "financing": {
+    "open": 113,
+    "heldBack": 0,
+    "perMonth": 1.5694444444444444,
+    "need20": {
+     "1 points, all": {
+      "p05": 1066,
+      "shared30": 2158
+     },
+     "1 points, widestThird": {
+      "p05": 2269,
+      "shared30": 4591
+     },
+     "2 points, all": {
+      "p05": 267,
+      "shared30": 540
+     },
+     "2 points, widestThird": {
+      "p05": 568,
+      "shared30": 1148
+     },
+     "3 points, all": {
+      "p05": 119,
+      "shared30": 240
+     },
+     "3 points, widestThird": {
+      "p05": 253,
+      "shared30": 511
+     },
+     "5 points, all": {
+      "p05": 43,
+      "shared30": 87
+     },
+     "5 points, widestThird": {
+      "p05": 91,
+      "shared30": 184
+     }
+    }
+   },
+   "small-deal": {
+    "open": 113,
+    "heldBack": 0,
+    "perMonth": 1.5694444444444444,
+    "need20": {
+     "1 points, all": {
+      "p05": 1066,
+      "shared30": 2158
+     },
+     "1 points, widestThird": {
+      "p05": 2269,
+      "shared30": 4591
+     },
+     "2 points, all": {
+      "p05": 267,
+      "shared30": 540
+     },
+     "2 points, widestThird": {
+      "p05": 568,
+      "shared30": 1148
+     },
+     "3 points, all": {
+      "p05": 119,
+      "shared30": 240
+     },
+     "3 points, widestThird": {
+      "p05": 253,
+      "shared30": 511
+     },
+     "5 points, all": {
+      "p05": 43,
+      "shared30": 87
+     },
+     "5 points, widestThird": {
+      "p05": 91,
+      "shared30": 184
+     }
+    }
+   },
+   "insider-buy": {
+    "open": 53,
+    "heldBack": 3,
+    "perMonth": 0.7361111111111112,
+    "need20": {
+     "1 points, all": {
+      "p05": 1066,
+      "shared30": 2158
+     },
+     "1 points, widestThird": {
+      "p05": 2269,
+      "shared30": 4591
+     },
+     "2 points, all": {
+      "p05": 267,
+      "shared30": 540
+     },
+     "2 points, widestThird": {
+      "p05": 568,
+      "shared30": 1148
+     },
+     "3 points, all": {
+      "p05": 119,
+      "shared30": 240
+     },
+     "3 points, widestThird": {
+      "p05": 253,
+      "shared30": 511
+     },
+     "5 points, all": {
+      "p05": 43,
+      "shared30": 87
+     },
+     "5 points, widestThird": {
+      "p05": 91,
+      "shared30": 184
+     }
+    }
+   },
+   "halt": {
+    "open": 19,
+    "heldBack": 0,
+    "perMonth": 0.2638888888888889,
+    "need20": {
+     "1 points, all": {
+      "p05": 1066,
+      "shared30": 2158
+     },
+     "1 points, widestThird": {
+      "p05": 2269,
+      "shared30": 4591
+     },
+     "2 points, all": {
+      "p05": 267,
+      "shared30": 540
+     },
+     "2 points, widestThird": {
+      "p05": 568,
+      "shared30": 1148
+     },
+     "3 points, all": {
+      "p05": 119,
+      "shared30": 240
+     },
+     "3 points, widestThird": {
+      "p05": 253,
+      "shared30": 511
+     },
+     "5 points, all": {
+      "p05": 43,
+      "shared30": 87
+     },
+     "5 points, widestThird": {
+      "p05": 91,
+      "shared30": 184
+     }
+    }
+   },
+   "bankruptcy": {
+    "open": 5,
+    "heldBack": 0,
+    "perMonth": 0.06944444444444445,
+    "need20": {
+     "1 points, all": {
+      "p05": 1066,
+      "shared30": 2158
+     },
+     "1 points, widestThird": {
+      "p05": 2269,
+      "shared30": 4591
+     },
+     "2 points, all": {
+      "p05": 267,
+      "shared30": 540
+     },
+     "2 points, widestThird": {
+      "p05": 568,
+      "shared30": 1148
+     },
+     "3 points, all": {
+      "p05": 119,
+      "shared30": 240
+     },
+     "3 points, widestThird": {
+      "p05": 253,
+      "shared30": 511
+     },
+     "5 points, all": {
+      "p05": 43,
+      "shared30": 87
+     },
+     "5 points, widestThird": {
+      "p05": 91,
+      "shared30": 184
+     }
+    }
+   }
+  }
+ }
+}
