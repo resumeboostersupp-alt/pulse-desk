@@ -1,0 +1,181 @@
+{
+ "registerId": "2026-12-30-rise5-crash-rebounds",
+ "note": "Falls and turns from SPY's closes alone. No stock's price after a turn was read. The spread is of ordinary days, in no fall.",
+ "falls": [
+  {
+   "fall": "2015-05 to 2016-02",
+   "high": "2015-05-21",
+   "crossed": "2015-08-24",
+   "low": "2016-02-11",
+   "depth": -0.1435128805620608,
+   "back": "2016-07-12",
+   "role": "learn",
+   "turns": [
+    {
+     "day": "2015-10-08",
+     "stocks": 1598,
+     "read21": true,
+     "read63": true
+    },
+    {
+     "day": "2016-03-01",
+     "stocks": 1583,
+     "read21": true,
+     "read63": true
+    }
+   ]
+  },
+  {
+   "fall": "2018-01 to 2018-04",
+   "high": "2018-01-26",
+   "crossed": "2018-02-08",
+   "low": "2018-04-02",
+   "depth": -0.1015772210203083,
+   "back": "2018-08-24",
+   "role": "learn",
+   "turns": [
+    {
+     "day": "2018-02-26",
+     "stocks": 1823,
+     "read21": true,
+     "read63": true
+    },
+    {
+     "day": "2018-06-06",
+     "stocks": 1854,
+     "read21": true,
+     "read63": true
+    }
+   ]
+  },
+  {
+   "fall": "2018-09 to 2018-12",
+   "high": "2018-09-20",
+   "crossed": "2018-10-29",
+   "low": "2018-12-24",
+   "depth": -0.2017848627290687,
+   "back": "2019-04-29",
+   "role": "learn",
+   "turns": [
+    {
+     "day": "2019-01-04",
+     "stocks": 1892,
+     "read21": true,
+     "read63": true
+    }
+   ]
+  },
+  {
+   "fall": "2020-02 to 2020-03",
+   "high": "2020-02-19",
+   "crossed": "2020-02-27",
+   "low": "2020-03-23",
+   "depth": -0.34104746704498434,
+   "back": "2020-08-18",
+   "role": "judge",
+   "turns": [
+    {
+     "day": "2020-03-13",
+     "stocks": 1942,
+     "read21": true,
+     "read63": true
+    },
+    {
+     "day": "2020-03-24",
+     "stocks": 1913,
+     "read21": true,
+     "read63": true
+    }
+   ]
+  },
+  {
+   "fall": "2022-01 to 2022-10",
+   "high": "2022-01-03",
+   "crossed": "2022-02-22",
+   "low": "2022-10-12",
+   "depth": -0.2536057440706705,
+   "back": "after 2022",
+   "role": "judge",
+   "turns": [
+    {
+     "day": "2022-03-22",
+     "stocks": 2382,
+     "read21": true,
+     "read63": true
+    },
+    {
+     "day": "2022-06-02",
+     "stocks": 2350,
+     "read21": true,
+     "read63": true
+    },
+    {
+     "day": "2022-07-19",
+     "stocks": 2281,
+     "read21": true,
+     "read63": true
+    },
+    {
+     "day": "2022-10-25",
+     "stocks": 2231,
+     "read21": true,
+     "read63": false
+    }
+   ]
+  },
+  {
+   "fall": "2025-02 to 2025-04",
+   "high": "2025-02-19",
+   "crossed": "2025-03-13",
+   "low": "2025-04-08",
+   "depth": -0.18998906889856904,
+   "back": "2025-06-27",
+   "role": "judge",
+   "turns": [
+    {
+     "day": "2025-04-09",
+     "stocks": 2636,
+     "read21": true,
+     "read63": true
+    }
+   ]
+  },
+  {
+   "fall": "2026-10 to 2026-12",
+   "high": "2026-10-06",
+   "crossed": "2026-11-20",
+   "low": "2026-12-15",
+   "depth": -0.11618683335686508,
+   "back": null,
+   "role": "judge",
+   "turns": [
+    {
+     "day": "2026-12-01",
+     "stocks": 2961,
+     "read21": false,
+     "read63": false
+    },
+    {
+     "day": "2026-12-24",
+     "stocks": 469,
+     "read21": false,
+     "read63": false
+    }
+   ]
+  }
+ ],
+ "spreadOnOrdinaryDays": {
+  "21": {
+   "days": 60,
+   "wildFifthOverSpy": 0.05809644289940894,
+   "wildFifthOverAverageStock": 0.04155688083810521,
+   "averageStockOverSpy": 0.02529588531684986
+  },
+  "63": {
+   "days": 60,
+   "wildFifthOverSpy": 0.11120667956836044,
+   "wildFifthOverAverageStock": 0.07163898225410631,
+   "averageStockOverSpy": 0.047395689151934726
+  }
+ }
+}
