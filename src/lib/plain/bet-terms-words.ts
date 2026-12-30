@@ -46,8 +46,8 @@ export function tidySource(name: string | null | undefined): string {
   return !s || NOT_A_SOURCE.test(s) ? "" : s.slice(0, 80);
 }
 
-const NY = /* @__PURE__ */ new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-/** "Jan 3, 8:20 PM ET". */
+const NY = /* @__PURE__ */ new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+/** "Jan 3, 2027, 8:20 PM ET": always with the year, since some bets close years away. */
 export const etWords = (x: string): string => `${NY.format(new Date(x))} ET`;
 
 export type TermLine = { name: string; text: string; quoted?: boolean };
@@ -72,7 +72,7 @@ export function moneyLine(venue: string, t: Terms | null, closesAt: string | nul
   if (closeIsStart(venue, t, close)) steps.push(`${etWords(close!)} is when the event starts, not when trading or the bet ends.`);
   else if (close) steps.push(venue === "polymarket" ? `${v}'s stated end is ${etWords(close)}; it can trade past it.` : `Trading stops by ${etWords(close)}.`);
   if (t?.due) steps.push(`${v} expects the result by ${etWords(t.due)}.`);
-  if (t?.last && t.last !== t.due) steps.push(`It allows itself until ${etWords(t.last)}, ${t.last.slice(0, 4)}.`);
+  if (t?.last && t.last !== t.due) steps.push(`It allows itself until ${etWords(t.last)}.`);
   if (t?.wait != null) steps.push(t.wait === 0 ? "No wait is stated after the result." : `Then ${waitWords(t.wait)} pass before the money is paid.`);
   else steps.push("How long after the result the money is paid, the rules we hold do not say.");
   return steps.join(" ");

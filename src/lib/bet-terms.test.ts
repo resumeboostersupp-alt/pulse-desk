@@ -73,7 +73,7 @@ test("the lines name every point the rules do not cover, and say the money waits
   assert.ok(lines.some((l) => l.name === "A tie" && l.quoted));
   assert.deepEqual(unsaid, ["who decides, or from which source", "a figure that is missing, late or changed later"]);
   const money = moneyLine("kalshi", t, "2027-01-01T02:00:00Z");
-  assert.match(money, /Trading stops by Dec 31, 9:00 PM ET\. Kalshi expects the result by Dec 31, 11:00 PM ET\. It allows itself until Jan 13, 11:00 PM ET, 2027\. Then 5 minutes pass/);
+  assert.match(money, /Trading stops by Dec 31, 2026, 9:00 PM ET\. Kalshi expects the result by Dec 31, 2026, 11:00 PM ET\. It allows itself until Jan 13, 2027, 11:00 PM ET\. Then 5 minutes pass/);
   assert.match(moneyLine("polymarket", null, null), /do not say/);
   assert.equal(termLines({ v: 1 }).lines.length, 0);
 });
