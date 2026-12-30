@@ -117,6 +117,10 @@ export const WARM_JOBS: Readonly<Record<string, WarmJob>> = {
   // each off until its dry read and mode=src21-on (src21/feeds.server.ts). Their own rule says when they are due.
   "src21 bea": { budgetMs: 27_000, run: async (d) => (await import("./src21/feeds.server.ts")).warmSrc21(d.sql, "bea", { now: d.now }), due: async (d) => (await import("./src21/feeds.server.ts")).src21Due(d.sql, "bea", d.now) },
   "src21 canada": { budgetMs: 17_000, run: async (d) => (await import("./src21/feeds.server.ts")).warmSrc21(d.sql, "canada", { now: d.now }), due: async (d) => (await import("./src21/feeds.server.ts")).src21Due(d.sql, "canada", d.now) },
+  // src22 (2026-12-30): station forecasts of the German weather service every six hours and the CFTC's weekly positions every
+  // 12, each off until its dry read and mode=src22-on (src22/feeds.server.ts). Their own rule says when they are due.
+  "src22 stations": { budgetMs: 52_000, run: async (d) => (await import("./src22/feeds.server.ts")).warmSrc22(d.sql, "stations", { now: d.now }), due: async (d) => (await import("./src22/feeds.server.ts")).src22Due(d.sql, "stations", d.now) },
+  "src22 positions": { budgetMs: 27_000, run: async (d) => (await import("./src22/feeds.server.ts")).warmSrc22(d.sql, "positions", { now: d.now }), due: async (d) => (await import("./src22/feeds.server.ts")).src22Due(d.sql, "positions", d.now) },
   // algo8 (2026-12-28): when the board's three models last ran, three small files every two hours, off until the dry read
   // and mode=algo8-runs-on (algo8/run-read.server.ts). Its own rule says when it is due.
   "algo8 runs": { budgetMs: 22_000, run: async (d) => (await import("./algo8/run-read.server.ts")).warmRuns(d.sql, { now: d.now }), due: async (d) => (await import("./algo8/run-read.server.ts")).runsDue(d.sql, d.now) },

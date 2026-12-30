@@ -23,6 +23,8 @@ export const BACKUP_TABLES: readonly BackupTable[] = [
   // buys8: what left the exchanges and when, and each one's last closes. No free source gives them back.
   { table: "listing_events", key: [k("day", "date"), k("symbol", "text"), k("event", "text")] },
   { table: "stopped_listings", key: [k("symbol", "text"), k("left_on", "date")], pageMax: 200 },
+  // src22: the service keeps about two days of its files, so a stored run cannot be read again.
+  { table: "station_forecasts", key: [k("station", "text"), k("run_at", "timestamptz"), k("day", "date")] },
 ];
 export const PAGE_MAX = 5_000;
 

@@ -259,6 +259,9 @@ export const FEED_RULES: readonly FeedRule[] = [
   // ---- src21 (2026-12-28): BEA's dates and figures from FRED, Canada's policy rate from the BIS, in place of two stopped hosts
   w("feed:bea-fred", 12 * HOUR, "src21 bea", ["api.stlouisfed.org"], "feeds", "read every 12 hours by the src21 job, off until the dry read and mode=src21-on&feed=bea"),
   w("feed:bis-canada", 12 * HOUR, "src21 canada", ["stats.bis.org"], "feeds", "read every 12 hours by the src21 job, off until the dry read and mode=src21-on&feed=canada"),
+  // ---- src22 (2026-12-30): station forecasts of the German weather service; the CFTC's weekly positions since 2006
+  w("feed:src22-dwd-stations", 6 * HOUR, "src22 stations", ["opendata.dwd.de"], "feeds", "read every six hours by the src22 job, off until the dry read and mode=src22-on&feed=stations"),
+  w("feed:src22-cftc-history", 12 * HOUR, "src22 positions", ["publicreporting.cftc.gov"], "feeds", "read every 12 hours by the src22 job, off until the dry read and mode=src22-on&feed=positions"),
   // etherscan1 (2026-12-20): its own job, so its 30-minute gas read never waits behind the sources round 5 readers.
   w("feed:s5-etherscan-chain", 30 * MIN, "etherscan", ["api.etherscan.io"], "feeds", "read by the Etherscan job"),
   w("feed:s5-etherscan-stables", 3 * HOUR, "etherscan", ["api.etherscan.io"], "feeds", "read by the Etherscan job"),
