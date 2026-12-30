@@ -374,6 +374,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  series for models: only rows known at or before `before`.
 //   /api/jobs?rise=status                         rise1: what the 15-year price history holds, by first year and last month, the
 //                                                  work list's state, and the listings that stopped trading. Reads only.
+//   /api/jobs?rise=years                          rows and names a year in each dated store since 2011 (rise/held.server.ts).
+//   /api/jobs?rise=gone                           of the US stocks trading each year, how many stopped since and how many the
+//                                                  history holds: totals only (2026-12-30-rise1-listings-gone-by-year).
 //   /api/jobs?rise=bars[&after=X|&symbols=A,B][&raw=1]   the checked reader (rise/bars.ts): the next US listings after X with
 //                                                  open, high, low, close and volume on today's share basis, refused days and
 //                                                  doubts, gzipped (scripts/rise1-fetch.mjs). Database window only.
@@ -1948,12 +1951,14 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/rise/bars.server")]);
             const sql = await getSql();
             if (rise === "status") return Response.json({ ok: true, ...(await m.barsStatus(sql)) }, { headers: { "cache-control": "no-store" } });
+            if (rise === "years") return Response.json({ ok: true, stores: await (await import("@/lib/rise/held.server")).yearsHeld(sql) }, { headers: { "cache-control": "no-store" } });
+            if (rise === "gone") return Response.json({ ok: true, years: await (await import("@/lib/rise/held.server")).goneByYear(sql) }, { headers: { "cache-control": "no-store" } });
             if (rise === "bars") {
               const symbols = (params.get("symbols") ?? "").split(",").map((s) => s.trim().toUpperCase()).filter((s) => /^[A-Z0-9][A-Z0-9.-]{0,19}$/.test(s));
               const body = await m.barsPage(sql, (params.get("after") ?? "").slice(0, 20), { ...(symbols.length ? { symbols } : {}), raw: params.get("raw") === "1" });
               return new Response(new Uint8Array(body), { headers: { "content-type": "application/gzip", "cache-control": "no-store" } });
             }
-            return Response.json({ ok: false, error: "rise is one of status, bars" }, { status: 400 });
+            return Response.json({ ok: false, error: "rise is one of status, years, gone, bars" }, { status: 400 });
           }
           const c5 = params.get("catalysts5");
           if (c5) {
