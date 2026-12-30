@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "What stocks did after company results",
+    changes: [
+      { kind: "model", text: "We followed 96,609 company results since 2012 to see whether stocks rise after them. They did not do better than similar stocks by enough to pay for the trade, whatever the first reaction was. So results alone do not make a BUY here, and companies that failed since are missing, which flatters the figures." },
+      { kind: "model", text: "After results a big move is a little more likely, but a big fall is about as common as a big rise: 3.0% against 3.8% of stocks within 21 trading days." },
+      { kind: "data", text: "The stored opening, high and low prices since 2011 passed a check against a second source, so tests can now buy at the next morning's open instead of a price nobody could get." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "What we know about cheap Yes bets, beside each one",
     changes: [
       { kind: "fix", text: "Bets that lean to a cheap Yes (2 to 20 cents) now say what our test found: 300 such bets on each exchange were asked about 12 cents and came true 6 or 7 times in 100. The test's limits stand beside it. No call changed." },
