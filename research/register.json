@@ -18475,6 +18475,153 @@
       "display": "Nothing on a page but a line on Data status with counts.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-cause3-companies-own-words'.",
       "entered": "2026-12-30 by the cause3 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-30-cause2-when-the-move-began",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T20:38Z",
+      "family": "cause-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "cause2 (what makes a stock jump, timed against the news): the clock, and when the move began. Entered with 2026-12-30-cause2-what-was-left in a commit of their own with their test-ledger rows, before one minute price was asked for, before the minute reader was written, before the days were drawn and before one story of the drawn windows had been read.",
+      "claim": "What a story's time may be used for; what is kept of a day's minute prices; what 'the move began' means; and how the start of a move is put beside a company paper's own minute. It describes the past. Nothing here can feed a buy or a sell.",
+      "expected": "Written first. (1) STORY TIMES: they are the times of a half-hourly batch. More than half of all stories fall in one stretch of five minutes of each half hour, at most sites and in every month, so no story is timed to the minute. Against the same release on our own newswire the middle story is 10 to 40 minutes late. They can be used to the half hour at best. (2) SHARES OF THE MOVE: of a jump of 15% or more, about 6 tenths is there at the open, 7 tenths five minutes later and 8 tenths after an hour; falls the same or a little more. With a results paper 8 tenths is there at the open; with no paper 3 tenths, and those rise through the day. (3) PAPER AGAINST PRICE: with a results paper the move begins within five minutes of the SEC's minute in about 5 of 10, before it in about 3 of 10 (the wire was first), after it in 1 of 10, and in 1 of 10 it cannot be told. With other news papers 'price first' is the most common, since many are filed hours after the release. (4) THIN STOCKS: 1 jump in 6 trades in too few minutes to be timed.",
+      "seenBefore": "The dry probe's counts of 2026-12-30 (18 requests): story times on three pages gather just after minutes 01 and 31, which is why the batch question is asked at all; that minute prices answer for one day of 2016 and one of 2026, by the number of minutes only. From daily prices: about 6 in 10 of the big moves after results stand at that day's open (2026-12-30-cause9-state-when-news-lands). 2026-12-07-after-hours-to-open-history read hourly bars of two years. No minute price of any stock has been seen by this program.",
+      "storyClock": {
+        "spread": "For every story kept, and for the live reader's own rows: the minute of the half hour (0 to 29) of the time it was made. The fullest run of five neighbouring minutes, going round the end, is found for each month and for each site with 100 stories or more. By chance it holds about 17 in 100, a little more because it is picked as the fullest.",
+        "batch": "50 in 100 or more in that run: the time is a batch's. Under 25 in 100: not a batch. Between: mixed, and treated as a batch.",
+        "beside": "The same count for the SEC's acceptance times and for our own newswire's publish times, which are known not to be a batch of ours.",
+        "late": "For each release our newswire holds with the same words on the same ticker (test B of the cause1 entry): the minutes from the release to the story. And for each results paper: from the SEC's minute to the first story on that ticker after it, and how often a story stands before it.",
+        "use": [
+          "To the minute: not a batch, and test B of the cause1 entry passes.",
+          "To the half hour: at least 50 pairs with the newswire, 80 in 100 of them 0 to 35 minutes after the release, and no more than 5 in 100 more than 2 minutes before it.",
+          "To the day: at least 50 pairs, 90 in 100 on the same New York day or before 09:30 of the next.",
+          "Else: not at all."
+        ],
+        "upperLimit": "Whatever the use, in a batch a story's time means 'public no later than'. Nothing may say that a price moved before the news on the strength of a story's time. What can be said is that a story was out before a move, and only when its time stands before the move began.",
+        "cause1": "The bars of the cause1 entry stand and are read once as written. If they say 'to the minute' and this one says batch, this one holds."
+      },
+      "minutes": {
+        "source": "Past one-minute prices from the feed the site's market-data key reads: trades of all US exchanges, adjusted for splits, in the tickers of 2026-12-24.",
+        "window": "From an hour before the close of the session before to the close of the day. Trading outside hours, 16:00 to 20:00 and 4:00 to 9:30 New York time, is in it.",
+        "before": "P0, the last price traded before the close of the session before. The day's last price is the last one traded before that day's close. Closing auctions print a moment later and are in neither; a day whose move is more than 1 point from the stored daily one is counted and shown apart.",
+        "kept": "For each stock-day only numbers: the change from P0 and the share of the money traded at 20:00 the evening before (which is also where 4:00 stands), 7:00, 8:00, 9:30, at the first price after the open, 1, 5, 15, 30 and 60 minutes after it, at noon and at the close; for each of those times the price of the first minute traded at least one minute later, when that was, and how far apart that minute's highest and lowest price were; when the move began by the two rules below, and the traded minute before; when the money traded first burst; how many minutes traded; the same prices around the first results paper and the first other news paper of the window. The money of the five minutes after 16:00 is left out, because the closing auction is in it.",
+        "notKept": "The minute prices themselves. Nothing of them is stored, logged, shown or sent.",
+        "refusal": "A 401, 403 or 429 stops the reader for six hours. No other address, client or key is tried. It never asks while the headline reader asks: one turn for both, 30 requests a minute at most of the 200 the whole key may make."
+      },
+      "began": {
+        "move": "G is the growth of the day's last price over P0, in logs. A start is looked for only where G is 5% or more either way.",
+        "beyond": "A traded minute is beyond the line when its average price stands at least a quarter of G from P0, on G's side.",
+        "lastStart": "The first traded minute from which every traded minute to the close is beyond the line. After it the day never gave the move back.",
+        "firstHold": "The first of three traded minutes in a row beyond the line. The move may have come and gone after it.",
+        "use": "The two are bounds, and both are given. 'Began' without another word is the last start. Where they are more than 30 minutes apart the start is called unclear.",
+        "thin": "A stock-day with fewer than 60 minutes traded between open and close (30 on a half day) is too thin: its start is not used, and it is counted. Between two traded minutes nobody can say when a move began, so the traded minute before the start is kept beside it.",
+        "burst": "The first minute at which the money traded in the last five minutes is ten times that of an average five minutes of the last hour of the session before, and at least $50,000."
+      },
+      "paperAgainstPrice": {
+        "which": "The first paper of its kind accepted by the SEC, on the right clock, from the close of the session before to the close of the day. Results: 8-K item 2.02. Other news: 8-K items 1.01, 1.02, 2.01, 5.01, 7.01, 8.01 without 2.02. Each kind apart; moves of 15% or more and drawn days only.",
+        "answers": [
+          "price first: both starts are 6 minutes or more before the paper's minute",
+          "paper first: both are 6 minutes or more after it; said apart when no trade took place between the two",
+          "together: both from 5 minutes before to 5 after",
+          "cannot be told: everything else, too thin days and unclear starts included"
+        ],
+        "whileClosed": "A paper of 20:00 to 4:00, of a weekend or a holiday counts as standing at the hours when nothing trades.",
+        "wireFirst": "'Price first' may only mean that the newswire was first. It is never called early knowledge. How far the wire stands before the SEC's minute is measured from December 2026, the only month for which we hold wire times: each 8-K with the nearest release on that ticker from 12 hours before to 1 hour after it. Times only; no price of those days is read. The shares are then given twice: as counted, and with the paper's minute moved back by the middle and the ninetieth of a hundred of that lead."
+      },
+      "shares": {
+        "of": "Jumps, falls, and moves of 5% or more among like stocks and ordinary days, apart. By kind: results, other news paper, none. By year.",
+        "figure": "The changes by that time added up, over the whole moves added up (in logs), with a 95% range from days drawn again; and the middle stock-day. Above one is possible where a move was partly given back.",
+        "judged": "Nothing. A group under 30 stock-days is not given a share."
+      },
+      "days": {
+        "drawn": "First the days of cause1 (jumps, falls, two like stocks and two ordinary days each), without windows that end after 2026-12-01. Last every other jump and fall of 15% or more on the main list since 2019, each with the nearest like stock.",
+        "closed": "No minute price of 2023 or 2024 is asked for, nor of a window that touches them. Nothing after 2026-12-01, because open forward records hold those days."
+      },
+      "limits": "Today's companies only. A minute's average price is not a price anyone was promised. Trades reported late or out of order may be missing or misplaced in the source.",
+      "secondImplementation": "A second program in another language, written from this entry, does the arithmetic of a stock-day and of every table. Both are tried on made-up minutes whose start is known.",
+      "kill": "The rules are not changed after the first stock-day is read. Another rule is a new entry.",
+      "multipleTesting": "No test, no cell.",
+      "display": "Nothing on a page but a line on Data status with counts.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-cause2-when-the-move-began'.",
+      "entered": "2026-12-30 by the cause2 builder, in a commit of its own."
+    },
+    {
+      "id": "2026-12-30-cause2-what-was-left",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T20:38Z",
+      "family": "cause-2026-12-30",
+      "strategyMap": [
+        [
+          "EXT",
+          "L M S",
+          "after"
+        ],
+        [
+          "EARN",
+          "L M S",
+          "after"
+        ],
+        [
+          "EVT",
+          "L M S",
+          "after"
+        ]
+      ],
+      "planItem": "cause2, scored in cause8: how much of the day's rise was left once one could act. Entered with 2026-12-30-cause2-when-the-move-began, before any minute price was asked for and before the days were drawn.",
+      "claim": "Of all stocks up 5% or more at a given minute, whatever came later, how much more did they gain, or give back, by that day's close, after what it costs to trade? Asked at the open and 5, 15 and 60 minutes after it, and 1, 5, 15 and 60 minutes after the SEC took in the company's paper.",
+      "why": "Of days known to have ended as jumps something was always left: that is how they were picked. Only days picked by what could be seen at that minute can answer. So the looking-back figure is shown beside this one and never instead of it.",
+      "expected": "Written before any minute price. Looking back, 3 to 4 tenths of a jump of 15% is left at the open and 2 tenths an hour later. Looking forward nothing is left: over all stocks up 5% or more the mean from the next minute to the close is between -0.5% and +0.2% before costs and below zero after them, at every time. Up 20% or more: they give back 1% or more on average, with a wide spread. After papers: under 0.3 points left from the fifth minute on, and less than costs. No cell holds up as a gain (92%); one or two hold up as giving back (40%), most likely up 20% or more at the open.",
+      "seenBefore": "2026-12-07-after-hours-to-open-history: no session after a big evening or morning move went on or turned beyond costs, on about two years of hourly bars. 2026-12-02-entry-open-or-close: no clear difference. The forward record 2026-12-06-explosive-h5-gap-rvol-5min-forward runs from December 2026; it was not opened and none of its days is used. For the power below, the SPREAD of open to close was worked out from daily prices for days that opened 5% or more from the close before; no mean was printed or looked at.",
+      "days": {
+        "seed": "cause2 days 2026-12-30",
+        "order": "SHA-256 of the seed, the list, the ticker and the day, lowest first",
+        "from": "Sessions from 2019-01-03 to 2022-12-30 and from 2025-01-03 to 2026-12-01, today's companies of the main list at the close before ($5 or more, $1 million or more a day).",
+        "atTheOpen": "Every session: up to 15 stocks whose stored open is 4.5% or more above the close before, and up to 10 whose open is 4.5% or more below it. The open is known at the open. The half point of slack is there because the state is then read again from the minutes.",
+        "duringTheDay": "Every session: up to 8 stocks whose stored high is 4.5% or more above the close before, and up to 4 whose low is 4.5% or more below it. A stock can only be up 5% at some minute if its high is, so no stock that was up 5% at a minute is shut out, and which of them count is read from the price at that minute alone. How the day ended plays no part.",
+        "papers": "500 results papers and 500 other news papers for each of 2019, 2020, 2021, 2022, 2025 and 2026, by the session they could first move, whatever the stock did.",
+        "wrongStoredPrice": "A stock left out because its stored open or high is wrong is missed. One let in by a wrong one drops out, since its state is read from the minutes."
+      },
+      "state": "Up by the change from P0 to the price at that minute: 5 to 10%, 10 to 20%, 20% or more. At the open: the first price of the day. After a paper: 5% or more over the last price before the paper's minute.",
+      "price": {
+        "in": "The average price of the first minute traded that begins at least one minute after the time, plus half the distance between that minute's highest and lowest price (at least 0.05%).",
+        "out": "The day's last price, less half that distance in its last traded minute (at least 0.05%).",
+        "noTrade": "No minute traded in the 15 after the time while the market is open, or none before the close: nobody could act; counted, not scored. Before the open the first trade counts, however late."
+      },
+      "cells": {
+        "open": "at the open, from the at-the-open list: three sizes",
+        "minutes": "5, 15 and 60 minutes after it, from the during-the-day list: three sizes each",
+        "papers": "1, 5, 15 and 60 minutes after the paper: results, other news",
+        "count": "12 and 8 cells, two one-sided questions each: 40"
+      },
+      "test": {
+        "goesOn": "the mean after costs is above zero",
+        "givesBack": "the mean before costs is below zero",
+        "case": "One session is one case: the mean of its stock-days. Student's t over sessions. Sessions one after another do not overlap.",
+        "correction": "Benjamini-Hochberg over the 40, the edge ledger's own cells and p = 1 for every other entry tried on the register (registerPs in scripts/sig21.mjs)."
+      },
+      "passRule": {
+        "halves": "2019 to 2022; 2025 and 2026.",
+        "goes on": "corrected p at most 0.05, and in both halves the mean after costs is above zero and above that of SPY over the same time",
+        "gives back": "corrected p at most 0.05, and in both halves the mean before costs is below zero and below that of SPY",
+        "too few to tell": "fewer than 300 stock-days or 150 sessions in either half",
+        "else": "did not hold up"
+      },
+      "meaning": "A pass is a lead for a forward record, never a BUY. 'Gives back' is a warning against buying at that minute, not a call to sell short.",
+      "alsoShown": [
+        "Looking back: of the jumps and falls of 15%, the share of the day's move still to come at each of these times",
+        "Falls: stocks down 5% or more at the same times, the same figures, not judged",
+        "How many of 100 stocks up that much at that minute ended the day 15% up or more, higher than at that minute, and below the close before",
+        "The middle result beside the mean, and the worst tenth"
+      ],
+      "power": "Spread of open to close of days that opened that far up: 6 points, 9 and 13 for the three sizes. The smallest mean seen 8 times in 10 under the full correction is about 0.4, 0.9 and 2.3 points at the open. After papers it depends on how many are up 5% by then and is worked out from the counts before the scoring.",
+      "heldBack": "2023 and 2024 stay closed.",
+      "limits": "Companies that have gone are missing: those that rose and then failed are not here, which flatters what was left. A paper's minute can come after the wire's, so what was left after the first public minute was more than the paper cells show. The day's end is the only exit.",
+      "secondImplementation": "A second program in another language makes every cell, p and answer again from the kept numbers.",
+      "kill": "One scoring, after every day on the at-the-open, during-the-day and paper lists has been read or set aside. No size, time, cost or exit is added after it.",
+      "multipleTesting": "40, counted in src/lib/sig21/study.ts when it is scored.",
+      "display": "Nothing until it is scored.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-cause2-what-was-left'.",
+      "entered": "2026-12-30 by the cause2 builder, in a commit of its own."
     }
   ]
 }
