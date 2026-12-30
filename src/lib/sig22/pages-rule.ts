@@ -198,12 +198,11 @@ export function scoreRule(w: World, laid: readonly Laid[], rule: RuleId, seed: n
 export function layAll(w: World, wait = 1, five = w.names.map((n) => readingsOf(n, w.spy, SET[w.market].kind))): Laid[] { return w.names.map((n, i) => lay(n, w, five[i], wait)); }
 
 export type CellVerdict = "passed" | "did not pass" | "too few to tell";
-/** The registered bar. `adjusted`: the p after the correction over the twelve cells and the whole register. */
+/** The registered bar. The gap to holding everything is reported and never a condition: on made-up prices it mostly said which way the market went on the days out. `adjusted`: the p after the correction over the twelve cells and the whole register. */
 export function judge(c: Cell, adjusted: number): { verdict: CellVerdict; why: string } {
   if (!c.enough || !Number.isFinite(c.p)) return { verdict: "too few to tell", why: `${c.cash.whole.days} days, ${c.entries.join(" and ")} entries in the halves` };
   const no: string[] = [];
   if (!(c.cash.whole.aYear > 0)) no.push("behind cash after costs"); else if (!(c.cash.whole.t >= 2)) no.push("not 2 standard errors above cash");
-  if (!(c.hold.whole.aYear > 0)) no.push("behind simply holding");
   if (!(c.daysPicked.whole.t >= 2)) no.push("its days in were not clearly better than its days out");
   if (![c.cash.early, c.cash.late, c.daysPicked.early, c.daysPicked.late].every((f) => f.aYear > 0)) no.push("not ahead in both halves");
   if (!(c.beat >= SET.controlShare)) no.push("does not beat 95 in 100 random controls");
