@@ -1,6 +1,7 @@
 // rise3-a: the SEC filings before 2019 as [day, kind], packed one string a company (research/rise/backfill-plan.md; table
 // early_filings, migration 0370). Pure: no request, no store. The kinds are those the site already gives a stored filing
-// (catalysts5/study.ts filingTypes) and "insider-form" for a Form 4; the day is the first session the filing could move,
+// (catalysts5/study.ts filingTypes), "insider-form" for a Form 4, and nine more kept here alone (rise4-b), because the
+// pages are read once only; the day is the first session the filing could move,
 // by the export's own rule (catalysts5/export.server.ts sessionOf).
 import { filingTypes } from "../catalysts5/study.ts";
 import { acceptedAt, reactionSession } from "../history/digest.ts";
@@ -8,8 +9,14 @@ import { acceptedAt, reactionSession } from "../history/digest.ts";
 export const KINDS = [
   "earnings", "agreement", "agreement-ended", "acquisition-done", "bankruptcy", "listing-notice", "unregistered-sale", "exec-change", "charter",
   "other-events", "offering", "activist", "passive-stake", "insider-form",
+  // rise4-b. A kind's place is its letter in the packed row: new ones go at the end, none is moved or taken out.
+  "new-debt", "debt-called", "closing-costs", "write-down", "auditor-change", "figures-withdrawn", "control-change", "yearly-report", "quarterly-report",
 ] as const;
 export type Kind = (typeof KINDS)[number];
+/** The 8-K items kept here and not by filingTypes. 5.01 also stays inside "acquisition-done", as every other study has it. */
+const MORE_ITEMS: ReadonlyArray<readonly [item: string, kind: Kind]> = [
+  ["2.03", "new-debt"], ["2.04", "debt-called"], ["2.05", "closing-costs"], ["2.06", "write-down"], ["4.01", "auditor-change"], ["4.02", "figures-withdrawn"], ["5.01", "control-change"],
+];
 export type DayKind = readonly [day: string, kind: Kind];
 
 /** The study's years, and the last day kept: 2019 rides along where a page already read holds it, for the check. */
@@ -42,9 +49,16 @@ export const studyPages = (pages: readonly Page[]) => pages.filter((p) => touche
 /** Whether the pages read for the study, with the first list, also hold all of 2019. */
 export const whole2019 = (pages: readonly Page[]) => pages.every((p) => !touches(p, "2019-01-01", KEEP_TO) || touches(p, FROM, STUDY_TO));
 
+/** One filing's kinds. The 2019 check puts the site's stored filings through this same rule. Amended reports are left out. */
 export function kindsOf(form: string, items: string): Kind[] {
   const f = form.trim();
-  return f === "4" ? ["insider-form"] : (filingTypes(f, items) as Kind[]);
+  if (f === "4") return ["insider-form"];
+  if (f === "10-K") return ["yearly-report"];
+  if (f === "10-Q") return ["quarterly-report"];
+  const known = filingTypes(f, items) as Kind[];
+  if (f !== "8-K") return known;
+  const it = new Set(items.split(/[,\s]+/));
+  return [...known, ...MORE_ITEMS.filter(([x]) => it.has(x)).map(([, k]) => k)];
 }
 export const sessionOf = (acceptedIso: string | null, filed: string): string => {
   const ms = acceptedIso ? Date.parse(acceptedIso) : Number.NaN;
@@ -79,10 +93,11 @@ export function pack(rows: readonly DayKind[]): string {
   for (const [d, k] of distinct(rows)) { const n = no(d); if (n < START) throw new Error("a day before the first kept"); out += (n - last).toString(36) + String.fromCharCode(65 + KINDS.indexOf(k)); last = n; }
   return out;
 }
+const LAST = String.fromCharCode(64 + KINDS.length), WHOLE = new RegExp(`^(?:[0-9a-z]+[A-${LAST}])*$`), ONE = new RegExp(`([0-9a-z]+)([A-${LAST}])`, "g");
 export function unpack(body: string): DayKind[] {
   let at = START;
-  if (!/^([0-9a-z]+[A-N])*$/.test(body)) throw new Error("not a packed filing row");
-  return [...body.matchAll(/([0-9a-z]+)([A-N])/g)].map((m) => { at += parseInt(m[1], 36); return [new Date(at * 86_400_000).toISOString().slice(0, 10), KINDS[m[2].charCodeAt(0) - 65]] as const; });
+  if (!WHOLE.test(body)) throw new Error("not a packed filing row");
+  return [...body.matchAll(ONE)].map((m) => { at += parseInt(m[1], 36); return [new Date(at * 86_400_000).toISOString().slice(0, 10), KINDS[m[2].charCodeAt(0) - 65]] as const; });
 }
 
 /** 2019's days and kinds on both sides: in both, only in the packed row, only in the site's own store. */

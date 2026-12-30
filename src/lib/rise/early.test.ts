@@ -36,7 +36,7 @@ test("a page gives days and kinds: after the close is the next session, an unkno
     ["8-K", "2015-06-03", "2015-06-03T16:30:00.000Z", "2.02,9.01"], ["8-K", "2015-06-03", "2015-06-03T08:00:00.000Z", "1.01,8.01"],
     ["4", "2015-06-05", "2015-06-05T18:00:00.000Z"], ["10-Q", "2015-06-08", "2015-06-08T08:00:00.000Z"], ["424B5", "2010-12-31", "2010-12-31T08:00:00.000Z"], ["S-3", "2016-02-02", ""],
   ]));
-  assert.deepEqual(got, [["2015-06-04", "earnings"], ["2015-06-03", "agreement"], ["2015-06-03", "other-events"], ["2015-06-08", "insider-form"], ["2016-02-02", "offering"]]);
+  assert.deepEqual(got, [["2015-06-04", "earnings"], ["2015-06-03", "agreement"], ["2015-06-03", "other-events"], ["2015-06-08", "insider-form"], ["2015-06-08", "quarterly-report"], ["2016-02-02", "offering"]]);
   assert.equal(E.readPage({ form: ["4"], filingDate: ["2015-06-05"], acceptanceDateTime: [""] }), null, "a missing column");
   assert.equal(E.readPage({ ...cols([["4", "2015-06-05", ""]]), items: [] }), null, "columns of unlike length");
 });
@@ -48,6 +48,20 @@ test("packing gives back what went in, once each and in order", () => {
   assert.throws(() => E.unpack("a7Z"));
   const every = E.KINDS.map((k, i) => [`2013-03-${String(i + 1).padStart(2, "0")}`, k] as const);
   assert.deepEqual(E.unpack(E.pack(every)), every);
+});
+
+test("the kinds added before the one reading: each from its item or form, the first fourteen letters where they were, 5.01 in both", () => {
+  const of = (items: string) => E.kindsOf("8-K", items);
+  assert.deepEqual(["2.03", "2.04", "2.05", "2.06", "4.01", "4.02"].flatMap(of), ["new-debt", "debt-called", "closing-costs", "write-down", "auditor-change", "figures-withdrawn"]);
+  assert.deepEqual(of("5.01"), ["acquisition-done", "control-change"]);
+  assert.deepEqual(of("2.01, 9.01"), ["acquisition-done"]);
+  assert.deepEqual(of("1.01,2.03"), ["agreement", "new-debt"]);
+  assert.deepEqual([E.kindsOf("10-K", ""), E.kindsOf("10-Q", ""), E.kindsOf("10-K/A", ""), E.kindsOf("8-K/A", "2.03")], [["yearly-report"], ["quarterly-report"], [], []]);
+  assert.equal(E.KINDS.slice(0, 14).join(), "earnings,agreement,agreement-ended,acquisition-done,bankruptcy,listing-notice,unregistered-sale,exec-change,charter,other-events,offering,activist,passive-stake,insider-form");
+  assert.equal(E.KINDS.length, 23);
+  assert.deepEqual(E.unpack("0A0N"), [["2011-01-01", "earnings"], ["2011-01-01", "insider-form"]], "a row packed before reads the same");
+  assert.deepEqual(E.unpack("0W"), [["2011-01-01", "quarterly-report"]]);
+  assert.throws(() => E.unpack("0X"));
 });
 
 test("only the pages that touch 2011 to 2018 are asked for, and a page name that is not the company's own is refused", () => {
@@ -79,7 +93,7 @@ test("the first list goes first; only the pages needed are read; an unread page 
   const asked: string[] = [];
   const many: Array<[string, string, string]> = Array.from({ length: MOST_PAGES + 1 }, (_, i) => [NAME("43", i + 1), "2015-01-01", "2015-02-01"]);
   const lists: Record<string, unknown> = {
-    "45": list([["8-K", "2019-05-01", "2019-05-01T08:00:00.000Z", "2.02"], ["4", "2019-06-03", "2019-06-03T19:00:00.000Z"]], [[NAME("45", 1), "2010-01-01", "2019-03-01"]]),
+    "45": list([["8-K", "2019-05-01", "2019-05-01T08:00:00.000Z", "2.02,2.03"], ["10-Q", "2019-05-01", "2019-05-01T08:00:00.000Z"], ["4", "2019-06-03", "2019-06-03T19:00:00.000Z"]], [[NAME("45", 1), "2010-01-01", "2019-03-01"]]),
     "41": list([], [[NAME("41", 1), "2012-01-01", "2016-01-01"], [NAME("41", 2), "2009-01-01", "2011-12-31"]]),
     "42": list([]), "43": list([], many),
   };
@@ -89,23 +103,23 @@ test("the first list goes first; only the pages needed are read; an unread page 
   };
   const said = await run(deps);
   assert.deepEqual(asked, ["45", NAME("45", 1), "41", NAME("41", 1), NAME("41", 2), "42", "43", "44"]);
-  assert.match(said, /8 requests, 2 companies read in full, 4 days and kinds kept, 1 marked \(page not read\), 1 marked \(too many pages\), 1 left; the SEC refused \(429\)/);
+  assert.match(said, /8 requests, 2 companies read in full, 6 days and kinds kept, 1 marked \(page not read\), 1 marked \(too many pages\), 1 left; the SEC refused \(429\)/);
   assert.equal(await secPausedAt(sql, NOW), NOW);
   assert.match(await run({}), /paused reads after a refusal/);
   const rows = await rowsOf();
-  assert.deepEqual(rows.map((r) => [r.cik, r.why, r.n]), [["41", "page not read", 0], ["42", null, 0], ["43", "too many pages", 0], ["45", null, 4]]);
+  assert.deepEqual(rows.map((r) => [r.cik, r.why, r.n]), [["41", "page not read", 0], ["42", null, 0], ["43", "too many pages", 0], ["45", null, 6]]);
   assert.equal(rows[0].body, "", "what was read of a company not read in full is not kept");
-  assert.deepEqual(E.unpack(rows[3].body).map(([d]) => d), ["2014-02-03", "2019-02-04", "2019-05-01", "2019-06-04"]);
+  assert.deepEqual(E.unpack(rows[3].body).map(([d]) => d), ["2014-02-03", "2019-02-04", "2019-05-01", "2019-05-01", "2019-05-01", "2019-06-04"]);
   const s = await earlyStatus(sql, NOW);
   assert.deepEqual([s.readInFull, s.firstList.readInFull, s.secPaused, s.notReadInFull], [2, 1, true, { "page not read": 1, "too many pages": 1 }]);
 });
 
 test("the 2019 check: alike day for day passes, one filing more or less on either side does not", async () => {
   assert.deepEqual(await check2019(sql), { companiesWith2019: 3 - 1, notInTheStore: 2, compared: 0, alike: 0, daysAndKinds: { both: 0, packedOnly: 0, storedOnly: 0 }, matches: false });
-  await keepFilings(sql, "45", list([["8-K", "2019-05-01", "2019-05-01T08:00:00.000Z", "2.02"], ["4", "2019-06-03", "2019-06-03T19:00:00.000Z"], ["8-K", "2019-02-04", "2019-02-04T08:00:00.000Z", "5.02"], ["10-K", "2019-03-01", "2019-03-01T08:00:00.000Z"]]));
+  await keepFilings(sql, "45", list([["8-K", "2019-05-01", "2019-05-01T08:00:00.000Z", "2.02,2.03"], ["10-Q", "2019-05-01", "2019-05-01T08:00:00.000Z"], ["4", "2019-06-03", "2019-06-03T19:00:00.000Z"], ["8-K", "2019-02-04", "2019-02-04T08:00:00.000Z", "5.02"], ["10-K/A", "2019-03-01", "2019-03-01T08:00:00.000Z"]]));
   const good = await check2019(sql);
-  assert.deepEqual([good.compared, good.alike, good.daysAndKinds, good.matches], [1, 1, { both: 3, packedOnly: 0, storedOnly: 0 }, true]);
-  await keepFilings(sql, "45", list([["S-3", "2019-08-01", "2019-08-01T08:00:00.000Z"]]));
+  assert.deepEqual([good.compared, good.alike, good.daysAndKinds, good.matches], [1, 1, { both: 5, packedOnly: 0, storedOnly: 0 }, true]);
+  await keepFilings(sql, "45", list([["10-K", "2019-08-01", "2019-08-01T08:00:00.000Z"]]));
   const off = await check2019(sql);
   assert.deepEqual([off.alike, off.daysAndKinds.storedOnly, off.matches], [0, 1, false]);
 });
