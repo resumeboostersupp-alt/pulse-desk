@@ -387,7 +387,7 @@ plainTest("a kept set is judged again when it is read: by the rule that made it,
   assert.equal(setFresh("", now), false);
 });
 
-import { restCovers, type NamedOutcome } from "./mispriced.ts";
+import { restCovers, restGaps, type NamedOutcome } from "./mispriced.ts";
 // The four wordings read on the live site at 09:01 UTC on 2026-12-30; the named outcomes' own rules are made up.
 const CFP = "wins the 2026-27 College Football National Championship";
 const conf = (names: string[], clause = CFP): NamedOutcome[] => names.map((n) => ({ id: n, label: n, rule: `If a team from the ${n} ${clause}, then the market resolves to Yes.` }));
@@ -419,6 +419,15 @@ plainTest("any team outside the named conferences, the same way", () => {
   assert.equal(covers(rule, conf(five, D1.replace("men's", "women's"))), false);
   assert.equal(covers(rule.replace("any men's basketball team outside", "a men's basketball team ranked outside"), conf(five, D1)), false);
   assert.equal(covers(rule.replace("If any", "If the top seed loses and any"), conf(five, D1)), false);
+});
+plainTest("a refusal names what the set lacks: an outcome not there, one with no stored rule, one on other words (kpm4)", () => {
+  const rule = `If any team outside the Big East, SEC and ACC ${CFP}, then the market resolves to Yes.`;
+  const why = (listed: NamedOutcome[]) => restGaps({ id: "OTHER", label: "Other", rule }, listed, [...listed.map((o) => o.id), "OTHER"]);
+  const [east, sec, acc] = conf(["Big East", "SEC", "ACC"]);
+  assert.deepEqual(why([east, sec, acc]), []);
+  assert.deepEqual(why([{ ...east, rule: "" }, sec]), ["Big East: no rule stored", "acc: not an outcome of the set"]);
+  assert.deepEqual(why([east, sec, ...conf(["ACC"], "wins the ACC Championship")]), ["ACC: settles on other words"]);
+  assert.equal(restGaps({ id: "OTHER", label: "Other", rule: "If Other wins, then the market resolves to Yes." }, [east], ["Big East", "OTHER"]), null);
 });
 plainTest("none of the people named in this event: every one listed must be in the set, for the same act by the same date", () => {
   const act = "impeached by the U.S. House of Representatives after Issuance and before Jan 1, 2028 (ET)";

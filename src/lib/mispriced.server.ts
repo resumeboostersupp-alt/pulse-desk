@@ -1,7 +1,7 @@
 // The board "Where the market is wrong, and where it has been", assembled for one exchange tab. Three parts, strongest
 // evidence first, each with its own time budget: one that fails says so, and the others still show. Never throws.
 import type { Sql } from "@/lib/db";
-import { CATCH_ALL, fromGapLog, disagreeRows, lockedHeadline, restCovers, restStated, setFresh, setProven, sortLocked, withCash, type DisagreeRow, type LockedRow } from "@/lib/mispriced";
+import { CATCH_ALL, fromGapLog, disagreeRows, lockedHeadline, restGaps, restStated, setFresh, setProven, sortLocked, withCash, type DisagreeRow, type LockedRow } from "@/lib/mispriced";
 import { atlasRates, auditRates, upsetTally, type GradedLastMark, type UpsetTally, type VenueRates } from "@/lib/upsets";
 
 export type Part<T> = { ok: true; data: T } | { ok: false; failed: string };
@@ -134,7 +134,7 @@ async function build(sql: Sql, venue: string | undefined): Promise<WrongBoard> {
   return { venue: venue ?? null, at: new Date().toISOString(), locked, disagree, past };
 }
 
-export type CatchAllRules = { ok: true; labelled: number; withRule: number; accepted: number; refused: number; acceptedRules: string[]; refusedRules: string[]; note: string };
+export type CatchAllRules = { ok: true; labelled: number; withRule: number; accepted: number; refused: number; acceptedRules: string[]; refusedRules: string[]; /** kpm4: for a refused wording that is known, what the stored set lacks, by name. */ refusedWhy: Array<{ event: string; lacks: string[] }>; note: string };
 
 /**
  * How the sentence test (restStated) reads the stored rules of Kalshi's catch-all outcomes (kpm2-d): counts, and the
@@ -154,14 +154,14 @@ export async function catchAllRules(sql: Sql): Promise<CatchAllRules> {
     : [];
   const covers = (r: (typeof rows)[number]) => {
     const all = beside.filter((o) => o.event_id === r.event_id).map((o) => ({ id: o.id, label: String(o.outcome ?? ""), rule: String(o.rule ?? "") }));
-    return restCovers({ id: r.id, label: String(r.outcome ?? ""), rule: String(r.rule ?? "") }, all, all.map((o) => o.id));
+    return restGaps({ id: r.id, label: String(r.outcome ?? ""), rule: String(r.rule ?? "") }, all, all.map((o) => o.id));
   };
-  const yes = ruled.filter((r) => restStated("kalshi", { rules_primary: r.rule }) || covers(r));
+  const yes = ruled.filter((r) => restStated("kalshi", { rules_primary: r.rule }) || covers(r)?.length === 0);
   const no = ruled.filter((r) => !yes.includes(r));
   const wordings = (list: typeof ruled) => {
     const n = new Map<string, number>();
     for (const r of list) n.set(String(r.rule), (n.get(String(r.rule)) ?? 0) + 1);
     return [...n].sort((a, b) => b[1] - a[1]).slice(0, 60).map(([text]) => text);
   };
-  return { ok: true, labelled: labelled.length, withRule: ruled.length, accepted: yes.length, refused: no.length, acceptedRules: wordings(yes).slice(0, 10), refusedRules: wordings(no), note: "the first 400 characters of each outcome's own rule; the live check also reads its second rule text" };
+  return { ok: true, labelled: labelled.length, withRule: ruled.length, accepted: yes.length, refused: no.length, acceptedRules: wordings(yes).slice(0, 10), refusedRules: wordings(no), refusedWhy: no.flatMap((r) => { const lacks = covers(r); return lacks ? [{ event: r.event_id, lacks: lacks.slice(0, 20) }] : []; }).slice(0, 20), note: "the first 400 characters of each outcome's own rule; the live check also reads its second rule text" };
 }
