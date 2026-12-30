@@ -162,6 +162,16 @@ no data: 17, no new days: 14, live record: 12, answered: 10, another round: 9, a
 | `2026-12-30-sig22-pages-buy-commodities-history` | did not pass | Eight markets. Only a lead of about 27 points a year on days in would have shown | no data | Prices by contract are not stored; the bench's part for commodities was compared on made-up cases only | The commodity BUY is already shown as not passed | not a lead in points |
 | `2026-12-30-sig22-coin-cells-batch` | did not pass | 28 coins still listed today. Gains of a point or two a month would often be missed | no data | Dead coins are not stored | Nothing on a page rests on it | not a lead in points |
 
+### Five "answered" rows are on hold
+
+After the batch was scored, the stored times of company filings were found to be 4 hours late in summer and 5 in winter. The ten
+questions here read prices only and are not touched. But five rows above are called "answered" on the word of rise3 and rise4, which
+dated filings from 2019 on by those times, so some of their entries came a session late:
+`2026-12-02-earnings-week-swing`, `2026-12-02-entry-after-earnings-gap`, `2026-12-07-pead-history`,
+`2026-12-13-catalysts4-after-the-news` and `2026-12-21-learn8-edge-scan`. Read them as "waiting for the times to be mended". The third
+also rests on a long record that includes failed companies; that part was not checked for the fault. How many rise3 and rise4 events
+moved by a session was not measured. `research/sig25/list.json` stays as it was when the batch was registered.
+
 Coins, commodities and currencies were left out: the bench's two programs have been compared on made-up cases only, and prices of dead
 coins and prices by contract are not stored. Nothing is handed to a sig25-b.
 
