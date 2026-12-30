@@ -15423,6 +15423,31 @@
      "multipleTesting": "No test, no cell.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise2-big-rises-list-v2'.",
      "entered": "2026-12-30 by the rise2 builder, alone in its commit."
+    },
+    {
+     "id": "2026-12-30-rise2-big-rises-list-v3",
+     "registered": "2026-12-30",
+     "registeredAt": "2026-12-30T06:22Z",
+     "family": "rise-2026-12-30",
+     "strategyMap": "described",
+     "planItem": "rise2 item a: replaces 2026-12-30-rise2-big-rises-list-v2, whose rule 3 was found wrong when its cuts were read. Version 2 was run once; its counts are kept in research/rise/round2.md and it is used for nothing. Entered alone in its commit, before any rise was counted under it.",
+     "claim": "Descriptive only, with no pass or fail. As version 2.",
+     "whyReplaced": "Version 2 compared one-day moves within half a point. Stocks under a dollar are stored to the cent, so their moves differ by more than that from Yahoo's although the company is the same: 40 or so low-priced stocks were called an earlier company. The reading also showed wrong prices in the middle of good histories (RTX and FTAI for months of 2026) and false rises at split days (PANW 2016-01-04, RGC 2025-06-16).",
+     "unchanged": "Everything in version 2 that is not named under 'changed'.",
+     "changed": {
+      "R": "Two one-day moves are the same when they are within half a point or within what rounding to a cent can do (1.5 cents over the lower of the two closes the day before), whichever is larger. 'Same' stays at 80% of days, 'other' at under 50%.",
+      "rule 3": "In place of rule 3: the common days on which our close is more than 10% away from Yahoo's, at least 10 of them, and on which fewer than 50% of the one-day moves are the same. When no 20 common days before them agree, they are an earlier company's: cut at the first day after the last of them. When 20 common days before them agree (within 10%), they are wrong prices in between: those days are refused and count as missing.",
+      "second source": "A rise with both ends in the Yahoo file of the ticker, whose growth there differs by more than 5% from ours, is taken out and counted as 'second source disagrees'. The files' last day used is 2026-12-01: 2026-12-02 was read before the close."
+     },
+     "read by hand": "Every rise of the main list, today's company, that holds a one-day step of two times or more up and is not covered by the second source is read one by one. The result is stated; nothing is taken out for it.",
+     "handCheck": "As version 2, seed 'rise2 v3 hand check 2026-12-30'.",
+     "seenBefore": "Version 2's counts, its list of cuts, the days on which the two sources differ, and the 31 main-list and 48 smaller rises of version 2 on which they differ by more than 5%.",
+     "expected": "Written before any count: main list of today's companies about 16,150, an earlier company's about 450, not settled about 125; about 25 rises of the main list taken out by the second source; about 1% wrong in the hand check.",
+     "secondImplementation": "As version 2.",
+     "kill": "The rules are fixed here. Any change is a new entry and a new list.",
+     "multipleTesting": "No test, no cell.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise2-big-rises-list-v3'.",
+     "entered": "2026-12-30 by the rise2 builder, alone in its commit."
     }
   ]
 }
