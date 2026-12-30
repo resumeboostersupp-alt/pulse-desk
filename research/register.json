@@ -18475,6 +18475,340 @@
       "display": "Nothing on a page but a line on Data status with counts.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-cause3-companies-own-words'.",
       "entered": "2026-12-30 by the cause3 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-30-cause5-what-the-results-said",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T20:45Z",
+      "family": "cause-2026-12-30",
+      "strategyMap": "described",
+      "planItem": "cause5 (what separates the results that make a stock jump from those that make it fall). Entered alone in its commit with its test-ledger row. Both programs had been tried on made-up markets only: with nothing hidden no feature was found, with profit made to go with the move it was found, with a slow gain put after raised forecasts that was found. On real stocks only the results days behind each side had been counted (research/cause/round5-counts.json), and the big moves behind each side together, never which way they went.",
+      "claim": "Of all results days of the open years: does something the results said, known by the first price after them, tell a rise of 15% from a fall of 15%? Does it move the day's average? And, a separate question, was anything left for someone who bought at the next open?",
+      "expected": "Written before any price was read beside a feature. The two sides of sales, profit, faster sales and a raised forecast do differ: of the big moves on the better side 55 to 62 in 100 are rises, on the worse side 40 to 45. A raised forecast is the clearest (gap about 20 points), sales next (about 12), profit per share about 10, faster sales about 10. Margin about 8. Cash behind the profit, debt, share count and the last reaction: nothing. Kinder words: 5 to 10, not settled. Most gaps are smaller than what these counts can show, so one to three of fifteen pass the line for big moves, and more, three to six, pass for the day's average, where every results day counts (1 to 2.5 points). The plain rule names the side of a big move 55 to 58 times in 100, against 50 to 53 for always guessing the commoner side; whether that passes is even. From the next open nothing is left that pays (90%).",
+      "seenBefore": "Read, not scored again. 2026-12-30-cause9-state-when-news-lands: the state of the stock does not tell the two apart; its events, base and moves are used here unchanged. 2026-12-30-rise3-after-results and 2026-12-02-earnings-beat with 2026-12-07-pead-history: beats and misses against forecasts of about 600 large companies, from pages read on 2026-12-02, after the results; they are not used. 2026-12-30-rise6-long-slow-winners and 2026-12-07-sec-fundamentals-history (accounts and long gains), 2026-12-27-buys2-revenue-acceleration-buy (sales growing and speeding up, 60 to 250 sessions), 2026-12-28-buys5-filing-day-shift. NOT YET RUN, and kept whole: 2026-12-14-filings-b2-guidance (forecast raised less cut, 20 sessions from the next open) and 2026-12-14-filings-f1-tone (tone, 20 sessions). For a raised forecast and for tone, alone or in a pair, this entry reads the day itself and 1 and 5 sessions after, never 21. Whoever runs those two must say that the first 5 of their 20 sessions were read here. 2026-12-14-filings-c1-fundamental-sorts (monthly sorts on accounts) is not run either; it asks about months, not about results days.",
+      "events": "The 41,308 results days of cause9, by its rules: an 8-K with item 2.02, one a stock in 20 sessions, not after the results were already out, price then at least $5 and usual dollars traded at least $1 million, from 2019, 2023 and 2024 closed also as the past of a 2025 day, nothing past 2026-12-01.",
+      "move": "Close of the session over the close before, over SPY's. Big: 15% or more either way.",
+      "clock": {
+        "figures": "Only from the company's own quarterly or yearly report as first filed, and only when the SEC took it in after 16:00 New York the session before and before 09:30 that session. A report filed later may repeat what the release said, but that cannot be shown, so the day counts as not known for that feature. It is known for a quarter to a third of the results days, and more often larger and faster companies.",
+        "words": "The release's own stored reading counts when it was accepted after 16:00 the session before and before 16:00 that session: the release is the news.",
+        "the report before": "The newest one accepted 60 to 200 days earlier. For 2025 and 2026 none from 2023 or 2024 is read, so what needs one starts in the second season of 2025. A figure for the same quarter a year before is used only as the new report itself prints it."
+      },
+      "features": {
+        "sales": "Sales of the quarter against the same quarter a year before: up 20% or more; down. Only where a year-ago base worth the name is held (the site's own marking of small and broken bases).",
+        "pace": "That growth less the growth a quarter before, as the new report's data gives both: 5 points faster; 5 points slower.",
+        "profit": "Profit per share above the same quarter a year before; below. The sign only: the size of the stored figure leans on eight earlier quarters.",
+        "margin": "Profit over sales, twelve months, against the report before: 1 point up; 1 point down.",
+        "raised": "The stored rule reads a raised forecast in the release; reads neither a raise nor a cut. Days it calls a cut are in neither group, see guidanceCheck.",
+        "cash": "Twelve months' profit less cash from the business, over assets, against the report before: 1 point lower (more of the profit is cash); 1 point higher.",
+        "debt": "Long-term debt over assets, against the report before: 2 points down; 2 points up.",
+        "shares": "Shares out against the report before, splits taken out: 1% fewer or less; 2% more or more.",
+        "tone": "Net tone of the release less that of the release before: 0.15 kinder; 0.15 harsher.",
+        "last": "The stock's move over SPY on its last results day: up 10% or more; down 10% or more."
+      },
+      "pairs": "Both on the better side against both on the worse: sales and profit; profit and pace; profit and raised; pace and cash; profit and last. Chosen among the pairs with 100 big moves on each side.",
+      "guidanceCheck": "220 releases of 2026 drawn by lot (110 the stored rule calls raised, 110 it calls cut; one sentence missing), their stored sentence read by one AI reader without the rule's answer beside it. Raised: right in 92 of 110. Cut: right in 24 of 109. So 'raised' is used with that error and 'cut' is not used at all.",
+      "notHeld": "Estimates stored or published before the results: none for any past day, so 'better than expected' cannot be asked. One-off items: not held as such. The text of whole papers: not kept.",
+      "levels": "All levels were set on how many days fall on each side, before any price was read beside them.",
+      "behindEach": {
+        "sales": {
+          "known": 9877,
+          "companies": 1246,
+          "better and worse side": [
+            3128,
+            2255
+          ],
+          "big moves on each side, 2019 to 2022": [
+            216,
+            97
+          ],
+          "2025 to 2026": [
+            233,
+            154
+          ],
+          "smallest gap it could show, points": 19.8,
+          "smallest average it could show, points": 1.18
+        },
+        "pace": {
+          "known": 9775,
+          "companies": 1238,
+          "better and worse side": [
+            2636,
+            2657
+          ],
+          "big moves on each side, 2019 to 2022": [
+            142,
+            157
+          ],
+          "2025 to 2026": [
+            182,
+            171
+          ],
+          "smallest gap it could show, points": 19.7,
+          "smallest average it could show, points": 1.17
+        },
+        "profit": {
+          "known": 10583,
+          "companies": 1347,
+          "better and worse side": [
+            5925,
+            4516
+          ],
+          "big moves on each side, 2019 to 2022": [
+            221,
+            196
+          ],
+          "2025 to 2026": [
+            478,
+            279
+          ],
+          "smallest gap it could show, points": 14.9,
+          "smallest average it could show, points": 0.84
+        },
+        "margin": {
+          "known": 6221,
+          "companies": 756,
+          "better and worse side": [
+            2111,
+            1790
+          ],
+          "big moves on each side, 2019 to 2022": [
+            124,
+            104
+          ],
+          "2025 to 2026": [
+            196,
+            115
+          ],
+          "smallest gap it could show, points": 22.0,
+          "smallest average it could show, points": 1.37
+        },
+        "raised": {
+          "known": 24758,
+          "companies": 1681,
+          "better and worse side": [
+            3831,
+            19295
+          ],
+          "big moves on each side, 2019 to 2022": [
+            134,
+            915
+          ],
+          "2025 to 2026": [
+            286,
+            943
+          ],
+          "smallest gap it could show, points": 13.6,
+          "smallest average it could show, points": 0.75
+        },
+        "cash": {
+          "known": 11293,
+          "companies": 1427,
+          "better and worse side": [
+            3266,
+            3456
+          ],
+          "big moves on each side, 2019 to 2022": [
+            171,
+            152
+          ],
+          "2025 to 2026": [
+            274,
+            279
+          ],
+          "smallest gap it could show, points": 17.0,
+          "smallest average it could show, points": 1.04
+        },
+        "debt": {
+          "known": 6901,
+          "companies": 963,
+          "better and worse side": [
+            1071,
+            1028
+          ],
+          "big moves on each side, 2019 to 2022": [
+            44,
+            44
+          ],
+          "2025 to 2026": [
+            80,
+            73
+          ],
+          "smallest gap it could show, points": 32.3,
+          "smallest average it could show, points": 1.86
+        },
+        "shares": {
+          "known": 12520,
+          "companies": 1503,
+          "better and worse side": [
+            1565,
+            1487
+          ],
+          "big moves on each side, 2019 to 2022": [
+            61,
+            61
+          ],
+          "2025 to 2026": [
+            148,
+            122
+          ],
+          "smallest gap it could show, points": 25.4,
+          "smallest average it could show, points": 1.55
+        },
+        "tone": {
+          "known": 24441,
+          "companies": 1665,
+          "better and worse side": [
+            3619,
+            3420
+          ],
+          "big moves on each side, 2019 to 2022": [
+            183,
+            194
+          ],
+          "2025 to 2026": [
+            184,
+            185
+          ],
+          "smallest gap it could show, points": 18.4,
+          "smallest average it could show, points": 1.02
+        },
+        "last": {
+          "known": 39466,
+          "companies": 2702,
+          "better and worse side": [
+            3603,
+            3208
+          ],
+          "big moves on each side, 2019 to 2022": [
+            248,
+            267
+          ],
+          "2025 to 2026": [
+            424,
+            376
+          ],
+          "smallest gap it could show, points": 13.8,
+          "smallest average it could show, points": 1.04
+        },
+        "sales+profit": {
+          "known": 8383,
+          "companies": 1133,
+          "better and worse side": [
+            1808,
+            1357
+          ],
+          "big moves on each side, 2019 to 2022": [
+            107,
+            64
+          ],
+          "2025 to 2026": [
+            165,
+            85
+          ],
+          "smallest gap it could show, points": 25.6,
+          "smallest average it could show, points": 1.53
+        },
+        "profit+pace": {
+          "known": 8303,
+          "companies": 1124,
+          "better and worse side": [
+            1395,
+            1149
+          ],
+          "big moves on each side, 2019 to 2022": [
+            70,
+            69
+          ],
+          "2025 to 2026": [
+            112,
+            72
+          ],
+          "smallest gap it could show, points": 28.2,
+          "smallest average it could show, points": 1.7
+        },
+        "profit+raised": {
+          "known": 7341,
+          "companies": 946,
+          "better and worse side": [
+            838,
+            2616
+          ],
+          "big moves on each side, 2019 to 2022": [
+            22,
+            123
+          ],
+          "2025 to 2026": [
+            105,
+            171
+          ],
+          "smallest gap it could show, points": 26.7,
+          "smallest average it could show, points": 1.69
+        },
+        "pace+cash": {
+          "known": 8839,
+          "companies": 1185,
+          "better and worse side": [
+            707,
+            768
+          ],
+          "big moves on each side, 2019 to 2022": [
+            50,
+            47
+          ],
+          "2025 to 2026": [
+            69,
+            70
+          ],
+          "smallest gap it could show, points": 32.7,
+          "smallest average it could show, points": 2.22
+        },
+        "profit+last": {
+          "known": 10297,
+          "companies": 1338,
+          "better and worse side": [
+            800,
+            594
+          ],
+          "big moves on each side, 2019 to 2022": [
+            49,
+            43
+          ],
+          "2025 to 2026": [
+            132,
+            75
+          ],
+          "smallest gap it could show, points": 29.7,
+          "smallest average it could show, points": 2.31
+        }
+      },
+      "readings": {
+        "1, jump against fall": "Of the big moves on each side, the share that rose. The gap between the two sides is worked out with days compared inside their season and with cause9's base (swing, gains over 21 and 63 sessions, price, dollars traded, and squares) and the sales growth known before the results held equal.",
+        "2, the day's average": "The same gap for the day's move of all results days, the largest half percent at each end held in.",
+        "3, left from the next open": "The better side bought at the open after the session: gain to the close 1, 5 and 21 sessions after the results session over up to five like stocks with no paper of their own, less a round trip's cost. The worse side is shown, not judged. This is the only one of the three that anyone could have acted on."
+      },
+      "opponents": "All results days; cause9's base; past sales growth alone. The first is shown beside every figure, the other two are held equal in the gaps and fitted as a rule of their own beside the plain rule.",
+      "error": "One month is one case, and in a second reckoning one company; the larger error and the larger p count. For reading 3 months, with neighbours joined.",
+      "lines": {
+        "tells them apart": "a gap of 10 points or more, corrected p 0.05 or less, 5 points or more in both 2019 to 2022 and 2025 to 2026, 100 big moves on each side; the mirror is 'the other way round'",
+        "moves the average": "a gap of 1 point or more, corrected p 0.05 or less, half a point or more in both stretches, 300 days on each side; the mirror likewise",
+        "something was left": "a mean above zero after costs, corrected p 0.05 or less, above zero in both stretches, 300 days"
+      },
+      "rule": {
+        "made": "From the single features whose gap in 2019 to 2022 ALONE is 10 points or more either way with an uncorrected p of 0.05 or less and 50 big moves on each side: a plain logistic fit on the big moves of those years, 1 for the better side, -1 for the worse, 0 between or not known. If none qualifies there is no rule.",
+        "tried": "Once, on the big moves of 2025 to 2026-12-01 with at least one of its features known. It says a rise above one half.",
+        "line": "right 5 points or more oftener than always naming the commoner side of those same moves (which nobody knew beforehand, so this is the harder opponent), corrected p 0.05 or less, 200 moves",
+        "also": "The rule from the base and past growth alone; and what was left after 1 and 5 sessions for the later results days that reach the level of the highest fifth of the earlier years, big move or not."
+      },
+      "multipleTesting": "Fifteen features and pairs: 15 gaps, 15 averages, 42 readings from the next open; the rule 3: at most 75, corrected (Benjamini-Hochberg) together with a p for every other test on the register, as cause9 did. All shown.",
+      "checkedTwice": "A second program in another language, written from these rules, makes every value and move again, a share of the gains over like stocks, and all gaps, p's, corrections, words and the rule. Which sessions are results days, and the base, were made again by cause9's second program; the days here were shown to be the same.",
+      "limits": "Companies that have gone are missing. Results come in seasons: months are counted, not events. A report that comes the same evening is not the usual case, so sales, profit, margin, cash, debt and shares speak for those companies only. The release often carries results and forecast together, and a feature stands for all that came with it. The rule for forecasts is wrong in about one of six. Stored figures come from the first filing of a report; the sales come from the SEC's quarterly data sets, which keep them as filed.",
+      "honest": "A direction known only once the results are out explains; it is no tip. Only reading 3 could have been acted on, and the two are never put in one table without saying so.",
+      "heldBack": "2023 and 2024 stay closed. If a feature tells jumps from falls, one statement goes to cause14, which opens them once.",
+      "onTheSite": "Beside a results day that moved a stock 15% or more: the features of those results that we hold, in plain words, with how many of 1,000 such results days jumped and fell. No score, arrow or advice. A forward record only if something was left from the next open: off, with its judge.",
+      "kill": "Fixed here. One scoring. Another feature, level, pair, window or line is a new entry.",
+      "code": "src/lib/cause/content.ts, src/lib/cause/content-judge.ts, scripts/cause5-content.mjs, scripts/cause5-second.py",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-cause5-what-the-results-said'.",
+      "entered": "2026-12-30 by the cause5 builder."
     }
   ]
 }
