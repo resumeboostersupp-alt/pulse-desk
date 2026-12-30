@@ -72,7 +72,7 @@ test("three years that cannot be read give nothing", () => {
 });
 
 test("the page's numbers are the stored study's", () => {
-  const j = JSON.parse(readFileSync(new URL("../../../research/rise/round6-look.json", import.meta.url), "utf8")), S = W.STUDY, r = (x: number) => Math.round(1000 * x) / 1000;
+  const j = JSON.parse(readFileSync(new URL("../../../research/rise/round6-look.json", import.meta.url), "utf8")), S = W.STUDY, r = (x: number) => Math.round(10000 * x) / 10000;
   assert.deepEqual(S.marks.map((m) => [...m]), A.MARKS.map((m) => [m.id, m.what, r(j.marks[m.id].atTheStart.had), r(j.marks[m.id].atTheStart.like)]));
   const y = j.marks.four.after.with, n = j.marks.four.after.without;
   assert.deepEqual({ ...S.four }, { cases: y.n, went: y.slowCount, lower: Math.round(y.lower * y.n), without: n.n, withoutWent: n.slowCount });
