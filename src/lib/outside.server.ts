@@ -5,6 +5,7 @@ import { readersFor } from "@/lib/outside-prefilter";
 import { outsideMemo, withFetchMemo } from "@/lib/fetch-memo";
 import type { OutsideQuestion, OutsideRead } from "@/lib/outside/types";
 import { fromStopped, stoppedNotes } from "@/lib/outside/stopped";
+import { questionView } from "@/lib/algo25/college-view";
 import { isHoldingContext, isOutsideReads, keepOld, parseKept, sharedFill } from "@/lib/bets-guard";
 
 // An hour: two of the sources are heavy or rationed (an 8 MB nowcast file, a statistics API with a daily allowance).
@@ -39,7 +40,9 @@ function cleanReads(list: unknown[]): OutsideRead[] {
 export async function outsideFor(sql: Sql, key: string, detail: BetDetail): Promise<OutsideReads> {
   const id = `outside:${detail.venue}:${key}`.slice(0, 200);
   const reads = await sharedFill(fills as Map<string, Promise<OutsideReads>>, id, () => fillOutside(sql, id, detail));
-  const stopped = stoppedNotes(questionOf(detail));
+  const q = questionOf(detail);
+  // algo25: a college game also says that this site has no tested view of the sport.
+  const stopped = [...questionView(q), ...stoppedNotes(q)];
   return stopped.length ? { ...reads, stopped } : reads;
 }
 

@@ -9,6 +9,7 @@ import { Pill } from "@/components/ui/pill";
 import { ReadAt } from "@/components/ui/read-at";
 import { StaleBanner } from "@/components/ui/stale-banner";
 import { loadSportsSlateView, type FavScore, type FavTally, type NhlPrices, type NhlWeekGame, type SlateGame, type SportsSlateView } from "@/lib/sports-slate.functions";
+import { leagueView } from "@/lib/algo25/college-view";
 import { bandFor, emptyLeagueLines, inSeason, inSeasonSports, LEAGUES, leagueName, lockedPrice, nhlFinal, nhlLive, type FavRow } from "@/lib/sports-slate";
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
@@ -183,7 +184,7 @@ function Slate({ view }: { view: SportsSlateView }) {
         <Pill tone="muted" dot>exchange price, not a model</Pill>
       </div>
       <p className="text-xs text-muted">
-        The favourite is the side priced highest (by two points or more). This site has no model for these sports and no record yet of how often these favourites win, so treat each price as the crowd's view, nothing more. Scores are not shown here: the free scoreboards checked for these leagues turned the site down (see the note at the foot of the tab).
+        The favourite is the side priced highest (by two points or more). There is no record yet of how often these favourites win, so treat each price as the crowd's view, nothing more. Scores are not shown here: the free scoreboards checked for these leagues turned the site down (see the note at the foot of the tab).
       </p>
       {view.pricesNote && <p className="mt-1 text-xs text-down">{view.pricesNote}</p>}
       {leagues.filter((c) => kalshi.some((g) => g.league === c)).map((c) => {
@@ -191,6 +192,7 @@ function Slate({ view }: { view: SportsSlateView }) {
         const days = [...new Set(games.map((g) => g.day))];
         return (
           <Fold key={c} summary={leagueName(c)} hint={`${games.length} game${games.length === 1 ? "" : "s"} on Kalshi`} className="mt-2 rounded-xl border border-border">
+            {leagueView(c) && <p className="text-xs text-muted" data-league-view={c}>{leagueView(c)}</p>}
             {days.map((d) => (
               <div key={d}>
                 <p className="text-xs font-medium uppercase tracking-wider text-muted">{dayText(d)} (US Eastern date)</p>

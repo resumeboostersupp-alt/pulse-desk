@@ -5,11 +5,15 @@
 // data is not. So ratings and Elo figures are never shown, printed or returned by a route: counts and field names only.
 // The API also serves betting lines. They are never asked for and are not an input.
 //
-// NOT CHECKED: no call has been made to this host. The field names below are the ones its reference is understood to use;
-// the owner's dry read (mode=bp15-cbb-dry) prints the names it finds, and a parser that finds nothing gives no rows.
+// The field names below were found by the owner's three dry reads (mode=bp15-cbb-dry, 2026-12-28 to 12-30).
 import type { TGame } from "../outside/college-hoops.ts";
 
-/** The switch. false: no request, no row, no chance. Turned on only with a register entry (research/bp15/audit.md). */
+/**
+ * The switch. false: no request, no row, no chance. Turned on only with a register entry. Decided on 2026-12-30: no live test
+ * in the 2026-27 season (register 2026-12-30-algo25-no-college-live-test). A writer, if there ever is one, stores the rating
+ * before the start, from a read made after both teams' earlier games were over, and never reads it back later: the rating of a
+ * game further ahead moves each time one of its teams plays.
+ */
 export const CBB_ON: boolean = false;
 export const CBBD_HOST = "api.collegebasketballdata.com";
 

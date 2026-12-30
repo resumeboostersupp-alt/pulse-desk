@@ -81,6 +81,8 @@ const ALIASES: Record<string, string[]> = {
   UNLV: ["Nevada Las Vegas"], UAB: ["Alabama Birmingham"], VMI: ["Virginia Military"], Omaha: ["Nebraska Omaha"], "Hawaii": ["Hawai'i"],
   // algo13: real Division I schools the first dry read of CollegeBasketballData left without a match (2026-12-28).
   American: ["American University"], "Appalachian St.": ["App State"], "Grambling St.": ["Grambling"], "Fairleigh Dickinson": ["FDU"],
+  // algo25: two more, left without a match or given to another school by the third read (2026-12-30).
+  "Central Connecticut": ["Central Connecticut State"], "South Carolina Upstate": ["USC Upstate"],
   Seattle: ["Seattle U", "Seattle University"], Southern: ["Southern University", "Southern U"], Queens: ["Queens University", "Queens (NC)"],
 };
 /** A school name in comparable words: lower case, no punctuation, "A&M" kept as "a m", "&" and "and" dropped. */
@@ -105,7 +107,7 @@ export function schoolForms(team: string): string[] {
 }
 
 /** Words that make a longer name another school's, never a nickname. */
-const OTHER_SCHOOL = new Set("state tech wesleyan college university union valley baptist christian central southern northern eastern western southeastern southwestern northeastern northwestern a am pacific international new at fl ne oh tx pa ny ca ga mn".split(" "));
+const OTHER_SCHOOL = new Set("state upstate tech wesleyan college university union valley baptist christian central southern northern eastern western southeastern southwestern northeastern northwestern a am pacific international new at fl ne oh tx pa ny ca ga mn".split(" "));
 
 /**
  * The one team on the list a name on the exchange stands for: "Rider Broncs" → Rider, "Connecticut Huskies" → Connecticut.

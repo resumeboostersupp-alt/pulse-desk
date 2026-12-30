@@ -15,13 +15,16 @@ export function pairGames(rows: readonly QuoteRow[], list: readonly KeptGame[], 
   for (const r of rows) if (parseKalshiGame(r.id)?.league === "NCAAMB") events.set(r.event_id, [...(events.get(r.event_id) ?? []), r]);
   const pairs: Pair[] = [];
   const left: Array<{ event: string; why: PairWhy; names: string[] }> = [];
+  // algo25: each game's day once. Worked out anew for every pair it was 16 times slower, and the route gave no answer on 30 December.
+  const byDay = new Map<string, KeptGame[]>();
+  for (const g of list) { const d = easternDay(g.start); byDay.set(d, [...(byDay.get(d) ?? []), g]); }
   for (const [event, sides] of events) {
     const no = (why: PairWhy) => void left.push({ event, why, names: sides.map((s) => s.outcome) });
     if (sides.length !== 2) { no("notTwoSides"); continue; }
     const named = sides.map((s) => schoolNamed(s.outcome, teams));
     if (named[0] == null || named[1] == null || named[0] === named[1]) { no("nameNotFound"); continue; }
     const day = parseKalshiGame(sides[0].id)!.day;
-    const hits = list.filter((g) => easternDay(g.start) === day && named.includes(g.home.team) && named.includes(g.away.team));
+    const hits = (byDay.get(day) ?? []).filter((g) => named.includes(g.home.team) && named.includes(g.away.team));
     if (hits.length !== 1) { no(hits.length ? "twoSuchGames" : "noSuchGame"); continue; }
     const at = named.indexOf(hits[0].home.team);
     pairs.push({ event, game: hits[0], home: sides[at], away: sides[1 - at] });
