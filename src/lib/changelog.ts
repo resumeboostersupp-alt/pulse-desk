@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Lock-in sets must really lock in",
+    changes: [
+      { kind: "fix", text: "Kalshi and Polymarket: a set of bets is called a lock-in only when one of its outcomes must win and every one can be bought now. A film chart was wrongly shown as locking in $54.36 on $16.64; it did not have to pay." },
+      { kind: "fix", text: "Lock-in sets last checked more than 45 minutes ago are no longer shown as money you can take." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Wrong old prices taken off the longest stock charts",
     changes: [
       { kind: "fix", text: "Stock charts set to Max no longer show prices from before Yahoo's ten years. For at least 142 of 4,002 stocks and funds, Apple among them, that older part was several times too low or had a false jump at a stock split. It comes back once each one is checked." },
