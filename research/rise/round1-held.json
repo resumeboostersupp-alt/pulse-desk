@@ -1,0 +1,308 @@
+{
+ "listings": 10087,
+ "from": "2011-12-13",
+ "to": "2026-12-29",
+ "years": {
+  "2011": {
+   "usListings": 2980,
+   "siteStocks": 1923,
+   "days": 25696,
+   "filings": 0,
+   "namesWithFilings": 0,
+   "insiderDays": 0,
+   "shortInterest": 0
+  },
+  "2012": {
+   "usListings": 3147,
+   "siteStocks": 1986,
+   "days": 765955,
+   "filings": 0,
+   "namesWithFilings": 0,
+   "insiderDays": 0,
+   "shortInterest": 0
+  },
+  "2013": {
+   "usListings": 3332,
+   "siteStocks": 2070,
+   "days": 808785,
+   "filings": 0,
+   "namesWithFilings": 0,
+   "insiderDays": 0,
+   "shortInterest": 0
+  },
+  "2014": {
+   "usListings": 3550,
+   "siteStocks": 2165,
+   "days": 860472,
+   "filings": 0,
+   "namesWithFilings": 0,
+   "insiderDays": 0,
+   "shortInterest": 0
+  },
+  "2015": {
+   "usListings": 3744,
+   "siteStocks": 2265,
+   "days": 908625,
+   "filings": 0,
+   "namesWithFilings": 0,
+   "insiderDays": 0,
+   "shortInterest": 0
+  },
+  "2016": {
+   "usListings": 3940,
+   "siteStocks": 2345,
+   "days": 954779,
+   "filings": 0,
+   "namesWithFilings": 0,
+   "insiderDays": 0,
+   "shortInterest": 0
+  },
+  "2017": {
+   "usListings": 4151,
+   "siteStocks": 2431,
+   "days": 995677,
+   "filings": 0,
+   "namesWithFilings": 0,
+   "insiderDays": 0,
+   "shortInterest": 0
+  },
+  "2018": {
+   "usListings": 4381,
+   "siteStocks": 2538,
+   "days": 1049924,
+   "filings": 0,
+   "namesWithFilings": 0,
+   "insiderDays": 0,
+   "shortInterest": 0
+  },
+  "2019": {
+   "usListings": 4557,
+   "siteStocks": 2617,
+   "days": 1103125,
+   "filings": 51673,
+   "namesWithFilings": 3060,
+   "insiderDays": 89130,
+   "shortInterest": 0
+  },
+  "2020": {
+   "usListings": 4794,
+   "siteStocks": 2687,
+   "days": 1169941,
+   "filings": 63440,
+   "namesWithFilings": 3429,
+   "insiderDays": 106812,
+   "shortInterest": 0
+  },
+  "2021": {
+   "usListings": 5703,
+   "siteStocks": 3071,
+   "days": 1279849,
+   "filings": 71268,
+   "namesWithFilings": 3919,
+   "insiderDays": 125682,
+   "shortInterest": 0
+  },
+  "2022": {
+   "usListings": 6186,
+   "siteStocks": 3228,
+   "days": 1421000,
+   "filings": 69252,
+   "namesWithFilings": 4100,
+   "insiderDays": 126759,
+   "shortInterest": 0
+  },
+  "2023": {
+   "usListings": 6728,
+   "siteStocks": 3321,
+   "days": 1588850,
+   "filings": 73501,
+   "namesWithFilings": 4300,
+   "insiderDays": 134834,
+   "shortInterest": 0
+  },
+  "2024": {
+   "usListings": 7504,
+   "siteStocks": 3450,
+   "days": 1773936,
+   "filings": 87118,
+   "namesWithFilings": 4574,
+   "insiderDays": 142568,
+   "shortInterest": 0
+  },
+  "2025": {
+   "usListings": 8586,
+   "siteStocks": 3579,
+   "days": 1993607,
+   "filings": 92076,
+   "namesWithFilings": 4888,
+   "insiderDays": 143218,
+   "shortInterest": 0
+  },
+  "2026": {
+   "usListings": 10087,
+   "siteStocks": 3746,
+   "days": 2245436,
+   "filings": 200382,
+   "namesWithFilings": 5177,
+   "insiderDays": 153018,
+   "shortInterest": 68860
+  }
+ },
+ "eventKinds": {
+  "earnings": {
+   "2019": 9367,
+   "2020": 10609,
+   "2021": 11767,
+   "2022": 12738,
+   "2023": 13250,
+   "2024": 13743,
+   "2025": 14139,
+   "2026": 14554
+  },
+  "exec-change": {
+   "2019": 5435,
+   "2020": 6210,
+   "2021": 6933,
+   "2022": 7179,
+   "2023": 7313,
+   "2024": 7518,
+   "2025": 8197,
+   "2026": 8484
+  },
+  "offering": {
+   "2019": 4010,
+   "2020": 6121,
+   "2021": 7805,
+   "2022": 6421,
+   "2023": 7154,
+   "2024": 9567,
+   "2025": 12947,
+   "2026": 106324
+  },
+  "other-events": {
+   "2019": 13206,
+   "2020": 17442,
+   "2021": 18529,
+   "2022": 16928,
+   "2023": 18734,
+   "2024": 20080,
+   "2025": 22356,
+   "2026": 23546
+  },
+  "agreement": {
+   "2019": 4060,
+   "2020": 5151,
+   "2021": 5687,
+   "2022": 4600,
+   "2023": 4993,
+   "2024": 6052,
+   "2025": 6852,
+   "2026": 7015
+  },
+  "passive-stake": {
+   "2019": 10651,
+   "2020": 11875,
+   "2021": 13691,
+   "2022": 15127,
+   "2023": 14477,
+   "2024": 21422,
+   "2025": 17980,
+   "2026": 24100
+  },
+  "acquisition-done": {
+   "2019": 531,
+   "2020": 458,
+   "2021": 708,
+   "2022": 511,
+   "2023": 485,
+   "2024": 536,
+   "2025": 647,
+   "2026": 784
+  },
+  "charter": {
+   "2019": 886,
+   "2020": 1264,
+   "2021": 1269,
+   "2022": 1273,
+   "2023": 1699,
+   "2024": 1525,
+   "2025": 1576,
+   "2026": 1731
+  },
+  "agreement-ended": {
+   "2019": 340,
+   "2020": 437,
+   "2021": 547,
+   "2022": 444,
+   "2023": 452,
+   "2024": 481,
+   "2025": 605,
+   "2026": 637
+  },
+  "unregistered-sale": {
+   "2019": 857,
+   "2020": 1112,
+   "2021": 1306,
+   "2022": 882,
+   "2023": 1125,
+   "2024": 1663,
+   "2025": 2078,
+   "2026": 2243
+  },
+  "activist": {
+   "2019": 1994,
+   "2020": 2401,
+   "2021": 2791,
+   "2022": 2651,
+   "2023": 2983,
+   "2024": 3567,
+   "2025": 3775,
+   "2026": 4034
+  },
+  "deal-strategic": {
+   "2025": 27,
+   "2026": 1602
+  },
+  "deal-financing": {
+   "2025": 62,
+   "2026": 2592
+  },
+  "listing-notice": {
+   "2019": 326,
+   "2020": 345,
+   "2021": 229,
+   "2022": 495,
+   "2023": 825,
+   "2024": 942,
+   "2025": 802,
+   "2026": 900
+  },
+  "halt": {
+   "2019": 1,
+   "2025": 7,
+   "2026": 1408
+  },
+  "insider-buy": {
+   "2023": 2,
+   "2024": 19,
+   "2025": 16,
+   "2026": 414
+  },
+  "bankruptcy": {
+   "2019": 9,
+   "2020": 15,
+   "2021": 6,
+   "2022": 3,
+   "2023": 9,
+   "2024": 3,
+   "2025": 10,
+   "2026": 14
+  }
+ },
+ "lastBarOver30DaysOld": {
+  "total": 1,
+  "byYear": {
+   "2026": 1
+  }
+ }
+}
