@@ -89,6 +89,7 @@ export const judgedBy: ReadonlyArray<readonly [judge: string, caller: string, id
   ["props-gate.ts#decideGate", "../../scripts/backtest-props-gate.mjs", ["2026-12-02-props-model-gate"]],
   ["pm-edge.ts#scoreForward", "pm-edge.server.ts", ["2026-12-07-pm-source-vs-mid-forward"]],
   ["breakout-forward.ts#keepJudged", "breakout-forward.server.ts", ["2026-12-05-breakout-rules-forward"]],
+  ["kpm156/record.ts#gradeMarks", "kpm156/view2.server.ts", ["2026-12-30-kpm156-outside-view-v2-forward"]],
   ["sec-history.ts#scoreSecHistory", "sec-history.server.ts", ["2026-12-07-sec-fundamentals-history"]],
 ];
 
