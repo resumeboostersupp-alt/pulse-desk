@@ -18956,6 +18956,80 @@
       "display": "Nothing until it is scored.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-cause2-what-was-left'.",
       "entered": "2026-12-30 by the cause2 builder, in a commit of its own."
+    },
+    {
+      "id": "2026-12-30-cause2-days-drawn-again",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T21:28Z",
+      "family": "cause-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "cause2: the days for 2026-12-30-cause2-when-the-move-began and 2026-12-30-cause2-what-was-left, drawn a second time. A correction of the record, not a test.",
+      "corrects": [
+        "2026-12-30-cause2-when-the-move-began",
+        "2026-12-30-cause2-what-was-left"
+      ],
+      "claim": "No minute price had been asked for when the fault was found: the list had not been sent to the site and the reader had never been switched on. No price of any drawn day was looked at to choose again. The rules, sizes, seed, order, cells and bars of both entries stand.",
+      "found": "By the project's own check on 2026-12-30. The program that drew the days read a missing opening price as nothing, and so as a fall of 100%; a missing low the same way. Such days stood in the lots 'down at the open' and 'down during the day', and pushed out days that belonged there.",
+      "rule": "A missing price is unknown, never a move. A stock-day whose stored open, high or low is missing is in neither the at-the-open nor the during-the-day list. This is narrower than the entry, which said that no stock up 5% at some minute is shut out: a day with a known high but no stored open is now shut out too. It is known before the draw and does not look at how the day ended. The papers list, the days of cause1 and the other big moves do not read these prices.",
+      "held": {
+        "what": "stock-days that could be drawn, before and now",
+        "up at the open": [
+          42714,
+          42712
+        ],
+        "down at the open": [
+          59852,
+          38564
+        ],
+        "up during the day": [
+          358851,
+          356295
+        ],
+        "down during the day": [
+          353720,
+          351679
+        ]
+      },
+      "exchanged": {
+        "what": "days in the lots that are out, and days that are in instead",
+        "up at the open": [
+          1,
+          1
+        ],
+        "down at the open": [
+          1693,
+          1415
+        ],
+        "up during the day": [
+          47,
+          47
+        ],
+        "down during the day": [
+          30,
+          30
+        ]
+      },
+      "now": {
+        "atTheOpen": 26572,
+        "duringTheDay": 17831,
+        "papers": 6000,
+        "stockDays": 69031,
+        "units": 4305,
+        "sha256": "907543423ba39ebbd095b91395673ede3c5e59a77c2c4fe3dbd819aca95d0927"
+      },
+      "withdrawn": {
+        "atTheOpen": 26850,
+        "duringTheDay": 17831,
+        "papers": 6000,
+        "stockDays": 69575,
+        "units": 4314,
+        "sha256": "fa59439bf0e527379fe9183afed918bec3a759ade36c1162223114a337d10155"
+      },
+      "judgedCells": "All 20 judged cells look at rises and at papers, so the fault reached them by 48 exchanged names out of 27,664. The falls, which are shown and not judged, were reached by far more.",
+      "power": "Unchanged: the spreads were worked out from days with a stored open only. 0.4, 0.9 and 2.3 points at the open for the three sizes.",
+      "secondCount": "A second program in another language counted the four lots from the files again and drew the same 44,403 days.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-cause2-days-drawn-again'.",
+      "entered": "2026-12-30 by the cause2 builder, in a commit of its own, before the list was sent and before any minute price was asked for."
     }
   ]
 }
