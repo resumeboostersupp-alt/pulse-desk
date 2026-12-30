@@ -311,5 +311,5 @@ test("best price: a pair is shown only when both quotes were read in the last 12
   await sql.query(`delete from kv where key = $1`, [VIEW_KEY]);
   const built = await buildView(sql, NOW);
   assert.equal(built.view.prices.rows.length, 0);
-  assert.match(built.view.prices.note ?? "", /with quotes read in the last 12 hours and within 2 hours of each other/);
+  assert.match(built.view.prices.note ?? "", /two stored prices read in the last 12 hours and within 2 hours of each other/);
 });
