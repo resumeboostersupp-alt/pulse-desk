@@ -3,6 +3,7 @@
 // Kalshi, Polymarket and Both-exchanges tabs. Every family here is UNTESTED until its registered test passes
 // (2026-12-08-bm-flags-*-forward, judged 2027-06-30); only then may a row read "Site's pick". Display only: no stake,
 // no order, no "buy" wording. Rules in src/lib/bet-models/*.
+import { CheapYesLine } from "@/components/cheap-yes-line";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadModelBoard, type Failed } from "@/lib/bet-models/reference.functions";
@@ -58,6 +59,7 @@ function Row({ r, passed }: { r: LiveRef; passed: boolean }) {
         {f && (f.side === "yes" ? r.askSize : r.bidSize) != null ? <> About {Math.round((f.side === "yes" ? r.askSize : r.bidSize) as number).toLocaleString("en-US")} shares rested at that price when the quote was stored.</> : null}
         {!f && r.staleQuote ? " The stored quote is over 30 minutes old, so nothing is flagged." : null}
       </p>
+      <CheapYesLine venue={r.venue} side={side} price={f ? f.price : r.ask} />
       <p className="text-muted">
         {SPECS[r.family].label} · source figure {ago(r.asOf)} · quote {ago(r.quoteAt)} · test {SPECS[r.family].testId}
       </p>

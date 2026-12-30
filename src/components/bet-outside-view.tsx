@@ -4,6 +4,7 @@
 // against what it costs to act on it here and against the sources' own spread, one of five fixed wordings, and what
 // would change it. Never "bet yes" or "bet no"; every gap is untested until its registered test passes. Reads only
 // what the card was given: nothing here asks an outside host.
+import { CheapYesLine } from "@/components/cheap-yes-line";
 import type { OutsideView, ViewSource } from "@/lib/bet-outside/outside-view";
 import { OUTSIDE_VIEW_RULE, OUTSIDE_VIEW_TESTS, viewChip } from "@/lib/bet-outside/outside-view";
 import type { VoiceItem, VoiceSide, Voices } from "@/lib/bet-outside/voices";
@@ -135,7 +136,7 @@ export function ViewChip({ view }: { view: OutsideView | null | undefined }) {
   );
 }
 
-export function OutsideViewSection({ view: v, voices, heading = "Does the outside view match the market?", compact = false }: { view: OutsideView | null | undefined; voices?: Voices | null; heading?: string | null; compact?: boolean }) {
+export function OutsideViewSection({ view: v, voices, heading = "Does the outside view match the market?", compact = false, venue }: { /** algo23: the exchange, for the cheap-Yes line under a lean to a cheap Yes. Left out where the row above already has it. */ venue?: string;  view: OutsideView | null | undefined; voices?: Voices | null; heading?: string | null; compact?: boolean }) {
   if (!v) return null;
   const figures: Array<[string, string, string]> = [
     ["Outside view", pct(v.chance), "The weighted consensus of the sources that price this same outcome. Proxies and media stance are never in it."],
@@ -160,6 +161,7 @@ export function OutsideViewSection({ view: v, voices, heading = "Does the outsid
         <span className="rounded border border-border px-1 py-px text-[10px] font-medium uppercase tracking-wide text-muted" title={UNTESTED}>Not tested yet</span>
         <span className="text-[12px] text-muted">about "{v.label}"</span>
       </p>
+      {venue && v.verdict === "higher" ? <CheapYesLine venue={venue} side="yes" price={v.ask} className="mt-1" /> : null}
       {/* Plain reading (stage B): Simple says it in three parts; Detailed keeps the six figures and the card's own lines. */}
       <Plain line={plainOutsideView({ label: v.label, chance: v.chance, market: v.market, gap: v.gap, cost: v.cost, spread: v.spread, n: v.n, beyond: v.beyond, change: v.change, testId: OUTSIDE_VIEW_TESTS.forward })} compact className="simple-only mt-1.5" />
       <div className="detail-only">
