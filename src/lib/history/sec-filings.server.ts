@@ -153,6 +153,7 @@ export async function runSecBackfill(sql: Sql, until: number, deps: Deps = {}): 
   let codes = 0;
   let ended = 0;
   let stop = "";
+  let on: string | null = null;
   try {
     for (const cik of due.slice(0, BACKFILL_PER_RUN)) {
       if (until - Date.now() < 4_000) {
@@ -161,6 +162,7 @@ export async function runSecBackfill(sql: Sql, until: number, deps: Deps = {}): 
       }
       await pace();
       asked++;
+      on = cik;
       const json = await submissions(cik.padStart(10, "0"));
       if (endingSet.has(cik)) {
         await noteEndingList(sql, cik, json ?? null, today);
@@ -182,6 +184,14 @@ export async function runSecBackfill(sql: Sql, until: number, deps: Deps = {}): 
   } catch (e) {
     if (e instanceof SecRefused) {
       await noteSecRefusal(sql, now, e.status);
+      // audit32: a refused list is kept as "not answered", or it would be first in line again after the pause.
+      if (e.status === 403 && on) {
+        if (endingSet.has(on)) await noteEndingList(sql, on, null, today);
+        else {
+          read[on] = now;
+          sic[on] ??= [null, null];
+        }
+      }
       stop = `; the SEC refused (${e.status}): every SEC reader paused for a day`;
     } else stop = "; a read did not answer";
   }

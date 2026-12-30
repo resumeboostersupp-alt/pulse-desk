@@ -29,6 +29,13 @@ export function yahoo(path, adjusted = false) {
   r.timestamp.slice(0, -1).forEach((t, i) => { if (px[i] > 0) by.set(dayOf(t, r.meta.exchangeTimezoneName), px[i]); });
   return [...by].filter(([d]) => d <= LAST).sort((a, b) => (a[0] < b[0] ? -1 : 1));
 }
+/** A currency's price at the END of each day: the open of the next weekday's bar (2026-12-30-audit32-price-clock-rule). Its own close is from the start. */
+export function dayEnds(path) {
+  const r = JSON.parse(readFileSync(path, "utf8")).chart.result[0], open = r.indicators.quote[0].open, by = new Map();
+  r.timestamp.forEach((t, i) => { const d = dayOf(t, r.meta.exchangeTimezoneName); if (open[i] > 0 && weekday(d)) by.set(d, open[i]); });
+  const next = (d) => { let t = Date.parse(d); do t += DAY; while (!weekday(new Date(t).toISOString().slice(0, 10))); return new Date(t).toISOString().slice(0, 10); };
+  return [...by.keys()].sort().filter((d) => d <= LAST && by.has(next(d))).map((d) => [d, by.get(next(d))]);
+}
 const weekday = (d) => ![0, 6].includes(new Date(`${d}T12:00:00Z`).getUTCDay());
 const clocks = new Map();
 /** The moment `hour` o'clock strikes in a zone on a day. */
@@ -38,10 +45,12 @@ export function strike(day, hour, zone) {
   const guess = Date.parse(`${day}T00:00:00Z`) + hour * HOUR, off = (ms) => { const p = Object.fromEntries(f.formatToParts(new Date(ms)).map((x) => [x.type, x.value])); return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - ms; };
   return guess - off(guess - off(guess));
 }
-const closing = { coin: (d) => Date.parse(`${d}T00:00:00Z`) + DAY, currency: (d) => strike(d, 24, "Europe/London"), commodity: (d) => strike(d, 17, "America/New_York") };
+const closing = { coin: (d) => Date.parse(`${d}T00:00:00Z`) + DAY, currency: (d) => strike(d, 24, "Europe/London"), commodity: (d) => strike(d, 11.5, "America/New_York") };
+/** The clock of the registered check (2026-12-30-strat1-closes-bench-check): a future's settlement taken as known at 17:00 only. */
+const checked = { ...closing, commodity: (d) => strike(d, 17, "America/New_York") };
 
 /** Lines of [day, close] by name on one calendar. `dates`: the calendar's days, for a reader. */
-export function worldOf(kind, lines, costs, cash = null, windowsOf = () => null) {
+export function worldOf(kind, lines, costs, cash = null, windowsOf = () => null, clock = closing) {
   const all = [...new Set(Object.values(lines).flatMap((l) => l.map((r) => r[0])))].sort(), dates = [];
   if (kind === "commodity") dates.push(...all);
   else for (let t = Date.parse(all[0]); t <= Date.parse(all.at(-1)); t += DAY) { const d = new Date(t).toISOString().slice(0, 10); if (kind === "coin" || weekday(d)) dates.push(d); }
@@ -53,11 +62,11 @@ export function worldOf(kind, lines, costs, cash = null, windowsOf = () => null)
     const l = [...new Map(twice)], w = windowsOf(s, dates);
     return [s, { cost: costs(s), ended: false, doubts: [], front: null, contracts: null, rows: l.filter((r) => at.has(r[0])).map(([d, c]) => [at.get(d), c]), windows: w && w.map((x) => [firstFrom(x.from), firstFrom(`${x.to}~`) - 1]).filter(([a, b]) => a <= b) }];
   }));
-  return { dates, world: { kind, days: dates.map(closing[kind]), asOf: dates.length - 1, cash: kept, names } };
+  return { dates, world: { kind, days: dates.map(clock[kind]), asOf: dates.length - 1, cash: kept, names } };
 }
 const bills = () => JSON.parse(readFileSync(cacheDir() + "below-line-swing-yahoo-BIL.json", "utf8")).filter((x) => x[1] > 0);
 
-export const STORED = {
+const storedOn = (clock, ends) => ({
   /** The site's 28 large coins, Yahoo's daily closes. */
   coins: () => worldOf("coin", Object.fromEntries(breakoutForwardList.markets.filter((x) => x[3] === "crypto").map(([id, y]) => [id, yahoo(`${cacheDir()}breakout/yahoo-${y}.json`)])), () => CLOSES.cost.coin, bills()),
   /** Coinbase's own daily candles, larger and smaller coins. */
@@ -68,15 +77,18 @@ export const STORED = {
   },
   /** Seven majors and sixteen pairs worked out from them. */
   currencies: () => {
-    const raw = Object.fromEntries(MAJORS.map((p) => [p, yahoo(`${cacheDir()}entry-oc-yahoo-${p === "USDJPY" ? "JPY" : p}=X.json`).filter((r) => weekday(r[0]))]));
+    const raw = Object.fromEntries(MAJORS.map((p) => [p, ends(`${cacheDir()}entry-oc-yahoo-${p === "USDJPY" ? "JPY" : p}=X.json`).filter((r) => weekday(r[0]))]));
     const usd = (cur) => new Map((raw[`${cur}USD`] ?? raw[`USD${cur}`]).map(([d, c]) => [d, raw[`${cur}USD`] ? c : 1 / c]));
-    return worldOf("currency", { ...raw, ...Object.fromEntries(CROSSES.map((p) => { const b = usd(p.slice(3)); return [p, [...usd(p.slice(0, 3))].filter(([d]) => b.has(d)).map(([d, c]) => [d, c / b.get(d)])]; })) }, () => CLOSES.cost.currency);
+    return worldOf("currency", { ...raw, ...Object.fromEntries(CROSSES.map((p) => { const b = usd(p.slice(3)); return [p, [...usd(p.slice(0, 3))].filter(([d]) => b.has(d)).map(([d, c]) => [d, c / b.get(d)])]; })) }, () => CLOSES.cost.currency, null, undefined, clock);
   },
   /** Joined charts of 24 futures, each with the days on which it may have changed contract. */
-  commodities: () => worldOf("commodity", Object.fromEntries(readdirSync(cacheDir() + "models4").filter((f) => /^yahoo-1d-.*_F\.json$/.test(f)).sort().map((f) => [f.slice(9, -7) + "=F", yahoo(`${cacheDir()}models4/${f}`)])), () => CLOSES.cost.commodity, null, (s, dates) => rollWindows(s, dates[0], dates.at(-1))),
+  commodities: () => worldOf("commodity", Object.fromEntries(readdirSync(cacheDir() + "models4").filter((f) => /^yahoo-1d-.*_F\.json$/.test(f)).sort().map((f) => [f.slice(9, -7) + "=F", yahoo(`${cacheDir()}models4/${f}`)])), () => CLOSES.cost.commodity, null, (s, dates) => rollWindows(s, dates[0], dates.at(-1)), clock),
   /** The eight funds that hold a commodity or its futures: a fund pays for its own changes of contract. */
-  "commodity funds": () => worldOf("commodity", Object.fromEntries(Object.values(FUND_OF).map((f) => [f, yahoo(`${cacheDir()}entry-oc-yahoo-${f}.json`, true)])), () => CLOSES.cost.commodity, bills(), () => []),
-};
+  "commodity funds": () => worldOf("commodity", Object.fromEntries(Object.values(FUND_OF).map((f) => [f, yahoo(`${cacheDir()}entry-oc-yahoo-${f}.json`, true)])), () => CLOSES.cost.commodity, bills(), () => [], clock),
+});
+export const STORED = storedOn(closing, dayEnds);
+/** The same charts on the clock of the registered check, for its own script alone. */
+export const AS_CHECKED = storedOn(checked, yahoo);
 
 /** A small made-up world with everything that can go wrong. */
 export function roughCloses(seed) {

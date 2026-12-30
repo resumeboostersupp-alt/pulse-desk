@@ -51,6 +51,11 @@ export async function runFtd(sql: Sql, until: number, deps: Deps = {}): Promise<
   } catch (e) {
     if (e instanceof SecRefused) {
       await noteSecRefusal(sql, now, e.status);
+      // audit32: set aside like a missing file, or the same first file would stop every SEC reader again each day.
+      if (e.status === 403) {
+        state.missing[name] = now;
+        await sql`insert into kv (key, value, at) values (${FTD_KEY}, ${JSON.stringify(state)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+      }
       return `fails to deliver: the SEC refused (${e.status}); every SEC reader paused for a day`;
     }
     return `fails to deliver: ${name} did not answer`;

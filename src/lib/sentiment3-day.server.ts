@@ -13,6 +13,7 @@
 //                           benchmark). Tallies in kv 'sentiment3-tally'; judged once on 2027-06-30 and then kept.
 // Boards and Today read the newest record and the one five sessions before it; nothing is computed on a page view.
 import type { Sql } from "@/lib/db";
+import { coinClosesByDay, isCoinId } from "./audit32/coin-closes.server.ts";
 import { lastClosedSession, nextSession, previousSession, sessionCloseMs } from "./nyse-calendar.ts";
 import { boardRows, FLAG, marketSummary, PRIMARY_CELLS, rowOf, S3_DAY_KIND, S3_RULE, tallyS3, excessOver, type BoardRow, type MarketSummary, type S3Day, type S3Outcome, type S3Row, type S3Tally } from "./sentiment3-day.ts";
 import { SENTIMENT3_VERSION, type S3Kind, type S3View } from "./sentiment3.ts";
@@ -132,8 +133,10 @@ async function closesFor(sql: Sql, rec: S3Day, sessions: string[]): Promise<Map<
   const bo = await safe(sql<{ slot: string; detail: unknown }>`select slot, detail from estimates where kind = 'breakout-day' and subject = 'day' and slot = any(${sessions}::text[])`, []);
   for (const b of bo) {
     const d = asJson<{ ids?: string[]; closes?: number[] }>(b.detail);
-    (d.ids ?? []).forEach((id, i) => put(id, b.slot, Number(d.closes?.[i])));
+    (d.ids ?? []).forEach((id, i) => { if (!isCoinId(id)) put(id, b.slot, Number(d.closes?.[i])); });
   }
+  // A coin's close is the close of that very UTC day (2026-12-30-audit32-coin-close-of-its-day).
+  for (const [k, c] of await safe(coinClosesByDay(sql, sessions), new Map<string, number>())) put(k.split("|")[0], k.split("|")[1], c);
   // algo12: SPY is not a row of screen_days on every session; its stored daily close fills the days that are missing.
   for (const g of await safe(sql<{ day: string; close: number }>`select day::text as day, close * adj_factor as close from closes_daily where symbol = 'SPY' and day = any(${sessions}::date[])`, [])) if (!out.get("SPY")?.has(g.day)) put("SPY", g.day, Number(g.close));
   return out;
@@ -142,6 +145,9 @@ async function closesFor(sql: Sql, rec: S3Day, sessions: string[]): Promise<Map<
 /** algo12: a record waits (to its usual limit) for the closes of the benchmarks its rows name, so a late one does not leave them out. */
 export const benchReady = (closes: ReadonlyMap<string, ReadonlyMap<string, number>>, days: readonly string[], need: ReadonlyArray<string | null>) => [...new Set(need)].every((b) => b == null || days.every((d) => closes.get(b)?.has(d)));
 const bench = (r: S3Row) => (r[1] === "e" ? "SPY" : r[1] === "c" && r[0] !== "BTC-USD" ? "BTC-USD" : null);
+
+/** What a row waits for: its benchmark, and for a coin always bitcoin's close, which is stored later than the stocks'. */
+const waitsFor = (r: S3Row) => (r[1] === "c" ? "BTC-USD" : bench(r));
 
 /** The excess returns of one record (pure apart from the closes it is handed). */
 export function gradeRecord(rec: S3Day, closes: Map<string, Map<string, number>>, gradedAt: string): S3Outcome {
@@ -192,7 +198,7 @@ export async function gradeSentiment3Day(sql: Sql, now: Date = new Date()): Prom
     if (!(latest?.day && latest.day >= d20) && !late) continue;
     const sessions = [sessionsBefore(rec.day, 5), rec.day, sessionsAfter(rec.day, 5), d20];
     const closes = await closesFor(sql, rec, sessions);
-    if (!late && !benchReady(closes, [rec.day, sessionsAfter(rec.day, 5), d20], rec.rows.filter((r) => (r[11] & FLAG.graded) !== 0).map(bench))) continue;
+    if (!late && !benchReady(closes, [rec.day, sessionsAfter(rec.day, 5), d20], rec.rows.filter((r) => (r[11] & FLAG.graded) !== 0).map(waitsFor))) continue;
     const out = gradeRecord(rec, closes, now.toISOString());
     await sql`update estimates set graded_at = now(), outcome = ${JSON.stringify(out)}::jsonb where id = ${row.id}`;
     graded++;

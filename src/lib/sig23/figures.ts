@@ -4,8 +4,9 @@
 // price paid. One figure a day, every name with the same share of the money.
 import { nwSe } from "../squeeze.ts";
 
-/** One name on one recorded day: the page's verdict code (1 or 2 is BUY, -1 a Sell signal, null no reading) and its close. */
-export type Cell = { v: number | null; c: number };
+/** One name on one recorded day: the page's verdict code (1 or 2 is BUY, -1 a Sell signal, null no reading), its close, and
+ *  for a currency the price at the end of the day (its close is from the start of it). */
+export type Cell = { v: number | null; c: number; e?: number };
 export type Day = { day: string; cells: ReadonlyMap<string, Cell> };
 export type Options = {
   main: ReadonlySet<string>;

@@ -76,9 +76,11 @@ export async function collectSecHistoryFacts(sql: Sql, opts: { now?: number; bud
   const due = dueForFacts(await universe(), state, now);
   let done = 0;
   let none = 0;
+  let on: string | null = null;
   try {
     for (const sym of due) {
       if (Date.now() >= until) break;
+      on = sym;
       const cik = await cikFor(sql, secSymbol(sym)!, now, deps.tickers ?? ((only) => fetchTickers(only)));
       if (cik === undefined) break; // the ticker list could not be read; try next run
       if (cik === null) {
@@ -99,6 +101,8 @@ export async function collectSecHistoryFacts(sql: Sql, opts: { now?: number; bud
       await sleep(deps.pauseMs ?? 250);
     }
   } catch (e) {
+    // audit32: a refused company waits like one without facts, or it would be first in line again after the pause.
+    if (e instanceof SecRefused && e.status === 403 && on) state.facts[on] = -now;
     await kvSet(sql, STATE_KEY, state).catch(() => undefined);
     if (e instanceof SecRefused) {
       await noteSecRefusal(sql, now, e.status).catch(() => undefined);
