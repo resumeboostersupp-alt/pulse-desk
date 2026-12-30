@@ -1,3 +1,4 @@
+import { BIG_MOVE_STOCKS_WHAT, testedOn } from "@/lib/sig24/tested-on";
 import { useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadExplosive4, type E4Load } from "@/lib/explosive4.functions";
@@ -52,7 +53,7 @@ export function verdictOf(group: E4Group): { show: boolean; chip: string; tone: 
   const show = g.showNumber;
   const p = g.primary;
   const line = `Register ${id}, ${GROUP_WORDS[group].ru}: ${g.verdict.toUpperCase()}. Held-out months: Brier ${p.arms?.model?.brier?.toFixed(4) ?? "–"} vs the base rate ${p.arms?.base?.brier?.toFixed(4) ?? "–"}; ${p.judge?.big ?? "–"} big moves in ${p.judge?.rows ?? "–"} rows.`;
-  if (show) return { show: true, chip: g.verdict === "passed" ? "size test passed on history · live check pending" : "passed in part", tone: "up", title: `${line} Shown as a calibrated chance. The pass came after a fitting bug was fixed once the first result was known, so the live record that starts 2026-12-09 is the clean check.` };
+  if (show) return { show: true, chip: g.verdict === "passed" ? (group === "stocks" ? "size test passed on history, on all stocks · live check on picked ones pending" : "size test passed on history · live check pending") : "passed in part", tone: "up", title: `${line}${group === "stocks" ? ` ${testedOn("big-move").full}` : ""} Shown as a calibrated chance. The pass came after a fitting bug was fixed once the first result was known, so the live record that starts 2026-12-09 is the clean check.` };
   return { show: false, chip: "failed its test", tone: "down", title: `${line} Not better than the base rate on later history, so only the order is shown, not a chance.` };
 }
 
@@ -78,7 +79,7 @@ const E4_FIRST = "2026-12-09";
 
 function Row({ row, rank, show, chip, graded, onOpenStock, onOpenBoard }: { row: E4Row; rank: number; show: boolean; chip: ReturnType<typeof verdictOf>; graded: number | null; onOpenStock?: OpenStock; onOpenBoard?: (id: string) => void }) {
   const kindOfTrust = trustKindOfLabel(chip.chip);
-  const line = plainBigMove({ name: row.id.replace(/-USD$/, ""), p: row.p, showNumber: show, move: moveWords(row), days: 10, dayUnit: row.group === "coins" ? "days" : "trading days", reasons: row.reasons, kind: kindOfTrust, graded, testId: row.group === "stocks" ? STOCKS_ID : ASSETS_ID });
+  const line = plainBigMove({ name: row.id.replace(/-USD$/, ""), p: row.p, showNumber: show, move: moveWords(row), days: 10, dayUnit: row.group === "coins" ? "days" : "trading days", reasons: row.reasons, kind: kindOfTrust, graded, testId: row.group === "stocks" ? STOCKS_ID : ASSETS_ID, ...(row.group === "stocks" ? { what: BIG_MOVE_STOCKS_WHAT } : {}) });
   const open = () => (row.group === "stocks" ? onOpenStock?.({ id: row.id, name: row.name, kind: "equity" }) : onOpenBoard?.(row.id));
   const kind = row.group === "stocks" ? "equity" : row.group === "coins" ? "crypto" : row.cls === "currency" ? "fx" : "futures";
   return (
@@ -158,8 +159,9 @@ export function BigMoveList({ groups = ["stocks", "coins", "futures"], classes, 
               {chip.show ? `Chance of ${dayWords(GROUP_WORDS[g].move)}.` : `Ranked by the model's score for ${dayWords(GROUP_WORDS[g].move)}; the score did not pass its test on past data, so no chance is shown.`}
             </p>
             <p className="mt-0.5 text-xs" title={chip.title} data-list-trust={g}>
-              <TrustLine trust={trustFor(trustKindOfGroup(g), { what: BIG_MOVE_WHAT, testId: g === "stocks" ? STOCKS_ID : ASSETS_ID })} />
+              <TrustLine trust={trustFor(trustKindOfGroup(g), { what: g === "stocks" ? BIG_MOVE_STOCKS_WHAT : BIG_MOVE_WHAT, testId: g === "stocks" ? STOCKS_ID : ASSETS_ID })} />
             </p>
+            {g === "stocks" ? <p className="mt-0.5 text-xs text-muted" data-tested-on="big-move">{testedOn("big-move").short}</p> : null}
             {note ? <p className="text-xs text-muted">{note}</p> : null}
             {rows.length ? (
               <ol className="mt-1">
@@ -191,6 +193,7 @@ export function BigMoveList({ groups = ["stocks", "coins", "futures"], classes, 
             <li title={explosive4Assets.answer}>Coins and futures: {explosive4Assets.headline}</li>
             <li title={explosive4CoinsImplied.answer}>Ours vs the options market (coins): {explosive4CoinsImplied.headline}</li>
           </ul>
+          <p>Stocks: {testedOn("big-move", load.view!.stocks.rows.length).full}</p>
           <p className="text-muted">Size, not direction. A list of past patterns, not advice; no orders, no sizing.</p>
         </div>
       </Fold>
@@ -219,7 +222,8 @@ export function BigMoveLine({ id }: { id: string }) {
         </span>
         <Pill tone="muted">either way</Pill>
       </div>
-      <p className="mt-1 text-xs" title={chip.title}><TrustLine trust={trustFor(trustKindOfGroup(row.group), { what: BIG_MOVE_WHAT, testId: row.group === "stocks" ? STOCKS_ID : ASSETS_ID })} /></p>
+      <p className="mt-1 text-xs" title={chip.title}><TrustLine trust={trustFor(trustKindOfGroup(row.group), { what: row.group === "stocks" ? BIG_MOVE_STOCKS_WHAT : BIG_MOVE_WHAT, testId: row.group === "stocks" ? STOCKS_ID : ASSETS_ID })} /></p>
+      {row.group === "stocks" ? <p className="mt-1 text-xs text-muted" data-tested-on="big-move">{testedOn("big-move").short}</p> : null}
       <div className="mt-1 space-y-0.5 text-xs">
         {row.catalyst ? <div title={`Source: ${row.catalyst.source}`}><span className="text-muted">Next: </span>{row.catalyst.what} <span className="text-muted">{row.catalyst.date}</span></div> : null}
         {row.reasons.length ? <div><span className="text-muted">Why: </span>{row.reasons.slice(0, 3).join("; ")}</div> : null}

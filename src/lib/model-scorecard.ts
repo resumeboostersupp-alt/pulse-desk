@@ -1,6 +1,7 @@
 // The Model tab's scorecard (brief models3, item 4): every model or score the site shows, in plain words, with the
 // register entries that tested it on history and the ones that keep its forward record. Verdicts are NOT typed here:
 // the page reads them from the register through the ledger (model.functions loadRegister). Pure: no server, no clock.
+import { testedOn } from "./sig24/tested-on.ts";
 import { verdictState } from "./test-ledger.ts";
 
 export type ScoreModel = {
@@ -27,7 +28,7 @@ export type ScoreModel = {
 export const SCORECARD: readonly ScoreModel[] = [
   { id: "picks", name: "Picks list", says: "Which stocks beat the average stock next month (a ranking)", tab: "Picks", history: ["2026-12-02-picks-engine", "2026-12-02-model-stock-portfolio", "2026-12-07-picks-engine-harness", "2026-12-07-picks-boosted-trees-holdout"], forward: [], forwardInEntry: ["2026-12-02-picks-engine", "2026-12-02-model-stock-portfolio"] },
   { id: "drivers", name: "Drivers outlook", says: "Chance a stock closes higher in 1 to 30 sessions", tab: "Explosive, Under $10", history: ["2026-12-06-indicator-direction-baselines", "2026-12-07-drivers-ensemble-history", "2026-12-07-drivers-readings-history", "2026-12-07-outlook-5d-harness", "2026-12-07-drivers-weighted-history"], forward: ["2026-12-07-drivers-ensemble-forward", "2026-12-07-drivers-readings-forward"] },
-  { id: "squeeze", name: "Short-squeeze score", says: "Chance of a sharp jump for heavily shorted stocks (it also flags big falls)", tab: "Squeeze watch", history: ["2026-12-06-explosive-h1-days-to-cover", "2026-12-07-squeeze-setup-history", "2026-12-07-squeeze-v2-history", "2026-12-07-squeeze-rebuilt-history"], forward: ["2026-12-07-squeeze-watch-forward", "2026-12-07-squeeze-v2-forward"] },
+  { id: "squeeze", name: "Short-squeeze score", says: `Chance of a sharp jump for heavily shorted stocks (it also flags big falls). ${testedOn("squeeze").short}`, tab: "Squeeze watch", history: ["2026-12-06-explosive-h1-days-to-cover", "2026-12-07-squeeze-setup-history", "2026-12-07-squeeze-v2-history", "2026-12-07-squeeze-rebuilt-history"], forward: ["2026-12-07-squeeze-watch-forward", "2026-12-07-squeeze-v2-forward"] },
   { id: "combined", name: "Combined passed signals", says: "Chance a stock closes 25% higher within 10 sessions", tab: "Picks", history: ["2026-12-07-combined-passed-signals-history", "2026-12-07-combined-regime-history"], forward: [] },
   { id: "big-move", name: "Big move either way", says: "Chance a stock moves 25% up OR down within 10 sessions (size, not direction)", tab: "Picks", history: ["2026-12-07-big-move-either-way-history"], forward: [] },
   { id: "catalyst-size", name: "Catalyst size score", says: "How big a stock's earnings move will be (size only)", tab: "Catalysts", history: ["2026-12-07-catalyst-range-coverage", "2026-12-07-catalyst-size-history"], forward: ["2026-12-07-catalyst-size-forward"] },

@@ -12,7 +12,8 @@
 // Size, not direction: nothing here says up or down.
 import type { ContextRow } from "./cheap-context.ts";
 import type { E4Chip } from "./explosive4.ts";
-import { BIG_MOVE_WHAT, type PlainLine } from "./plain/say.ts";
+import type { PlainLine } from "./plain/say.ts";
+import { BIG_MOVE_STOCKS_WHAT } from "./sig24/tested-on.ts";
 import { trustFor } from "./plain/trust.ts";
 
 export const RULES_ID = "2026-12-12-u10explode-ground-rules";
@@ -506,7 +507,7 @@ export function todayIntroLine(a: { day: string | null; shown: boolean; volWords
     means: `A big move is more likely here than in other stocks. Which way is not known.${a.volWords ? ` ${a.volWords.replace(/^./, (c) => c.toUpperCase())} of the model's edge is that jumpy stocks stay jumpy.` : ""}`,
     scale: null,
     scaleLabel: null,
-    trust: trustFor(a.shown ? "passed-past" : "failed", { what: BIG_MOVE_WHAT, record: plainTally(a.tally), testId: a.testId }),
+    trust: trustFor(a.shown ? "passed-past" : "failed", { what: BIG_MOVE_STOCKS_WHAT, record: plainTally(a.tally), testId: a.testId }),
   };
 }
 

@@ -1,3 +1,4 @@
+import { testedOn } from "@/lib/sig24/tested-on";
 import { useMemo, useState, type ReactNode } from "react";
 import { SessionAsOf } from "@/components/ui/session-as-of";
 import { useServerFn } from "@tanstack/react-start";
@@ -111,7 +112,7 @@ function Row({ row, onOpen, squeezeUp, graded, context }: { row: TodayRow; onOpe
         <div>
           <span className="text-muted">Big move (25% either way, 10 trading days): </span>
           {SHOWN ? <b className="tabular-nums">{inHundred(row.p)}</b> : <span>ranked #{row.rank}; no chance shown</span>}
-          <span className="text-muted"> · {SHOWN ? "tested on past data for size; live check running" : "the score did not pass its test"}</span>
+          <span className="text-muted"> · {SHOWN ? "tested on past data for size, on all stocks, not on a picked list; live check running" : "the score did not pass its test"}</span>
         </div>
         <div>
           <span className="text-muted">Direction: </span>
@@ -182,6 +183,7 @@ export function ExplosiveToday({ onOpen }: { onOpen?: OpenStock }) {
         </Part>
         <Part label="How much to trust it.">
           {SHOWN ? "Tested and passed on past data, for the size of the move only." : "The score did not pass its test; only the order is shown."}{" "}
+          <span data-tested-on="big-move">{testedOn("big-move").short}</span>{" "}
           {VOL && VOL.p20Model != null && VOL.p20Vol != null ? `In that test the 20 highest chances a date moved 25% ${inHundred(VOL.p20Model)} times; the 20 most volatile stocks, picked with no model, ${inHundred(VOL.p20Vol)}.` : ""}{" "}
           The live check is still running: {tallyLine(view.tally)}
         </Part>
@@ -264,6 +266,7 @@ export function ExplosiveToday({ onOpen }: { onOpen?: OpenStock }) {
         <Fold summary="How this is made" hint="the tests behind the chance and the scorecard" className="mt-2 rounded-lg border border-border">
           <div className="space-y-1.5 text-xs">
             <p title={explosive4Stocks.answer}>The chance: register {STOCKS_ID}. {explosive4Stocks.headline}</p>
+            <p>{testedOn("big-move", view.rows.length).full}</p>
             {VOL ? <p>How much is volatility: the model's miss score (Brier, lower is better) was {VOL.model.toFixed(4)} against {VOL.base.toFixed(4)} for always saying the average; recent swings alone scored {VOL.vol.toFixed(4)}, which is {Math.round(VOL.share * 100)}% of the model's gain.</p> : null}
             {AUDIT ? <p title={`Register ${AUDIT_ID}: diagnostic, published either way`}>{AUDIT.topTen} {AUDIT.relative}</p> : null}
             {AUDIT ? <p className="text-muted">{AUDIT.audit}</p> : null}

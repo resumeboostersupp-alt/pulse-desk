@@ -1,3 +1,4 @@
+import { testedOn } from "@/lib/sig24/tested-on";
 import { readWithin } from "@/components/client-watch";
 import { LazyDetails } from "@/components/ui/lazy-details";
 import { nyToday } from "@/lib/game-day";
@@ -241,7 +242,7 @@ const callOf = (r: SqueezeViewRow): SqueezeCall => callFromV2(r.v2?.p ?? null, r
 const v2Up25 = (r: SqueezeViewRow) => v2Readings(r.v2?.p ?? null, squeezeV2History).find((x) => x.target === "UP25_10") ?? null;
 /** Squeeze v3's +25% chance (owner 2026-12-14: shown in place of v2's), from v3's saved fit of the arm that passed. */
 const v3Up25 = (r: SqueezeViewRow) => v3UpChance(r.v2?.p ?? null, r.v3?.p ?? null, V3);
-const V3_UP_WORDS = `Squeeze-v3's chance of +25% within 10 sessions (${V3_HISTORY_ID}, the +25% part passed on 2022-2026 history: Brier gain over v2 t ${V3.upChance.gainV2.t ?? "–"}, over the base t ${V3.upChance.gainBase.t ?? "–"}; live record filling in). Counted from the close of the flag day; a reader could act a session later at the earliest. Size of a rise only: it says nothing about a fall.`;
+const V3_UP_WORDS = `Squeeze-v3's chance of +25% within 10 sessions (${V3_HISTORY_ID}, the +25% part passed on 2022-2026 history: Brier gain over v2 t ${V3.upChance.gainV2.t ?? "–"}, over the base t ${V3.upChance.gainBase.t ?? "–"}; live record filling in). ${testedOn("squeeze").short} Counted from the close of the flag day; a reader could act a session later at the earliest. Size of a rise only: it says nothing about a fall.`;
 
 /** The five stages in plain words ("stage 3 of 5: short sellers piling in, …"); the stage names and reasons are in the ⓘ. */
 function StagePlain({ r }: { r: SqueezeViewRow }) {
@@ -256,7 +257,7 @@ function CallText({ c }: { c: SqueezeCall }) {
     <span title={c.trust}>
       <span className={`font-medium ${tone}`}>{c.word}</span>
       {c.chance != null && c.base != null ? <span className="text-muted"> ({inHundred(c.chance)} for +25% in 10 sessions; typical {inHundred(c.base)})</span> : null}
-      <span className="text-muted"> · {c.word === "not enough data" ? "a part was not read" : c.tested ? "tested, passed" : c.volFailed ? "passed against all stocks, not against same-volatility stocks: description only" : RB.status === "scored" ? "failed its test, description only" : "not tested yet, description only"}</span>
+      <span className="text-muted"> · {c.word === "not enough data" ? "a part was not read" : c.tested ? "passed on all stocks, not on picked ones" : c.volFailed ? "passed against all stocks, not against same-volatility stocks: description only" : RB.status === "scored" ? "failed its test, description only" : "not tested yet, description only"}</span>
       {!V3_PASS && c.word === "likely" ? <span className="text-muted" title={`Until squeeze-v3 passes its direction test (${V3_HISTORY_ID}), no score here says which way.`}> · {BOTH_WAYS}</span> : null}
     </span>
   );
@@ -277,6 +278,7 @@ function CallDetail({ r, c }: { r: SqueezeViewRow; c: SqueezeCall }) {
           Rebuilt score's chance of +25% within 10 sessions after costs: {inHundred(c.chance)} (a typical stock: {inHundred(c.base)}; "likely" means at least twice that){c.tested ? "." : " — description only."} Counted from the close of the day it was flagged, which also sets the score; you could act a session later at the earliest.
         </p>
       )}
+      <p data-tested-on="squeeze">{testedOn("squeeze").short}</p>
       <p title={V3_UP_WORDS}>
         Squeeze-v3's chance of +25% within 10 trading days: {v3.kind === "forecast" ? <b>{pct(v3.p, 0)}</b> : v3.kind === "not read" ? "a part was not read" : "not shown (its +25% part has not passed)"}
         {v3.base != null ? ` (a typical stock in the history: ${pct(v3.base, 1)})` : ""}. Shown in place of v2's since 2026-12-14.
@@ -414,6 +416,7 @@ export function SqueezeWatch({ list, onOpen }: { list: ListId; onOpen?: Open }) 
               <AlertSwitches />
             </div>
             <CallSummary rows={all} />
+            <p className="mt-1 text-xs text-muted" data-tested-on="squeeze">{testedOn("squeeze").short}</p>
             <p className="mt-2 text-xs text-muted">
               {all.filter((r) => r.watch).length} on the watch of {all.length} scored or read on this tab's list · FINRA short interest settled {view.siDate ?? dash} (reported figures, first seen here {dayOf(view.siFirstSeen)}) · built {dayOf(view.builtAt)}
             </p>
@@ -431,6 +434,7 @@ export function SqueezeWatch({ list, onOpen }: { list: ListId; onOpen?: Open }) 
         )}
       </div>
       <Fold summary="How the watch is read" hint="the score, the stages, what is missing" lazy>
+        <p className="mb-2 text-sm">{testedOn("squeeze", view?.rows.length ?? null).full}</p>
         <Method />
       </Fold>
       <Fold summary="What the history test found" hint={`${squeezeHistory.verdict} · ${squeezeHistory.coverage.stockDates.toLocaleString("en-US")} stock-dates`} lazy>

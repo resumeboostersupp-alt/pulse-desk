@@ -1,3 +1,4 @@
+import { testedOn } from "@/lib/sig24/tested-on";
 import { LaggardMark } from "@/components/laggard-mark";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { SignalCellView, StockBuyState, useSignalCells } from "@/components/signals-today";
@@ -360,7 +361,7 @@ function Drawer({ c, sectors, median20, onClose }: { c: Candidate; sectors: Reco
           <button ref={closeRef} type="button" onClick={onClose} className="min-h-9 rounded-md border border-border px-3 text-sm hover:border-primary">Close</button>
         </div>
         <p className="mb-3 rounded-md border border-border bg-surface px-3 py-2 text-xs text-muted">
-          Watching, untested: this family showed no edge after costs on history ({h ? afterCostLine(h).replace(/\.$/, "") : "not run"}). The levels below are reference levels that describe the tested rule, not orders, and nothing here says which way the stock will go.
+          Watching, untested: this family showed no edge after costs on history ({h ? afterCostLine(h).replace(/\.$/, "") : "not run"}). The levels below are reference levels that describe the tested rule, not orders, and nothing here says which way the stock will go. <span data-tested-on="swing">{testedOn("swing").short}</span>
         </p>
         <h3 className="t-h3 mb-1">The setup</h3>
         {data === "loading" ? <Skeleton variant="chart" label="Loading the chart" /> : data ? <SetupChart data={data} c={c} /> : <p className="text-sm text-muted">The stored closes could not be read.</p>}
@@ -495,7 +496,7 @@ export function SwingTab() {
           </>
         )}
         <p className="mt-3 rounded-md border border-warn/40 bg-warn/5 px-3 py-2 text-sm">
-          <strong>No swing setup has shown an edge after costs.</strong> On four years of trades (signals {swingHistory.data.from} to {swingHistory.data.cutoff}), none of the five families beat SPY after a 0.5% round trip ({swingHistory.families.map((f) => `${f.name.toLowerCase()} ${signed(f.full.meanExcess, 2)} a trade`).join("; ")}). They are setups to watch, not picks: no row here says up or down, and the stop and target are reference levels, not orders.
+          <strong>No swing setup has shown an edge after costs.</strong> On four years of trades (signals {swingHistory.data.from} to {swingHistory.data.cutoff}), none of the five families beat SPY after a 0.5% round trip ({swingHistory.families.map((f) => `${f.name.toLowerCase()} ${signed(f.full.meanExcess, 2)} a trade`).join("; ")}). They are setups to watch, not picks: no row here says up or down, and the stop and target are reference levels, not orders. <span data-tested-on="swing">{testedOn("swing").full}</span>
         </p>
         <CopyNote at={copyAt} failed={failed} />
         {value?.unavailable && <p className="mt-2 text-sm text-down">{value.unavailable}</p>}

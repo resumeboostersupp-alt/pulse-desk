@@ -46,6 +46,8 @@ export type BigMoveIn = {
   /** Rows of the live record graded so far, or null when not read. */
   graded: number | null;
   testId?: string | null;
+  /** What passed, when the card has to name the group the test took (sig24/tested-on.ts). */
+  what?: string;
 };
 
 export function plainBigMove(r: BigMoveIn): PlainLine {
@@ -60,7 +62,7 @@ export function plainBigMove(r: BigMoveIn): PlainLine {
     means: `${word ? `A big move is ${word}; which way is not known.` : "The order is the model's ranking only. It says nothing about which way."}${why}`,
     scale: chance ? placeOnly(r.p, 0, 1, "from 0 in 100 (left) to 100 in 100 (right)") : null,
     scaleLabel: chance,
-    trust: trustFor(r.kind, { what: BIG_MOVE_WHAT, record, testId: r.testId }),
+    trust: trustFor(r.kind, { what: r.what ?? BIG_MOVE_WHAT, record, testId: r.testId }),
   };
 }
 

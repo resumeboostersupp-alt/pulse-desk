@@ -273,7 +273,7 @@ export function wording(section: Section, state: SectionState, row?: { side?: "y
   const move = section === "movers" ? "25%+ within 10 sessions" : "its 2-sigma move within 10 days";
   // The model behind a movers list can have passed its own history test while this list's forward record is still
   // collecting: say both, so the row agrees with the model's own page ("passed on history · live check pending").
-  if (!firm && row?.modelPassed) return { firm: false, badge, text: "Our lean: a big move, either way (the model passed on history; this list's live check is pending)" };
+  if (!firm && row?.modelPassed) return { firm: false, badge, text: "Our lean: a big move, either way (the model passed on history, on all stocks and not on a picked list; this list's live check is pending)" };
   return firm ? { firm, badge, text: `Likely to move ${move}, either way` } : { firm: false, badge, text: "Our lean: a big move, either way (untested)" };
 }
 
