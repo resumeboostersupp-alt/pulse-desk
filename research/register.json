@@ -15304,6 +15304,51 @@
       "unchanged": "No rule, word, page or other record changes. The three sig23 records run on as registered.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-sig22-pages-buy-coins-history'.",
       "entered": "2026-12-30 by the sig22 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-30-sig22-pages-buy-commodities-history",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T02:57Z",
+      "family": "sig22-2026-12-30",
+      "strategyMap": [
+        [
+          "BUY",
+          "C",
+          "after"
+        ]
+      ],
+      "planItem": "sig22 brief, section added 2026-12-30. Owner, 2026-12-29: \"We need tests on coin commodities and currencies\". Entered alone in its commit with its test-ledger row, before any figure of the rule on a real price.",
+      "claim": "A person who followed the BUY shown on the commodity pages over past prices ended ahead of cash after costs, and was in on better days than the days they were out.",
+      "expected": "Written first: after costs the BUY is within noise of cash (90%), about as likely ahead as behind. Against holding all eight it is within noise (85%), more likely ahead, because these funds lost money to contract changes. Its days in are not clearly better than its days out (92%). Chance that it passes: 2%. The calmer versions are not told apart from the shown rule.",
+      "shownRule": "The pages' own rule, read by the pages' own code (src/lib/signals/asset-signal.ts factsOf and indicatorRule, unchanged since 2026-12-14), at every close, from the two years of closes before it. BUY when all five hold: the close over its 50-day average; that over the 200-day average; MACD(12,26,9) over its signal line; RSI(14, Wilder) from 40 to 70; the 91-calendar-day return ahead of SPY's over the same days. Needs 210 closes. A close more than 3 times the one before, or under a third of it, is not read and counts as out.",
+      "calmer": {
+        "why": "The word changes about 11 to 14 times a year (sig23). These three, fixed here, ask only whether a calmer rule wastes less. They are not a search for a winner: none can change a page, and a better one here is at most a new forward entry.",
+        "two": "In when all five hold; out only when two or more of the five fail.",
+        "weekly": "The shown rule read on the first close of each week and kept until the first close of the next.",
+        "band": "In when all five hold; out only when the close is under the 50-day average by more than 2 of the name's own daily swings (standard deviation of its last 60 daily changes)."
+      },
+      "timing": "A reading is made on a finished close and shown after it. The reader is in or out from the NEXT close and first earns from there to the close after. The close a reading was made on is never a price paid. A name the rule cannot read is out. A reading over 10 days old is no reading.",
+      "names": "Eight futures whose pages show the BUY and that a fund holds: gold (GLD), silver (SLV), platinum (PPLT), copper (CPER), crude oil (USO), natural gas (UNG), corn (CORN), wheat (WEAT). The other 19 commodity futures with a reading are LEFT OUT: the project keeps no price of theirs free of contract changes, and no fund for them in the kept charts. The record starts on the first day at least 4 of the eight can be read.",
+      "data": "Readings: the project's kept Yahoo daily charts of the eight continuous futures (data/cache/models4, saved 2026-12-01), the source the pages read. Gains: the kept daily charts of the eight funds, dividends added back. New York days. Nothing after 2026-12-01 is used: every open forward record on these markets starts later.",
+      "fairHistory": "The futures chart joins one contract to the next. That jump is on the page, so it stays in the READING; it is never a GAIN, because gains are taken from a fund that really held the contracts and paid for each change. All eight funds are still trading; funds that closed are not held, which flatters holding a little. The funds do not copy the front contract exactly (USO spread its contracts from 2020), so a gain here is what a person could have had, not the chart's own change.",
+      "pricePaid": "The fund's close on the next New York trading day after the reading. A one-day move over 25% that is three quarters undone by the next close is a faulty print; no gain is taken from it.",
+      "cash": "Money in a fund is charged what one-month US Treasury bills earned over the same days (the kept closes of the fund BIL, from 2007-05-30; nothing before).",
+      "costs": "0.1% round trip, as in 2026-12-29-sig23-commodities-page-reading-record. The funds' own yearly fees and contract changes are inside their prices. The figures at twice the cost are given beside it. Half is charged at each change of the word. Holding pays nothing. A position still open on the last day is not charged for leaving.",
+      "figures": "One figure a day: every name that can be read has the same share of the money, and names of one day are never separate cases. (A) following less cash, after costs. (B) following less holding the same names all the time. (C) following less holding them at the rule's own average share of money in SO FAR (all days before; the first 250 days only build that average): did it pick better days than it skipped. Yearly points of all the money, 252 days a year. Newey-West error with 10 lags. Halves cut at the middle day.",
+      "randomControls": "1,000 draws, seed 20261230 plus the version's number (0 to 3): each name's own days in and out, all moved along its own days by one random share of its length, at least 21 days. Before costs on both sides.",
+      "passRule": "For each version: at least 1,000 days and 40 entries in each half, else TOO FEW TO TELL. PASSES when all hold: A above 0 with t at least 2; C above 0 with t at least 2; A and C above 0 in both halves; ahead of at least 95 in 100 random controls; and its p survives Benjamini-Hochberg at 5% over the family. The entry's own verdict is the shown rule's. If only a calmer version passes, it is passed in part. B is NOT in the bar and is always reported: it compares money that is in the market about 1 day in 11 with money that is in every day, so on made-up prices it mostly said which way the market went. C is the fair form of the same question. B still decides the page words (see ifItLoses).",
+      "multipleTesting": "p is the larger of the one-sided p of A and of C (normal, from t). One family: the 12 cells of the three sig22 pages-buy entries (4 versions in 3 markets), the edge ledger's own cells at their p, and p = 1 for every other tried entry of the register, counted as 2026-12-29-sig21-empty-cells-batch counted them. A cell with too few cases counts at p = 1.",
+      "power": "Made-up worlds with this market's swings, links between names and length (scripts/sig22-pages.mjs madeup, research/sig22/power.json, 60 worlds; no real price). There the shown rule is in 9% of the time, changes 11 times a year a name and pays 0.5% a year of all the money. The error of the gap to cash is about 1.0 points a year. BUY days would have to beat cash by about 27 points a year, costs included, for an even chance to reach 2 standard errors. Every step of the bar but the random controls and the register correction was cleared in 2 of 100 worlds with 10 points a year planted on BUY days, 15 of 100 worlds with 20 points a year planted on BUY days, 83 of 100 worlds with 40 points a year planted on BUY days, 100 of 100 worlds with 80 points a year planted on BUY days, and in 0 of 100 with nothing planted. So a smaller edge than that cannot be told from luck, and a fail means not shown, not shown false.",
+      "check": "A second program in another language (research/sig22/check.py), written from these words and sharing no code, agreed on made-up worlds with no pattern, with trends, and with missing days and faulty prints. It caught a day's lookahead, paying the reading's own close, and a skipped cost. It runs on the kept charts beside the one reading; if the two disagree, no result stands until the fault is found and named.",
+      "alsoReported": "Before costs; at twice the cost; if the reader had paid the very close of the reading; the yearly pace of days in and days out; each name; money growing day by day at each choice; changes a year; faulty prints left out. None of these decides anything.",
+      "changedBeforeEntry": "The first draft of the bar also asked for B above 0. On made-up worlds that condition alone failed most worlds with a large planted edge, so it was taken out before any real price was scored.",
+      "seenBefore": "Sizes of one-day moves, gaps and dates of these charts, to find faulty prints. sig23 read swings, links between names, the share of BUY days and changes a year on part of these days, and by design no mean. Other rules were scored on many of the same days (see historySaid). No return of this rule was seen. Its result on the funds' own closes was (sig21).",
+      "historySaid": "The same rule on commodity funds' own closes came out level: 0.00 points a month against its control over 159 months, did not pass (2026-12-29-sig21-empty-cells-batch). This entry differs: it reads the futures chart the pages read, leaves when the page leaves, starts in 2007 and compares with cash and holding. Trend, new highs, the strongest and what fell did not pass either.",
+      "ifItLoses": "If the shown version is behind cash or behind holding after costs, the audit proposes the words to put beside the BUY on these pages. The word itself is not changed by this entry.",
+      "kill": "One reading, all three markets together. If the run stops before a result it may be started again unchanged; if any figure was printed, that print is the result. No version, cost, name or date is changed afterwards. A pass on history is not proof: it earns a new forward entry and nothing on a page.",
+      "unchanged": "No rule, word, page or other record changes. The three sig23 records run on as registered.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-sig22-pages-buy-commodities-history'.",
+      "entered": "2026-12-30 by the sig22 builder, alone in its commit."
     }
   ]
 }
