@@ -336,6 +336,10 @@ export type BestBet = {
   cost: number;
   stale: boolean;
   staleLine: string | null;
+  /** kpm151: an outside figure read an hour or more before the price it is set against, or at a time not stored. Shown only: no order or record reads it. */
+  sourceLine?: string;
+  /** kpm151: what newer readings, already stored when the list was made, leave of the row's gap. Shown only, as above. */
+  newerLine?: string;
   lead: string;
   reason: { type: ReasonType; label: string; sentence: string };
   /** Weaker reasons that also hold for this outcome and side. */
@@ -414,6 +418,39 @@ const legOf = (f: Fact, side: "yes" | "no", now: number): Leg | null => {
 const quoteOf = (f: Fact): VenueQuote => ({ venue: f.venue, id: f.id, url: f.url, bid: f.bid, ask: f.ask, bidSize: f.bidSize, askSize: f.askSize, feeRate: f.feeRate, settles: f.settles, closesAt: f.closesAt, seenAt: f.seenAt });
 const twoSided = (f: Fact) => f.bid != null && f.ask != null && f.bid > 0 && f.ask < 1 && f.ask > f.bid;
 const older = (a: number | null, b: number | null) => (a == null || b == null ? null : Math.max(a, b));
+/**
+ * kpm151: an outside figure from well before the price beside it. A gap between the two can then be news the price has
+ * and the figure has not; until now the row gave the price's age and never the figure's.
+ */
+export function sourceLine(sources: ReadonlyArray<{ name: string; asOf: string | null }>, quoteAt: string | null): string | null {
+  const q = Date.parse(quoteAt ?? "");
+  const older: string[] = [], unknown: string[] = [];
+  for (const s of sources) {
+    const t = Date.parse(s.asOf ?? "");
+    if (!Number.isFinite(t)) unknown.push(s.name);
+    else if (Number.isFinite(q) && q - t >= 3600_000) older.push(`${s.name}: ${agoWords((q - t) / 60_000).replace(/ ago$/, "")} older than the price here`);
+  }
+  const parts = [older.length ? `${older.join("; ")}. What happened in between is in the price and not in that figure.` : "", unknown.length ? `When it was read is not stored: ${unknown.join(", ")}.` : ""].filter(Boolean);
+  return parts.length ? parts.join(" ") : null;
+}
+
+/**
+ * kpm151: the row's gap worked out again on readings the site already held when the list was made: a newer price than the
+ * list's own, and today's newest chance where the row used the day's first one. The row, its place and its record stay as
+ * the registered rule made them (2026-12-12-bestbets-outside-forward); this says what is left. Null when nothing newer was
+ * held, or when it takes less than a cent off the gap.
+ */
+export function newerLine(row: { implied: number | null; cost: number; quoteAt: string | null }, newer: { price?: { cost: number; at: string } | null; chance?: { p: number; at: string } | null }, madeAt: number): string | null {
+  if (row.implied == null) return null;
+  const later = newer.price && Date.parse(newer.price.at) > (Date.parse(row.quoteAt ?? "") || 0) && Date.parse(newer.price.at) <= madeAt ? newer.price : null;
+  if (!later && !newer.chance) return null;
+  const was = row.implied - row.cost, is = (newer.chance?.p ?? row.implied) - (later?.cost ?? row.cost);
+  if (was - is < 0.01) return null;
+  const ago = (at: string) => agoWords(Math.max(0, (madeAt - Date.parse(at)) / 60_000)).replace(/ ago$/, " before the list was made");
+  const facts = [newer.chance ? `the source's newest chance is ${pctOf(newer.chance.p)}, not ${pctOf(row.implied)}` : "", later ? `the price is ${cents(later.cost)} with the fee, read ${ago(later.at)}` : ""].filter(Boolean).join(" and ");
+  return `Newer readings say less: ${facts}. ${is > 0 ? `That leaves ${cents(is)} after the fee, not ${cents(was)}.` : `That leaves nothing after the fee (this row counted ${cents(was)}).`}`;
+}
+
 export const staleLine = (ageMin: number | null, limit: number = BEST_BETS_RULE.staleMinutes) => (ageMin == null ? "The quote's time is not stored: treat the price as stale." : ageMin > limit ? `Stale: the quote was read ${agoWords(ageMin)}, so this row is ranked lower and the price may be gone.` : null);
 const sizeWords = (l: Leg) => (l.size != null ? `about ${Math.round(l.size).toLocaleString("en-US")} shares at that price` : "size at that price not stored");
 
@@ -714,6 +751,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
         scoreLine: `gap ${cents(Math.abs(view.gap))} less cost ${cents(view.cost)}, spread ${cents(view.spread ?? 0)} and age ${cents(allow)} = ${cents(left)} × ${srcW} for ${view.n} ${view.n === 1 ? "source" : "sources"} × freshness ${fr}`,
         stale: leg.ageMin == null || leg.ageMin > R.staleMinutes,
         staleLine: staleLine(leg.ageMin),
+        ...((l) => (l ? { sourceLine: l } : {}))(sourceLine(view.sources, leg.quoteAt)),
         reason: {
           type: "outside-view",
           label: REASON_LABEL["outside-view"],

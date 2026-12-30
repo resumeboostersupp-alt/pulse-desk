@@ -9,6 +9,7 @@
 // The picks step builds the list into the page's one stored picture (top-picks.server.ts); a page view reads that.
 import type { Sql } from "./db.ts";
 import { paysApart, storedTerms, type PairSide } from "./bet-terms.ts";
+import { feePerShare } from "./bet-value.ts";
 import { ruleMarks } from "./rule-marks.server.ts";
 import { PAIR_FRESH_SQL } from "./bet-gap-sql.ts";
 import { rowStart } from "./game-start.ts";
@@ -16,7 +17,7 @@ import type { BetRow } from "./top-picks.ts";
 import type { OutsideSummary } from "./bet-outside/outside-read.ts";
 import type { MediaRead } from "./bet-media/read.ts";
 import { BEST_DONE_KEY, BEST_KIND, badgeOf, bestPickRows, bestSnapshotDue, gradeBestPick, legsToGrade, reasonRecords, type BestOutcome, type BestPickDetail, type BestRecordRow, type ReasonRecord } from "./best-bets-record.ts";
-import { BEST_BETS_RULE, SERIES_SOURCES_KEY, buildBestBets, withSeriesSource, type SeriesSources, type BestBetsPart, type Fact, type LockIn, type MediaIn, type OutsideIn, type PairIn, type VenueId } from "./best-bets.ts";
+import { BEST_BETS_RULE, SERIES_SOURCES_KEY, buildBestBets, newerLine, withSeriesSource, type SeriesSources, type BestBetsPart, type Fact, type LockIn, type MediaIn, type OutsideIn, type PairIn, type VenueId } from "./best-bets.ts";
 
 const num = (x: unknown): number | null => (x == null || x === "" || !Number.isFinite(Number(x)) ? null : Number(x));
 const iso = (x: unknown): string | null => {
@@ -171,7 +172,25 @@ export async function buildBest(sql: Sql, flags: readonly BetRow[], now: number)
   const part = buildBestBets({ pairs, flags, outside, moved, media, locks, facts, paths }, now);
   // The picture keeps the widest set-aside pairs; the header carries the count of all of them.
   const marks = await ruleMarks(sql, part.rows.flatMap((r) => [r.leg, ...(r.second ? [r.second] : [])]));
-  const rows = part.rows.map((r) => {
+  // kpm151: the outside view reads the day's first chance and the list's own price; where the site already held newer ones
+  // the row says what they leave of its gap. Nothing here moves, adds or drops a row, or enters its record.
+  const hot = part.rows.some((r) => r.reason.type === "outside-view") ? await import("./bets-board.server.ts").then((m) => m.newestReads(sql)).catch(() => null) : null;
+  const refOnly = (venue: string, id: string) => {
+    const same = outside.flatMap((o) => (o.venue === venue ? o.read.rows.filter((x) => x.relation === "same" && x.pairs.some((p) => p.outcomeId === id)) : []));
+    return same.length > 0 && same.every((x) => x.kind === "reference");
+  };
+  const newerOf = (r: (typeof part.rows)[number]): string | null => {
+    if (r.reason.type !== "outside-view") return null;
+    const { venue, id, side, quoteAt } = r.leg, q = hot?.get(`${venue}|${id}`);
+    const paid = !q ? null : side === "yes" ? q.ask : q.bid == null ? null : 1 - q.bid;
+    const ref = refOnly(venue, id) ? flags.find((f) => f.venue === venue && f.id === id && f.side && f.chance != null && f.asOf) : undefined;
+    return newerLine({ implied: r.implied ?? null, cost: r.cost, quoteAt }, {
+      price: q && paid != null && paid > 0 && paid < 1 ? { cost: paid + feePerShare(venue, paid, r.leg.feeRate), at: q.at } : null,
+      chance: ref ? { p: ref.side === side ? ref.chance! : 1 - ref.chance!, at: ref.asOf! } : null,
+    }, now);
+  };
+  const rows = part.rows.map((x) => {
+    const said = newerOf(x), r = said ? { ...x, newerLine: said } : x;
     const legs = [r.leg, ...(r.second ? [r.second] : [])];
     const clash = [...new Set(legs.flatMap((l) => marks.get(`${l.venue}|${l.id}`)?.clash ?? []))];
     const starts = legs.filter((l) => marks.get(`${l.venue}|${l.id}`)?.starts).map((l) => l.venue);
