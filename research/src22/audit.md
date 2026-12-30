@@ -7,7 +7,7 @@ Files: `map.json` and `map.md` (the map), `hand.json` (backups, kept by hand), `
 ## 1. The map
 
 - 49 tabs, 336 open forward tests, 286 inputs. Run `map.mjs --write`, then `page.mjs`; edit only `hand.json`.
-- 263 inputs have no backup anyone has written down. That count means nobody recorded one, not that each was checked and has none.
+- 260 inputs have no backup anyone has written down. That count means nobody recorded one, not that each was checked and has none.
 - "Reads" means the code can reach the input. A test that shares a file with others is counted for all that file reads, so tests per input are upper bounds.
 - 97 open tests name no input the script could find. Their register entry says what they read.
 - Ages are the site's own public answer of 2026-12-30 00:36 UTC. It covers the kept feeds; the age of stored tables is not in it.
