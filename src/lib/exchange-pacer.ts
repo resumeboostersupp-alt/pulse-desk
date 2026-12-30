@@ -14,6 +14,10 @@
 //
 // Shares are ceilings, not reservations: they add up to more than the host's own rate, which is the real cap. A share
 // left idle is free for the others; a busy one cannot take more than its ceiling.
+//
+// kpm3-a: that queue is one server process's. For Kalshi the request then takes its turn in the site's one line
+// (exchange-queue.ts), the same spacing over every process together, so the figure above is now the whole site's.
+import { lineWritten, siteTurn } from "./exchange-queue.ts";
 
 export type Share = "lists" | "grading" | "live" | "trades" | "other";
 export const SHARES: readonly Share[] = ["lists", "grading", "live", "trades", "other"];
@@ -150,10 +154,29 @@ export async function takeTurn(url: string, share: Share = "other", maxWaitMs = 
     return false;
   }
   const { wait } = reserve(host, share, now);
+  if (wait > 0) await sleep(wait);
+  // kpm3-a: then the whole site's line, which also says when another process has just been turned away.
+  const turn = await siteTurn(host, 1000 / planOf(host)!.ratePerSec, Math.max(0, maxWaitMs - wait), pathShape(url));
+  if (turn.kind === "paused") {
+    onPause?.(host, turn.at, turn.until);
+    return false;
+  }
+  if (turn.kind === "full") {
+    count(host, share, "skipped", now);
+    return false;
+  }
+  if (turn.kind === "alone" && host === "api.elections.kalshi.com") count(host, share, "alone", now);
   // Counted when the turn is taken: every caller that takes a turn sends its request straight after.
   count(host, share, "sent", now, pathShape(url), caller);
-  if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+  if (turn.kind === "turn" && turn.wait > 0) await sleep(turn.wait);
   return true;
+}
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Told when the site's line says another process was turned away (bets-guard.ts keeps the pauses). */
+let onPause: ((host: string, at: number, until: number) => void) | null = null;
+export function whenPaused(fn: typeof onPause): void {
+  onPause = fn;
 }
 
 /** For tests: forget the queue and the counts. */
@@ -174,12 +197,13 @@ export const BUCKET_MS = 10 * 60_000;
  * (kept beside its "@" count, never instead of it, so the share and shape totals are unchanged). audit25: a refusal of a
  * request from a caller that names itself under "%<caller> <shape>", beside its "!" count.
  */
-type Tally = Partial<Record<Share | "refused" | "skipped", number>> & { [path: `@${string}` | `!${string}` | `#${string}` | `%${string}`]: number | undefined };
+type Tally = Partial<Record<Share | "refused" | "skipped" | "alone", number>> & { [path: `@${string}` | `!${string}` | `#${string}` | `%${string}`]: number | undefined };
 /** bucket start (ms) -> exchange -> tally */
 const buckets = new Map<number, Partial<Record<Exchange, Tally>>>();
 const lastRetry = new Map<Exchange, { at: number; sec: number | null; key: string }>();
 
-export type Outcome = "sent" | "refused" | "skipped";
+/** "alone" (kpm3-a): sent at the process's own pace because the site's line could not be asked; counted beside "sent". */
+export type Outcome = "sent" | "refused" | "skipped" | "alone";
 
 /**
  * audit22: the callers that name themselves in the shape counts. "/markets?event_ticker&status" is asked by the Weather
@@ -299,6 +323,8 @@ export type ExchangeRequests = {
   refusedHour: number;
   refusedDay: number;
   skippedDay: number;
+  /** kpm3-a: of the day's requests, those sent without a turn in the site's one line (exchange-queue.ts). */
+  aloneDay: number;
   /** The busiest ten minutes of the last day, as requests a second. */
   peakPerSec: number;
   /** The pace allowed (all hosts of the exchange together) and the exchange's published limit, per second. */
@@ -315,7 +341,7 @@ export function sumCounts(rows: KeptCounts[], now: number): Record<Exchange, Exc
   for (const ex of ["kalshi", "polymarket"] as Exchange[]) {
     const plans = Object.values(PLANS).filter((p) => p.exchange === ex);
     out[ex] = {
-      exchange: ex, hour: 0, day: 0, dayByShare: { lists: 0, grading: 0, live: 0, trades: 0, other: 0 }, dayByPath: [], hourByPath: [], refusedByPath: [], dayByCaller: [], hourByCaller: [], refusedByCaller: [], dayPathed: 0, refusedHour: 0, refusedDay: 0, skippedDay: 0, peakPerSec: 0,
+      exchange: ex, hour: 0, day: 0, dayByShare: { lists: 0, grading: 0, live: 0, trades: 0, other: 0 }, dayByPath: [], hourByPath: [], refusedByPath: [], dayByCaller: [], hourByCaller: [], refusedByCaller: [], dayPathed: 0, refusedHour: 0, refusedDay: 0, skippedDay: 0, aloneDay: 0, peakPerSec: 0,
       allowedPerSec: ex === "kalshi" ? PLANS["api.elections.kalshi.com"].ratePerSec : Math.min(...plans.map((p) => p.ratePerSec)),
       publishedPerSec: ex === "kalshi" ? PLANS["api.elections.kalshi.com"].publishedPerSec : Math.min(...plans.map((p) => p.publishedPerSec ?? Infinity)),
       lastRefusalAt: null, lastRetryAfterSec: null, lastRefusalWhere: null,
@@ -344,6 +370,7 @@ export function sumCounts(rows: KeptCounts[], now: number): Record<Exchange, Exc
         o.refusedDay += Number(t.refused) || 0;
         if (inHour) o.refusedHour += Number(t.refused) || 0;
         o.skippedDay += Number(t.skipped) || 0;
+        o.aloneDay += Number(t.alone) || 0;
         for (const [k, n] of Object.entries(t)) {
           if (k.startsWith("%")) refusedCaller.set(`${ex}|${k}`, (refusedCaller.get(`${ex}|${k}`) ?? 0) + (Number(n) || 0));
           if (k.startsWith("!")) refusedPath.set(`${ex}|${k}`, (refusedPath.get(`${ex}|${k}`) ?? 0) + (Number(n) || 0));
@@ -400,6 +427,7 @@ let flushedAt = 0;
  * each other), and drops rows over two days old. Never throws.
  */
 export async function flushCounts(sql: { query: (text: string, params?: unknown[]) => Promise<unknown> }, now = Date.now(), force = false): Promise<void> {
+  if (force) await lineWritten();
   if (!force && now - flushedAt < 60_000) return;
   if (!buckets.size && !lastRetry.size) return;
   flushedAt = now;

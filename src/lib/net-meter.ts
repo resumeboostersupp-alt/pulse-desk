@@ -17,6 +17,7 @@
 // Pure apart from the global fetch it wraps and the clock; net-meter.test.ts pins the counting rules down.
 
 import { REFUSAL_STATUSES, hostOf, isChallenge, retryAfterMs } from "./polite-fetch.ts";
+import { LINE_HOSTS, logRefusal, REFUSED } from "./exchange-queue.ts";
 import { gatedHost } from "./ingest/refused-hosts.ts";
 import { askStoredPause, BOT_WORDS, hostPausedError, mayBePaused, noteAnswer, noteAsk, noteRefusalWords, pausesHost } from "./ingest/stored-pauses.ts";
 import { personalHost } from "./sources4/catalog.ts";
@@ -259,13 +260,19 @@ function inLine(host: string, init: RequestInit | undefined, ask: () => Promise<
 
 /** A fetch wrapped so every request it makes to an http(s) address is counted on `meter`. */
 export function meteredFetch(inner: typeof fetch, meter: NetMeter, /** weak47: obey and feed this process's stored pauses; the installed fetch does. */ pauses: boolean = meter === netMeter()): typeof fetch {
-  const answered = (host: string, res: Response | null, caller: string | null, scope: ScopeTally | null) => {
+  const answered = (host: string, res: Response | null, caller: string | null, scope: ScopeTally | null, input?: RequestInfo | URL) => {
     const status = res?.status ?? null;
     const challenge = res != null && isChallenge(res);
     meter.noteRequest(host, status, challenge, caller, scope);
     if (!pauses) return;
     const wait = res ? retryAfterMs(res.headers.get("retry-after"), Date.now()) : null;
     noteAnswer(host, status, challenge, Date.now(), wait);
+    // kpm3-a: what Kalshi said when it turned a request away, who asked, and what the site had sent just before.
+    if (res && LINE_HOSTS.has(host) && (challenge || (status != null && REFUSED.has(status)))) {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : ((input as Request | undefined)?.url ?? "");
+      const says = res.clone().text().then((t) => t.slice(0, 2000));
+      void import("./exchange-pacer.ts").then((m) => logRefusal({ host, status, challenge, path: m.pathShape(url), retryAfterSec: wait == null ? null : Math.round(wait / 1000), says, server: res.headers.get("server") ?? "" })).catch(() => undefined);
+    }
     // The host's own words say which limit was met (weak47: Open-Meteo's 429s); read from a copy, never waited for.
     if (res && pausesHost(host, status, challenge)) {
       noteRefusalWords(host, status, "", wait);
@@ -324,7 +331,7 @@ export function meteredFetch(inner: typeof fetch, meter: NetMeter, /** weak47: o
         return sent.then(
           (res) => {
             t.release();
-            answered(host, res, caller, scope);
+            answered(host, res, caller, scope, input);
             meter.noteHeaders(host, res.headers);
             return res;
           },
@@ -340,7 +347,7 @@ export function meteredFetch(inner: typeof fetch, meter: NetMeter, /** weak47: o
     if (!host) return p;
     return p.then(
       (res) => {
-        answered(host, res, caller, scope);
+        answered(host, res, caller, scope, input);
         meter.noteHeaders(host, res.headers);
         return res;
       },
