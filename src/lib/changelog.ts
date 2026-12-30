@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Wrong old prices taken off the longest stock charts",
+    changes: [
+      { kind: "fix", text: "Stock charts set to Max no longer show prices from before Yahoo's ten years. For at least 142 of 4,002 stocks and funds, Apple among them, that older part was several times too low or had a false jump at a stock split. It comes back once each one is checked." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "A list of big stock rises since 2011, and our stock rules checked against their code",
     changes: [
       { kind: "data", text: "We made a first list of big stock rises since late 2011: 16,846 entries for stocks that were easy to trade at the time. One long climb can appear under more than one time span. In a check of 200, 5 belonged to an older company with the same ticker. Rises touching 2023 and 2024 are counted but kept closed for a later check. It does not say why they rose or what to buy." },

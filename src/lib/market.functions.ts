@@ -20,6 +20,7 @@ import { bigMoveHolds, cleanBars, parseYahooDaily, quoteCheck, sourceTime, still
 import { keptPoint, type PointProps } from "@/lib/nws-points";
 import type { GtempFields, GtempYear } from "@/lib/models9/gtemp-ytd";
 import type { Gtemp2Fields } from "@/lib/models10/gtemp-rule";
+import { CHART_OLDER_BARS } from "@/lib/marketstack";
 
 export type Quote = {
   id: string;
@@ -1001,7 +1002,8 @@ export const loadSeries = createServerFn({ method: "POST" })
     // A stock's chart reaches back past Yahoo's ten years with Marketstack's stored 15-year history, once Marketstack's
     // closes have passed their comparison with Yahoo (marketstack3). No outside request: the store only.
     let olderFrom: string | null = null;
-    if (data.kind === "equity" && !onlyMarketstack && !data.id.startsWith("^") && parsed.bars.length) {
+    // Held back since 2026-12-30 (CHART_OLDER_BARS): sig24 found this older part on a wrong share basis for some stocks.
+    if (CHART_OLDER_BARS && data.kind === "equity" && !onlyMarketstack && !data.id.startsWith("^") && parsed.bars.length) {
       try {
         const { getSql } = await import("@/lib/db");
         const older = await (await import("@/lib/marketstack.server")).marketstackOlderBars(await getSql(), data.id, parsed.bars[0].t);

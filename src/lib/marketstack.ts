@@ -789,6 +789,12 @@ export function cleanAdjusted(bars: ReadonlyArray<Pick<Bar, "day" | "close" | "s
 }
 
 /**
+ * Whether a stock chart may reach back past Yahoo's ten years with the stored Marketstack closes. Off since 2026-12-30:
+ * sig24 found that older part several times too low, or with a false step at a split, for at least 142 of 4,002
+ * listings (AAPL four times too low). It goes back on only when each listing's join and steps are checked.
+ */
+export const CHART_OLDER_BARS: boolean = false;
+/**
  * The stored history older than another source's first day, on today's share basis, as chart bars (marketstack3: a
  * chart's "Max" reaches 15 years where the other source stops at 10). Open, high and low are scaled by the same split
  * factor as the close; a bar's time is the session's 14:30 UTC (the regular open in winter; only the day is drawn).
