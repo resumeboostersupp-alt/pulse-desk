@@ -4,11 +4,11 @@
 //   FILINGS_EXPORT=<dir of part-N.jsonl> FILINGS_STATUS=<status.json> M6_CACHE=<dir> \
 //     node --max-old-space-size=6144 --experimental-strip-types scripts/filings-score.mjs <out.json> [a1,a2,b1,b2,c1]
 //
-// Readiness (checked before any price is read): a test runs only when the export is complete for its data. A1, B1, B2
-// need every company's pass 1 (2018 on); A2 needs pass 2 (2001 to 2018); C1 needs the XBRL read of every company.
-// A test that is not ready is written as "not ready" and nothing about it is computed.
+// Readiness (filings-score-lib.mjs readiness, checked before any price is read): a test runs only when no paper its own
+// dates name is still waiting. A test that is not ready is written as "not ready" with the reason, and nothing about it is
+// computed.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { ARMS, MEASURES, cells, costAt, detectSplits, eventVerdict, holm, legMonth, marketValue, matchedExcess, mean, monthlyVerdict, nwT, quintiles, sizeBand } from "./filings-score-lib.mjs";
+import { ARMS, MEASURES, cells, costAt, detectSplits, eventVerdict, holm, legMonth, marketValue, matchedExcess, mean, monthlyVerdict, nwT, quintiles, readiness, sizeBand } from "./filings-score-lib.mjs";
 import { parseWithOpens } from "./backtest-m6-next-open.mjs";
 
 const OUT = process.argv[2] ?? "filings-results.json";
@@ -16,14 +16,7 @@ const WANT = new Set((process.argv[3] ?? "a1,a2,b1,b2,c1").split(","));
 const EXPORT = process.env.FILINGS_EXPORT ?? "filings-export";
 const CACHE = (process.env.M6_CACHE ?? "data/cache").replace(/\/?$/, "/");
 const status = JSON.parse(readFileSync(process.env.FILINGS_STATUS ?? `${EXPORT}/status.json`, "utf8"));
-const co = status.companies ?? {};
-const ready = {
-  a1: co.companies > 0 && co.pass1_done === co.companies,
-  b1: co.companies > 0 && co.pass1_done === co.companies,
-  b2: co.companies > 0 && co.pass1_done === co.companies && existsSync("research/filings-guidance-labels.json"),
-  a2: co.companies > 0 && co.pass2_done === co.companies,
-  c1: co.companies > 0 && co.facts_ok >= 0.9 * co.companies,
-};
+const ready = readiness(status, existsSync("research/filings-guidance-labels.json"));
 const results = { family: "filings-2026-12-14", scoredAt: new Date().toISOString(), status, tests: {} };
 const say = (...a) => console.log(...a);
 
@@ -283,8 +276,8 @@ function scoreC1() {
 const RUN = { a1: scoreA1, a2: scoreA2, b1: scoreB1, c1: scoreC1 };
 for (const id of ["a1", "a2", "b1", "b2", "c1"]) {
   if (!WANT.has(id)) continue;
-  if (!ready[id]) {
-    results.tests[id] = { verdict: "not ready", why: id === "b2" ? "the export is not complete, or the 300 hand labels (research/filings-guidance-labels.json) are not in the repository" : "the export is not complete for this test's data" };
+  if (ready[id]) {
+    results.tests[id] = { verdict: "not ready", why: ready[id] };
     continue;
   }
   if (id === "b2") {

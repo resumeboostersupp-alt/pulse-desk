@@ -2,7 +2,7 @@
 //   node --test scripts/filings-score-lib.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cells, clusteredT, detectSplits, eventVerdict, holm, legMonth, marketValue, matchedExcess, monthlyVerdict, nwT, quintiles, tStat } from "./filings-score-lib.mjs";
+import { cells, clusteredT, detectSplits, eventVerdict, holm, legMonth, marketValue, matchedExcess, monthlyVerdict, nwT, quintiles, readiness, tStat } from "./filings-score-lib.mjs";
 
 test("statistics: t, Newey-West with no lag equals the plain t times sqrt((n-1)/n), clustered t, Holm", () => {
   const xs = [0.01, 0.02, -0.005, 0.015, 0.03, 0.0, 0.012];
@@ -49,4 +49,17 @@ test("verdicts: too few, pass with both halves, the event rule's direction and c
   const evs = Array.from({ length: 120 }, (_, i) => ({ day: `20${22 + (i % 4)}-${String((i % 12) + 1).padStart(2, "0")}-10`, ex: -0.08 + (i % 5) * 0.01, cost: 0.005 }));
   const v = eventVerdict(evs);
   assert.ok(v.meanNet < 0 && v.t < -3 && v.pre);
+});
+
+test("a registered test runs only when nothing its dates name is waiting", () => {
+  const w = { papers: 0, releases: 0, older: 0, listsUnread: 0, olderListsUnread: 0, factsUnread: 0, figuresBeforeOlderLists: 0 };
+  const at = (x, labels = false) => readiness({ companies: { companies: 10, pass1_done: 9 }, waiting: { ...w, ...x } }, labels);
+  assert.deepEqual(at({}, true), { a1: "", a2: "", b1: "", b2: "", c1: "" });
+  assert.match(at({}).b2, /300 releases/);
+  assert.match(at({ papers: 3 }).a1, /3 yearly/);
+  assert.equal(at({ papers: 3 }).c1, "");
+  assert.match(at({ olderListsUnread: 4 }).c1, /July 2011/);
+  assert.match(at({ olderListsUnread: 4 }).a2, /before 2018/);
+  assert.match(at({ figuresBeforeOlderLists: 2 }).c1, /before their older lists/);
+  assert.match(readiness({ companies: { companies: 10 } }, true).a1, /does not say/);
 });

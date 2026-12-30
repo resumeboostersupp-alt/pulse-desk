@@ -193,3 +193,29 @@ export function eventVerdict(events, minEvents = 100) {
   const m = mean(sorted.map(net));
   return { n: sorted.length, meanNet: m, meanGross: mean(sorted.map((e) => e.ex)), t, halves: [mean(a.map(net)), mean(b.map(net))], p: oneSidedP(t, -1), pre: m < 0 && t != null && t <= -T_BAR && mean(a.map(net)) < 0 && mean(b.map(net)) < 0 };
 }
+
+/**
+ * What each registered test still waits for, or "" when it may run (earn1, 2026-12-30). `waiting` is the site's own count
+ * (reader.server.ts filingsStatus) of the papers inside the tests' dates that are not read yet.
+ *
+ * Before: "every company marked done", which a company with a new paper undoes each week, and for c1 "figures for 90% of
+ * companies", which can never be met: about a fifth of the companies file no such figures (4,319 of 5,489 have them, all
+ * asked). And c1's months start in 2011-07 while the export's figures start with 2018's papers, so it waits for the
+ * older years as a2 does.
+ * @returns {Record<"a1" | "a2" | "b1" | "b2" | "c1", string>}
+ */
+export function readiness(status, hasLabels) {
+  const w = status?.waiting;
+  const all = (x) => ({ a1: x, a2: x, b1: x, b2: x, c1: x });
+  if (!w || !(status.companies?.companies > 0)) return all("the site's status does not say what is still waiting");
+  const lists = w.listsUnread > 0 ? `${w.listsUnread} companies' filing lists are not read` : "";
+  const papers = lists || (w.papers > 0 ? `${w.papers} yearly, quarterly and warning papers from 2018 on are not read` : "");
+  const older = w.olderListsUnread > 0 ? `the lists before 2018 of ${w.olderListsUnread} companies are not read` : w.older > 0 ? `${w.older} papers from before 2018 are not read` : "";
+  return {
+    a1: papers,
+    b1: papers,
+    b2: lists || (w.releases > 0 ? `${w.releases} results releases are not read` : hasLabels ? "" : "the 300 releases labelled by hand (research/filings-guidance-labels.json) are not in the repository"),
+    a2: papers || older,
+    c1: w.factsUnread > 0 ? `${w.factsUnread} companies' figures are not asked for` : older ? `the export's figures start with 2018's papers and this test's months in July 2011: ${older}` : w.figuresBeforeOlderLists > 0 ? `${w.figuresBeforeOlderLists} companies' figures were read before their older lists, so their older papers carry none` : "",
+  };
+}
