@@ -16049,6 +16049,24 @@
      "multipleTesting": "56 cells, corrected over the whole register as above.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise3-after-results'.",
      "entered": "2026-12-30 by the rise3 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-30-kpm3-one-line-at-kalshi",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T09:31Z",
+      "family": "kpm3-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "kpm3 (Kalshi and Polymarket tabs, round 3), part a: Kalshi turns the site away a few times a day. The site's requests take turns in one line over all its server processes, and closed Kalshi markets are asked about a hundred at a time, not sixty. Entered before it is deployed. No rule, threshold, pass bar, cost, cell, judge date or grade changes.",
+      "amends": "2026-12-25-audit23-settlement-cross-check, whose part (B) says a grading request holds 60 Kalshi tickers. Also how every reader of Kalshi waits for its turn, including the ones forward records rest on.",
+      "defect": "Each server process kept its own pace, so several could ask Kalshi in the same moment, and one that had not heard of a refusal went on asking. 7 refusals in the 24 hours to 2026-12-30T09:30Z, each stopping every Kalshi read for 15 minutes.",
+      "rule": "One database row holds the time of the last turn given out. A request to Kalshi goes at the next free moment, 0.4 seconds after the one before, whichever process asks; none is sent while a refusal met by any process is running. A grading request holds up to 100 closed Kalshi markets. The stored results asked again in its free places stay at most what the old size of 60 gave, and only in places that are free.",
+      "termsRead": "No entry forbids it. A request that finds the line too long is not sent and the reader uses what it has stored, as before with its own process's queue.",
+      "rowsGainedOrLost": "Gained: reads that a refusal met by another process used to stop later. Lost: a read whose turn is further off than its own time limit, which can now happen because of another process as well as its own. The cross-check may take fewer stored results in a run, never more.",
+      "splitting": "The deploy time of this change splits the rows.",
+      "effective": "From its deploy. Rows already written stay as written.",
+      "lookahead": "None: a request is only sent later, never dated earlier.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-kpm3-one-line-at-kalshi' (amendment, descriptive).",
+      "entered": "2026-12-30 by the kpm3 builder. No covered record's result was read for this entry."
     }
   ]
 }
