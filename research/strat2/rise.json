@@ -1,0 +1,26 @@
+{
+ "day": "2026-12-01",
+ "points": 1,
+ "lengths": [
+  {
+   "years": 2,
+   "yield": 4.84,
+   "change": -0.0186211
+  },
+  {
+   "years": 5,
+   "yield": 4.89,
+   "change": -0.042771
+  },
+  {
+   "years": 10,
+   "yield": 5.06,
+   "change": -0.0741815
+  },
+  {
+   "years": 30,
+   "yield": 5.41,
+   "change": -0.132505
+  }
+ ]
+}

@@ -1,4 +1,4 @@
-// strat1: "What people try here, and what we found" on coin, commodity and currency pages. Words from src/lib/strat1/words.ts.
+// strat1: "What people try here, and what we found" on coin, commodity, currency, Treasury yield and bond fund pages. Words from src/lib/strat1/words.ts.
 import { foundBlock, foundPageOf } from "@/lib/strat1/words";
 import type { MarketKind } from "@/lib/signals/asset-signal";
 
@@ -15,6 +15,7 @@ export function StrategiesFound({ kind, id }: { kind: MarketKind; id: string }) 
           <span className="block text-muted">{b.summary}</span>
         </span>
       </summary>
+      {b.more ? <p className="border-t border-border px-4 py-3 text-sm" data-yield-rise="">{b.more}</p> : null}
       <ul className="space-y-2 border-t border-border px-4 py-3 text-sm">
         {b.rows.map((r) => (
           <li key={r.name}>

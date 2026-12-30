@@ -1,0 +1,81 @@
+{
+ "registerId": "2026-12-30-strat2-bond-batch",
+ "what": "question 4 on VUSTX, interest spread over the days it was earned",
+ "id": "Q4",
+ "calls": 193,
+ "counts": {
+  "bought": 193,
+  "could not be bought": 0,
+  "refused": 0,
+  "open": 0
+ },
+ "refused": {},
+ "cost": 0.001,
+ "from": "1986-06-23",
+ "to": "2002-06-21",
+ "parts": [
+  {
+   "over": "own",
+   "before": {
+    "days": 193,
+    "mean": 0.00222173,
+    "error": 0.000789066,
+    "degrees": 192,
+    "t": 2.81565,
+    "p": 0.00268798,
+    "calls": 193,
+    "middle": 0.00142629,
+    "shareAhead": 0.559585,
+    "worstTenth": -0.0110593
+   },
+   "after": {
+    "days": 193,
+    "mean": 0.00121861,
+    "error": 0.000788278,
+    "degrees": 192,
+    "t": 1.54592,
+    "p": 0.0618852,
+    "calls": 193,
+    "middle": 0.000423971,
+    "shareAhead": 0.528497,
+    "worstTenth": -0.0120491
+   },
+   "halves": [
+    0.000988698,
+    0.00144616
+   ]
+  },
+  {
+   "over": "cash",
+   "before": {
+    "days": 193,
+    "mean": 0.00282515,
+    "error": 0.000789893,
+    "degrees": 192,
+    "t": 3.57662,
+    "p": 0.000220253,
+    "calls": 193,
+    "middle": 0.00233363,
+    "shareAhead": 0.585492,
+    "worstTenth": -0.0101515
+   },
+   "after": {
+    "days": 193,
+    "mean": 0.00182203,
+    "error": 0.000789105,
+    "degrees": 192,
+    "t": 2.30898,
+    "p": 0.0110045,
+    "calls": 193,
+    "middle": 0.00133131,
+    "shareAhead": 0.559585,
+    "worstTenth": -0.0111413
+   },
+   "halves": [
+    0.00151713,
+    0.00212378
+   ]
+  }
+ ],
+ "p": 0.0618852
+}

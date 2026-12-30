@@ -46,7 +46,7 @@ test("the last four days: bought four days before the month's last close, decide
   assert.equal(b.lines.days[d.a + 5].slice(0, 7), "1962-02"); assert.equal(b.lines.days[d.a + 6].slice(0, 7), "1962-03"); assert.equal(d.hold, 4);
 });
 test("the two calls that mark the span are refused and widen the yardstick only", () => {
-  const w = worldOf(b.lines.days, null, { "10": levelOf(b.lines.gain[10]) }, 0), d = [{ a: 1000, name: "10", hold: 20 }], one = runCloses(w, callsOf(w, d)), two = runCloses(w, callsOf(w, d, [500, 2500]));
+  const w = worldOf(b.lines.days, b.cash, { "10": levelOf(b.lines.gain[10]) }, 0), d = [{ a: 1000, name: "10", hold: 20 }], one = runCloses(w, callsOf(w, d)), two = runCloses(w, callsOf(w, d, [500, 2500]));
   assert.equal(two.whole.refused["no such name"], 2); assert.equal(one.calls[0].after, two.calls[0].after); assert.equal(one.calls[0].own, null); assert.ok(two.calls[0].own !== null); assert.equal(two.calls[1].id, `500 ${SPAN}`);
 });
 test("a pass needs every bar, and a wide range is said not to tell", () => {
