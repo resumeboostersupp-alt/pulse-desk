@@ -20,6 +20,7 @@ export const SWITCHES = {
   "filings-before-2019": { key: "filings-before-2019-mode", name: "Company filings from 2011 to 2018", step: "filings before 2019", why: "about 6,000 SEC reads once: each company's filing list and the older pages it names" },
   // cause1 (src/lib/cause/reader.server.ts, migration 0386; research/cause/round1.md).
   "cause-news": { key: "cause-news-mode", name: "Past headlines, the days drawn by lot", step: "past headlines", why: "about 1,200 to 5,000 requests once to the news feed the site's market-data key reads, 30 a minute, for research only" },
+  "cause-papers": { key: "cause-papers-mode", name: "Companies' own news papers", step: "companies' own words", why: "about 9,000 to 13,000 SEC requests once, at most 30 a run and 900 a day, after every other filing reader, for research only" },
   "cause-news-days": { key: "cause-news-days-mode", name: "Past headlines, every day", step: "past headlines", why: "whole days, newest first, after the drawn ones; needs the switch above as well" },
   "smalldeals-sample": { key: "smalldeals-sample-mode", name: "Small-company deals labelling sample", step: "small deals sample", why: "about 560 SEC requests once: 225 band filings' papers kept for hand labelling" },
 } as const;

@@ -1,0 +1,43 @@
+name: Companies' own papers (cause3)
+
+# cause3 (2026-12-30): one run of the reader of the companies' own news papers (/api/jobs?papers=run), for our own research
+# into what makes a stock jump. The site does nothing while its switch is off (/api/jobs?mode=cause-papers-on). It is last in
+# line: it calls from minute 8 of a half hour, after the filings job's last call, and the site itself asks nothing unless
+# the same day's papers are done. This log holds counts only.
+on:
+  schedule:
+    - cron: "3,33 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cause-papers
+  cancel-in-progress: false
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    # Up to 30 minutes' wait for its minute, one call, slack.
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            scripts
+      - name: One run in its turn
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          waited=$(bash scripts/wait-db-window.sh 8 8)
+          echo "waited ${waited}s for its minute, now $(date -u +%H:%M:%S)"
+          code=$(curl -sS -o run.json -w "%{http_code}" --max-time 150 -A "github-actions-cause-papers" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?papers=run" || echo 000)
+          note=$(jq -r '.note // "no answer"' run.json 2>/dev/null || echo "no answer")
+          echo "HTTP $code: $note"
+          { echo "## Companies' own papers"; echo "- HTTP $code: $note"; } >> "$GITHUB_STEP_SUMMARY"
+          # 409: started outside the window, nothing asked. Anything else must be a 200 that says ok.
+          if [ "$code" = "409" ]; then exit 0; fi
+          if [ "$code" != "200" ] || [ "$(jq -r '.ok' run.json)" != "true" ]; then echo "::error::the run did not answer"; exit 1; fi

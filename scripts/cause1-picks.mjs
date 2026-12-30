@@ -18,7 +18,8 @@ export const plainSplit = (g) => SPLITS.some((s) => Math.abs(g / s - 1) <= 0.03)
 /** The stratum a move belongs to: its whole window, the day after too, lies in it. */
 export const stratumOf = (from, to) => STRATA.findIndex(([, a, b]) => from >= a && to <= b);
 
-async function main([dir, rowsFile, out, counts]) {
+/** The whole lot: `most` turns a stratum's number into how many of each kind are taken (cause3 takes them all, by the same lot). */
+export async function draw(dir, rowsFile, most = (want) => want) {
   const b = readBoard(dir), at = new Map(b.days.map((d, i) => [d, i])), row = new Map(b.syms.map((s, i) => [s, i])), T = b.days.length;
   const over = (i, t) => (b.C[i][t] > 0 && b.C[i][t - 1] > 0 && b.spy[t] > 0 && b.spy[t - 1] > 0 ? b.C[i][t] / b.C[i][t - 1] / (b.spy[t] / b.spy[t - 1]) - 1 : Number.NaN);
   const first = b.days.findIndex((d) => d >= "2019-01-01"), big = b.syms.map(() => []), moves = [];
@@ -39,7 +40,8 @@ async function main([dir, rowsFile, out, counts]) {
     }
   }
   const picks = [], said = {};
-  STRATA.forEach(([name, , , want], k) => {
+  STRATA.forEach(([name, , , few], k) => {
+    const want = most(few);
     const lot = (x) => sampleKey(`${x.kind}|${b.syms[x.i]}|${b.days[x.t]}`, SEED), mine = {};
     for (const kind of ["J", "F"]) {
       const all = moves.filter((x) => x.kind === kind && stratumOf(b.days[x.a], b.days[x.t]) === k).sort((p, q) => lot(p) - lot(q));
@@ -47,7 +49,7 @@ async function main([dir, rowsFile, out, counts]) {
       said[name] = { ...said[name], [kind === "J" ? "jumps" : "falls"]: { held: all.length, drawn: mine[kind].length } };
     }
     // a jump, a fall, a jump: any part from the front holds both
-    for (let n = 0; n < want; n++) for (const kind of ["J", "F"]) {
+    for (let n = 0; n < Math.max(mine.J.length, mine.F.length); n++) for (const kind of ["J", "F"]) {
       const x = mine[kind][n];
       if (!x) continue;
       const sign = kind === "J" ? 1 : -1, like = L.likeAt(b, x.i, x.a, (j) => sign * over(j, x.t) < LINE / 2);
@@ -58,9 +60,12 @@ async function main([dir, rowsFile, out, counts]) {
       picks.push({ kind, s: b.syms[x.i], from: b.days[x.a], to: b.days[x.t], like: (like?.ids ?? []).slice(0, 2).map((j) => b.syms[j]), ordinary });
     }
   });
-  const units = pickUnits(picks);
+  return { b, picks, said, leftOut: { leftOutAsPlainSplits: splits, leftOutNotUnderTheMiddleStock: notUnderMiddle } };
+}
+async function main([dir, rowsFile, out, counts]) {
+  const { picks, said, leftOut } = await draw(dir, rowsFile), units = pickUnits(picks);
   for (const [name, a, z] of STRATA) said[name].windows = units.filter((u) => { const d = u.id.slice(2, 12); return d >= a && d <= z; }).length;
   writeFileSync(out, `// Written by scripts/cause1-picks.mjs (seed "${SEED}"); do not edit. Names and days drawn by lot before any past headline\n// was read (2026-12-30-cause1-news-archive-and-its-clock). No price, no size. See units.ts for the form of a line.\nexport const PICKS = \`${picks.map(pickLine).join("\n")}\n\`;\n`);
-  writeFileSync(counts, `${JSON.stringify({ registerId: "2026-12-30-cause1-news-archive-and-its-clock", note: "Counts of names and days only. Nothing after a day was read.", strata: said, moves: picks.length, windows: units.length, stockWindows: units.reduce((n, u) => n + u.symbols.length, 0), falls: { leftOutAsPlainSplits: splits, leftOutNotUnderTheMiddleStock: notUnderMiddle } }, null, 1)}\n`);
+  writeFileSync(counts, `${JSON.stringify({ registerId: "2026-12-30-cause1-news-archive-and-its-clock", note: "Counts of names and days only. Nothing after a day was read.", strata: said, moves: picks.length, windows: units.length, stockWindows: units.reduce((n, u) => n + u.symbols.length, 0), falls: leftOut }, null, 1)}\n`);
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main(process.argv.slice(2));
