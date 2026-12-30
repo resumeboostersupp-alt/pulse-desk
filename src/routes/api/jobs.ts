@@ -2049,7 +2049,7 @@ export const Route = createFileRoute("/api/jobs")({
             if (clock === "dry") return Response.json({ ok: true, dry: true, ...(await c.clockDry(sql)) }, noStore);
             if (clock === "moves") return Response.json({ ok: true, dry: true, ...(await c.clockMoves(sql)) }, noStore);
             if (clock === "status") return Response.json({ ok: true, state: await c.clockState(sql) }, noStore);
-            if (clock === "mend" || clock === "undo") return Response.json({ ok: true, ...(await c.runClock(sql, clock, Date.now() + 200_000, { open: () => tickWindowOpen(new Date()), again: params.get("again") === "1" })) }, noStore);
+            if (clock === "mend" || clock === "undo") return Response.json({ ok: true, ...(await c.runClock(sql, clock, Date.now() + 150_000, { open: () => tickWindowOpen(new Date()), again: params.get("again") === "1" })) }, noStore);
             return Response.json({ ok: false, error: "clock is one of dry, moves, mend, undo, status" }, { status: 400 });
           }
           const rise = params.get("rise");

@@ -21,12 +21,12 @@ type Table = (typeof TABLES)[number];
 /** Rows read a chunk, and rows changed in a table before its dead copies are cleared for the next chunks to use. */
 const CHUNK: Record<Table, number> = { sec_filings: 20_000, filing_queue: 20_000, small_deals: 5_000, filing_features: 4_000, filing_events: 4_000 };
 export const CLEAN_EVERY = 100_000;
-/** Changing a row leaves its old copy behind until cleared. A table that has grown by this much in a run stops it. */
+/** Changing a row leaves its old copy behind until cleared. A table that has grown by this much in one call stops it. */
 export const GROWTH_STOP_BYTES = 90 * 1024 * 1024;
 /** sec_filings has a cap of 600 MB, past which no new list is stored: the run stops well before it. */
 export const SEC_FILINGS_STOP_BYTES = 580 * 1024 * 1024;
 
-export type State = { way: Way; table: Table; after: string; changed: Partial<Record<Table, number>>; seen: Partial<Record<Table, number>>; sinceClean: number; startBytes: Partial<Record<Table, number>>; startedAt: string; ranAt: string; done: boolean };
+export type State = { way: Way; table: Table; after: string; changed: Partial<Record<Table, number>>; seen: Partial<Record<Table, number>>; sinceClean: number; startedAt: string; ranAt: string; done: boolean };
 const parse = (v: unknown): State | null => (typeof v === "string" ? (JSON.parse(v) as State) : (v as State | null)) ?? null;
 export async function clockState(sql: Sql): Promise<State | null> {
   const [r] = await sql<{ value: unknown }>`select value from kv where key = ${CLOCK_KEY}`;
@@ -70,16 +70,19 @@ export async function runClock(sql: Sql, way: Way, until: number, opts: Deps & {
   let s = await clockState(sql);
   if (s?.done && s.way === way && !opts.again) return { ...s, note: "already done; again=1 goes over every row once more (it changes only what is still late)" };
   // The other way round, or again: from the first row.
-  if (!s || s.way !== way || s.done) s = { way, table: TABLES[0], after: "", changed: {}, seen: {}, sinceClean: 0, startBytes: {}, startedAt: at(), ranAt: at(), done: false };
+  if (!s || s.way !== way || s.done) s = { way, table: TABLES[0], after: "", changed: {}, seen: {}, sinceClean: 0, startedAt: at(), ranAt: at(), done: false };
   let note = "";
+  const start: Partial<Record<Table, number>> = {};
   for (;;) {
     if (now() > until) { note = "time up: run it again to go on"; break; }
     if (!open()) { note = "the database window closed: run it again in the next one"; break; }
     const t = s.table;
-    s.startBytes[t] ??= await bytesOf(sql, t);
+    start[t] ??= await bytesOf(sql, t);
     const end = await chunkEnd(sql, t, s.after);
     if (!end || s.sinceClean >= (opts.cleanEvery ?? CLEAN_EVERY)) {
-      if (s.sinceClean) await clean(t);
+      // Not cleared: stop here with the count kept, so the next call clears first instead of growing the table on.
+      const failed = s.sinceClean ? await clean(t).then(() => null, (e: unknown) => String(e instanceof Error ? e.message : e).slice(0, 160)) : null;
+      if (failed) { note = `stopped: the old copies in ${t} could not be cleared (${failed}); run it again`; break; }
       s.sinceClean = 0;
     }
     if (!end) {
@@ -91,8 +94,8 @@ export async function runClock(sql: Sql, way: Way, until: number, opts: Deps & {
       continue;
     }
     const size = await bytesOf(sql, t);
-    if (size > s.startBytes[t]! + (opts.growth ?? GROWTH_STOP_BYTES) || (t === "sec_filings" && size > (opts.secStop ?? SEC_FILINGS_STOP_BYTES))) {
-      note = `stopped: ${t} is ${Math.round(size / 1048576)} MB, from ${Math.round(s.startBytes[t]! / 1048576)} MB at the start; what is mended stays mended`;
+    if (size > start[t]! + (opts.growth ?? GROWTH_STOP_BYTES) || (t === "sec_filings" && size > (opts.secStop ?? SEC_FILINGS_STOP_BYTES))) {
+      note = `stopped: ${t} is ${Math.round(size / 1048576)} MB, from ${Math.round(start[t]! / 1048576)} MB when this call began; what is mended stays mended`;
       break;
     }
     const n = await step(sql, t, way, s.after, end.last);
