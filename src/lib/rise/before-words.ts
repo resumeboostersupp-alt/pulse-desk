@@ -12,7 +12,6 @@ export const FACTS = [
   { id: "sold", letter: "s", there: "it had issued 5% or more new shares since the quarter before" },
   { id: "fresh", letter: "n", there: "it had been trading for a year or less" },
 ] as const;
-type FactId = (typeof FACTS)[number]["id"];
 /** One stock's own rises of the study: how many, and at how many of them each thing was there at the close before (by letter). */
 export type Before = { rises: number; there: Record<string, number> };
 /** The study's own counts (research/rise/round9-back.json and round9.json; a test holds them to it). */
