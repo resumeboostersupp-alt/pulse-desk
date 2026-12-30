@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Tests that used the late filing times say so",
+    changes: [
+      { kind: "fix", text: "Tests that used the late filing times now say so in one line. No answer was changed, and the two tests of what stocks do after company news will be run once more with the right times." },
+      { kind: "data", text: "Company filings from 2011 to 2018 will be read again with the right times before any test uses them." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "The filing clock, corrected where it is read",
     changes: [
       { kind: "fix", text: "Every page and new study now reads the SEC's filing times correctly. They were four to five hours late, never early, so nothing was used before it was public, but news from before or during the market day could count as the next day's." },
