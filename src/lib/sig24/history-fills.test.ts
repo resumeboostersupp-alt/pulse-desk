@@ -5,7 +5,8 @@ import { gzipSync, gunzipSync } from "node:zlib";
 import { migratedDb } from "../test-pglite.ts";
 import { exportPart, EXPORT_VERSION, FILLED_VERSION } from "../catalysts5/export.server.ts";
 import { DATASETS } from "../data-status/registry.ts";
-import { BAD_SESSIONS, holesOf, planFills, traded, withFills, type RawPack } from "./history-fills.ts";
+import { BAD_SESSIONS, holesOf, ownRows, planFills, planWrong, traded, withFills, type RawPack } from "./history-fills.ts";
+import type { Bar } from "../marketstack.ts";
 import { checkFills, fillHistory, noteGaps, setFills, undoFills } from "./history-fills.server.ts";
 
 const DAYS = ["2026-06-03", "2026-06-04", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11", "2026-06-12"];
@@ -127,4 +128,62 @@ test("the studies' re-read fills a copy of the export row, on the same shares, a
   assert.deepEqual([r.added, r.row.d, r.row.c, r.row.v[4], r.row.sf.at(-1), r.row.ev], [2, DAYS.map(n), [...today().values()], 7, 2, row.ev]);
   assert.deepEqual(row, was);
   assert.equal(fillRow(row, null).left, 2);
+});
+
+/** The same pack with another listing's price on two days, as RTX had from 2026-02-25. */
+const mixed = (): RawPack => { const d = [...DAYS]; return { d, c: d.map((x) => (x === "2026-06-05" || x === "2026-06-09" ? 171 : x < "2026-06-12" ? 200 + 2 * DAYS.indexOf(x) : 107)), vol: d.map((x) => (x === "2026-06-05" || x === "2026-06-09" ? 120 : 1000)), sf: d.map((x) => (x === "2026-06-12" ? 2 : 1)) }; };
+
+test("another listing's price is replaced by the site's own close for that day, the old one kept beside it", () => {
+  const p = mixed(), was = structuredClone(p);
+  const r = planWrong(p, { closes_daily: { closes: today() } });
+  assert.deepEqual(r.wrong.map((x) => x.day), ["2026-06-05", "2026-06-09"]);
+  assert.deepEqual(r.fixes.map((f) => [f.day, f.close, f.was]), [["2026-06-05", 204, { close: 171, volume: 120 }], ["2026-06-09", 208, { close: 171, volume: 120 }]]);
+  const f = withFills(p, r.fixes);
+  assert.deepEqual([f.pack.d, f.pack.c], [DAYS, DAYS.map((x) => (x < "2026-06-12" ? 200 + 2 * DAYS.indexOf(x) : 107))]);
+  assert.deepEqual(p, was);
+  const reread = { ...p, c: p.c.map((c, i) => (p.d[i] === "2026-06-09" ? 208 : c)) };
+  assert.deepEqual(withFills(reread, r.fixes).added.map((x) => x.day), ["2026-06-05"], "a history read again since is not written over");
+});
+
+test("a share-basis difference is counted and left, and a store that copied the closes cannot judge them", () => {
+  const p = mixed();
+  const half = new Map([...today()].map(([d, c]) => [d, d < "2026-06-10" ? c / 2 : c]));
+  const r = planWrong(p, { closes_daily: { closes: half } });
+  assert.deepEqual([r.wrong.length, r.fixes.length], [5, 0], "no agreeing day before it");
+  assert.equal(planWrong(p, { universe_bars: { closes: today(), copied: true } }).wrong.length, 0);
+  assert.equal(planWrong(p, { closes_daily: { closes: today() }, universe_bars: { closes: new Map([...today()].map(([d, c]) => [d, c * 1.5])) } }).wrong.length, 0, "two stores that disagree judge nothing");
+});
+
+test("a history answer's rows in another currency, or a second row for a day from another exchange, are left out", () => {
+  const b = (day: string, close: number, exchange: string | null, currency: string | null): Bar => ({ symbol: "RTX", day, open: null, high: null, low: null, close, volume: 1, adjClose: null, splitFactor: 1, dividend: 0, exchange, currency });
+  const r = ownRows([b("2026-02-24", 195, "XNYS", "USD"), b("2026-02-25", 196, "XNYS", "USD"), b("2026-02-25", 166, "XETR", "EUR"), b("2026-02-26", 197, "XNYS", "USD"), b("2026-02-26", 90, "XBUE", "USD"), b("2026-02-27", 167, "XETR", "eur")]);
+  assert.deepEqual(r.rows.map((x) => [x.day, x.close]), [["2026-02-24", 195], ["2026-02-25", 196], ["2026-02-26", 197]]);
+  assert.equal(r.refused.length, 3);
+  assert.deepEqual(ownRows([b("2026-02-24", 195, null, null)]).refused, [], "a row that names neither is kept");
+});
+
+test("a run puts a stored close in for a wrong one; undo gives the old one back; the health page names what stays wrong", async () => {
+  const sql = (await migratedDb()) as Db;
+  for (const s of ["RTX", "BAS"]) {
+    const p = mixed();
+    await sql`insert into marketstack_bars (symbol, first_day, last_day, n, body) values (${s}, ${p.d[0]}::date, ${p.d.at(-1)!}::date, ${p.d.length}, decode(${gzipSync(JSON.stringify({ v: 1, symbol: s, ...p })).toString("base64")}, 'base64'))`;
+  }
+  await daily(sql, "RTX");
+  for (const [d, c] of today()) await sql`insert into closes_daily (symbol, day, close, adj_factor, source) values ('BAS', ${d}::date, ${d < "2026-06-11" ? c * 3 : c}, 1, 'yahoo-spark')`;
+  const before = await part(sql);
+  const dry = await fillHistory(sql, { run: null, until: Date.now() + 60_000 });
+  assert.deepEqual([dry.wrong.listings, dry.wrong.days, dry.wrong.replaced, dry.wrong.top.map((t) => t.slice(0, 3))], [2, 8, 2, [["BAS", 6, 0], ["RTX", 2, 2]]]);
+  assert.equal((await fillHistory(sql, { run: "try-1", until: Date.now() + 60_000 })).stored, 2);
+  await setFills(sql, true);
+  const rtx = (await part(sql)).symbols.find((x) => x.s === "RTX")!;
+  assert.deepEqual(rtx.c, [...today().values()]);
+  const rule = DATASETS.find((d) => d.id === "history-gaps")!.validity!;
+  const read = async (id: string) => { const [r] = await sql.query<{ bad: number; which: string | null }>(rule.find((v) => v.id === id)!.sql, []); return [Number(r.bad), r.which]; };
+  assert.deepEqual(await read("wrong-closes"), [1, "BAS (6 days, 2026-06-03 to 2026-06-10)"]);
+  assert.deepEqual(await read("other-listing"), [0, null]);
+  await noteGaps(sql, "WEX", DAYS, 12);
+  assert.deepEqual(await read("other-listing"), [1, "WEX (12 rows)"]);
+  await undoFills(sql, "try-1");
+  await setFills(sql, false);
+  assert.deepEqual(await part(sql), before);
 });

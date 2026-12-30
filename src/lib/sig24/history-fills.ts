@@ -11,7 +11,8 @@
 // enters). It is kept in the pack's terms, the close as traded, so a later split moves it with its neighbours.
 import { isSession, nextSession } from "../nyse-calendar.ts";
 import { PREV_AGREE, SPECIAL_CLOSURES } from "../prev-close.ts";
-import { splitAdjusted } from "../marketstack.ts";
+import { splitAdjusted, type Bar } from "../marketstack.ts";
+import { TRUST_AGREE } from "./trusted.ts";
 
 /** The first of these that holds the session and agrees around it gives the close. */
 export const FILL_STORES = ["marketstack_eod", "closes_daily", "universe_bars"] as const;
@@ -55,9 +56,9 @@ export function holesOf(days: readonly string[]): Hole[] {
 }
 
 export type RawPack = { d: string[]; c: number[]; vol: Array<number | null>; sf: number[] };
-export type Fill = { day: string; close: number; volume: number | null; splitFactor: number; source: FillStore };
+export type Fill = { day: string; close: number; volume: number | null; splitFactor: number; source: FillStore; /** Set when the pack holds another listing's price that day: the row this one stands in for. */ was?: { close: number; volume: number | null } };
 /** A store's closes for one listing: on today's share basis, or (the same provider's daily rows) as traded. */
-export type Held = { closes: ReadonlyMap<string, number>; volumes?: ReadonlyMap<string, number | null>; factors?: ReadonlyMap<string, number> };
+export type Held = { closes: ReadonlyMap<string, number>; volumes?: ReadonlyMap<string, number | null>; factors?: ReadonlyMap<string, number>; /** Holds copies of the same provider's closes, so it cannot judge them. */ copied?: boolean };
 export type Left = { day: string; why: "not held" | "sides disagree" };
 
 /** The closes to add to one pack, and why each other hole stays. `only`: fill these sessions and no other. */
@@ -94,11 +95,72 @@ export function planFills(pack: RawPack, held: Partial<Record<FillStore, Held>>,
   return { fills, left };
 }
 
-/** A pack with its fills in place, by day. A day the pack holds is never touched; the pack given is not changed. */
+/** Two agreeing days further apart than this do not say what lies between them. */
+export const WRONG_SPAN_DAYS = 90;
+export type WrongDay = { day: string; close: number; other: number };
+/**
+ * Stored closes that are not this listing's (sig24 2026-12-30). A day is wrong when the site's own stores hold it over 2%
+ * apart. It is replaced by that stored close only when the two histories agree within 0.2% on a day before and a day
+ * after it (at most WRONG_SPAN_DAYS apart, no split between): then the share basis is the same and only the days
+ * between are another listing's. A stretch with no agreeing day on one side is a share-basis difference: counted, left.
+ */
+export function planWrong(pack: RawPack, held: Partial<Record<FillStore, Held>>): { fixes: Fill[]; wrong: WrongDay[] } {
+  const stores = (["closes_daily", "universe_bars"] as const).filter((s) => held[s] && !held[s]!.copied);
+  const adj = splitAdjusted(pack.d.map((day, i) => ({ day, close: pack.c[i], splitFactor: pack.sf[i] ?? 1 })));
+  const other = pack.d.map((d) => {
+    const got = stores.flatMap((source) => { const c = held[source]!.closes.get(d); return c != null && c > 0 && Number.isFinite(c) ? [{ source, c }] : []; });
+    return got.length && got.every((g) => Math.abs(g.c / got[0].c - 1) <= TRUST_AGREE) ? got[0] : null;
+  });
+  const apart = (i: number) => (other[i] ? Math.abs(adj[i].close / other[i]!.c - 1) : null);
+  const wrong: WrongDay[] = [], fixes: Fill[] = [];
+  const good = (i: number, step: 1 | -1): number => {
+    for (let j = i + step; j >= 0 && j < pack.d.length; j += step) {
+      if (Math.abs(Date.parse(pack.d[j]) - Date.parse(pack.d[i])) > WRONG_SPAN_DAYS * 86_400_000) return -1;
+      if ((apart(j) ?? 1) <= PREV_AGREE) return j;
+    }
+    return -1;
+  };
+  for (let i = 0; i < pack.d.length; i++) {
+    const a = apart(i);
+    if (a == null || a <= TRUST_AGREE) continue;
+    wrong.push({ day: pack.d[i], close: adj[i].close, other: other[i]!.c });
+    const p = good(i, -1), q = good(i, 1);
+    if (p < 0 || q < 0 || pack.sf.slice(p + 1, q + 1).some((f) => (f ?? 1) !== 1)) continue;
+    const k = pack.c[p] / adj[p].close;
+    const v = held[other[i]!.source]!.volumes?.get(pack.d[i]);
+    fixes.push({ day: pack.d[i], close: Number((other[i]!.c * k).toPrecision(9)), volume: v == null ? null : v / k, splitFactor: 1, source: other[i]!.source, was: { close: pack.c[i], volume: pack.vol[i] ?? null } });
+  }
+  return { fixes, wrong };
+}
+
+/**
+ * One US ticker's history rows without another market's: a row priced in a currency other than the dollar is left out,
+ * and of two rows for one day the one on the exchange most rows name is kept. Before 2026-12-30 the last row of a day won.
+ */
+export function ownRows(rows: readonly Bar[]): { rows: Bar[]; refused: Bar[] } {
+  const refused = rows.filter((b) => b.currency != null && b.currency.toUpperCase() !== "USD");
+  const dollar = rows.filter((b) => !refused.includes(b));
+  const count = new Map<string, number>();
+  for (const b of dollar) if (b.exchange) count.set(b.exchange, (count.get(b.exchange) ?? 0) + 1);
+  const n = (b: Bar) => (b.exchange ? count.get(b.exchange) ?? 0 : 0);
+  const best = new Map<string, Bar>();
+  for (const b of dollar) {
+    const a = best.get(b.day);
+    if (!a) { best.set(b.day, b); continue; }
+    const keep = n(b) >= n(a) ? b : a, drop = keep === b ? a : b;
+    best.set(b.day, keep);
+    if (Math.abs(drop.close / keep.close - 1) > TRUST_AGREE) refused.push(drop);
+  }
+  return { rows: [...best.values()].sort((a, b) => (a.day < b.day ? -1 : 1)), refused };
+}
+
+/** A pack with its fills in place, by day; the pack given is not changed. A day the pack holds is touched only by a fill that names the very close it stands in for. */
 export function withFills<P extends RawPack>(p: P, fills: readonly Fill[]): { pack: P; added: Fill[] } {
-  const have = new Set(p.d);
-  const added = fills.filter((f) => !have.has(f.day) && f.close > 0 && f.day > (p.d[0] ?? "9999") && f.day < (p.d.at(-1) ?? ""));
+  const have = new Map(p.d.map((d, i) => [d, p.c[i]]));
+  const free = (f: Fill) => (f.was ? have.has(f.day) && Math.abs((have.get(f.day) as number) / f.was.close - 1) < 1e-9 : !have.has(f.day));
+  const added = fills.filter((f) => free(f) && f.close > 0 && f.day >= (p.d[0] ?? "9999") && f.day <= (p.d.at(-1) ?? ""));
   if (!added.length) return { pack: p, added: [] };
-  const rows = [...p.d.map((d, i) => ({ d, c: p.c[i], v: p.vol[i] ?? null, s: p.sf[i] ?? 1 })), ...added.map((f) => ({ d: f.day, c: f.close, v: f.volume, s: f.splitFactor }))].sort((a, b) => (a.d < b.d ? -1 : 1));
+  const swap = new Set(added.filter((f) => f.was).map((f) => f.day));
+  const rows = [...p.d.map((d, i) => ({ d, c: p.c[i], v: p.vol[i] ?? null, s: p.sf[i] ?? 1 })).filter((r) => !swap.has(r.d)), ...added.map((f) => ({ d: f.day, c: f.close, v: f.volume, s: f.splitFactor }))].sort((a, b) => (a.d < b.d ? -1 : 1));
   return { pack: { ...p, d: rows.map((r) => r.d), c: rows.map((r) => r.c), vol: rows.map((r) => r.v), sf: rows.map((r) => r.s) }, added };
 }

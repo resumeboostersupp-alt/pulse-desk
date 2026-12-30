@@ -30,6 +30,7 @@ import {
   accuracyTable, askForms, cleanAdjusted, type OlderBar, oneRowPerExDay, latestBySymbol, miscFigure, liveText, rtPerPass, msLabel, MS_UNCHECKED, flatRow, parseIntraday, type MsIntradayBar, benchmarkNames, capsFor, dayCapFor, laneDayFor, daysLeftInMonth, historyMonthFor, historyDayFor, paceOf, requestsFor, cleanSymbol, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, laneDayCap, liveVerdict, mergeState, newestStamp, miscRows, newState, olderPart, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, shapeOf, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
   type Accuracy, type Bar, type DirExchange, type Budget, type Caps, type CostModel, type Dividend, type Endpoint, type Field, type LaneId, type OtherSeries, type Pace, type Pack, type PlanId, type QueueSeed, type Shown, type Split, type State, type StepId, type TickerCheck,
 } from "./marketstack.ts";
+import { ownRows } from "./sig24/history-fills.ts";
 import { cutText, splitsOf, trustedCloses } from "./sig24/trusted.ts";
 
 export const STATE_KEY = "marketstack-state";
@@ -626,7 +627,11 @@ async function eodLane(c: Ctx, until: number, kind: "daily" | "catchup" | "moves
     if (got.kind !== "ok" && got.kind !== "missing") { stop = stopText(got); break; }
     asked += batch.length;
     const mineOf = matcher(batch, foreign);
-    const bars = got.kind === "ok" ? parseEod(got.json).flatMap((b) => { const mine = mineOf(b.symbol, b.exchange); return mine ? [{ ...b, symbol: mine }] : []; }) : [];
+    const sent = got.kind === "ok" ? parseEod(got.json).flatMap((b) => { const mine = mineOf(b.symbol, b.exchange); return mine ? [{ ...b, symbol: mine }] : []; }) : [];
+    // sig24: a US listing's row priced in another currency is another market's; it is kept in quarantine, never stored as a price.
+    const other = foreign ? [] : sent.filter((b) => b.currency != null && b.currency.toUpperCase() !== "USD");
+    if (other.length) await (await import("./ingest/door.server.ts")).quarantine(sql, "marketstack_eod", "marketstack", other.map((row) => ({ row, reason: "another market's row (not in dollars)" })));
+    const bars = other.length ? sent.filter((b) => !other.includes(b)) : sent;
     if (bars.length) {
       await storeEod(sql, bars);
       stored += bars.length;
@@ -691,7 +696,7 @@ export async function readHistoryWhy(sql: Sql): Promise<HistoryWhy | null> {
 }
 const reasonOf = (t: HistoryTry | undefined): string => (!t ? "nothing asked" : t.status == null ? "no answer" : `${t.status}${t.code ? ` ${t.code}` : ""}, ${t.rows} row${t.rows === 1 ? "" : "s"}`);
 
-type HistoryRead = { bars: Bar[]; bytes: number; asked: string | null; tries: HistoryTry[]; bad: Got | null };
+type HistoryRead = { bars: Bar[]; /** Rows left out as another market's (sig24). */ refused: number; bytes: number; asked: string | null; tries: HistoryTry[]; bad: Got | null };
 /**
  * One ticker's history, in at most three kinds of request, each tried only when the one before had no rows on its
  * first page: (1) the window, oldest first; (2) the plainest request there is (no dates, newest first), paged
@@ -699,11 +704,11 @@ type HistoryRead = { bars: Bar[]; bytes: number; asked: string | null; tries: Hi
  * down. An answer that is not about the ticker (quota, pause, key, the pass's ceiling, no answer at all) ends the
  * read as `bad`; so does a later page that fails, so half a history is never stored as a whole one.
  */
-async function readHistory(c: Ctx, forms: readonly string[], from: string, today: string): Promise<HistoryRead> {
+async function readHistory(c: Ctx, forms: readonly string[], from: string, today: string, us: boolean): Promise<HistoryRead> {
   const plans: Array<{ form: string; how: "window" | "newest" }> = [{ form: forms[0], how: "window" }, { form: forms[0], how: "newest" }, ...forms.slice(1, 2).map((form) => ({ form, how: "newest" as const }))];
   const tries: HistoryTry[] = [];
   for (const plan of plans) {
-    const byDay = new Map<string, Bar>();
+    const all: Bar[] = [];
     let bytes = 0;
     // A thousand rows a page; five pages hold 19 years, so the page count has a ceiling of its own.
     for (let page = 0; page < 5; page++) {
@@ -715,15 +720,19 @@ async function readHistory(c: Ctx, forms: readonly string[], from: string, today
       // Not on offer for this ticker in this form: a 404/406/422, or a 200 whose body is an error. The next form is tried.
       const noSuch = got.kind === "missing" || (got.kind === "failed" && c.last?.status === 200);
       if (noSuch && page === 0) break;
-      if (got.kind !== "ok") return { bars: [], bytes: 0, asked: null, tries, bad: got };
+      if (got.kind !== "ok") return { bars: [], refused: 0, bytes: 0, asked: null, tries, bad: got };
       bytes += got.bytes;
-      for (const b of rows) if (b.day >= from) byDay.set(b.day, b);
+      all.push(...rows.filter((b) => b.day >= from));
       if (!rows.length || !p || p.offset + p.count >= p.total) break;
       if (plan.how === "newest" && rows.some((b) => b.day < from)) break;
     }
-    if (byDay.size) return { bars: [...byDay.values()].sort((a, b) => (a.day < b.day ? -1 : 1)), bytes, asked: plan.form, tries, bad: null };
+    if (all.length) {
+      // sig24: from 2026-02-25 some answers held another market's rows under a US ticker (RTX, FTAI), and the last row of a day won.
+      const own = us ? ownRows(all) : { rows: [...new Map(all.map((b) => [b.day, b])).values()].sort((a, b) => (a.day < b.day ? -1 : 1)), refused: [] };
+      if (own.rows.length) return { bars: own.rows, refused: own.refused.length, bytes, asked: plan.form, tries, bad: null };
+    }
   }
-  return { bars: [], bytes: 0, asked: null, tries, bad: null };
+  return { bars: [], refused: 0, bytes: 0, asked: null, tries, bad: null };
 }
 
 async function stepHistory(c: Ctx, until: number, maxTickers: number): Promise<string | null> {
@@ -744,7 +753,7 @@ async function stepHistory(c: Ctx, until: number, maxTickers: number): Promise<s
     if (!row) break;
     // The stored spelling first, then the others this kind of listing can have.
     const forms = [...new Set([row.ms_symbol.toUpperCase(), ...askForms(row.symbol, row.scope)])];
-    const read = await readHistory(c, forms, from, today);
+    const read = await readHistory(c, forms, from, today, row.scope === "us");
     const at = new Date(now()).toISOString();
     if (read.bad && stops(read.bad)) { stop = stopText(read.bad); break; }
     if (read.bad) {
@@ -774,7 +783,7 @@ async function stepHistory(c: Ctx, until: number, maxTickers: number): Promise<s
     const bars = read.bars.map((b) => ({ ...b, symbol: row.symbol }));
     await storePack(sql, row.symbol, bars, read.bytes);
     // sig24: the answer is held against the exchange calendar as it is stored; the health page names a session many lack.
-    if (row.scope === "us") await (await import("./sig24/history-fills.server.ts")).noteGaps(sql, row.symbol, bars.map((b) => b.day));
+    if (row.scope === "us") await (await import("./sig24/history-fills.server.ts")).noteGaps(sql, row.symbol, bars.map((b) => b.day), read.refused);
     // The two event lists, one request each; a list that is not offered or does not answer leaves the daily rows' own factors.
     const sp = await ask(c, "splits", "history", urls.splits(read.asked, from));
     const dv = sp.kind === "ok" || sp.kind === "missing" || sp.kind === "restricted" ? await ask(c, "dividends", "history", urls.dividends(read.asked, from)) : sp;

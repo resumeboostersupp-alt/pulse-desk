@@ -9,7 +9,7 @@ import { gunzipSync } from "node:zlib";
 import type { Sql } from "../db.ts";
 import { foreignListing, withNewerRows } from "../catalysts5/export.server.ts";
 import { readPacks } from "../screener-every.server.ts";
-import { BAD_SESSIONS, holesOf, planFills, type Fill, type FillStore, type Held, type RawPack } from "./history-fills.ts";
+import { BAD_SESSIONS, holesOf, planFills, planWrong, withFills, type Fill, type FillStore, type Held, type RawPack } from "./history-fills.ts";
 
 export const FILLS_KEY = "history-fills-mode";
 export const FILL_BATCH = 40;
@@ -28,18 +28,18 @@ export async function setFills(sql: Sql, on: boolean): Promise<{ ok: true; on: b
 export async function readFills(sql: Sql, symbols: readonly string[]): Promise<Map<string, Fill[]>> {
   const out = new Map<string, Fill[]>();
   if (!symbols.length) return out;
-  for (const r of await sql<{ symbol: string; day: string; close: number; volume: number | null; sf: number; source: FillStore }>`
-    select symbol, day::text as day, close, volume, split_factor as sf, source from history_fills where symbol = any(${[...symbols]}::text[]) order by symbol, day`) {
+  for (const r of await sql<{ symbol: string; day: string; close: number; volume: number | null; sf: number; source: FillStore; oc: number | null; ov: number | null }>`
+    select symbol, day::text as day, close, volume, split_factor as sf, source, old_close as oc, old_volume as ov from history_fills where symbol = any(${[...symbols]}::text[]) order by symbol, day`) {
     const k = r.symbol.toUpperCase();
-    out.set(k, [...(out.get(k) ?? []), { day: day10(r.day), close: Number(r.close), volume: r.volume == null ? null : Number(r.volume), splitFactor: Number(r.sf) || 1, source: r.source }]);
+    out.set(k, [...(out.get(k) ?? []), { day: day10(r.day), close: Number(r.close), volume: r.volume == null ? null : Number(r.volume), splitFactor: Number(r.sf) || 1, source: r.source, ...(r.oc != null ? { was: { close: Number(r.oc), volume: r.ov == null ? null : Number(r.ov) } } : {}) }]);
   }
   return out;
 }
 
 /** What a listing's history lacks, written down the moment it is stored, so the health page can name the session. Never throws. */
-export async function noteGaps(sql: Sql, symbol: string, days: readonly string[]): Promise<string[]> {
+export async function noteGaps(sql: Sql, symbol: string, days: readonly string[], refused = 0): Promise<string[]> {
   const missing = holesOf(days).map((h) => h.day);
-  await sql`insert into history_gaps (symbol, missing) values (${symbol}, ${missing}::date[]) on conflict (symbol) do update set missing = excluded.missing, checked_at = now()`.catch(() => []);
+  await sql`insert into history_gaps (symbol, missing, refused) values (${symbol}, ${missing}::date[], ${refused}) on conflict (symbol) do update set missing = excluded.missing, refused = excluded.refused, checked_at = now()`.catch(() => []);
   return missing;
 }
 
@@ -67,12 +67,12 @@ async function readSlice(sql: Sql, rows: ReadonlyArray<{ symbol: string; body: u
   // The provider writes BRK.B, the site's own stores BRK-B.
   const site = new Map(symbols.map((s) => [s.replace(/\./g, "-"), s]));
   const daily = new Map<string, Map<string, number>>();
-  for (const r of await sql<{ symbol: string; day: string; c: number }>`select symbol, day::text as day, close * adj_factor as c from closes_daily where symbol = any(${[...site.keys()]}::text[])`) {
+  for (const r of await sql<{ symbol: string; day: string; c: number }>`select symbol, day::text as day, close * adj_factor as c from closes_daily where symbol = any(${[...site.keys()]}::text[]) and source not like 'marketstack%'`) {
     const s = site.get(r.symbol) as string;
     daily.set(s, (daily.get(s) ?? new Map<string, number>()).set(day10(r.day), Number(r.c)));
   }
   for (const [s, closes] of daily) held.get(s)!.closes_daily = { closes };
-  for (const [k, p] of await readPacks(sql, [...site.keys()])) held.get(site.get(k) as string)!.universe_bars = { closes: new Map(p.pack.d.map((d, i) => [d, p.pack.c[i]])), volumes: new Map(p.pack.d.map((d, i) => [d, p.pack.v[i] ?? null])) };
+  for (const [k, p] of await readPacks(sql, [...site.keys()])) held.get(site.get(k) as string)!.universe_bars = { ...((p.pack.ms ?? 0) > 0 ? { copied: true } : {}), closes: new Map(p.pack.d.map((d, i) => [d, p.pack.c[i]])), volumes: new Map(p.pack.d.map((d, i) => [d, p.pack.v[i] ?? null])) };
   return { packs, held, unreadable };
 }
 
@@ -81,14 +81,16 @@ export type FillReport = {
   filled: Record<string, number>; left: Record<string, number>;
   /** Listings with a session still missing, by year: one request asks one listing for a span of days. */
   leftListings: Record<string, number>;
-  bySession: Record<string, { filled: number; left: number }>; stored: number; next: string | null;
+  bySession: Record<string, { filled: number; left: number }>;
+  /** Closes over 2% off the site's own stores: days, those a stored close stands in for, and the listings with the most (days, replaced, first, last, the middle ratio). */
+  wrong: { listings: number; days: number; replaced: number; top: Array<[string, number, number, string, string, number]> }; stored: number; next: string | null;
 };
 
 /** One bounded slice, in symbol order after `after`. `all`: every hole, not only the sessions many listings lack. */
 export async function fillHistory(sql: Sql, opts: { run: string | null; after?: string; all?: boolean; until: number; now?: () => number }): Promise<FillReport> {
   const now = opts.now ?? Date.now;
   const only = opts.all ? undefined : new Set(BAD_SESSIONS);
-  const out: FillReport = { dry: !opts.run, run: opts.run, listings: 0, unreadable: 0, withHoles: 0, holes: 0, filled: {}, left: {}, leftListings: {}, bySession: {}, stored: 0, next: null };
+  const out: FillReport = { dry: !opts.run, run: opts.run, listings: 0, unreadable: 0, withHoles: 0, holes: 0, filled: {}, left: {}, leftListings: {}, bySession: {}, wrong: { listings: 0, days: 0, replaced: 0, top: [] }, stored: 0, next: null };
   const bump = (o: Record<string, number>, k: string) => { o[k] = (o[k] ?? 0) + 1; };
   let after = opts.after ?? "";
   for (;;) {
@@ -98,10 +100,20 @@ export async function fillHistory(sql: Sql, opts: { run: string | null; after?: 
     const s = await readSlice(sql, rows.filter((r) => !foreignListing(r.symbol)));
     out.unreadable += s.unreadable;
     const add: Array<Fill & { symbol: string }> = [];
-    const gaps: Array<{ symbol: string; missing: string[] }> = [];
+    const gaps: Array<{ symbol: string; missing: string[]; wrong: number; first: string | null; last: string | null }> = [];
     for (const [symbol, pack] of s.packs) {
       out.listings++;
-      const r = planFills(pack, s.held.get(symbol) ?? {}, only);
+      const w = planWrong(pack, s.held.get(symbol) ?? {});
+      if (w.wrong.length) {
+        const ratio = w.wrong.map((x) => x.close / x.other).sort((a, b) => a - b)[w.wrong.length >> 1];
+        out.wrong.listings++;
+        out.wrong.days += w.wrong.length;
+        out.wrong.replaced += w.fixes.length;
+        out.wrong.top.push([symbol, w.wrong.length, w.fixes.length, w.wrong[0].day, w.wrong[w.wrong.length - 1].day, Number(ratio.toPrecision(3))]);
+      }
+      for (const f of w.fixes) add.push({ ...f, symbol });
+      // A hole is judged on the closes either side of it, so the wrong ones are put right first.
+      const r = planFills(w.fixes.length ? withFills(pack, w.fixes).pack : pack, s.held.get(symbol) ?? {}, only);
       if (r.fills.length + r.left.length) out.withHoles++;
       out.holes += r.fills.length + r.left.length;
       for (const f of r.fills) {
@@ -115,20 +127,20 @@ export async function fillHistory(sql: Sql, opts: { run: string | null; after?: 
       }
       for (const y of new Set(r.left.map((l) => l.day.slice(0, 4)))) bump(out.leftListings, y);
       const got = new Set(r.fills.map((f) => f.day));
-      gaps.push({ symbol, missing: holesOf(pack.d).map((h) => h.day).filter((d) => !got.has(d)) });
+      gaps.push({ symbol, missing: holesOf(pack.d).map((h) => h.day).filter((d) => !got.has(d)), wrong: w.wrong.length - w.fixes.length, first: w.wrong[0]?.day ?? null, last: w.wrong.at(-1)?.day ?? null });
     }
     if (opts.run) {
       if (add.length) {
         const w = await sql`
-          insert into history_fills (symbol, day, close, volume, split_factor, source, run)
-          select r.symbol, r.day::date, r.close, r.volume, r."splitFactor", r.source, ${opts.run} from jsonb_to_recordset(${JSON.stringify(add)}::jsonb) as r(symbol text, day text, close float8, volume float8, "splitFactor" float8, source text)
+          insert into history_fills (symbol, day, close, volume, split_factor, source, run, old_close, old_volume)
+          select r.symbol, r.day::date, r.close, r.volume, r."splitFactor", r.source, ${opts.run}, r.oc, r.ov from jsonb_to_recordset(${JSON.stringify(add.map(({ was, ...f }) => ({ ...f, oc: was?.close ?? null, ov: was?.volume ?? null })))}::jsonb) as r(symbol text, day text, close float8, volume float8, "splitFactor" float8, source text, oc float8, ov float8)
           on conflict (symbol, day) do nothing returning 1 as w`;
         out.stored += w.length;
       }
       if (gaps.length) await sql`
-        insert into history_gaps (symbol, missing)
-        select r.symbol, array(select jsonb_array_elements_text(r.missing)::date) from jsonb_to_recordset(${JSON.stringify(gaps)}::jsonb) as r(symbol text, missing jsonb)
-        on conflict (symbol) do update set missing = excluded.missing, checked_at = now()`;
+        insert into history_gaps (symbol, missing, wrong, wrong_first, wrong_last)
+        select r.symbol, array(select jsonb_array_elements_text(r.missing)::date), r.wrong, r.first::date, r.last::date from jsonb_to_recordset(${JSON.stringify(gaps)}::jsonb) as r(symbol text, missing jsonb, wrong int, first text, last text)
+        on conflict (symbol) do update set missing = excluded.missing, wrong = excluded.wrong, wrong_first = excluded.wrong_first, wrong_last = excluded.wrong_last, checked_at = now()`;
     }
     if (now() >= opts.until) return { ...out, next: after };
   }
@@ -144,9 +156,10 @@ export async function undoFills(sql: Sql, run: string): Promise<{ ok: true; run:
 export async function checkFills(sql: Sql): Promise<Record<string, unknown>> {
   return {
     on: await fillsOn(sql),
-    runs: await sql`select run, source, count(*)::int as n, count(distinct symbol)::int as listings, min(day)::text as first, max(day)::text as last from history_fills group by run, source order by run, source`,
+    runs: await sql`select run, source, count(*)::int as n, count(*) filter (where old_close is not null)::int as replaced, count(distinct symbol)::int as listings, min(day)::text as first, max(day)::text as last from history_fills group by run, source order by run, source`,
     sessions: await sql`select day::text as day, count(*)::int as n from history_fills group by day order by day`,
     stillMissing: await sql`select d::date::text as day, count(*)::int as n from history_gaps g, unnest(g.missing) as d group by d order by count(*) desc, d limit 40`,
+    wrong: await sql`select symbol, wrong, refused, wrong_first::text as first, wrong_last::text as last from history_gaps where wrong > 0 or refused > 0 order by wrong desc, symbol limit 60`,
     listingsChecked: Number((await sql<{ n: number }>`select count(*)::int as n from history_gaps`)[0]?.n ?? 0),
   };
 }

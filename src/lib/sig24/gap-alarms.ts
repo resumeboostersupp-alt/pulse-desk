@@ -8,3 +8,9 @@ export const EOD_ALARM_SQL = `with r as (select e.symbol, e.day, lead(e.day) ove
   s as (select day from r group by day having count(*) >= 200),
   h as (select s.day, count(*)::int as n from s join r on r.day < s.day and r.nxt > s.day group by s.day)
   select count(*)::int as bad, string_agg(h.day::text || ' (' || h.n || ' listings)', ', ' order by h.day) as which from h where h.n >= 25`;
+/** Listings whose latest history answer carried another currency's or another exchange's rows (left out as it was stored). */
+export const MIXED_ALARM_SQL = `select count(*)::int as bad, string_agg(symbol || ' (' || refused || ' rows)', ', ' order by refused desc, symbol) filter (where rn <= 20) as which
+  from (select symbol, refused, row_number() over (order by refused desc, symbol) as rn from history_gaps where refused > 0 and checked_at > now() - interval '45 days') q`;
+/** Listings with 5 or more stored closes over 2% off the site's own closes for those days, and no stand-in. */
+export const WRONG_ALARM_SQL = `select count(*)::int as bad, string_agg(symbol || ' (' || wrong || ' days, ' || wrong_first || ' to ' || wrong_last || ')', ', ' order by wrong desc, symbol) filter (where rn <= 20) as which
+  from (select symbol, wrong, wrong_first, wrong_last, row_number() over (order by wrong desc, symbol) as rn from history_gaps where wrong >= 5) q`;

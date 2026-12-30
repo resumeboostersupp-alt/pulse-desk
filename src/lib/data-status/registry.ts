@@ -16,7 +16,7 @@
 //   validity:  one row with `bad` (an integer: rows that break the rule), and `which` where it can name them.
 import { ageCheck, spanWords } from "../health.ts";
 import { lastClosedSession, newYorkNow, nextSession, sessionCloseMs, sessionsBetween } from "../nyse-calendar.ts";
-import { EOD_ALARM_SQL, GAP_ALARM_SQL } from "../sig24/gap-alarms.ts";
+import { EOD_ALARM_SQL, GAP_ALARM_SQL, MIXED_ALARM_SQL, WRONG_ALARM_SQL } from "../sig24/gap-alarms.ts";
 
 /** How old a dataset may get. `sessions`: market sessions behind the last closed one; `hours`: plain hours. */
 export type AgeRule = { kind: "sessions"; sessions: number } | { kind: "hours"; hours: number } | { kind: "none"; why: string };
@@ -231,6 +231,8 @@ export const DATASETS: readonly Dataset[] = [
     validity: [
       { id: "session-missing", level: "amber", text: "sessions missing from 1% or more of the stored histories", sql: GAP_ALARM_SQL },
       { id: "daily-session-missing", level: "amber", text: "recent sessions missing from the daily rows of 25 or more of the 500 most traded names", sql: EOD_ALARM_SQL },
+      { id: "other-listing", level: "amber", text: "histories whose answer carried another market's rows under the ticker (left out)", sql: MIXED_ALARM_SQL },
+      { id: "wrong-closes", level: "amber", text: "histories with five or more closes that are not the price the site's own stores hold", sql: WRONG_ALARM_SQL },
     ],
     usedBy: "the stock studies' price export, once its switch is on (/api/jobs?mode=history-fills-on)", source: "the site's own stores (no request)",
   },
