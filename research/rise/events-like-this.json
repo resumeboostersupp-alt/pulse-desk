@@ -1,0 +1,501 @@
+{
+ "registerId": "2026-12-30-rise4-after-company-news",
+ "about": "What US stocks of $5 or more trading $1 million or more a day did after each kind of company news, 2019 to 2022 and 2025 to 2026, from the open of the session after the news could first move the price, over 21 and 63 sessions. The plain gain, no market taken off, no cost, dividends left out. 'mid' is the middle one, 'half' where the middle half ended, 'eightInTen' the middle eight in ten, 'aheadOfLike' the share that ended ahead of stocks like them (their mean is a little easier to trail than to beat, so just under half is usual). Companies that are gone are missing, which flatters every line. It describes the past and is no forecast.",
+ "judged": "research/rise/round4.md",
+ "kinds": {
+  "agreement": {
+   "what": "Signed a major agreement (8-K 1.01)",
+   "alone": {
+    "21": {
+     "n": 10925,
+     "rose": 0.5125,
+     "fell": 0.4859,
+     "mid": 0.003197,
+     "half": [
+      -0.06626,
+      0.07035
+     ],
+     "eightInTen": [
+      -0.1471,
+      0.158
+     ],
+     "aheadOfLike": 0.4758
+    },
+    "63": {
+     "n": 8108,
+     "rose": 0.5211,
+     "fell": 0.4783,
+     "mid": 0.008935,
+     "half": [
+      -0.1084,
+      0.1331
+     ],
+     "eightInTen": [
+      -0.2419,
+      0.2936
+     ],
+     "aheadOfLike": 0.4567
+    }
+   },
+   "withResults": {
+    "21": {
+     "n": 1308,
+     "rose": 0.4847,
+     "fell": 0.513,
+     "mid": -0.00361,
+     "half": [
+      -0.07792,
+      0.07155
+     ],
+     "eightInTen": [
+      -0.1799,
+      0.1923
+     ],
+     "aheadOfLike": 0.4754
+    },
+    "63": {
+     "n": 957,
+     "rose": 0.4765,
+     "fell": 0.5225,
+     "mid": -0.01198,
+     "half": [
+      -0.1439,
+      0.1267
+     ],
+     "eightInTen": [
+      -0.2855,
+      0.3079
+     ],
+     "aheadOfLike": 0.4322
+    }
+   }
+  },
+  "deal-closed": {
+   "what": "Closed a deal, or control changed (8-K 2.01, 5.01)",
+   "alone": {
+    "21": {
+     "n": 1288,
+     "rose": 0.5233,
+     "fell": 0.4744,
+     "mid": 0.005002,
+     "half": [
+      -0.06469,
+      0.06638
+     ],
+     "eightInTen": [
+      -0.1455,
+      0.1465
+     ],
+     "aheadOfLike": 0.4664
+    },
+    "63": {
+     "n": 1141,
+     "rose": 0.4978,
+     "fell": 0.5022,
+     "mid": -0.0005717,
+     "half": [
+      -0.1213,
+      0.1139
+     ],
+     "eightInTen": [
+      -0.2557,
+      0.2656
+     ],
+     "aheadOfLike": 0.437
+    }
+   },
+   "withResults": {
+    "21": {
+     "n": 201,
+     "rose": 0.5224,
+     "fell": 0.4776,
+     "mid": 0.003317,
+     "half": [
+      -0.05267,
+      0.07328
+     ],
+     "eightInTen": [
+      -0.1401,
+      0.1301
+     ],
+     "aheadOfLike": 0.4381
+    },
+    "63": {
+     "n": 174,
+     "rose": 0.5517,
+     "fell": 0.4483,
+     "mid": 0.01118,
+     "half": [
+      -0.0751,
+      0.1223
+     ],
+     "eightInTen": [
+      -0.1852,
+      0.2573
+     ],
+     "aheadOfLike": 0.5
+    }
+   }
+  },
+  "share-sale": {
+   "what": "Sold shares privately (8-K 3.02)",
+   "alone": {
+    "21": {
+     "n": 1357,
+     "rose": 0.4606,
+     "fell": 0.538,
+     "mid": -0.01224,
+     "half": [
+      -0.09648,
+      0.07869
+     ],
+     "eightInTen": [
+      -0.2184,
+      0.1936
+     ],
+     "aheadOfLike": 0.4427
+    },
+    "63": {
+     "n": 1092,
+     "rose": 0.4936,
+     "fell": 0.5064,
+     "mid": -0.003068,
+     "half": [
+      -0.1641,
+      0.1715
+     ],
+     "eightInTen": [
+      -0.3249,
+      0.3837
+     ],
+     "aheadOfLike": 0.446
+    }
+   },
+   "withResults": {
+    "21": {
+     "n": 200,
+     "rose": 0.495,
+     "fell": 0.5,
+     "mid": -0.000964,
+     "half": [
+      -0.1054,
+      0.08087
+     ],
+     "eightInTen": [
+      -0.2044,
+      0.2074
+     ],
+     "aheadOfLike": 0.4308
+    },
+    "63": {
+     "n": 161,
+     "rose": 0.4224,
+     "fell": 0.5776,
+     "mid": -0.03863,
+     "half": [
+      -0.2282,
+      0.138
+     ],
+     "eightInTen": [
+      -0.3988,
+      0.2757
+     ],
+     "aheadOfLike": 0.3503
+    }
+   }
+  },
+  "chiefs": {
+   "what": "Change of chiefs or directors (8-K 5.02)",
+   "alone": {
+    "21": {
+     "n": 17515,
+     "rose": 0.5181,
+     "fell": 0.4807,
+     "mid": 0.004047,
+     "half": [
+      -0.06566,
+      0.07355
+     ],
+     "eightInTen": [
+      -0.1472,
+      0.1582
+     ],
+     "aheadOfLike": 0.483
+    },
+    "63": {
+     "n": 12253,
+     "rose": 0.5231,
+     "fell": 0.4765,
+     "mid": 0.01067,
+     "half": [
+      -0.1103,
+      0.1379
+     ],
+     "eightInTen": [
+      -0.2421,
+      0.2954
+     ],
+     "aheadOfLike": 0.4815
+    }
+   },
+   "withResults": {
+    "21": {
+     "n": 2583,
+     "rose": 0.5091,
+     "fell": 0.4901,
+     "mid": 0.003357,
+     "half": [
+      -0.07182,
+      0.06952
+     ],
+     "eightInTen": [
+      -0.1609,
+      0.1483
+     ],
+     "aheadOfLike": 0.4874
+    },
+    "63": {
+     "n": 1832,
+     "rose": 0.5104,
+     "fell": 0.4896,
+     "mid": 0.004012,
+     "half": [
+      -0.1189,
+      0.1235
+     ],
+     "eightInTen": [
+      -0.2431,
+      0.2747
+     ],
+     "aheadOfLike": 0.4743
+    }
+   }
+  },
+  "other-news": {
+   "what": "Other company news (8-K 7.01, 8.01)",
+   "alone": {
+    "21": {
+     "n": 24811,
+     "rose": 0.5196,
+     "fell": 0.4788,
+     "mid": 0.004651,
+     "half": [
+      -0.06141,
+      0.07154
+     ],
+     "eightInTen": [
+      -0.1403,
+      0.155
+     ],
+     "aheadOfLike": 0.4822
+    },
+    "63": {
+     "n": 14033,
+     "rose": 0.5436,
+     "fell": 0.4556,
+     "mid": 0.01842,
+     "half": [
+      -0.09836,
+      0.1372
+     ],
+     "eightInTen": [
+      -0.2271,
+      0.2959
+     ],
+     "aheadOfLike": 0.4824
+    }
+   },
+   "withResults": {
+    "21": {
+     "n": 12243,
+     "rose": 0.5118,
+     "fell": 0.4871,
+     "mid": 0.002698,
+     "half": [
+      -0.05795,
+      0.0654
+     ],
+     "eightInTen": [
+      -0.1288,
+      0.1416
+     ],
+     "aheadOfLike": 0.4835
+    },
+    "63": {
+     "n": 6801,
+     "rose": 0.5082,
+     "fell": 0.491,
+     "mid": 0.003424,
+     "half": [
+      -0.1035,
+      0.115
+     ],
+     "eightInTen": [
+      -0.2279,
+      0.2427
+     ],
+     "aheadOfLike": 0.4665
+    }
+   }
+  },
+  "passive-stake": {
+   "what": "Passive stake over 5% (13G)",
+   "alone": {
+    "21": {
+     "n": 23113,
+     "rose": 0.5026,
+     "fell": 0.4964,
+     "mid": 0.001052,
+     "half": [
+      -0.08272,
+      0.08232
+     ],
+     "eightInTen": [
+      -0.1815,
+      0.1796
+     ],
+     "aheadOfLike": 0.478
+    },
+    "63": {
+     "n": 16072,
+     "rose": 0.5123,
+     "fell": 0.487,
+     "mid": 0.006946,
+     "half": [
+      -0.141,
+      0.1488
+     ],
+     "eightInTen": [
+      -0.2865,
+      0.3068
+     ],
+     "aheadOfLike": 0.4811
+    }
+   },
+   "withResults": {
+    "21": {
+     "n": 2503,
+     "rose": 0.485,
+     "fell": 0.5138,
+     "mid": -0.004338,
+     "half": [
+      -0.0796,
+      0.07293
+     ],
+     "eightInTen": [
+      -0.1649,
+      0.1605
+     ],
+     "aheadOfLike": 0.4883
+    },
+    "63": {
+     "n": 1596,
+     "rose": 0.5044,
+     "fell": 0.4956,
+     "mid": 0.002033,
+     "half": [
+      -0.1352,
+      0.1403
+     ],
+     "eightInTen": [
+      -0.2785,
+      0.2978
+     ],
+     "aheadOfLike": 0.4802
+    }
+   }
+  },
+  "insider-forms": {
+   "what": "Run of insider forms (three in ten sessions)",
+   "alone": {
+    "21": {
+     "n": 40446,
+     "rose": 0.5121,
+     "fell": 0.4872,
+     "mid": 0.002901,
+     "half": [
+      -0.06538,
+      0.06937
+     ],
+     "eightInTen": [
+      -0.1447,
+      0.148
+     ],
+     "aheadOfLike": 0.4868
+    },
+    "63": {
+     "n": 22403,
+     "rose": 0.5243,
+     "fell": 0.4751,
+     "mid": 0.01047,
+     "half": [
+      -0.1086,
+      0.1348
+     ],
+     "eightInTen": [
+      -0.2427,
+      0.2846
+     ],
+     "aheadOfLike": 0.481
+    }
+   },
+   "withResults": {
+    "21": {
+     "n": 2771,
+     "rose": 0.485,
+     "fell": 0.5146,
+     "mid": -0.003515,
+     "half": [
+      -0.07471,
+      0.06482
+     ],
+     "eightInTen": [
+      -0.1584,
+      0.1454
+     ],
+     "aheadOfLike": 0.4869
+    },
+    "63": {
+     "n": 1357,
+     "rose": 0.4864,
+     "fell": 0.5129,
+     "mid": -0.005577,
+     "half": [
+      -0.1301,
+      0.1167
+     ],
+     "eightInTen": [
+      -0.2506,
+      0.2505
+     ],
+     "aheadOfLike": 0.4746
+    }
+   }
+  }
+ },
+ "results": {
+  "21": {
+   "n": 78044,
+   "rose": 0.5292,
+   "fell": 0.4694,
+   "mid": 0.006166,
+   "aheadOfLike": 0.4947
+  },
+  "63": {
+   "n": 74195,
+   "rose": 0.5446,
+   "fell": 0.4547,
+   "mid": 0.01576,
+   "aheadOfLike": 0.4959
+  },
+  "what": "Company results",
+  "registerId": "2026-12-30-rise3-after-results",
+  "about": "Since 2012, without 2023 and 2024; only results days with like stocks; the first open surely after the results."
+ },
+ "notScoredHere": {
+  "activist": "2026-12-21-learn8-edge-scan (bought, 60 sessions)",
+  "offering": "2026-12-21-learn8-edge-scan (sold, 60 sessions)",
+  "listing-notice": "2026-12-22-ratings5-edge-family (sold, 60 sessions)",
+  "results": "2026-12-30-rise3-after-results (both ways, 21 and 63 sessions)"
+ }
+}

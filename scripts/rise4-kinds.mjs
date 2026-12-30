@@ -114,6 +114,13 @@ export function linesOf(parts, others, ratio) {
   }
   return { cells: judged, shown, table, leftOut: left, goneAtTheOpen: gone, soonest, missing };
 }
+/** Each line with the share that ended ahead of like stocks, of the events that have them. */
+const withAhead = (t, s) => Object.fromEntries(Object.entries(t).map(([h, z]) => [h, z && { ...z, aheadOfLike: s[h]?.aheadOfLike ?? null }]));
+/** Company results: round 3's own shares, copied, not worked out again; it kept no range. */
+function resultsLine(round) {
+  const r = JSON.parse(readFileSync(new URL("../research/rise/round3-results.json", import.meta.url), "utf8"));
+  return { what: "Company results", registerId: r.registerId, about: "Since 2012, without 2023 and 2024; only results days with like stocks; the first open surely after the results.", ...Object.fromEntries(K.NEWS.horizons.map((h) => [h, round((({ n, rose, fell, mid, aheadOfLike }) => ({ n, rose, fell, mid, aheadOfLike }))(r.shown.all[h]))])) };
+}
 async function join(dir, out, tableFile, goneFile, ...files) {
   const parts = files.map((f) => JSON.parse(readFileSync(f, "utf8"))).sort((p, q) => Object.keys(K.FRESH).indexOf(p.kind) - Object.keys(K.FRESH).indexOf(q.kind));
   if (parts.map((p) => p.kind).join() !== Object.keys(K.FRESH).join()) throw new Error("every kind once");
@@ -121,8 +128,8 @@ async function join(dir, out, tableFile, goneFile, ...files) {
   const others = [...(await registerPs(entries.filter((e) => e.id !== ID))), ...new Array(S.MANY[S.BATCH_ID]).fill(1)];
   const ratio = Object.fromEntries(JSON.parse(readFileSync(goneFile, "utf8")).years.filter((y) => y.venue === "listed" && y.year >= 2012).map((y) => [y.year, y.stoppedSince / y.heldLiving])), { table, ...res } = linesOf(parts, others, ratio);
   writeFileSync(out, `${JSON.stringify({ registerId: ID, family: { own: 2 * res.cells.length, others: others.length }, ...res }, null, 1)}\n`);
-  const round = (x) => (x === null ? null : Array.isArray(x) ? x.map(round) : typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, round(v)])) : Number(x.toPrecision(4)));
-  writeFileSync(tableFile, `${JSON.stringify({ registerId: ID, about: "What US stocks of $5 or more trading $1 million or more a day did after each kind of company news, 2019 to 2022 and 2025 to 2026, from the open of the session after the news could first move the price, over 21 and 63 sessions. The plain gain, no market taken off, no cost, dividends left out. 'mid' is the middle one, 'half' where the middle half ended, 'eightInTen' the middle eight in ten. Companies that are gone are missing, which flatters every line. It describes the past and is no forecast.", judged: "research/rise/round4.md", kinds: Object.fromEntries(Object.entries(table).map(([k, t]) => [k, { what: K.FRESH[k], alone: round(t.alone), withResults: round(t.results) }])) }, null, 1)}\n`);
+  const round = (x) => (x === null ? null : Array.isArray(x) ? x.map(round) : typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, round(v)])) : Number.isInteger(x) ? x : Number(x.toPrecision(4)));
+  writeFileSync(tableFile, `${JSON.stringify({ registerId: ID, about: "What US stocks of $5 or more trading $1 million or more a day did after each kind of company news, 2019 to 2022 and 2025 to 2026, from the open of the session after the news could first move the price, over 21 and 63 sessions. The plain gain, no market taken off, no cost, dividends left out. 'mid' is the middle one, 'half' where the middle half ended, 'eightInTen' the middle eight in ten, 'aheadOfLike' the share that ended ahead of stocks like them (their mean is a little easier to trail than to beat, so just under half is usual). Companies that are gone are missing, which flatters every line. It describes the past and is no forecast.", judged: "research/rise/round4.md", kinds: Object.fromEntries(Object.entries(table).map(([k, t]) => [k, { what: K.FRESH[k], alone: round(withAhead(t.alone, res.shown[k].alone)), withResults: round(withAhead(t.results, res.shown[k].results)) }])), results: resultsLine(round), notScoredHere: K.JUDGED }, null, 1)}\n`);
   for (const c of res.cells) if (c.n) console.log(c.kind.padEnd(14), c.group.padEnd(8), c.h, String(c.n).padStart(6), (100 * c.overLike).toFixed(2), (100 * c.cost).toFixed(2), "t", c.tAvoid.toFixed(2), "p", c.buy.toFixed(3), c.avoid.toFixed(3), c.halves.map((z) => `${z.n}:${(100 * z.overLike).toFixed(2)}/${(100 * z.overSpy).toFixed(2)}`).join(" "), c.word);
 }
 
