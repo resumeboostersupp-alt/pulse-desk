@@ -44,6 +44,13 @@ test("no price before, none on the day, nothing at all; a stock that stops tradi
   assert.equal(entryAt(m, 575, 960), null, "halted: nothing in the 15 minutes after"); assert.equal(entryAt(m, 616, 960)?.x, 630); assert.equal(entryAt(m, 958, 960)?.x, 959); assert.equal(entryAt(m, 959, 960), null);
   assert.ok(tooThin(59, TO)); assert.ok(!tooThin(60, TO)); assert.ok(!tooThin(30, "2026-11-27"), "a half day needs half");
 });
+test("a minute with a price missing or nought is no minute, never a fall of 100%", () => {
+  const bars = [...run(FROM, 900, 960, 100), ...run(TO, 570, 960, 101)], p = { results: null, news: null }, clean = numbersOf(bars, SPY, FROM, TO, p);
+  for (const none of [null, 0, NaN]) for (const k of ["o", "h", "l", "c"] as const) {
+    const hurt = (i: number) => bars.map((b, j) => (j === i ? { ...b, [k]: none as unknown as number } : b)), r = get(numbersOf(hurt(100), SPY, FROM, TO, p)), first = get(numbersOf(hurt(60), SPY, FROM, TO, p));
+    assert.equal(r("g"), clean[at.g]); assert.equal(r("lastStart"), NONE); assert.equal(r("regular"), 389); assert.equal(first("openX"), 571); assert.equal(first("g@open"), LN(1.01));
+  }
+});
 test("the closed hours are one place, over a weekend and a change of the clock", () => {
   assert.equal(xOf(ms(FROM, "16:05"), FROM, TO), -475); assert.equal(xOf(ms(FROM, "20:00"), FROM, TO), 0); assert.equal(xOf(ms(TO, "03:59"), FROM, TO), 0); assert.equal(xOf(ms(TO, "04:00"), FROM, TO), 240);
   assert.equal(xOf(ms("2026-10-31", "12:00"), "2026-10-30", "2026-11-02"), 0); assert.equal(xOf(ms("2026-11-02", "09:30"), "2026-10-30", "2026-11-02"), 570); assert.equal(xOf(ms("2026-11-03", "09:30"), "2026-10-30", "2026-11-02"), null);

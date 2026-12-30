@@ -27,6 +27,8 @@ def one(day, spy):
     def table(bars):
         got = {}
         for b in bars:
+            # a minute without one of its prices is no minute
+            if any(not isinstance(b[k], (int, float)) or not math.isfinite(b[k]) or b[k] <= 0 for k in "ohlc") or b["h"] < b["l"]: continue
             d, m = place(b["t"]); x = m - 1440 if d == a else m if d == z else None
             if x is not None and zero - 60 <= x < end: got[x] = b
         return got
@@ -104,7 +106,9 @@ def tail(t, df):
 mean = lambda v: sum(v) / len(v)
 def sessions(cases, k):
     by = defaultdict(list)
-    for c in cases: by[c["day"]].append(c[k])
+    for c in cases:
+        if c[k] is not None: by[c["day"]].append(c[k])
+    if not by: return 0, None, None
     v = [mean(x) for x in by.values()]; m = mean(v); se = math.sqrt(sum((x - m) ** 2 for x in v) / (len(v) - 1) / len(v)) if len(v) > 1 else 0
     return len(v), m, m / se if se > 0 else None
 def cell(rows, take, state, lo, hi, side, names):
@@ -117,7 +121,7 @@ def cell(rows, take, state, lo, hi, side, names):
         if up < lo - 1e-12 or up >= hi - 1e-12: continue
         if names[0] not in r or r[names[1]] >= r["outX"]: nobody += 1; continue
         gain = math.exp((r["g"] - r[names[0]]) / 1e4); inn = max(5e-4, r[names[2]] / 2e4); out_ = max(5e-4, r["outRange"] / 2e4)
-        out.append(dict(day=z, before=gain - 1, after=gain * (1 - out_) / (1 + inn) - 1, spy=math.exp(r[names[3]] / 1e4) - 1, move=side * (math.exp(r["g"] / 1e4) - 1)))
+        out.append(dict(day=z, before=gain - 1, after=gain * (1 - out_) / (1 + inn) - 1, spy=math.exp(r[names[3]] / 1e4) - 1 if names[3] in r else None, move=side * (math.exp(r["g"] / 1e4) - 1)))
     return out, nobody
 def cells(side):
     for name, k, lot in (("at the open", "open", "open"), ("5 minutes after it", "+5", "during"), ("15 minutes after it", "+15", "during"), ("60 minutes after it", "+60", "during")):
@@ -146,7 +150,7 @@ def study(parts, rows, scored, others):
     for rank in range(m, 0, -1): i, p = allp[rank - 1]; low = min(low, p * m / rank); adj[i] = low
     for i, (t, h) in enumerate(mine):
         on, back = adj[2 * i], adj[2 * i + 1]; same(t["cell"] + ": corrected", on, t["correctedOn"]); same(t["cell"] + ": corrected back", back, t["correctedBack"])
-        word = "too few to tell" if any(x[0] < 300 or x[4] < 150 for x in h) else "goes on" if on <= .05 and all(x[2] > 0 and x[2] > x[3] for x in h) else "gives back" if back <= .05 and all(x[1] < 0 and x[1] < x[3] for x in h) else "did not hold up"
+        word = "too few to tell" if any(x[0] < 300 or x[4] < 150 for x in h) else "goes on" if on <= .05 and all(x[3] is not None and x[2] > 0 and x[2] > x[3] for x in h) else "gives back" if back <= .05 and all(x[3] is not None and x[1] < 0 and x[1] < x[3] for x in h) else "did not hold up"
         if word != t["answer"]: wrong["answer"].append((t["cell"], word, t["answer"]))
     print(f"{len(R)} rows, {len(mine)} cells judged, {len(others)} other p's")
 

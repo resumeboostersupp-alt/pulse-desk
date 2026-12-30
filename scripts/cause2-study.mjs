@@ -81,7 +81,7 @@ export function tableOf(rows, side = 1) {
 export function judge(cells, others) {
   const ps = cells.flatMap((c) => [c.pOn, c.pBack]), adj = bhAdjust([...ps, ...others]).slice(0, ps.length);
   return cells.map((c, i) => {
-    const h = Object.values(c.halves), few = h.some((x) => x.stockDays < LEAST.stockDays || x.sessions < LEAST.sessions), on = adj[2 * i] <= Q && h.every((x) => x.after > 0 && x.after > x.spy), back = adj[2 * i + 1] <= Q && h.every((x) => x.before < 0 && x.before < x.spy);
+    const h = Object.values(c.halves), few = h.some((x) => x.stockDays < LEAST.stockDays || x.sessions < LEAST.sessions), on = adj[2 * i] <= Q && h.every((x) => x.spy !== null && x.after > 0 && x.after > x.spy), back = adj[2 * i + 1] <= Q && h.every((x) => x.spy !== null && x.before < 0 && x.before < x.spy);
     return { ...c, correctedOn: adj[2 * i], correctedBack: adj[2 * i + 1], answer: few ? "too few to tell" : on ? "goes on" : back ? "gives back" : "did not hold up" };
   });
 }
