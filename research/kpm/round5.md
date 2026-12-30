@@ -110,6 +110,26 @@ One function says it everywhere: `whenText` (src/lib/plain/say-b.ts), and one wr
 After the change 2,287 of the 2,294 rows read as games name two sides. Six of the seven others are "Next Club" questions,
 caught wherever the title is known. Postgres reads the day by the same rule, tested on the same tickers.
 
+## 5. Best bets: cheap Yes bets go lower (the owner's decision of 2026-12-30)
+
+Register entry `2026-12-30-kpm5-cheap-yes-below`, committed alone before the code. It amends
+`2026-12-12-bestbets-outside-forward` and gives the other four records of the same list their date.
+
+- **What moves:** one Yes at 2 to 20 cents goes after the other bets listed for the same reason. Both ends are in: 2.0 and
+  20.0 move, 1.9 and 20.1 do not. The price is the asking price the row prints, before the fee.
+- **What does not:** a pair or a kept set; the order of the reasons; a weaker model lean stays under every flag; the scores;
+  which rows are listed (the list is cut first, then put in order).
+- **One order for both:** `orderCheapYes` (src/lib/best-bets.ts) runs once, when the list is built. The page and the daily
+  record read that list. A test fails if either draws or writes another order; it was checked by breaking each on purpose.
+- Rows are drawn under their question's heading, so a cheap Yes would have been lifted to its question's first row. It now
+  keeps its own lower place, under the heading again.
+- **The record:** each row written says `order: 2`. Rows without it are from the first order. The record's line gives both
+  parts and says when a figure pools them. No old row is touched and no bar moves.
+- **What to expect:** fewer cheap Yes bets in the top 20 on long days. A better average after the change would mostly show
+  what the list holds, not that the outside view works.
+- **On the page:** one line says why, with the figures of the finished test. A list built before the deploy does not carry
+  the line until the next run replaces it.
+
 ## Speed
 
 No page was opened, so page speed on the live site is not measured. What was added, on 7 timed runs on the Mac (middle one):
@@ -120,8 +140,9 @@ server every five minutes.
 ## Requests
 
 To an exchange: none added, by any page or job. Counts before, from the site's own health page at 13:34 UTC on 2026-12-30:
-Kalshi 7,568 requests in the day and 198 in the hour, 6 refusals in the day (the last at 10:49 UTC) and 13 skipped;
-Polymarket no refusal and 473 skipped. After: see the hand-back.
+Kalshi 7,568 requests in the day and 198 in the hour, 6 refusals in the day and 13 skipped;
+Polymarket 11,085 in the day, no refusal, 473 skipped. At 15:00 UTC, with none of this deployed: Kalshi 7,586 and 285, 6 refusals
+and 17 skipped; Polymarket 11,311, no refusal, 506 skipped. The same counts should be read again after the deploy.
 
 ## Not verified
 
@@ -144,4 +165,5 @@ Polymarket no refusal and 473 skipped. After: see the hand-back.
 - feature: Best bets, the event cards and the Questions list now warn when a bet's name and its rule disagree, with the sentence that says how.
 - fix: Many Kalshi questions that are not games, such as canal traffic and monthly sales, were shown as "Game on" a date, and some as already played. They now show when they close.
 - fix: A game's start is no longer called its close. Where we cannot tell whether a listed end is the start, the page says so, and a Kalshi game with a known start time now shows it.
+- feature: In Best bets, "yes" bets priced 2¢ to 20¢ now come after the other bets listed for the same reason. In our test of 300 on each exchange, asked about 12¢, 6% came true on Kalshi and 7% on Polymarket. Nothing is removed, and the test record marks which order each bet was listed under.
 - fix: Every time on the Kalshi and Polymarket tabs is now New York time and says so. Some were on your own clock with no zone.
