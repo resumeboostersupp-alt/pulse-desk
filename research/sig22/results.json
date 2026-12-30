@@ -1,0 +1,2734 @@
+{
+ "registerIds": {
+  "coins": "2026-12-30-sig22-pages-buy-coins-history",
+  "commodities": "2026-12-30-sig22-pages-buy-commodities-history",
+  "currencies": "2026-12-30-sig22-pages-buy-currencies-history"
+ },
+ "entryHashes": [
+  "766cd5058e1cdcd629423dfd6f2147bb77596ccdd625c4719273454bcc72e0a2",
+  "16aa1e46638cd88eeb7eb4ca2af3448bb4c5469b4dbd234ffe71513114c17da5",
+  "b71ddcafe2b9c3f46758cc927e458e189e2d9c30494d81d855f596571ed777d7"
+ ],
+ "scoredAt": "2026-12-30T02:59:40.199Z",
+ "family": {
+  "m": 912,
+  "own": 12,
+  "register": 900
+ },
+ "cells": [
+  {
+   "market": "coins",
+   "rule": "shown",
+   "names": 28,
+   "from": "2018-06-08",
+   "to": "2026-12-01",
+   "cut": "2022-09-04",
+   "share": 0.0745,
+   "changesAYear": 13.9096,
+   "entries": [
+    613,
+    724
+   ],
+   "cash": {
+    "whole": {
+     "days": 3099,
+     "aYear": 0.0336,
+     "t": 0.6956,
+     "low": -0.061,
+     "high": 0.1282
+    },
+    "early": {
+     "days": 1549,
+     "aYear": 0.1299,
+     "t": 1.5143,
+     "low": -0.0382,
+     "high": 0.2981
+    },
+    "late": {
+     "days": 1550,
+     "aYear": -0.0627,
+     "t": -1.469,
+     "low": -0.1465,
+     "high": 0.021
+    }
+   },
+   "hold": {
+    "whole": {
+     "days": 3099,
+     "aYear": -0.5475,
+     "t": -2.2062,
+     "low": -1.034,
+     "high": -0.0611
+    },
+    "early": {
+     "days": 1549,
+     "aYear": -0.7776,
+     "t": -1.9606,
+     "low": -1.555,
+     "high": -0.0002
+    },
+    "late": {
+     "days": 1550,
+     "aYear": -0.3176,
+     "t": -1.0688,
+     "low": -0.9,
+     "high": 0.2648
+    }
+   },
+   "daysPicked": {
+    "whole": {
+     "days": 2849,
+     "aYear": -0.0083,
+     "t": -0.1856,
+     "low": -0.0955,
+     "high": 0.079
+    },
+    "early": {
+     "days": 1299,
+     "aYear": 0.0791,
+     "t": 0.9178,
+     "low": -0.0899,
+     "high": 0.2481
+    },
+    "late": {
+     "days": 1550,
+     "aYear": -0.0815,
+     "t": -2.1875,
+     "low": -0.1545,
+     "high": -0.0085
+    }
+   },
+   "costAYear": 0.0721,
+   "beforeCosts": {
+    "days": 3099,
+    "aYear": 0.1056,
+    "t": 2.1164,
+    "low": 0.0078,
+    "high": 0.2034
+   },
+   "holding": {
+    "whole": {
+     "days": 3099,
+     "aYear": 0.5811,
+     "t": 2.152,
+     "low": 0.0518,
+     "high": 1.1104
+    },
+    "early": {
+     "days": 1549,
+     "aYear": 0.9076,
+     "t": 2.0806,
+     "low": 0.0526,
+     "high": 1.7626
+    },
+    "late": {
+     "days": 1550,
+     "aYear": 0.2549,
+     "t": 0.8065,
+     "low": -0.3645,
+     "high": 0.8742
+    }
+   },
+   "grows": {
+    "follow": 0.0505,
+    "hold": 0.3421,
+    "cash": 0.0259
+   },
+   "beat": 0.932,
+   "p": 0.573607,
+   "enough": true,
+   "adjusted": 1,
+   "verdict": "did not pass",
+   "why": "not 2 standard errors above cash; its days in were not clearly better than its days out; not ahead in both halves; does not beat 95 in 100 random controls; does not survive the correction over the whole register"
+  },
+  {
+   "market": "coins",
+   "rule": "two",
+   "names": 28,
+   "from": "2018-06-08",
+   "to": "2026-12-01",
+   "cut": "2022-09-04",
+   "share": 0.1734,
+   "changesAYear": 5.878,
+   "entries": [
+    233,
+    332
+   ],
+   "cash": {
+    "whole": {
+     "days": 3099,
+     "aYear": 0.2819,
+     "t": 2.5122,
+     "low": 0.062,
+     "high": 0.5019
+    },
+    "early": {
+     "days": 1549,
+     "aYear": 0.5594,
+     "t": 2.7906,
+     "low": 0.1665,
+     "high": 0.9523
+    },
+    "late": {
+     "days": 1550,
+     "aYear": 0.0046,
+     "t": 0.0486,
+     "low": -0.1825,
+     "high": 0.1918
+    }
+   },
+   "hold": {
+    "whole": {
+     "days": 3099,
+     "aYear": -0.2992,
+     "t": -1.3657,
+     "low": -0.7286,
+     "high": 0.1302
+    },
+    "early": {
+     "days": 1549,
+     "aYear": -0.3482,
+     "t": -1.0067,
+     "low": -1.0262,
+     "high": 0.3298
+    },
+    "late": {
+     "days": 1550,
+     "aYear": -0.2502,
+     "t": -0.9305,
+     "low": -0.7772,
+     "high": 0.2768
+    }
+   },
+   "daysPicked": {
+    "whole": {
+     "days": 2849,
+     "aYear": 0.1962,
+     "t": 2.0538,
+     "low": 0.009,
+     "high": 0.3834
+    },
+    "early": {
+     "days": 1299,
+     "aYear": 0.4756,
+     "t": 2.5593,
+     "low": 0.1114,
+     "high": 0.8398
+    },
+    "late": {
+     "days": 1550,
+     "aYear": -0.0379,
+     "t": -0.5016,
+     "low": -0.1862,
+     "high": 0.1103
+    }
+   },
+   "costAYear": 0.0297,
+   "beforeCosts": {
+    "days": 3099,
+    "aYear": 0.3116,
+    "t": 2.775,
+    "low": 0.0915,
+    "high": 0.5317
+   },
+   "holding": {
+    "whole": {
+     "days": 3099,
+     "aYear": 0.5811,
+     "t": 2.152,
+     "low": 0.0518,
+     "high": 1.1104
+    },
+    "early": {
+     "days": 1549,
+     "aYear": 0.9076,
+     "t": 2.0806,
+     "low": 0.0526,
+     "high": 1.7626
+    },
+    "late": {
+     "days": 1550,
+     "aYear": 0.2549,
+     "t": 0.8065,
+     "low": -0.3645,
+     "high": 0.8742
+    }
+   },
+   "grows": {
+    "follow": 0.3029,
+    "hold": 0.3421,
+    "cash": 0.0259
+   },
+   "beat": 0.974,
+   "p": 0.019998,
+   "enough": true,
+   "adjusted": 0.9166,
+   "verdict": "did not pass",
+   "why": "not ahead in both halves; does not survive the correction over the whole register"
+  },
+  {
+   "market": "coins",
+   "rule": "weekly",
+   "names": 28,
+   "from": "2018-06-08",
+   "to": "2026-12-01",
+   "cut": "2022-09-04",
+   "share": 0.0749,
+   "changesAYear": 5.233,
+   "entries": [
+    219,
+    284
+   ],
+   "cash": {
+    "whole": {
+     "days": 3099,
+     "aYear": 0.1084,
+     "t": 2.0375,
+     "low": 0.0041,
+     "high": 0.2127
+    },
+    "early": {
+     "days": 1549,
+     "aYear": 0.2034,
+     "t": 2.1828,
+     "low": 0.0208,
+     "high": 0.3861
+    },
+    "late": {
+     "days": 1550,
+     "aYear": 0.0135,
+     "t": 0.2687,
+     "low": -0.0848,
+     "high": 0.1118
+    }
+   },
+   "hold": {
+    "whole": {
+     "days": 3099,
+     "aYear": -0.4727,
+     "t": -1.9292,
+     "low": -0.9529,
+     "high": 0.0075
+    },
+    "early": {
+     "days": 1549,
+     "aYear": -0.7041,
+     "t": -1.8028,
+     "low": -1.4697,
+     "high": 0.0614
+    },
+    "late": {
+     "days": 1550,
+     "aYear": -0.2414,
+     "t": -0.8193,
+     "low": -0.8188,
+     "high": 0.336
+    }
+   },
+   "daysPicked": {
+    "whole": {
+     "days": 2849,
+     "aYear": 0.0733,
+     "t": 1.5188,
+     "low": -0.0213,
+     "high": 0.168
+    },
+    "early": {
+     "days": 1299,
+     "aYear": 0.1672,
+     "t": 1.8277,
+     "low": -0.0121,
+     "high": 0.3465
+    },
+    "late": {
+     "days": 1550,
+     "aYear": -0.0053,
+     "t": -0.1225,
+     "low": -0.0908,
+     "high": 0.0801
+    }
+   },
+   "costAYear": 0.0269,
+   "beforeCosts": {
+    "days": 3099,
+    "aYear": 0.1353,
+    "t": 2.5163,
+    "low": 0.0299,
+    "high": 0.2407
+   },
+   "holding": {
+    "whole": {
+     "days": 3099,
+     "aYear": 0.5811,
+     "t": 2.152,
+     "low": 0.0518,
+     "high": 1.1104
+    },
+    "early": {
+     "days": 1549,
+     "aYear": 0.9076,
+     "t": 2.0806,
+     "low": 0.0526,
+     "high": 1.7626
+    },
+    "late": {
+     "days": 1550,
+     "aYear": 0.2549,
+     "t": 0.8065,
+     "low": -0.3645,
+     "high": 0.8742
+    }
+   },
+   "grows": {
+    "follow": 0.1311,
+    "hold": 0.3421,
+    "cash": 0.0259
+   },
+   "beat": 0.965,
+   "p": 0.064403,
+   "enough": true,
+   "adjusted": 1,
+   "verdict": "did not pass",
+   "why": "its days in were not clearly better than its days out; not ahead in both halves; does not survive the correction over the whole register"
+  },
+  {
+   "market": "coins",
+   "rule": "band",
+   "names": 28,
+   "from": "2018-06-08",
+   "to": "2026-12-01",
+   "cut": "2022-09-04",
+   "share": 0.2405,
+   "changesAYear": 3.6829,
+   "entries": [
+    118,
+    236
+   ],
+   "cash": {
+    "whole": {
+     "days": 3099,
+     "aYear": 0.3208,
+     "t": 2.4677,
+     "low": 0.066,
+     "high": 0.5757
+    },
+    "early": {
+     "days": 1549,
+     "aYear": 0.6862,
+     "t": 3.0053,
+     "low": 0.2387,
+     "high": 1.1338
+    },
+    "late": {
+     "days": 1550,
+     "aYear": -0.0443,
+     "t": -0.3803,
+     "low": -0.2729,
+     "high": 0.1842
+    }
+   },
+   "hold": {
+    "whole": {
+     "days": 3099,
+     "aYear": -0.2603,
+     "t": -1.2679,
+     "low": -0.6626,
+     "high": 0.1421
+    },
+    "early": {
+     "days": 1549,
+     "aYear": -0.2213,
+     "t": -0.6864,
+     "low": -0.8534,
+     "high": 0.4107
+    },
+    "late": {
+     "days": 1550,
+     "aYear": -0.2992,
+     "t": -1.1773,
+     "low": -0.7973,
+     "high": 0.1989
+    }
+   },
+   "daysPicked": {
+    "whole": {
+     "days": 2849,
+     "aYear": 0.1888,
+     "t": 1.8527,
+     "low": -0.0109,
+     "high": 0.3885
+    },
+    "early": {
+     "days": 1299,
+     "aYear": 0.5377,
+     "t": 2.7856,
+     "low": 0.1594,
+     "high": 0.9161
+    },
+    "late": {
+     "days": 1550,
+     "aYear": -0.1037,
+     "t": -1.1922,
+     "low": -0.2741,
+     "high": 0.0668
+    }
+   },
+   "costAYear": 0.0178,
+   "beforeCosts": {
+    "days": 3099,
+    "aYear": 0.3386,
+    "t": 2.6083,
+    "low": 0.0842,
+    "high": 0.5931
+   },
+   "holding": {
+    "whole": {
+     "days": 3099,
+     "aYear": 0.5811,
+     "t": 2.152,
+     "low": 0.0518,
+     "high": 1.1104
+    },
+    "early": {
+     "days": 1549,
+     "aYear": 0.9076,
+     "t": 2.0806,
+     "low": 0.0526,
+     "high": 1.7626
+    },
+    "late": {
+     "days": 1550,
+     "aYear": 0.2549,
+     "t": 0.8065,
+     "low": -0.3645,
+     "high": 0.8742
+    }
+   },
+   "grows": {
+    "follow": 0.3266,
+    "hold": 0.3421,
+    "cash": 0.0259
+   },
+   "beat": 0.955,
+   "p": 0.031964,
+   "enough": true,
+   "adjusted": 1,
+   "verdict": "did not pass",
+   "why": "its days in were not clearly better than its days out; not ahead in both halves; does not survive the correction over the whole register"
+  },
+  {
+   "market": "commodities",
+   "rule": "shown",
+   "names": 8,
+   "from": "2007-04-19",
+   "to": "2026-12-01",
+   "cut": "2017-02-06",
+   "share": 0.0893,
+   "changesAYear": 11.9997,
+   "entries": [
+    317,
+    534
+   ],
+   "cash": {
+    "whole": {
+     "days": 4937,
+     "aYear": -0.0007,
+     "t": -0.0727,
+     "low": -0.0209,
+     "high": 0.0194
+    },
+    "early": {
+     "days": 2468,
+     "aYear": -0.0068,
+     "t": -0.4348,
+     "low": -0.0377,
+     "high": 0.024
+    },
+    "late": {
+     "days": 2469,
+     "aYear": 0.0053,
+     "t": 0.4048,
+     "low": -0.0205,
+     "high": 0.0312
+    }
+   },
+   "hold": {
+    "whole": {
+     "days": 4937,
+     "aYear": 0.0111,
+     "t": 0.2915,
+     "low": -0.0635,
+     "high": 0.0857
+    },
+    "early": {
+     "days": 2468,
+     "aYear": 0.0483,
+     "t": 0.8255,
+     "low": -0.0663,
+     "high": 0.1629
+    },
+    "late": {
+     "days": 2469,
+     "aYear": -0.0261,
+     "t": -0.5354,
+     "low": -0.1214,
+     "high": 0.0693
+    }
+   },
+   "daysPicked": {
+    "whole": {
+     "days": 4687,
+     "aYear": -0.0042,
+     "t": -0.438,
+     "low": -0.023,
+     "high": 0.0146
+    },
+    "early": {
+     "days": 2218,
+     "aYear": -0.012,
+     "t": -0.7753,
+     "low": -0.0424,
+     "high": 0.0184
+    },
+    "late": {
+     "days": 2469,
+     "aYear": 0.0028,
+     "t": 0.2408,
+     "low": -0.0201,
+     "high": 0.0258
+    }
+   },
+   "costAYear": 0.0063,
+   "beforeCosts": {
+    "days": 4937,
+    "aYear": 0.0055,
+    "t": 0.5364,
+    "low": -0.0147,
+    "high": 0.0257
+   },
+   "holding": {
+    "whole": {
+     "days": 4937,
+     "aYear": -0.0118,
+     "t": -0.2884,
+     "low": -0.0924,
+     "high": 0.0687
+    },
+    "early": {
+     "days": 2468,
+     "aYear": -0.0551,
+     "t": -0.8876,
+     "low": -0.1768,
+     "high": 0.0666
+    },
+    "late": {
+     "days": 2469,
+     "aYear": 0.0314,
+     "t": 0.5853,
+     "low": -0.0738,
+     "high": 0.1366
+    }
+   },
+   "grows": {
+    "follow": 0.0121,
+    "hold": -0.015,
+    "cash": 0.0139
+   },
+   "beat": 0.78,
+   "p": 0.669295,
+   "enough": true,
+   "adjusted": 1,
+   "verdict": "did not pass",
+   "why": "behind cash after costs; its days in were not clearly better than its days out; not ahead in both halves; does not beat 95 in 100 random controls; does not survive the correction over the whole register"
+  },
+  {
+   "market": "commodities",
+   "rule": "two",
+   "names": 8,
+   "from": "2007-04-19",
+   "to": "2026-12-01",
+   "cut": "2017-02-06",
+   "share": 0.1923,
+   "changesAYear": 5.605,
+   "entries": [
+    150,
+    247
+   ],
+   "cash": {
+    "whole": {
+     "days": 4937,
+     "aYear": 0.0221,
+     "t": 1.2878,
+     "low": -0.0115,
+     "high": 0.0556
+    },
+    "early": {
+     "days": 2468,
+     "aYear": 0.0238,
+     "t": 0.9624,
+     "low": -0.0247,
+     "high": 0.0723
+    },
+    "late": {
+     "days": 2469,
+     "aYear": 0.0203,
+     "t": 0.8569,
+     "low": -0.0261,
+     "high": 0.0667
+    }
+   },
+   "hold": {
+    "whole": {
+     "days": 4937,
+     "aYear": 0.0339,
+     "t": 0.9919,
+     "low": -0.0331,
+     "high": 0.1009
+    },
+    "early": {
+     "days": 2468,
+     "aYear": 0.0789,
+     "t": 1.4862,
+     "low": -0.0252,
+     "high": 0.183
+    },
+    "late": {
+     "days": 2469,
+     "aYear": -0.0111,
+     "t": -0.2589,
+     "low": -0.0951,
+     "high": 0.0729
+    }
+   },
+   "daysPicked": {
+    "whole": {
+     "days": 4687,
+     "aYear": 0.0198,
+     "t": 1.3364,
+     "low": -0.0093,
+     "high": 0.0489
+    },
+    "early": {
+     "days": 2218,
+     "aYear": 0.0254,
+     "t": 1.101,
+     "low": -0.0198,
+     "high": 0.0706
+    },
+    "late": {
+     "days": 2469,
+     "aYear": 0.0148,
+     "t": 0.7774,
+     "low": -0.0226,
+     "high": 0.0522
+    }
+   },
+   "costAYear": 0.0029,
+   "beforeCosts": {
+    "days": 4937,
+    "aYear": 0.0249,
+    "t": 1.4577,
+    "low": -0.0086,
+    "high": 0.0585
+   },
+   "holding": {
+    "whole": {
+     "days": 4937,
+     "aYear": -0.0118,
+     "t": -0.2884,
+     "low": -0.0924,
+     "high": 0.0687
+    },
+    "early": {
+     "days": 2468,
+     "aYear": -0.0551,
+     "t": -0.8876,
+     "low": -0.1768,
+     "high": 0.0666
+    },
+    "late": {
+     "days": 2469,
+     "aYear": 0.0314,
+     "t": 0.5853,
+     "low": -0.0738,
+     "high": 0.1366
+    }
+   },
+   "grows": {
+    "follow": 0.0333,
+    "hold": -0.015,
+    "cash": 0.0139
+   },
+   "beat": 0.968,
+   "p": 0.098908,
+   "enough": true,
+   "adjusted": 1,
+   "verdict": "did not pass",
+   "why": "not 2 standard errors above cash; its days in were not clearly better than its days out; does not survive the correction over the whole register"
+  },
+  {
+   "market": "commodities",
+   "rule": "weekly",
+   "names": 8,
+   "from": "2007-04-19",
+   "to": "2026-12-01",
+   "cut": "2017-02-06",
+   "share": 0.0901,
+   "changesAYear": 5.6403,
+   "entries": [
+    159,
+    241
+   ],
+   "cash": {
+    "whole": {
+     "days": 4937,
+     "aYear": 0.014,
+     "t": 1.3795,
+     "low": -0.0059,
+     "high": 0.034
+    },
+    "early": {
+     "days": 2468,
+     "aYear": 0.0156,
+     "t": 1.0398,
+     "low": -0.0138,
+     "high": 0.0451
+    },
+    "late": {
+     "days": 2469,
+     "aYear": 0.0125,
+     "t": 0.9071,
+     "low": -0.0145,
+     "high": 0.0394
+    }
+   },
+   "hold": {
+    "whole": {
+     "days": 4937,
+     "aYear": 0.0259,
+     "t": 0.6857,
+     "low": -0.0481,
+     "high": 0.0999
+    },
+    "early": {
+     "days": 2468,
+     "aYear": 0.0707,
+     "t": 1.2285,
+     "low": -0.0421,
+     "high": 0.1836
+    },
+    "late": {
+     "days": 2469,
+     "aYear": -0.0189,
+     "t": -0.3892,
+     "low": -0.1143,
+     "high": 0.0764
+    }
+   },
+   "daysPicked": {
+    "whole": {
+     "days": 4687,
+     "aYear": 0.013,
+     "t": 1.4011,
+     "low": -0.0052,
+     "high": 0.0313
+    },
+    "early": {
+     "days": 2218,
+     "aYear": 0.0166,
+     "t": 1.1657,
+     "low": -0.0113,
+     "high": 0.0444
+    },
+    "late": {
+     "days": 2469,
+     "aYear": 0.0099,
+     "t": 0.8091,
+     "low": -0.0141,
+     "high": 0.0339
+    }
+   },
+   "costAYear": 0.003,
+   "beforeCosts": {
+    "days": 4937,
+    "aYear": 0.017,
+    "t": 1.6718,
+    "low": -0.0029,
+    "high": 0.037
+   },
+   "holding": {
+    "whole": {
+     "days": 4937,
+     "aYear": -0.0118,
+     "t": -0.2884,
+     "low": -0.0924,
+     "high": 0.0687
+    },
+    "early": {
+     "days": 2468,
+     "aYear": -0.0551,
+     "t": -0.8876,
+     "low": -0.1768,
+     "high": 0.0666
+    },
+    "late": {
+     "days": 2469,
+     "aYear": 0.0314,
+     "t": 0.5853,
+     "low": -0.0738,
+     "high": 0.1366
+    }
+   },
+   "grows": {
+    "follow": 0.0271,
+    "hold": -0.015,
+    "cash": 0.0139
+   },
+   "beat": 0.961,
+   "p": 0.08387,
+   "enough": true,
+   "adjusted": 1,
+   "verdict": "did not pass",
+   "why": "not 2 standard errors above cash; its days in were not clearly better than its days out; does not survive the correction over the whole register"
+  },
+  {
+   "market": "commodities",
+   "rule": "band",
+   "names": 8,
+   "from": "2007-04-19",
+   "to": "2026-12-01",
+   "cut": "2017-02-06",
+   "share": 0.2863,
+   "changesAYear": 3.1938,
+   "entries": [
+    90,
+    136
+   ],
+   "cash": {
+    "whole": {
+     "days": 4937,
+     "aYear": 0.0128,
+     "t": 0.6143,
+     "low": -0.0281,
+     "high": 0.0537
+    },
+    "early": {
+     "days": 2468,
+     "aYear": 0.0077,
+     "t": 0.2536,
+     "low": -0.0515,
+     "high": 0.0668
+    },
+    "late": {
+     "days": 2469,
+     "aYear": 0.018,
+     "t": 0.624,
+     "low": -0.0385,
+     "high": 0.0744
+    }
+   },
+   "hold": {
+    "whole": {
+     "days": 4937,
+     "aYear": 0.0247,
+     "t": 0.7854,
+     "low": -0.0369,
+     "high": 0.0862
+    },
+    "early": {
+     "days": 2468,
+     "aYear": 0.0628,
+     "t": 1.2769,
+     "low": -0.0336,
+     "high": 0.1591
+    },
+    "late": {
+     "days": 2469,
+     "aYear": -0.0134,
+     "t": -0.345,
+     "low": -0.0897,
+     "high": 0.0629
+    }
+   },
+   "daysPicked": {
+    "whole": {
+     "days": 4687,
+     "aYear": 0.0143,
+     "t": 0.865,
+     "low": -0.0182,
+     "high": 0.0469
+    },
+    "early": {
+     "days": 2218,
+     "aYear": 0.0196,
+     "t": 0.7514,
+     "low": -0.0315,
+     "high": 0.0707
+    },
+    "late": {
+     "days": 2469,
+     "aYear": 0.0096,
+     "t": 0.4582,
+     "low": -0.0316,
+     "high": 0.0509
+    }
+   },
+   "costAYear": 0.0016,
+   "beforeCosts": {
+    "days": 4937,
+    "aYear": 0.0144,
+    "t": 0.6934,
+    "low": -0.0264,
+    "high": 0.0553
+   },
+   "holding": {
+    "whole": {
+     "days": 4937,
+     "aYear": -0.0118,
+     "t": -0.2884,
+     "low": -0.0924,
+     "high": 0.0687
+    },
+    "early": {
+     "days": 2468,
+     "aYear": -0.0551,
+     "t": -0.8876,
+     "low": -0.1768,
+     "high": 0.0666
+    },
+    "late": {
+     "days": 2469,
+     "aYear": 0.0314,
+     "t": 0.5853,
+     "low": -0.0738,
+     "high": 0.1366
+    }
+   },
+   "grows": {
+    "follow": 0.0224,
+    "hold": -0.015,
+    "cash": 0.0139
+   },
+   "beat": 0.853,
+   "p": 0.269503,
+   "enough": true,
+   "adjusted": 1,
+   "verdict": "did not pass",
+   "why": "not 2 standard errors above cash; its days in were not clearly better than its days out; does not beat 95 in 100 random controls; does not survive the correction over the whole register"
+  },
+  {
+   "market": "currencies",
+   "rule": "shown",
+   "names": 23,
+   "from": "2007-09-26",
+   "to": "2026-12-01",
+   "cut": "2017-04-28",
+   "share": 0.057,
+   "changesAYear": 8.1033,
+   "entries": [
+    961,
+    824
+   ],
+   "cash": {
+    "whole": {
+     "days": 4989,
+     "aYear": -0.0018,
+     "t": -1.037,
+     "low": -0.0052,
+     "high": 0.0016
+    },
+    "early": {
+     "days": 2494,
+     "aYear": -0.002,
+     "t": -0.7107,
+     "low": -0.0077,
+     "high": 0.0036
+    },
+    "late": {
+     "days": 2495,
+     "aYear": -0.0016,
+     "t": -0.7974,
+     "low": -0.0054,
+     "high": 0.0023
+    }
+   },
+   "hold": {
+    "whole": {
+     "days": 4989,
+     "aYear": -0.0035,
+     "t": -0.38,
+     "low": -0.0214,
+     "high": 0.0144
+    },
+    "early": {
+     "days": 2494,
+     "aYear": 0.0077,
+     "t": 0.4904,
+     "low": -0.023,
+     "high": 0.0384
+    },
+    "late": {
+     "days": 2495,
+     "aYear": -0.0146,
+     "t": -1.5824,
+     "low": -0.0327,
+     "high": 0.0035
+    }
+   },
+   "daysPicked": {
+    "whole": {
+     "days": 4739,
+     "aYear": -0.0016,
+     "t": -0.8946,
+     "low": -0.0051,
+     "high": 0.0019
+    },
+    "early": {
+     "days": 2244,
+     "aYear": -0.0008,
+     "t": -0.2545,
+     "low": -0.0069,
+     "high": 0.0053
+    },
+    "late": {
+     "days": 2495,
+     "aYear": -0.0023,
+     "t": -1.2275,
+     "low": -0.006,
+     "high": 0.0014
+    }
+   },
+   "costAYear": 0.002,
+   "beforeCosts": {
+    "days": 4989,
+    "aYear": 0.0002,
+    "t": 0.1231,
+    "low": -0.0032,
+    "high": 0.0036
+   },
+   "holding": {
+    "whole": {
+     "days": 4989,
+     "aYear": 0.0017,
+     "t": 0.1784,
+     "low": -0.0165,
+     "high": 0.0199
+    },
+    "early": {
+     "days": 2494,
+     "aYear": -0.0097,
+     "t": -0.6162,
+     "low": -0.0407,
+     "high": 0.0212
+    },
+    "late": {
+     "days": 2495,
+     "aYear": 0.013,
+     "t": 1.3524,
+     "low": -0.0059,
+     "high": 0.032
+    }
+   },
+   "grows": {
+    "follow": -0.0018,
+    "hold": 0.0007,
+    "cash": 0
+   },
+   "beat": 0.503,
+   "p": 0.850139,
+   "enough": true,
+   "adjusted": 1,
+   "verdict": "did not pass",
+   "why": "behind cash after costs; its days in were not clearly better than its days out; not ahead in both halves; does not beat 95 in 100 random controls; does not survive the correction over the whole register"
+  },
+  {
+   "market": "currencies",
+   "rule": "two",
+   "names": 23,
+   "from": "2007-09-26",
+   "to": "2026-12-01",
+   "cut": "2017-04-28",
+   "share": 0.1149,
+   "changesAYear": 4.4163,
+   "entries": [
+    501,
+    473
+   ],
+   "cash": {
+    "whole": {
+     "days": 4989,
+     "aYear": -0.0014,
+     "t": -0.5219,
+     "low": -0.0069,
+     "high": 0.004
+    },
+    "early": {
+     "days": 2494,
+     "aYear": -0.0001,
+     "t": -0.0186,
+     "low": -0.0091,
+     "high": 0.0089
+    },
+    "late": {
+     "days": 2495,
+     "aYear": -0.0028,
+     "t": -0.9066,
+     "low": -0.0089,
+     "high": 0.0033
+    }
+   },
+   "hold": {
+    "whole": {
+     "days": 4989,
+     "aYear": -0.0031,
+     "t": -0.3358,
+     "low": -0.0212,
+     "high": 0.015
+    },
+    "early": {
+     "days": 2494,
+     "aYear": 0.0097,
+     "t": 0.6025,
+     "low": -0.0217,
+     "high": 0.0411
+    },
+    "late": {
+     "days": 2495,
+     "aYear": -0.0158,
+     "t": -1.7481,
+     "low": -0.0336,
+     "high": 0.0019
+    }
+   },
+   "daysPicked": {
+    "whole": {
+     "days": 4739,
+     "aYear": -0.0012,
+     "t": -0.3991,
+     "low": -0.0072,
+     "high": 0.0048
+    },
+    "early": {
+     "days": 2244,
+     "aYear": 0.0022,
+     "t": 0.3944,
+     "low": -0.0088,
+     "high": 0.0132
+    },
+    "late": {
+     "days": 2495,
+     "aYear": -0.0043,
+     "t": -1.479,
+     "low": -0.01,
+     "high": 0.0014
+    }
+   },
+   "costAYear": 0.0011,
+   "beforeCosts": {
+    "days": 4989,
+    "aYear": -0.0003,
+    "t": -0.1229,
+    "low": -0.0058,
+    "high": 0.0051
+   },
+   "holding": {
+    "whole": {
+     "days": 4989,
+     "aYear": 0.0017,
+     "t": 0.1784,
+     "low": -0.0165,
+     "high": 0.0199
+    },
+    "early": {
+     "days": 2494,
+     "aYear": -0.0097,
+     "t": -0.6162,
+     "low": -0.0407,
+     "high": 0.0212
+    },
+    "late": {
+     "days": 2495,
+     "aYear": 0.013,
+     "t": 1.3524,
+     "low": -0.0059,
+     "high": 0.032
+    }
+   },
+   "grows": {
+    "follow": -0.0015,
+    "hold": 0.0007,
+    "cash": 0
+   },
+   "beat": 0.405,
+   "p": 0.699138,
+   "enough": true,
+   "adjusted": 1,
+   "verdict": "did not pass",
+   "why": "behind cash after costs; its days in were not clearly better than its days out; not ahead in both halves; does not beat 95 in 100 random controls; does not survive the correction over the whole register"
+  },
+  {
+   "market": "currencies",
+   "rule": "weekly",
+   "names": 23,
+   "from": "2007-09-26",
+   "to": "2026-12-01",
+   "cut": "2017-04-28",
+   "share": 0.0565,
+   "changesAYear": 3.5348,
+   "entries": [
+    418,
+    361
+   ],
+   "cash": {
+    "whole": {
+     "days": 4989,
+     "aYear": -0.0005,
+     "t": -0.3068,
+     "low": -0.0036,
+     "high": 0.0026
+    },
+    "early": {
+     "days": 2494,
+     "aYear": 0,
+     "t": -0.0008,
+     "low": -0.0051,
+     "high": 0.0051
+    },
+    "late": {
+     "days": 2495,
+     "aYear": -0.001,
+     "t": -0.5329,
+     "low": -0.0046,
+     "high": 0.0026
+    }
+   },
+   "hold": {
+    "whole": {
+     "days": 4989,
+     "aYear": -0.0021,
+     "t": -0.2366,
+     "low": -0.0199,
+     "high": 0.0156
+    },
+    "early": {
+     "days": 2494,
+     "aYear": 0.0097,
+     "t": 0.6242,
+     "low": -0.0208,
+     "high": 0.0403
+    },
+    "late": {
+     "days": 2495,
+     "aYear": -0.014,
+     "t": -1.5292,
+     "low": -0.032,
+     "high": 0.004
+    }
+   },
+   "daysPicked": {
+    "whole": {
+     "days": 4739,
+     "aYear": -0.0007,
+     "t": -0.4133,
+     "low": -0.0039,
+     "high": 0.0025
+    },
+    "early": {
+     "days": 2244,
+     "aYear": 0.0005,
+     "t": 0.1739,
+     "low": -0.0051,
+     "high": 0.0061
+    },
+    "late": {
+     "days": 2495,
+     "aYear": -0.0017,
+     "t": -0.9936,
+     "low": -0.0051,
+     "high": 0.0017
+    }
+   },
+   "costAYear": 0.0009,
+   "beforeCosts": {
+    "days": 4989,
+    "aYear": 0.0004,
+    "t": 0.245,
+    "low": -0.0028,
+    "high": 0.0035
+   },
+   "holding": {
+    "whole": {
+     "days": 4989,
+     "aYear": 0.0017,
+     "t": 0.1784,
+     "low": -0.0165,
+     "high": 0.0199
+    },
+    "early": {
+     "days": 2494,
+     "aYear": -0.0097,
+     "t": -0.6162,
+     "low": -0.0407,
+     "high": 0.0212
+    },
+    "late": {
+     "days": 2495,
+     "aYear": 0.013,
+     "t": 1.3524,
+     "low": -0.0059,
+     "high": 0.032
+    }
+   },
+   "grows": {
+    "follow": -0.0005,
+    "hold": 0.0007,
+    "cash": 0
+   },
+   "beat": 0.576,
+   "p": 0.6603,
+   "enough": true,
+   "adjusted": 1,
+   "verdict": "did not pass",
+   "why": "behind cash after costs; its days in were not clearly better than its days out; not ahead in both halves; does not beat 95 in 100 random controls; does not survive the correction over the whole register"
+  },
+  {
+   "market": "currencies",
+   "rule": "band",
+   "names": 23,
+   "from": "2007-09-26",
+   "to": "2026-12-01",
+   "cut": "2017-04-28",
+   "share": 0.227,
+   "changesAYear": 2.5126,
+   "entries": [
+    288,
+    267
+   ],
+   "cash": {
+    "whole": {
+     "days": 4989,
+     "aYear": -0.002,
+     "t": -0.5119,
+     "low": -0.0097,
+     "high": 0.0057
+    },
+    "early": {
+     "days": 2494,
+     "aYear": -0.0012,
+     "t": -0.1787,
+     "low": -0.0138,
+     "high": 0.0115
+    },
+    "late": {
+     "days": 2495,
+     "aYear": -0.0028,
+     "t": -0.6451,
+     "low": -0.0115,
+     "high": 0.0058
+    }
+   },
+   "hold": {
+    "whole": {
+     "days": 4989,
+     "aYear": -0.0037,
+     "t": -0.4154,
+     "low": -0.0209,
+     "high": 0.0136
+    },
+    "early": {
+     "days": 2494,
+     "aYear": 0.0086,
+     "t": 0.5548,
+     "low": -0.0217,
+     "high": 0.0389
+    },
+    "late": {
+     "days": 2495,
+     "aYear": -0.0159,
+     "t": -1.922,
+     "low": -0.0321,
+     "high": 0.0003
+    }
+   },
+   "daysPicked": {
+    "whole": {
+     "days": 4739,
+     "aYear": -0.0026,
+     "t": -0.6374,
+     "low": -0.0106,
+     "high": 0.0054
+    },
+    "early": {
+     "days": 2244,
+     "aYear": 0.0008,
+     "t": 0.109,
+     "low": -0.0139,
+     "high": 0.0156
+    },
+    "late": {
+     "days": 2495,
+     "aYear": -0.0057,
+     "t": -1.5024,
+     "low": -0.0131,
+     "high": 0.0017
+    }
+   },
+   "costAYear": 0.0006,
+   "beforeCosts": {
+    "days": 4989,
+    "aYear": -0.0014,
+    "t": -0.3512,
+    "low": -0.009,
+    "high": 0.0063
+   },
+   "holding": {
+    "whole": {
+     "days": 4989,
+     "aYear": 0.0017,
+     "t": 0.1784,
+     "low": -0.0165,
+     "high": 0.0199
+    },
+    "early": {
+     "days": 2494,
+     "aYear": -0.0097,
+     "t": -0.6162,
+     "low": -0.0407,
+     "high": 0.0212
+    },
+    "late": {
+     "days": 2495,
+     "aYear": 0.013,
+     "t": 1.3524,
+     "low": -0.0059,
+     "high": 0.032
+    }
+   },
+   "grows": {
+    "follow": -0.0022,
+    "hold": 0.0007,
+    "cash": 0
+   },
+   "beat": 0.315,
+   "p": 0.738078,
+   "enough": true,
+   "adjusted": 1,
+   "verdict": "did not pass",
+   "why": "behind cash after costs; its days in were not clearly better than its days out; not ahead in both halves; does not beat 95 in 100 random controls; does not survive the correction over the whole register"
+  }
+ ],
+ "also": {
+  "coins": {
+   "sameClose": {
+    "cash": {
+     "days": 3100,
+     "aYear": 0.0302,
+     "t": 0.5871,
+     "low": -0.0707,
+     "high": 0.1311
+    },
+    "hold": {
+     "days": 3100,
+     "aYear": -0.5484,
+     "t": -2.2242,
+     "low": -1.0316,
+     "high": -0.0651
+    },
+    "daysPicked": {
+     "days": 2850,
+     "aYear": -0.0146,
+     "t": -0.3102,
+     "low": -0.1068,
+     "high": 0.0776
+    },
+    "beforeCosts": {
+     "days": 3100,
+     "aYear": 0.1022,
+     "t": 1.9179,
+     "low": -0.0022,
+     "high": 0.2067
+    }
+   },
+   "doubleCosts": {
+    "cash": {
+     "days": 3099,
+     "aYear": -0.0385,
+     "t": -0.8146,
+     "low": -0.1311,
+     "high": 0.0541
+    },
+    "hold": {
+     "days": 3099,
+     "aYear": -0.6196,
+     "t": -2.4829,
+     "low": -1.1087,
+     "high": -0.1305
+    },
+    "daysPicked": {
+     "days": 2849,
+     "aYear": -0.0857,
+     "t": -1.9484,
+     "low": -0.1718,
+     "high": 0.0005
+    },
+    "beforeCosts": {
+     "days": 3099,
+     "aYear": 0.1056,
+     "t": 2.1164,
+     "low": 0.0078,
+     "high": 0.2034
+    }
+   },
+   "onDaysIn": {
+    "inAYear": 1.1933,
+    "outAYear": 0.4338
+   },
+   "byName": [
+    {
+     "id": "AAVE-USD",
+     "follow": -0.1049,
+     "hold": 0.2147
+    },
+    {
+     "id": "ADA-USD",
+     "follow": 0.1136,
+     "hold": 0.4012
+    },
+    {
+     "id": "ALGO-USD",
+     "follow": -0.0761,
+     "hold": 0.3601
+    },
+    {
+     "id": "APT-USD",
+     "follow": 0.2536,
+     "hold": -0.5252
+    },
+    {
+     "id": "ATOM-USD",
+     "follow": -0.0351,
+     "hold": 0.3825
+    },
+    {
+     "id": "AVAX-USD",
+     "follow": 0.0816,
+     "hold": 0.2327
+    },
+    {
+     "id": "BCH-USD",
+     "follow": 0.024,
+     "hold": 0.2648
+    },
+    {
+     "id": "BNB-USD",
+     "follow": -0.0193,
+     "hold": 0.7229
+    },
+    {
+     "id": "BTC-USD",
+     "follow": 0.1068,
+     "hold": 0.5332
+    },
+    {
+     "id": "CRV-USD",
+     "follow": -0.3429,
+     "hold": 0.2324
+    },
+    {
+     "id": "DOGE-USD",
+     "follow": 0.2648,
+     "hold": 1.1545
+    },
+    {
+     "id": "DOT-USD",
+     "follow": 0.0453,
+     "hold": -0.3041
+    },
+    {
+     "id": "ETH-USD",
+     "follow": 0.0867,
+     "hold": 0.4229
+    },
+    {
+     "id": "FIL-USD",
+     "follow": -0.1334,
+     "hold": 0.842
+    },
+    {
+     "id": "HBAR-USD",
+     "follow": -0.1047,
+     "hold": 0.5973
+    },
+    {
+     "id": "ICP-USD",
+     "follow": -0.0083,
+     "hold": -0.1021
+    },
+    {
+     "id": "INJ-USD",
+     "follow": -0.2925,
+     "hold": 0.5153
+    },
+    {
+     "id": "LINK-USD",
+     "follow": 0.1264,
+     "hold": 0.951
+    },
+    {
+     "id": "LTC-USD",
+     "follow": 0.1385,
+     "hold": 0.4054
+    },
+    {
+     "id": "NEAR-USD",
+     "follow": 0.1066,
+     "hold": 0.5647
+    },
+    {
+     "id": "QNT-USD",
+     "follow": 0.1982,
+     "hold": 1.1088
+    },
+    {
+     "id": "SHIB-USD",
+     "follow": 0.011,
+     "hold": 0.0476
+    },
+    {
+     "id": "SOL-USD",
+     "follow": 0.0777,
+     "hold": 1.1578
+    },
+    {
+     "id": "SUI-USD",
+     "follow": -0.1161,
+     "hold": 0.5216
+    },
+    {
+     "id": "UNI-USD",
+     "follow": 0.0979,
+     "hold": 0.1471
+    },
+    {
+     "id": "XLM-USD",
+     "follow": -0.101,
+     "hold": 0.3318
+    },
+    {
+     "id": "XRP-USD",
+     "follow": -0.0106,
+     "hold": 0.4804
+    },
+    {
+     "id": "ZEC-USD",
+     "follow": -0.026,
+     "hold": 0.7213
+    }
+   ],
+   "check": {
+    "shown": {
+     "days": 3099,
+     "from": "2018-06-08",
+     "to": "2026-12-01",
+     "cash": 0.0336,
+     "cashT": 0.6956,
+     "early": 0.1299,
+     "late": -0.0627,
+     "hold": -0.5475,
+     "picked": -0.0083,
+     "pickedT": -0.1856,
+     "cost": 0.0721,
+     "share": 0.0745,
+     "changes": 13.9096
+    },
+    "two": {
+     "days": 3099,
+     "from": "2018-06-08",
+     "to": "2026-12-01",
+     "cash": 0.2819,
+     "cashT": 2.5122,
+     "early": 0.5594,
+     "late": 0.0046,
+     "hold": -0.2992,
+     "picked": 0.1962,
+     "pickedT": 2.0538,
+     "cost": 0.0297,
+     "share": 0.1734,
+     "changes": 5.878
+    },
+    "weekly": {
+     "days": 3099,
+     "from": "2018-06-08",
+     "to": "2026-12-01",
+     "cash": 0.1084,
+     "cashT": 2.0375,
+     "early": 0.2034,
+     "late": 0.0135,
+     "hold": -0.4727,
+     "picked": 0.0733,
+     "pickedT": 1.5188,
+     "cost": 0.0269,
+     "share": 0.0749,
+     "changes": 5.233
+    },
+    "band": {
+     "days": 3099,
+     "from": "2018-06-08",
+     "to": "2026-12-01",
+     "cash": 0.3208,
+     "cashT": 2.4677,
+     "early": 0.6862,
+     "late": -0.0443,
+     "hold": -0.2603,
+     "picked": 0.1888,
+     "pickedT": 1.8527,
+     "cost": 0.0178,
+     "share": 0.2405,
+     "changes": 3.6829
+    }
+   }
+  },
+  "commodities": {
+   "sameClose": {
+    "cash": {
+     "days": 4937,
+     "aYear": 0.0092,
+     "t": 0.8652,
+     "low": -0.0117,
+     "high": 0.0302
+    },
+    "hold": {
+     "days": 4937,
+     "aYear": 0.0211,
+     "t": 0.5582,
+     "low": -0.053,
+     "high": 0.0952
+    },
+    "daysPicked": {
+     "days": 4687,
+     "aYear": 0.006,
+     "t": 0.6284,
+     "low": -0.0126,
+     "high": 0.0245
+    },
+    "beforeCosts": {
+     "days": 4937,
+     "aYear": 0.0155,
+     "t": 1.4462,
+     "low": -0.0055,
+     "high": 0.0365
+    }
+   },
+   "doubleCosts": {
+    "cash": {
+     "days": 4937,
+     "aYear": -0.007,
+     "t": -0.6836,
+     "low": -0.0272,
+     "high": 0.0131
+    },
+    "hold": {
+     "days": 4937,
+     "aYear": 0.0048,
+     "t": 0.1265,
+     "low": -0.0699,
+     "high": 0.0796
+    },
+    "daysPicked": {
+     "days": 4687,
+     "aYear": -0.0102,
+     "t": -1.0541,
+     "low": -0.0291,
+     "high": 0.0087
+    },
+    "beforeCosts": {
+     "days": 4937,
+     "aYear": 0.0055,
+     "t": 0.5364,
+     "low": -0.0147,
+     "high": 0.0257
+    }
+   },
+   "onDaysIn": {
+    "inAYear": 0.0458,
+    "outAYear": -0.0181
+   },
+   "byName": [
+    {
+     "id": "GC=F",
+     "follow": 0.0099,
+     "hold": 0.0862
+    },
+    {
+     "id": "SI=F",
+     "follow": -0.0199,
+     "hold": 0.0987
+    },
+    {
+     "id": "PL=F",
+     "follow": -0.0166,
+     "hold": 0.0035
+    },
+    {
+     "id": "HG=F",
+     "follow": -0.0081,
+     "hold": 0.0316
+    },
+    {
+     "id": "CL=F",
+     "follow": 0.0055,
+     "hold": 0.0058
+    },
+    {
+     "id": "NG=F",
+     "follow": 0.0238,
+     "hold": -0.2242
+    },
+    {
+     "id": "ZC=F",
+     "follow": -0.0137,
+     "hold": -0.0126
+    },
+    {
+     "id": "ZW=F",
+     "follow": -0.0014,
+     "hold": -0.0953
+    }
+   ],
+   "check": {
+    "shown": {
+     "days": 4937,
+     "from": "2007-04-19",
+     "to": "2026-12-01",
+     "cash": -0.0007,
+     "cashT": -0.0727,
+     "early": -0.0068,
+     "late": 0.0053,
+     "hold": 0.0111,
+     "picked": -0.0042,
+     "pickedT": -0.438,
+     "cost": 0.0063,
+     "share": 0.0893,
+     "changes": 11.9997
+    },
+    "two": {
+     "days": 4937,
+     "from": "2007-04-19",
+     "to": "2026-12-01",
+     "cash": 0.0221,
+     "cashT": 1.2878,
+     "early": 0.0238,
+     "late": 0.0203,
+     "hold": 0.0339,
+     "picked": 0.0198,
+     "pickedT": 1.3364,
+     "cost": 0.0029,
+     "share": 0.1923,
+     "changes": 5.605
+    },
+    "weekly": {
+     "days": 4937,
+     "from": "2007-04-19",
+     "to": "2026-12-01",
+     "cash": 0.014,
+     "cashT": 1.3795,
+     "early": 0.0156,
+     "late": 0.0125,
+     "hold": 0.0259,
+     "picked": 0.013,
+     "pickedT": 1.4011,
+     "cost": 0.003,
+     "share": 0.0901,
+     "changes": 5.6403
+    },
+    "band": {
+     "days": 4937,
+     "from": "2007-04-19",
+     "to": "2026-12-01",
+     "cash": 0.0128,
+     "cashT": 0.6143,
+     "early": 0.0077,
+     "late": 0.018,
+     "hold": 0.0247,
+     "picked": 0.0143,
+     "pickedT": 0.865,
+     "cost": 0.0016,
+     "share": 0.2863,
+     "changes": 3.1938
+    }
+   }
+  },
+  "currencies": {
+   "sameClose": {
+    "cash": {
+     "days": 4990,
+     "aYear": -0.0048,
+     "t": -2.625,
+     "low": -0.0084,
+     "high": -0.0012
+    },
+    "hold": {
+     "days": 4990,
+     "aYear": -0.0066,
+     "t": -0.7201,
+     "low": -0.0244,
+     "high": 0.0113
+    },
+    "daysPicked": {
+     "days": 4740,
+     "aYear": -0.0041,
+     "t": -2.2108,
+     "low": -0.0077,
+     "high": -0.0005
+    },
+    "beforeCosts": {
+     "days": 4990,
+     "aYear": -0.0028,
+     "t": -1.5368,
+     "low": -0.0064,
+     "high": 0.0008
+    }
+   },
+   "doubleCosts": {
+    "cash": {
+     "days": 4989,
+     "aYear": -0.0038,
+     "t": -2.1966,
+     "low": -0.0073,
+     "high": -0.0004
+    },
+    "hold": {
+     "days": 4989,
+     "aYear": -0.0055,
+     "t": -0.6017,
+     "low": -0.0234,
+     "high": 0.0124
+    },
+    "daysPicked": {
+     "days": 4739,
+     "aYear": -0.0035,
+     "t": -1.9759,
+     "low": -0.007,
+     "high": 0
+    },
+    "beforeCosts": {
+     "days": 4989,
+     "aYear": 0.0002,
+     "t": 0.1231,
+     "low": -0.0032,
+     "high": 0.0036
+    }
+   },
+   "onDaysIn": {
+    "inAYear": 0.0067,
+    "outAYear": 0.0025
+   },
+   "majorsOnly": {
+    "cash": {
+     "days": 4960,
+     "aYear": -0.0035,
+     "t": -1.3746,
+     "low": -0.0084,
+     "high": 0.0015
+    },
+    "hold": {
+     "days": 4960,
+     "aYear": -0.0027,
+     "t": -0.3164,
+     "low": -0.0196,
+     "high": 0.0142
+    },
+    "daysPicked": {
+     "days": 4710,
+     "aYear": -0.0045,
+     "t": -1.8727,
+     "low": -0.0092,
+     "high": 0.0002
+    },
+    "beforeCosts": {
+     "days": 4960,
+     "aYear": -0.0015,
+     "t": -0.5839,
+     "low": -0.0064,
+     "high": 0.0035
+    }
+   },
+   "byName": [
+    {
+     "id": "EURUSD",
+     "follow": -0.0009,
+     "hold": -0.0095
+    },
+    {
+     "id": "GBPUSD",
+     "follow": -0.0085,
+     "hold": -0.0182
+    },
+    {
+     "id": "AUDUSD",
+     "follow": 0,
+     "hold": -0.0066
+    },
+    {
+     "id": "NZDUSD",
+     "follow": -0.0053,
+     "hold": -0.0088
+    },
+    {
+     "id": "USDJPY",
+     "follow": -0.0014,
+     "hold": 0.0225
+    },
+    {
+     "id": "USDCAD",
+     "follow": -0.0089,
+     "hold": 0.0221
+    },
+    {
+     "id": "USDCHF",
+     "follow": 0.0006,
+     "hold": -0.0116
+    },
+    {
+     "id": "EURGBP",
+     "follow": -0.0033,
+     "hold": 0.0125
+    },
+    {
+     "id": "EURJPY",
+     "follow": 0.009,
+     "hold": 0.0105
+    },
+    {
+     "id": "GBPJPY",
+     "follow": -0.0007,
+     "hold": 0.0028
+    },
+    {
+     "id": "EURCHF",
+     "follow": -0.0013,
+     "hold": -0.0276
+    },
+    {
+     "id": "AUDJPY",
+     "follow": 0.0058,
+     "hold": 0.0155
+    },
+    {
+     "id": "EURAUD",
+     "follow": -0.0124,
+     "hold": 0.0063
+    },
+    {
+     "id": "EURCAD",
+     "follow": -0.0016,
+     "hold": 0.0087
+    },
+    {
+     "id": "GBPCHF",
+     "follow": 0.0001,
+     "hold": -0.0341
+    },
+    {
+     "id": "CADJPY",
+     "follow": -0.0002,
+     "hold": 0.0078
+    },
+    {
+     "id": "CHFJPY",
+     "follow": 0.0067,
+     "hold": 0.0408
+    },
+    {
+     "id": "AUDNZD",
+     "follow": -0.004,
+     "hold": 0.0044
+    },
+    {
+     "id": "NZDJPY",
+     "follow": 0.0063,
+     "hold": 0.0123
+    },
+    {
+     "id": "GBPAUD",
+     "follow": -0.0018,
+     "hold": -0.0026
+    },
+    {
+     "id": "EURNZD",
+     "follow": -0.0117,
+     "hold": 0.0079
+    },
+    {
+     "id": "AUDCAD",
+     "follow": 0.0005,
+     "hold": 0.0079
+    },
+    {
+     "id": "GBPCAD",
+     "follow": -0.0047,
+     "hold": -0.0002
+    }
+   ],
+   "check": {
+    "shown": {
+     "days": 4989,
+     "from": "2007-09-26",
+     "to": "2026-12-01",
+     "cash": -0.0018,
+     "cashT": -1.037,
+     "early": -0.002,
+     "late": -0.0016,
+     "hold": -0.0035,
+     "picked": -0.0016,
+     "pickedT": -0.8946,
+     "cost": 0.002,
+     "share": 0.057,
+     "changes": 8.1033
+    },
+    "two": {
+     "days": 4989,
+     "from": "2007-09-26",
+     "to": "2026-12-01",
+     "cash": -0.0014,
+     "cashT": -0.5219,
+     "early": -0.0001,
+     "late": -0.0028,
+     "hold": -0.0031,
+     "picked": -0.0012,
+     "pickedT": -0.3991,
+     "cost": 0.0011,
+     "share": 0.1149,
+     "changes": 4.4163
+    },
+    "weekly": {
+     "days": 4989,
+     "from": "2007-09-26",
+     "to": "2026-12-01",
+     "cash": -0.0005,
+     "cashT": -0.3068,
+     "early": 0,
+     "late": -0.001,
+     "hold": -0.0021,
+     "picked": -0.0007,
+     "pickedT": -0.4133,
+     "cost": 0.0009,
+     "share": 0.0565,
+     "changes": 3.5348
+    },
+    "band": {
+     "days": 4989,
+     "from": "2007-09-26",
+     "to": "2026-12-01",
+     "cash": -0.002,
+     "cashT": -0.5119,
+     "early": -0.0012,
+     "late": -0.0028,
+     "hold": -0.0037,
+     "picked": -0.0026,
+     "pickedT": -0.6374,
+     "cost": 0.0006,
+     "share": 0.227,
+     "changes": 2.5126
+    }
+   }
+  }
+ },
+ "coverage": {
+  "coins": [
+   {
+    "id": "AAVE-USD",
+    "from": "2020-10-02",
+    "firstRead": "2021-04-29",
+    "to": "2026-12-01",
+    "closes": 2252
+   },
+   {
+    "id": "ADA-USD",
+    "from": "2017-11-09",
+    "firstRead": "2018-06-06",
+    "to": "2026-12-01",
+    "closes": 3310
+   },
+   {
+    "id": "ALGO-USD",
+    "from": "2019-06-21",
+    "firstRead": "2020-01-16",
+    "to": "2026-12-01",
+    "closes": 2721
+   },
+   {
+    "id": "APT-USD",
+    "from": "2022-10-19",
+    "firstRead": "2023-05-16",
+    "to": "2026-12-01",
+    "closes": 1505
+   },
+   {
+    "id": "ATOM-USD",
+    "from": "2019-03-14",
+    "firstRead": "2019-10-09",
+    "to": "2026-12-01",
+    "closes": 2820
+   },
+   {
+    "id": "AVAX-USD",
+    "from": "2020-07-13",
+    "firstRead": "2021-04-17",
+    "to": "2026-12-01",
+    "closes": 2264
+   },
+   {
+    "id": "BCH-USD",
+    "from": "2017-11-09",
+    "firstRead": "2018-06-06",
+    "to": "2026-12-01",
+    "closes": 3310
+   },
+   {
+    "id": "BNB-USD",
+    "from": "2017-11-09",
+    "firstRead": "2018-06-06",
+    "to": "2026-12-01",
+    "closes": 3310
+   },
+   {
+    "id": "BTC-USD",
+    "from": "2016-12-05",
+    "firstRead": "2017-07-02",
+    "to": "2026-12-01",
+    "closes": 3649
+   },
+   {
+    "id": "CRV-USD",
+    "from": "2020-08-14",
+    "firstRead": "2021-03-11",
+    "to": "2026-12-01",
+    "closes": 2301
+   },
+   {
+    "id": "DOGE-USD",
+    "from": "2017-11-09",
+    "firstRead": "2018-06-06",
+    "to": "2026-12-01",
+    "closes": 3310
+   },
+   {
+    "id": "DOT-USD",
+    "from": "2020-08-20",
+    "firstRead": "2021-03-17",
+    "to": "2026-12-01",
+    "closes": 2295
+   },
+   {
+    "id": "ETH-USD",
+    "from": "2017-11-09",
+    "firstRead": "2018-06-06",
+    "to": "2026-12-01",
+    "closes": 3310
+   },
+   {
+    "id": "FIL-USD",
+    "from": "2017-12-13",
+    "firstRead": "2018-07-10",
+    "to": "2026-12-01",
+    "closes": 3276
+   },
+   {
+    "id": "HBAR-USD",
+    "from": "2019-09-17",
+    "firstRead": "2020-04-13",
+    "to": "2026-12-01",
+    "closes": 2633
+   },
+   {
+    "id": "ICP-USD",
+    "from": "2021-05-10",
+    "firstRead": "2021-12-05",
+    "to": "2026-12-01",
+    "closes": 2032
+   },
+   {
+    "id": "INJ-USD",
+    "from": "2020-10-21",
+    "firstRead": "2021-05-18",
+    "to": "2026-12-01",
+    "closes": 2233
+   },
+   {
+    "id": "LINK-USD",
+    "from": "2017-11-09",
+    "firstRead": "2018-06-06",
+    "to": "2026-12-01",
+    "closes": 3310
+   },
+   {
+    "id": "LTC-USD",
+    "from": "2016-12-05",
+    "firstRead": "2017-07-02",
+    "to": "2026-12-01",
+    "closes": 3649
+   },
+   {
+    "id": "NEAR-USD",
+    "from": "2020-10-14",
+    "firstRead": "2021-05-11",
+    "to": "2026-12-01",
+    "closes": 2240
+   },
+   {
+    "id": "QNT-USD",
+    "from": "2018-08-10",
+    "firstRead": "2019-03-07",
+    "to": "2026-12-01",
+    "closes": 3036
+   },
+   {
+    "id": "SHIB-USD",
+    "from": "2021-04-16",
+    "firstRead": "2021-11-11",
+    "to": "2026-12-01",
+    "closes": 2056
+   },
+   {
+    "id": "SOL-USD",
+    "from": "2020-04-10",
+    "firstRead": "2020-11-05",
+    "to": "2026-12-01",
+    "closes": 2427
+   },
+   {
+    "id": "SUI-USD",
+    "from": "2023-05-03",
+    "firstRead": "2023-11-28",
+    "to": "2026-12-01",
+    "closes": 1309
+   },
+   {
+    "id": "UNI-USD",
+    "from": "2020-09-18",
+    "firstRead": "2021-04-15",
+    "to": "2026-12-01",
+    "closes": 2266
+   },
+   {
+    "id": "XLM-USD",
+    "from": "2017-11-09",
+    "firstRead": "2018-06-06",
+    "to": "2026-12-01",
+    "closes": 3310
+   },
+   {
+    "id": "XRP-USD",
+    "from": "2017-11-09",
+    "firstRead": "2018-06-06",
+    "to": "2026-12-01",
+    "closes": 3310
+   },
+   {
+    "id": "ZEC-USD",
+    "from": "2017-11-09",
+    "firstRead": "2018-06-06",
+    "to": "2026-12-01",
+    "closes": 3310
+   }
+  ],
+  "commodities": [
+   {
+    "id": "GC=F",
+    "from": "2000-08-30",
+    "firstRead": "2007-03-05",
+    "to": "2026-11-30",
+    "closes": 6588
+   },
+   {
+    "id": "SI=F",
+    "from": "2000-08-30",
+    "firstRead": "2007-03-05",
+    "to": "2026-11-30",
+    "closes": 6589
+   },
+   {
+    "id": "PL=F",
+    "from": "2000-01-04",
+    "firstRead": "2007-03-29",
+    "to": "2026-11-30",
+    "closes": 6071
+   },
+   {
+    "id": "HG=F",
+    "from": "2000-08-30",
+    "firstRead": "2007-03-05",
+    "to": "2026-11-30",
+    "closes": 6592
+   },
+   {
+    "id": "CL=F",
+    "from": "2000-08-23",
+    "firstRead": "2007-03-05",
+    "to": "2026-11-30",
+    "closes": 6595
+   },
+   {
+    "id": "NG=F",
+    "from": "2000-08-30",
+    "firstRead": "2007-03-05",
+    "to": "2026-11-30",
+    "closes": 6593
+   },
+   {
+    "id": "ZC=F",
+    "from": "2000-07-17",
+    "firstRead": "2007-03-05",
+    "to": "2026-11-30",
+    "closes": 6599
+   },
+   {
+    "id": "ZW=F",
+    "from": "2000-07-17",
+    "firstRead": "2007-03-05",
+    "to": "2026-11-30",
+    "closes": 6611
+   }
+  ],
+  "currencies": [
+   {
+    "id": "EURUSD",
+    "from": "2006-12-04",
+    "firstRead": "2007-09-24",
+    "to": "2026-12-01",
+    "closes": 5185
+   },
+   {
+    "id": "GBPUSD",
+    "from": "2006-12-04",
+    "firstRead": "2007-09-24",
+    "to": "2026-12-01",
+    "closes": 5197
+   },
+   {
+    "id": "AUDUSD",
+    "from": "2006-12-04",
+    "firstRead": "2007-09-24",
+    "to": "2026-12-01",
+    "closes": 5200
+   },
+   {
+    "id": "NZDUSD",
+    "from": "2006-12-04",
+    "firstRead": "2007-09-24",
+    "to": "2026-12-01",
+    "closes": 5201
+   },
+   {
+    "id": "USDJPY",
+    "from": "2006-12-04",
+    "firstRead": "2007-09-24",
+    "to": "2026-12-01",
+    "closes": 5185
+   },
+   {
+    "id": "USDCAD",
+    "from": "2006-12-04",
+    "firstRead": "2007-09-24",
+    "to": "2026-12-01",
+    "closes": 5200
+   },
+   {
+    "id": "USDCHF",
+    "from": "2006-12-04",
+    "firstRead": "2007-09-24",
+    "to": "2026-12-01",
+    "closes": 5198
+   },
+   {
+    "id": "EURGBP",
+    "from": "2006-12-04",
+    "firstRead": "2007-09-24",
+    "to": "2026-12-01",
+    "closes": 5180
+   },
+   {
+    "id": "EURJPY",
+    "from": "2006-12-04",
+    "firstRead": "2007-09-24",
+    "to": "2026-12-01",
+    "closes": 5184
+   },
+   {
+    "id": "GBPJPY",
+    "from": "2006-12-04",
+    "firstRead": "2007-09-24",
+    "to": "2026-12-01",
+    "closes": 5181
+   },
+   {
+    "id": "EURCHF",
+    "from": "2006-12-04",
+    "firstRead": "2007-09-24",
+    "to": "2026-12-01",
+    "closes": 5182
+   },
+   {
+    "id": "AUDJPY",
+    "from": "2006-12-04",
+    "firstRead": "2007-09-24",
+    "to": "2026-12-01",
+    "closes": 5184
+   },
+   {
+    "id": "EURAUD",
+    "from": "2006-12-04",
+    "firstRead": "2007-09-24",
+    "to": "2026-12-01",
+    "closes": 5184
+   },
+   {
+    "id": "EURCAD",
+    "from": "2006-12-04",
+    "firstRead": "2007-09-24",
+    "to": "2026-12-01",
+    "closes": 5184
+   },
+   {
+    "id": "GBPCHF",
+    "from": "2006-12-04",
+    "firstRead": "2007-09-24",
+    "to": "2026-12-01",
+    "closes": 5194
+   },
+   {
+    "id": "CADJPY",
+    "from": "2006-12-04",
+    "firstRead": "2007-09-24",
+    "to": "2026-12-01",
+    "closes": 5184
+   },
+   {
+    "id": "CHFJPY",
+    "from": "2006-12-04",
+    "firstRead": "2007-09-24",
+    "to": "2026-12-01",
+    "closes": 5182
+   },
+   {
+    "id": "AUDNZD",
+    "from": "2006-12-04",
+    "firstRead": "2007-09-24",
+    "to": "2026-12-01",
+    "closes": 5200
+   },
+   {
+    "id": "NZDJPY",
+    "from": "2006-12-04",
+    "firstRead": "2007-09-24",
+    "to": "2026-12-01",
+    "closes": 5185
+   },
+   {
+    "id": "GBPAUD",
+    "from": "2006-12-04",
+    "firstRead": "2007-09-24",
+    "to": "2026-12-01",
+    "closes": 5196
+   },
+   {
+    "id": "EURNZD",
+    "from": "2006-12-04",
+    "firstRead": "2007-09-24",
+    "to": "2026-12-01",
+    "closes": 5184
+   },
+   {
+    "id": "AUDCAD",
+    "from": "2006-12-04",
+    "firstRead": "2007-09-24",
+    "to": "2026-12-01",
+    "closes": 5200
+   },
+   {
+    "id": "GBPCAD",
+    "from": "2006-12-04",
+    "firstRead": "2007-09-24",
+    "to": "2026-12-01",
+    "closes": 5196
+   }
+  ]
+ },
+ "faults": {
+  "HG=F": [
+   "2014-12-04",
+   "2015-02-02"
+  ],
+  "EURUSD": [
+   "2008-01-08",
+   "2008-02-08",
+   "2008-09-08",
+   "2008-10-08",
+   "2008-12-08"
+  ],
+  "USDJPY": [
+   "2008-04-08",
+   "2008-10-08",
+   "2008-12-08"
+  ],
+  "USDCHF": [
+   "2009-02-06"
+  ]
+ },
+ "files": {
+  "entry-oc-yahoo-SPY.json": "016db994b23ef375fbd27dfc90d36ff94e6dcd22388ad302189dd25db5a84d76",
+  "below-line-swing-yahoo-BIL.json": "b13c3b0802718feecfe4b0e2348b8cf23691655ffc71888135f3d544818defd2",
+  "breakout/yahoo-AAVE-USD.json": "da2bb63c69a32794a22236fc2a7394958f183cc8f8018de05be7f599cb2851a6",
+  "breakout/yahoo-ADA-USD.json": "791e18eb383c97ffa48a420a2ed2404ea27e6001ac1309a3621ba75f0a517e41",
+  "breakout/yahoo-ALGO-USD.json": "ed162124d65ddfb8161e746442508d5581145b384f3a388df88759b9cda115ca",
+  "breakout/yahoo-APT21794-USD.json": "134176c81da6b0d32a854699011954a4688e57b76b7790bf43c8be0d09b96f75",
+  "breakout/yahoo-ATOM-USD.json": "7a0cdf828450c7d84d2a16bea1daa5837687a087fd710febb81cd8e8f3f0a0aa",
+  "breakout/yahoo-AVAX-USD.json": "892d49723127153cd51ba76a90904f5a11e6415257b60d61f76aec771373f939",
+  "breakout/yahoo-BCH-USD.json": "9665f69e50eddc7abc4bb482d236e2ec4f1d7697fb15c0edac01e8758f0a484d",
+  "breakout/yahoo-BNB-USD.json": "137ecd139ee852a3730c5f3283aa7401fa981c94ad48f96f93ec6d04ce9e7019",
+  "breakout/yahoo-BTC-USD.json": "167505faaaeedaab6adfccb328a19094ad86084687f96f96cd116aa9c4908597",
+  "breakout/yahoo-CRV-USD.json": "abdcd621db64f9e4cc1f83336dcb82daa0b0cf2c59844cc7e9207e927a1d4600",
+  "breakout/yahoo-DOGE-USD.json": "63d4af39f39f5a5c68d8be72d5104497386b4f90b937923591e69f5cb8d50463",
+  "breakout/yahoo-DOT-USD.json": "4f73c04e0bb5107526256e167475ee63a1f864d555cedad1cd29979f9d366bce",
+  "breakout/yahoo-ETH-USD.json": "7860575332e27e202f5eb64bf87cfd0cef2e26528dbe29629ec4db2f7d3db0b2",
+  "breakout/yahoo-FIL-USD.json": "67f8a1f9c6273a2042605ef0797fecdc9e043d2c48490a1566366d21cd6f70d3",
+  "breakout/yahoo-HBAR-USD.json": "bdf49fb7c416da2051b6aee2a5e487e0ec042d6e026255e845d96cef6cb72c5e",
+  "breakout/yahoo-ICP-USD.json": "69ddbb9dbc6f2eaadda908018c3e029ee81373365eaf1d51e30d9341bc0fb1f3",
+  "breakout/yahoo-INJ-USD.json": "115e79c1a7ead10d4bf4a3e7e51ee5ca253a9aa133e40e645c4cfa34c2fbe64f",
+  "breakout/yahoo-LINK-USD.json": "d1a611a264a194d9a481fc004f8a257c935b0d79b8478c48ad57bb48588e3cf6",
+  "breakout/yahoo-LTC-USD.json": "5418d25536a99754127667dab8a3046f455856d7476e90e8392272fc86128aec",
+  "breakout/yahoo-NEAR-USD.json": "66057ace55fddf165ab1afd8a7bf5f6df4f9d9737ae34d55bb278b3797061333",
+  "breakout/yahoo-QNT-USD.json": "9c7c5d5c98adb803746712cb2bb9351611fc2f831aa9044115d747d0419c6a90",
+  "breakout/yahoo-SHIB-USD.json": "358906d85d4d67f1ff8ae8985b8c593c98995e9bf03bcd2cdd834b47fe606102",
+  "breakout/yahoo-SOL-USD.json": "1bab80ac9df5b77db710f28e05808de0cba43c8303c836798e410babd83f2b44",
+  "breakout/yahoo-SUI20947-USD.json": "9a8837c6592841c820825c87f1068582c712b87f4eec806dd5c76b57699a8cca",
+  "breakout/yahoo-UNI7083-USD.json": "2e3e09357adb1d437cee1aaa84b52306502371f3a56540d9dfba3a37b0bd76be",
+  "breakout/yahoo-XLM-USD.json": "01fcec28856fe64ace8f2b133c8d359329e634e47e1fb2175f3b4e806ee8133a",
+  "breakout/yahoo-XRP-USD.json": "054a283e3c719f220b9c6c4deb1be991c36e0fc032c74009a854d21843acc1e8",
+  "breakout/yahoo-ZEC-USD.json": "aa19c272b63d51745f7b65984443f85395c13d6456ae70d34f5777754d8a391c",
+  "models4/yahoo-1d-GC_F.json": "997151151861f3801a5ff20e5ad216df033fd5e1e91221d544a75e458d05ce3c",
+  "entry-oc-yahoo-GLD.json": "e7d11bf3e61dbe7cb252a5dcc86e74c2509c300c434d842edcab837a9e77cecb",
+  "models4/yahoo-1d-SI_F.json": "b89b039622c5995a4b42dbaf1c76db098f0a49e7fc6d30301a59eb3ee0375fa8",
+  "entry-oc-yahoo-SLV.json": "d0d75d25262101f21075f96c00b2907f494bddb74e43704f7c65d51a2acec7a6",
+  "models4/yahoo-1d-PL_F.json": "796bd113fa037574c09cae89ae2260fdb13fb0d2c79b73c5996065c627c1f55d",
+  "entry-oc-yahoo-PPLT.json": "b9a9613a1f90299854325f7b2b9840cc389554f7f1b725a4efeda05d67d20689",
+  "models4/yahoo-1d-HG_F.json": "c51d9e29781d81ca65f2e1ed9eea6f71f1f44028c834d68921887d4fefdcc629",
+  "entry-oc-yahoo-CPER.json": "36827d6279fe778615643cd5ded0b8f3009093f0d3b3c947081159e4f1753fde",
+  "models4/yahoo-1d-CL_F.json": "789f35acfe1adf862d35ebb3c65aef7d91a86a0c30fa27b3764efce4797650f4",
+  "entry-oc-yahoo-USO.json": "e2fab5e41c8e3e6182540867e91ad71c91920d610c47a9f6aa61cc42d512689b",
+  "models4/yahoo-1d-NG_F.json": "4e228012b35be2aa01b94ad5758f91b09b8a2451f77b0b48a9e3e88b987627bc",
+  "entry-oc-yahoo-UNG.json": "7fe438b714970840f7d84ded68f5de9003972ba8dffad9fb230eacae4bd41473",
+  "models4/yahoo-1d-ZC_F.json": "b15a1cf2533bbf641f13924dd26388c6c678bed7140d9849c86a28e4e3a7a13b",
+  "entry-oc-yahoo-CORN.json": "fbbd769e38f98e4b591cf06c189236bafbbcacabdeae108eed0cbc1188134455",
+  "models4/yahoo-1d-ZW_F.json": "40865c2e18a6b8f70962205972d84550d97fade9e853d36ff4a66c2847c123b9",
+  "entry-oc-yahoo-WEAT.json": "1372e77a6865979d7b834902e9a7c639bf52ed1f4598f21846e222e7ce32e8ba",
+  "entry-oc-yahoo-EURUSD=X.json": "7a0c98c2df156b6c9e3c6812a651fcb113661d79af7ce18ee428e0de3ef988b9",
+  "entry-oc-yahoo-GBPUSD=X.json": "f6be17b86fd85183715d0568017aa01ffbfc0146bc8919f8adc9c6fe6a268de7",
+  "entry-oc-yahoo-AUDUSD=X.json": "138682aad1ac2f3d6a8bd915e3ff043561f7a7e043f0bf11c7c05ccc32b393f0",
+  "entry-oc-yahoo-NZDUSD=X.json": "1a4efeab2d0d94ba38feea4eabac359b675efa15188d9ccb3e0e8a6be839544f",
+  "entry-oc-yahoo-JPY=X.json": "99a632d0344d8cddde539a5d97df64a2d0f6f2e2c13e59876cc554df7329e425",
+  "entry-oc-yahoo-USDCAD=X.json": "9d79e0032ca4d3bd68dd392d8dded5a5c9b39bc727bb8b32d675c1f48f2134b5",
+  "entry-oc-yahoo-USDCHF=X.json": "35bedd4c4ae096d9873281eed9a6dfa4439bc744beb2a5057bbfe61dc54c0002"
+ }
+}
