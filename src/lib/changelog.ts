@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "What a bet's rules really say, and when its money is settled",
+    changes: [
+      { kind: "feature", text: "Opening a Kalshi or Polymarket bet now shows what to know before trusting it: what must happen, who decides, what a tie or a called-off event does, and whether it can close early. It uses the exchange's own sentences and names what the rules we hold do not say." },
+      { kind: "feature", text: "An opened bet now says when the money is settled, not only when trading stops: when the result is due, the latest it can take, and the wait before payment, where the exchange states them. For many Polymarket games the listed end is only the start of the game, and the page says so." },
+      { kind: "feature", text: "The market board now marks a bet whose name and rule disagree. \"Gold at 3,500 or above\" pays only above 3,500, and some bets on who wins an election pay on who takes office." },
+      { kind: "feature", text: "When the same bet is on both exchanges, an opened market now names the differences seen in their stored rules, such as the source, the last day or the close. It used to say only \"Rules may differ.\"" },
+      { kind: "fix", text: "Many Polymarket bets showed background as how they settle, such as \"The Critics Choice Awards are presented annually\". The page now shows the sentence that decides the bet, or says it has none." },
+      { kind: "fix", text: "Times on an opened question and beside stored prices are now in New York time, like the rest of the betting pages. They were in UTC." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "What stocks did after seven kinds of company news",
     changes: [
       { kind: "model", text: "We checked what stocks did after seven kinds of company news since 2019, such as agreements, closed deals and new chiefs. About half rose and half fell, and none beat similar stocks by enough to pay for the trade. No such news makes a BUY here." },
