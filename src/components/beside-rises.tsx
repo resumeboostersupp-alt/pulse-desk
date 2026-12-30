@@ -7,7 +7,7 @@ import { ResultsDays } from "@/components/results-days";
 import { loadBesideRises, type BesideLoad } from "@/lib/rise-beside.functions";
 import { allCases } from "@/lib/cause/drug-words";
 import { allBefore, bothWays, ownBefore } from "@/lib/rise/before-words";
-import { ALIKE, foundWords, howOften, saidOf } from "@/lib/rise/beside-words";
+import { ALIKE, foundSoFar, howOften, newerSaid, notYet, saidOf } from "@/lib/rise/beside-words";
 
 const FIRST = 8;
 const dayWords = (d: string): string => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", year: "numeric", month: "short", day: "numeric" });
@@ -27,8 +27,9 @@ export function BesideRisesTable({ symbol }: { symbol: string }) {
   }, [symbol, read]);
   if (!got) return <p className="text-muted">Loading…</p>;
   if (!got.rises) return <p className="text-muted">{got.unavailable ?? `No long price history of ${symbol} is stored.`}</p>;
-  const { rows, to, before, maker } = got.rises, own = ownBefore(symbol, before);
-  if (!rows.length) return <><p className="text-muted">{symbol} has not risen 15% or more over SPY in one day since 2019, in the years and prices we can use (to {dayWords(to)}; 2023 and 2024 are left out).</p><ResultsDays symbol={symbol} last={got.rises.results} /></>;
+  const { rows, to, before, maker, studyTo, doubted, apart } = got.rises, own = ownBefore(symbol, before);
+  const newer = to > studyTo || apart ? <p className="mt-2 text-xs text-muted" data-testid="newer-rises">{newerSaid(symbol, { to, studyTo, doubted, apart }, dayWords)}</p> : null;
+  if (!rows.length) return <><p className="text-muted">{symbol} has not risen 15% or more over SPY in one day since 2019, in the years and prices we can use (to {dayWords(to)}; 2023 and 2024 are left out).</p>{newer}<ResultsDays symbol={symbol} last={got.rises.results} /></>;
   return (
     <div data-testid="beside-rises">
       <p>{saidOf(symbol, rows)}</p>
@@ -45,8 +46,9 @@ export function BesideRisesTable({ symbol }: { symbol: string }) {
                 <td className="py-1.5 pr-3">{(100 * r.gain).toFixed(0)}%</td>
                 <td className={`py-1.5${r.found === "" || r.found === "Q" ? " text-muted" : ""}`}>
                   {r.drug?.map((d) => <span key={d.url + d.day} className="block">{d.text}, <a href={d.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{d.source}, {dayWords(d.day)}</a>.</span>)}
-                  {r.drug?.length && (r.found === "" || r.found === "Q") ? null : foundWords(r.found)}
+                  {r.drug?.length && (r.found === "" || r.found === "Q") ? null : foundSoFar(r)}
                   {r.found.includes(ALIKE) && <button type="button" aria-expanded={shown === r.day} onClick={() => setShown(shown === r.day ? null : r.day)} className="ml-2 text-xs text-primary hover:underline">{shown === r.day ? "Hide them" : "Which stocks?"}</button>}
+                  {notYet(r.not) && <span className="block text-xs text-muted">{notYet(r.not)}</span>}
                 </td>
               </tr>
               {shown === r.day && <tr><td colSpan={3} className="pb-2"><MovedWithIt symbol={symbol} day={r.day} /></td></tr>}
@@ -57,6 +59,7 @@ export function BesideRisesTable({ symbol }: { symbol: string }) {
       </div>
       {rows.length > FIRST && !all ? <button type="button" onClick={() => setAll(true)} className="mt-2 text-xs text-primary hover:underline">Show all {rows.length}</button> : null}
       <p className="mt-2 text-xs text-muted">{howOften}</p>
+      {newer}
       {maker && <p className="mt-2 text-xs text-muted" data-testid="drug-news">{allCases}</p>}
       <div className="mt-3" data-testid="before-rises">
         <p className="font-medium">What was there the day before</p>
