@@ -15558,6 +15558,30 @@
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-algo22-explode-next-rows'.",
       "entered": "2026-12-29 (New York) by the algo22 builder, alone in its commit with its test-ledger line, before its judge exists and before any count or result under it.",
       "strategyMap": "rule"
+    },
+    {
+      "id": "2026-12-29-algo22-props-usage-matchup-rows",
+      "registered": "2026-12-29",
+      "registeredAt": "2026-12-30T02:23Z",
+      "family": "algo22-2026-12-29",
+      "planItem": "algo22 brief item 1; research/algo21/audit.md section 4 (tests read at a count with no judge).",
+      "describes": "A CLARIFICATION with no pass or fail of its own: which stored rows the judge of 2026-12-07-props-usage-matchup-forward reads. It changes no claim, bar, floor or date.",
+      "expected": "EXPECTED ANSWER, written first: NO EDGE. The crowd sees the same box scores, as the entry says. The count is reached in the 2027 season at the earliest, if at all.",
+      "words": "The entry: 'Unit: one game, stat and player, the agreeing units only'; 'Judged once there are 400 graded agreeing units, or after the 2027 regular season's week 8, whichever comes first'; 'the units in kickoff order split at the middle'; 'that game's agreeing labels (with their up or down sides) are reassigned at random to the same number of that game's recorded units'.",
+      "rows": [
+        "1. A unit is a stored props-agree row with a side, settled yes or no by the exchange. Unsettled ones are counted, not scored.",
+        "2. ORDER: the time of the grade (graded_at), equal times by the md5 of the row's subject. The first 400 are read, once. The entry's 'after the 2027 regular season's week 8' is the date the site already holds for those words (afterWeek(2027, 8) in src/lib, used by the props tests of 2026-12-02). On that date what there is; under 150: TOO FEW TO TELL.",
+        "3. Mid and side as stored on the row. The nudge is the frozen one (0.15 in log-odds).",
+        "4. Halves: the units by kickoff, equal kickoffs by game and then subject, split at the middle.",
+        "5. Placebo: in each game of the units read, its labels go to that many of the game's recorded rows that settled yes or no, drawn without replacement; a row without a result has nothing to score. 200 draws, seed 20261207; more than 20 passing: VOID."
+      ],
+      "arithmetic": "Per unit Brier(mid) minus Brier(nudged); the standard error clustered by game (G / (G - 1)). PASS at a mean above 0, t of 2.0 or more and both halves above 0.",
+      "alsoReported": "As the entry lists: units written, up, down, graded, unsettled, by stat and week; the gap for up, down and each stat; came true against price; the nudge on the trend side alone and on the matchup side alone; rows with no matched player or defense.",
+      "seenBefore": "The entry and the code. No count, price or result under these rows.",
+      "kill": "These rows never change under this entry.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-algo22-props-usage-matchup-rows'.",
+      "entered": "2026-12-29 (New York) by the algo22 builder, alone in its commit with its test-ledger line, before its judge exists and before any count or result under it.",
+      "strategyMap": "rule"
     }
   ]
 }
