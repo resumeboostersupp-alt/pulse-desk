@@ -157,6 +157,10 @@ export async function collectReadings(sql: Sql, deps: Deps = {}): Promise<string
       notes.push(`${m} ${day}: written`);
       continue;
     }
+    if (m === "coins" && now < shut - (P.shutHour - P.coinsFromHour) * 3600_000) {
+      notes.push(`coins ${day}: asked for from ${P.coinsFromHour}:00 UTC`);
+      continue;
+    }
     const s: Staged = stage[m]?.day === day ? stage[m]! : { day, got: {}, tries: {} };
     stage[m] = s;
     const items = m === "coins" ? coinItems() : mainFirst(await (deps.pairs ?? boardPairs)());

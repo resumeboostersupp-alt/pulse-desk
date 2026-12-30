@@ -128,7 +128,7 @@ test("a currency's day is the London day, a coin's the UTC day; Friday's pair ro
 });
 
 // ---- the recorder
-const NOW = Date.parse("2027-01-12T01:07:00Z"); // Tuesday; coins and pairs for Monday the 11th, futures for the 11th's session
+const NOW = Date.parse("2027-01-12T10:07:00Z"); // Tuesday; coins and pairs for Monday the 11th, futures for the 11th's session
 /** 400 rising days ending on `last`, dated as Yahoo dates them, with a bar for the running day after it. */
 function chart(last: string, weekdays: boolean, running = 999) {
   const ts: number[] = [], close: number[] = [];
@@ -197,6 +197,18 @@ test("a refusal stops the run, starts the shared pause and is not asked again; a
   await sql`delete from kv where key = 'breakout-forward-refusal'`;
   assert.match(await R.collectReadings(sql, { ...no, now: late }), /has passed.*has passed.*has passed/);
   for (const m of MARKETS) assert.equal((await rows(sql, P[m].kind)).length, 0);
+});
+
+test("coins are not asked for before 10:00 UTC, when the day's close is often still blank; three asks fit before 18:00", async () => {
+  const sql = (await migratedDb()) as Sql;
+  await R.setReadingsMode(sql, true, NOW);
+  let asked = 0;
+  const deps = { pauseMs: 0, budgetMs: 60_000, pairs: async () => [], spy, fetch: async () => (asked++, json(chart("2027-01-11"))) };
+  assert.match(await R.collectReadings(sql, { ...deps, now: Date.parse("2027-01-12T09:59:00Z") }), /coins 2027-01-11: asked for from 10:00 UTC/);
+  assert.equal(asked, 0);
+  await R.collectReadings(sql, { ...deps, now: Date.parse("2027-01-12T10:00:00Z") });
+  assert.equal(asked, 28);
+  assert.ok(P.coinsFromHour + 2 * 3 < P.settleHour);
 });
 
 test("a close that is not there yet waits three hours; a shut market leaves no row", async () => {

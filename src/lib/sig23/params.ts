@@ -17,6 +17,8 @@ export const sig23Params = {
   /** A day is written before 20:00 UTC on the next day (coins) or next weekday (currencies); from 18:00 with what is there. */
   shutHour: 20,
   settleHour: 18,
+  /** Coins are first asked for from 10:00 UTC: Yahoo left a finished day blank at 06:30 and had it at 09:30 (dry reads, 2026-12-30). */
+  coinsFromHour: 10,
   cashAYear: 0.04,
   hold: 20,
   lags: 10,
