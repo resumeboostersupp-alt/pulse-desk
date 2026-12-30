@@ -310,7 +310,7 @@ export function rateGap(feed: string, rates: Partial<Record<string, PolicyRate>>
 }
 
 export const RATE_GAP_NOTE =
-  "A higher policy rate tends to attract money to that currency, but the rate gap has not been tested here as a signal.";
+  "A higher policy rate tends to attract money to that currency, but buying the currencies that pay more was tested here on 1999 to 2025 and did not pass.";
 
 /** A Cboe history CSV ("DATE,OPEN,HIGH,LOW,CLOSE", dates MM/DD/YYYY) as daily closes, oldest first. */
 export function parseCboeCloses(csv: string): Close[] {

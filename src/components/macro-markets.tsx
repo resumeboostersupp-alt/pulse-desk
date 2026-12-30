@@ -329,7 +329,7 @@ export function FxMacro({ rates }: { rates: FxExtra["rates"] | null | undefined 
         Policy rates: the Fed&apos;s target range from the New York Fed (middle used), the ECB deposit facility rate, Bank Rate, the Bank of Canada&apos;s target, the SNB policy rate, Norges Bank&apos;s key policy rate, the Riksbank&apos;s policy rate and the RBA cash rate target, each from the bank&apos;s own data service; the yen and the New Zealand dollar from the Bank for International Settlements&apos; weekly table <ReadAt at={rates?.at} every="1 day" />. A rate dated before the bank&apos;s latest announcement day is shown but left out of the ranking.
       </p>
       </Fold>
-      <p className="mt-1 text-xs text-muted">Earning the rate gap (carry) has historically come with sharp reversals; the gap has not been tested here as a signal.</p>
+      <p className="mt-1 text-xs text-muted">Earning the rate gap (carry) has historically come with sharp reversals; tested here on 1999 to 2025, it did not pass.</p>
 
       <h3 className="mt-4 text-sm font-medium">CFTC positioning in the currency futures</h3>
       {v === undefined && <p className="mt-1 text-sm text-muted">Reading the CFTC report…</p>}

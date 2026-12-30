@@ -5,7 +5,7 @@
 // Published. The report carries no time of its own, but the CFTC's service stamps every row. From the week of
 // 2022-09-13 on, that stamp is the publication: Friday 15:30 New York in a normal week, up to seven weeks late after
 // the shutdown of autumn 2025. Everything older was loaded in one go that September, so its moment is not known:
-// publishedAt is null, and a study may count such a week no sooner than seven days after its date (knownFrom).
+// publishedAt is null, and a study may count such a week no sooner than seven days after its date, and later in a shutdown (knownFrom).
 export const COT_HOST = "publicreporting.cftc.gov";
 export const COT_KEY = "feed:src22-cftc-history";
 export const COT_SOURCE = "US Commodity Futures Trading Commission, Traders in Financial Futures";
@@ -63,8 +63,18 @@ export function parseCot(json: unknown): { rows: CotWeek[]; left: number } | nul
   }
   return { rows, left };
 }
-/** The first moment a week may be used: its publication, or seven days after its date where that is not known. */
-export const knownFrom = (w: Pick<CotWeek, "day" | "publishedAt">): number => (w.publishedAt ? Date.parse(w.publishedAt) : Date.parse(`${w.day}T00:00:00Z`) + 7 * 86400_000);
+/**
+ * strat3: weeks older than the service's own stamps that came out late because the government was shut. The CFTC gave out the
+ * first late report of 2013 on October 25 and was back on time on November 8; after its report of 2018-12-21 the next up-to-date one
+ * came on 2019-03-08. [first week, last week, the day by which all of them were out]
+ */
+export const SHUT = [["2013-10-01", "2013-10-29", "2013-11-09"], ["2018-12-24", "2019-03-05", "2019-03-09"]] as const;
+/** The first moment a week may be used: its publication, or, where that is not known, seven days after its date, and later for the weeks of a shutdown. */
+export function knownFrom(w: Pick<CotWeek, "day" | "publishedAt">): number {
+  if (w.publishedAt) return Date.parse(w.publishedAt);
+  const late = SHUT.find(([a, b]) => w.day >= a && w.day <= b);
+  return late ? Date.parse(`${late[2]}T00:00:00Z`) : Date.parse(`${w.day}T00:00:00Z`) + 7 * 86400_000;
+}
 
 /** Null when the rows may be kept; else why not. */
 export function badCot(rows: readonly CotWeek[]): string | null {

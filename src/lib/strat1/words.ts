@@ -1,4 +1,4 @@
-// strat1: the short block on a coin, commodity, currency, Treasury yield or bond fund page, "What people try here, and what we found". Names and
+// strat1: the short block on a coin, commodity, currency, Treasury yield, Treasury future or bond fund page, "What people try here, and what we found". Names and
 // counts come from the strategy table (found.ts, generated). A strategy that failed or was never tested points nowhere:
 // the block says how far each was tested and nothing about where the price goes.
 import type { MarketKind } from "../signals/asset-signal.ts";
@@ -27,6 +27,8 @@ const METALS = new Set("GC SI PL PA HG ZC ZW KE ZS ZL ZM ZO ZR KC CC CT SB OJ LB
 
 /** US funds that hold bonds and nothing else, by symbol: Treasuries, company bonds, the whole US market, inflation bonds. */
 const BOND_FUNDS = new Set("BIL SHV SGOV SHY VGSH SCHO IEI VGIT SCHR IEF TLH TLT VGLT SPTL EDV ZROZ GOVT AGG BND SCHZ BSV BIV BLV LQD VCSH VCIT VCLT HYG JNK TIP SCHP VTIP STIP MUB EMB".split(" "));
+/** Futures on Treasury bonds and notes. Futures on short rates (SR3, ZQ) are not bonds and have no table. */
+const BOND_FUTURES = new Set("ZT ZF ZN TN ZB UB".split(" ").map((x) => `${x}=F`));
 /** The table a page belongs to, or null: a stock, another fund or an index. */
 export function foundPageOf(kind: MarketKind, id: string): FoundPage | null {
   if (kind === "crypto") return "coins";
@@ -34,7 +36,7 @@ export function foundPageOf(kind: MarketKind, id: string): FoundPage | null {
   if (isTreasuryYield(id.trim()) || (kind === "equity" && BOND_FUNDS.has(id.trim().toUpperCase()))) return "bonds";
   if (kind !== "futures") return null;
   const s = SAME_CONTRACT[id.trim().toUpperCase()] ?? id.trim().toUpperCase();
-  return ENERGY.has(s) ? "energy" : METALS.has(s) ? "metals" : null;
+  return ENERGY.has(s) ? "energy" : METALS.has(s) ? "metals" : BOND_FUTURES.has(s) ? "bonds" : null;
 }
 
 export type FoundBlock = { title: string; summary: string; rows: ReadonlyArray<{ name: string; said: string }>; more?: string };

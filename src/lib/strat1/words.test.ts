@@ -3,11 +3,13 @@ import { test } from "node:test";
 import { found } from "./found.ts";
 import { foundBlock, foundPageOf, STATE_SAID } from "./words.ts";
 
-test("coins, currencies, commodities, Treasury yields and bond funds have a block; stocks, other funds, indexes and rate futures have none", () => {
+test("coins, currencies, commodities, Treasury yields, Treasury futures and bond funds have a block; stocks, other funds, indexes and futures on short rates have none", () => {
   assert.equal(foundPageOf("crypto", "BTC-USD"), "coins"); assert.equal(foundPageOf("fx", "EURUSD"), "currencies");
   assert.equal(foundPageOf("futures", "CL=F"), "energy"); assert.equal(foundPageOf("futures", "MCL=F"), "energy", "a small contract reads as its full-size one");
   assert.equal(foundPageOf("futures", "GC=F"), "metals"); assert.equal(foundPageOf("futures", "ES=F"), null); assert.equal(foundPageOf("equity", "AAPL"), null);
   for (const id of ["^IRX", "^FVX", "^TNX", "^TYX", "TLT", "ief", "AGG", "HYG"]) assert.equal(foundPageOf("equity", id), "bonds", id);
+  for (const id of ["ZT=F", "ZF=F", "ZN=F", "TN=F", "ZB=F", "UB=F"]) assert.equal(foundPageOf("futures", id), "bonds", id);
+  for (const id of ["SR3=F", "ZQ=F", "DX=F"]) assert.equal(foundPageOf("futures", id), null, id);
   for (const id of ["SPY", "^VIX", "^GSPC", "GLD"]) assert.equal(foundPageOf("equity", id), null, id);
 });
 test("the counts add up, no strategy points anywhere, and the word BUY is never used", () => {

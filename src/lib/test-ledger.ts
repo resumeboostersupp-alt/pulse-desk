@@ -2677,7 +2677,7 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-30-strat2-bond-line-check": { file: null, exportName: null, fields: [], name: "What a Treasury bond of fixed length earned, worked out from published yields: does it follow the real bond funds", read: async () => (await import("./strat2/said.ts")).bondLineOutcome() },
   "2026-12-30-strat2-bond-batch": { file: "src/lib/strat2/results.ts", exportName: "strat2", fields: ["registerId", "cells"], name: "Four ideas on Treasury bonds: own them when the curve is steep, own the length that gains most if it stays, more of a short bond with borrowed money, the last four days of the month", read: async () => (await import("./strat2/said.ts")).bondBatchOutcome() },
   // strat3: what holding a currency earned, interest included.
-  "2026-12-30-strat3-currency-line-check": { file: null, exportName: null, fields: [], name: "What holding a currency earned, interest included, worked out from daily rates and policy rates: does it follow the real dollar fund", read: async () => ({ registerId: "2026-12-30-strat3-currency-line-check", verdict: "running", said: "Registered 2026-12-30 before any line was worked out. It checks a tool, not a strategy." }) },
+  "2026-12-30-strat3-currency-line-check": { file: "src/lib/strat3/results.ts", exportName: "strat3", fields: ["registerId", "holds"], name: "What holding a currency earned, interest included, worked out from daily rates and policy rates: does it follow the real dollar fund", read: async () => (await import("./strat3/said.ts")).currencyLineOutcome() },
 };
 
 /** A models5 range history test: one part per horizon, each with the script's own verdict. */
