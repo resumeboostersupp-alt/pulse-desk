@@ -1,0 +1,237 @@
+{
+ "registerId": "2026-12-30-rise5-sector-waves",
+ "note": "Counts only: no price after the day of the news was read. Pairs are 2012 to 2018, and 2019 on.",
+ "leftOut": {
+  "industry not known": 12,
+  "a jump and a drop the same day": 1254,
+  "held-back years, or too new": 3038
+ },
+ "up": {
+  "waves": 6175,
+  "fewerThanThreeOthers": 381,
+  "cause": {
+   "results": 5376,
+   "news": 799
+  },
+  "groups": {
+   "all": {
+    "calls": [
+     39584,
+     132782
+    ],
+    "days": [
+     785,
+     1160
+    ]
+   },
+   "big": {
+    "calls": [
+     5958,
+     40653
+    ],
+    "days": [
+     254,
+     617
+    ]
+   },
+   "heavier": {
+    "calls": [
+     8867,
+     39623
+    ],
+    "days": [
+     629,
+     1063
+    ]
+   },
+   "still": {
+    "calls": [
+     16966,
+     47626
+    ],
+    "days": [
+     773,
+     1148
+    ]
+   },
+   "moved": {
+    "calls": [
+     4505,
+     22676
+    ],
+    "days": [
+     614,
+     1040
+    ]
+   },
+   "few": {
+    "calls": [
+     6326,
+     9782
+    ],
+    "days": [
+     552,
+     712
+    ]
+   },
+   "again": {
+    "calls": [
+     13026,
+     66226
+    ],
+    "days": [
+     302,
+     634
+    ]
+   }
+  },
+  "mostOften": [
+   [
+    "Biotechnology: Pharmaceutical Preparations",
+    299
+   ],
+   [
+    "Computer Software: Prepackaged Software",
+    243
+   ],
+   [
+    "Semiconductors",
+    242
+   ],
+   [
+    "Industrial Machinery/Components",
+    231
+   ],
+   [
+    "EDP Services",
+    201
+   ],
+   [
+    "Finance: Consumer Services",
+    164
+   ],
+   [
+    "Biotechnology: Biological Products (No Diagnostic Substances)",
+    156
+   ],
+   [
+    "Business Services",
+    151
+   ]
+  ]
+ },
+ "down": {
+  "waves": 5665,
+  "fewerThanThreeOthers": 369,
+  "cause": {
+   "results": 4989,
+   "news": 676
+  },
+  "groups": {
+   "all": {
+    "calls": [
+     31080,
+     128845
+    ],
+    "days": [
+     727,
+     1115
+    ]
+   },
+   "big": {
+    "calls": [
+     4700,
+     33567
+    ],
+    "days": [
+     204,
+     535
+    ]
+   },
+   "heavier": {
+    "calls": [
+     7571,
+     37426
+    ],
+    "days": [
+     610,
+     1012
+    ]
+   },
+   "still": {
+    "calls": [
+     12903,
+     46182
+    ],
+    "days": [
+     702,
+     1109
+    ]
+   },
+   "moved": {
+    "calls": [
+     3733,
+     21329
+    ],
+    "days": [
+     547,
+     1011
+    ]
+   },
+   "few": {
+    "calls": [
+     5933,
+     9450
+    ],
+    "days": [
+     534,
+     647
+    ]
+   },
+   "again": {
+    "calls": [
+     8381,
+     64507
+    ],
+    "days": [
+     218,
+     596
+    ]
+   }
+  },
+  "mostOften": [
+   [
+    "Biotechnology: Pharmaceutical Preparations",
+    259
+   ],
+   [
+    "Computer Software: Prepackaged Software",
+    235
+   ],
+   [
+    "Semiconductors",
+    216
+   ],
+   [
+    "Industrial Machinery/Components",
+    189
+   ],
+   [
+    "EDP Services",
+    165
+   ],
+   [
+    "Finance: Consumer Services",
+    141
+   ],
+   [
+    "Biotechnology: Biological Products (No Diagnostic Substances)",
+    141
+   ],
+   [
+    "Medical/Dental Instruments",
+    135
+   ]
+  ]
+ }
+}

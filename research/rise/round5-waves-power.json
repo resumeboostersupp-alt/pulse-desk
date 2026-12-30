@@ -1,0 +1,35 @@
+{
+ "note": "Days drawn by lot, seed 20261230, 3659 of 12590 waves moved; no price after a wave was read. The error is taken as it stands, with no credit for the waves not moved.",
+ "h": {
+  "1": {
+   "calls": 92301,
+   "days": 1780,
+   "meanOverLike": 0.00022523093471660328,
+   "error": 0.00016785952669449153,
+   "t": 1.3417822577715777,
+   "cost": 0.0065137973595785735,
+   "smallestLeadStrict": 0.0007943470540360634,
+   "smallestLeadAlone": 0.000417378492778186
+  },
+  "5": {
+   "calls": 91626,
+   "days": 1776,
+   "meanOverLike": 0.0003628873936644821,
+   "error": 0.0004820424683811898,
+   "t": 0.7528120808175719,
+   "cost": 0.006534924234315003,
+   "smallestLeadStrict": 0.002281127691821592,
+   "smallestLeadAlone": 0.0011985864780507554
+  },
+  "20": {
+   "calls": 90362,
+   "days": 1760,
+   "meanOverLike": -0.00000942898231017873,
+   "error": 0.0013499188926560397,
+   "t": -0.006984850987326127,
+   "cost": 0.006602563103078391,
+   "smallestLeadStrict": 0.006388103890704815,
+   "smallestLeadAlone": 0.003356539386739883
+  }
+ }
+}
