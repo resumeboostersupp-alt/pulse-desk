@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-cause6-drug-and-device-news",
- "entries": 762,
+ "upTo": "2026-12-30-cause3-companies-own-words",
+ "entries": 763,
  "strategies": 361,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 100,
-  "rule": 185
+  "rule": 186
  },
  "counts": {
   "passed": 22,
