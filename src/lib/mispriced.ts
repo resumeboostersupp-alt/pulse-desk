@@ -273,10 +273,19 @@ const NONE_NAMED = new RegExp(String.raw`^if none of the [a-z]+(?: [a-z]+)? name
  * the same act by the same date), or a winner could fall between them. Pure.
  */
 export function restCovers(rest: NamedOutcome, listed: readonly NamedOutcome[], ours: readonly string[]): boolean {
+  return restGaps(rest, listed, ours)?.length === 0;
+}
+
+/**
+ * Why restCovers refuses (kpm4): null when the sentence is none of the three wordings; else what is missing, by name: an
+ * outcome not in the set, one whose own rule is not at hand (the store keeps rules only of outcomes traded in the last
+ * day), or one settled on other words. An empty list is the only acceptance. Pure.
+ */
+export function restGaps(rest: NamedOutcome, listed: readonly NamedOutcome[], ours: readonly string[]): string[] | null {
   const text = oneSpace(rest.rule);
   const others = listed.filter((o) => o.id !== rest.id);
   const inSet = new Set(ours);
-  if (!inSet.has(rest.id) || !others.length) return false;
+  if (!inSet.has(rest.id) || !others.length) return ["the set itself"];
   const same = (o: NamedOutcome, clause: string) => {
     const said = oneSpace(o.rule);
     const at = said.indexOf(clause);
@@ -287,11 +296,16 @@ export function restCovers(rest: NamedOutcome, listed: readonly NamedOutcome[], 
     return /^,? then (?:the|this) market resolves to ["“]?yes/.test(said.slice(at + clause.length));
   };
   const none = NONE_NAMED.exec(text);
-  if (none) return others.every((o) => inSet.has(o.id) && same(o, none[1]));
+  const lacks = (o: NamedOutcome, clause: string): string[] =>
+    !inSet.has(o.id) ? [`${o.label}: not in the set`] : same(o, clause) ? [] : [`${o.label}: ${o.rule.trim() ? "settles on other words" : "no rule stored"}`];
+  if (none) return others.flatMap((o) => lacks(o, none[1]));
   const m = OUTSIDE.exec(text) ?? OTHER_CONFERENCE.exec(text);
-  if (!m) return false;
+  if (!m) return null;
   const named = m[1].split(/,\s*(?:(?:and|or)\s+)?|\s+(?:and|or)\s+/).map(groupName);
-  return named.every((n) => n !== "" && others.some((o) => inSet.has(o.id) && groupName(o.label) === n && same(o, m[2])));
+  return named.flatMap((n) => {
+    const hits = others.filter((o) => n !== "" && groupName(o.label) === n).map((o) => lacks(o, m[2]));
+    return hits.some((h) => !h.length) ? [] : (hits[0] ?? [`${n || "a group with no name"}: not an outcome of the set`]);
+  });
 }
 
 /** `feeRate`: a Kalshi outcome's series rate when stored (dataaudit3 item 5); 0.07 when null. */
