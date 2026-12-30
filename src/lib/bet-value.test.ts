@@ -331,7 +331,7 @@ test("a set that pays only if one of its listed outcomes happens is not called a
     { kind: "cross", venue: "both", title: "Fed", legs: [], profit: 1, outlay: 50, checkedAt: "2026-12-12 20:32", url: "" },
     { kind: "ladder", venue: "kalshi", title: "CPI", legs: [], profit: 2, outlay: 80, checkedAt: "2026-12-12T20:32:00Z", url: "" },
   ];
-  const shown = provenLocks([...kept, { kind: "field-yes", venue: "kalshi", title: "Who will win the 2028 election?", legs: [], labels: ["A", "B", "Other"], profit: 3, outlay: 90, checkedAt: "c", url: "" }]);
+  const shown = provenLocks([...kept, { kind: "field-yes", venue: "kalshi", title: "Who will win the 2028 election?", legs: [], labels: ["A", "B", "Other"], rule: 2, profit: 3, outlay: 90, checkedAt: "c", url: "" }]);
   assert.deepEqual(shown.map((l) => l.kind), ["cross", "ladder", "field-yes"], "a field that must have a winner stays");
   assert.equal(shown[0].checkedAt, "2026-12-12T20:32:00Z");
 });

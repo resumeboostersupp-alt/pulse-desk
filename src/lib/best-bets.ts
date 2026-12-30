@@ -23,6 +23,7 @@
 //                    headlines moved and the price did not. Untested; ranked last.
 // Every row is labelled untested until a registered test of its reason type passes (owner decision "Rank all, label
 // honestly"). No stake, size of a position, order or advice anywhere. Pure: no database, no network.
+import { FIELD_RULE, setFresh } from "./mispriced.ts";
 import { FIELD_WHOLE, PAIR_GAP_CEILING } from "./bet-value.ts";
 import { compareRules, sideCost, type VenueQuote } from "./best-price.ts";
 import { outsideView, type OutsideView } from "./bet-outside/outside-view.ts";
@@ -327,6 +328,8 @@ export type BestBet = {
   payoff: Payoff;
   rules: RuleSide[];
   comparable: Comparable | null;
+  /** kpm2: the rule a "one Yes of every outcome" set was made by; absent on other rows and on a list kept before it. */
+  setRule?: number | null;
   /** A kept set's legs, for a lock-in the regular check found on one exchange. */
   setLegs: string[];
   /** The listing the bet drawer opens. */
@@ -403,7 +406,7 @@ export function mediaStale(m: Pick<MediaIn, "at">, now: number): boolean {
   const t = Date.parse(m.at ?? "");
   return !Number.isFinite(t) || now - t > BEST_BETS_RULE.mediaMaxMinutes * 60_000;
 }
-export type LockIn = { kind: string; venue: string; title: string; legs: Array<{ event: string; url: string }>; labels?: string[]; profit: number; outlay: number; checkedAt: string; url: string };
+export type LockIn = { kind: string; venue: string; title: string; legs: Array<{ event: string; url: string }>; labels?: string[]; rule?: number | null; profit: number; outlay: number; checkedAt: string; url: string };
 export type Paths = ReadonlyMap<string, ReadonlyArray<readonly [number, number]>>;
 
 export type BestBetsInput = {
@@ -622,6 +625,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
       closesAt: null,
       payoff: { days: null, perShare: l.profit, pct: ret, annual: null, line: `The set costs $${l.outlay.toFixed(2)} and pays $${(l.outlay + l.profit).toFixed(2)} whichever way it settles: ${(ret * 100).toFixed(1)}% after fees, at the sizes the check found. The money is tied up until every leg settles.` },
       drawer: { venue, id: "" },
+      ...(l.kind === "field-yes" ? { setRule: l.rule ?? null } : {}),
       setLegs: l.legs.map((g, i) => `${labels[i] ? `${labels[i]}: ` : ""}${g.event}`),
       score: ret * freshness(age),
       scoreLine: `return after fees ${(ret * 100).toFixed(1)}% × freshness ${freshness(age)} (checked ${agoWords(age)})`,
@@ -915,4 +919,17 @@ export function priceLine(r: Pick<BestBet, "setLegs" | "cost" | "payoff" | "leg"
 export function glanceCost(r: Pick<BestBet, "setLegs" | "cost" | "leg">, venueName: (v: string) => string): string {
   if (r.setLegs.length) return `the whole set ${usd(r.cost)} with fees`;
   return `${r.leg.side === "yes" ? "Yes" : "No"} on ${venueName(r.leg.venue)} ${(r.leg.cost * 100).toFixed(1)}¢ after the fee`;
+}
+
+/**
+ * The kept list as a page may show it (kpm2): without the kept sets the current rule does not prove, or whose check is
+ * past the age limit, their count taken off the header. The stored list and the day's written rows are not changed.
+ */
+export function heldSets(part: BestBetsPart, now: number): BestBetsPart {
+  const rows = part.rows.filter((r) => !r.setLegs.length || ((!r.key.startsWith("lock-in:set:field-yes:") || r.setRule === FIELD_RULE) && setFresh(r.leg.quoteAt, now)));
+  const gone = part.rows.length - rows.length;
+  if (!gone) return part;
+  const lockIns = Math.max(0, part.header.lockIns - gone);
+  const said = part.header.line.replace(/^(No true lock-in right now|\d+ true lock-ins?)/, lockIns === 0 ? "No true lock-in right now" : `${lockIns} true ${lockIns === 1 ? "lock-in" : "lock-ins"}`);
+  return { ...part, rows: rows.map((r, i) => ({ ...r, rank: i + 1 })), total: Math.max(0, part.total - gone), header: { ...part.header, lockIns, line: said } };
 }

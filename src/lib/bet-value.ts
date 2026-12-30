@@ -15,7 +15,7 @@
 // Never sizing, orders or "buy" wording.
 import { gameDayOf, nyToday } from "./game-day.ts";
 import { sureSide } from "./bets.ts";
-import { fieldMayEndWithNoWinner } from "./mispriced.ts";
+import { setProven } from "./mispriced.ts";
 import { legFee, pairBest, POLY_RATE_CEILING as STRATEGY_POLY_CEILING } from "./bets-strategy.ts";
 import { dollarsDay, subjectOf, type BoardBet, type OtherSide, type Subject } from "./bets-board.ts";
 import { oldestRead, tooOldToCompare, type QuoteLeg } from "./quote-age.ts";
@@ -129,10 +129,11 @@ export function utcStamp(at: string | null | undefined): string {
  * The kept sets the page may call a lock (dataaudit M2). A set that buys "yes" on every listed outcome pays only if
  * one of them happens; a question such as "which will be first to … before 2027" can end with none, so that set
  * locks in nothing and is left out (it read "locks in $1,106 on $777"); mispriced.ts fieldLocked no longer makes such
- * a row, and this drops one kept from before. Every time is made an ISO instant.
+ * a row, and this drops one kept from before. kpm2: nor is a set made before FIELD_RULE, or one whose list has no
+ * outcome for a winner not named (mispriced.ts setProven). Every time is made an ISO instant.
  */
-export function provenLocks<T extends { kind: string; title: string; checkedAt: string; labels?: string[] }>(locks: readonly T[]): T[] {
-  return locks.filter((l) => !(l.kind === "field-yes" && fieldMayEndWithNoWinner(l.title, l.labels ?? []))).map((l) => ({ ...l, checkedAt: utcStamp(l.checkedAt) }));
+export function provenLocks<T extends { kind: string; title: string; checkedAt: string; labels?: string[]; rule?: number | null }>(locks: readonly T[]): T[] {
+  return locks.filter((l) => setProven(l)).map((l) => ({ ...l, checkedAt: utcStamp(l.checkedAt) }));
 }
 
 /**
@@ -739,7 +740,7 @@ export function sitePick(card: Pick<EventCard, "venue" | "subject" | "title" | "
 /** A set that locks in money, as the regular check keeps it (mispriced.ts LockedRow, the fields the cards read). */
 export type KeptLock = { kind: string; venue: string; title: string; legs: Array<{ event: string; url: string }>; profit: number; outlay: number; checkedAt: string; url: string; /** The outcomes' names, for a one-winner field. */ labels?: string[];
   /** tabs21: days until the last bet closes (the money is tied up until then), and what the same outlay would earn in Treasury bills over them, as the regular check kept them; null or absent when not known. */
-  days?: number | null; cash?: number | null };
+  days?: number | null; cash?: number | null; /** kpm2: the rule a field set was made by (mispriced.ts FIELD_RULE). */ rule?: number | null };
 
 /**
  * tabs21 ("what's missing" on Bets): what a lock-in set is worth for the time the money is tied up. "$452 on $87,638"

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { TopPicksView } from "@/lib/top-picks.server";
 import type { RiskItem } from "@/lib/top-picks";
+import { heldSets } from "./best-bets.ts";
 import { plainUnavailable } from "./plain-unavailable.ts";
 
 /**
@@ -24,7 +25,8 @@ export const loadTopPicks = createServerFn({ method: "GET" }).handler(async (): 
     } catch {
       /* no response to add a header to (a test calling the handler) */
     }
-    return { view: read.view, unavailable: null };
+    // kpm2: a set kept by an older rule, or checked too long ago, is not served from the kept picture.
+    return { view: read.view.best ? { ...read.view, best: heldSets(read.view.best, Date.now()) } : read.view, unavailable: null };
   } catch (error) {
     return { view: null, unavailable: plainUnavailable(error, "The database did not answer.", "top-picks.functions.ts") };
   }
