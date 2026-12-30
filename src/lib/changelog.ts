@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "A record of the coin, commodity and currency pages",
+    changes: [
+      { kind: "feature", text: "We are starting a daily record of what our coin, commodity and currency pages say. It counts what following the BUY word would have made after costs, against holding the same thing and against holding cash." },
+      { kind: "model", text: "That record gives no pass or fail. The pages read BUY on few days and the word changes often, so a fair verdict would take many years, and we say so instead of guessing." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Past gains on prices you could really have paid",
     changes: [
       { kind: "fix", text: "The Under $10 pages now show past gains on prices as they really traded: 0.3% for list A and 1.1% for list B from the next open after costs, against 0.1% for any cheap stock. They used to say 1.5%, 2.2% and 0.6%, on prices changed by later share splits and merges. Both lists still find more big jumps." },
