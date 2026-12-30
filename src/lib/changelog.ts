@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "What a stock did in past market falls",
+    changes: [
+      { kind: "feature", text: "A stock's page now shows what it did in each past market fall of 10% or more since 2012, next to SPY, and how long both took to get back to the old price. It is the past, not a forecast." },
+      { kind: "model", text: "We looked at which stocks led the way back after six market falls since 2015. What marked the leaders after one fall did not mark them after the next, so there is no rule to follow. Companies that failed are missing, which makes every way back look better than it was." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Old tests that were not fair, asked again: none passed",
     changes: [
       { kind: "data", text: "We read all 70 old results that had not been a fair test and asked again those our prices can now answer: ten questions, on 2013 to 2021 for stocks. None passed, so no rating changed and there is nothing new to buy." },
