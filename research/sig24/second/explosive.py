@@ -21,7 +21,7 @@ for day in fin:
     if k < 20: continue
     a5, a20, n = defaultdict(lambda: [0, 0]), defaultdict(lambda: [0, 0]), defaultdict(int)
     for j in range(k - 20, k):
-        for s, v in json.load(open(files[j]))["rows"].items():
+        for s, v in (json.load(open(files[j]))["rows"] or {}).items():
             if not v[1]: continue
             q = a20[s]; q[0] += v[0]; q[1] += v[1]; n[s] += 1
             if j >= k - 5: q = a5[s]; q[0] += v[0]; q[1] += v[1]

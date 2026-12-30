@@ -20,7 +20,7 @@ export const stemOf = (id) => {
 
 /** Rules the pages use, or scripts tested, that have no register entry of their own. */
 const NO_ENTRY = [
-  { name: "The older rule on funds, preferreds and warrants", markets: ["F"], code: ["src/lib/signals/asset-signal.ts"], shown: ["Fund, preferred and warrant pages and rows: LEANS UP or NOT A BUY"], note: "No test asks about these listings by this rule. The published fund rules (sig21) are other rules." },
+  { name: "The older rule on funds, preferreds and warrants", markets: ["F"], code: ["src/lib/signals/asset-signal.ts"], shown: ["Fund, preferred and warrant pages and rows: LEANS UP or NOT A BUY"], note: "sig21 followed this rule on whole groups of funds (register 2026-12-29-sig21-empty-cells-batch): no lead on stock, commodity or bond funds, too few cases on currency funds. No day's fund readings are kept, so nothing is counted forward." },
   { name: "Popular fund strategies against holding SPY", markets: ["F"], code: ["scripts/backtest-challenge.mjs", "scripts/backtest-rotation.mjs", "scripts/backtest-trend.mjs", "scripts/backtest-portfolio.mjs", "scripts/backtest-french.mjs", "scripts/backtest-factors.mjs"], shown: [], note: "Written before the register began." },
   { name: "Entry timing and volume screens", markets: ["L", "M", "S"], code: ["scripts/backtest-entry.mjs", "scripts/backtest-volume.mjs", "scripts/backtest-screens.mjs", "scripts/backtest.mjs"], shown: [], note: "Written before the register began." },
   { name: "Economic figures that move together with prices", markets: ["F"], code: ["scripts/backtest-macro.mjs"], shown: ["Economy: 'No edge' chip"], note: "It keeps no pair today." },
