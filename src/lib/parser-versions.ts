@@ -147,6 +147,8 @@ export const PARSERS: Readonly<Record<string, readonly [v: number, print: string
   "feed:sentiment-sce": [1, "bbdbcca7ea"],
   "feed:sentiment-vix": [1, "e17a97b43c"],
   "feed:sports-nhl": [1, "10a177d766"],
+  "feed:src22-cftc-history": [1, "121b4b1588"],
+  "feed:src22-dwd-stations": [1, "3c3595c3fd"],
   "feed:sweep-bls-extras": [1, "86e9815628"],
   "feed:sweep-cftc-mm": [1, "ee05ba7601"],
   "feed:sweep-cpc-nino": [1, "4450a5b4c7"],

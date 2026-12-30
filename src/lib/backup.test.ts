@@ -7,7 +7,7 @@ import { backupList, backupPage } from "./backup.server.ts";
 import { migratedDb } from "./test-pglite.ts";
 
 test("only the listed tables can be read, each by its primary key, in pages", () => {
-  assert.deepEqual(BACKUP_TABLES.map((t) => t.table), ["estimates", "bet_ticks", "bet_marks", "bet_results", "bet_trades", "bet_snaps", "bet_mark_events", "screen_days", "listing_events", "stopped_listings"]);
+  assert.deepEqual(BACKUP_TABLES.map((t) => t.table), ["estimates", "bet_ticks", "bet_marks", "bet_results", "bet_trades", "bet_snaps", "bet_mark_events", "screen_days", "listing_events", "stopped_listings", "station_forecasts"]);
   assert.equal(tableOf("users"), null);
   assert.equal(tableOf("estimates; drop table kv"), null);
   const first = pageQuery(tableOf("bet_ticks")!, null, 500);

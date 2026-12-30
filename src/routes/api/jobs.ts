@@ -276,6 +276,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=src21-compare[&dry=1]          Marketstack beside the stored Yahoo closes, counts and gaps from the store:
 //                                                  dry=1 works it out and stores nothing, without it the kept result.
 //   /api/jobs?mode=src21-compare-on|-off          whether the nightly reconciliation keeps that result (off by default).
+//   /api/jobs?mode=src22-dry&feed=stations|positions&dry=1   one read of a new source; stores nothing.
+//   /api/jobs?mode=src22-on|src22-off&feed=...    the switch of that source (off until its dry read is clean).
+//   /api/jobs?mode=src22-check                    read only, counts only: rows held by the two sources and times out of order.
 //   /api/jobs?mode=algo8-looks[&dry=1]            the learning engine round 8: the looks of 2027 (props-shape-v1 from 02-17, the
 //                                                  Weather shadows and their family from 03-31). Counts until due, then once.
 //   /api/jobs?mode=algo8-check                    read only: nights carrying the algo8 block, and Weather rows with a run age.
@@ -1556,6 +1559,20 @@ export const Route = createFileRoute("/api/jobs")({
             const noStore = { headers: { "cache-control": "no-store" } };
             if (modeArg !== "src21-compare") return Response.json(await m.setCompare(await getSql(), modeArg === "src21-compare-on"), noStore);
             return Response.json(await (params.get("dry") === "1" ? m.compareDry(await getSql()) : m.compareKept(await getSql())), noStore);
+          }
+          if (modeArg === "src22-dry" || modeArg === "src22-on" || modeArg === "src22-off" || modeArg === "src22-check") {
+            // src22 (2026-12-30): station forecasts of the German weather service and the CFTC's weekly positions. No page,
+            // chance or test reads either. src22-dry&dry=1 reads one and stores nothing; src22-on lets the collector keep it.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/src22/feeds.server")]);
+            const noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg === "src22-check") return Response.json(await m.checkSrc22(await getSql()), noStore);
+            const feed = m.FEEDS.find((f) => f === params.get("feed"));
+            if (!feed) return Response.json({ ok: false, note: `feed must be one of ${m.FEEDS.join(", ")}` }, { status: 400 });
+            if (modeArg !== "src22-dry") return Response.json(await m.setSrc22(await getSql(), feed, modeArg === "src22-on"), noStore);
+            if (params.get("dry") !== "1") return Response.json({ ok: false, note: "the read runs here only as dry=1 (it stores nothing); the collector keeps it once switched on" }, { status: 400 });
+            return Response.json(await (feed === "stations" ? m.dryStations(await getSql()) : m.dryPositions(await getSql())), noStore);
           }
           if (modeArg === "algo8-runs-dry" || modeArg === "algo8-runs-on" || modeArg === "algo8-runs-off") {
             // algo8 (2026-12-28): when the Weather board's three models last ran, so each Weather row can say how old its

@@ -108,6 +108,8 @@ export const FEED_SOURCES: Readonly<Record<string, string>> = {
  "sentiment-mastodon": "Mastodon (mastodon.social tags)",
  "sentiment-sce": "New York Fed Survey of Consumer Expectations",
  "sentiment-vix": "Yahoo Finance (Cboe indexes)",
+ "src22-cftc-history": "US Commodity Futures Trading Commission",
+ "src22-dwd-stations": "Deutscher Wetterdienst (MOSMIX station forecasts)",
  "sweep-bls-extras": "Bureau of Labor Statistics",
  "sweep-cftc-mm": "CFTC Commitments of Traders (Disaggregated)",
  "sweep-cpc-nino": "NOAA Climate Prediction Center",

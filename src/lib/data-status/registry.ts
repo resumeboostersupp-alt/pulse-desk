@@ -153,6 +153,20 @@ export const DATASETS: readonly Dataset[] = [
   },
   // ---------------------------------------------------------------- buys8 (migration 0366)
   {
+    id: "station-forecasts", name: "German weather service station forecasts", what: "Daily highs and lows for six airports from each run of the German weather service's station forecast, with when it came out and when it was read.",
+    tables: ["station_forecasts"], newest: "select max(read_at) as newest from station_forecasts", rule: { kind: "hours", hours: 18 },
+    validity: [{ id: "times-out-of-order", text: "forecasts put out before their run or read before they were out", sql: "select count(*)::int as bad from station_forecasts where published_at < run_at or read_at < published_at - interval '5 minutes'" }],
+    usedBy: "nothing yet: kept from the first day so it can be tested as a voice for the Weather bets", source: "Deutscher Wetterdienst (MOSMIX), CC BY 4.0",
+    waiting: "built, off until its dry read is clean (/api/jobs?mode=src22-on&feed=stations)", waitsOn: "src22-stations-mode",
+  },
+  {
+    id: "futures-positions", name: "Who holds currency, coin and rates futures, by week", what: "The CFTC's weekly count of dealers', asset managers' and leveraged funds' futures since 2006, with the moment each week was published.",
+    tables: ["futures_positions"], newest: "select max(day)::text as newest from futures_positions", rule: { kind: "hours", hours: 336 },
+    validity: [{ id: "early", text: "weeks marked published before they were counted", sql: "select count(*)::int as bad from futures_positions where published_at < day" }],
+    usedBy: "nothing yet: the history a study of crowded positions in currencies, coins and bonds needs", source: "US Commodity Futures Trading Commission (public domain)",
+    waiting: "built, off until its dry read is clean (/api/jobs?mode=src22-on&feed=positions)", waitsOn: "src22-positions-mode",
+  },
+  {
     id: "stopped-listings", name: "Stocks that left the exchanges", what: "Each stock, ADR and fund that left the US listing files since December 2026: its last closes, the day it stopped trading once that is settled, and why it left where a stored filing says.",
     tables: ["stopped_listings"], newest: kvAt("security-master"), rule: { kind: "sessions", sessions: 2 },
     coverage: { sql: "select (select count(*) from stopped_listings where last_close is not null)::int as n, (select count(*) from stopped_listings)::int as of", of: "listings that left, with a last close kept" },
