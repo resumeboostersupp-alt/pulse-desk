@@ -40,8 +40,8 @@ test("the page's figures are the study's own, and its words are plain", () => {
   const g = JSON.parse(readFileSync(new URL("../../../research/cause/round9.json", import.meta.url), "utf8")).groups.results, { all, jumpy, line } = W.NEWS_DAYS, z = g.states.jumpy;
   assert.deepEqual([all.days, all.rises, all.falls], [g.all.events, g.all.rises, g.all.falls]); assert.equal(line, S.STATE.jumpy);
   assert.deepEqual({ ...jumpy }, { days: z.there, rises: z.per1000.rises, risesRange: z.per1000.risesRange, falls: z.per1000.falls, fallsRange: z.per1000.fallsRange }); assert.equal(z.word, "more of both");
-  assert.match(W.resultsWords("ABC", { days: 4, average: 0.123 })!, /^On its last four results days ABC moved 12\.3% on average.*128 brought a rise.*125 a fall.*42 brought such a rise and 42 such a fall\.$/);
-  assert.match(W.resultsWords("ABC", { days: 2, average: 0.031 })!, /last two results days ABC moved 3\.1%.*under the 10%/);
+  assert.match(W.resultsWords("ABC", { days: 4, average: 0.123 })!, /^On its last four results days ABC moved 12\.3% on average.*128 brought a rise.*125 a fall.*all stocks it was 42 and 42\.$/);
+  assert.match(W.resultsWords("ABC", { days: 2, average: 0.031 })!, /last two results days ABC moved 3\.1%.*under the 10%.*42 brought a rise.*42 a fall.*128 and 125\.$/);
   assert.equal(W.resultsWords("ABC", null), null); assert.equal(W.resultsWords("ABC", { days: 1, average: 0.2 }), null);
   for (const t of [W.resultsSmall, W.resultsWords("ABC", { days: 3, average: 0.2 })!]) assert.doesNotMatch(t, /NaN|undefined|Infinity|\bbuy\b|\bsell\b|chance of/i);
 });
@@ -60,4 +60,10 @@ test("the store's results papers count from the session they first reached; othe
   await sql`insert into security_ids (security_id, scheme, value, valid_from) values ('US-77', 'yahoo', 'ZZ-A', '2019-01-01')`;
   await put(1, "8-K", "2.02,9.01", "2026-03-10T14:05:00.000Z"); await put(2, "8-K", "2.02", "2026-06-09T21:05:00.000Z"); await put(3, "8-K", "8.01", "2026-07-01T14:05:00.000Z"); await put(4, "10-Q", "", "2026-07-02T14:05:00.000Z");
   const got = await resultsSessions(sql, "ZZ.A", "2026-12-01"); assert.equal(got.length, 2); assert.ok(got[0] <= "2026-03-10" && got[1] >= "2026-06-09", String(got));
+});
+test("what a visitor sees: the paragraph with its small print, and nothing when too little is known", async () => {
+  const { tsxImports, wordsOf } = await import("../test-tsx.ts"); tsxImports();
+  const [{ ResultsDays }, { createElement }, { renderToStaticMarkup }] = await Promise.all([import("../../components/results-days.tsx"), import("react"), import("react-dom/server")]);
+  const draw = (last: W.LastResults | null) => wordsOf(renderToStaticMarkup(createElement(ResultsDays, { symbol: "ABC", last })));
+  assert.equal(draw({ days: 4, average: 0.123 }), `When results came out ${W.resultsWords("ABC", { days: 4, average: 0.123 })} ${W.resultsSmall}`); assert.equal(draw(null), "");
 });
