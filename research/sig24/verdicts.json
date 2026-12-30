@@ -3924,6 +3924,34 @@
    "ledger": "did not pass",
    "call": "fair test and failed",
    "why": "16 of 20 cells. Four had too few cases"
+  },
+  {
+   "id": "2026-12-30-sig22-pages-buy-coins-history",
+   "strategy": "sig22-pages-buy-coins",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "In on 7% of days. Only a lead of about 177 points a year would have shown. Coins that died are missing"
+  },
+  {
+   "id": "2026-12-30-sig22-pages-buy-commodities-history",
+   "strategy": "sig22-pages-buy-commodities",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "Eight markets. Only a lead of about 27 points a year on days in would have shown"
+  },
+  {
+   "id": "2026-12-30-sig22-pages-buy-currencies-history",
+   "strategy": "sig22-pages-buy-currencies",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "23 pairs over 19 years. A lead of 8 points a year on days in, about 0.6 a month, had an even chance to show"
+  },
+  {
+   "id": "2026-12-30-sig22-coin-cells-batch",
+   "strategy": "sig22-coin-cells-batch",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "28 coins still listed today. Gains of a point or two a month would often be missed"
   }
  ]
 }
