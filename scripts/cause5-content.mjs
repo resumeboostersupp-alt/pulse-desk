@@ -3,6 +3,7 @@
 //   node --max-old-space-size=2600 --experimental-strip-types scripts/cause5-content.mjs rows <list dir> <extras.json> <short reports dir> <papers dir> <part> <parts> <rows-N.bin>
 //   node --experimental-strip-types scripts/cause5-content.mjs counts <out.json> <board.json> <rows-*.bin ...>     days behind each side; big moves by side together, never which way
 //   node ... scripts/cause5-content.mjs score <out.json> <board.json> <rows-*.bin ...>                             the registered run
+//   node ... scripts/cause5-content.mjs list <src/lib/cause/content-days.ts> <board.json> <rows-*.bin ...>           what the results of each big day said, for the stock pages
 //   node ... scripts/cause5-content.mjs dump <none|sign|left> <seed> <dir>                                         a made-up market with made-up papers, in files for both programs
 //   node ... scripts/cause5-content.mjs try <out.json> <board.json> <rows ...>                                     the scoring on it, no register
 // The papers dir holds what the site's own exports gave: fl-* (?filings=export), fh-* (?filings=history&sales=1), rg-* (?revgrowth=rows).
@@ -127,8 +128,16 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     const { registerPs } = await import("./sig21.mjs"), X = await import("../src/lib/sig21/study.ts"), others = [...(await registerPs(entries.filter((e) => e.id !== ID))), ...new Array(X.MANY[X.BATCH_ID]).fill(1)];
     if (process.env.OTHERS) writeFileSync(process.env.OTHERS, JSON.stringify(others));
     const r = J.reckon(eventsOf(load(a.slice(2)), days(a[1])), others, bhAdjust); writeFileSync(a[0], `${JSON.stringify({ registerId: ID, lines: J.LINES, ...r }, round, 1)}\n`); say(r);
+  } else if (mode === "list") {
+    const { syms, days: d } = JSON.parse(readFileSync(a[1], "utf8")), { TOLD, LETTERS } = await import("../src/lib/cause/content-words.ts"), { DAY0 } = await import("../src/lib/rise/beside-words.ts"), by = new Map();
+    for (const x of load(a.slice(2))) {
+      if (!(Math.abs(x[AT.move]) >= C.CONTENT.move)) continue; const side = C.sidesOf(x.subarray(AT.v, AT.past)), y = syms[x[0]], said = TOLD.map((n, k) => { const v = side[C.IDS.indexOf(n)]; return v === 1 ? LETTERS[k].toUpperCase() : v === -1 ? LETTERS[k] : ""; }).join("");
+      if (said) by.set(y, [...(by.get(y) ?? []), `${Math.round((Date.parse(d[x[1]]) - Date.parse(DAY0)) / 86_400_000).toString(36).padStart(3, "0")}${x[AT.move] > 0 ? "+" : "-"}${said}`]);
+    }
+    const body = [...by].sort((p, q) => (p[0] < q[0] ? -1 : 1)).map(([y, v]) => `${y}:${v.join(",")}`).join("\n");
+    writeFileSync(a[0], `// cause5: what the results of each big results day said, as the study read it. Made by scripts/cause5-content.mjs list; read only on the server.\n// A ticker, then per day: days since DAY0 in base 36, + a rise or - a fall of 15% or more over SPY, a letter a feature (capital: the better side).\nexport const CONTENT_DAYS = \`${body}\`;\n`); console.log(by.size, "stocks");
   } else if (mode === "dump") dump(a[0], Number(a[1]), a[2]);
   else if (mode === "try") { const r = J.reckon(eventsOf(load(a.slice(2)), days(a[1])), new Array(1000).fill(1), bhAdjust); writeFileSync(a[0], JSON.stringify(r, round, 1)); say(r); }
-  else { console.error("usage: cause5-content.mjs rows|counts|score|dump|try"); process.exit(2); }
+  else { console.error("usage: cause5-content.mjs rows|counts|score|list|dump|try"); process.exit(2); }
   console.log(`${((Date.now() - t0) / 1000).toFixed(0)} s, ${Math.round(process.memoryUsage().rss / 1e6)} MB`);
 }

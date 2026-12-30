@@ -26,9 +26,9 @@ export function controls(ev: readonly Event[]): number[][] {
 /** Least squares by elimination; a column that says nothing new gets 0. */
 export function solve(M: number[][], b: number[]): number[] {
   const n = b.length, A2 = M.map((r, i) => [...r, b[i]]), at: number[] = [], top = M.map((r, i) => r[i]);
-  for (let c = 0, r = 0; c < n; c++) {
+  for (let c = 0; c < n; c++) {
     if (!(Math.abs(A2[c][c]) > 1e-9 * Math.max(1e-12, top[c]))) { at.push(-1); continue; }
-    at.push(c); r++;
+    at.push(c);
     for (let i = 0; i < n; i++) if (i !== c) { const f = A2[i][c] / A2[c][c]; if (f) for (let k = c; k <= n; k++) A2[i][k] -= f * A2[c][k]; }
   }
   return at.map((c) => (c < 0 ? 0 : A2[c][n] / A2[c][c]));

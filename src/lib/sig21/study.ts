@@ -292,4 +292,6 @@ export const MANY: Record<string, number> = {
   "2026-12-30-cause6-drug-and-device-news": 6,
   // Added by cause9, after it was scored: 26 states and pairs, rises, falls and the one against the other.
   "2026-12-30-cause9-state-when-news-lands": 78,
+  // Added by cause5, after it was scored: 15 features and pairs by three readings, and the one rule.
+  "2026-12-30-cause5-what-the-results-said": 75,
 };
