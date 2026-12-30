@@ -16,6 +16,7 @@
 //   validity:  one row with `bad` (an integer: rows that break the rule), and `which` where it can name them.
 import { ageCheck, spanWords } from "../health.ts";
 import { lastClosedSession, newYorkNow, nextSession, sessionCloseMs, sessionsBetween } from "../nyse-calendar.ts";
+import { hasRawSql, rawMomentSql } from "../filings/clock.ts";
 import { EOD_ALARM_SQL, GAP_ALARM_SQL, MIXED_ALARM_SQL, WRONG_ALARM_SQL } from "../sig24/gap-alarms.ts";
 
 /** How old a dataset may get. `sessions`: market sessions behind the last closed one; `hours`: plain hours. */
@@ -295,7 +296,9 @@ export const DATASETS: readonly Dataset[] = [
     tables: ["sec_filings"], newest: "select max(first_seen) as newest from sec_filings", rule: { kind: "hours", hours: 72 },
     nulls: { from: "from sec_filings where form in ('8-K', '10-Q', '10-K', '4') and filed >= current_date - 7", columns: ["accepted_at", "primary_doc", "report_date"], window: "8-K, 10-Q, 10-K and Form 4 filings of the last 7 days" },
     coverage: { sql: "select (select count(distinct cik) from sec_filings)::int as n, (select count(distinct cik) from securities where active and kind in ('s', 'a') and cik is not null)::int as of", of: "listed companies with an SEC number" },
-    validity: [{ id: "accepted-before-filed", level: "amber", text: "filings whose acceptance time is more than five days from their filing day (a date or time-zone reading gone wrong)", sql: "select count(*)::int as bad from sec_filings where accepted_at is not null and abs(extract(epoch from (accepted_at - filed::timestamptz))) > 5 * 86400 and first_seen > now() - interval '7 days'" }],
+    validity: [{ id: "accepted-before-filed", level: "amber", text: "filings whose acceptance time is more than five days from their filing day (a date or time-zone reading gone wrong)", sql: "select count(*)::int as bad from sec_filings where accepted_at is not null and abs(extract(epoch from (accepted_at - filed::timestamptz))) > 5 * 86400 and first_seen > now() - interval '7 days'" },
+      // earn3: the column against the SEC's own text beside it. Amber until the stored rows are mended (/api/jobs?clock=mend).
+      { id: "clock-late", level: "amber", text: "filings of the last 7 days whose stored time is not the one the SEC's own text gives (4 to 5 hours late)", sql: `select count(*)::int as bad from sec_filings f where first_seen > now() - interval '7 days' and ${rawMomentSql("f")} is distinct from accepted_at and accepted_at is not null and ${hasRawSql("f")}` }],
     usedBy: "the J1 filing-reaction store and the filings search on the Catalysts page", source: "SEC EDGAR filing lists the site's existing readers already fetch; the backfill of the other listed companies is built, off: owner decision",
   },
   {

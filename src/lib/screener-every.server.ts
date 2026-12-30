@@ -348,9 +348,12 @@ async function eventStores(sql: Sql, last: string): Promise<Pick<Ctx, "earnings"
   const insiders: Ctx["insiders"] = new Map();
   try {
     // sig1 (register 2026-12-23-sig1-insider-evidence-known-by-close): only purchases known by the close count.
-    const rows = await sql<{ symbol: string; owner: string | null; trade_day: unknown; filed: unknown; accepted_at: unknown; first_seen: unknown }>`
-      select t.symbol, t.owner, t.trade_day, t.filed, f.accepted_at, t.first_seen from insider_trades t left join sec_filings f on f.accession = t.accession
-      where t.code = 'P' and coalesce(t.acquired, true) and t.trade_day > ${last}::date - 90 and t.trade_day <= ${last}::date`;
+    // earn3: two running records (Opportunities, Best buys) are written from this column, so it keeps the late reading of
+    // the SEC's clock they were registered with: never early, at worst a session late (research/earn/round3.md section 4).
+    const { lateAcceptedSql } = await import("./filings/clock.ts");
+    const rows = await sql.query<{ symbol: string; owner: string | null; trade_day: unknown; filed: unknown; accepted_at: unknown; first_seen: unknown }>(`
+      select t.symbol, t.owner, t.trade_day, t.filed, ${lateAcceptedSql("f")} as accepted_at, t.first_seen from insider_trades t left join sec_filings f on f.accession = t.accession
+      where t.code = 'P' and coalesce(t.acquired, true) and t.trade_day > $1::date - 90 and t.trade_day <= $1::date`, [last]);
     const [{ knownSession }, { insidersKnownBy }] = await Promise.all([import("./ratings6/insider-grade.server.ts"), import("./sig1/insider-known.ts")]);
     const day = (v: unknown) => String(v instanceof Date ? v.toISOString() : v).slice(0, 10);
     const from = new Date(Date.parse(`${last}T00:00:00Z`) - 90 * 86_400_000).toISOString().slice(0, 10);

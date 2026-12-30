@@ -21,7 +21,8 @@ async function closeMap(sql: Sql, pairs: ReadonlyArray<[string, string]>): Promi
 }
 
 export async function runJ1(sql: Sql): Promise<unknown> {
-  const rows = await sql<{ symbol: string; accepted_at: unknown; session: unknown }>`select symbol, accepted_at, session from filing_reactions where symbol <> '' and ret is not null and spy_ret is not null`;
+  // clock 1: the rows on the reading of the SEC's clock this test was registered with (earn3).
+  const rows = await sql<{ symbol: string; accepted_at: unknown; session: unknown }>`select symbol, accepted_at, session from filing_reactions where symbol <> '' and ret is not null and spy_ret is not null and clock = 1`;
   const items = rows.map((r) => {
     const at = r.accepted_at instanceof Date ? r.accepted_at.getTime() : Date.parse(String(r.accepted_at));
     const session = dayOf(r.session);

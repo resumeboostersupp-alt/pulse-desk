@@ -77,7 +77,7 @@ export async function filingsView(sql: Sql, symbol: string, now = Date.now()): P
   const { trueAcceptedSql } = await import("./clock.ts");
   const { FORMS, whatWords } = await import("./search.ts");
   const newRows = await sql.query<{ accession: string; form: string; items: string; filed: unknown; at: unknown; status: string | null }>(
-    `select f.accession, f.form, f.items, f.filed, ${trueAcceptedSql("f.accepted_at")} as at, q.status from sec_filings f left join filing_queue q on q.accession = f.accession
+    `select f.accession, f.form, f.items, f.filed, ${trueAcceptedSql("f")} as at, q.status from sec_filings f left join filing_queue q on q.accession = f.accession
      where f.cik = $1 and f.form = any($2::text[]) and f.filed > ($3::date - 90) order by f.filed desc, f.accepted_at desc nulls last, f.accession desc limit 4`,
     [co.cik, [...FORMS.all], new Date(now).toISOString().slice(0, 10)],
   );
@@ -104,8 +104,8 @@ export async function filingsView(sql: Sql, symbol: string, now = Date.now()): P
       changes: ch.map((c) => ({ section: c.section, label: SECTION_WORDS[c.section] ?? c.section, shareNew: num(c.share_new), added: asJson<string[]>(c.added), removed: asJson<string[]>(c.removed) })),
     });
   }
-  const evs = await sql<{ accession: string; arm: string; accepted_at: unknown; quote: string | null; filed: unknown }>`
-    select e.accession, e.arm, e.accepted_at, e.quote, q.filed from filing_events e join filing_queue q on q.accession = e.accession
+  const evs = await sql<{ accession: string; arm: string; quote: string | null; filed: unknown }>`
+    select e.accession, e.arm, e.quote, q.filed from filing_events e join filing_queue q on q.accession = e.accession
     where e.cik = ${co.cik} and q.filed > (now() - interval '3 years')::date order by q.filed desc limit 12`;
   const events = await Promise.all(evs.map(async (e) => ({ arm: e.arm, label: ARM_WORDS[e.arm] ?? e.arm, filed: day(e.filed), url: await urlOf(co.cik, e.accession), quote: e.quote })));
   const [pr] = await sql<{ accession: string; filed: unknown; f: unknown }>`

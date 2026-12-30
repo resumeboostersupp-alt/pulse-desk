@@ -28,7 +28,7 @@ test("digestQueue reads the recent block and an older page alike, within the pas
   assert.deepEqual(rows.map((r) => r.accession), ["0000000001-24-000001"]);
   assert.equal(rows[0].kind, "periodic");
   assert.equal(rows[0].primary_doc, "acme-10k.htm");
-  assert.ok(rows[0].accepted_at?.startsWith("2024-02-20T21:31"), "acceptance read as New York wall clock");
+  assert.deepEqual([rows[0].accepted_at, rows[0].accepted_raw], ["2024-02-20T16:31:00.000Z", "2024-02-20T16:31:00.000Z"], "UTC, as the text says; the text kept beside it");
   assert.deepEqual(digestQueue("1", cols, "2001-01-01", "2018-12-31").map((r) => r.accession), ["0000000001-17-000009"], "an older page is the bare column arrays");
   assert.deepEqual(olderPages(main, "2001-01-01"), ["CIK0000000001-submissions-001.json"]);
   assert.deepEqual(olderPages(main, "2018-01-01"), [], "pass 1 needs no page that ends before 2018");

@@ -385,6 +385,10 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  (sources2 round 2): newest vintage known at or before `before`.
 //   /api/jobs?marketstack=asof&before=ISO[&series=intraday-1min|index|bond|commodity][&ids=A,B]   the stored as-of
 //                                                  series for models: only rows known at or before `before`.
+//   /api/jobs?clock=dry|moves|status              earn3: the stored SEC times: how many rows are right, late or without the
+//                                                  SEC's text; how many papers of each kind change session. Reads only.
+//   /api/jobs?clock=mend|undo[&again=1]           rewrites those times from the SEC's text, a chunk at a time, on from where
+//                                                  the last call stopped; undo puts the late ones back.
 //   /api/jobs?rise=status                         rise1: what the 15-year price history holds, by first year and last month, the
 //                                                  work list's state, and the listings that stopped trading. Reads only.
 //   /api/jobs?rise=years                          rows and names a year in each dated store since 2011 (rise/held.server.ts).
@@ -2032,6 +2036,19 @@ export const Route = createFileRoute("/api/jobs")({
             }
             if (rg === "purge") return Response.json({ ok: true, note: await h.purgeRevgrowthStore(sql) });
             return Response.json({ ok: false, error: "revgrowth is one of run, status, results, rows, purge" }, { status: 400 });
+          }
+          const clock = params.get("clock");
+          if (clock) {
+            // earn3: the stored SEC times put right from the SEC's own text (filings/clock.server.ts). Database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, c] = await Promise.all([import("@/lib/db"), import("@/lib/filings/clock.server")]);
+            const sql = await getSql(), noStore = { headers: { "cache-control": "no-store" } };
+            if (clock === "dry") return Response.json({ ok: true, dry: true, ...(await c.clockDry(sql)) }, noStore);
+            if (clock === "moves") return Response.json({ ok: true, dry: true, ...(await c.clockMoves(sql)) }, noStore);
+            if (clock === "status") return Response.json({ ok: true, state: await c.clockState(sql) }, noStore);
+            if (clock === "mend" || clock === "undo") return Response.json({ ok: true, ...(await c.runClock(sql, clock, Date.now() + 200_000, { open: () => tickWindowOpen(new Date()), again: params.get("again") === "1" })) }, noStore);
+            return Response.json({ ok: false, error: "clock is one of dry, moves, mend, undo, status" }, { status: 400 });
           }
           const rise = params.get("rise");
           if (rise) {

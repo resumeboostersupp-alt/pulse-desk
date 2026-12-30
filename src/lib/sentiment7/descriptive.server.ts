@@ -2,6 +2,7 @@
 // 2026-12-22-sentiment7-event-score-change, 2026-12-22-sentiment7-bet-stance-lead-or-follow). STORE ONLY and READ
 // ONLY: no outside host, no write. Served by /api/sentiment3?part=events and ?part=betstance, database window only.
 import type { Sql } from "@/lib/db";
+import { trueAcceptedSql } from "../filings/clock.ts";
 import { eventScoreChange, leadOrFollow, movesAround, type DatedEvent, type EventChange, type LeadFollow, type Quote, type ScoreDay, type StanceMove } from "./descriptive.ts";
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
@@ -42,7 +43,7 @@ export async function eventsRead(sql: Sql, now = Date.now()): Promise<EventsRead
   }
   // 3. 8-K filings the site stores (the filings reader's queue and the catalyst identifier's list), unsigned.
   const filings = [
-    ...(await safe(sql<{ symbol: string | null; at: string | null }>`select c.symbol, coalesce(q.accepted_at, q.filed::timestamptz)::text as at from filing_queue q join filing_companies c on c.cik = q.cik where q.form = '8-K' and q.filed >= ${first}::date`, [])),
+    ...(await safe(sql.query<{ symbol: string | null; at: string | null }>(`select c.symbol, coalesce(${trueAcceptedSql("q")}, q.filed::timestamptz)::text as at from filing_queue q join filing_companies c on c.cik = q.cik where q.form = '8-K' and q.filed >= $1::date`, [first]), [])),
     ...(await safe(sql<{ symbol: string | null; at: string | null }>`select symbol, coalesce(accepted_at, day::timestamptz)::text as at from catalyst_filings where form = '8-K' and day >= ${first}::date`, [])),
   ];
   const seenF = new Set<string>();

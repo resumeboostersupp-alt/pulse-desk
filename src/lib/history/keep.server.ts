@@ -6,6 +6,7 @@
 //                            newest six) copied row by row, so a report outlives its kv key.
 // And the step "filing reactions" (J1, register 2026-12-13-datafound-j1-filing-reaction): each 8-K with item 2.02 whose
 // reaction session has a stored close, with that session's split-basis return and SPY's.
+import { trueAcceptedSql } from "../filings/clock.ts";
 import { previousSession, reactionSession } from "./digest.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
@@ -66,12 +67,15 @@ export async function runFilingReactions(sql: Sql, until: number, max = 400): Pr
   const [newest] = await sql<{ d: unknown }>`select max(day) as d from closes_daily`;
   if (newest?.d == null) return "filing reactions wait: closes_daily is empty";
   const lastDay = dayOf(newest.d);
-  const todo = await sql<{ accession: string; cik: string; accepted_at: unknown }>`
-    select f.accession, f.cik, f.accepted_at from sec_filings f
+  // earn3: a row written from here on carries clock 2 (its session worked out from the SEC's time read right). The rows of
+  // clock 1 stay as J1 was registered to read them, and J1 reads those alone (studies.server.ts).
+  const at$ = trueAcceptedSql("f");
+  const todo = await sql.query<{ accession: string; cik: string; accepted_at: unknown }>(`
+    select f.accession, f.cik, ${at$} as accepted_at from sec_filings f
     where f.form in ('8-K', '8-K/A') and f.items ~ '(^|,)\\s*2\\.02' and f.accepted_at is not null
       and not exists (select 1 from filing_reactions r where r.accession = f.accession)
-      and f.accepted_at < ${lastDay}::date
-    order by f.accepted_at limit ${max}`;
+      and ${at$} < $1::date
+    order by f.accepted_at limit $2`, [lastDay, max]);
   if (!todo.length) return "filing reactions: none due";
   let done = 0;
   let noSymbol = 0;
@@ -93,14 +97,14 @@ export async function runFilingReactions(sql: Sql, until: number, max = 400): Pr
       order by s.security_id limit 1`;
     if (!sym) {
       noSymbol++;
-      await sql`insert into filing_reactions (accession, symbol, accepted_at, session, ret, spy_ret) values (${f.accession}, '', ${new Date(at).toISOString()}::timestamptz, ${session}::date, null, null) on conflict do nothing`;
+      await sql`insert into filing_reactions (accession, symbol, accepted_at, session, ret, spy_ret, clock) values (${f.accession}, '', ${new Date(at).toISOString()}::timestamptz, ${session}::date, null, null, 2) on conflict do nothing`;
       continue;
     }
     const [c1, c0, s1, s0] = await Promise.all([closeAt(sym.value, session), closeAt(sym.value, before), closeAt("SPY", session), closeAt("SPY", before)]);
     const ret = c1 != null && c0 ? c1 / c0 - 1 : null;
     const spy = s1 != null && s0 ? s1 / s0 - 1 : null;
     if (ret == null) noClose++;
-    await sql`insert into filing_reactions (accession, symbol, accepted_at, session, ret, spy_ret) values (${f.accession}, ${sym.value}, ${new Date(at).toISOString()}::timestamptz, ${session}::date, ${ret}, ${spy}) on conflict do nothing`;
+    await sql`insert into filing_reactions (accession, symbol, accepted_at, session, ret, spy_ret, clock) values (${f.accession}, ${sym.value}, ${new Date(at).toISOString()}::timestamptz, ${session}::date, ${ret}, ${spy}, 2) on conflict do nothing`;
     done++;
   }
   return `filing reactions: ${done} results filings joined to a session (${noClose} without both closes), ${noSymbol} with no listed security`;

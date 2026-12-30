@@ -12,7 +12,8 @@
 // (storeBatch). Pass 1 reads filings from 2018 on, company by company; pass 2 then reads 2001 to 2018.
 import { gzipSync } from "node:zlib";
 import { HISTORY_ASKED_TWICE, HISTORY_VERSION, HISTORY_WITH_SALES, cleanHistory, storedVersion, type HistoryRow } from "./history.ts";
-import { PASS1_FROM, PASS2_FROM, PASS2_TO, VERSION, digestQueue, olderPages, type QueueRow } from "./define.ts";
+import { trueAccepted, trueAcceptedSql } from "./clock.ts";
+import { PASS1_FROM, PASS2_FROM, PASS2_TO, VERSION, digestQueue, entrySession, olderPages, type QueueRow } from "./define.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
@@ -142,13 +143,26 @@ export async function enroll(sql: Sql): Promise<number> {
 async function insertQueue(sql: Sql, rows: readonly QueueRow[], pass: number): Promise<number> {
   if (!rows.length) return 0;
   const got = await sql.query(
-    `insert into filing_queue (accession, cik, form, kind, filed, accepted_at, report_date, items, primary_doc, pass)
-     select accession, cik, form, kind, filed, accepted_at, report_date, items, primary_doc, $2::smallint from jsonb_to_recordset($1::jsonb)
-       as x(accession text, cik text, form text, kind text, filed date, accepted_at timestamptz, report_date date, items text, primary_doc text)
+    `insert into filing_queue (accession, cik, form, kind, filed, accepted_at, accepted_raw, report_date, items, primary_doc, pass)
+     select accession, cik, form, kind, filed, accepted_at, accepted_raw, report_date, items, primary_doc, $2::smallint from jsonb_to_recordset($1::jsonb)
+       as x(accession text, cik text, form text, kind text, filed date, accepted_at timestamptz, accepted_raw text, report_date date, items text, primary_doc text)
      on conflict (accession) do nothing returning accession`,
     [JSON.stringify(rows), pass],
   );
   return (got as unknown[]).length;
+}
+
+/**
+ * earn3: rows queued before the SEC's own text of the time was kept beside it take both from a list that is read anyway,
+ * so papers sec_filings does not hold are mended without a request of their own.
+ */
+async function mendQueue(sql: Sql, cik: string, rows: readonly QueueRow[]): Promise<void> {
+  const known = rows.filter((r) => r.accepted_at);
+  if (known.length) await sql.query(
+    `update filing_queue q set accepted_raw = x.accepted_raw, accepted_at = x.accepted_at from jsonb_to_recordset($1::jsonb) as x(accession text, accepted_raw text, accepted_at timestamptz)
+     where q.accession = x.accession and q.cik = $2 and q.accepted_raw is null`,
+    [JSON.stringify(known.map((r) => ({ accession: r.accession, accepted_raw: r.accepted_raw, accepted_at: r.accepted_at }))), cik],
+  );
 }
 
 export type Ctx = { sql: Sql; now: number; text: (url: string) => Promise<string | null>; json: (url: string) => Promise<unknown | null>; pace: () => Promise<void> };
@@ -166,7 +180,9 @@ export async function readLists(ctx: Ctx, cik: string, pass: 1 | 2): Promise<{ r
     const { keepFilings } = await import("../history/sec-filings.server.ts");
     await keepFilings(ctx.sql, cikPlain(cik), main).catch(() => 0);
   }
-  let rows = await insertQueue(ctx.sql, digestQueue(cik, main, from, to), pass);
+  const listed = digestQueue(cik, main, from, to);
+  let rows = await insertQueue(ctx.sql, listed, pass);
+  await mendQueue(ctx.sql, cikPlain(cik), listed);
   for (const name of olderPages(main, from)) {
     await ctx.pace();
     requests++;
@@ -187,6 +203,7 @@ export async function refreshList(ctx: Ctx, cik: string): Promise<{ rows: number
   const had = new Set((await ctx.sql<{ accession: string }>`select accession from filing_queue where cik = ${cik}`).map((r) => r.accession));
   const fresh = all.filter((r) => !had.has(r.accession));
   const rows = await insertQueue(ctx.sql, fresh, 1);
+  await mendQueue(ctx.sql, cikPlain(cik), all);
   return { rows, periodic: fresh.filter((r) => r.kind === "periodic").length };
 }
 
@@ -200,7 +217,7 @@ export type ServedDoc = {
   early?: true;
 };
 
-export type QRow = { accession: string; cik: string; form: string; kind: string; filed: unknown; accepted_at: unknown; report_date: unknown; items: string; primary_doc: string; symbol: string | null };
+export type QRow = { accession: string; cik: string; form: string; kind: string; filed: unknown; accepted_at: unknown; accepted_raw?: unknown; report_date: unknown; items: string; primary_doc: string; symbol: string | null };
 const day = (v: unknown): string => (v instanceof Date ? v.toISOString().slice(0, 10) : String(v ?? "").slice(0, 10));
 const iso = (v: unknown): string | null => (v == null ? null : v instanceof Date ? v.toISOString() : new Date(String(v)).toISOString());
 
@@ -229,7 +246,7 @@ export async function readDocument(ctx: Ctx, r: QRow): Promise<{ text: string | 
 }
 
 export function servedDoc(r: QRow, got: { text: string | null; doc: string | null; note?: string }): ServedDoc {
-  return { accession: r.accession, cik: r.cik, symbol: r.symbol, form: r.form, kind: r.kind, filed: day(r.filed), accepted_at: iso(r.accepted_at), report_date: r.report_date ? day(r.report_date) : null, items: r.items, text: got.text, doc: got.doc, ...(got.note ? { note: got.note } : {}) };
+  return { accession: r.accession, cik: r.cik, symbol: r.symbol, form: r.form, kind: r.kind, filed: day(r.filed), accepted_at: trueAccepted(r), report_date: r.report_date ? day(r.report_date) : null, items: r.items, text: got.text, doc: got.doc, ...(got.note ? { note: got.note } : {}) };
 }
 export async function markServed(sql: Sql, r: QRow, got: { text: string | null; note?: string }): Promise<void> {
   const status = got.text == null && r.kind !== "event" ? "skip" : "served";
@@ -456,8 +473,8 @@ export async function serveFacts(sql: Sql, deps: Deps = {}): Promise<DocsAnswer>
       const compact = file ? compactFacts(file) : null;
       await sql`update filing_companies set facts_at = now(), facts_status = ${compact && Object.keys(compact).length ? "ok" : "none"} where cik = ${c.cik}`;
       if (!compact || !Object.keys(compact).length) continue;
-      const filings = await sql<{ accession: string; form: string; filed: unknown; accepted_at: unknown; report_date: unknown }>`select accession, form, filed, accepted_at, report_date from filing_queue where cik = ${c.cik} and kind = 'periodic' order by filed`;
-      const line = JSON.stringify({ cik: c.cik, symbol: c.symbol, ...(history ? { history: true as const, sales: compactTags(file, REVENUE_EVIDENCE_TAGS) } : {}), compact, filings: filings.map((f) => ({ accession: f.accession, form: f.form, filed: day(f.filed), accepted_at: iso(f.accepted_at), report_date: f.report_date ? day(f.report_date) : null })) } satisfies FactsLine);
+      const filings = await sql<{ accession: string; form: string; filed: unknown; accepted_at: unknown; accepted_raw: unknown; report_date: unknown }>`select accession, form, filed, accepted_at, accepted_raw, report_date from filing_queue where cik = ${c.cik} and kind = 'periodic' order by filed`;
+      const line = JSON.stringify({ cik: c.cik, symbol: c.symbol, ...(history ? { history: true as const, sales: compactTags(file, REVENUE_EVIDENCE_TAGS) } : {}), compact, filings: filings.map((f) => ({ accession: f.accession, form: f.form, filed: day(f.filed), accepted_at: trueAccepted(f), report_date: f.report_date ? day(f.report_date) : null })) } satisfies FactsLine);
       lines.push(line);
       bytes += line.length;
     }
@@ -528,7 +545,7 @@ export async function storeBatch(sql: Sql, b: StoreBatch): Promise<Record<string
   const features = b.features.length
     ? n(await sql.query(
         `insert into filing_features (accession, version, cik, known_at, entry_session, f)
-         select x.accession, $2, x.cik, q.accepted_at, x.entry_session, x.f from jsonb_to_recordset($1::jsonb) as x(accession text, cik text, entry_session date, f jsonb)
+         select x.accession, $2, x.cik, ${trueAcceptedSql("q")}, x.entry_session, x.f from jsonb_to_recordset($1::jsonb) as x(accession text, cik text, entry_session date, f jsonb)
            join filing_queue q on q.accession = x.accession
          on conflict (accession, version) do update set f = filing_features.f || excluded.f, entry_session = coalesce(excluded.entry_session, filing_features.entry_session), written_at = now()
          returning accession`,
@@ -552,7 +569,7 @@ export async function storeBatch(sql: Sql, b: StoreBatch): Promise<Record<string
   const events = b.events.length
     ? n(await sql.query(
         `insert into filing_events (accession, arm, cik, accepted_at, entry_session, quote)
-         select x.accession, x.arm, x.cik, q.accepted_at, x.entry_session, x.quote from jsonb_to_recordset($1::jsonb) as x(accession text, arm text, cik text, entry_session date, quote text)
+         select x.accession, x.arm, x.cik, ${trueAcceptedSql("q")}, x.entry_session, x.quote from jsonb_to_recordset($1::jsonb) as x(accession text, arm text, cik text, entry_session date, quote text)
            join filing_queue q on q.accession = x.accession
          on conflict (accession, arm) do nothing returning accession`,
         [j(b.events)],
@@ -651,7 +668,7 @@ export const EXPORT_ROWS = 20_000;
 /** One part of the scoring export: every filing with features or an event (a late notice has only the event), its facts, gzipped JSON lines, in accession order. */
 export async function exportPart(sql: Sql, part: number): Promise<Buffer | null> {
   const rows = await sql<Record<string, unknown>>`
-    select q.accession, q.cik, c.symbol, q.form, q.kind, q.filed, q.accepted_at, q.report_date,
+    select q.accession, q.cik, c.symbol, q.form, q.kind, q.filed, q.accepted_at, q.accepted_raw, q.report_date,
       coalesce(f.entry_session, (select min(e.entry_session) from filing_events e where e.accession = q.accession)) as entry_session,
       coalesce(f.f, '{}'::jsonb) as f
     from filing_queue q
@@ -663,6 +680,7 @@ export async function exportPart(sql: Sql, part: number): Promise<Buffer | null>
   const evs = await sql<Record<string, unknown>>`select accession, arm, entry_session from filing_events where accession = any(${rows.map((r) => String(r.accession))}::text[])`;
   const byAcc = new Map<string, string[]>();
   for (const e of evs) byAcc.set(String(e.accession), [...(byAcc.get(String(e.accession)) ?? []), String(e.arm)]);
-  const lines = rows.map((r) => JSON.stringify({ ...r, filed: day(r.filed), accepted_at: iso(r.accepted_at), report_date: r.report_date ? day(r.report_date) : null, entry_session: r.entry_session ? day(r.entry_session) : null, f: asJson(r.f), arms: byAcc.get(String(r.accession)) ?? [] }));
+  // The time and the session are worked out here, so the export is right whether or not a row's columns are mended yet.
+  const lines = rows.map(({ accepted_raw, ...r }) => { const at = trueAccepted({ accepted_at: r.accepted_at, accepted_raw }); return JSON.stringify({ ...r, filed: day(r.filed), accepted_at: at, report_date: r.report_date ? day(r.report_date) : null, entry_session: r.entry_session ? (at ? entrySession(Date.parse(at)) : day(r.entry_session)) : null, f: asJson(r.f), arms: byAcc.get(String(r.accession)) ?? [] }); });
   return gzipSync(Buffer.from(lines.join("\n") + "\n", "utf8"));
 }

@@ -53,6 +53,8 @@ const NOW1 = Date.parse("2026-12-15T23:00:00Z");
 test("entries: written once the entry session's close is stored; before-start and outside-band rows say why; nothing rewritten", async () => {
   await addDeal("0000000001-26-000100", "ACME", "strategic", "2026-12-15T15:00:00Z"); // 10:00 New York: enters at that day's close
   await addDeal("0000000001-26-000101", "BETA", "financing", "2026-12-15T22:00:00Z"); // after the close: enters 12-16
+  // earn3: noon in New York, its column mended. The record goes on by the late reading it was registered with: 17:00.
+  await sql`update small_deals set accepted_raw = '2026-12-15T17:00:00.000Z', accepted_at = '2026-12-15T17:00:00Z' where accession = '0000000001-26-000101'`;
   await addDeal("0000000001-26-000099", "OLDY", "financing", "2026-12-14T15:00:00Z"); // before the test began
   await addDeal("0000000001-26-000102", "PRCY", "financing", "2026-12-15T15:00:00Z", 6.1); // outside the band
   await kv("under10-wide-view", { day: DAY1, rows: [{ s: "ACME", p: 1.3, dv: 400_000, sec: "" }, { s: "BETA", p: 0.8, dv: 100_000, sec: "" }, { s: "OLDY", p: 2, sec: "" }, { s: "PRCY", p: 6, sec: "" }] });

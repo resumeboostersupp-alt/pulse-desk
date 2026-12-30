@@ -5,7 +5,7 @@
 // SHAPES ARE FROM THE SEC'S DOCUMENTATION, NOT FROM A LIVE ANSWER: sec.gov refuses the machine this was written on. The
 // submissions file (data.sec.gov/submissions/CIK##########.json) holds filings.recent as column arrays plus
 // filings.files[] naming older pages (CIK##########-submissions-NNN.json) whose top level is the same column arrays.
-import { acceptedAt } from "../history/digest.ts";
+import { acceptedAt } from "./clock.ts";
 import { isSession, nextSession } from "../nyse-calendar.ts";
 
 export const VERSION = "fl1";
@@ -18,7 +18,7 @@ export const PASS2_TO = "2018-12-31";
 
 /** periodic: read the main paper. pr: a results 8-K (item 2.02), read its EX-99.1. auditor: an 8-K item 4.01, read its main paper. event: no document read. */
 export type QueueKind = "periodic" | "pr" | "auditor" | "event";
-export type QueueRow = { cik: string; accession: string; form: string; filed: string; accepted_at: string | null; report_date: string | null; items: string; primary_doc: string; kind: QueueKind };
+export type QueueRow = { cik: string; accession: string; form: string; filed: string; accepted_at: string | null; /** the SEC's own text of that time (earn3, migration 0374) */ accepted_raw: string | null; report_date: string | null; items: string; primary_doc: string; kind: QueueKind };
 
 export const PERIODIC = /^(10-K|10-K405|10-KT|10-Q|10-QT)$/;
 const AMENDED_PERIODIC = /^(10-K|10-K405|10-KT|10-Q|10-QT)\/A$/;
@@ -65,7 +65,7 @@ export function digestQueue(cik: string, page: unknown, from: string, to = "9999
     if (!kind) continue;
     const r = report[i];
     out.push({
-      cik: c, accession: a, form, filed: f, accepted_at: acceptedAt(accepted[i]), report_date: typeof r === "string" && DAY.test(r) ? r : null,
+      cik: c, accession: a, form, filed: f, accepted_at: acceptedAt(accepted[i]), accepted_raw: typeof accepted[i] === "string" ? (accepted[i] as string).slice(0, 40) : null, report_date: typeof r === "string" && DAY.test(r) ? r : null,
       items: it, primary_doc: typeof docs[i] === "string" ? (docs[i] as string).slice(0, 200) : "", kind,
     });
   }

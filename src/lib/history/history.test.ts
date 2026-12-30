@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { nyToUtc } from "../halts.ts";
 import { acceptedAt, digestFilings, filedWhen, ftdFiles, insiderRows, parseFtd, reactionSession } from "./digest.ts";
 import { describeHalts, scorePart, signTestP } from "./studies.ts";
 import { sizeRows } from "../data-status/run.server.ts";
@@ -19,14 +20,13 @@ const SUBMISSIONS = {
   },
 };
 
-test("the filing list: kept forms since 2019 only; the acceptance time read as New York time", () => {
+test("the filing list: kept forms since 2019 only; the acceptance time read as the UTC it says it is", () => {
   const rows = digestFilings("0000320193", SUBMISSIONS);
   assert.deepEqual(rows.map((r) => [r.accession, r.form, r.items]), [["0000320193-24-000123", "8-K", "2.02,9.01"], ["0001140361-24-000001", "4", ""]]);
   assert.equal(rows[0].cik, "320193");
-  // 16:30:12 in New York on 31 October 2024 (daylight time, UTC-4) is 20:30:12Z.
-  assert.equal(rows[0].accepted_at, "2024-10-31T20:30:12.000Z");
+  // 12:30:12 in New York on 31 October 2024 (filings/clock.test.ts holds the hours and both clock changes).
+  assert.equal(rows[0].accepted_at, "2024-10-31T16:30:12.000Z");
   assert.equal(rows[0].accepted_raw, "2024-10-31T16:30:12.000Z");
-  assert.equal(acceptedAt("2024-01-10T07:00:00.000Z"), "2024-01-10T12:00:00.000Z", "winter: UTC-5");
   assert.equal(acceptedAt("nonsense"), null);
   assert.deepEqual(digestFilings("1", null), []);
 });
@@ -42,7 +42,7 @@ test("the filing list keeps Form D and the Schedule 13D/13G form names EDGAR has
 });
 
 test("the reaction session: before the close it is that day; after the close, a weekend or a holiday, the next session", () => {
-  const ny = (s: string) => Date.parse(acceptedAt(s)!);
+  const ny = (s: string) => Date.parse(nyToUtc(s.slice(0, 10), s.slice(11))!);
   assert.equal(reactionSession(ny("2024-10-31T08:00:00")), "2024-10-31");
   assert.equal(filedWhen(ny("2024-10-31T08:00:00")), "before open");
   assert.equal(reactionSession(ny("2024-10-31T12:00:00")), "2024-10-31");
