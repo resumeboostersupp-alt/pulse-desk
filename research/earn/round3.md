@@ -87,3 +87,104 @@ them twice.
 
 The filings tests that have not run yet (`filings-a1`, `a2`, `b1`, `b2`, `c1`, `e1`, `f1`) have read no result. They will
 run on the right clock.
+
+## 5. Studies already judged
+
+No verdict and no figure is changed. The register's entry `2026-12-30-earn3-filing-clock-correction` names each one.
+
+How many papers change their session, from the 192,900 papers of the filings export of 2026-12-30 (results papers: 71,347
+of about 114,000):
+
+| Papers | Counted | The news session was one late | The next open was one late |
+|---|---|---|---|
+| Results (8-K item 2.02) | 71,347 | 2.6% (1,862) | 35.6% (25,399) |
+| Quarterly reports | 90,137 | 15.5% | 14.4% |
+| Yearly reports | 29,356 | 16.1% | 13.3% |
+| Late notices | 1,393 | 10.9% | 15.7% |
+| Auditor changes | 224 | 13.4% | 10.7% |
+| Other warning papers | 381 | 5.5% | 15.2% |
+
+Agreements, changes of chiefs, other news, stakes, offering papers, insider forms and small deals can only be counted from
+the whole store: `/api/jobs?clock=moves`, which reads no price.
+
+**Which way it leans.** A moved paper is entered one session late, so one session of what follows the news is left out. A
+real effect looks smaller, up or down. It cannot make one out of nothing. The figure "how much was gone by the open" also
+starts a session late for these papers.
+
+| Study | What moved | Worth running again |
+|---|---|---|
+| `rise3` after results | 2.6% of results filings; where the results calendar has the day too, only the size of the first move, not the entry | yes, with rise4 |
+| `rise4` after seven kinds of news | every event is dated by the filing time | yes |
+| `rise5` sector waves | 57% of its jumps and drops are dated with a filing's time (counted in `research/rise/round5.md`); some waves are missing, some a day late, and the lean is not known | yes, by a new entry |
+| `rise2` first look | some news of a rise's first day stood on the next day | no: it looks at the days around the start |
+| `learn3` event family and combined score | results 2.6%; insider purchases, 14 events | no |
+| `learn8` edge scan: late reports, offerings, activist stakes | entered a session late, 20 and 60 sessions held | no |
+| `ratings5` listing notices | the short opened a session late | no: few events |
+| `learn1`, `learn2`, `learn6`, `learn7` stock models | filing counts and filed figures known a session late | no: slow inputs |
+| `learn5` best-buy formula and its fair ties | none: insider purchases got a weight of 0 | no |
+| small deals, insider clusters, filings record | still running (section 4) | see there |
+| `catalysts5`, the filings tests, J1 | not run or not scored yet | they run on the right clock; J1 keeps its own rows |
+| `buys5`, `buys7`, `buys2` sales growth, `revgrowth` | none: they read another SEC file that is in New York time | no |
+
+**The one batch.** `2026-12-30-earn3-company-news-right-clock`: rise3's 56 and rise4's 196 cells as one family of 252,
+expected answer first, in a commit of its own. The kept parts hold days and not times, so it cannot run from them. It
+needs `/api/jobs?catalysts5=days` live. Everything else is ready:
+
+```
+SITE=... CRON_SECRET=... node scripts/rise1-fetch.mjs days <right days dir>
+SITE=... CRON_SECRET=... node scripts/rise1-fetch.mjs days <late days dir> late
+# for each of the two: a list dir of its own holding board.json, board.bin, opens.bin and opens.json of the kept list
+node --max-old-space-size=2500 --experimental-strip-types scripts/rise2-events.mjs <closes dir> <results calendar dir> <its list dir> <counts.json> <its days dir>
+# the late one first: the count of events against the first runs (the entry's 2% line), then the right one
+RISE_RUN=earn3 node ... scripts/rise3-after.mjs counts|score <list dir> <out.json> [gone.json]
+RISE_RUN=earn3 node ... scripts/rise4-kinds.mjs part <list dir> <kind> <part.json>     (seven kinds)
+RISE_RUN=earn3 node ... scripts/rise4-kinds.mjs join <list dir> <out.json> <table.json> <gone.json> <seven parts>
+python3 -I scripts/rise3-second.py ...                                                  the second program, as before
+```
+
+- The path was tried on the kept parts: the days taken out, put through the new way in, give the first runs' events file
+  back byte for byte.
+- Each script corrects its own part. The entry asks for one family, so the words come from `scripts/earn3-family.mjs
+  <out.json> <results right> <news right> <results late> <news late>`, which also prints the 2% check.
+
+**Which prices.** The runs again use the price files kept from the first runs. Since 2026-12-30, 14:02 UTC the study
+export may read the repaired price history; the kept files do not hold that repair. Fetching prices anew would change
+two things at once, so only the days are fetched.
+
+**Sector waves.** Same two list folders, `scripts/rise5-waves.mjs` and `scripts/rise5-second.py`. Its new entry is drafted
+and is put on the register, with the time of that moment, before the run. Its list of tests already says "provisional",
+so no second line is shown there.
+
+**Order.** (1) days, late and right; (2) the late side's counts against the first runs; (3) the batch; (4) the waves'
+entry, then the waves. Not run in this round: the route was not live yet.
+
+## 6. What a visitor sees
+
+- **The list of tests:** one short line under each test that used the late times: what was late, that it was never early,
+  and whether the answer stands, the test goes on by its rule, or it is run once more.
+- **Every idea we searched for an edge:** one line naming the four ideas that start from a filing.
+- **Small-company deals, the forward test:** it said each deal is followed from the first close after the filing. It now
+  says that a deal from the middle of the day is followed from the next day's close.
+- Times shown on the filings search and a stock's panel were put right in round 2.
+
+## 7. Not verified
+
+- The mend on the live tables: how long it takes and how much they grow. Tried on a small database only.
+- Whether the SEC's own times before 2019 are in UTC too. The pages have the same form; the 2019 check covers 2019 only.
+  After the first companies are read, look at the hours: papers should fall between 6:00 and 22:00 New York.
+- The shares above leave out holidays and half days.
+
+## Changelog lines
+
+- fix: Filing times are now read right everywhere on the site, not only where they are shown. They had been read four to five hours late, never early.
+- fix: Tests that used the late times now say so in one line. No answer was changed, and the two tests of what stocks do after company news will be run once more with the right times.
+- data: Company filings from 2011 to 2018 will be read again with the right times before any test uses them.
+
+## For the owner
+
+The SEC writes its times in one clock and we read them in another, so the site took every filing to be four to five hours
+later than it was. It was never early, so no test ever used news before it was public. What it did do is count news from
+the middle of the day a trading day late, about 3 in 100 results papers and 16 in 100 quarterly and yearly reports. That
+hides a little of what happens right after news. We now read the times right in one place and can put the stored ones
+right. No past answer was changed. The two studies of what stocks do after news are written down to be run once more. The
+records that are still running keep the rule they started with. Nothing here is a reason to buy.

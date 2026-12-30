@@ -12,7 +12,9 @@ import { windowDoubt } from "../src/lib/rise/bars.ts";
 import { readBoard } from "./rise2-list.mjs";
 import { readEvents } from "./rise2-events.mjs";
 
-export const ID = "2026-12-30-rise3-after-results";
+/** RISE_RUN=earn3: the same programs for the batch that reads the filing times right (2026-12-30-earn3-company-news-right-clock). */
+export const AGAIN = process.env.RISE_RUN === "earn3" ? "2026-12-30-earn3-company-news-right-clock" : null;
+export const ID = AGAIN ?? "2026-12-30-rise3-after-results";
 export function readMarket(dir) {
   const b = readBoard(dir), T = b.days.length, raw = readFileSync(`${dir}/opens.bin`), j = JSON.parse(readFileSync(`${dir}/opens.json`, "utf8")), all = new Float64Array(raw.buffer, raw.byteOffset, b.syms.length * T);
   return { ...b, O: b.syms.map((_, i) => all.subarray(i * T, (i + 1) * T)), spyO: Float64Array.from(j.spy, (x) => x ?? Number.NaN), doubts: b.syms.map((s) => j.doubts[s] ?? []) };

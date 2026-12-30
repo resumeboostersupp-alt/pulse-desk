@@ -4,6 +4,7 @@
 import { learn8Edges } from "@/lib/learn/learn8-arms";
 import { ratings5EdgeRun } from "@/lib/ratings5/edge-results";
 import { ratings6Run } from "@/lib/ratings6/results";
+import { EDGE_NOTE } from "@/lib/filings/clock-notes";
 import { searchHeadline, searchRows, type SearchRow } from "@/lib/ratings5/words";
 import { TestLink } from "@/components/ui/site-link";
 import { Fold } from "@/components/ui/fold";
@@ -24,6 +25,7 @@ export function EdgeSearch() {
         <h2 className="text-sm font-medium">Every idea we searched for an edge</h2>
         <p className="mt-1 text-sm">{searchHeadline(rows)}</p>
         <p className="mt-1 text-xs text-muted">Past prices are today's listings only, so companies that later failed are missing; that flatters buys and understates shorts.</p>
+        <p className="mt-1 text-xs text-muted">{EDGE_NOTE}</p>
       </div>
       <div className="divide-y divide-border">
         {ORDER.map(({ group, title, note }) => {

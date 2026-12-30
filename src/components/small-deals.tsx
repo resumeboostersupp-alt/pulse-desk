@@ -24,6 +24,7 @@ import { TabBuyLine } from "@/components/tab-buy-line";
 
 type SignalRead = ReturnType<typeof useSignalCells>;
 import { LABEL_RULE, MIN_LABELLED, PRECISION_BAR } from "@/lib/smalldeals/labels";
+import { DEALS_NOTE } from "@/lib/filings/clock-notes";
 import { COST_WORDS, HORIZONS, N_FLOOR, STATUS_WORDS } from "@/lib/smalldeals/forward";
 import { lineageNote } from "@/lib/lineage";
 
@@ -276,6 +277,7 @@ function ForwardTest({ load }: { load: NonNullable<SmallDealsLoad["load"]> }) {
         It is judged once, when {N_FLOOR} of each are graded at 120 trading days, or on 31 December 2027.
       </p>
       <p className="mt-1">{COST_WORDS}</p>
+      <p className="mt-1">{DEALS_NOTE}</p>
       {!f ? <p className="mt-1">The test&apos;s store is not set up yet, so no deal has entered.</p> : f.verdict ? (
         <div className="mt-1" data-testid="deals-forward-verdict"><p><span className="font-medium text-fg">Judged {f.verdict.judgedOn}: {f.verdict.verdict}.</span> {f.verdict.note}</p>
           {f.verdict.also && [f.verdict.also.beforeMachineLabels, f.verdict.also.ownWalk].map((x) => <p key={x.what} className="mt-1">Only {x.what} ({x.entries}): {x.verdict}. {x.note}</p>)}
