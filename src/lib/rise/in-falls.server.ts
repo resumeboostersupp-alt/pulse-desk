@@ -15,7 +15,7 @@ type EodRow = Parameters<typeof joined>[1][number];
 const KEEP_MS = 3 * 3_600_000;
 let spyKept: { at: number; x: Closes } | null = null;
 
-async function closesOf(sql: Sql, symbol: string): Promise<Closes | null> {
+export async function closesOf(sql: Sql, symbol: string): Promise<Closes | null> {
   const [pack] = await sql<{ body: unknown; last: string }>`select body, last_day::text as last from marketstack_bars where symbol = ${symbol}`;
   if (!pack) return null;
   const eod = await sql<EodRow>`select symbol, day::text as day, open, high, low, close, volume, split_factor from marketstack_eod where symbol = ${symbol} and day > ${pack.last}::date order by day`;

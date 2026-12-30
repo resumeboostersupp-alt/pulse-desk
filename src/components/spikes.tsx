@@ -15,6 +15,7 @@ import { volumeResults } from "@/lib/volume-results";
 import { StockFactsFor } from "@/components/stock-facts";
 import { NowCell } from "@/components/ui/now-cell";
 import { StockSignal, useSignalCells } from "@/components/signals-today";
+import { noHeadline } from "@/lib/rise/beside-words";
 import { SpikeExtras, SpikeFollowTable, useSpikeFollow } from "@/components/spikes-extra";
 import type { SpikeFollowLoad } from "@/lib/daily-tabs.functions";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
@@ -120,7 +121,7 @@ function SpikeCard({ item, onOpen, studyFloor, follow, read }: { item: SpikeItem
         {news === "failed" && <p className="mt-2 text-xs text-down">The headlines did not load.</p>}
         {news && typeof news === "object" && (
           <div className="mt-2">
-            {news.headlines.length === 0 && <p className="text-xs text-muted">No headlines found for {item.symbol}. A move this size with no news is common in smaller stocks.</p>}
+            {news.headlines.length === 0 && <p className="text-xs text-muted">{noHeadline(item.symbol, up)}</p>}
             <ul className="space-y-1.5">
               {news.headlines.slice(0, 5).map((h) => (
                 <li key={h.url} className="text-xs">

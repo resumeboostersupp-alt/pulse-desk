@@ -1,0 +1,31 @@
+// rise7: the words of the stock page's "big one-day rises and what we found beside them". Apart from the server's reader, so
+// that the browser loads nothing but these. "Beside" is all it says: no paper is read, so nothing is called the reason. Pure.
+import type { Kind } from "./events.ts";
+import type { Join } from "./causes.ts";
+
+export const DAY0 = "2019-01-01";
+export const LETTER: Partial<Record<Kind | Join, string>> = {
+  results: "r", "results-calendar": "r", agreement: "g", "agreement-ended": "e", "deal-closed": "d", bankruptcy: "b", "listing-notice": "l", chiefs: "c", "other-news": "o", activist: "a", "insider-buy": "i", "small-deal": "s", financing: "f",
+  group: "G", goods: "W", market: "M", crowd: "C",
+};
+const WORDS: Record<string, string> = {
+  r: "Company results", g: "A new agreement filed", e: "An agreement ended", d: "A deal closed", b: "A bankruptcy paper", l: "A notice from the exchange", c: "A change among directors or top managers", o: "A company news filing", a: "An activist holder's filing", i: "An insider's purchase filed", s: "A deal with another company", f: "New financing",
+  G: "Its whole industry rose", W: "Its raw material, or bitcoin, rose", M: "The whole market rose 2% or more", C: "Many stocks jumped that day",
+};
+export type BigRise = { day: string; gain: number; /** Letters of what was found; "Q": this company's filings are not held for that day. */ found: string };
+/** The study's own counts, and the share of ordinary days with nothing (research/rise/round7-causes.json; a test holds them to it). */
+export const SEEN = { main: { rises: 6435, none: 2386, usual: 0.85308 }, small: { rises: 7422, none: 4642, usual: 0.84771 } } as const;
+
+export const NONE = "We found no filing, news or market move that explains this.";
+export const foundWords = (found: string): string => (found === "Q" ? "Not looked up: we hold no filings of this company for that day." : found === "" ? NONE : `${[...found].map((k, i) => (i ? WORDS[k].charAt(0).toLowerCase() + WORDS[k].slice(1) : WORDS[k])).join("; ")}.`);
+const inHundred = (x: number): string => `${Math.round(100 * x)} in 100`;
+export const howOften = `That is common. Of ${SEEN.main.rises.toLocaleString("en-US")} such rises of stocks at $5 or more since 2019, ${inHundred(SEEN.main.none / SEEN.main.rises)} had nothing we could name beside them; of ${SEEN.small.rises.toLocaleString("en-US")} among cheaper and less traded stocks, ${inHundred(SEEN.small.none / SEEN.small.rises)}. On an ordinary day of the same stocks it is ${inHundred(SEEN.main.usual)}, so something found beside a rise can also be chance.`;
+export const saidOf = (symbol: string, rows: readonly BigRise[]): string => {
+  const known = rows.filter((r) => r.found !== "Q"), none = known.filter((r) => r.found === "").length;
+  if (!known.length) return `We hold no filings of ${symbol} for the days of these rises.`;
+  return none === 0 ? `We found something beside ${known.length === 1 ? "the one rise" : `each of the ${known.length} rises`} we could look up.` : `Of the ${known.length} rise${known.length === 1 ? "" : "s"} we could look up, ${none} had nothing we could name beside ${none === 1 ? "it" : "them"}.`;
+};
+/** For a list of today's moves, where no headline was found. */
+export const noHeadline = (symbol: string, up: boolean): string => `No headlines found for ${symbol}.${up ? ` That is common: of past one-day rises of 15% or more over SPY, ${inHundred(SEEN.main.none / SEEN.main.rises)} had no filing, news filing or market move we could name beside them, and ${inHundred(SEEN.small.none / SEEN.small.rises)} among cheaper and less traded stocks.` : " A move this size with no news is common in smaller stocks."}`;
+/** Whether the newest daily bar closed 15% or more above the one before: the part then stands open. */
+export const jumpedToday = (bars: ReadonlyArray<{ c: number }> | undefined): boolean => { const n = bars?.length ?? 0; return n > 1 && bars![n - 2].c > 0 && bars![n - 1].c / bars![n - 2].c >= 1.15; };
