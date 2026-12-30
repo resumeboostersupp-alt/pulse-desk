@@ -59,6 +59,20 @@ about a year apart (372 days).
 4. Background is no longer shown as the rule. "Settles by" shows a name or "not named".
 5. The opened question and stored-price times are in New York time, as the cards are (they were UTC).
 
+## Why one catch-all rule stays refused
+
+The college basketball set ("any men's basketball team outside the Big East, Big Ten, Big 12, ACC, and SEC") is one of the
+two still refused by `catch-all-rules`. The words are
+read correctly: on made-up siblings with all five conferences the test accepts it. What is missing is proof from the stored
+set. The stored board (the most traded markets) was searched for "Big East" and "Big Ten" at 11:38 and 12:01 UTC, and
+neither is an outcome of a national-title question there. Rules are stored only for outcomes traded in the last day or
+matched on the other exchange, so a quiet conference has no rule to compare. Whether each is absent from the store or only
+lacks a rule could not be told from the board. So it stays refused, which is the safe answer. The live check is not
+limited this way: it reads every outcome's rule from Kalshi itself before it shows such a set.
+
+`catch-all-rules` now answers `refusedWhy`: for a refused wording it knows, each outcome the stored set lacks, by name
+("not an outcome of the set", "no rule stored", "settles on other words"). What is accepted did not change.
+
 ## Stored fields
 
 Migration **0372** adds `bet_rules.terms`. `bet_rules.rule` and `bets.settles`, which registered records and Best bets read,
