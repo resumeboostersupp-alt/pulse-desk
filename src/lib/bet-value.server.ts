@@ -5,6 +5,7 @@
 // from bet_marks / bet_results / bet_late at most every six hours by one caller), the regular checks' kept lock-in sets
 // (kv, never re-run from here), and the price path of the cards on screen from bet_snaps. The bets run copies the
 // stored quotes it has just refreshed into bet_snaps and bet_late (writeValueSnaps); that is the only writer.
+import { setFresh } from "@/lib/mispriced";
 import type { Sql } from "@/lib/db";
 import { subjectOf } from "@/lib/bets-board";
 import {
@@ -200,7 +201,7 @@ export async function keptLocks(sql: Sql): Promise<KeptLock[]> {
       const profit = num(r.profit);
       const outlay = num(r.outlay);
       if (profit == null || outlay == null) continue;
-      out.push({ kind: String(r.kind ?? ""), venue: String(r.venue ?? ""), title: String(r.title ?? ""), legs, labels: Array.isArray(r.legs) ? (r.legs as Array<Record<string, unknown>>).map((g) => String(g.label ?? "")) : [], profit, outlay, checkedAt: String(r.checkedAt ?? ""), url: String(r.url ?? ""), days: num(r.days), cash: num(r.cash) });
+      out.push({ kind: String(r.kind ?? ""), venue: String(r.venue ?? ""), title: String(r.title ?? ""), legs, labels: Array.isArray(r.legs) ? (r.legs as Array<Record<string, unknown>>).map((g) => String(g.label ?? "")) : [], profit, outlay, checkedAt: String(r.checkedAt ?? ""), url: String(r.url ?? ""), days: num(r.days), cash: num(r.cash), rule: num(r.rule) });
     }
   }
   const gapsKept = gaps as { cross?: unknown; liveAt?: unknown } | null;
@@ -412,7 +413,8 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timi
   // The event cards show the most traded bets' newer hot reads (betsnext2 stage E); display only.
   const [s, rec, keptAll, lead] = await Promise.all([time("stored list", displayBoard(sql, now)), time("record", valueRecord(sql)), time("lock-in sets", keptLocks(sql)), time("lead test", leadLine(sql))]);
   // Only sets that lock in money whatever happens, with their times as instants (dataaudit M2, W3).
-  const locks = provenLocks(keptAll);
+  // kpm2: a set last checked more than 45 minutes ago is not one to call buyable now.
+  const locks = provenLocks(keptAll).filter((l) => setFresh(l.checkedAt, now));
   const rows = s.rows as CardBet[];
   const rules = await time("pick rules", pickRules(rec));
   let at = Date.now();
@@ -528,13 +530,13 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timi
 
 /**
  * tabs16: the plain board of each exchange (first page, no subject, no filter, board order), as the last full read
- * worked it out, kept in kv "value-board:<venue>" with that read's timings. The live check found the full read at
+ * worked it out, kept in kv "value-board-2:<venue>" ("-2" since kpm2: a copy under the old name can hold a set the old lock-in rule let through, so it is not read again) with that read's timings. The live check found the full read at
  * 4.5-8.5 s in every run and once past 15 s on a cold start, so Kalshi › Opportunities sat on its loading line. A page
  * now shows the kept board at once (one kv read); when it is older than the stored list or the hot quotes, or older than
  * VALUE_KEPT_MS, it is marked stale and the page asks for a full read after showing it. Display only: no record reads it.
  */
 export const VALUE_KEPT_MS = 30 * 60_000;
-export const valueKeptKey = (venue: string): string => `value-board:${venue === "kalshi" || venue === "polymarket" ? venue : "both"}`;
+export const valueKeptKey = (venue: string): string => `value-board-2:${venue === "kalshi" || venue === "polymarket" ? venue : "both"}`;
 /** The kv rows whose newer time makes a kept board stale: the bets run's note (the stored list), the hot quotes job and, kpm1, the matched questions' quotes. */
 export const VALUE_BASIS_KEYS = ["bets-notes", "bets-hot-job", "bets-pair-quotes"] as const;
 
@@ -568,7 +570,13 @@ export async function readKeptBoard(sql: Sql, venue: string, now = Date.now()): 
   if (!kept?.board || !Array.isArray(kept.board.cards) || !Array.isArray(kept.board.opportunities)) return null;
   const keptAt = Number(own.at);
   const basis = rows.filter((r) => r.key !== key).map((r) => Number(r.at)).filter(Number.isFinite);
-  return { board: kept.board, at: new Date(Number.isFinite(keptAt) ? keptAt : 0).toISOString(), stale: keptIsStale(keptAt, basis.length ? Math.max(...basis) : null, now), timings: kept.timings ?? null };
+  // kpm2: the copy can outlive its sets' 45 minutes; one past them is not served as money that can be locked in now.
+  const board: ValueBoard = {
+    ...kept.board,
+    cards: kept.board.cards.map((c) => (Array.isArray(c.money) ? { ...c, money: c.money.filter((m) => m.kind !== "lock-in set" || setFresh(m.checkedAt, now)) } : c)),
+    opportunities: kept.board.opportunities.filter((o) => o.kind !== "lock-in set" || setFresh(o.at, now)),
+  };
+  return { board, at: new Date(Number.isFinite(keptAt) ? keptAt : 0).toISOString(), stale: keptIsStale(keptAt, basis.length ? Math.max(...basis) : null, now), timings: kept.timings ?? null };
 }
 
 /** Keeps one full read of the plain board with its timings. Never throws. */

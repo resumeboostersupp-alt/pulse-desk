@@ -1,7 +1,7 @@
 // The board "Where the market is wrong, and where it has been", assembled for one exchange tab. Three parts, strongest
 // evidence first, each with its own time budget: one that fails says so, and the others still show. Never throws.
 import type { Sql } from "@/lib/db";
-import { fromGapLog, disagreeRows, lockedHeadline, sortLocked, withCash, type DisagreeRow, type LockedRow } from "@/lib/mispriced";
+import { fromGapLog, disagreeRows, lockedHeadline, setFresh, setProven, sortLocked, withCash, type DisagreeRow, type LockedRow } from "@/lib/mispriced";
 import { atlasRates, auditRates, upsetTally, type GradedLastMark, type UpsetTally, type VenueRates } from "@/lib/upsets";
 
 export type Part<T> = { ok: true; data: T } | { ok: false; failed: string };
@@ -51,7 +51,7 @@ async function lockedPart(sql: Sql, venue: string | undefined, deadline: number)
     const found = (await sql.query(`select venue, id, to_char(closes_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as closes from bets where id = any($1::text[])`, [ids])) as unknown as Array<{ venue: string; id: string; closes: string | null }>;
     for (const r of found) closes[`${r.venue}|${r.id}`] = r.closes;
   }
-  const rows = withCash(sortLocked([...related.rows, ...fromGapLog(logRows, log?.lastAt ?? null, closes, venue, now)]), cash?.rate ?? null);
+  const rows = withCash(sortLocked([...related.rows.filter((r) => setProven({ ...r, labels: r.legs.map((g) => g.label) })), ...fromGapLog(logRows, log?.lastAt ?? null, closes, venue, now)].filter((r) => setFresh(r.checkedAt, now))), cash?.rate ?? null);
   return {
     rows: rows.slice(0, 25),
     headline: lockedHeadline(rows),

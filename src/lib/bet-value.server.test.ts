@@ -12,7 +12,7 @@ import { holdClockBefore } from "./test-clock.ts";
 holdClockBefore("2027-04-15");
 
 aliasImports();
-const { writeValueSnaps, computeValueRecord, valueBoard, keptLocks, readKeptBoard, keepBoard, keptIsStale, isPlainQuery, VALUE_KEPT_MS } = await import("./bet-value.server.ts");
+const { writeValueSnaps, computeValueRecord, valueBoard, keptLocks, readKeptBoard, keepBoard, keptIsStale, isPlainQuery, valueKeptKey, VALUE_KEPT_MS } = await import("./bet-value.server.ts");
 const { compareVenues } = await import("./bet-value.ts");
 
 const soon = (h: number) => new Date(Date.now() + h * 3600000).toISOString();
@@ -99,7 +99,7 @@ test("the record and the forward tests from the database: descriptive cells, tes
 test("the page: cards with the market's pick, the record, no site pick, the money and the tests, and no exchange request", async () => {
   const sql = await seeded();
   await writeValueSnaps(sql);
-  await sql.query(`insert into kv (key, value, at) values ('related-gaps:all', $1::jsonb, now())`, [JSON.stringify({ rows: [{ key: "k1", kind: "field-yes", venue: "kalshi", title: "Highest temperature in Chicago?", legs: [{ event: "Highest temperature in Chicago?", url: "u" }], profit: 1.5, outlay: 40, checkedAt: new Date().toISOString(), url: "u" }] })]);
+  await sql.query(`insert into kv (key, value, at) values ('related-gaps:all', $1::jsonb, now())`, [JSON.stringify({ rows: [{ key: "k1", kind: "field-yes", venue: "kalshi", title: "Highest temperature in Chicago?", rule: 2, legs: [{ event: "Highest temperature in Chicago?", label: "40-41", url: "u" }, { event: "Highest temperature in Chicago?", label: "Other", url: "u" }], profit: 1.5, outlay: 40, checkedAt: new Date().toISOString(), url: "u" }] })]);
   const net = noFetch();
   try {
     assert.equal((await keptLocks(sql)).length, 1);
@@ -175,4 +175,23 @@ test("tabs16: only the board a page opens with is kept; age and a newer basis ma
   assert.equal(keptIsStale(now - 60_000, now - 120_000, now), false, "basis older than the copy");
   assert.equal(keptIsStale(now - 60_000, now - 30_000, now), true, "basis newer than the copy");
   assert.equal(keptIsStale(Number.NaN, null, now), true);
+});
+
+test("kpm2: a lock-in set kept before the rule changed, or checked too long ago, is not served, from any kept copy", async () => {
+  const sql = await seeded();
+  const set = (more: Record<string, unknown>) => ({ key: "k", kind: "field-yes", venue: "kalshi", title: "Highest temperature in Chicago?", legs: [{ event: "Highest temperature in Chicago?", label: "Other", url: "u" }], profit: 54.36, outlay: 16.64, checkedAt: new Date().toISOString(), url: "u", ...more });
+  const keep = (key: string, value: unknown) => sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = now()`, [key, JSON.stringify(value)]);
+  const shown = async () => (await valueBoard(sql, { venue: "kalshi" })).opportunities.filter((o) => o.kind === "lock-in set").length;
+  await keep("related-gaps:all", { rows: [set({})] });
+  assert.equal(await shown(), 0, "no rule number: kept by the old code");
+  await keep("related-gaps:all", { rows: [set({ rule: 2, checkedAt: new Date(Date.now() - 50 * 60_000).toISOString() })] });
+  assert.equal(await shown(), 0, "checked 50 minutes ago");
+  await keep("related-gaps:all", { rows: [set({ rule: 2 })] });
+  assert.equal(await shown(), 1);
+  // The whole page is kept too: a copy under the old name is never read, and a set in the new one goes when it is old.
+  const board = { cards: [], opportunities: [{ kind: "lock-in set", at: new Date(Date.now() - 50 * 60_000).toISOString() }, { kind: "cross gap", at: null }] };
+  await keep("value-board:kalshi", { board });
+  assert.equal(await readKeptBoard(sql, "kalshi"), null);
+  await keep(valueKeptKey("kalshi"), { board });
+  assert.deepEqual((await readKeptBoard(sql, "kalshi"))?.board.opportunities.map((o) => o.kind), ["cross gap"]);
 });

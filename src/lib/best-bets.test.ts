@@ -407,3 +407,16 @@ test("debug2: the Today card gives a kept set's cost in dollars for the whole se
   const one = { ...r, setLegs: [], leg: { ...r.leg, side: "no" as const, cost: 0.423 } };
   assert.equal(glanceCost(one, name), "No on Kalshi 42.3¢ after the fee");
 });
+
+test("kpm2: the kept picture is served without a set its rule no longer proves or whose check is old", async () => {
+  const { heldSets } = await import("./best-bets.ts");
+  const now = Date.now();
+  const lock = (title: string, min: number, rule?: number) => ({ kind: "field-yes", venue: "kalshi", title, legs: [{ event: title, url: "u" }], labels: ["Other"], profit: 54.36, outlay: 16.64, checkedAt: new Date(now - min * 60_000).toISOString(), url: "u", rule });
+  const part = buildBestBets({ pairs: [], flags: [], outside: [], moved: [], media: new Map(), locks: [lock("Old rule?", 5), lock("Old check?", 50, 2), lock("Good?", 5, 2)], facts: new Map(), paths: new Map() }, now);
+  assert.equal(part.rows.length, 3);
+  const seen = heldSets(part, now);
+  assert.deepEqual(seen.rows.map((r) => r.name), ["Good?"]);
+  assert.equal(seen.header.lockIns, 1);
+  assert.match(seen.header.line, /^1 true lock-in;/);
+  assert.equal(part.rows.length, 3, "the stored list is not changed");
+});
