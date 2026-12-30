@@ -42,6 +42,7 @@ import { HistoryTodayLines } from "@/components/history-today";
 import { WhatChangedToday } from "@/components/what-changed";
 import { useServerFn } from "@tanstack/react-start";
 import { HeaderVerdict, SignalCard } from "@/components/signal-card";
+import { StrategiesFound } from "@/components/strategies-found";
 import { BuysOnlyToggle, SignalCellView, SignalsToday, StockBuyState, buysOnly, bySignal, useSignalCells } from "@/components/signals-today";
 import { noBuysHere } from "@/lib/buys6/shown";
 import { sharedLane } from "@/lib/fast-lane";
@@ -2572,6 +2573,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
                         })()}
                         </>
                       ) : block === "signal" ? (
+                        <>
                         <SignalCard
                           kind={selected.kind}
                           id={selected.id}
@@ -2580,6 +2582,8 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
                           chartBars={seriesHere?.bars ?? (seriesError && !loadingSeries ? [] : null)}
                           chartSource={seriesHere?.onlySource ? `this page's daily chart (${seriesHere.onlySource})` : selected.kind === "crypto" ? "this page's daily chart (the coin's exchange candles or Yahoo Finance)" : "this page's daily chart (Yahoo Finance)"}
                         />
+                        <StrategiesFound kind={selected.kind} id={selected.id} />
+                        </>
                       ) : block === "facts" ? (
                         <TickerStrip
                           part="facts"

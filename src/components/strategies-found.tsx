@@ -1,0 +1,28 @@
+// strat1: "What people try here, and what we found" on coin, commodity and currency pages. Words from src/lib/strat1/words.ts.
+import { foundBlock, foundPageOf } from "@/lib/strat1/words";
+import type { MarketKind } from "@/lib/signals/asset-signal";
+
+export function StrategiesFound({ kind, id }: { kind: MarketKind; id: string }) {
+  const page = foundPageOf(kind, id);
+  if (!page) return null;
+  const b = foundBlock(page);
+  return (
+    <details className="mt-3 rounded-xl border border-border bg-surface" data-strategies-found={page}>
+      <summary className="flex min-h-11 cursor-pointer list-none items-start gap-2 px-4 py-3 text-sm [&::-webkit-details-marker]:hidden">
+        <span aria-hidden="true" className="fold-chev text-muted">›</span>
+        <span className="min-w-0 flex-1">
+          <span className="font-medium">{b.title}</span>
+          <span className="block text-muted">{b.summary}</span>
+        </span>
+      </summary>
+      <ul className="space-y-2 border-t border-border px-4 py-3 text-sm">
+        {b.rows.map((r) => (
+          <li key={r.name}>
+            <span className="block">{r.name}</span>
+            <span className="block text-muted">{r.said}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}

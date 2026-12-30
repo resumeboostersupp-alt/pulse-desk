@@ -1,0 +1,906 @@
+{
+ "amihud": {
+  "by": "Amihud",
+  "year": 2002,
+  "title": "Illiquidity and stock returns: cross-section and time-series effects",
+  "in": "Journal of Financial Markets",
+  "url": "https://doi.org/10.1016/s1386-4181(01)00024-6",
+  "read": "title and authors only"
+ },
+ "amp": {
+  "by": "Asness and others",
+  "year": 2009,
+  "title": "Value and Momentum Everywhere",
+  "in": "",
+  "url": "https://doi.org/10.2139/ssrn.1363476",
+  "read": "title and authors only"
+ },
+ "antonacci": {
+  "by": "Antonacci",
+  "year": 2012,
+  "title": "Risk Premia Harvesting Through Dual Momentum",
+  "in": "",
+  "url": "https://doi.org/10.2139/ssrn.2042750",
+  "read": "title and authors only"
+ },
+ "arbpm": {
+  "by": "Saguillo and others",
+  "year": 2025,
+  "title": "Unravelling the Probabilistic Forest: Arbitrage in Prediction Markets",
+  "in": "",
+  "url": "https://arxiv.org/abs/2508.03474",
+  "read": "summary read"
+ },
+ "asness97": {
+  "by": "Asness and others",
+  "year": 1997,
+  "title": "Parallels Between the Cross-Sectional Predictability of Stock and Country Returns",
+  "in": "The Journal of Portfolio Management",
+  "url": "https://doi.org/10.3905/jpm.1997.409606",
+  "read": "title and authors only"
+ },
+ "asnessvme": {
+  "by": "Menkhoff and others",
+  "year": 2017,
+  "title": "Currency Value",
+  "in": "The Review of Financial Studies",
+  "url": "https://econpapers.repec.org/RePEc:oup:rfinst:v:30:y:2017:i:2:p:416-441.",
+  "read": "summary read"
+ },
+ "auctions": {
+  "by": "Lou and others",
+  "year": 2013,
+  "title": "Anticipated and Repeated Shocks in Liquid Markets",
+  "in": "Review of Financial Studies",
+  "url": "https://doi.org/10.1093/rfs/hht034",
+  "read": "title and authors only"
+ },
+ "bali": {
+  "by": "Bali and others",
+  "year": 2009,
+  "title": "Maxing Out: Stocks as Lotteries and the Cross-Section of Expected Returns",
+  "in": "",
+  "url": "https://doi.org/10.3386/w14804",
+  "read": "title and authors only"
+ },
+ "barber": {
+  "by": "Barber and Odean",
+  "year": 2007,
+  "title": "All That Glitters: The Effect of Attention and News on the Buying Behavior of Individual and Institutional Investors",
+  "in": "Review of Financial Studies",
+  "url": "https://doi.org/10.1093/rfs/hhm079",
+  "read": "title and authors only"
+ },
+ "baurlucey": {
+  "by": "Baur and Lucey",
+  "year": 2010,
+  "title": "Is Gold a Hedge or a Safe Haven? An Analysis of Stocks, Bonds and Gold",
+  "in": "The Financial Review",
+  "url": "https://econpapers.repec.org/RePEc:bla:finrev:v:45:y:2010:i:2:p:217-229",
+  "read": "summary read"
+ },
+ "breeden": {
+  "by": "Breeden and Litzenberger",
+  "year": 1978,
+  "title": "Prices of State-contingent Claims Implicit in Option Prices",
+  "in": "The Journal of Business",
+  "url": "https://econpapers.repec.org/RePEc:ucp:jnlbus:v:51:y:1978:i:4:p:621-51",
+  "read": "title and authors only"
+ },
+ "brock": {
+  "by": "Brock and others",
+  "year": 1992,
+  "title": "Simple Technical Trading Rules and the Stochastic Properties of Stock Returns",
+  "in": "The Journal of Finance",
+  "url": "https://doi.org/10.1111/j.1540-6261.1992.tb04681.x",
+  "read": "title and authors only"
+ },
+ "brunner": {
+  "by": "Brunnermeier and others",
+  "year": 2008,
+  "title": "Carry Trades and Currency Crashes",
+  "in": "National Bureau of Economic Research, Inc",
+  "url": "https://econpapers.repec.org/RePEc:nbr:nberwo:14473",
+  "read": "summary read"
+ },
+ "bt": {
+  "by": "Bernard and Thomas",
+  "year": 1989,
+  "title": "Post-Earnings-Announcement Drift: Delayed Price Response or Risk Premium?",
+  "in": "Journal of Accounting Research",
+  "url": "https://doi.org/10.2307/2491062",
+  "read": "title and authors only"
+ },
+ "buyback": {
+  "by": "Ikenberry and others",
+  "year": 1994,
+  "title": "Market Underreaction to Open Market Share Repurchases",
+  "in": "",
+  "url": "https://doi.org/10.3386/w4965",
+  "read": "title and authors only"
+ },
+ "campbellshiller": {
+  "by": "Campbell and Shiller",
+  "year": 1989,
+  "title": "Yield Spreads and Interest Rate Movements: A Bird's Eye View",
+  "in": "",
+  "url": "https://doi.org/10.3386/w3153",
+  "read": "title and authors only"
+ },
+ "carrwu": {
+  "by": "Carr and Wu",
+  "year": 2009,
+  "title": "Variance Risk Premiums",
+  "in": "The Review of Financial Studies",
+  "url": "https://econpapers.repec.org/RePEc:oup:rfinst:v:22:y:2009:i:3:p:1311-1341",
+  "read": "summary read"
+ },
+ "chartsfx": {
+  "by": "Menkhoff and Taylor",
+  "year": 2007,
+  "title": "The Obstinate Passion of Foreign Exchange Professionals: Technical Analysis",
+  "in": "Journal of Economic Literature",
+  "url": "https://econpapers.repec.org/RePEc:aea:jeclit:v:45:y:2007:i:4:p:936-972",
+  "read": "summary read"
+ },
+ "cheng": {
+  "by": "Tuzun",
+  "year": 2013,
+  "title": "Are leveraged and inverse ETFs the new portfolio insurers?",
+  "in": "Board of Governors of the Federal Reserve System (U.S.)",
+  "url": "https://econpapers.repec.org/RePEc:fip:fedgfe:2013-48",
+  "read": "summary read"
+ },
+ "cks": {
+  "by": "Campbell and others",
+  "year": 2009,
+  "title": "Inflation Bets or Deflation Hedges? The Changing Risks of Nominal Bonds",
+  "in": "National Bureau of Economic Research, Inc",
+  "url": "https://econpapers.repec.org/RePEc:nbr:nberwo:14701",
+  "read": "summary read"
+ },
+ "cleveland": {
+  "by": "Knotek and Zaman",
+  "year": 2014,
+  "title": "Nowcasting U.S. Headline and Core Inflation",
+  "in": "Federal Reserve Bank of Cleveland",
+  "url": "https://econpapers.repec.org/RePEc:fip:fedcwp:1403",
+  "read": "summary read"
+ },
+ "cmp": {
+  "by": "Cohen and others",
+  "year": 2010,
+  "title": "Decoding Inside Information",
+  "in": "",
+  "url": "https://doi.org/10.3386/w16454",
+  "read": "title and authors only"
+ },
+ "cochrane": {
+  "by": "Cochrane and Piazzesi",
+  "year": 2002,
+  "title": "Bond Risk Premia",
+  "in": "",
+  "url": "https://doi.org/10.3386/w9178",
+  "read": "title and authors only"
+ },
+ "cohenfrazzini": {
+  "by": "Cohen and Frazzini",
+  "year": 2016,
+  "title": "Economic Links and Predictable Returns",
+  "in": "",
+  "url": "https://doi.org/10.2139/ssrn.2758776",
+  "read": "title and authors only"
+ },
+ "congress": {
+  "by": "Ziobrowski and others",
+  "year": 2011,
+  "title": "Abnormal Returns From the Common Stock Investments of Members of the U.S. House of Representatives",
+  "in": "Business and Politics",
+  "url": "https://doi.org/10.2202/1469-3569.1308",
+  "read": "title and authors only"
+ },
+ "cooper": {
+  "by": "Cooper and others",
+  "year": 2008,
+  "title": "Asset Growth and the Cross‐Section of Stock Returns",
+  "in": "The Journal of Finance",
+  "url": "https://doi.org/10.1111/j.1540-6261.2008.01370.x",
+  "read": "title and authors only"
+ },
+ "corsi": {
+  "by": "Corsi",
+  "year": 2009,
+  "title": "A Simple Approximate Long-Memory Model of Realized Volatility",
+  "in": "Journal of Financial Econometrics",
+  "url": "https://econpapers.repec.org/RePEc:oup:jfinec:v:7:y:2009:i:2:p:174-196",
+  "read": "summary read"
+ },
+ "cotfx": {
+  "by": "Klitgaard and Weir",
+  "year": 2004,
+  "title": "Exchange rate changes and net positions of speculators in the futures market",
+  "in": "Economic Policy Review",
+  "url": "https://econpapers.repec.org/RePEc:fip:fednep:y:2004:i:may:p:17-28:n:v.10no.1",
+  "read": "summary read"
+ },
+ "credit": {
+  "by": "Elton and others",
+  "year": 2001,
+  "title": "Explaining the Rate Spread on Corporate Bonds",
+  "in": "The Journal of Finance",
+  "url": "https://doi.org/10.1111/0022-1082.00324",
+  "read": "title and authors only"
+ },
+ "cryptocarry": {
+  "by": "Schmeling and others",
+  "year": 2023,
+  "title": "Crypto Carry",
+  "in": "BIS Working Papers",
+  "url": "https://www.bis.org/publ/work1087.htm",
+  "read": "opened by an earlier round (research/signal-catalog-2026-12-08.md)"
+ },
+ "dbt": {
+  "by": "De Bondt and Thaler",
+  "year": 1985,
+  "title": "Does the Stock Market Overreact?",
+  "in": "The Journal of Finance",
+  "url": "https://doi.org/10.1111/j.1540-6261.1985.tb05004.x",
+  "read": "title and authors only"
+ },
+ "dca": {
+  "by": "Constantinides",
+  "year": 1979,
+  "title": "A Note on the Suboptimality of Dollar-Cost Averaging as an Investment Policy",
+  "in": "The Journal of Financial and Quantitative Analysis",
+  "url": "https://doi.org/10.2307/2330513",
+  "read": "title and authors only"
+ },
+ "defi": {
+  "by": "Gudgeon and others",
+  "year": 2020,
+  "title": "DeFi Protocols for Loanable Funds: Interest Rates, Liquidity and Market Efficiency",
+  "in": "",
+  "url": "https://arxiv.org/abs/2006.13922",
+  "read": "summary read"
+ },
+ "divinit": {
+  "by": "Michaely and others",
+  "year": 1994,
+  "title": "Price Reactions to Dividend Initiations and Omissions: Overreaction or  Drift?",
+  "in": "",
+  "url": "https://doi.org/10.3386/w4778",
+  "read": "title and authors only"
+ },
+ "dollarcarry": {
+  "by": "Lustig and others",
+  "year": 2014,
+  "title": "Countercyclical currency risk premia",
+  "in": "Journal of Financial Economics",
+  "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:111:y:2014:i:3:p:527-553",
+  "read": "summary read"
+ },
+ "drieprong": {
+  "by": "Driesprong and others",
+  "year": 2008,
+  "title": "Striking oil: Another puzzle?",
+  "in": "Journal of Financial Economics",
+  "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:89:y:2008:i:2:p:307-327",
+  "read": "summary read"
+ },
+ "dtc": {
+  "by": "Hong and others",
+  "year": 2015,
+  "title": "Days to Cover and Stock Returns",
+  "in": "",
+  "url": "https://doi.org/10.3386/w21166",
+  "read": "title and authors only"
+ },
+ "eap": {
+  "by": "Lamont and Frazzini",
+  "year": 2007,
+  "title": "The Earnings Announcement Premium and Trading Volume",
+  "in": "",
+  "url": "https://doi.org/10.3386/w13090",
+  "read": "title and authors only"
+ },
+ "earnstrad": {
+  "by": "Gao and others",
+  "year": 2018,
+  "title": "Anticipating Uncertainty: Straddles around Earnings Announcements",
+  "in": "Journal of Financial and Quantitative Analysis",
+  "url": "https://econpapers.repec.org/RePEc:cup:jfinqa:v:53:y:2018:i:06:p:2587-2617_00",
+  "read": "summary read"
+ },
+ "erbgold": {
+  "by": "Erb and Harvey",
+  "year": 2013,
+  "title": "The Golden Dilemma",
+  "in": "National Bureau of Economic Research, Inc",
+  "url": "https://econpapers.repec.org/RePEc:nbr:nberwo:18706",
+  "read": "summary read"
+ },
+ "estrella": {
+  "by": "Estrella and Mishkin",
+  "year": 1996,
+  "title": "The yield curve as a predictor of U.S. recessions",
+  "in": "Current Issues in Economics and Finance",
+  "url": "https://econpapers.repec.org/RePEc:fip:fednci:y:1996:i:jun:n:v.2no.7",
+  "read": "summary read"
+ },
+ "etfarb": {
+  "by": "Petajisto",
+  "year": 2017,
+  "title": "Inefficiencies in the Pricing of Exchange-Traded Funds",
+  "in": "Financial Analysts Journal",
+  "url": "https://doi.org/10.2469/faj.v73.n1.7",
+  "read": "title and authors only"
+ },
+ "faber": {
+  "by": "Zhu and Zhou",
+  "year": 2009,
+  "title": "Technical analysis: An asset allocation perspective on the use of moving averages",
+  "in": "Journal of Financial Economics",
+  "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:92:y:2009:i:3:p:519-544",
+  "read": "summary read"
+ },
+ "fedfut": {
+  "by": "Piazzesi and Swanson",
+  "year": 2004,
+  "title": "Futures Prices as Risk-adjusted Forecasts of Monetary Policy",
+  "in": "National Bureau of Economic Research, Inc",
+  "url": "https://econpapers.repec.org/RePEc:nbr:nberwo:10547",
+  "read": "summary read"
+ },
+ "ff2012": {
+  "by": "Fama and French",
+  "year": 2010,
+  "title": "Size, Value, and Momentum in International Stock Returns",
+  "in": "",
+  "url": "https://doi.org/10.2139/ssrn.1720139",
+  "read": "title and authors only"
+ },
+ "ff93": {
+  "by": "Fama and French",
+  "year": 1993,
+  "title": "Common risk factors in the returns on stocks and bonds",
+  "in": "Journal of Financial Economics",
+  "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:33:y:1993:i:1:p:3-56",
+  "read": "title and authors only"
+ },
+ "fix": {
+  "by": "Melvin and Prins",
+  "year": 2015,
+  "title": "Equity hedging and exchange rates at the London 4p.m. fix",
+  "in": "Journal of Financial Markets",
+  "url": "https://econpapers.repec.org/RePEc:eee:finmar:v:22:y:2015:i:c:p:50-72",
+  "read": "summary read"
+ },
+ "fp": {
+  "by": "Frazzini and Pedersen",
+  "year": 2010,
+  "title": "Betting Against Beta",
+  "in": "",
+  "url": "https://doi.org/10.3386/w16601",
+  "read": "title and authors only"
+ },
+ "frazzlam": {
+  "by": "Frazzini and Lamont",
+  "year": 2005,
+  "title": "Dumb Money: Mutual Fund Flows and the Cross-Section of Stock Returns",
+  "in": "",
+  "url": "https://doi.org/10.3386/w11526",
+  "read": "title and authors only"
+ },
+ "fxintraday": {
+  "by": "Breedon and Ranaldo",
+  "year": 2013,
+  "title": "Intraday Patterns in FX Returns and Order Flow",
+  "in": "Journal of Money, Credit and Banking",
+  "url": "https://econpapers.repec.org/RePEc:mcb:jmoncb:v:45:y:2013:i:5:p:953-965",
+  "read": "title and authors only"
+ },
+ "gamma": {
+  "by": "Baltussen and others",
+  "year": 2021,
+  "title": "Hedging demand and market intraday momentum",
+  "in": "Journal of Financial Economics",
+  "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:142:y:2021:i:1:p:377-403",
+  "read": "summary read"
+ },
+ "gh": {
+  "by": "George and Hwang",
+  "year": 2004,
+  "title": "The 52‐Week High and Momentum Investing",
+  "in": "The Journal of Finance",
+  "url": "https://doi.org/10.1111/j.1540-6261.2004.00695.x",
+  "read": "title and authors only"
+ },
+ "gjz": {
+  "by": "Han and others",
+  "year": 2016,
+  "title": "A trend factor: Any economic gains from using information over investment horizons?",
+  "in": "Journal of Financial Economics",
+  "url": "https://doi.org/10.1016/j.jfineco.2016.01.029",
+  "read": "title and authors only"
+ },
+ "gkx": {
+  "by": "Gu and others",
+  "year": 2018,
+  "title": "Empirical Asset Pricing via Machine Learning",
+  "in": "",
+  "url": "https://doi.org/10.3386/w25398",
+  "read": "title and authors only"
+ },
+ "gorton": {
+  "by": "Gorton and Rouwenhorst",
+  "year": 2004,
+  "title": "Facts and Fantasies about Commodity Futures",
+  "in": "",
+  "url": "https://doi.org/10.3386/w10595",
+  "read": "title and authors only"
+ },
+ "gorton2": {
+  "by": "Gorton and others",
+  "year": 2012,
+  "title": "The Fundamentals of Commodity Futures Returns",
+  "in": "European Finance Review",
+  "url": "https://doi.org/10.1093/rof/rfs019",
+  "read": "summary read"
+ },
+ "gz": {
+  "by": "Gilchrist and Zakrajšek",
+  "year": 2011,
+  "title": "Credit Spreads and Business Cycle Fluctuations",
+  "in": "",
+  "url": "https://doi.org/10.3386/w17021",
+  "read": "title and authors only"
+ },
+ "halloween": {
+  "by": "Bouman and Jacobsen",
+  "year": 2002,
+  "title": "The Halloween Indicator, “Sell in May and Go Away”: Another Puzzle",
+  "in": "American Economic Review",
+  "url": "https://doi.org/10.1257/000282802762024683",
+  "read": "title and authors only"
+ },
+ "hedging": {
+  "by": "Roon and others",
+  "year": 2000,
+  "title": "Hedging Pressure Effects in Futures Markets",
+  "in": "The Journal of Finance",
+  "url": "https://doi.org/10.1111/0022-1082.00253",
+  "read": "summary read"
+ },
+ "hls": {
+  "by": "Hong and others",
+  "year": 1998,
+  "title": "Bad News Travels Slowly: Size, Analyst Coverage and the Profitability of Momentum Strategies",
+  "in": "",
+  "url": "https://doi.org/10.3386/w6553",
+  "read": "title and authors only"
+ },
+ "homebias": {
+  "by": "French and Poterba",
+  "year": 1991,
+  "title": "Investor Diversification and International Equity Markets",
+  "in": "",
+  "url": "https://doi.org/10.3386/w3609",
+  "read": "title and authors only"
+ },
+ "homedog": {
+  "by": "Golec and Tamarkin",
+  "year": 1991,
+  "title": "The degree of inefficiency in the football betting market: Statistical tests",
+  "in": "Journal of Financial Economics",
+  "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:30:y:1991:i:2:p:311-323",
+  "read": "title and authors only"
+ },
+ "ilmanen": {
+  "by": "Ilmanen",
+  "year": 1996,
+  "title": "Does Duration Extensions Enhance Long-Term Expected Returns?",
+  "in": "The Journal of Fixed Income",
+  "url": "https://doi.org/10.3905/jfi.1996.408172",
+  "read": "title and authors only"
+ },
+ "intramom": {
+  "by": "Gao and others",
+  "year": 2014,
+  "title": "Market Intraday Momentum",
+  "in": "",
+  "url": "https://doi.org/10.2139/ssrn.2440866",
+  "read": "title and authors only"
+ },
+ "january": {
+  "by": "Keim",
+  "year": 1983,
+  "title": "Size-related anomalies and stock return seasonality",
+  "in": "Journal of Financial Economics",
+  "url": "https://doi.org/10.1016/0304-405x(83)90025-9",
+  "read": "title and authors only"
+ },
+ "jegrev": {
+  "by": "Jegadeesh",
+  "year": 1990,
+  "title": "Evidence of Predictable Behavior of Security Returns",
+  "in": "The Journal of Finance",
+  "url": "https://doi.org/10.1111/j.1540-6261.1990.tb05110.x",
+  "read": "title and authors only"
+ },
+ "jt": {
+  "by": "Jegadeesh and Titman",
+  "year": 1993,
+  "title": "Returns to Buying Winners and Selling Losers: Implications for Stock Market Efficiency",
+  "in": "The Journal of Finance",
+  "url": "https://doi.org/10.1111/j.1540-6261.1993.tb04702.x",
+  "read": "title and authors only"
+ },
+ "kaunitz": {
+  "by": "Kaunitz and others",
+  "year": 2017,
+  "title": "Beating the bookies with their own numbers - and how the online sports betting market is rigged",
+  "in": "",
+  "url": "https://arxiv.org/abs/1710.02824",
+  "read": "summary read"
+ },
+ "koijen": {
+  "by": "Koijen and others",
+  "year": 2013,
+  "title": "Carry",
+  "in": "National Bureau of Economic Research, Inc",
+  "url": "https://econpapers.repec.org/RePEc:nbr:nberwo:19325",
+  "read": "summary read"
+ },
+ "late": {
+  "by": "Dee and others",
+  "year": 2010,
+  "title": "No news is bad news: Market reaction to reasons given for late filing of Form 10-K",
+  "in": "Research in Accounting Regulation",
+  "url": "https://doi.org/10.1016/j.racreg.2010.07.007",
+  "read": "title and authors only"
+ },
+ "lazy": {
+  "by": "Cohen and others",
+  "year": 2018,
+  "title": "Lazy Prices",
+  "in": "",
+  "url": "https://doi.org/10.3386/w25084",
+  "read": "title and authors only"
+ },
+ "liu": {
+  "by": "Liu and Tsyvinski",
+  "year": 2018,
+  "title": "Risks and Returns of Cryptocurrency",
+  "in": "National Bureau of Economic Research, Inc",
+  "url": "https://econpapers.repec.org/RePEc:nbr:nberwo:24877",
+  "read": "summary read"
+ },
+ "liu2": {
+  "by": "Liu and others",
+  "year": 2019,
+  "title": "Common Risk Factors in Cryptocurrency",
+  "in": "National Bureau of Economic Research, Inc",
+  "url": "https://econpapers.repec.org/RePEc:nbr:nberwo:25882",
+  "read": "summary read"
+ },
+ "loughran": {
+  "by": "Loughran and Ritter",
+  "year": 1995,
+  "title": "The New Issues Puzzle",
+  "in": "Journal of Finance",
+  "url": "https://econpapers.repec.org/RePEc:bla:jfinan:v:50:y:1995:i:1:p:23-51",
+  "read": "summary read"
+ },
+ "lucca": {
+  "by": "Moench and Lucca",
+  "year": 2012,
+  "title": "The Pre-FOMC Announcement Drift",
+  "in": "",
+  "url": "https://doi.org/10.2139/ssrn.2024459",
+  "read": "title and authors only"
+ },
+ "lustig": {
+  "by": "Lustig and others",
+  "year": 2008,
+  "title": "Common Risk Factors in Currency Markets",
+  "in": "",
+  "url": "https://doi.org/10.3386/w14082",
+  "read": "title and authors only"
+ },
+ "makarov": {
+  "by": "Makarov and Schoar",
+  "year": 2020,
+  "title": "Trading and arbitrage in cryptocurrency markets",
+  "in": "Journal of Financial Economics",
+  "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:135:y:2020:i:2:p:293-319",
+  "read": "summary read"
+ },
+ "makerpm": {
+  "by": "Bürgi and others",
+  "year": 2025,
+  "title": "Makers and Takers: The Economics of the Kalshi Prediction Market",
+  "in": "",
+  "url": "https://www.karlwhelan.com/Papers/Kalshi.pdf",
+  "read": "pages read by an earlier round (research/buytest/round1.md)"
+ },
+ "menkhoff": {
+  "by": "Menkhoff and others",
+  "year": 2012,
+  "title": "Currency momentum strategies",
+  "in": "Journal of Financial Economics",
+  "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:106:y:2012:i:3:p:660-684",
+  "read": "summary read"
+ },
+ "mergerarb": {
+  "by": "Mitchell and Pulvino",
+  "year": 2001,
+  "title": "Characteristics of Risk and Return in Risk Arbitrage",
+  "in": "",
+  "url": "https://doi.org/10.2139/ssrn.268144",
+  "read": "title and authors only"
+ },
+ "miffre": {
+  "by": "Miffre and Rallis",
+  "year": 2005,
+  "title": "Momentum Strategies in Commodity Futures Markets",
+  "in": "",
+  "url": "https://doi.org/10.2139/ssrn.702281",
+  "read": "title and authors only"
+ },
+ "mm": {
+  "by": "Moreira and Muir",
+  "year": 2016,
+  "title": "Volatility Managed Portfolios",
+  "in": "",
+  "url": "https://doi.org/10.3386/w22208",
+  "read": "title and authors only"
+ },
+ "mop": {
+  "by": "Moskowitz and others",
+  "year": 2012,
+  "title": "Time series momentum",
+  "in": "Journal of Financial Economics",
+  "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:104:y:2012:i:2:p:228-250",
+  "read": "summary read"
+ },
+ "moskgrin": {
+  "by": "Moskowitz and Grinblatt",
+  "year": 1999,
+  "title": "Do Industries Explain Momentum?",
+  "in": "The Journal of Finance",
+  "url": "https://doi.org/10.1111/0022-1082.00146",
+  "read": "title and authors only"
+ },
+ "nagel": {
+  "by": "Nagel",
+  "year": 2011,
+  "title": "Evaporating Liquidity",
+  "in": "",
+  "url": "https://doi.org/10.3386/w17653",
+  "read": "title and authors only"
+ },
+ "nflmodel": {
+  "by": "Lopez and others",
+  "year": 2017,
+  "title": "How often does the best team win? A unified approach to understanding randomness in North American sport",
+  "in": "",
+  "url": "https://arxiv.org/abs/1701.05976",
+  "read": "summary read"
+ },
+ "novy": {
+  "by": "Novy-Marx",
+  "year": 2013,
+  "title": "The other side of value: The gross profitability premium",
+  "in": "Journal of Financial Economics",
+  "url": "https://doi.org/10.1016/j.jfineco.2013.01.003",
+  "read": "title and authors only"
+ },
+ "overnight": {
+  "by": "Lou and others",
+  "year": 2019,
+  "title": "A tug of war: Overnight versus intraday expected returns",
+  "in": "Journal of Financial Economics",
+  "url": "https://doi.org/10.1016/j.jfineco.2019.03.011",
+  "read": "title and authors only"
+ },
+ "pairs": {
+  "by": "Gatev and others",
+  "year": 2006,
+  "title": "Pairs Trading: Performance of a Relative-Value Arbitrage Rule",
+  "in": "Review of Financial Studies",
+  "url": "https://doi.org/10.1093/rfs/hhj020",
+  "read": "title and authors only"
+ },
+ "panpot": {
+  "by": "Pan and Poteshman",
+  "year": 2006,
+  "title": "The Information in Option Volume for Future Stock Prices",
+  "in": "The Review of Financial Studies",
+  "url": "https://econpapers.repec.org/RePEc:oup:rfinst:v:19:y:2006:i:3:p:871-908",
+  "read": "summary read"
+ },
+ "piotroski": {
+  "by": "Piotroski",
+  "year": 2000,
+  "title": "Value Investing: The Use of Historical Financial Statement Information to Separate Winners from Losers",
+  "in": "Journal of Accounting Research",
+  "url": "https://doi.org/10.2307/2672906",
+  "read": "title and authors only"
+ },
+ "polls": {
+  "by": "Berg and others",
+  "year": 2008,
+  "title": "Prediction market accuracy in the long run",
+  "in": "International Journal of Forecasting",
+  "url": "https://econpapers.repec.org/RePEc:eee:intfor:v:24:y:2008:i:2:p:285-300",
+  "read": "summary read"
+ },
+ "pontiff": {
+  "by": "Pontiff and Woodgate",
+  "year": 2008,
+  "title": "Share Issuance and Cross‐sectional Returns",
+  "in": "The Journal of Finance",
+  "url": "https://doi.org/10.1111/j.1540-6261.2008.01335.x",
+  "read": "title and authors only"
+ },
+ "pump": {
+  "by": "Xu and Livshits",
+  "year": 2018,
+  "title": "The Anatomy of a Cryptocurrency Pump-and-Dump Scheme",
+  "in": "",
+  "url": "https://arxiv.org/abs/1811.10109",
+  "read": "summary read"
+ },
+ "revgrowth": {
+  "by": "Jegadeesh and Livnat",
+  "year": 2006,
+  "title": "Revenue surprises and stock returns",
+  "in": "Journal of Accounting and Economics",
+  "url": "https://doi.org/10.1016/j.jacceco.2005.10.003",
+  "read": "title and authors only"
+ },
+ "riskparity": {
+  "by": "Asness and others",
+  "year": 2012,
+  "title": "Leverage Aversion and Risk Parity",
+  "in": "Financial Analysts Journal",
+  "url": "https://doi.org/10.2469/faj.v68.n1.1",
+  "read": "title and authors only"
+ },
+ "seasonalcom": {
+  "by": "Keloharju and others",
+  "year": 2014,
+  "title": "Common Factors in Return Seasonalities",
+  "in": "National Bureau of Economic Research, Inc",
+  "url": "https://econpapers.repec.org/RePEc:nbr:nberwo:20815",
+  "read": "summary read"
+ },
+ "shleiferidx": {
+  "by": "Shleifer",
+  "year": 1986,
+  "title": "Do Demand Curves for Stocks Slope Down?",
+  "in": "The Journal of Finance",
+  "url": "https://doi.org/10.1111/j.1540-6261.1986.tb04518.x",
+  "read": "title and authors only"
+ },
+ "size": {
+  "by": "Banz",
+  "year": 1981,
+  "title": "The relationship between return and market value of common stocks",
+  "in": "Journal of Financial Economics",
+  "url": "https://doi.org/10.1016/0304-405x(81)90018-0",
+  "read": "title and authors only"
+ },
+ "skew": {
+  "by": "Xing and others",
+  "year": 2010,
+  "title": "What Does the Individual Option Volatility Smirk Tell Us About Future Equity Returns?",
+  "in": "Journal of Financial and Quantitative Analysis",
+  "url": "https://econpapers.repec.org/RePEc:cup:jfinqa:v:45:y:2010:i:03:p:641-662_00",
+  "read": "summary read"
+ },
+ "sloan": {
+  "by": "Sloan",
+  "year": 1996,
+  "title": "Do Stock Prices Fully Reflect Information in Accruals and Cash Flows About Future Earnings?",
+  "in": "The Accounting Review",
+  "url": "https://doi.org/10.2308/tar-9608042309",
+  "read": "title and authors only"
+ },
+ "snowberg": {
+  "by": "Snowberg and Wolfers",
+  "year": 2010,
+  "title": "Explaining the Favorite-Longshot Bias: Is it Risk-Love or Misperceptions?",
+  "in": "National Bureau of Economic Research, Inc",
+  "url": "https://econpapers.repec.org/RePEc:nbr:nberwo:15923",
+  "read": "summary read"
+ },
+ "spin": {
+  "by": "Cusatis and others",
+  "year": 1993,
+  "title": "Restructuring through spinoffs",
+  "in": "Journal of Financial Economics",
+  "url": "https://doi.org/10.1016/0304-405x(93)90009-z",
+  "read": "title and authors only"
+ },
+ "split": {
+  "by": "Ikenberry and others",
+  "year": 1996,
+  "title": "What Do Stock Splits Really Signal?",
+  "in": "The Journal of Financial and Quantitative Analysis",
+  "url": "https://doi.org/10.2307/2331396",
+  "read": "title and authors only"
+ },
+ "stable": {
+  "by": "Lyons and Viswanath-Natraj",
+  "year": 2020,
+  "title": "What Keeps Stablecoins Stable?",
+  "in": "National Bureau of Economic Research, Inc",
+  "url": "https://econpapers.repec.org/RePEc:nbr:nberwo:27136",
+  "read": "summary read"
+ },
+ "stale": {
+  "by": "Boudoukh and others",
+  "year": 2002,
+  "title": "Stale Prices and Strategies for Trading Mutual Funds",
+  "in": "Financial Analysts Journal",
+  "url": "https://doi.org/10.2469/faj.v58.n4.2454",
+  "read": "title and authors only"
+ },
+ "taylorfx": {
+  "by": "Molodtsova and Papell",
+  "year": 2009,
+  "title": "Out-of-sample exchange rate predictability with Taylor rule fundamentals",
+  "in": "Journal of International Economics",
+  "url": "https://econpapers.repec.org/RePEc:eee:inecon:v:77:y:2009:i:2:p:167-180",
+  "read": "summary read"
+ },
+ "tetlock": {
+  "by": "Tetlock",
+  "year": 2007,
+  "title": "Giving Content to Investor Sentiment: The Role of Media in the Stock Market",
+  "in": "The Journal of Finance",
+  "url": "https://doi.org/10.1111/j.1540-6261.2007.01232.x",
+  "read": "title and authors only"
+ },
+ "tips": {
+  "by": "Fleckenstein and others",
+  "year": 2010,
+  "title": "Why Does the Treasury Issue Tips? The Tips-Treasury Bond Puzzle",
+  "in": "",
+  "url": "https://doi.org/10.3386/w16358",
+  "read": "title and authors only"
+ },
+ "turn": {
+  "by": "McConnell and Xu",
+  "year": 2008,
+  "title": "Equity Returns at the Turn of the Month",
+  "in": "Financial Analysts Journal",
+  "url": "https://doi.org/10.2469/faj.v64.n2.11",
+  "read": "title and authors only"
+ },
+ "volprem": {
+  "by": "Gervais and others",
+  "year": 2001,
+  "title": "The High‐Volume Return Premium",
+  "in": "The Journal of Finance",
+  "url": "https://doi.org/10.1111/0022-1082.00349",
+  "read": "title and authors only"
+ },
+ "weekend": {
+  "by": "Caporale and Plastun",
+  "year": 2017,
+  "title": "The Day of the Week Effect in the Crypto Currency Market",
+  "in": "CESifo",
+  "url": "https://econpapers.repec.org/RePEc:ces:ceswps:_6716",
+  "read": "summary read"
+ },
+ "wxderiv": {
+  "by": "Campbell and Diebold",
+  "year": 2003,
+  "title": "Weather Forecasting for Weather Derivatives",
+  "in": "National Bureau of Economic Research, Inc",
+  "url": "https://econpapers.repec.org/RePEc:nbr:nberwo:10141",
+  "read": "summary read"
+ }
+}

@@ -1,0 +1,6439 @@
+{
+ "upTo": "2026-12-30-strat1-closes-bench-check",
+ "onTheMap": 353,
+ "markets": [
+  {
+   "id": "large",
+   "title": "Large US stocks: prices and factors",
+   "markets": [
+    "L",
+    "M"
+   ],
+   "priced": "One price at a time in an open auction, a day session of 6.5 hours, and thinner trading before and after it.",
+   "who": "Index and pension funds, active managers, banks that make prices for a living, and people through a broker.",
+   "when": "Weekdays, 9:30 to 16:00 New York time. Most trading falls near the open and the close.",
+   "costs": "The bench takes 0.5% for a round trip, and more where the price or the trading is low.",
+   "hold": "The share itself, or a fund that holds many.",
+   "held": "Daily prices for today's main-list companies from 2012, a monthly record of US stock sorts that includes failed companies, one country's yearly history over a century.",
+   "missing": "Daily prices of companies that failed or were bought. Trading volume that passed a check.",
+   "unused": "Few. sig25 found none left for most old questions; of the price rules it asked again, none passed.",
+   "next": "Only a list of stocks as they stood on each past day would open a new test. Until then the live records are the way on.",
+   "count": {
+    "size": 0,
+    "fair": 28,
+    "fragile": 5,
+    "unfair": 20,
+    "live": 25,
+    "notrun": 5
+   },
+   "strategies": [
+    {
+     "name": "Own what is above its own past average",
+     "family": "TR",
+     "source": "faber",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-02-rule-sweep",
+       "fragile"
+      ],
+      [
+       "2026-12-01-short-horizon-signals",
+       "fair"
+      ],
+      [
+       "2026-12-06-indicator-direction-baselines",
+       "fair"
+      ],
+      [
+       "2026-12-30-sig25-faulty-ones-again",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Own the winners of the past year",
+     "family": "XM",
+     "source": "jt",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-02-rule-sweep",
+       "fragile"
+      ],
+      [
+       "2026-12-01-short-horizon-signals",
+       "fair"
+      ],
+      [
+       "2026-12-02-model-stock-portfolio",
+       "unfair"
+      ],
+      [
+       "2026-12-08-sw2-families-history",
+       "unfair"
+      ],
+      [
+       "2026-12-30-sig25-faulty-ones-again",
+       "fair"
+      ],
+      [
+       "2026-12-08-survivor-free-rules-history",
+       "notrun"
+      ]
+     ]
+    },
+    {
+     "name": "Buy near the 52-week high",
+     "family": "BO",
+     "source": "gh",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-01-short-horizon-signals",
+       "fair"
+      ],
+      [
+       "2026-12-02-rule-sweep",
+       "fragile"
+      ],
+      [
+       "2026-12-07-ticker-header-readings-history",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Buy a breakout from a range",
+     "family": "BO",
+     "source": "brock",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-05-breakout-rules-history",
+       "fragile"
+      ],
+      [
+       "2026-12-05-breakout-rules-forward",
+       "live"
+      ],
+      [
+       "2026-12-08-swing-setups-history",
+       "fair"
+      ],
+      [
+       "2026-12-08-swing-setups-forward",
+       "live"
+      ]
+     ]
+    },
+    {
+     "name": "Buy a quiet stretch that breaks upward",
+     "family": "SQ",
+     "source": null,
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-14-bb-squeeze-direction-history",
+       "fair"
+      ],
+      [
+       "2026-12-19-catboll-squeeze-volume-break-history",
+       "unfair"
+      ]
+     ],
+     "note": "No study found that tests exactly this; it is practised from chart books"
+    },
+    {
+     "name": "Buy a dip inside an uptrend",
+     "family": "DIP",
+     "source": "gjz",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-08-swing-setups-history",
+       "fair"
+      ],
+      [
+       "2026-12-08-swing-setups-forward",
+       "live"
+      ],
+      [
+       "2026-12-08-sw2-families-history",
+       "unfair"
+      ]
+     ]
+    },
+    {
+     "name": "Buy last week's or last month's losers",
+     "family": "REV",
+     "source": "jegrev",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-02-rule-sweep",
+       "fragile"
+      ],
+      [
+       "2026-12-08-swing-setups-history",
+       "fair"
+      ],
+      [
+       "2026-12-08-swing-setups-forward",
+       "live"
+      ],
+      [
+       "2026-12-08-sig-14-weekly-industry-adj-reversal",
+       "notrun"
+      ],
+      [
+       "2026-12-08-sw2-families-history",
+       "unfair"
+      ],
+      [
+       "2026-12-30-sig25-faulty-ones-again",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Buy the losers of the past three to five years",
+     "family": "LTR",
+     "source": "dbt",
+     "state": "fragile",
+     "tests": [
+      [
+       "2026-12-02-rule-sweep",
+       "fragile"
+      ],
+      [
+       "2026-12-08-survivor-free-rules-history",
+       "notrun"
+      ]
+     ]
+    },
+    {
+     "name": "Own the calmest stocks",
+     "family": "LV",
+     "source": "fp",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-01-lowvar-alpha",
+       "fair"
+      ],
+      [
+       "2026-12-02-rule-sweep",
+       "fragile"
+      ]
+     ]
+    },
+    {
+     "name": "Avoid the month's biggest one-day jumpers",
+     "family": "EXT",
+     "source": "bali",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-06-explosive-h6-max-effect",
+       "unfair"
+      ],
+      [
+       "2026-12-30-sig25-faulty-ones-again",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Own less when the market swings more",
+     "family": "VM",
+     "source": "mm",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-30-sig25-faulty-ones-again",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Buy at the turn of the month",
+     "family": "CAL",
+     "source": "turn",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-01-short-horizon-signals",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Buy at the close and sell at the open",
+     "family": "EXEC",
+     "source": "overnight",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-02-entry-open-or-close",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Trade pairs that have drifted apart",
+     "family": null,
+     "source": "pairs",
+     "state": "none",
+     "tests": [],
+     "note": "Daily prices of today's companies are stored; pairs that ended in a failure are not"
+    },
+    {
+     "name": "Follow heavy volume",
+     "family": "FLOW",
+     "source": "volprem",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-06-indicator-direction-baselines",
+       "fair"
+      ],
+      [
+       "2026-12-07-ticker-header-readings-history",
+       "fair"
+      ]
+     ],
+     "note": "Stored volume did not pass its check"
+    },
+    {
+     "name": "Sell what is heavily shorted",
+     "family": "POS",
+     "source": "dtc",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-06-explosive-h1-days-to-cover",
+       "unfair"
+      ],
+      [
+       "2026-11-30-published-signals",
+       "fair"
+      ],
+      [
+       "2026-12-08-sig-12-finra-short-volume",
+       "fair"
+      ],
+      [
+       "2026-12-24-sig4-si-change-forward",
+       "live"
+      ]
+     ]
+    },
+    {
+     "name": "Buy what joins an index",
+     "family": null,
+     "source": "shleiferidx",
+     "state": "none",
+     "tests": [],
+     "note": "Dates on which each change was announced are not stored"
+    },
+    {
+     "name": "Trade with the day's first half hour",
+     "family": null,
+     "source": "intramom",
+     "state": "none",
+     "tests": [],
+     "note": "Prices inside the day are stored for a few weeks only"
+    },
+    {
+     "name": "Let a model weigh many inputs",
+     "family": "MODEL",
+     "source": "gkx",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-13-m5-ranker-history",
+       "fair"
+      ],
+      [
+       "2026-12-14-learn1-wl-model-history",
+       "unfair"
+      ],
+      [
+       "2026-12-14-learn1-wl-model-forward",
+       "live"
+      ],
+      [
+       "2026-12-19-learn2-wl-trade-less-history",
+       "fair"
+      ],
+      [
+       "2026-12-21-learn6-signal-inputs-challenger",
+       "unfair"
+      ],
+      [
+       "2026-12-07-picks-boosted-trees-holdout",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "The site's own BUY rule",
+     "family": "BUY",
+     "source": null,
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-27-buys1-strict-buy-history",
+       "fair"
+      ],
+      [
+       "2026-12-27-buys1-strict-buy-forward",
+       "live"
+      ],
+      [
+       "2026-12-27-buys1-signal-buy-why",
+       "fair"
+      ],
+      [
+       "2026-12-27-buys3-long-hold-liquid",
+       "fair"
+      ]
+     ],
+     "note": "The site's own rule"
+    }
+   ],
+   "others": [
+    [
+     "2026-12-21-signals1-indicator-forward",
+     "live",
+     "Follow the trend (own it while it is above its own past); Breakout or new high; Volume and money flows"
+    ],
+    [
+     "2026-12-09-tiingo-rule-sweep-sample",
+     "notrun",
+     "Own the strongest of the group; Buy what just fell; Buy the weakest of the past years; Own the calmest (or the wildest) of the group"
+    ],
+    [
+     "2026-12-08-sw2-flagship-history",
+     "unfair",
+     "Quiet stretch, then a break upward"
+    ],
+    [
+     "2026-12-06-explosive-h5-gap-rvol-daily",
+     "unfair",
+     "After an extreme move, a gap or an after-hours move"
+    ],
+    [
+     "2026-12-06-explosive-h5-gap-rvol-5min-forward",
+     "live",
+     "After an extreme move, a gap or an after-hours move"
+    ],
+    [
+     "2026-12-07-after-hours-to-open-history",
+     "unfair",
+     "After an extreme move, a gap or an after-hours move"
+    ],
+    [
+     "2026-12-07-after-hours-forward",
+     "live",
+     "After an extreme move, a gap or an after-hours move"
+    ],
+    [
+     "2026-12-08-sig-16-implied-borrow",
+     "notrun",
+     "Heavy short selling or crowded positions"
+    ],
+    [
+     "2026-12-14-m8-squeeze-rebuilt-vol-matched",
+     "fair",
+     "Heavy short selling or crowded positions"
+    ],
+    [
+     "2026-12-02-picks-engine",
+     "fair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-07-drivers-ensemble-history",
+     "fair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-07-drivers-ensemble-forward",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-07-buying-windows-forward",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-07-drivers-readings-history",
+     "fair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-07-drivers-readings-forward",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-07-picks-engine-harness",
+     "fair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-07-outlook-5d-harness",
+     "fair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-07-buying-windows-tiers-forward",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-07-drivers-weighted-history",
+     "fair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-08-sig-09-pre2001-osap-composite",
+     "fair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-08-sw2-checklist-history",
+     "unfair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-08-sw2-ensemble-history",
+     "unfair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-08-sw2-ensemble-forward",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-08-picks-stocks-monthly-forward",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-12-sw2-ensemble-forward-v2",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-12-confluence-forward",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-14-m9-sw2-ensemble-vol-companion",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-19-learn1-wl-challenger-a1-history",
+     "unfair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-19-learn1-wl-challenger-a2-history",
+     "unfair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-19-learn2-a2-rerun-fixed-export",
+     "unfair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-20-learn2-laggard-forward",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-20-learn3-second-source-rerun",
+     "fair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-20-learn3-laggard-where",
+     "fair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-20-learn3-combined-score",
+     "fair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-20-learn5-wl-refit-repaired-history",
+     "unfair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-21-learn7-quality-value-challenger",
+     "unfair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-22-ratings5-edge-family",
+     "unfair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-22-ratings6-lag-short-forward",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-14-signals1-indicator-rule-forward",
+     "live",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-20-screener3-opportunities-forward",
+     "live",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-21-screener4-best-buys-forward",
+     "live",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-20-learn5-best-buy-formula",
+     "fragile",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-21-signals1-best-buys-formula-challenger",
+     "notrun",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-21-learn8-formula-fair-ties",
+     "fragile",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-22-ratings4-buy-challengers-forward",
+     "live",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-27-buys4-laggard-veto-history",
+     "fair",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-27-buys4-no-call-history",
+     "unfair",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-28-buys8-strict-buy-stopped-forward",
+     "live",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-28-buys13-steady-buy-forward",
+     "live",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-02-entry-all-at-once-or-spread",
+     "fragile",
+     "When and how to get in or out"
+    ],
+    [
+     "2026-12-02-exploder-exit-rules",
+     "unfair",
+     "When and how to get in or out"
+    ]
+   ]
+  },
+  {
+   "id": "small",
+   "title": "Small US stocks",
+   "markets": [
+    "S"
+   ],
+   "priced": "The same auction, with wider gaps between buyers and sellers and far less resting at each price.",
+   "who": "People, small funds and price makers. Large funds are often too big to take part.",
+   "when": "Weekdays, 9:30 to 16:00 New York time. News out of hours moves the open.",
+   "costs": "The bench takes at least 1% for a share under $5 or one where less than $5 million a day trades, and at least 2% for the thinnest.",
+   "hold": "The share, or a small-company fund.",
+   "held": "The same daily prices for today's companies, and a wide list of cheap stocks since December 2026.",
+   "missing": "Companies that failed, which are most common here. Volume that passed a check. Real gaps between buyers and sellers.",
+   "unused": "None that a fair test could use: a list of today's small companies leaves out the ones that died.",
+   "next": "Live records only, until a list of companies as they stood is stored.",
+   "count": {
+    "size": 0,
+    "fair": 23,
+    "fragile": 5,
+    "unfair": 18,
+    "live": 18,
+    "notrun": 4
+   },
+   "strategies": [
+    {
+     "name": "Own small companies",
+     "family": null,
+     "source": "size",
+     "state": "none",
+     "tests": [],
+     "note": "Asked only inside a mix of many sorts; a fair test of its own needs companies that failed"
+    },
+    {
+     "name": "Own the winners of the past year, small companies",
+     "family": "XM",
+     "source": "hls",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-01-short-horizon-signals",
+       "fair"
+      ],
+      [
+       "2026-12-08-swing-setups-history",
+       "fair"
+      ],
+      [
+       "2026-12-08-swing-setups-forward",
+       "live"
+      ],
+      [
+       "2026-12-08-sw2-families-history",
+       "unfair"
+      ],
+      [
+       "2026-12-30-sig25-faulty-ones-again",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Buy small companies in January",
+     "family": "CAL",
+     "source": "january",
+     "state": "fragile",
+     "tests": [
+      [
+       "2026-12-07-history-seasonality",
+       "fragile"
+      ]
+     ]
+    },
+    {
+     "name": "Buy cheap shares that jump",
+     "family": "EXT",
+     "source": "bali",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-06-explosive-h6-max-effect",
+       "unfair"
+      ],
+      [
+       "2026-12-30-sig25-faulty-ones-again",
+       "fair"
+      ],
+      [
+       "2026-12-06-explosive-h5-gap-rvol-daily",
+       "unfair"
+      ],
+      [
+       "2026-12-06-explosive-h5-gap-rvol-5min-forward",
+       "live"
+      ]
+     ]
+    },
+    {
+     "name": "Follow a gap up on heavy trading",
+     "family": "EXT",
+     "source": "volprem",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-06-explosive-h5-gap-rvol-daily",
+       "unfair"
+      ],
+      [
+       "2026-12-06-explosive-h5-gap-rvol-5min-forward",
+       "live"
+      ],
+      [
+       "2026-12-08-swing-setups-history",
+       "fair"
+      ],
+      [
+       "2026-12-08-swing-setups-forward",
+       "live"
+      ]
+     ]
+    },
+    {
+     "name": "Buy a short squeeze",
+     "family": "POS BO EXT TR",
+     "source": "dtc",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-14-m8-squeeze-rebuilt-vol-matched",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Own what trades least",
+     "family": null,
+     "source": "amihud",
+     "state": "none",
+     "tests": [],
+     "note": "Volume that passed a check is not stored"
+    },
+    {
+     "name": "Buy last month's losers, small companies",
+     "family": "REV",
+     "source": "jegrev",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-08-swing-setups-history",
+       "fair"
+      ],
+      [
+       "2026-12-08-swing-setups-forward",
+       "live"
+      ],
+      [
+       "2026-12-08-sw2-families-history",
+       "unfair"
+      ],
+      [
+       "2026-12-30-sig25-faulty-ones-again",
+       "fair"
+      ]
+     ]
+    }
+   ],
+   "others": [
+    [
+     "2026-12-09-tiingo-rule-sweep-sample",
+     "notrun",
+     "Own the strongest of the group; Buy what just fell; Buy the weakest of the past years; Own the calmest (or the wildest) of the group"
+    ],
+    [
+     "2026-12-14-m7-cheap-arms-vol-matched",
+     "fragile",
+     "Own the strongest of the group; Breakout or new high"
+    ],
+    [
+     "2026-12-14-m7-cheap-arms-survivor-free",
+     "notrun",
+     "Own the strongest of the group; Breakout or new high"
+    ],
+    [
+     "2026-12-05-breakout-rules-history",
+     "fragile",
+     "Breakout or new high"
+    ],
+    [
+     "2026-12-05-breakout-rules-forward",
+     "live",
+     "Breakout or new high"
+    ],
+    [
+     "2026-12-07-ticker-header-readings-history",
+     "fair",
+     "Breakout or new high; Buy what just fell; Volume and money flows"
+    ],
+    [
+     "2026-12-08-sw2-flagship-history",
+     "unfair",
+     "Quiet stretch, then a break upward"
+    ],
+    [
+     "2026-12-14-bb-squeeze-direction-history",
+     "fair",
+     "Quiet stretch, then a break upward"
+    ],
+    [
+     "2026-12-19-catboll-squeeze-volume-break-history",
+     "unfair",
+     "Quiet stretch, then a break upward"
+    ],
+    [
+     "2026-12-01-lowvar-alpha",
+     "fair",
+     "Own the calmest (or the wildest) of the group"
+    ],
+    [
+     "2026-12-07-after-hours-to-open-history",
+     "unfair",
+     "After an extreme move, a gap or an after-hours move"
+    ],
+    [
+     "2026-12-07-after-hours-forward",
+     "live",
+     "After an extreme move, a gap or an after-hours move"
+    ],
+    [
+     "2026-11-30-published-signals",
+     "fair",
+     "Heavy short selling or crowded positions; A model of many inputs"
+    ],
+    [
+     "2026-12-06-explosive-h1-days-to-cover",
+     "unfair",
+     "Heavy short selling or crowded positions"
+    ],
+    [
+     "2026-12-08-sig-12-finra-short-volume",
+     "fair",
+     "Heavy short selling or crowded positions"
+    ],
+    [
+     "2026-12-08-sig-16-implied-borrow",
+     "notrun",
+     "Heavy short selling or crowded positions"
+    ],
+    [
+     "2026-12-07-drivers-ensemble-history",
+     "fair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-07-drivers-ensemble-forward",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-07-drivers-readings-history",
+     "fair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-07-drivers-readings-forward",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-07-outlook-5d-harness",
+     "fair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-07-drivers-weighted-history",
+     "fair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-08-sig-09-pre2001-osap-composite",
+     "fair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-08-sw2-checklist-history",
+     "unfair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-08-sw2-ensemble-history",
+     "unfair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-08-sw2-ensemble-forward",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-12-sw2-ensemble-forward-v2",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-13-m5-ranker-history",
+     "fair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-13-under10-setup-forward",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-14-m9-sw2-ensemble-vol-companion",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-14-learn1-wl-model-history",
+     "unfair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-14-learn1-wl-model-forward",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-19-learn1-wl-challenger-a1-history",
+     "unfair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-19-learn1-wl-challenger-a2-history",
+     "unfair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-19-learn2-a2-rerun-fixed-export",
+     "unfair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-19-learn2-wl-trade-less-history",
+     "fair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-20-learn2-laggard-forward",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-20-learn3-second-source-rerun",
+     "fair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-20-learn3-laggard-where",
+     "fair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-20-learn3-combined-score",
+     "fair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-20-learn5-wl-refit-repaired-history",
+     "unfair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-21-learn6-signal-inputs-challenger",
+     "unfair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-21-learn7-quality-value-challenger",
+     "unfair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-20-screener2-wide-indicator-forward",
+     "live",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-20-screener3-opportunities-forward",
+     "live",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-21-screener4-best-buys-forward",
+     "live",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-20-learn5-best-buy-formula",
+     "fragile",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-21-signals1-best-buys-formula-challenger",
+     "notrun",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-21-learn8-formula-fair-ties",
+     "fragile",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-22-ratings4-buy-challengers-forward",
+     "live",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-27-buys1-signal-buy-why",
+     "fair",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-27-buys1-strict-buy-history",
+     "fair",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-27-buys1-strict-buy-forward",
+     "live",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-27-buys4-laggard-veto-history",
+     "fair",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-27-buys4-no-call-history",
+     "unfair",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-27-buys3-long-hold-liquid",
+     "fair",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-28-buys8-strict-buy-stopped-forward",
+     "live",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-02-exploder-exit-rules",
+     "unfair",
+     "When and how to get in or out"
+    ]
+   ]
+  },
+  {
+   "id": "facts",
+   "title": "Company facts",
+   "markets": [
+    "L",
+    "M",
+    "S"
+   ],
+   "priced": "Through the share price. The facts come out four times a year with a report to the regulator, and in a results release before it.",
+   "who": "Funds that rank thousands of companies by their accounts, analysts, and people who read reports.",
+   "when": "Reports cluster in four seasons. Many come out before the open or after the close.",
+   "costs": "Those of the shares. Lists that change once or twice a year pay them seldom.",
+   "hold": "The shares, or a value or quality fund.",
+   "held": "Figures from US reports with the day each became public, from about 2010, and a monthly record of published sorts with failed companies.",
+   "missing": "The hour of each report is wrong by several hours until the filing clock is mended. Prices of failed companies.",
+   "unused": "Reports from before 2019 are stored for some questions; most of the years have been used for growth and for results days.",
+   "next": "After the filing clock is mended. The live lists already run.",
+   "count": {
+    "size": 0,
+    "fair": 4,
+    "fragile": 0,
+    "unfair": 5,
+    "live": 9,
+    "notrun": 7
+   },
+   "strategies": [
+    {
+     "name": "Own cheap companies on book value",
+     "family": null,
+     "source": "ff93",
+     "state": "none",
+     "tests": [],
+     "note": "Asked only inside a mix of sorts that held before 2001 (2026-12-08-sig-09-pre2001-osap-composite), which failed"
+    },
+    {
+     "name": "Own profitable companies",
+     "family": "ACC",
+     "source": "novy",
+     "state": "notrun",
+     "tests": [
+      [
+       "2026-12-14-filings-c1-fundamental-sorts",
+       "notrun"
+      ],
+      [
+       "2026-12-27-buys2-quality-value-buy",
+       "notrun"
+      ]
+     ]
+    },
+    {
+     "name": "Own cheap and improving companies",
+     "family": "ACC",
+     "source": "piotroski",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-11-30-published-signals",
+       "fair"
+      ],
+      [
+       "2026-12-14-filings-c1-fundamental-sorts",
+       "notrun"
+      ],
+      [
+       "2026-12-27-buys2-quality-value-buy",
+       "notrun"
+      ]
+     ]
+    },
+    {
+     "name": "Avoid companies whose profit is not cash",
+     "family": "ACC",
+     "source": "sloan",
+     "state": "notrun",
+     "tests": [
+      [
+       "2026-12-14-filings-c1-fundamental-sorts",
+       "notrun"
+      ]
+     ]
+    },
+    {
+     "name": "Avoid companies that grow their assets fast",
+     "family": "ACC",
+     "source": "cooper",
+     "state": "notrun",
+     "tests": [
+      [
+       "2026-12-14-filings-c1-fundamental-sorts",
+       "notrun"
+      ]
+     ]
+    },
+    {
+     "name": "Avoid companies that sell shares, own those that buy back",
+     "family": "ACC",
+     "source": "pontiff",
+     "state": "live",
+     "tests": [
+      [
+       "2026-12-14-filings-c1-fundamental-sorts",
+       "notrun"
+      ],
+      [
+       "2026-12-07-sec-fundamentals-history",
+       "live"
+      ]
+     ]
+    },
+    {
+     "name": "Buy after results better than expected",
+     "family": "EARN",
+     "source": "bt",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-11-30-published-signals",
+       "fair"
+      ],
+      [
+       "2026-12-07-pead-history",
+       "unfair"
+      ],
+      [
+       "2026-12-20-learn3-event-family",
+       "fair"
+      ],
+      [
+       "2026-12-30-rise3-after-results",
+       "fair"
+      ],
+      [
+       "2026-12-13-catalysts4-after-the-news",
+       "unfair"
+      ]
+     ]
+    },
+    {
+     "name": "Buy growing sales that speed up",
+     "family": "EARN",
+     "source": "revgrowth",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-11-30-published-signals",
+       "fair"
+      ],
+      [
+       "2026-12-27-buys2-revenue-acceleration-buy",
+       "fair"
+      ],
+      [
+       "2026-12-28-buys7-ten-fastest-forward-60",
+       "live"
+      ],
+      [
+       "2026-12-28-buys7-ten-fastest-forward-120",
+       "live"
+      ]
+     ]
+    },
+    {
+     "name": "Hold through the results day",
+     "family": "EARN",
+     "source": "eap",
+     "state": "notrun",
+     "tests": [
+      [
+       "2026-12-08-sig-10-earnings-announcement-premium",
+       "notrun"
+      ]
+     ],
+     "note": "Results days known beforehand are not stored for past years"
+    },
+    {
+     "name": "Own companies whose report barely changed",
+     "family": "ACC",
+     "source": "lazy",
+     "state": "notrun",
+     "tests": [
+      [
+       "2026-12-14-filings-a1-lazy-prices-daily",
+       "notrun"
+      ],
+      [
+       "2026-12-14-filings-a2-lazy-prices-long",
+       "notrun"
+      ]
+     ],
+     "note": "The full text of past reports is not stored"
+    },
+    {
+     "name": "Watch for late filers",
+     "family": "EARN",
+     "source": "late",
+     "state": "unfair",
+     "tests": [
+      [
+       "2026-12-28-buys5-filing-day-shift",
+       "unfair"
+      ],
+      [
+       "2026-12-21-learn8-edge-scan",
+       "unfair"
+      ]
+     ]
+    },
+    {
+     "name": "Own companies that raised their guidance",
+     "family": "EARN",
+     "source": null,
+     "state": "notrun",
+     "tests": [
+      [
+       "2026-12-14-filings-b2-guidance",
+       "notrun"
+      ]
+     ],
+     "note": "No free feed of past guidance is stored"
+    }
+   ],
+   "others": [
+    [
+     "2026-12-12-dividend-portfolios-forward",
+     "live",
+     "Own what pays more to hold"
+    ],
+    [
+     "2026-12-14-filings-d1-forward",
+     "live",
+     "Company accounts: cheap or good quality; Earnings, sales growth and report dates"
+    ],
+    [
+     "2026-12-14-filings-f1-tone",
+     "notrun",
+     "Company accounts: cheap or good quality"
+    ],
+    [
+     "2026-12-14-value1-value-score-forward",
+     "live",
+     "Company accounts: cheap or good quality"
+    ],
+    [
+     "2026-12-02-entry-after-earnings-gap",
+     "unfair",
+     "Earnings, sales growth and report dates"
+    ],
+    [
+     "2026-12-13-datafound-j1-filing-reaction",
+     "live",
+     "Earnings, sales growth and report dates"
+    ],
+    [
+     "2026-12-02-cheap-growth-forward",
+     "live",
+     "Earnings, sales growth and report dates"
+    ],
+    [
+     "2026-12-07-cheap-accel-forward",
+     "live",
+     "Earnings, sales growth and report dates"
+    ]
+   ]
+  },
+  {
+   "id": "events",
+   "title": "Stock events",
+   "markets": [
+    "L",
+    "M",
+    "S"
+   ],
+   "priced": "A jump at the open after the news, then ordinary trading.",
+   "who": "Event funds, price makers and people who follow the news.",
+   "when": "Any day. Most company news comes before the open or after the close.",
+   "costs": "Those of the shares, and wider in the first minutes after news.",
+   "hold": "The share. Being paid for the risk that a takeover fails needs the buyer's share sold short as well.",
+   "held": "Splits, dividends, share sales, insider buying and deals from regulator notices since about 2019; House members' trades since 2022.",
+   "missing": "Announcement hours that are right. Takeovers with their terms. Prices of companies that were bought.",
+   "unused": "None for the seven kinds of news rise4 read. Congress trades: every stored day is used.",
+   "next": "Live records for insiders and Congress. The rest waits for the filing clock.",
+   "count": {
+    "size": 0,
+    "fair": 8,
+    "fragile": 0,
+    "unfair": 5,
+    "live": 20,
+    "notrun": 4
+   },
+   "strategies": [
+    {
+     "name": "Buy after a stock split",
+     "family": "EVT",
+     "source": "split",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-21-learn8-edge-scan",
+       "unfair"
+      ],
+      [
+       "2026-12-30-rise4-after-company-news",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Buy a spin-off",
+     "family": "EVT",
+     "source": "spin",
+     "state": "unfair",
+     "tests": [
+      [
+       "2026-12-22-ratings5-edge-family",
+       "unfair"
+      ]
+     ]
+    },
+    {
+     "name": "Buy after a first dividend",
+     "family": "EVT",
+     "source": "divinit",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-08-sig-24-dividend-initiations",
+       "notrun"
+      ],
+      [
+       "2026-12-22-ratings6-dividend-family",
+       "fair"
+      ],
+      [
+       "2026-12-30-rise4-after-company-news",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Buy when the company buys back its shares",
+     "family": "EVT",
+     "source": "buyback",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-30-rise4-after-company-news",
+       "fair"
+      ]
+     ],
+     "note": "Announced buybacks are stored in part"
+    },
+    {
+     "name": "Avoid companies that have just sold shares",
+     "family": "EVT",
+     "source": "loughran",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-21-learn8-edge-scan",
+       "unfair"
+      ],
+      [
+       "2026-12-30-rise4-after-company-news",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Own the target of an agreed takeover",
+     "family": null,
+     "source": "mergerarb",
+     "state": "none",
+     "tests": [],
+     "note": "The terms of each deal, and prices of companies that were bought, are not stored"
+    },
+    {
+     "name": "Buy what insiders buy",
+     "family": "INS",
+     "source": "cmp",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-08-sig-11-opportunistic-insider-buys",
+       "notrun"
+      ],
+      [
+       "2026-12-22-ratings5-insider-cluster-forward",
+       "live"
+      ],
+      [
+       "2026-12-30-rise4-after-company-news",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Buy what members of Congress buy",
+     "family": "INS",
+     "source": "congress",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-07-congress-trades-history",
+       "fair"
+      ],
+      [
+       "2026-12-07-congress-trades-forward",
+       "live"
+      ],
+      [
+       "2026-12-07-congress-clusters-history",
+       "unfair"
+      ],
+      [
+       "2026-12-12-congress-lean-history",
+       "fair"
+      ],
+      [
+       "2026-12-12-congress-lean-forward",
+       "live"
+      ],
+      [
+       "2026-12-07-congress-self-directed-history",
+       "fair"
+      ],
+      [
+       "2026-12-07-congress-fast-filers-history",
+       "unfair"
+      ]
+     ]
+    },
+    {
+     "name": "Follow good news and avoid bad",
+     "family": "NEWS",
+     "source": "tetlock",
+     "state": "live",
+     "tests": [
+      [
+       "2026-12-07-headline-tone-v2-forward",
+       "live"
+      ],
+      [
+       "2026-12-14-media5-lean-next-move",
+       "live"
+      ],
+      [
+       "2026-12-14-sentiment4-event-study",
+       "live"
+      ],
+      [
+       "2026-12-07-news-press-events-forward",
+       "live"
+      ]
+     ]
+    },
+    {
+     "name": "Buy what suddenly draws attention",
+     "family": "NEWS",
+     "source": "barber",
+     "state": "live",
+     "tests": [
+      [
+       "2026-12-07-attention-accel-forward",
+       "live"
+      ]
+     ]
+    },
+    {
+     "name": "Follow customers and suppliers",
+     "family": "LEAD",
+     "source": "cohenfrazzini",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-01-short-horizon-signals",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Buy ahead of a drug decision",
+     "family": "EVT",
+     "source": null,
+     "state": "live",
+     "tests": [
+      [
+       "2026-12-20-media7-pdufa-runup-forward",
+       "live"
+      ]
+     ],
+     "note": "Eight or fewer dated decisions a month"
+    }
+   ],
+   "others": [
+    [
+     "2026-12-14-commodity-producer-next-day",
+     "notrun",
+     "One market moves first, another follows"
+    ],
+    [
+     "2026-12-14-filings-b1-event-flags",
+     "notrun",
+     "Splits, share sales, spin-offs, dividends and deals"
+    ],
+    [
+     "2026-12-14-filings-d1-forward",
+     "live",
+     "Splits, share sales, spin-offs, dividends and deals"
+    ],
+    [
+     "2026-12-20-learn3-event-family",
+     "fair",
+     "Splits, share sales, spin-offs, dividends and deals; Insiders and members of Congress"
+    ],
+    [
+     "2026-12-14-smalldeals-forward",
+     "live",
+     "Splits, share sales, spin-offs, dividends and deals"
+    ],
+    [
+     "2026-12-07-congress-sells-history",
+     "fair",
+     "Insiders and members of Congress"
+    ],
+    [
+     "2026-12-07-congress-member-persistence-history",
+     "unfair",
+     "Insiders and members of Congress"
+    ],
+    [
+     "2026-12-12-sentiment3-media-score-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-12-sentiment3-expert-blend-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-13-sentiment3-disagreement-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-13-sentiment3-analyst-trend-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-13-sentiment3-priced-in-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-sentiment4-asset-ic",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-media6-entity-features-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-22-sentiment7-live-record",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-12-shortage-producers-forward",
+     "live",
+     "Supply, demand and use"
+    ]
+   ]
+  },
+  {
+   "id": "foreign",
+   "title": "Foreign markets",
+   "markets": [
+    "F"
+   ],
+   "priced": "Each on its own exchange in its own currency and hours; in New York as country funds and depositary receipts.",
+   "who": "Local savers and funds, and world funds that move between countries.",
+   "when": "Local hours. The New York fund trades while its market is asleep, so its price guesses.",
+   "costs": "The bench takes 0.5% for a round trip in the New York fund. Buying at home costs more and may carry a tax.",
+   "hold": "A country fund or a receipt in New York.",
+   "held": "Country funds from about 1996 to 2006 on, 23 country indexes at month ends, and yearly returns of 15 countries for 1872 to 1974.",
+   "missing": "Single foreign companies, with failures. Taxes held back on dividends. Foreign industries.",
+   "unused": "Few: the country indexes and the country funds have been used for trend, value and strength.",
+   "next": "A source of monthly factor returns by region that is free to use would give a fair test at once. Without it, drop the round.",
+   "count": {
+    "size": 0,
+    "fair": 2,
+    "fragile": 0,
+    "unfair": 2,
+    "live": 0,
+    "notrun": 0
+   },
+   "strategies": [
+    {
+     "name": "Own the strongest countries",
+     "family": "XM",
+     "source": "asness97",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-08-sig-25-country-etf-value-momentum",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Own the cheapest countries",
+     "family": "LTR",
+     "source": "asness97",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-08-sig-25-country-etf-value-momentum",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Follow the trend in each country",
+     "family": "TR",
+     "source": "faber",
+     "state": "unfair",
+     "tests": [
+      [
+       "2026-12-01-century-trend-yearly",
+       "unfair"
+      ],
+      [
+       "2026-12-01-ten-month-fresh-markets",
+       "unfair"
+      ]
+     ]
+    },
+    {
+     "name": "Factors in other regions",
+     "family": null,
+     "source": "ff2012",
+     "state": "none",
+     "tests": [],
+     "note": "Monthly returns by region are published free by a university; not stored here"
+    },
+    {
+     "name": "Buy the country fund when its home market is asleep",
+     "family": null,
+     "source": "stale",
+     "state": "none",
+     "tests": [],
+     "note": "The fund's own value at the home close is not stored"
+    },
+    {
+     "name": "Own countries whose currency pays more",
+     "family": "CARRY",
+     "source": "lustig",
+     "state": "none",
+     "tests": [],
+     "note": "Policy rates by month are stored for many countries; never joined to country funds"
+    },
+    {
+     "name": "Buy abroad for a smaller home bias",
+     "family": null,
+     "source": "homebias",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-02-portfolio-comovement",
+       "fair"
+      ]
+     ],
+     "note": "Asks how much risk is shared, not whether it pays more"
+    }
+   ],
+   "others": []
+  },
+  {
+   "id": "funds",
+   "title": "Funds",
+   "markets": [
+    "F"
+   ],
+   "priced": "Like a share all day, held near the worth of what it owns by dealers who may swap one for the other.",
+   "who": "Savers, advisers, and traders who want a whole market in one order.",
+   "when": "Weekdays, 9:30 to 16:00 New York time.",
+   "costs": "The bench takes 0.5% for a round trip; a yearly fee is inside the price.",
+   "hold": "The fund.",
+   "held": "Daily prices with dividends for the site's nine broad funds and for sector, country, bond, commodity and currency funds, most from 2006.",
+   "missing": "What each fund was worth against its price. Money going in and out of each fund. Funds that closed.",
+   "unused": "None for trend, dips and exits. About twenty years of a market that fell hard twice is few cases.",
+   "next": "Nothing to repeat. Drop as a round of its own; its open parts move to the bond, metals and between-markets rounds.",
+   "count": {
+    "size": 0,
+    "fair": 13,
+    "fragile": 7,
+    "unfair": 10,
+    "live": 8,
+    "notrun": 0
+   },
+   "strategies": [
+    {
+     "name": "Own the fund while it is above its ten-month average",
+     "family": "TR",
+     "source": "faber",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-01-derisking-matched-risk",
+       "fair"
+      ],
+      [
+       "2026-12-01-walkforward-family",
+       "fair"
+      ],
+      [
+       "2026-12-01-ten-month-fresh-markets",
+       "unfair"
+      ],
+      [
+       "2026-12-01-trend-age",
+       "unfair"
+      ]
+     ]
+    },
+    {
+     "name": "Own the strongest sectors",
+     "family": "XM",
+     "source": "moskgrin",
+     "state": "unfair",
+     "tests": [
+      [
+       "2026-12-08-sig-02-industry-momentum",
+       "unfair"
+      ]
+     ]
+    },
+    {
+     "name": "Own what rose most, and only if it beats cash",
+     "family": "TR",
+     "source": "antonacci",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-01-walkforward-family",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Buy the dip in an uptrend",
+     "family": "DIP",
+     "source": "gjz",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-11-30-pullback-corrected",
+       "fair"
+      ],
+      [
+       "2026-11-30-pullback-repeat",
+       "unfair"
+      ]
+     ]
+    },
+    {
+     "name": "Hold less when it swings more",
+     "family": "VM",
+     "source": "mm",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-08-sig-15-vol-managed-exposure",
+       "fair"
+      ],
+      [
+       "2026-12-01-volshare-episodes",
+       "unfair"
+      ]
+     ]
+    },
+    {
+     "name": "Spread risk evenly over kinds of assets",
+     "family": null,
+     "source": "riskparity",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-02-portfolio-comovement",
+       "fair"
+      ]
+     ],
+     "note": "Asks how much risk is shared, not whether it pays more"
+    },
+    {
+     "name": "Buy at month end or before a holiday",
+     "family": "CAL",
+     "source": "turn",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-01-turn-of-month",
+       "fair"
+      ],
+      [
+       "2026-12-07-history-seasonality",
+       "fragile"
+      ]
+     ]
+    },
+    {
+     "name": "Own stocks from November to April",
+     "family": "CAL",
+     "source": "halloween",
+     "state": "fragile",
+     "tests": [
+      [
+       "2026-12-07-history-seasonality",
+       "fragile"
+      ]
+     ]
+    },
+    {
+     "name": "Buy after a great fall",
+     "family": "EXT",
+     "source": "nagel",
+     "state": "fragile",
+     "tests": [
+      [
+       "2026-12-07-history-extremes",
+       "fragile"
+      ],
+      [
+       "2026-12-07-history-signals-forward",
+       "live"
+      ]
+     ]
+    },
+    {
+     "name": "Buy a fund below what it owns",
+     "family": null,
+     "source": "etfarb",
+     "state": "none",
+     "tests": [],
+     "note": "Daily worth of each fund against its price is not stored"
+    },
+    {
+     "name": "Spread the buying over months",
+     "family": "EXEC",
+     "source": "dca",
+     "state": "fragile",
+     "tests": [
+      [
+       "2026-12-02-entry-all-at-once-or-spread",
+       "fragile"
+      ]
+     ]
+    },
+    {
+     "name": "Follow the money going into funds",
+     "family": null,
+     "source": "frazzlam",
+     "state": "none",
+     "tests": [],
+     "note": "Money going in and out of funds is not stored"
+    },
+    {
+     "name": "Trade the gap between leveraged funds and their index",
+     "family": null,
+     "source": "cheng",
+     "state": "none",
+     "tests": [],
+     "note": "Leveraged funds are not in the store"
+    }
+   ],
+   "others": [
+    [
+     "2026-12-01-century-trend-yearly",
+     "unfair",
+     "Follow the trend (own it while it is above its own past)"
+    ],
+    [
+     "2026-12-08-sig-25-country-etf-value-momentum",
+     "fair",
+     "Own the strongest of the group; Buy the weakest of the past years"
+    ],
+    [
+     "2026-12-05-breakout-rules-history",
+     "fragile",
+     "Breakout or new high"
+    ],
+    [
+     "2026-12-05-breakout-rules-forward",
+     "live",
+     "Breakout or new high"
+    ],
+    [
+     "2026-12-29-sig21-empty-cells-batch",
+     "fair",
+     "Quiet stretch, then a break upward; Buy what just fell; Own the calmest (or the wildest) of the group; Volume and money flows; The site's own stock BUY rule"
+    ],
+    [
+     "2026-11-30-fund-entry-exit",
+     "unfair",
+     "Buy a dip inside an uptrend; When and how to get in or out"
+    ],
+    [
+     "2026-12-21-learn8-edge-scan",
+     "unfair",
+     "Certain days or months"
+    ],
+    [
+     "2026-12-07-explosive-direction-vote-history",
+     "fair",
+     "After an extreme move, a gap or an after-hours move"
+    ],
+    [
+     "2026-12-07-explosive-direction-logit-history",
+     "fragile",
+     "After an extreme move, a gap or an after-hours move"
+    ],
+    [
+     "2026-12-07-explosive-direction-trend-agree-history",
+     "unfair",
+     "After an extreme move, a gap or an after-hours move"
+    ],
+    [
+     "2026-12-07-history-lead-lag",
+     "fair",
+     "One market moves first, another follows"
+    ],
+    [
+     "2026-12-07-sentiment-gauges-history",
+     "fragile",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-12-sentiment3-media-score-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-sentiment4-asset-ic",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-media5-lean-next-move",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-22-sentiment7-live-record",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-07-buying-windows-forward",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-07-buying-windows-tiers-forward",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-08-m4-direction-once-history",
+     "fair",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-01-cut-winners",
+     "fair",
+     "When and how to get in or out"
+    ],
+    [
+     "2026-12-01-deep-break-exit",
+     "unfair",
+     "When and how to get in or out"
+    ],
+    [
+     "2026-12-02-levels-wait-or-now",
+     "fragile",
+     "When and how to get in or out"
+    ],
+    [
+     "2026-12-02-entry-open-or-close",
+     "fair",
+     "When and how to get in or out"
+    ]
+   ]
+  },
+  {
+   "id": "bonds",
+   "title": "Bonds and interest rates",
+   "markets": [
+    "B"
+   ],
+   "priced": "By yield. Treasuries trade between dealers; people see them as funds and as futures.",
+   "who": "Central banks, banks, insurers, pension funds, governments, and traders of futures.",
+   "when": "Nearly round the clock on weekdays, most in New York hours. The large moves come with jobs, prices and Fed days.",
+   "costs": "Very low for Treasuries themselves; the bench takes 0.5% for a bond fund.",
+   "hold": "A bond fund, or a Treasury bought from the government.",
+   "held": "Bond funds from about 2002 to 2006 on, daily Treasury yields by length, joined futures for ten years, policy rates of many countries by month.",
+   "missing": "Prices of single bonds. Futures by contract. How sure each company bond's rating was on past days.",
+   "unused": "Yields by length over several decades are public. Only trend rules on long Treasuries from 1951 to 1999 have used such years here; the curve questions have not been asked.",
+   "next": "Good. Returns of a bond of fixed length can be worked out from yields alone, fairly, over decades, with no failed company to miss.",
+   "count": {
+    "size": 0,
+    "fair": 3,
+    "fragile": 3,
+    "unfair": 4,
+    "live": 1,
+    "notrun": 0
+   },
+   "strategies": [
+    {
+     "name": "Own longer bonds when the curve is steep",
+     "family": null,
+     "source": "campbellshiller",
+     "state": "none",
+     "tests": [],
+     "note": "Tried on funds only"
+    },
+    {
+     "name": "Own longer bonds when forward rates are high",
+     "family": null,
+     "source": "cochrane",
+     "state": "none",
+     "tests": [],
+     "note": "Yields by length are public and stored in part"
+    },
+    {
+     "name": "Roll down the curve",
+     "family": null,
+     "source": "ilmanen",
+     "state": "none",
+     "tests": [],
+     "note": "Yields by length are public and stored in part"
+    },
+    {
+     "name": "Follow the trend in bonds",
+     "family": "TR",
+     "source": "mop",
+     "state": "unfair",
+     "tests": [
+      [
+       "2026-12-01-ten-month-fresh-markets",
+       "unfair"
+      ]
+     ]
+    },
+    {
+     "name": "Own short bonds with borrowed money instead of long ones",
+     "family": null,
+     "source": "fp",
+     "state": "none",
+     "tests": [],
+     "note": "Borrowing costs are stored as bill yields"
+    },
+    {
+     "name": "Own company bonds for the extra yield",
+     "family": null,
+     "source": "credit",
+     "state": "none",
+     "tests": [],
+     "note": "Company bond funds are stored; failures of single bonds are not"
+    },
+    {
+     "name": "Own the safest company bonds or the riskiest by mood",
+     "family": "LEAD",
+     "source": "gz",
+     "state": "none",
+     "tests": [],
+     "note": "Company bond funds are stored; the measure of mood is public and not stored"
+    },
+    {
+     "name": "Buy bonds before a Fed day",
+     "family": null,
+     "source": "lucca",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-02-fomc-week-swing",
+       "fair"
+      ]
+     ],
+     "note": "Only the size of moves was asked"
+    },
+    {
+     "name": "Buy inflation bonds when fear of inflation is low",
+     "family": null,
+     "source": "tips",
+     "state": "none",
+     "tests": [],
+     "note": "Inflation bond yields are public; not stored as returns"
+    },
+    {
+     "name": "Own the strongest bond fund",
+     "family": "LEAD",
+     "source": "amp",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-29-sig21-empty-cells-batch",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Trade around Treasury auctions",
+     "family": null,
+     "source": "auctions",
+     "state": "none",
+     "tests": [],
+     "note": "Auction dates and results are public; not stored"
+    }
+   ],
+   "others": [
+    [
+     "2026-12-05-breakout-rules-history",
+     "fragile",
+     "Breakout or new high"
+    ],
+    [
+     "2026-12-05-breakout-rules-forward",
+     "live",
+     "Breakout or new high"
+    ],
+    [
+     "2026-11-30-fund-entry-exit",
+     "unfair",
+     "Buy a dip inside an uptrend; When and how to get in or out"
+    ],
+    [
+     "2026-12-21-learn8-edge-scan",
+     "unfair",
+     "Certain days or months"
+    ],
+    [
+     "2026-12-07-explosive-direction-vote-history",
+     "fair",
+     "After an extreme move, a gap or an after-hours move"
+    ],
+    [
+     "2026-12-07-explosive-direction-logit-history",
+     "fragile",
+     "After an extreme move, a gap or an after-hours move"
+    ],
+    [
+     "2026-12-07-explosive-direction-trend-agree-history",
+     "unfair",
+     "After an extreme move, a gap or an after-hours move"
+    ],
+    [
+     "2026-12-02-levels-wait-or-now",
+     "fragile",
+     "When and how to get in or out"
+    ]
+   ]
+  },
+  {
+   "id": "energy",
+   "title": "Energy",
+   "markets": [
+    "C"
+   ],
+   "priced": "As futures for delivery in a named month, so there is a price for each month. The nearest is what the news quotes.",
+   "who": "Producers and refiners who fix a price ahead, traders, funds, and index followers who move from month to month.",
+   "when": "Nearly 23 hours a day on weekdays. Stock figures come out on Wednesdays and Thursdays.",
+   "costs": "The bench takes 0.1% for one contract and the same again for each change of contract. A fund also pays the step between months.",
+   "hold": "A fund that holds futures, or shares of producers. The barrel itself is not held.",
+   "held": "Joined charts of oil, Brent, heating oil, gasoline and natural gas from about 2000; weekly positions of producers and funds since 2006; weekly stock figures.",
+   "missing": "Prices by contract. A joined chart jumps where one month hands over to the next, so most holds longer than about three weeks cannot be priced.",
+   "unused": "Many, but not on the joined charts: as far as we know there is a public daily record of the first few contracts of oil, gas and fuels over decades. We have not opened it, and it is not stored.",
+   "next": "First of the commodity rounds: store that public record, then ask the curve and trend questions once.",
+   "count": {
+    "size": 0,
+    "fair": 4,
+    "fragile": 4,
+    "unfair": 6,
+    "live": 10,
+    "notrun": 1
+   },
+   "strategies": [
+    {
+     "name": "Own the months where later delivery is cheaper",
+     "family": "CARRY",
+     "source": "gorton",
+     "state": "notrun",
+     "tests": [
+      [
+       "2026-12-08-sig-18-commodity-basis",
+       "notrun"
+      ]
+     ],
+     "note": "Prices of the second month are not stored"
+    },
+    {
+     "name": "Follow the trend for a year",
+     "family": "TR",
+     "source": "mop",
+     "state": "unfair",
+     "tests": [
+      [
+       "2026-12-20-learn3-asset-trend",
+       "unfair"
+      ],
+      [
+       "2026-12-01-ten-month-fresh-markets",
+       "unfair"
+      ]
+     ]
+    },
+    {
+     "name": "Own the strongest commodities",
+     "family": "XM",
+     "source": "miffre",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-29-sig21-empty-cells-batch",
+       "fair"
+      ]
+     ],
+     "note": "Tried on funds only"
+    },
+    {
+     "name": "Follow what producers sell ahead",
+     "family": "POS",
+     "source": "hedging",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-08-sig-19-cot-hedging-pressure",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Buy when stocks are low",
+     "family": "SUP",
+     "source": "gorton2",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-12-shortage-tightness-history",
+       "fair"
+      ],
+      [
+       "2026-12-12-shortage-tightness-forward",
+       "live"
+      ]
+     ]
+    },
+    {
+     "name": "Buy in the season when demand comes",
+     "family": null,
+     "source": "seasonalcom",
+     "state": "none",
+     "tests": [],
+     "note": "The seasons are in the joined charts only, with their jumps"
+    },
+    {
+     "name": "Trade the price between crude and its products",
+     "family": null,
+     "source": null,
+     "state": "none",
+     "tests": [],
+     "note": "Prices by contract are not stored. No study opened"
+    },
+    {
+     "name": "Trade ahead of the index funds' monthly move",
+     "family": null,
+     "source": null,
+     "state": "none",
+     "tests": [],
+     "note": "Prices of the first two months are not stored. No study opened"
+    },
+    {
+     "name": "Trade the weekly stock figure",
+     "family": "NEWS",
+     "source": null,
+     "state": "live",
+     "tests": [
+      [
+       "2026-12-07-commodity-shock-headlines-forward",
+       "live"
+      ]
+     ],
+     "note": "What was expected each week is not stored. No study opened"
+    },
+    {
+     "name": "Buy oil shares when oil rises",
+     "family": null,
+     "source": "drieprong",
+     "state": "none",
+     "tests": [],
+     "note": "A live record follows the producers of short commodities (2026-12-12-shortage-producers-forward); the oil question itself was not asked"
+    },
+    {
+     "name": "Buy after an unusual move",
+     "family": "EXT",
+     "source": "mop",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-07-explosive-direction-vote-history",
+       "fair"
+      ],
+      [
+       "2026-12-07-explosive-direction-logit-history",
+       "fragile"
+      ],
+      [
+       "2026-12-07-explosive-direction-commodity-forward",
+       "live"
+      ],
+      [
+       "2026-12-13-m5-commodity-hp-history",
+       "fragile"
+      ]
+     ]
+    }
+   ],
+   "others": [
+    [
+     "2026-12-05-breakout-rules-history",
+     "fragile",
+     "Breakout or new high"
+    ],
+    [
+     "2026-12-05-breakout-rules-forward",
+     "live",
+     "Breakout or new high"
+    ],
+    [
+     "2026-11-30-fund-entry-exit",
+     "unfair",
+     "Buy a dip inside an uptrend; When and how to get in or out"
+    ],
+    [
+     "2026-12-07-explosive-direction-trend-agree-history",
+     "unfair",
+     "After an extreme move, a gap or an after-hours move"
+    ],
+    [
+     "2026-12-14-m6-commodity-direction-roll-clean-forward",
+     "live",
+     "After an extreme move, a gap or an after-hours move"
+    ],
+    [
+     "2026-12-12-sentiment3-media-score-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-media5-lean-next-move",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-22-sentiment7-live-record",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-07-sources-owid-commodities",
+     "unfair",
+     "Supply, demand and use"
+    ],
+    [
+     "2026-12-07-buying-windows-forward",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-07-buying-windows-tiers-forward",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-30-sig22-pages-buy-commodities-history",
+     "unfair",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-02-levels-wait-or-now",
+     "fragile",
+     "When and how to get in or out"
+    ]
+   ]
+  },
+  {
+   "id": "metals",
+   "title": "Metals and farm goods",
+   "markets": [
+    "C"
+   ],
+   "priced": "As futures by month of delivery. Gold and silver also trade as metal between dealers.",
+   "who": "Mines, jewellers, farmers, mills, central banks for gold, funds, and people through funds that hold the metal.",
+   "when": "Metals nearly 23 hours a day on weekdays. Grain, coffee and cattle keep shorter hours; crop reports come monthly.",
+   "costs": "The bench takes 0.1% for a contract and the same for each change. Metal funds cost what a share costs.",
+   "hold": "Gold, silver and platinum funds hold the metal. Farm funds hold futures and pay the step between months.",
+   "held": "Joined charts of 19 metals, grains, softs and livestock from about 2000; weekly positions since 2006; funds that hold gold, silver and platinum.",
+   "missing": "Prices by contract for farm goods. What each crop report was expected to say.",
+   "unused": "Gold and silver by day for decades are public and have been used only through funds.",
+   "next": "Metals can be tested through funds that hold them. Farm goods wait for prices by contract.",
+   "count": {
+    "size": 0,
+    "fair": 4,
+    "fragile": 4,
+    "unfair": 6,
+    "live": 10,
+    "notrun": 1
+   },
+   "strategies": [
+    {
+     "name": "Own gold as a shelter in a crash",
+     "family": null,
+     "source": "baurlucey",
+     "state": "none",
+     "tests": [],
+     "note": "Trend and calendar rules on gold funds only"
+    },
+    {
+     "name": "Own gold when real interest is low",
+     "family": null,
+     "source": "erbgold",
+     "state": "none",
+     "tests": [],
+     "note": "Inflation bond yields are public; not joined to gold here"
+    },
+    {
+     "name": "Trade gold against silver",
+     "family": null,
+     "source": null,
+     "state": "none",
+     "tests": [],
+     "note": "Both are stored; never asked. No study opened"
+    },
+    {
+     "name": "Follow the trend for a year",
+     "family": "TR",
+     "source": "mop",
+     "state": "unfair",
+     "tests": [
+      [
+       "2026-12-20-learn3-asset-trend",
+       "unfair"
+      ],
+      [
+       "2026-12-01-ten-month-fresh-markets",
+       "unfair"
+      ]
+     ]
+    },
+    {
+     "name": "Follow what producers sell ahead",
+     "family": "POS",
+     "source": "hedging",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-08-sig-19-cot-hedging-pressure",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Buy what is short in store",
+     "family": "SUP",
+     "source": "gorton2",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-12-shortage-tightness-history",
+       "fair"
+      ],
+      [
+       "2026-12-12-shortage-tightness-forward",
+       "live"
+      ]
+     ]
+    },
+    {
+     "name": "Own the months where later delivery is cheaper",
+     "family": "CARRY",
+     "source": "gorton",
+     "state": "notrun",
+     "tests": [
+      [
+       "2026-12-08-sig-18-commodity-basis",
+       "notrun"
+      ]
+     ],
+     "note": "Prices of the second month are not stored"
+    },
+    {
+     "name": "Buy grain before harvest, sell after",
+     "family": null,
+     "source": "seasonalcom",
+     "state": "none",
+     "tests": [],
+     "note": "Prices by contract are not stored"
+    },
+    {
+     "name": "Trade the crop report",
+     "family": null,
+     "source": null,
+     "state": "none",
+     "tests": [],
+     "note": "What was expected before each report is not stored. No study opened"
+    },
+    {
+     "name": "Buy what has fallen most over years",
+     "family": null,
+     "source": "amp",
+     "state": "none",
+     "tests": [],
+     "note": "Tried on funds only"
+    },
+    {
+     "name": "Buy after an unusual move",
+     "family": "EXT",
+     "source": "mop",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-07-explosive-direction-vote-history",
+       "fair"
+      ],
+      [
+       "2026-12-07-explosive-direction-logit-history",
+       "fragile"
+      ],
+      [
+       "2026-12-07-explosive-direction-commodity-forward",
+       "live"
+      ],
+      [
+       "2026-12-13-m5-commodity-hp-history",
+       "fragile"
+      ]
+     ]
+    }
+   ],
+   "others": [
+    [
+     "2026-12-29-sig21-empty-cells-batch",
+     "fair",
+     "Own the strongest of the group; Quiet stretch, then a break upward; Buy what just fell; Own less when it swings more; The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-05-breakout-rules-history",
+     "fragile",
+     "Breakout or new high"
+    ],
+    [
+     "2026-12-05-breakout-rules-forward",
+     "live",
+     "Breakout or new high"
+    ],
+    [
+     "2026-11-30-fund-entry-exit",
+     "unfair",
+     "Buy a dip inside an uptrend; When and how to get in or out"
+    ],
+    [
+     "2026-12-07-explosive-direction-trend-agree-history",
+     "unfair",
+     "After an extreme move, a gap or an after-hours move"
+    ],
+    [
+     "2026-12-14-m6-commodity-direction-roll-clean-forward",
+     "live",
+     "After an extreme move, a gap or an after-hours move"
+    ],
+    [
+     "2026-12-07-commodity-shock-headlines-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-12-sentiment3-media-score-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-media5-lean-next-move",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-22-sentiment7-live-record",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-07-sources-owid-commodities",
+     "unfair",
+     "Supply, demand and use"
+    ],
+    [
+     "2026-12-07-buying-windows-forward",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-07-buying-windows-tiers-forward",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-30-sig22-pages-buy-commodities-history",
+     "unfair",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-02-levels-wait-or-now",
+     "fragile",
+     "When and how to get in or out"
+    ]
+   ]
+  },
+  {
+   "id": "fx",
+   "title": "Currencies",
+   "markets": [
+    "X"
+   ],
+   "priced": "One against another, between banks, at a price that hardly differs between dealers.",
+   "who": "Banks, companies that pay abroad, funds, central banks, and people through brokers.",
+   "when": "From Sunday evening to Friday evening New York time, busiest when London and New York are both open.",
+   "costs": "The bench takes 0.05% for a round trip. Holding overnight pays or costs the difference between the two interest rates.",
+   "hold": "A currency fund, or a pair at a broker, most often with borrowed money.",
+   "held": "Daily closes of seven dollar pairs since 2006, from which sixteen more are worked out; policy rates by month; weekly futures positions of large traders.",
+   "missing": "What a broker really pays or takes overnight. Currencies of poorer countries, where the interest gap is largest.",
+   "unused": "The sixteen worked-out pairs and the positions have been used once or not at all, but all rest on the same seven pairs and twenty years.",
+   "next": "Good. Prices are clean, costs are small, no name died, and the interest gap can now be put in month by month from stored policy rates.",
+   "count": {
+    "size": 0,
+    "fair": 3,
+    "fragile": 3,
+    "unfair": 4,
+    "live": 4,
+    "notrun": 0
+   },
+   "strategies": [
+    {
+     "name": "Own the currencies that pay more",
+     "family": "CARRY",
+     "source": "lustig",
+     "state": "unfair",
+     "tests": [
+      [
+       "2026-12-08-sig-17-fx-carry",
+       "unfair"
+      ]
+     ]
+    },
+    {
+     "name": "Own the strongest currencies",
+     "family": "XM",
+     "source": "menkhoff",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-29-sig21-empty-cells-batch",
+       "fair"
+      ]
+     ],
+     "note": "Tried on funds only"
+    },
+    {
+     "name": "Follow the trend for a year",
+     "family": "TR",
+     "source": "mop",
+     "state": "unfair",
+     "tests": [
+      [
+       "2026-12-20-learn3-asset-trend",
+       "unfair"
+      ]
+     ]
+    },
+    {
+     "name": "Buy currencies that are cheap by prices in the shops",
+     "family": "SUP",
+     "source": "asnessvme",
+     "state": "unfair",
+     "tests": [
+      [
+       "2026-12-07-sources-worldbank-fx",
+       "unfair"
+      ]
+     ]
+    },
+    {
+     "name": "Own carry only when markets are calm",
+     "family": null,
+     "source": "brunner",
+     "state": "none",
+     "tests": [],
+     "note": "Carry with interest put in by month was not possible before; it is now"
+    },
+    {
+     "name": "Follow large traders' positions",
+     "family": null,
+     "source": "cotfx",
+     "state": "none",
+     "tests": [],
+     "note": "Positions since 2006 are stored since src22; never asked"
+    },
+    {
+     "name": "Buy the dollar when its average interest is higher",
+     "family": null,
+     "source": "dollarcarry",
+     "state": "none",
+     "tests": [],
+     "note": "Policy rates and pairs are stored; never asked"
+    },
+    {
+     "name": "Trade the hours when London and New York meet",
+     "family": null,
+     "source": "fxintraday",
+     "state": "none",
+     "tests": [],
+     "note": "Prices inside the day are not stored"
+    },
+    {
+     "name": "Trade the end-of-month fix",
+     "family": null,
+     "source": "fix",
+     "state": "none",
+     "tests": [],
+     "note": "Prices around the fix are not stored"
+    },
+    {
+     "name": "Follow chart rules",
+     "family": "EXT",
+     "source": "chartsfx",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-07-explosive-direction-vote-history",
+       "fair"
+      ],
+      [
+       "2026-12-07-explosive-direction-logit-history",
+       "fragile"
+      ]
+     ]
+    },
+    {
+     "name": "Follow news and growth gaps",
+     "family": "NEWS",
+     "source": "taylorfx",
+     "state": "live",
+     "tests": [
+      [
+       "2026-12-14-media5-lean-next-move",
+       "live"
+      ],
+      [
+       "2026-12-22-sentiment7-live-record",
+       "live"
+      ]
+     ]
+    }
+   ],
+   "others": [
+    [
+     "2026-12-05-breakout-rules-history",
+     "fragile",
+     "Breakout or new high"
+    ],
+    [
+     "2026-12-05-breakout-rules-forward",
+     "live",
+     "Breakout or new high"
+    ],
+    [
+     "2026-12-07-explosive-direction-trend-agree-history",
+     "unfair",
+     "After an extreme move, a gap or an after-hours move"
+    ],
+    [
+     "2026-12-12-sentiment3-media-score-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-30-sig22-pages-buy-currencies-history",
+     "fair",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-02-levels-wait-or-now",
+     "fragile",
+     "When and how to get in or out"
+    ]
+   ]
+  },
+  {
+   "id": "coins",
+   "title": "Large coins",
+   "markets": [
+    "K"
+   ],
+   "priced": "Round the clock on many venues at once, with futures that never end and pay a fee between buyers and sellers every few hours.",
+   "who": "People, funds, price makers and, since 2024, buyers of US coin funds.",
+   "when": "All days, all hours. The daily close used here is midnight UTC.",
+   "costs": "The bench takes 1% for a round trip on a large coin.",
+   "hold": "The coin at an exchange or in a wallet, or a US fund for bitcoin and ether.",
+   "held": "28 large coins by day since 2016 or since they began; two coins' funding since 2019; coin futures positions by week.",
+   "missing": "Coins that died. Funding for more than two coins. What each venue really took.",
+   "unused": "Few. Coins move together, so ten years are few cases, and most of them have been used.",
+   "next": "A list of coins as they stood on past days comes first. Until then a rule can be turned down on history and never shown to work.",
+   "count": {
+    "size": 0,
+    "fair": 1,
+    "fragile": 6,
+    "unfair": 10,
+    "live": 10,
+    "notrun": 0
+   },
+   "strategies": [
+    {
+     "name": "Follow the trend",
+     "family": "TR",
+     "source": "liu",
+     "state": "unfair",
+     "tests": [
+      [
+       "2026-12-20-learn3-asset-trend",
+       "unfair"
+      ]
+     ]
+    },
+    {
+     "name": "Own the strongest coins",
+     "family": "XM",
+     "source": "liu2",
+     "state": "unfair",
+     "tests": [
+      [
+       "2026-12-08-sig-03-coin-xs-momentum",
+       "unfair"
+      ]
+     ]
+    },
+    {
+     "name": "Own the coins that pay for being held",
+     "family": null,
+     "source": "cryptocarry",
+     "state": "unfair",
+     "tests": [
+      [
+       "2026-12-08-sig-04-crypto-carry-crash",
+       "unfair"
+      ]
+     ],
+     "note": "Two coins' funding only"
+    },
+    {
+     "name": "Buy the coin and sell its future",
+     "family": null,
+     "source": "cryptocarry",
+     "state": "none",
+     "tests": [],
+     "note": "Prices of the coin and its future at the same minute are not stored"
+    },
+    {
+     "name": "Follow how much a coin is used",
+     "family": "SUP",
+     "source": "liu",
+     "state": "fragile",
+     "tests": [
+      [
+       "2026-12-19-sources2-onchain-history",
+       "unfair"
+      ],
+      [
+       "2026-12-07-crypto-dev-history",
+       "fragile"
+      ],
+      [
+       "2026-12-07-crypto-dev-forward",
+       "live"
+      ]
+     ]
+    },
+    {
+     "name": "Follow attention",
+     "family": "NEWS",
+     "source": "liu",
+     "state": "fragile",
+     "tests": [
+      [
+       "2026-12-14-media5-lean-next-move",
+       "live"
+      ],
+      [
+       "2026-12-07-sentiment-gauges-history",
+       "fragile"
+      ],
+      [
+       "2026-12-22-sentiment7-live-record",
+       "live"
+      ]
+     ]
+    },
+    {
+     "name": "Follow money into the coin funds",
+     "family": "FLOW",
+     "source": null,
+     "state": "unfair",
+     "tests": [
+      [
+       "2026-12-22-sentiment5-btc-fund-flows-history",
+       "unfair"
+      ]
+     ],
+     "note": "No study opened"
+    },
+    {
+     "name": "Buy after forced selling",
+     "family": null,
+     "source": null,
+     "state": "unfair",
+     "tests": [
+      [
+       "2026-12-06-explosive-h8-crypto-flush-history",
+       "unfair"
+      ],
+      [
+       "2026-12-06-explosive-h8-crypto-flush-forward",
+       "live"
+      ]
+     ],
+     "note": "No study opened"
+    },
+    {
+     "name": "Trade the weekend",
+     "family": "CAL",
+     "source": "weekend",
+     "state": "unfair",
+     "tests": [
+      [
+       "2026-12-07-history-crypto-weekend",
+       "unfair"
+      ]
+     ]
+    },
+    {
+     "name": "Own less when it swings more",
+     "family": "VM",
+     "source": "mm",
+     "state": "unfair",
+     "tests": [
+      [
+       "2026-12-30-sig22-coin-cells-batch",
+       "unfair"
+      ]
+     ]
+    },
+    {
+     "name": "Buy a price gap between venues",
+     "family": null,
+     "source": "makarov",
+     "state": "none",
+     "tests": [],
+     "note": "Prices of several venues at the same second are not stored"
+    },
+    {
+     "name": "Buy after an unusual move",
+     "family": "EXT",
+     "source": "liu",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-07-explosive-direction-vote-history",
+       "fair"
+      ],
+      [
+       "2026-12-07-explosive-direction-logit-history",
+       "fragile"
+      ],
+      [
+       "2026-12-07-explosive-direction-trend-agree-history",
+       "unfair"
+      ]
+     ]
+    }
+   ],
+   "others": [
+    [
+     "2026-12-05-breakout-rules-history",
+     "fragile",
+     "Breakout or new high"
+    ],
+    [
+     "2026-12-05-breakout-rules-forward",
+     "live",
+     "Breakout or new high"
+    ],
+    [
+     "2026-12-12-sentiment3-media-score-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-07-crypto-orderflow-forward",
+     "live",
+     "Volume and money flows"
+    ],
+    [
+     "2026-12-07-crypto-drivers-history",
+     "fragile",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-07-crypto-drivers-forward",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-07-buying-windows-forward",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-07-buying-windows-tiers-forward",
+     "live",
+     "A model of many inputs"
+    ],
+    [
+     "2026-12-30-sig22-pages-buy-coins-history",
+     "unfair",
+     "The site's own stock BUY rule"
+    ],
+    [
+     "2026-12-02-levels-wait-or-now",
+     "fragile",
+     "When and how to get in or out"
+    ]
+   ]
+  },
+  {
+   "id": "smallcoins",
+   "title": "Small coins and stablecoins",
+   "markets": [
+    "K"
+   ],
+   "priced": "On fewer venues and in pools run by code, where a large order moves the price itself.",
+   "who": "People, early holders and automated traders. Many coins have a few very large holders.",
+   "when": "All days, all hours.",
+   "costs": "The bench takes 2% for a round trip. A small pool can cost far more.",
+   "hold": "The coin itself, often only at one exchange or in a wallet.",
+   "held": "62 coins of one US venue by day, some from their first day there, large ones among them. All are coins still listed.",
+   "missing": "Every coin that was taken off. Pool prices. Unlock dates. Real cost by size.",
+   "unused": "Many days, none of them fair: most small coins die, and the store holds only those that lived.",
+   "next": "Live records only. A frozen list of every coin on the venue, written down now, becomes a fair test in a year.",
+   "count": {
+    "size": 0,
+    "fair": 0,
+    "fragile": 0,
+    "unfair": 2,
+    "live": 0,
+    "notrun": 0
+   },
+   "strategies": [
+    {
+     "name": "Own the smallest coins",
+     "family": null,
+     "source": "liu2",
+     "state": "none",
+     "tests": [],
+     "note": "What each coin was worth in all on past days is not stored"
+    },
+    {
+     "name": "Buy a new listing",
+     "family": null,
+     "source": null,
+     "state": "none",
+     "tests": [],
+     "note": "The first days on the venue are stored for coins still listed only. No study opened"
+    },
+    {
+     "name": "Sell before locked coins are set free",
+     "family": null,
+     "source": null,
+     "state": "none",
+     "tests": [],
+     "note": "Dates on which locked coins are set free are not stored. No study opened"
+    },
+    {
+     "name": "Follow a crowd that pushes one coin",
+     "family": null,
+     "source": "pump",
+     "state": "none",
+     "tests": [],
+     "note": "Messages and minute prices are not stored; the site takes no part in this"
+    },
+    {
+     "name": "Buy a stablecoin below one dollar",
+     "family": null,
+     "source": "stable",
+     "state": "none",
+     "tests": [],
+     "note": "Stablecoin prices are not stored by the minute; the gain is cents and the loss is all of it"
+    },
+    {
+     "name": "Earn interest by lending a stablecoin",
+     "family": null,
+     "source": "defi",
+     "state": "none",
+     "tests": [],
+     "note": "Lending rates are not stored; the risk is the lender failing"
+    },
+    {
+     "name": "Buy last week's losers",
+     "family": "REV",
+     "source": "liu2",
+     "state": "unfair",
+     "tests": [
+      [
+       "2026-12-30-sig22-coin-cells-batch",
+       "unfair"
+      ]
+     ]
+    }
+   ],
+   "others": [
+    [
+     "2026-12-08-sig-03-coin-xs-momentum",
+     "unfair",
+     "Own the strongest of the group"
+    ]
+   ]
+  },
+  {
+   "id": "options",
+   "title": "Options and how much things move",
+   "markets": [
+    "L",
+    "M",
+    "S"
+   ],
+   "priced": "By how far the price may move before a date. Many strikes and dates for each stock, each with its own buyer's and seller's price.",
+   "who": "People, price makers who guard themselves in the share, and funds that sell or buy protection.",
+   "when": "Weekdays, 9:30 to 16:00 New York time. Many trades are in options that end the same week.",
+   "costs": "The gap between buyer and seller is often several points of the option's price; no bench here prices options yet.",
+   "hold": "The option. A sold option can lose many times what it brought in.",
+   "held": "Implied moves and chosen option readings of a few hundred stocks since December 2026; a century of daily market moves; fear indexes.",
+   "missing": "Past option prices with buyer's and seller's side. Without them no option strategy can be tested on history.",
+   "unused": "Forward days only: each new session is unused.",
+   "next": "The live record is the only honest way on. A round here would only repeat; add readings to the record instead.",
+   "count": {
+    "size": 2,
+    "fair": 2,
+    "fragile": 1,
+    "unfair": 1,
+    "live": 7,
+    "notrun": 5
+   },
+   "strategies": [
+    {
+     "name": "Sell options because they cost more than the moves that follow",
+     "family": null,
+     "source": "carrwu",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-02-options-implied-swing",
+       "fair"
+      ]
+     ],
+     "note": "Past option prices are not stored"
+    },
+    {
+     "name": "Sell covered calls",
+     "family": null,
+     "source": null,
+     "state": "none",
+     "tests": [],
+     "note": "Past option prices are not stored; a public index of the idea is not in the store. No study opened"
+    },
+    {
+     "name": "Buy a straddle before results",
+     "family": null,
+     "source": "earnstrad",
+     "state": "notrun",
+     "tests": [
+      [
+       "2026-12-08-sig-07-earnings-realized-vs-implied",
+       "notrun"
+      ],
+      [
+       "2026-12-08-catalyst-size-vs-implied-forward",
+       "notrun"
+      ]
+     ],
+     "note": "Past option prices are not stored"
+    },
+    {
+     "name": "Follow unusual calls",
+     "family": "OPT",
+     "source": "panpot",
+     "state": "live",
+     "tests": [
+      [
+       "2026-12-02-options-unusual-forward",
+       "notrun"
+      ],
+      [
+       "2026-12-07-options-unusual-strikes-forward",
+       "live"
+      ],
+      [
+       "2026-12-07-big-calls-forward",
+       "live"
+      ],
+      [
+       "2026-12-07-unusual-clusters-forward",
+       "live"
+      ]
+     ]
+    },
+    {
+     "name": "Follow the slope of the option prices",
+     "family": "OPT",
+     "source": "skew",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-07-options-skew-forward",
+       "live"
+      ],
+      [
+       "2026-12-08-sig-06-iv-spread",
+       "notrun"
+      ],
+      [
+       "2026-12-01-short-horizon-signals",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Buy when implied moves are at a low",
+     "family": "OPT",
+     "source": null,
+     "state": "live",
+     "tests": [
+      [
+       "2026-12-07-options-ivrank-forward",
+       "live"
+      ]
+     ],
+     "note": "Practised by brokers' screens; no study opened"
+    },
+    {
+     "name": "Follow what dealers must buy or sell",
+     "family": null,
+     "source": "gamma",
+     "state": "live",
+     "tests": [
+      [
+       "2026-12-07-options-gex-range-forward",
+       "live"
+      ],
+      [
+       "2026-12-06-explosive-h4-dealer-delta-forward",
+       "notrun"
+      ]
+     ]
+    },
+    {
+     "name": "Buy protection against a crash",
+     "family": null,
+     "source": null,
+     "state": "none",
+     "tests": [],
+     "note": "Past option prices are not stored. No study opened"
+    },
+    {
+     "name": "Trade the fear index's own curve",
+     "family": null,
+     "source": null,
+     "state": "none",
+     "tests": [],
+     "note": "Futures on the fear index are not stored. No study opened"
+    },
+    {
+     "name": "Lean calls or puts",
+     "family": "OPT",
+     "source": "panpot",
+     "state": "fragile",
+     "tests": [
+      [
+       "2026-12-05-options-lean-history",
+       "fragile"
+      ]
+     ]
+    },
+    {
+     "name": "Guess how much a thing moves",
+     "family": null,
+     "source": "corsi",
+     "state": "size",
+     "tests": [
+      [
+       "2026-12-02-swing-size-forecast",
+       "size"
+      ],
+      [
+       "2026-12-13-m5-vol-panel-history",
+       "size"
+      ],
+      [
+       "2026-12-08-m4-vol-forecast-history",
+       "unfair"
+      ]
+     ],
+     "note": "Asks how much, not which way"
+    }
+   ],
+   "others": [
+    [
+     "2026-12-06-sentiment-agreement-forward",
+     "live",
+     "What options traders are doing"
+    ]
+   ]
+  },
+  {
+   "id": "between",
+   "title": "Between markets",
+   "markets": [
+    "F",
+    "L",
+    "M",
+    "C",
+    "X",
+    "K",
+    "B"
+   ],
+   "priced": "Each in its own market; the idea is that one hears the news first.",
+   "who": "Funds that hold everything, and traders who watch one screen for another.",
+   "when": "Where hours differ, one market moves while the other sleeps.",
+   "costs": "Those of the thing bought.",
+   "hold": "Funds for each kind of asset.",
+   "held": "Daily prices of all kinds of assets on one calendar since about 2006, and the century's yearly returns.",
+   "missing": "Prices of different markets at the same minute in past years.",
+   "unused": "Few for the pairs asked. Weekly and monthly tilts over several kinds of assets were asked on funds only.",
+   "next": "One small batch at most, after the bond and currency rounds have built their return lines.",
+   "count": {
+    "size": 1,
+    "fair": 4,
+    "fragile": 0,
+    "unfair": 1,
+    "live": 0,
+    "notrun": 0
+   },
+   "strategies": [
+    {
+     "name": "Watch copper, oil, credit and the curve for stocks",
+     "family": "LEAD",
+     "source": "drieprong",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-07-history-lead-lag",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Own the strongest of all kinds of assets",
+     "family": "XM",
+     "source": "amp",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-08-sig-02-industry-momentum",
+       "unfair"
+      ],
+      [
+       "2026-12-29-sig21-empty-cells-batch",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Value and strength everywhere",
+     "family": "XM",
+     "source": "amp",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-08-sig-25-country-etf-value-momentum",
+       "fair"
+      ],
+      [
+       "2026-12-29-sig21-empty-cells-batch",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Carry everywhere",
+     "family": null,
+     "source": "koijen",
+     "state": "none",
+     "tests": [],
+     "note": "Bond yields and policy rates are stored; second-month futures are not"
+    },
+    {
+     "name": "Hold less stock when the curve turns over",
+     "family": "LEAD",
+     "source": "estrella",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-07-history-lead-lag",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Stocks after a currency move",
+     "family": "LEAD",
+     "source": "drieprong",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-07-history-lead-lag",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Own bonds when stocks fall",
+     "family": null,
+     "source": "cks",
+     "state": "size",
+     "tests": [
+      [
+       "2026-12-02-portfolio-comovement",
+       "fair"
+      ],
+      [
+       "2026-12-02-xasset-comovement-discover-confirm",
+       "size"
+      ]
+     ],
+     "note": "Asks how they move together, not whether it pays"
+    },
+    {
+     "name": "Hedge with gold",
+     "family": null,
+     "source": "baurlucey",
+     "state": "size",
+     "tests": [
+      [
+       "2026-12-02-xasset-comovement-discover-confirm",
+       "size"
+      ]
+     ],
+     "note": "Asks how they move together, not whether it pays"
+    }
+   ],
+   "others": []
+  },
+  {
+   "id": "kalshi",
+   "title": "Kalshi and Polymarket: economy and market prices",
+   "markets": [
+    "ke",
+    "km",
+    "pe",
+    "pm"
+   ],
+   "priced": "A share that pays one dollar if the answer is yes. The price is near the chance.",
+   "who": "People, and a few firms that quote both sides.",
+   "when": "All days. Economic questions settle on a release; coin questions as often as every 15 minutes.",
+   "costs": "Kalshi's taker fee is largest at 50 cents and small near 1 or 99; the bench takes it, and the gap between the two sides.",
+   "hold": "The Yes or the No, to the end or sold before.",
+   "held": "Settled questions with a daily price since 2021 on one venue, and minute prices the site has written down since December 2026.",
+   "missing": "The price a buyer would have paid, for past days. Forecasts as they stood on past days, for most releases.",
+   "unused": "Past days: none that a buyer's price can be put to. New days come every day.",
+   "next": "The live record is the only honest way on. Spend the round on making each record long enough to end.",
+   "count": {
+    "size": 0,
+    "fair": 18,
+    "fragile": 1,
+    "unfair": 8,
+    "live": 42,
+    "notrun": 10
+   },
+   "strategies": [
+    {
+     "name": "Buy favourites, avoid long shots",
+     "family": "FAV",
+     "source": "snowberg",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-02-kalshi-longshot-fills",
+       "fair"
+      ],
+      [
+       "2026-12-08-favourite-longshot-bands-forward",
+       "live"
+      ],
+      [
+       "2026-12-01-polymarket-cheap-yes",
+       "fair"
+      ],
+      [
+       "2026-12-01-cheap-yes-forward",
+       "fair"
+      ],
+      [
+       "2026-11-30-likelier-side",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Correct the price for its known tilt",
+     "family": "RECAL OWN",
+     "source": "snowberg",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-01-better-than-price",
+       "fair"
+      ],
+      [
+       "2026-12-01-polymarket-shrink",
+       "fair"
+      ],
+      [
+       "2026-12-23-models8-bet-pick-pooled-held-out",
+       "unfair"
+      ],
+      [
+       "2026-12-23-models8-bet-pick-recalibrated-held-out",
+       "unfair"
+      ]
+     ]
+    },
+    {
+     "name": "Read the Fed from its futures",
+     "family": "OUT",
+     "source": "fedfut",
+     "state": "live",
+     "tests": [
+      [
+       "2026-12-08-sig-20-fed-futures-vs-kalshi",
+       "notrun"
+      ],
+      [
+       "2026-12-08-bm-flags-fed-forward",
+       "live"
+      ]
+     ],
+     "note": "Past prices of the futures by contract are not stored"
+    },
+    {
+     "name": "Read inflation from a nowcast",
+     "family": "OUT",
+     "source": "cleveland",
+     "state": "live",
+     "tests": [
+      [
+       "2026-12-08-sig-22-cpi-nowcast-vs-kalshi",
+       "notrun"
+      ],
+      [
+       "2026-12-08-bm-flags-econ-forward",
+       "live"
+      ]
+     ]
+    },
+    {
+     "name": "Read coin prices from options",
+     "family": "OUT",
+     "source": "breeden",
+     "state": "live",
+     "tests": [
+      [
+       "2026-12-08-sig-23-crypto-threshold-options-implied",
+       "notrun"
+      ],
+      [
+       "2026-12-08-bm-flags-crypto-forward",
+       "live"
+      ]
+     ]
+    },
+    {
+     "name": "Buy both sides where they cost under a dollar",
+     "family": "GAP",
+     "source": "arbpm",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-19-bets6-ladder-forward",
+       "live"
+      ],
+      [
+       "2026-12-02-archive-same-question",
+       "fair"
+      ],
+      [
+       "2026-12-12-bestbets-lockin-forward",
+       "live"
+      ]
+     ]
+    },
+    {
+     "name": "Buy on one venue what is dearer on the other",
+     "family": "GAP",
+     "source": "arbpm",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-06-cross-venue-lead-lag",
+       "live"
+      ],
+      [
+       "2026-12-02-archive-same-question",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Quote both sides and earn the gap",
+     "family": "MAKE",
+     "source": "makerpm",
+     "state": "fragile",
+     "tests": [
+      [
+       "2026-12-06-paper-market-making",
+       "live"
+      ],
+      [
+       "2026-12-06-h9-maker-taker-split",
+       "fragile"
+      ]
+     ]
+    },
+    {
+     "name": "Follow large trades",
+     "family": "FLOW",
+     "source": "makerpm",
+     "state": "live",
+     "tests": [
+      [
+       "2026-12-06-large-trade-imbalance",
+       "live"
+      ]
+     ]
+    },
+    {
+     "name": "Follow the bet's own drift",
+     "family": "DRIFT",
+     "source": "snowberg",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-01-bet-trend-attention",
+       "fair"
+      ],
+      [
+       "2026-12-08-late-favourite-drift-forward",
+       "live"
+      ],
+      [
+       "2026-12-20-bets7-time-decay-backtest",
+       "fair"
+      ],
+      [
+       "2026-12-20-bets8-time-decay-forward",
+       "live"
+      ]
+     ]
+    },
+    {
+     "name": "Our own chance on coins against the price",
+     "family": "OWN",
+     "source": "breeden",
+     "state": "unfair",
+     "tests": [
+      [
+       "2026-12-12-m5-btc15-forward",
+       "live"
+      ],
+      [
+       "2026-12-13-m5-btc15-vs-exchange-forward",
+       "live"
+      ],
+      [
+       "2026-12-23-models8-btc15-recalibrated-held-out",
+       "unfair"
+      ],
+      [
+       "2026-12-26-bp4-btc15-exchange-quote-forward",
+       "live"
+      ]
+     ]
+    }
+   ],
+   "others": [
+    [
+     "2026-12-08-bet-media-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-09-bet-media-forward-v2",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-13-bet-media-forward-v3",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-bet-media-forward-v4",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-bet-media-forward-v5",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-bet-media-forward-v6",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-sentiment4-bet-leadlag",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-sentiment4-bet-gap",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-sentiment4-mood-calibration",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-23-bets14-stance-first-seen-history",
+     "fair",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-23-bets14-stance-first-seen-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-23-weak1-stance-fast-entry-history",
+     "unfair",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-23-weak1-stance-fast-entry-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-23-weak2-stance-maker-entry-history",
+     "notrun",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-23-weak2-stance-maker-entry-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-02-archive-discover-confirm",
+     "fair",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-14-bets5-verdict-forward",
+     "live",
+     "Favourites or long shots by price; Two prices for the same thing; An outside source against the price"
+    ],
+    [
+     "2026-12-20-bets7-history-v2-backtest",
+     "unfair",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-20-bets8-history-v2-forward",
+     "live",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-20-bets8-history-v3-backtest",
+     "unfair",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-28-algo15-which-contracts-mispriced-history",
+     "unfair",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-02-polymarket-onchain-atlas",
+     "unfair",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-01-accuracy-audit",
+     "fair",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-02-live-scorecard-tier-test",
+     "fair",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-08-sig-08-longshot-by-category-horizon",
+     "notrun",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-22-outside1-ladder-history",
+     "fair",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-22-outside1-ladder-forward",
+     "live",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-22-outside2-class-history",
+     "fair",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-22-outside3-edge-check",
+     "fair",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-01-field-coherence",
+     "fair",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-12-bestbets-saving-forward",
+     "live",
+     "Two prices for the same thing"
+    ],
+    [
+     "2026-12-12-bestbets-divergence-forward",
+     "live",
+     "Two prices for the same thing"
+    ],
+    [
+     "2026-12-02-outside-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-02-mortgage-treasury-conditional",
+     "notrun",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-07-pm-source-vs-mid-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-08-picks-bets-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-08-s4-eia-retail-gasoline",
+     "notrun",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-12-bet-outside-view-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-12-bet-outside-view-history",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-12-bestbets-outside-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-22-outside3-combination",
+     "notrun",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-22-outside3-disagreement",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-25-src2-cflmi-unemployment-chance-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-02-gas-weekly-3day",
+     "notrun",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-07-pm-price-ladder-history",
+     "fair",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-12-bestbets-model-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-23-models8-challengers-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-24-weak4-gas-rbob-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-08-kalshi-dear-maker-tapes-forward",
+     "notrun",
+     "Resting orders on both sides"
+    ]
+   ]
+  },
+  {
+   "id": "politics",
+   "title": "Kalshi and Polymarket: politics and everything else",
+   "markets": [
+    "kp",
+    "ko",
+    "pp",
+    "po"
+   ],
+   "priced": "The same one-dollar shares, often with many answers to one question.",
+   "who": "People with a view, a few large holders, and firms that quote.",
+   "when": "Months ahead, with most trading in the last days.",
+   "costs": "The same fee and gap; money is tied up for months.",
+   "hold": "The Yes or the No.",
+   "held": "Settled questions by day on two venues; polls and ratings for a few races.",
+   "missing": "The price a buyer would have paid on past days. Elections are few: one large set every two years.",
+   "unused": "None that is fair. The next large set of elections is the next test.",
+   "next": "Fold into the round before it. A round of its own would only repeat.",
+   "count": {
+    "size": 0,
+    "fair": 17,
+    "fragile": 1,
+    "unfair": 7,
+    "live": 33,
+    "notrun": 5
+   },
+   "strategies": [
+    {
+     "name": "Bet with the polls' average",
+     "family": "OUT",
+     "source": "polls",
+     "state": "live",
+     "tests": [
+      [
+       "2026-12-02-outside-forward",
+       "live"
+      ]
+     ],
+     "note": "Few elections"
+    },
+    {
+     "name": "Buy favourites, avoid long shots",
+     "family": "FAV",
+     "source": "snowberg",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-01-polymarket-cheap-yes",
+       "fair"
+      ],
+      [
+       "2026-12-01-cheap-yes-forward",
+       "fair"
+      ],
+      [
+       "2026-12-02-archive-discover-confirm",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Sell every answer when they add to more than a dollar",
+     "family": "RECAL",
+     "source": "arbpm",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-01-field-coherence",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Start from how often such things happen",
+     "family": "RECAL",
+     "source": null,
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-22-outside1-ladder-history",
+       "fair"
+      ],
+      [
+       "2026-12-22-outside1-ladder-forward",
+       "live"
+      ],
+      [
+       "2026-12-22-outside2-class-history",
+       "fair"
+      ],
+      [
+       "2026-12-22-outside3-edge-check",
+       "fair"
+      ]
+     ],
+     "note": "No study opened"
+    },
+    {
+     "name": "Follow the story",
+     "family": "NEWS",
+     "source": "snowberg",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-23-bets14-stance-first-seen-history",
+       "fair"
+      ],
+      [
+       "2026-12-23-bets14-stance-first-seen-forward",
+       "live"
+      ],
+      [
+       "2026-12-08-bet-media-forward",
+       "live"
+      ],
+      [
+       "2026-12-09-bet-media-forward-v2",
+       "live"
+      ],
+      [
+       "2026-12-13-bet-media-forward-v3",
+       "live"
+      ],
+      [
+       "2026-12-14-bet-media-forward-v4",
+       "live"
+      ],
+      [
+       "2026-12-14-bet-media-forward-v5",
+       "live"
+      ],
+      [
+       "2026-12-14-bet-media-forward-v6",
+       "live"
+      ],
+      [
+       "2026-12-14-sentiment4-bet-gap",
+       "live"
+      ]
+     ]
+    },
+    {
+     "name": "Bet that nothing happens",
+     "family": "FAV",
+     "source": "snowberg",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-01-polymarket-cheap-yes",
+       "fair"
+      ],
+      [
+       "2026-12-01-cheap-yes-forward",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Quote both sides",
+     "family": "MAKE",
+     "source": "makerpm",
+     "state": "live",
+     "tests": [
+      [
+       "2026-12-06-paper-market-making",
+       "live"
+      ]
+     ]
+    }
+   ],
+   "others": [
+    [
+     "2026-12-01-bet-trend-attention",
+     "fair",
+     "News, mood and attention; The bet's own price trend and time left"
+    ],
+    [
+     "2026-12-14-sentiment4-bet-leadlag",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-sentiment4-mood-calibration",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-23-weak1-stance-fast-entry-history",
+     "unfair",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-23-weak1-stance-fast-entry-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-23-weak2-stance-maker-entry-history",
+     "notrun",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-23-weak2-stance-maker-entry-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-06-large-trade-imbalance",
+     "live",
+     "Volume and money flows"
+    ],
+    [
+     "2026-11-30-likelier-side",
+     "fair",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-02-kalshi-longshot-fills",
+     "fair",
+     "Favourites or long shots by price; Resting orders on both sides"
+    ],
+    [
+     "2026-12-08-favourite-longshot-bands-forward",
+     "live",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-14-bets5-verdict-forward",
+     "live",
+     "Favourites or long shots by price; Two prices for the same thing; An outside source against the price"
+    ],
+    [
+     "2026-12-20-bets7-history-v2-backtest",
+     "unfair",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-20-bets7-time-decay-backtest",
+     "fair",
+     "Favourites or long shots by price; The bet's own price trend and time left"
+    ],
+    [
+     "2026-12-20-bets8-history-v2-forward",
+     "live",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-20-bets8-history-v3-backtest",
+     "unfair",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-28-algo15-which-contracts-mispriced-history",
+     "unfair",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-02-polymarket-onchain-atlas",
+     "unfair",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-01-better-than-price",
+     "fair",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-01-accuracy-audit",
+     "fair",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-02-live-scorecard-tier-test",
+     "fair",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-08-sig-08-longshot-by-category-horizon",
+     "notrun",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-01-polymarket-shrink",
+     "fair",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-08-late-favourite-drift-forward",
+     "live",
+     "The bet's own price trend and time left"
+    ],
+    [
+     "2026-12-20-bets8-time-decay-forward",
+     "live",
+     "The bet's own price trend and time left"
+    ],
+    [
+     "2026-12-02-archive-same-question",
+     "fair",
+     "Two prices for the same thing"
+    ],
+    [
+     "2026-12-06-cross-venue-lead-lag",
+     "live",
+     "Two prices for the same thing"
+    ],
+    [
+     "2026-12-12-bestbets-lockin-forward",
+     "live",
+     "Two prices for the same thing"
+    ],
+    [
+     "2026-12-12-bestbets-saving-forward",
+     "live",
+     "Two prices for the same thing"
+    ],
+    [
+     "2026-12-12-bestbets-divergence-forward",
+     "live",
+     "Two prices for the same thing"
+    ],
+    [
+     "2026-12-19-bets6-ladder-forward",
+     "live",
+     "Two prices for the same thing"
+    ],
+    [
+     "2026-12-07-pm-source-vs-mid-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-08-picks-bets-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-12-bet-outside-view-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-12-bet-outside-view-history",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-12-bestbets-outside-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-22-outside3-combination",
+     "notrun",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-22-outside3-disagreement",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-08-s4-global-temperature",
+     "notrun",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-23-models8-bet-pick-pooled-held-out",
+     "unfair",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-23-models8-bet-pick-recalibrated-held-out",
+     "unfair",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-23-models8-challengers-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-06-h9-maker-taker-split",
+     "fragile",
+     "Resting orders on both sides"
+    ],
+    [
+     "2026-12-08-kalshi-dear-maker-tapes-forward",
+     "notrun",
+     "Resting orders on both sides"
+    ]
+   ]
+  },
+  {
+   "id": "sports",
+   "title": "Sports and player props",
+   "markets": [
+    "sp",
+    "pr"
+   ],
+   "priced": "By bookmakers with a margin inside, and by exchanges as one-dollar shares.",
+   "who": "Mostly people; a few professionals who move the line before the start.",
+   "when": "Lines open days ahead and are sharpest at the start.",
+   "costs": "A bookmaker's margin, or the exchange's fee and gap.",
+   "hold": "A ticket or a one-dollar share until the game ends.",
+   "held": "NFL games and lines since 1999; player lines and prices since the autumn of 2026; settled exchange questions.",
+   "missing": "The first price of the day on past games. Player lines of earlier seasons.",
+   "unused": "New games only. The seasons on file have been used by the NFL model.",
+   "next": "Live records run on every part. Wait for a season's worth.",
+   "count": {
+    "size": 3,
+    "fair": 18,
+    "fragile": 2,
+    "unfair": 9,
+    "live": 57,
+    "notrun": 7
+   },
+   "strategies": [
+    {
+     "name": "Beat the closing price with a model of the game",
+     "family": "OWN",
+     "source": "nflmodel",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-05-nfl-game-model-history",
+       "fair"
+      ],
+      [
+       "2026-12-05-nfl-game-model-forward",
+       "live"
+      ],
+      [
+       "2026-12-06-nfl-game-anchored-forward",
+       "live"
+      ],
+      [
+       "2026-12-29-algo18-own-college-rating-history",
+       "unfair"
+      ]
+     ]
+    },
+    {
+     "name": "Buy favourites, avoid long shots",
+     "family": "FAV",
+     "source": "snowberg",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-02-kalshi-longshot-fills",
+       "fair"
+      ],
+      [
+       "2026-12-08-favourite-longshot-bands-forward",
+       "live"
+      ],
+      [
+       "2026-12-02-archive-discover-confirm",
+       "fair"
+      ]
+     ]
+    },
+    {
+     "name": "Buy where one bookmaker is out of line with the rest",
+     "family": "OUT",
+     "source": "kaunitz",
+     "state": "live",
+     "tests": [
+      [
+       "2026-12-08-sig-05-sportsbook-consensus-vs-exchange",
+       "notrun"
+      ],
+      [
+       "2026-12-08-s4-cfb-reference",
+       "notrun"
+      ],
+      [
+       "2026-12-08-bm-flags-sports-forward",
+       "live"
+      ]
+     ]
+    },
+    {
+     "name": "Follow the line as it moves",
+     "family": "OWN",
+     "source": null,
+     "state": "live",
+     "tests": [
+      [
+       "2026-12-21-accuracy2-nfl-closing-line-value",
+       "live"
+      ],
+      [
+       "2026-12-21-bets11-nfl-exchange-closing-line",
+       "live"
+      ],
+      [
+       "2026-12-27-algo3-clv-leads-props-forward",
+       "live"
+      ]
+     ],
+     "note": "No study opened"
+    },
+    {
+     "name": "Buy the home underdog",
+     "family": null,
+     "source": "homedog",
+     "state": "none",
+     "tests": [],
+     "note": "Home field is an input there, not a rule of its own"
+    },
+    {
+     "name": "Bet late, after the injury report",
+     "family": "OWN",
+     "source": null,
+     "state": "live",
+     "tests": [
+      [
+       "2026-12-27-bp9-props-late-news-worth-forward",
+       "live"
+      ],
+      [
+       "2026-12-24-weak4-props-injury-news-forward",
+       "live"
+      ],
+      [
+       "2026-12-25-models3-props-injury-late-forward",
+       "live"
+      ],
+      [
+       "2026-12-25-models5-props-injury-team-week-forward",
+       "live"
+      ],
+      [
+       "2026-12-25-src4-sleeper-props-pre-kickoff-forward",
+       "live"
+      ]
+     ],
+     "note": "No study opened"
+    },
+    {
+     "name": "Player props against the crowd's price",
+     "family": "OWN",
+     "source": null,
+     "state": "size",
+     "tests": [
+      [
+       "2026-12-28-bp13-props-after-fees-forward",
+       "live"
+      ],
+      [
+       "2026-12-28-bp13-own-chance-after-fees-history",
+       "unfair"
+      ],
+      [
+       "2026-12-26-bp2-props-role-forward",
+       "live"
+      ],
+      [
+       "2026-12-27-bp8-props-role-questionable-forward",
+       "live"
+      ],
+      [
+       "2026-12-28-models11-props-role-change-history",
+       "unfair"
+      ],
+      [
+       "2026-12-28-algo6-props-shape-history",
+       "size"
+      ],
+      [
+       "2026-12-28-algo6-props-shape-forward",
+       "live"
+      ]
+     ],
+     "note": "No study opened"
+    },
+    {
+     "name": "Take the margin out properly",
+     "family": null,
+     "source": null,
+     "state": "size",
+     "tests": [
+      [
+       "2026-12-02-devig-method",
+       "size"
+      ],
+      [
+       "2026-12-12-devig-two-way-history",
+       "notrun"
+      ]
+     ],
+     "note": "Asks which way is most accurate, not whether it pays. No study opened"
+    }
+   ],
+   "others": [
+    [
+     "2026-12-01-bet-trend-attention",
+     "fair",
+     "News, mood and attention; The bet's own price trend and time left"
+    ],
+    [
+     "2026-12-08-bet-media-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-09-bet-media-forward-v2",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-13-bet-media-forward-v3",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-bet-media-forward-v4",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-bet-media-forward-v5",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-bet-media-forward-v6",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-sentiment4-bet-leadlag",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-sentiment4-bet-gap",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-sentiment4-mood-calibration",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-23-bets14-stance-first-seen-history",
+     "fair",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-23-bets14-stance-first-seen-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-23-weak1-stance-fast-entry-history",
+     "unfair",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-23-weak1-stance-fast-entry-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-23-weak2-stance-maker-entry-history",
+     "notrun",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-23-weak2-stance-maker-entry-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-06-large-trade-imbalance",
+     "live",
+     "Volume and money flows"
+    ],
+    [
+     "2026-11-30-likelier-side",
+     "fair",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-01-polymarket-cheap-yes",
+     "fair",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-01-cheap-yes-forward",
+     "fair",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-02-polymarket-onchain-atlas",
+     "unfair",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-14-bets5-verdict-forward",
+     "live",
+     "Favourites or long shots by price; Two prices for the same thing; An outside source against the price"
+    ],
+    [
+     "2026-12-20-bets7-history-v2-backtest",
+     "unfair",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-20-bets7-time-decay-backtest",
+     "fair",
+     "Favourites or long shots by price; The bet's own price trend and time left"
+    ],
+    [
+     "2026-12-20-bets8-history-v2-forward",
+     "live",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-20-bets8-history-v3-backtest",
+     "unfair",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-28-algo15-which-contracts-mispriced-history",
+     "unfair",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-01-better-than-price",
+     "fair",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-01-polymarket-shrink",
+     "fair",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-01-field-coherence",
+     "fair",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-01-accuracy-audit",
+     "fair",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-02-live-scorecard-tier-test",
+     "fair",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-08-sig-08-longshot-by-category-horizon",
+     "notrun",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-22-outside1-ladder-history",
+     "fair",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-22-outside1-ladder-forward",
+     "live",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-22-outside2-class-history",
+     "fair",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-22-outside3-edge-check",
+     "fair",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-08-late-favourite-drift-forward",
+     "live",
+     "The bet's own price trend and time left"
+    ],
+    [
+     "2026-12-20-bets8-time-decay-forward",
+     "live",
+     "The bet's own price trend and time left"
+    ],
+    [
+     "2026-12-02-archive-same-question",
+     "fair",
+     "Two prices for the same thing"
+    ],
+    [
+     "2026-12-06-cross-venue-lead-lag",
+     "live",
+     "Two prices for the same thing"
+    ],
+    [
+     "2026-12-12-bestbets-lockin-forward",
+     "live",
+     "Two prices for the same thing"
+    ],
+    [
+     "2026-12-12-bestbets-saving-forward",
+     "live",
+     "Two prices for the same thing"
+    ],
+    [
+     "2026-12-12-bestbets-divergence-forward",
+     "live",
+     "Two prices for the same thing"
+    ],
+    [
+     "2026-12-19-bets6-ladder-forward",
+     "live",
+     "Two prices for the same thing"
+    ],
+    [
+     "2026-12-02-outside-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-07-pm-source-vs-mid-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-08-picks-bets-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-12-bet-outside-view-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-12-bet-outside-view-history",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-12-bestbets-outside-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-22-outside3-combination",
+     "notrun",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-22-outside3-disagreement",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-02-props-sportsbook-line",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-12-bestbets-model-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-02-props-model-gate",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-07-props-usage-matchup-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-24-weak3-props-stat-recalibrated-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-26-bp3-props-book-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-26-bp3-props-count-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-26-bp3-props-book-v2-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-27-algo2-learning-rule-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-27-algo4-clv-v2-props-last-price-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-28-models11-previous-season-2024-read",
+     "unfair",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-28-algo5-input-census-history",
+     "size",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-28-algo7-props-line-refresh-history",
+     "fragile",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-06-h9-maker-taker-split",
+     "fragile",
+     "Resting orders on both sides"
+    ],
+    [
+     "2026-12-06-paper-market-making",
+     "live",
+     "Resting orders on both sides"
+    ],
+    [
+     "2026-12-08-kalshi-dear-maker-tapes-forward",
+     "notrun",
+     "Resting orders on both sides"
+    ]
+   ]
+  },
+  {
+   "id": "weather",
+   "title": "Weather",
+   "markets": [
+    "w"
+   ],
+   "priced": "A set of temperature or rain ranges for a day and a station, one dollar for the right one.",
+   "who": "People who read forecasts, and a few automated traders.",
+   "when": "Opens the day before, settles on the official report the next morning.",
+   "costs": "The exchange's fee and gap; near the end most ranges are at a few cents.",
+   "hold": "One range, or several.",
+   "held": "Forecasts as they were given and the official readings for the traded stations; prices written down since December 2026.",
+   "missing": "Prices a buyer would have paid on past days.",
+   "unused": "Every new day at every station: the fastest count of all the bet markets.",
+   "next": "The live record is the only honest way on, and it fills fastest here. Look at it when its own rules say so, not before.",
+   "count": {
+    "size": 3,
+    "fair": 10,
+    "fragile": 4,
+    "unfair": 5,
+    "live": 51,
+    "notrun": 11
+   },
+   "strategies": [
+    {
+     "name": "Trade the forecast against the price",
+     "family": "OWN",
+     "source": null,
+     "state": "unfair",
+     "tests": [
+      [
+       "2026-12-08-sig-01-weather-prob-vs-price",
+       "notrun"
+      ],
+      [
+       "2026-12-28-bp13-weather-after-fees-forward",
+       "live"
+      ],
+      [
+       "2026-12-28-bp13-own-chance-after-fees-history",
+       "unfair"
+      ]
+     ],
+     "note": "No study opened"
+    },
+    {
+     "name": "Correct the forecast for its station",
+     "family": "OWN",
+     "source": null,
+     "state": "fragile",
+     "tests": [
+      [
+       "2026-12-02-weather-bias-correction",
+       "fragile"
+      ],
+      [
+       "2026-12-14-weather-correction-cli-forward",
+       "live"
+      ],
+      [
+       "2026-12-24-models2-weather-voices-station-shift-forward",
+       "live"
+      ]
+     ],
+     "note": "No study opened"
+    },
+    {
+     "name": "Use many forecasts together",
+     "family": "OWN",
+     "source": null,
+     "state": "live",
+     "tests": [
+      [
+       "2026-12-25-models3-weather-voices-ensemble-forward",
+       "live"
+      ],
+      [
+       "2026-12-26-bp5-weather-nbm-centre-forward",
+       "live"
+      ],
+      [
+       "2026-12-28-algo5-weather-which-model-forward",
+       "live"
+      ]
+     ],
+     "note": "No study opened"
+    },
+    {
+     "name": "Trade the readings of the day itself",
+     "family": "OWN",
+     "source": null,
+     "state": "live",
+     "tests": [
+      [
+       "2026-12-08-sig-13-weather-intraday-observed",
+       "notrun"
+      ],
+      [
+       "2026-12-26-bp4-weather-settlement-day-forward",
+       "live"
+      ],
+      [
+       "2026-12-24-weak4-weather-observed-today-forward",
+       "live"
+      ]
+     ],
+     "note": "No study opened"
+    },
+    {
+     "name": "Trade the change of the new model run",
+     "family": "OWN",
+     "source": null,
+     "state": "size",
+     "tests": [
+      [
+       "2026-12-28-algo7-weather-run-age-history",
+       "size"
+      ],
+      [
+       "2026-12-28-algo8-weather-morning-write-history",
+       "size"
+      ],
+      [
+       "2026-12-28-algo9-weather-morning-forward",
+       "live"
+      ],
+      [
+       "2026-12-28-algo9-weather-morning-after-fees-forward",
+       "live"
+      ]
+     ],
+     "note": "No study opened"
+    },
+    {
+     "name": "Buy the favourite range, avoid the edges",
+     "family": "FAV OWN",
+     "source": "snowberg",
+     "state": "fair",
+     "tests": [
+      [
+       "2026-12-24-weak3-weather-sharpened-forward",
+       "live"
+      ],
+      [
+       "2026-12-02-archive-discover-confirm",
+       "fair"
+      ],
+      [
+       "2026-12-08-favourite-longshot-bands-forward",
+       "live"
+      ]
+     ]
+    },
+    {
+     "name": "Trade a month's rain from the rain so far",
+     "family": "OWN",
+     "source": null,
+     "state": "live",
+     "tests": [
+      [
+       "2026-12-24-weak4-rain-month-forward",
+       "live"
+      ],
+      [
+       "2026-12-24-weak7-rain-month-normals-forward",
+       "live"
+      ]
+     ],
+     "note": "No study opened"
+    },
+    {
+     "name": "Weather futures of the exchange in Chicago",
+     "family": null,
+     "source": "wxderiv",
+     "state": "none",
+     "tests": [],
+     "note": "Not stored, and hard for a visitor to hold"
+    }
+   ],
+   "others": [
+    [
+     "2026-12-08-bet-media-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-09-bet-media-forward-v2",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-13-bet-media-forward-v3",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-bet-media-forward-v4",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-bet-media-forward-v5",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-bet-media-forward-v6",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-sentiment4-bet-leadlag",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-sentiment4-bet-gap",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-14-sentiment4-mood-calibration",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-23-bets14-stance-first-seen-history",
+     "fair",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-23-bets14-stance-first-seen-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-23-weak1-stance-fast-entry-history",
+     "unfair",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-23-weak1-stance-fast-entry-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-23-weak2-stance-maker-entry-history",
+     "notrun",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-23-weak2-stance-maker-entry-forward",
+     "live",
+     "News, mood and attention"
+    ],
+    [
+     "2026-12-06-large-trade-imbalance",
+     "live",
+     "Volume and money flows"
+    ],
+    [
+     "2026-12-01-cheap-yes-forward",
+     "fair",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-02-kalshi-longshot-fills",
+     "fair",
+     "Favourites or long shots by price; Resting orders on both sides"
+    ],
+    [
+     "2026-12-14-bets5-verdict-forward",
+     "live",
+     "Favourites or long shots by price; An outside source against the price"
+    ],
+    [
+     "2026-12-20-bets7-history-v2-backtest",
+     "unfair",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-20-bets7-time-decay-backtest",
+     "fair",
+     "Favourites or long shots by price; The bet's own price trend and time left"
+    ],
+    [
+     "2026-12-20-bets8-history-v2-forward",
+     "live",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-20-bets8-history-v3-backtest",
+     "unfair",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-28-algo15-which-contracts-mispriced-history",
+     "unfair",
+     "Favourites or long shots by price"
+    ],
+    [
+     "2026-12-02-live-scorecard-tier-test",
+     "fair",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-08-sig-08-longshot-by-category-horizon",
+     "notrun",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-22-outside1-ladder-history",
+     "fair",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-22-outside1-ladder-forward",
+     "live",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-22-outside2-class-history",
+     "fair",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-22-outside3-edge-check",
+     "fair",
+     "Correct the price itself"
+    ],
+    [
+     "2026-12-08-late-favourite-drift-forward",
+     "live",
+     "The bet's own price trend and time left"
+    ],
+    [
+     "2026-12-20-bets8-time-decay-forward",
+     "live",
+     "The bet's own price trend and time left"
+    ],
+    [
+     "2026-12-19-bets6-ladder-forward",
+     "live",
+     "Two prices for the same thing"
+    ],
+    [
+     "2026-12-02-outside-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-07-pm-source-vs-mid-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-08-picks-bets-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-12-bet-outside-view-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-12-bet-outside-view-history",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-12-bestbets-outside-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-22-outside3-combination",
+     "notrun",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-22-outside3-disagreement",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-02-weather-corrected-pick-hit",
+     "fair",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-02-weather-forward-nbm",
+     "notrun",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-08-bm-flags-weather-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-08-s4-weather-observed-in-reference",
+     "notrun",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-08-s4-nbm-percentiles",
+     "notrun",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-08-s4-extra-forecasts",
+     "notrun",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-09-unlock-tomorrow-forecast",
+     "notrun",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-12-bestbets-model-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-24-models1-weather-nws-blend-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-27-algo2-learning-rule-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-27-src7-weather-more-stations-nbm-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-27-algo3-clv-leads-weather-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-26-models9-gtemp-ytd-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-27-models10-gtemp-rule-line-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-28-algo5-input-census-history",
+     "size",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-28-algo5-weather-width-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-28-algo6-weather-joint-history",
+     "fragile",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-28-algo6-weather-ranges-history",
+     "fragile",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-28-algo6-weather-joint-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-06-h9-maker-taker-split",
+     "fragile",
+     "Resting orders on both sides"
+    ],
+    [
+     "2026-12-06-paper-market-making",
+     "live",
+     "Resting orders on both sides"
+    ],
+    [
+     "2026-12-08-kalshi-dear-maker-tapes-forward",
+     "notrun",
+     "Resting orders on both sides"
+    ]
+   ]
+  }
+ ],
+ "sources": {
+  "amihud": {
+   "by": "Amihud",
+   "year": 2002,
+   "title": "Illiquidity and stock returns: cross-section and time-series effects",
+   "in": "Journal of Financial Markets",
+   "url": "https://doi.org/10.1016/s1386-4181(01)00024-6",
+   "read": "title and authors only"
+  },
+  "amp": {
+   "by": "Asness and others",
+   "year": 2009,
+   "title": "Value and Momentum Everywhere",
+   "in": "",
+   "url": "https://doi.org/10.2139/ssrn.1363476",
+   "read": "title and authors only"
+  },
+  "antonacci": {
+   "by": "Antonacci",
+   "year": 2012,
+   "title": "Risk Premia Harvesting Through Dual Momentum",
+   "in": "",
+   "url": "https://doi.org/10.2139/ssrn.2042750",
+   "read": "title and authors only"
+  },
+  "arbpm": {
+   "by": "Saguillo and others",
+   "year": 2025,
+   "title": "Unravelling the Probabilistic Forest: Arbitrage in Prediction Markets",
+   "in": "",
+   "url": "https://arxiv.org/abs/2508.03474",
+   "read": "summary read"
+  },
+  "asness97": {
+   "by": "Asness and others",
+   "year": 1997,
+   "title": "Parallels Between the Cross-Sectional Predictability of Stock and Country Returns",
+   "in": "The Journal of Portfolio Management",
+   "url": "https://doi.org/10.3905/jpm.1997.409606",
+   "read": "title and authors only"
+  },
+  "asnessvme": {
+   "by": "Menkhoff and others",
+   "year": 2017,
+   "title": "Currency Value",
+   "in": "The Review of Financial Studies",
+   "url": "https://econpapers.repec.org/RePEc:oup:rfinst:v:30:y:2017:i:2:p:416-441.",
+   "read": "summary read"
+  },
+  "auctions": {
+   "by": "Lou and others",
+   "year": 2013,
+   "title": "Anticipated and Repeated Shocks in Liquid Markets",
+   "in": "Review of Financial Studies",
+   "url": "https://doi.org/10.1093/rfs/hht034",
+   "read": "title and authors only"
+  },
+  "bali": {
+   "by": "Bali and others",
+   "year": 2009,
+   "title": "Maxing Out: Stocks as Lotteries and the Cross-Section of Expected Returns",
+   "in": "",
+   "url": "https://doi.org/10.3386/w14804",
+   "read": "title and authors only"
+  },
+  "barber": {
+   "by": "Barber and Odean",
+   "year": 2007,
+   "title": "All That Glitters: The Effect of Attention and News on the Buying Behavior of Individual and Institutional Investors",
+   "in": "Review of Financial Studies",
+   "url": "https://doi.org/10.1093/rfs/hhm079",
+   "read": "title and authors only"
+  },
+  "baurlucey": {
+   "by": "Baur and Lucey",
+   "year": 2010,
+   "title": "Is Gold a Hedge or a Safe Haven? An Analysis of Stocks, Bonds and Gold",
+   "in": "The Financial Review",
+   "url": "https://econpapers.repec.org/RePEc:bla:finrev:v:45:y:2010:i:2:p:217-229",
+   "read": "summary read"
+  },
+  "breeden": {
+   "by": "Breeden and Litzenberger",
+   "year": 1978,
+   "title": "Prices of State-contingent Claims Implicit in Option Prices",
+   "in": "The Journal of Business",
+   "url": "https://econpapers.repec.org/RePEc:ucp:jnlbus:v:51:y:1978:i:4:p:621-51",
+   "read": "title and authors only"
+  },
+  "brock": {
+   "by": "Brock and others",
+   "year": 1992,
+   "title": "Simple Technical Trading Rules and the Stochastic Properties of Stock Returns",
+   "in": "The Journal of Finance",
+   "url": "https://doi.org/10.1111/j.1540-6261.1992.tb04681.x",
+   "read": "title and authors only"
+  },
+  "brunner": {
+   "by": "Brunnermeier and others",
+   "year": 2008,
+   "title": "Carry Trades and Currency Crashes",
+   "in": "National Bureau of Economic Research, Inc",
+   "url": "https://econpapers.repec.org/RePEc:nbr:nberwo:14473",
+   "read": "summary read"
+  },
+  "bt": {
+   "by": "Bernard and Thomas",
+   "year": 1989,
+   "title": "Post-Earnings-Announcement Drift: Delayed Price Response or Risk Premium?",
+   "in": "Journal of Accounting Research",
+   "url": "https://doi.org/10.2307/2491062",
+   "read": "title and authors only"
+  },
+  "buyback": {
+   "by": "Ikenberry and others",
+   "year": 1994,
+   "title": "Market Underreaction to Open Market Share Repurchases",
+   "in": "",
+   "url": "https://doi.org/10.3386/w4965",
+   "read": "title and authors only"
+  },
+  "campbellshiller": {
+   "by": "Campbell and Shiller",
+   "year": 1989,
+   "title": "Yield Spreads and Interest Rate Movements: A Bird's Eye View",
+   "in": "",
+   "url": "https://doi.org/10.3386/w3153",
+   "read": "title and authors only"
+  },
+  "carrwu": {
+   "by": "Carr and Wu",
+   "year": 2009,
+   "title": "Variance Risk Premiums",
+   "in": "The Review of Financial Studies",
+   "url": "https://econpapers.repec.org/RePEc:oup:rfinst:v:22:y:2009:i:3:p:1311-1341",
+   "read": "summary read"
+  },
+  "chartsfx": {
+   "by": "Menkhoff and Taylor",
+   "year": 2007,
+   "title": "The Obstinate Passion of Foreign Exchange Professionals: Technical Analysis",
+   "in": "Journal of Economic Literature",
+   "url": "https://econpapers.repec.org/RePEc:aea:jeclit:v:45:y:2007:i:4:p:936-972",
+   "read": "summary read"
+  },
+  "cheng": {
+   "by": "Tuzun",
+   "year": 2013,
+   "title": "Are leveraged and inverse ETFs the new portfolio insurers?",
+   "in": "Board of Governors of the Federal Reserve System (U.S.)",
+   "url": "https://econpapers.repec.org/RePEc:fip:fedgfe:2013-48",
+   "read": "summary read"
+  },
+  "cks": {
+   "by": "Campbell and others",
+   "year": 2009,
+   "title": "Inflation Bets or Deflation Hedges? The Changing Risks of Nominal Bonds",
+   "in": "National Bureau of Economic Research, Inc",
+   "url": "https://econpapers.repec.org/RePEc:nbr:nberwo:14701",
+   "read": "summary read"
+  },
+  "cleveland": {
+   "by": "Knotek and Zaman",
+   "year": 2014,
+   "title": "Nowcasting U.S. Headline and Core Inflation",
+   "in": "Federal Reserve Bank of Cleveland",
+   "url": "https://econpapers.repec.org/RePEc:fip:fedcwp:1403",
+   "read": "summary read"
+  },
+  "cmp": {
+   "by": "Cohen and others",
+   "year": 2010,
+   "title": "Decoding Inside Information",
+   "in": "",
+   "url": "https://doi.org/10.3386/w16454",
+   "read": "title and authors only"
+  },
+  "cochrane": {
+   "by": "Cochrane and Piazzesi",
+   "year": 2002,
+   "title": "Bond Risk Premia",
+   "in": "",
+   "url": "https://doi.org/10.3386/w9178",
+   "read": "title and authors only"
+  },
+  "cohenfrazzini": {
+   "by": "Cohen and Frazzini",
+   "year": 2016,
+   "title": "Economic Links and Predictable Returns",
+   "in": "",
+   "url": "https://doi.org/10.2139/ssrn.2758776",
+   "read": "title and authors only"
+  },
+  "congress": {
+   "by": "Ziobrowski and others",
+   "year": 2011,
+   "title": "Abnormal Returns From the Common Stock Investments of Members of the U.S. House of Representatives",
+   "in": "Business and Politics",
+   "url": "https://doi.org/10.2202/1469-3569.1308",
+   "read": "title and authors only"
+  },
+  "cooper": {
+   "by": "Cooper and others",
+   "year": 2008,
+   "title": "Asset Growth and the Cross‐Section of Stock Returns",
+   "in": "The Journal of Finance",
+   "url": "https://doi.org/10.1111/j.1540-6261.2008.01370.x",
+   "read": "title and authors only"
+  },
+  "corsi": {
+   "by": "Corsi",
+   "year": 2009,
+   "title": "A Simple Approximate Long-Memory Model of Realized Volatility",
+   "in": "Journal of Financial Econometrics",
+   "url": "https://econpapers.repec.org/RePEc:oup:jfinec:v:7:y:2009:i:2:p:174-196",
+   "read": "summary read"
+  },
+  "cotfx": {
+   "by": "Klitgaard and Weir",
+   "year": 2004,
+   "title": "Exchange rate changes and net positions of speculators in the futures market",
+   "in": "Economic Policy Review",
+   "url": "https://econpapers.repec.org/RePEc:fip:fednep:y:2004:i:may:p:17-28:n:v.10no.1",
+   "read": "summary read"
+  },
+  "credit": {
+   "by": "Elton and others",
+   "year": 2001,
+   "title": "Explaining the Rate Spread on Corporate Bonds",
+   "in": "The Journal of Finance",
+   "url": "https://doi.org/10.1111/0022-1082.00324",
+   "read": "title and authors only"
+  },
+  "cryptocarry": {
+   "by": "Schmeling and others",
+   "year": 2023,
+   "title": "Crypto Carry",
+   "in": "BIS Working Papers",
+   "url": "https://www.bis.org/publ/work1087.htm",
+   "read": "opened by an earlier round (research/signal-catalog-2026-12-08.md)"
+  },
+  "dbt": {
+   "by": "De Bondt and Thaler",
+   "year": 1985,
+   "title": "Does the Stock Market Overreact?",
+   "in": "The Journal of Finance",
+   "url": "https://doi.org/10.1111/j.1540-6261.1985.tb05004.x",
+   "read": "title and authors only"
+  },
+  "dca": {
+   "by": "Constantinides",
+   "year": 1979,
+   "title": "A Note on the Suboptimality of Dollar-Cost Averaging as an Investment Policy",
+   "in": "The Journal of Financial and Quantitative Analysis",
+   "url": "https://doi.org/10.2307/2330513",
+   "read": "title and authors only"
+  },
+  "defi": {
+   "by": "Gudgeon and others",
+   "year": 2020,
+   "title": "DeFi Protocols for Loanable Funds: Interest Rates, Liquidity and Market Efficiency",
+   "in": "",
+   "url": "https://arxiv.org/abs/2006.13922",
+   "read": "summary read"
+  },
+  "divinit": {
+   "by": "Michaely and others",
+   "year": 1994,
+   "title": "Price Reactions to Dividend Initiations and Omissions: Overreaction or  Drift?",
+   "in": "",
+   "url": "https://doi.org/10.3386/w4778",
+   "read": "title and authors only"
+  },
+  "dollarcarry": {
+   "by": "Lustig and others",
+   "year": 2014,
+   "title": "Countercyclical currency risk premia",
+   "in": "Journal of Financial Economics",
+   "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:111:y:2014:i:3:p:527-553",
+   "read": "summary read"
+  },
+  "drieprong": {
+   "by": "Driesprong and others",
+   "year": 2008,
+   "title": "Striking oil: Another puzzle?",
+   "in": "Journal of Financial Economics",
+   "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:89:y:2008:i:2:p:307-327",
+   "read": "summary read"
+  },
+  "dtc": {
+   "by": "Hong and others",
+   "year": 2015,
+   "title": "Days to Cover and Stock Returns",
+   "in": "",
+   "url": "https://doi.org/10.3386/w21166",
+   "read": "title and authors only"
+  },
+  "eap": {
+   "by": "Lamont and Frazzini",
+   "year": 2007,
+   "title": "The Earnings Announcement Premium and Trading Volume",
+   "in": "",
+   "url": "https://doi.org/10.3386/w13090",
+   "read": "title and authors only"
+  },
+  "earnstrad": {
+   "by": "Gao and others",
+   "year": 2018,
+   "title": "Anticipating Uncertainty: Straddles around Earnings Announcements",
+   "in": "Journal of Financial and Quantitative Analysis",
+   "url": "https://econpapers.repec.org/RePEc:cup:jfinqa:v:53:y:2018:i:06:p:2587-2617_00",
+   "read": "summary read"
+  },
+  "erbgold": {
+   "by": "Erb and Harvey",
+   "year": 2013,
+   "title": "The Golden Dilemma",
+   "in": "National Bureau of Economic Research, Inc",
+   "url": "https://econpapers.repec.org/RePEc:nbr:nberwo:18706",
+   "read": "summary read"
+  },
+  "estrella": {
+   "by": "Estrella and Mishkin",
+   "year": 1996,
+   "title": "The yield curve as a predictor of U.S. recessions",
+   "in": "Current Issues in Economics and Finance",
+   "url": "https://econpapers.repec.org/RePEc:fip:fednci:y:1996:i:jun:n:v.2no.7",
+   "read": "summary read"
+  },
+  "etfarb": {
+   "by": "Petajisto",
+   "year": 2017,
+   "title": "Inefficiencies in the Pricing of Exchange-Traded Funds",
+   "in": "Financial Analysts Journal",
+   "url": "https://doi.org/10.2469/faj.v73.n1.7",
+   "read": "title and authors only"
+  },
+  "faber": {
+   "by": "Zhu and Zhou",
+   "year": 2009,
+   "title": "Technical analysis: An asset allocation perspective on the use of moving averages",
+   "in": "Journal of Financial Economics",
+   "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:92:y:2009:i:3:p:519-544",
+   "read": "summary read"
+  },
+  "fedfut": {
+   "by": "Piazzesi and Swanson",
+   "year": 2004,
+   "title": "Futures Prices as Risk-adjusted Forecasts of Monetary Policy",
+   "in": "National Bureau of Economic Research, Inc",
+   "url": "https://econpapers.repec.org/RePEc:nbr:nberwo:10547",
+   "read": "summary read"
+  },
+  "ff2012": {
+   "by": "Fama and French",
+   "year": 2010,
+   "title": "Size, Value, and Momentum in International Stock Returns",
+   "in": "",
+   "url": "https://doi.org/10.2139/ssrn.1720139",
+   "read": "title and authors only"
+  },
+  "ff93": {
+   "by": "Fama and French",
+   "year": 1993,
+   "title": "Common risk factors in the returns on stocks and bonds",
+   "in": "Journal of Financial Economics",
+   "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:33:y:1993:i:1:p:3-56",
+   "read": "title and authors only"
+  },
+  "fix": {
+   "by": "Melvin and Prins",
+   "year": 2015,
+   "title": "Equity hedging and exchange rates at the London 4p.m. fix",
+   "in": "Journal of Financial Markets",
+   "url": "https://econpapers.repec.org/RePEc:eee:finmar:v:22:y:2015:i:c:p:50-72",
+   "read": "summary read"
+  },
+  "fp": {
+   "by": "Frazzini and Pedersen",
+   "year": 2010,
+   "title": "Betting Against Beta",
+   "in": "",
+   "url": "https://doi.org/10.3386/w16601",
+   "read": "title and authors only"
+  },
+  "frazzlam": {
+   "by": "Frazzini and Lamont",
+   "year": 2005,
+   "title": "Dumb Money: Mutual Fund Flows and the Cross-Section of Stock Returns",
+   "in": "",
+   "url": "https://doi.org/10.3386/w11526",
+   "read": "title and authors only"
+  },
+  "fxintraday": {
+   "by": "Breedon and Ranaldo",
+   "year": 2013,
+   "title": "Intraday Patterns in FX Returns and Order Flow",
+   "in": "Journal of Money, Credit and Banking",
+   "url": "https://econpapers.repec.org/RePEc:mcb:jmoncb:v:45:y:2013:i:5:p:953-965",
+   "read": "title and authors only"
+  },
+  "gamma": {
+   "by": "Baltussen and others",
+   "year": 2021,
+   "title": "Hedging demand and market intraday momentum",
+   "in": "Journal of Financial Economics",
+   "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:142:y:2021:i:1:p:377-403",
+   "read": "summary read"
+  },
+  "gh": {
+   "by": "George and Hwang",
+   "year": 2004,
+   "title": "The 52‐Week High and Momentum Investing",
+   "in": "The Journal of Finance",
+   "url": "https://doi.org/10.1111/j.1540-6261.2004.00695.x",
+   "read": "title and authors only"
+  },
+  "gjz": {
+   "by": "Han and others",
+   "year": 2016,
+   "title": "A trend factor: Any economic gains from using information over investment horizons?",
+   "in": "Journal of Financial Economics",
+   "url": "https://doi.org/10.1016/j.jfineco.2016.01.029",
+   "read": "title and authors only"
+  },
+  "gkx": {
+   "by": "Gu and others",
+   "year": 2018,
+   "title": "Empirical Asset Pricing via Machine Learning",
+   "in": "",
+   "url": "https://doi.org/10.3386/w25398",
+   "read": "title and authors only"
+  },
+  "gorton": {
+   "by": "Gorton and Rouwenhorst",
+   "year": 2004,
+   "title": "Facts and Fantasies about Commodity Futures",
+   "in": "",
+   "url": "https://doi.org/10.3386/w10595",
+   "read": "title and authors only"
+  },
+  "gorton2": {
+   "by": "Gorton and others",
+   "year": 2012,
+   "title": "The Fundamentals of Commodity Futures Returns",
+   "in": "European Finance Review",
+   "url": "https://doi.org/10.1093/rof/rfs019",
+   "read": "summary read"
+  },
+  "gz": {
+   "by": "Gilchrist and Zakrajšek",
+   "year": 2011,
+   "title": "Credit Spreads and Business Cycle Fluctuations",
+   "in": "",
+   "url": "https://doi.org/10.3386/w17021",
+   "read": "title and authors only"
+  },
+  "halloween": {
+   "by": "Bouman and Jacobsen",
+   "year": 2002,
+   "title": "The Halloween Indicator, “Sell in May and Go Away”: Another Puzzle",
+   "in": "American Economic Review",
+   "url": "https://doi.org/10.1257/000282802762024683",
+   "read": "title and authors only"
+  },
+  "hedging": {
+   "by": "Roon and others",
+   "year": 2000,
+   "title": "Hedging Pressure Effects in Futures Markets",
+   "in": "The Journal of Finance",
+   "url": "https://doi.org/10.1111/0022-1082.00253",
+   "read": "summary read"
+  },
+  "hls": {
+   "by": "Hong and others",
+   "year": 1998,
+   "title": "Bad News Travels Slowly: Size, Analyst Coverage and the Profitability of Momentum Strategies",
+   "in": "",
+   "url": "https://doi.org/10.3386/w6553",
+   "read": "title and authors only"
+  },
+  "homebias": {
+   "by": "French and Poterba",
+   "year": 1991,
+   "title": "Investor Diversification and International Equity Markets",
+   "in": "",
+   "url": "https://doi.org/10.3386/w3609",
+   "read": "title and authors only"
+  },
+  "homedog": {
+   "by": "Golec and Tamarkin",
+   "year": 1991,
+   "title": "The degree of inefficiency in the football betting market: Statistical tests",
+   "in": "Journal of Financial Economics",
+   "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:30:y:1991:i:2:p:311-323",
+   "read": "title and authors only"
+  },
+  "ilmanen": {
+   "by": "Ilmanen",
+   "year": 1996,
+   "title": "Does Duration Extensions Enhance Long-Term Expected Returns?",
+   "in": "The Journal of Fixed Income",
+   "url": "https://doi.org/10.3905/jfi.1996.408172",
+   "read": "title and authors only"
+  },
+  "intramom": {
+   "by": "Gao and others",
+   "year": 2014,
+   "title": "Market Intraday Momentum",
+   "in": "",
+   "url": "https://doi.org/10.2139/ssrn.2440866",
+   "read": "title and authors only"
+  },
+  "january": {
+   "by": "Keim",
+   "year": 1983,
+   "title": "Size-related anomalies and stock return seasonality",
+   "in": "Journal of Financial Economics",
+   "url": "https://doi.org/10.1016/0304-405x(83)90025-9",
+   "read": "title and authors only"
+  },
+  "jegrev": {
+   "by": "Jegadeesh",
+   "year": 1990,
+   "title": "Evidence of Predictable Behavior of Security Returns",
+   "in": "The Journal of Finance",
+   "url": "https://doi.org/10.1111/j.1540-6261.1990.tb05110.x",
+   "read": "title and authors only"
+  },
+  "jt": {
+   "by": "Jegadeesh and Titman",
+   "year": 1993,
+   "title": "Returns to Buying Winners and Selling Losers: Implications for Stock Market Efficiency",
+   "in": "The Journal of Finance",
+   "url": "https://doi.org/10.1111/j.1540-6261.1993.tb04702.x",
+   "read": "title and authors only"
+  },
+  "kaunitz": {
+   "by": "Kaunitz and others",
+   "year": 2017,
+   "title": "Beating the bookies with their own numbers - and how the online sports betting market is rigged",
+   "in": "",
+   "url": "https://arxiv.org/abs/1710.02824",
+   "read": "summary read"
+  },
+  "koijen": {
+   "by": "Koijen and others",
+   "year": 2013,
+   "title": "Carry",
+   "in": "National Bureau of Economic Research, Inc",
+   "url": "https://econpapers.repec.org/RePEc:nbr:nberwo:19325",
+   "read": "summary read"
+  },
+  "late": {
+   "by": "Dee and others",
+   "year": 2010,
+   "title": "No news is bad news: Market reaction to reasons given for late filing of Form 10-K",
+   "in": "Research in Accounting Regulation",
+   "url": "https://doi.org/10.1016/j.racreg.2010.07.007",
+   "read": "title and authors only"
+  },
+  "lazy": {
+   "by": "Cohen and others",
+   "year": 2018,
+   "title": "Lazy Prices",
+   "in": "",
+   "url": "https://doi.org/10.3386/w25084",
+   "read": "title and authors only"
+  },
+  "liu": {
+   "by": "Liu and Tsyvinski",
+   "year": 2018,
+   "title": "Risks and Returns of Cryptocurrency",
+   "in": "National Bureau of Economic Research, Inc",
+   "url": "https://econpapers.repec.org/RePEc:nbr:nberwo:24877",
+   "read": "summary read"
+  },
+  "liu2": {
+   "by": "Liu and others",
+   "year": 2019,
+   "title": "Common Risk Factors in Cryptocurrency",
+   "in": "National Bureau of Economic Research, Inc",
+   "url": "https://econpapers.repec.org/RePEc:nbr:nberwo:25882",
+   "read": "summary read"
+  },
+  "loughran": {
+   "by": "Loughran and Ritter",
+   "year": 1995,
+   "title": "The New Issues Puzzle",
+   "in": "Journal of Finance",
+   "url": "https://econpapers.repec.org/RePEc:bla:jfinan:v:50:y:1995:i:1:p:23-51",
+   "read": "summary read"
+  },
+  "lucca": {
+   "by": "Moench and Lucca",
+   "year": 2012,
+   "title": "The Pre-FOMC Announcement Drift",
+   "in": "",
+   "url": "https://doi.org/10.2139/ssrn.2024459",
+   "read": "title and authors only"
+  },
+  "lustig": {
+   "by": "Lustig and others",
+   "year": 2008,
+   "title": "Common Risk Factors in Currency Markets",
+   "in": "",
+   "url": "https://doi.org/10.3386/w14082",
+   "read": "title and authors only"
+  },
+  "makarov": {
+   "by": "Makarov and Schoar",
+   "year": 2020,
+   "title": "Trading and arbitrage in cryptocurrency markets",
+   "in": "Journal of Financial Economics",
+   "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:135:y:2020:i:2:p:293-319",
+   "read": "summary read"
+  },
+  "makerpm": {
+   "by": "Bürgi and others",
+   "year": 2025,
+   "title": "Makers and Takers: The Economics of the Kalshi Prediction Market",
+   "in": "",
+   "url": "https://www.karlwhelan.com/Papers/Kalshi.pdf",
+   "read": "pages read by an earlier round (research/buytest/round1.md)"
+  },
+  "menkhoff": {
+   "by": "Menkhoff and others",
+   "year": 2012,
+   "title": "Currency momentum strategies",
+   "in": "Journal of Financial Economics",
+   "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:106:y:2012:i:3:p:660-684",
+   "read": "summary read"
+  },
+  "mergerarb": {
+   "by": "Mitchell and Pulvino",
+   "year": 2001,
+   "title": "Characteristics of Risk and Return in Risk Arbitrage",
+   "in": "",
+   "url": "https://doi.org/10.2139/ssrn.268144",
+   "read": "title and authors only"
+  },
+  "miffre": {
+   "by": "Miffre and Rallis",
+   "year": 2005,
+   "title": "Momentum Strategies in Commodity Futures Markets",
+   "in": "",
+   "url": "https://doi.org/10.2139/ssrn.702281",
+   "read": "title and authors only"
+  },
+  "mm": {
+   "by": "Moreira and Muir",
+   "year": 2016,
+   "title": "Volatility Managed Portfolios",
+   "in": "",
+   "url": "https://doi.org/10.3386/w22208",
+   "read": "title and authors only"
+  },
+  "mop": {
+   "by": "Moskowitz and others",
+   "year": 2012,
+   "title": "Time series momentum",
+   "in": "Journal of Financial Economics",
+   "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:104:y:2012:i:2:p:228-250",
+   "read": "summary read"
+  },
+  "moskgrin": {
+   "by": "Moskowitz and Grinblatt",
+   "year": 1999,
+   "title": "Do Industries Explain Momentum?",
+   "in": "The Journal of Finance",
+   "url": "https://doi.org/10.1111/0022-1082.00146",
+   "read": "title and authors only"
+  },
+  "nagel": {
+   "by": "Nagel",
+   "year": 2011,
+   "title": "Evaporating Liquidity",
+   "in": "",
+   "url": "https://doi.org/10.3386/w17653",
+   "read": "title and authors only"
+  },
+  "nflmodel": {
+   "by": "Lopez and others",
+   "year": 2017,
+   "title": "How often does the best team win? A unified approach to understanding randomness in North American sport",
+   "in": "",
+   "url": "https://arxiv.org/abs/1701.05976",
+   "read": "summary read"
+  },
+  "novy": {
+   "by": "Novy-Marx",
+   "year": 2013,
+   "title": "The other side of value: The gross profitability premium",
+   "in": "Journal of Financial Economics",
+   "url": "https://doi.org/10.1016/j.jfineco.2013.01.003",
+   "read": "title and authors only"
+  },
+  "overnight": {
+   "by": "Lou and others",
+   "year": 2019,
+   "title": "A tug of war: Overnight versus intraday expected returns",
+   "in": "Journal of Financial Economics",
+   "url": "https://doi.org/10.1016/j.jfineco.2019.03.011",
+   "read": "title and authors only"
+  },
+  "pairs": {
+   "by": "Gatev and others",
+   "year": 2006,
+   "title": "Pairs Trading: Performance of a Relative-Value Arbitrage Rule",
+   "in": "Review of Financial Studies",
+   "url": "https://doi.org/10.1093/rfs/hhj020",
+   "read": "title and authors only"
+  },
+  "panpot": {
+   "by": "Pan and Poteshman",
+   "year": 2006,
+   "title": "The Information in Option Volume for Future Stock Prices",
+   "in": "The Review of Financial Studies",
+   "url": "https://econpapers.repec.org/RePEc:oup:rfinst:v:19:y:2006:i:3:p:871-908",
+   "read": "summary read"
+  },
+  "piotroski": {
+   "by": "Piotroski",
+   "year": 2000,
+   "title": "Value Investing: The Use of Historical Financial Statement Information to Separate Winners from Losers",
+   "in": "Journal of Accounting Research",
+   "url": "https://doi.org/10.2307/2672906",
+   "read": "title and authors only"
+  },
+  "polls": {
+   "by": "Berg and others",
+   "year": 2008,
+   "title": "Prediction market accuracy in the long run",
+   "in": "International Journal of Forecasting",
+   "url": "https://econpapers.repec.org/RePEc:eee:intfor:v:24:y:2008:i:2:p:285-300",
+   "read": "summary read"
+  },
+  "pontiff": {
+   "by": "Pontiff and Woodgate",
+   "year": 2008,
+   "title": "Share Issuance and Cross‐sectional Returns",
+   "in": "The Journal of Finance",
+   "url": "https://doi.org/10.1111/j.1540-6261.2008.01335.x",
+   "read": "title and authors only"
+  },
+  "pump": {
+   "by": "Xu and Livshits",
+   "year": 2018,
+   "title": "The Anatomy of a Cryptocurrency Pump-and-Dump Scheme",
+   "in": "",
+   "url": "https://arxiv.org/abs/1811.10109",
+   "read": "summary read"
+  },
+  "revgrowth": {
+   "by": "Jegadeesh and Livnat",
+   "year": 2006,
+   "title": "Revenue surprises and stock returns",
+   "in": "Journal of Accounting and Economics",
+   "url": "https://doi.org/10.1016/j.jacceco.2005.10.003",
+   "read": "title and authors only"
+  },
+  "riskparity": {
+   "by": "Asness and others",
+   "year": 2012,
+   "title": "Leverage Aversion and Risk Parity",
+   "in": "Financial Analysts Journal",
+   "url": "https://doi.org/10.2469/faj.v68.n1.1",
+   "read": "title and authors only"
+  },
+  "seasonalcom": {
+   "by": "Keloharju and others",
+   "year": 2014,
+   "title": "Common Factors in Return Seasonalities",
+   "in": "National Bureau of Economic Research, Inc",
+   "url": "https://econpapers.repec.org/RePEc:nbr:nberwo:20815",
+   "read": "summary read"
+  },
+  "shleiferidx": {
+   "by": "Shleifer",
+   "year": 1986,
+   "title": "Do Demand Curves for Stocks Slope Down?",
+   "in": "The Journal of Finance",
+   "url": "https://doi.org/10.1111/j.1540-6261.1986.tb04518.x",
+   "read": "title and authors only"
+  },
+  "size": {
+   "by": "Banz",
+   "year": 1981,
+   "title": "The relationship between return and market value of common stocks",
+   "in": "Journal of Financial Economics",
+   "url": "https://doi.org/10.1016/0304-405x(81)90018-0",
+   "read": "title and authors only"
+  },
+  "skew": {
+   "by": "Xing and others",
+   "year": 2010,
+   "title": "What Does the Individual Option Volatility Smirk Tell Us About Future Equity Returns?",
+   "in": "Journal of Financial and Quantitative Analysis",
+   "url": "https://econpapers.repec.org/RePEc:cup:jfinqa:v:45:y:2010:i:03:p:641-662_00",
+   "read": "summary read"
+  },
+  "sloan": {
+   "by": "Sloan",
+   "year": 1996,
+   "title": "Do Stock Prices Fully Reflect Information in Accruals and Cash Flows About Future Earnings?",
+   "in": "The Accounting Review",
+   "url": "https://doi.org/10.2308/tar-9608042309",
+   "read": "title and authors only"
+  },
+  "snowberg": {
+   "by": "Snowberg and Wolfers",
+   "year": 2010,
+   "title": "Explaining the Favorite-Longshot Bias: Is it Risk-Love or Misperceptions?",
+   "in": "National Bureau of Economic Research, Inc",
+   "url": "https://econpapers.repec.org/RePEc:nbr:nberwo:15923",
+   "read": "summary read"
+  },
+  "spin": {
+   "by": "Cusatis and others",
+   "year": 1993,
+   "title": "Restructuring through spinoffs",
+   "in": "Journal of Financial Economics",
+   "url": "https://doi.org/10.1016/0304-405x(93)90009-z",
+   "read": "title and authors only"
+  },
+  "split": {
+   "by": "Ikenberry and others",
+   "year": 1996,
+   "title": "What Do Stock Splits Really Signal?",
+   "in": "The Journal of Financial and Quantitative Analysis",
+   "url": "https://doi.org/10.2307/2331396",
+   "read": "title and authors only"
+  },
+  "stable": {
+   "by": "Lyons and Viswanath-Natraj",
+   "year": 2020,
+   "title": "What Keeps Stablecoins Stable?",
+   "in": "National Bureau of Economic Research, Inc",
+   "url": "https://econpapers.repec.org/RePEc:nbr:nberwo:27136",
+   "read": "summary read"
+  },
+  "stale": {
+   "by": "Boudoukh and others",
+   "year": 2002,
+   "title": "Stale Prices and Strategies for Trading Mutual Funds",
+   "in": "Financial Analysts Journal",
+   "url": "https://doi.org/10.2469/faj.v58.n4.2454",
+   "read": "title and authors only"
+  },
+  "taylorfx": {
+   "by": "Molodtsova and Papell",
+   "year": 2009,
+   "title": "Out-of-sample exchange rate predictability with Taylor rule fundamentals",
+   "in": "Journal of International Economics",
+   "url": "https://econpapers.repec.org/RePEc:eee:inecon:v:77:y:2009:i:2:p:167-180",
+   "read": "summary read"
+  },
+  "tetlock": {
+   "by": "Tetlock",
+   "year": 2007,
+   "title": "Giving Content to Investor Sentiment: The Role of Media in the Stock Market",
+   "in": "The Journal of Finance",
+   "url": "https://doi.org/10.1111/j.1540-6261.2007.01232.x",
+   "read": "title and authors only"
+  },
+  "tips": {
+   "by": "Fleckenstein and others",
+   "year": 2010,
+   "title": "Why Does the Treasury Issue Tips? The Tips-Treasury Bond Puzzle",
+   "in": "",
+   "url": "https://doi.org/10.3386/w16358",
+   "read": "title and authors only"
+  },
+  "turn": {
+   "by": "McConnell and Xu",
+   "year": 2008,
+   "title": "Equity Returns at the Turn of the Month",
+   "in": "Financial Analysts Journal",
+   "url": "https://doi.org/10.2469/faj.v64.n2.11",
+   "read": "title and authors only"
+  },
+  "volprem": {
+   "by": "Gervais and others",
+   "year": 2001,
+   "title": "The High‐Volume Return Premium",
+   "in": "The Journal of Finance",
+   "url": "https://doi.org/10.1111/0022-1082.00349",
+   "read": "title and authors only"
+  },
+  "weekend": {
+   "by": "Caporale and Plastun",
+   "year": 2017,
+   "title": "The Day of the Week Effect in the Crypto Currency Market",
+   "in": "CESifo",
+   "url": "https://econpapers.repec.org/RePEc:ces:ceswps:_6716",
+   "read": "summary read"
+  },
+  "wxderiv": {
+   "by": "Campbell and Diebold",
+   "year": 2003,
+   "title": "Weather Forecasting for Weather Derivatives",
+   "in": "National Bureau of Economic Research, Inc",
+   "url": "https://econpapers.repec.org/RePEc:nbr:nberwo:10141",
+   "read": "summary read"
+  }
+ }
+}

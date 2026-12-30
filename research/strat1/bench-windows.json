@@ -1,0 +1,226 @@
+{
+ "registerId": "2026-12-30-strat1-closes-bench-check",
+ "part": "windows",
+ "ranAt": "2026-12-30T13:52:22.803Z",
+ "result": {
+  "GC=F": {
+   "fund": "GLD",
+   "judged": true,
+   "days": 5019,
+   "shareOfDaysInWindows": 0.420203,
+   "usualParting": 0.003159,
+   "partings": 2,
+   "inWindows": 1,
+   "outside": [
+    [
+     "2020-03-13",
+     -1.64
+    ]
+   ]
+  },
+  "SI=F": {
+   "fund": "SLV",
+   "judged": true,
+   "days": 5020,
+   "shareOfDaysInWindows": 0.348406,
+   "usualParting": 0.005943,
+   "partings": 6,
+   "inWindows": 3,
+   "outside": [
+    [
+     "2011-09-23",
+     -4.3
+    ],
+    [
+     "2020-08-10",
+     2.99
+    ],
+    [
+     "2025-10-09",
+     -4.13
+    ]
+   ]
+  },
+  "PL=F": {
+   "fund": "PPLT",
+   "judged": true,
+   "days": 4241,
+   "shareOfDaysInWindows": 0.271398,
+   "usualParting": 0.004636,
+   "partings": 3,
+   "inWindows": 0,
+   "outside": [
+    [
+     "2020-05-18",
+     3.28
+    ],
+    [
+     "2020-08-11",
+     2.4
+    ],
+    [
+     "2025-01-30",
+     3.2
+    ]
+   ]
+  },
+  "HG=F": {
+   "fund": "CPER",
+   "judged": false,
+   "days": 3773,
+   "shareOfDaysInWindows": 0.349059,
+   "usualParting": 0.005018,
+   "partings": 13,
+   "inWindows": 4,
+   "outside": [
+    [
+     "2012-01-17",
+     2.56
+    ],
+    [
+     "2012-01-19",
+     -4.37
+    ],
+    [
+     "2012-10-19",
+     -2.66
+    ],
+    [
+     "2012-10-23",
+     3.47
+    ],
+    [
+     "2013-11-07",
+     2.73
+    ],
+    [
+     "2015-03-19",
+     3.33
+    ],
+    [
+     "2015-06-19",
+     3.61
+    ],
+    [
+     "2015-11-05",
+     -2.88
+    ],
+    [
+     "2015-11-09",
+     3.87
+    ]
+   ]
+  },
+  "CL=F": {
+   "fund": "USO",
+   "judged": true,
+   "days": 3349,
+   "shareOfDaysInWindows": 0.669454,
+   "usualParting": 0.004276,
+   "partings": 19,
+   "inWindows": 17,
+   "outside": [
+    [
+     "2009-01-12",
+     -2.83
+    ],
+    [
+     "2009-01-13",
+     -3.33
+    ]
+   ]
+  },
+  "NG=F": {
+   "fund": "UNG",
+   "judged": true,
+   "days": 4930,
+   "shareOfDaysInWindows": 0.670791,
+   "usualParting": 0.007211,
+   "partings": 75,
+   "inWindows": 75,
+   "outside": []
+  },
+  "ZC=F": {
+   "fund": "CORN",
+   "judged": false,
+   "days": 4138,
+   "shareOfDaysInWindows": 0.347753,
+   "usualParting": 0.004339,
+   "partings": 74,
+   "inWindows": 61,
+   "outside": [
+    [
+     "2012-05-22",
+     -3
+    ],
+    [
+     "2012-05-24",
+     -2.64
+    ],
+    [
+     "2012-06-13",
+     3.11
+    ],
+    [
+     "2012-06-19",
+     -2.25
+    ],
+    [
+     "2012-07-19",
+     4.11
+    ],
+    [
+     "2012-07-24",
+     -2.21
+    ],
+    [
+     "2013-04-01",
+     -6.21
+    ],
+    [
+     "2013-06-05",
+     2.35
+    ],
+    [
+     "2013-06-14",
+     2.58
+    ],
+    [
+     "2019-08-13",
+     -3.62
+    ],
+    [
+     "2021-06-07",
+     -2.51
+    ],
+    [
+     "2021-06-15",
+     2.51
+    ],
+    [
+     "2021-06-22",
+     2.99
+    ]
+   ]
+  },
+  "ZW=F": {
+   "fund": "WEAT",
+   "judged": false,
+   "days": 3817,
+   "shareOfDaysInWindows": 0.345559,
+   "usualParting": 0.005034,
+   "partings": 24,
+   "inWindows": 22,
+   "outside": [
+    [
+     "2012-06-01",
+     -2.6
+    ],
+    [
+     "2012-07-19",
+     4.33
+    ]
+   ]
+  }
+ }
+}

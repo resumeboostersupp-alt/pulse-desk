@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-sig25-faulty-ones-again",
- "entries": 735,
+ "upTo": "2026-12-30-strat1-closes-bench-check",
+ "entries": 736,
  "strategies": 353,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 95,
-  "rule": 171
+  "rule": 172
  },
  "counts": {
   "passed": 22,
