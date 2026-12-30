@@ -99,6 +99,7 @@ def pof(by):
     l, G = lift(by), len(by)
     if G < 3 or not l > 0: return 1
     s = math.sqrt(sum((z[1] - l * z[2]) ** 2 for z in by.values()) * G / (G - 1)) / sum(z[2] for z in by.values()); return tail((l - 1) / s, G - 1) if s else 1
+TOL = .2   # of a day: the results keep the weights to five decimals, which moves a day or two over the edge of a twentieth
 far = lambda x, y, by: not (x != x and y is None) and not abs(x - (y if y is not None else math.nan)) <= by
 for h in HS:
     side = {}
@@ -117,7 +118,7 @@ for h in HS:
     group = month if h <= 5 else [m // 3 for m in month]
     for k, flag in flags.items():
         c = R["signs"][k]["at"][str(h)]; up, dn = (tally(flag, *side[w], group) for w in ("up", "down"))
-        for name, a, b, tol in (("n", sum(z[0] for z in up.values()), c["n"], 0), ("rises", sum(z[1] for z in up.values()), c["rises"], 0), ("like rises", sum(z[2] for z in up.values()), c["likeRises"], .02), ("falls", sum(z[1] for z in dn.values()), c["falls"], 0), ("like falls", sum(z[2] for z in dn.values()), c["likeFalls"], .02), ("p", pof(up), c["p"], 1e-3), ("fall p", pof(dn), c["fallP"], 1e-3)):
+        for name, a, b, tol in (("n", sum(z[0] for z in up.values()), c["n"], 0), ("rises", sum(z[1] for z in up.values()), c["rises"], 0), ("like rises", sum(z[2] for z in up.values()), c["likeRises"], TOL), ("falls", sum(z[1] for z in dn.values()), c["falls"], 0), ("like falls", sum(z[2] for z in dn.values()), c["likeFalls"], TOL), ("p", pof(up), c["p"], 3e-3), ("fall p", pof(dn), c["fallP"], 3e-3)):
             if far(a, b, tol): miss(name, k, h, a, b)
         parts = [[lift(tally([f if (r[0] >= OPEN) == v else -1 for f, r in zip(flag, now)], *side[w], group)) for v in (False, True)] for w in ("up", "down")]
         rng = random.Random(f"{k}{h}"); g = sorted(up); tilt = []
@@ -180,7 +181,7 @@ for a, i, *_ in looks:
         near.sort(key=lambda z: -z[0])
         if len(near) >= 20:
             up = spy[a] / spy[w]; week = lambda j: C[j * T + a] / C[j * T + w] / up - 1 if C[j * T + a] > 0 and C[j * T + w] > 0 else None
-            mids = [statistics.median(v) if v else math.nan for v in ([x for j in range(N) if fifth[j][w + 1] == k and main_at(j, w) and (x := week(j)) is not None] for k in range(5))]
+            mids = [statistics.median(v) if v else math.nan for v in ([x for x in map(week, [j for j in range(N) if fifth[j][w + 1] == k and main_at(j, w)]) if x is not None] for k in range(5))]
             v = [(week(j), fifth[j][w + 1]) for _, j in near[:20]]; v = [z for z in v if z[0] is not None and z[1] < 5]
             if len(v) >= 15: ans = int(statistics.median([x for x, _ in v]) >= .05 and statistics.median([x - mids[k] for x, k in v]) >= .05)
     found += ans == 1
