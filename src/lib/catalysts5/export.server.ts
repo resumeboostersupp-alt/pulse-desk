@@ -184,7 +184,7 @@ export const foreignListing = (s: string): boolean => {
  * (`f4`). `late` gives the days of the reading kept until earn3 (the SEC's times 4 to 5 hours late), for measuring what
  * that changed; no study's input otherwise.
  */
-async function eventDays(sql: Sql, symbols: readonly string[], late = false): Promise<{ ev: Map<string, Array<[number, EventType]>>; f4: Map<string, number[]> }> {
+export async function eventDays(sql: Sql, symbols: readonly string[], late = false): Promise<{ ev: Map<string, Array<[number, EventType]>>; f4: Map<string, number[]> }> {
   const at = late ? lateAcceptedSql : trueAcceptedSql;
   // the scan's symbol for each SEC number (today's spelling)
   const cikRows = await sql<{ cik: string; s: string }>`select s.cik, i.value as s from securities s join security_ids i on i.security_id = s.security_id and i.scheme = 'yahoo' and i.valid_to is null where s.cik is not null and s.kind in ('s', 'a') and upper(i.value) = any(${symbols}::text[])`.catch(() => []);

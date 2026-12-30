@@ -1,0 +1,164 @@
+{
+ "registerId": "2026-12-30-rise7-after-rises-with-no-cause",
+ "joinedCausesKnownThatEvening": [
+  "group",
+  "goods",
+  "market",
+  "crowd"
+ ],
+ "rises": 2386,
+ "cells": [
+  {
+   "h": 5,
+   "calls": 2122,
+   "days": 841,
+   "leftOut": {
+    "fewer than three like stocks": 230,
+    "doubt: step without trading": 3,
+    "no SPY price": 9,
+    "doubt: hole": 5,
+    "could not be bought": 2,
+    "touches 2023, 2024 or the newest days": 15
+   },
+   "rose": 0.448162,
+   "fell": 0.549953,
+   "aheadOfLike": 0.45099,
+   "aheadOfSpy": 0.449105,
+   "up20": 0.100377,
+   "down20": 0.0895382,
+   "middle": -0.0164228,
+   "middleLike": -0.00379745,
+   "overLike": 0.0017468,
+   "error": 0.00501232,
+   "afterCostsOverLike": -0.00544688,
+   "afterCostsOverSpy": -0.0054046,
+   "cost": 0.00687322,
+   "pBuy": 0.86185,
+   "pFall": 0.635998,
+   "halves": [
+    {
+     "calls": 1002,
+     "days": 488,
+     "afterCostsOverLike": -0.00749348,
+     "afterCostsOverSpy": -0.00672772,
+     "overLike": -0.000184975,
+     "overSpy": 0.000580784
+    },
+    {
+     "calls": 1120,
+     "days": 353,
+     "afterCostsOverLike": -0.00261759,
+     "afterCostsOverSpy": -0.00357547,
+     "overLike": 0.00441734,
+     "overSpy": 0.00345946
+    }
+   ],
+   "buy": 1,
+   "fall": 1,
+   "word": "did not hold up"
+  },
+  {
+   "h": 21,
+   "calls": 2053,
+   "days": 818,
+   "leftOut": {
+    "fewer than three like stocks": 218,
+    "doubt: step without trading": 9,
+    "touches 2023, 2024 or the newest days": 88,
+    "no SPY price": 7,
+    "doubt: hole": 9,
+    "could not be bought": 2
+   },
+   "rose": 0.432051,
+   "fell": 0.567949,
+   "aheadOfLike": 0.418899,
+   "aheadOfSpy": 0.411106,
+   "up20": 0.207014,
+   "down20": 0.256698,
+   "middle": -0.0400348,
+   "middleLike": 0.00869563,
+   "overLike": 0.00297525,
+   "error": 0.0130271,
+   "afterCostsOverLike": -0.00435902,
+   "afterCostsOverSpy": 0.00430606,
+   "cost": 0.00698732,
+   "pBuy": 0.63107,
+   "pFall": 0.589564,
+   "halves": [
+    {
+     "calls": 979,
+     "days": 477,
+     "afterCostsOverLike": -0.000952221,
+     "afterCostsOverSpy": 0.00772638,
+     "overLike": 0.00650782,
+     "overSpy": 0.0151864
+    },
+    {
+     "calls": 1074,
+     "days": 341,
+     "afterCostsOverLike": -0.00912454,
+     "afterCostsOverSpy": -0.000478374,
+     "overLike": -0.00196621,
+     "overSpy": 0.00667996
+    }
+   ],
+   "buy": 1,
+   "fall": 1,
+   "word": "did not hold up"
+  },
+  {
+   "h": 63,
+   "calls": 1938,
+   "days": 778,
+   "leftOut": {
+    "fewer than three like stocks": 204,
+    "doubt: step without trading": 10,
+    "touches 2023, 2024 or the newest days": 183,
+    "doubt: split-size step": 2,
+    "doubt: hole": 40,
+    "no SPY price": 7,
+    "could not be bought": 2
+   },
+   "rose": 0.406089,
+   "fell": 0.593911,
+   "aheadOfLike": 0.391641,
+   "aheadOfSpy": 0.368937,
+   "up20": 0.246646,
+   "down20": 0.385965,
+   "middle": -0.0963799,
+   "middleLike": 0.0162064,
+   "overLike": 0.00839039,
+   "error": 0.0209985,
+   "afterCostsOverLike": 0.00088025,
+   "afterCostsOverSpy": 0.0184619,
+   "cost": 0.00715293,
+   "pBuy": 0.483467,
+   "pFall": 0.650766,
+   "halves": [
+    {
+     "calls": 954,
+     "days": 463,
+     "afterCostsOverLike": 0.00389722,
+     "afterCostsOverSpy": 0.0128636,
+     "overLike": 0.0114681,
+     "overSpy": 0.0204344
+    },
+    {
+     "calls": 984,
+     "days": 315,
+     "afterCostsOverLike": -0.00355421,
+     "afterCostsOverSpy": 0.0266905,
+     "overLike": 0.00386672,
+     "overSpy": 0.0341114
+    }
+   ],
+   "buy": 1,
+   "fall": 1,
+   "word": "did not hold up"
+  }
+ ],
+ "family": {
+  "own": 6,
+  "others": 1543
+ }
+}
