@@ -17790,6 +17790,86 @@
       "kill": "Fixed here. One scoring. Another number, window, condition or line is a new entry.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise9-before-the-rise'.",
       "entered": "2026-12-30 by the rise9 builder."
+    },
+    {
+      "id": "2026-12-30-audit32-price-clock-rule",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T18:44Z",
+      "family": "audit32-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "audit32 items 1 to 4: at what moment each stored daily price was taken, and what follows for tests that lean on it. A correction of the record, not a test. Entered in its own commit before the code.",
+      "claim": "Yahoo's finished daily bar of a currency pair carries, since about 2010, a close from the START of its London day, not the end. Its open, high and low belong to the day. No other kind the site stores does this. No verdict, bar, date, claim, scored figure or written row is changed by this entry.",
+      "found": "Kept charts to 2026-12-01. In the newest 60 bars of 8 charts of 7 currency pairs the close lies at the bar's own open on 83 to 95 of 100 days and its daily change goes with the change of the day before (rank correlation 0.99 or more). Since 2010 the close goes with the Fed's noon rate of the day before (0.69 to 0.79) and hardly with its own day's (0.22 to 0.28). The NEXT bar's open goes with its own day's noon rate (0.71 to 0.84) and not with the day before (0.00).",
+      "rule": [
+        "1. The end of a currency's day D is read as the open of the next weekday's bar. The close of the bar of D is a price from the start of D.",
+        "2. A coin's daily close is the price at 24:00 UTC of the bar's own day. A stored close is used for the day its bar is dated, never for the day of the row it was stored in.",
+        "3. A futures daily close is that day's settlement, which exchanges take before 17:00 New York. A call seen on day D is never given the settlement of D unless it was seen before the earliest settlement of the markets held (11:30 New York).",
+        "4. New tests and new records use 1 to 3 from their first row. In the closes bench (src/lib/buytest/closes.ts, worlds in scripts/strat1-lib.mjs) currencies and commodities take these clocks from now on; the clock of its registered check stays available under its own name."
+      ],
+      "guard": {
+        "what": "Each day's charts already read by the site are looked at as they pass: the newest 60 finished bars, those with one price all day left out, at least 20 needed. A series is flagged when its close lies within 5% of the day's range of its open on half the days or more AND its change goes with the day before at 0.7 or more, or when its change goes with the day before at 0.9 or more and at least 0.5 closer than with its own day. Shown on the Data status page. Currencies are expected to be flagged and are handled by rule 1; any other kind flagged is a fault.",
+        "triedOn": "4,085 kept charts of all kinds, newest 60 bars and every stretch of 60 since 2015. The bars were set on these same charts: a first version flagged 49 US stocks and 2 funds, a second flagged stretches of one coin, one interest rate future (both quoted in coarse steps) and three stocks. The final one flags 408 of 408 currency stretches and 2 of about 85,600 others (two foreign companies' New York shares)."
+      },
+      "judgedAnswersStand": {
+        "2026-12-02-entry-open-or-close": "Currencies, 'no difference': the move from open to close was measured with a close that is the open, so it could only come out near nothing. The answer for currencies says nothing either way. It is not run again: with rule 1 the end of one day and the open of the next are the same price, so the question has no second price for currencies. The other groups are not touched.",
+        "2026-12-02-levels-fill-odds, 2026-12-02-levels-wait-or-now": "Currencies, 'too few to tell' and 'no clear difference': the levels were measured from a price about a day older than the first day they could be filled on. No yes hangs on it.",
+        "2026-12-20-learn3-asset-trend, 2026-12-30-sig22-pages-buy-currencies-history, 2026-12-02-swing-size-forecast and the range studies": "Signal, entry and exit come from one series that is a day old throughout. No later price enters an earlier choice, so nothing is flattered; days are labelled one late.",
+        "2026-12-30-strat1-closes-bench-check": "The check compared two programs and drew calls by lot, on whatever clock both were given. It stands. A real currency call seen during a day would have been filled at the start of that day; no registered test has priced one."
+      },
+      "couldTrulyTurn": "None. No currency answer that says yes depends on a close.",
+      "runningRecordsKeepTheirRule": {
+        "2026-12-12-m5-shown-ranges-forward (currencies), 2026-12-13-m5-conformal-assets-forward (currencies)": "The range is laid around a price from the start of the last finished day, 24 to 48 hours old. The grade starts at the same price and the history it was fitted on did the same, so the count of hits is not helped or hurt; the range is centred on an older price than it looks.",
+        "daily entry and exit levels, currencies": "Same lean: measured from the start of the day named. Never filled by a day that had ended before they were written.",
+        "2026-12-05-breakout-rules-forward and the records that read its rows (coins, futures)": "Its own words say coins use bars through the previous UTC day, so a coin's entry can be up to a day old. Futures enter at the settlement. As registered.",
+        "2026-12-08 to 12-14 coin and futures records with the same source": "As registered; the entry price can be hours old when the row is written, and the grade runs from that price."
+      },
+      "changedByTheirOwnWords": "Two further entries of this day: 2026-12-30-audit32-currency-end-price (sig23 currencies) and 2026-12-30-audit32-coin-close-of-its-day (sentiment3, sentiment7, media5 lean, coins).",
+      "cannotBeShown": "The minute of a futures settlement and of a currency bar's open, from daily bars alone. The site's stored half-hour prices can show both; a counting route is added for it.",
+      "seenBefore": "The code, the entries named here, and kept charts that end on 2026-12-01, used only to see at what moment a price was taken. From the live site: the counts of the sig23 check route (days, names, readings), read 18:39Z. Not seen: any gain, grade, tally or price move of an open record.",
+      "multipleTesting": "None: nothing is tested.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-audit32-price-clock-rule'."
+    },
+    {
+      "id": "2026-12-30-audit32-currency-end-price",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T18:44Z",
+      "family": "audit32-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "audit32 item 3: the currency reading record begun on 2026-12-30 with one row and no figure.",
+      "amends": "2026-12-29-sig23-currencies-page-reading-record. Only the price its gains are worked out from. The reading, names, costs, timing, floor, dates and figures stay.",
+      "claim": "None tested. The record stays a description with no pass or fail.",
+      "fault": "The entry says a reader is in or out from 'the close of the next weekday', a price after the row was written. The stored Yahoo close dated that weekday is a price from its START, minutes to 20 hours BEFORE the row was written. Kept so, the record would give a reader a price from before they could have read the page.",
+      "rule": [
+        "1. Beside the close, each name's row keeps the end of the day: the open of the next weekday's bar, from the same answer. The row is written after that bar has begun, so no request is added.",
+        "2. Every gain runs from end of day to end of day. The close is used for the reading alone, exactly as the page does.",
+        "3. A name without that open is asked again like a missing close, up to the same number of tries; then it is kept without one. A pair of rows of which either has no end price gives no gain for that name. Nothing is filled in later.",
+        "4. The row of 2026-12-29, and any written before this code runs, has no end price and is left as it is."
+      ],
+      "whyThisRule": "It is the only reading under which the entry's own words are true.",
+      "nothingWasRead": "The record's figures cannot be asked for before 2027-12-31: the code refuses. The one row was written on 2026-12-30 and a gain needs two later rows.",
+      "seenBefore": "The code, the entries named here, and kept charts that end on 2026-12-01, used only to see at what moment a price was taken. From the live site: the counts of the sig23 check route (days, names, readings), read 18:39Z. Not seen: any gain, grade, tally or price move of an open record.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-audit32-currency-end-price'."
+    },
+    {
+      "id": "2026-12-30-audit32-coin-close-of-its-day",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T18:44Z",
+      "family": "audit32-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "audit32 item 3: records of news tone that grade coins with the closes kept in the breakout record.",
+      "amends": "The coin cells only of 2026-12-12-sentiment3-media-score-forward, 2026-12-12-sentiment3-expert-blend-forward, 2026-12-22-sentiment7-live-record and 2026-12-14-media5-lean-next-move (A-c). None of these cells decides a verdict of the first three entries, whose deciding cells are stocks.",
+      "claim": "None tested. No bar, date, floor, cost, rule or written row changes.",
+      "fault": "The graders look up a coin's close under the session of the breakout row. That row is written from 21:30 UTC, and before midnight UTC the newest finished coin day is the day BEFORE the session. So 'the close at D' could be a price from 00:00 UTC of D, about 21 hours before the news of D stopped being counted. The move the news came with would then count as the move after it.",
+      "rule": [
+        "1. The words win: 'Entry: the close at D' and 'the next session's close-to-close return'. For a coin the close at D is the close of UTC day D, 24:00 UTC, three to four hours after the news stops.",
+        "2. It is looked up by the date the site stored with the close (barDays of the breakout rows), and where no breakout row holds that day, in the coin reading record of 2026-12-29 (same source, every day of the week). No other source and no request.",
+        "3. A coin with no stored close for one of the days a cell needs is left out of that cell and counted as dropped, as the entries already say for a missing close. This will leave out coins on some Fridays before 2026-12-29.",
+        "4. Bitcoin's close, which other coins are measured against, follows the same rule. A record with coin rows waits for it to the entry's usual limit, as it does for SPY."
+      ],
+      "futures": "Not changed. 'The close at D' for a future is its settlement, up to about three hours before the news of D stops being counted, so a little of the news can already be in the evening's price. The lean is towards tone looking a little better than it is, on cells that decide nothing in three entries and on A-f of the media5 lean, where it is to be said beside the verdict.",
+      "nothingWasRead": "By the calendar no row of these records can have been graded: sentiment3's first needs the 20th session after 2026-12-14 (2027-01-13), sentiment7's first the 5th after 2026-12-28 (2027-01-05), and the lean is read once on 2027-03-31.",
+      "seenBefore": "The code, the entries named here, and kept charts that end on 2026-12-01, used only to see at what moment a price was taken. From the live site: the counts of the sig23 check route (days, names, readings), read 18:39Z. Not seen: any gain, grade, tally or price move of an open record.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-audit32-coin-close-of-its-day'."
     }
   ]
 }
