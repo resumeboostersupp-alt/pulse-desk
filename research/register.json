@@ -15774,6 +15774,31 @@
       "passRule": "None: a correction.",
       "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-sig24-price-history-missing-sessions': descriptive record."
+    },
+    {
+      "id": "2026-12-30-sig24-missing-sessions-reread",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T06:22Z",
+      "family": "sig24-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "sig24 part c (owner 2026-12-29: 'Yes audit all of our strategies and how they are implemented'). Registered before its script ran on any price.",
+      "claim": "Descriptive only, with no pass or fail. Whether putting back the sessions missing from the stored long price history (2026-12-30-sig24-price-history-missing-sessions) moves the figures of the stock studies behind a shown rule or a pass.",
+      "expected": "No verdict would change. Figures over whole histories move by less than a tenth of a standard error or two; the share of 2026 in them is small.",
+      "studies": [
+        "2026-12-27-buys1-strict-buy-history (the shown LEANS UP (strong)), with 2026-12-27-buys1-signal-buy-why and -formula-attack from the same run",
+        "2026-12-19-learn2-wl-trade-less-history (the shown likely laggard)",
+        "2026-12-21-learn8-formula-fair-ties (passed in part; it replaces the reading of 2026-12-20-learn5-best-buy-formula) and 2026-12-21-learn8-rating-base-rates"
+      ],
+      "rule": [
+        "1. Each study's own script, unchanged, is run twice in one job on one reading of the stored export: as stored, and with the sessions put back. The two runs differ in nothing else, so a change is the missing sessions' doing; a difference between the first run and the scored one is newer stored data.",
+        "2. A session is put back only for the 24 sessions missing from 1% or more of the listings, only from the project's own cached Yahoo charts (to 2026-12-01), and only where that chart's closes on both sides of the hole agree with the export's within 0.2%. No price is worked out.",
+        "3. Listings with no cached chart keep their holes; their number is reported."
+      ],
+      "limits": "The charts cover today's listings that the earlier studies downloaded, not every listing in the export. The other studies that read the export are listed in research/sig24/audit.md and are not run again here.",
+      "unchanged": "Every rule, bar, date, figure and verdict of every entry; every shown word. If a run with the sessions put back lands on the other side of a study's own bar, that is reported to the owner, and the scored verdict stays.",
+      "passRule": "None: descriptive.",
+      "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-sig24-missing-sessions-reread': descriptive record."
     }
   ]
 }
