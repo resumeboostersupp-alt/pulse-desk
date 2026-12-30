@@ -4,7 +4,7 @@
 // quintile and C1 quintiles; on any session, the B1 events and B2 guidance classes whose entry session it is. Rows are
 // never rewritten (unique kind, subject, slot). Graded once, at judgment (2027-12-31), by the registered scorer from
 // closes_daily; the rows themselves are not graded one by one.
-import { lateAcceptedSql } from "./clock.ts";
+import { lateAcceptedSql, trueAcceptedSql } from "./clock.ts";
 import { VERSION, entrySession } from "./define.ts";
 import { isSession, nextSession } from "../nyse-calendar.ts";
 
@@ -12,6 +12,11 @@ type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
 export const FWD_KIND = "filings-fwd";
 export const FWD_REGISTER = "2026-12-14-filings-d1-forward";
+/** One record of this kind: where its rows go, whose they are, the reading of the SEC's clock it goes by, and its first session. */
+export type FilingsRecord = { kind: string; registerId: string; at: (t: string) => string; from: string };
+export const FIRST: FilingsRecord = { kind: FWD_KIND, registerId: FWD_REGISTER, at: lateAcceptedSql, from: "2026-12-14" };
+/** The same record once more, with the SEC's times read right (owner 2026-12-30). A record of its own: never pooled with the first. */
+export const RIGHT: FilingsRecord = { kind: "filings-fwd-right", registerId: "2026-12-30-earn-filings-readings-forward-right-clock", at: trueAcceptedSql, from: "2026-12-31" };
 export const MEASURES = ["share_chg_12m", "accruals", "gross_prof", "asset_growth", "sue_xbrl", "fscore"] as const;
 const MIN_COMPANIES = 100;
 
@@ -35,8 +40,9 @@ export function quintiles(rows: ReadonlyArray<[string, number]>): Map<string, nu
 
 type Reading = Record<string, number | string | string[]>;
 
-export async function writeForward(sql: Sql, now = Date.now()): Promise<string> {
+export async function writeForward(sql: Sql, now = Date.now(), rec: FilingsRecord = FIRST): Promise<string> {
   const day = newYorkDay(now);
+  if (rec !== FIRST && day < rec.from) return "";
   if (!isSession(day)) return `filings forward: ${day} is not a session`;
   const nyHour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", hourCycle: "h23" }).format(new Date(now)));
   if (nyHour < 17) return "filings forward: written after 17:00 New York";
@@ -48,21 +54,22 @@ export async function writeForward(sql: Sql, now = Date.now()): Promise<string> 
   };
   // earn3: this record's entry says "New York wall clock as digest.ts reads it", and that reading was 4 to 5 hours late.
   // Its rows go on by it, so the record stays one record (research/earn/round3.md section 4).
-  const late = lateAcceptedSql("q");
+  // The second record beside it goes by the right one.
+  const at = rec.at("q");
   if (lastSessionOfMonth(day)) {
     // A1: each company's latest 10-K or 10-Q accepted within 120 days, its year-over-year similarity.
     const sims = await sql.query<{ cik: string; v: number }>(`
       select distinct on (f.cik) f.cik, (f.f->>'sim_doc_yoy')::float8 as v
       from filing_features f join filing_queue q on q.accession = f.accession
-      where f.version = $1 and q.kind = 'periodic' and q.filed >= $3::timestamptz::date - 7 and f.f ? 'sim_doc_yoy' and ${late} <= $2::timestamptz and ${late} > $3::timestamptz
-      order by f.cik, ${late} desc`, [VERSION, new Date(now).toISOString(), new Date(now - 120 * 86_400_000).toISOString()]);
+      where f.version = $1 and q.kind = 'periodic' and q.filed >= $3::timestamptz::date - 7 and f.f ? 'sim_doc_yoy' and ${at} <= $2::timestamptz and ${at} > $3::timestamptz
+      order by f.cik, ${at} desc`, [VERSION, new Date(now).toISOString(), new Date(now - 120 * 86_400_000).toISOString()]);
     const qs = quintiles(sims.filter((r) => Number.isFinite(r.v)).map((r) => [r.cik, r.v]));
     if (qs) for (const [cik, q] of qs) put(cik, "sim_q", q);
     // C1: each company's measures from its latest filing with figures, known by now and within 200 days.
     const ms = await sql.query<{ cik: string; f: unknown }>(`
       select distinct on (f.cik) f.cik, f.f from filing_features f join filing_queue q on q.accession = f.accession
-      where f.version = $1 and f.f ? 'xbrl_end' and q.filed >= $3::timestamptz::date - 7 and ${late} <= $2::timestamptz and ${late} > $3::timestamptz
-      order by f.cik, ${late} desc`, [VERSION, new Date(now).toISOString(), new Date(now - 200 * 86_400_000).toISOString()]);
+      where f.version = $1 and f.f ? 'xbrl_end' and q.filed >= $3::timestamptz::date - 7 and ${at} <= $2::timestamptz and ${at} > $3::timestamptz
+      order by f.cik, ${at} desc`, [VERSION, new Date(now).toISOString(), new Date(now - 200 * 86_400_000).toISOString()]);
     for (const m of MEASURES) {
       const vals: Array<[string, number]> = [];
       for (const r of ms) {
@@ -79,22 +86,32 @@ export async function writeForward(sql: Sql, now = Date.now()): Promise<string> 
   // the session is worked out here.
   const isToday = (r: { at: unknown }) => r.at != null && entrySession(new Date(r.at as string).getTime()) === day;
   const week = [new Date(Date.parse(`${day}T12:00:00Z`) - 10 * 86_400_000).toISOString(), new Date(now + 86_400_000).toISOString()];
-  const evs = (await sql.query<{ cik: string; arm: string; at: unknown }>(`select e.cik, e.arm, ${late} as at from filing_events e join filing_queue q on q.accession = e.accession where q.filed >= $1::timestamptz::date - 7 and ${late} between $1::timestamptz and $2::timestamptz order by e.accession, e.arm`, week)).filter(isToday);
+  const evs = (await sql.query<{ cik: string; arm: string; at: unknown }>(`select e.cik, e.arm, ${at} as at from filing_events e join filing_queue q on q.accession = e.accession where q.filed >= $1::timestamptz::date - 7 and ${at} between $1::timestamptz and $2::timestamptz order by e.accession, e.arm`, week)).filter(isToday);
   for (const e of evs) put(e.cik, "events", [...((readings.get(e.cik)?.events as string[] | undefined) ?? []), e.arm]);
   const prs = (await sql.query<{ cik: string; g: string; at: unknown }>(`
-    select f.cik, f.f->>'guidance' as g, ${late} as at from filing_features f join filing_queue q on q.accession = f.accession
-    where f.version = $3 and q.kind = 'pr' and q.filed >= $1::timestamptz::date - 7 and ${late} between $1::timestamptz and $2::timestamptz and f.f ? 'guidance' order by f.accession`, [...week, VERSION])).filter(isToday);
+    select f.cik, f.f->>'guidance' as g, ${at} as at from filing_features f join filing_queue q on q.accession = f.accession
+    where f.version = $3 and q.kind = 'pr' and q.filed >= $1::timestamptz::date - 7 and ${at} between $1::timestamptz and $2::timestamptz and f.f ? 'guidance' order by f.accession`, [...week, VERSION])).filter(isToday);
   for (const p of prs) if (p.g === "RAISED" || p.g === "CUT") put(p.cik, "guidance", p.g);
   if (!readings.size) return `filings forward: nothing decided on ${day}`;
   const syms = await sql<{ cik: string; symbol: string | null }>`select cik, symbol from filing_companies where cik = any(${[...readings.keys()]}::text[])`;
   const symOf = new Map(syms.map((s) => [s.cik, s.symbol]));
-  const rows = [...readings.entries()].filter(([cik]) => symOf.get(cik)).map(([cik, r]) => ({ subject: String(symOf.get(cik)), detail: { registerId: FWD_REGISTER, version: VERSION, cik, entry: nextSession(day), readings: r } }));
+  const rows = [...readings.entries()].filter(([cik]) => symOf.get(cik)).map(([cik, r]) => ({ subject: String(symOf.get(cik)), detail: { registerId: rec.registerId, version: VERSION, cik, entry: nextSession(day), readings: r } }));
   const due = new Date(now + 180 * 86_400_000).toISOString();
   const got = await sql.query(
     `insert into estimates (kind, subject, slot, due_at, detail)
      select $1, x.subject, $2, $3::timestamptz, x.detail from jsonb_to_recordset($4::jsonb) as x(subject text, detail jsonb)
      on conflict (kind, subject, slot) do nothing returning id`,
-    [FWD_KIND, day, due, JSON.stringify(rows)],
+    [rec.kind, day, due, JSON.stringify(rows)],
   );
   return `filings forward: ${(got as unknown[]).length} rows for ${day}`;
+}
+
+/** The day's rows of both records. The second never stands in the first one's way: its failure is said, not thrown. */
+export async function writeBoth(sql: Sql, now = Date.now()): Promise<{ ok: boolean; note: string; right: string }> {
+  const note = await writeForward(sql, now);
+  try {
+    return { ok: true, note, right: (await writeForward(sql, now, RIGHT)) || `begins ${RIGHT.from}` };
+  } catch (e) {
+    return { ok: false, note, right: `not written: ${e instanceof Error ? e.message.slice(0, 160) : "unknown"}` };
+  }
 }

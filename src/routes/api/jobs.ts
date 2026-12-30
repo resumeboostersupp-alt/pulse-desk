@@ -845,8 +845,9 @@ export const Route = createFileRoute("/api/jobs")({
             if (fl === "forward") {
               const { tickWindowOpen } = await import("@/lib/tick-window");
               if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
-              const { writeForward } = await import("@/lib/filings/forward.server");
-              return Response.json({ ok: true, note: await writeForward(sql) });
+              const { writeBoth } = await import("@/lib/filings/forward.server");
+              const both = await writeBoth(sql);
+              return Response.json(both, { status: both.ok ? 200 : 500 });
             }
             if (fl === "status") return Response.json({ ok: true, ...(await f.filingsStatus(sql, Date.now())) }, { headers: { "cache-control": "no-store" } });
             if (fl === "export") {

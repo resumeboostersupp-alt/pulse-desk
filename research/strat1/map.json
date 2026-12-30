@@ -1,6 +1,6 @@
 {
- "upTo": "2026-12-30-algo26-rows-after-the-start",
- "onTheMap": 358,
+ "upTo": "2026-12-30-earn-filings-readings-forward-right-clock",
+ "onTheMap": 359,
  "markets": [
   {
    "id": "large",
@@ -1161,7 +1161,7 @@
     "fair": 7,
     "fragile": 0,
     "unfair": 5,
-    "live": 9,
+    "live": 10,
     "notrun": 7
    },
    "strategies": [
@@ -1383,6 +1383,11 @@
      "Company accounts: cheap or good quality"
     ],
     [
+     "2026-12-30-earn-filings-readings-forward-right-clock",
+     "live",
+     "Company accounts: cheap or good quality; Earnings, sales growth and report dates"
+    ],
+    [
      "2026-12-02-entry-after-earnings-gap",
      "unfair",
      "Earnings, sales growth and report dates"
@@ -1441,7 +1446,7 @@
     "fair": 11,
     "fragile": 0,
     "unfair": 5,
-    "live": 20,
+    "live": 21,
     "notrun": 4
    },
    "strategies": [
@@ -1683,6 +1688,11 @@
      "2026-12-30-earn3-company-news-right-clock",
      "fair",
      "Splits, share sales, spin-offs, dividends and deals; Insiders and members of Congress"
+    ],
+    [
+     "2026-12-30-earn-filings-readings-forward-right-clock",
+     "live",
+     "Splits, share sales, spin-offs, dividends and deals"
     ],
     [
      "2026-12-14-smalldeals-forward",

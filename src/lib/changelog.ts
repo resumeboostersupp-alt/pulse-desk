@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "A second record of company filings, with the right times",
+    changes: [
+      { kind: "model", text: "A second forward record of our company filing readings begins on December 31, with each filing's time read right. A paper from before the market opens counts from that morning, not the next day. The first record goes on unchanged, the two are never mixed, and nothing is judged before 2028." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Bookmaker lines stop at the start of the game",
     changes: [
       { kind: "fix", text: "A bookmaker's line from before a game is no longer compared with a price from during it. Within an hour of the start, or once a game has started, the site shows no flag, pick or fair-value call from that line, and says the line is from before the start." },
