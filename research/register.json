@@ -16982,6 +16982,26 @@
       "passRule": "None: a correction.",
       "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-kpm5-lockin-pairs-unchecked': descriptive record."
+    },
+    {
+      "id": "2026-12-30-kpm5-cheap-yes-below",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T14:53Z",
+      "family": "kpm5-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "kpm5 item 5. Owner's decision of 2026-12-30: in Best bets, cheap Yes bets priced 2 to 20 cents go below the other bets listed for the same reason, on the page and in its test record. Entered before its code.",
+      "claim": "None tested here. The change follows a test already read: buying a cheap Yes at the asking price lost money on both exchanges (2026-12-01-cheap-yes-forward, read once on 2026-12-30: 300 settled bets on each; Kalshi asked 12.3 cents and came true 5.7% of the time, Polymarket asked 12.5 cents and came true 7.3%, before any fee).",
+      "amends": "2026-12-12-bestbets-outside-forward, which stays open until 2027-06-30. The same list feeds the records of the other four reasons (2026-12-12 bestbets lock-in, model flags, price savings and divergences), so the order changes there too. This entry gives every one of them its date.",
+      "expected": "Written before the change. The daily record is the list's top 20 rows. With cheap Yes bets lower, fewer of them should reach the top 20 on days when the list is longer than 20, and more No bets and dearer Yes bets should. If cheap Yes bets lose as they did in the test, rows written after the change should do a little better on average than rows before it, mostly because of what they hold and not because any one bet is better judged. On days with fewer than 21 rows the same rows are written and only their ranks differ. The entry's own expectation stands: no edge.",
+      "rule": "A cheap Yes is a row whose one bet is Yes at a price from 2 to 20 cents, both ends in: 2.0 and 20.0 are cheap, 1.9 and 20.1 are not. The price is the asking price a share before the fee, the one the row prints and the one the test used. A pair of bets or a kept set is not one Yes and never moves. The list is first built, limited to four rows a question and cut to its top 40 exactly as before. Then, within each reason, the cheap Yes rows go after the others, and each part keeps its old order. A weaker model lean still stands under every model flag. Nothing is added or removed, the reasons keep their order, and the scores do not change. Our pick still never uses the price.",
+      "record": "One function (src/lib/best-bets.ts orderCheapYes) makes the order once, when the list is built. The page and the record read that list. Each row written under it carries detail.order = 2. A row without that field was written under the first order. No row already written is edited.",
+      "compare": "The two parts are reported separately: first rows written, settled, and the mean result a share for rows with order 2 beside the rest. They are never pooled without saying so. The registered verdict of 2027-06-30 is still made on all first rows as registered, by the same bar, and it is stated with both parts beside it and with the words that it pools two orders. A bet first listed before the change and listed again after it counts once, in the first part.",
+      "notAffected": "Every bar, judge date, grade, unit and figure of 2026-12-12-bestbets-outside-forward and of the other four records. Every other list on the site.",
+      "limits": "This is a rule about what is listed first, chosen by the owner after the cheap Yes test was read. It is not a test, and better results after it would not show that the outside view works. The part A correction of the same day (2026-12-30-kpm5-lockin-pairs-unchecked) also changes which rows reach the top 20 and may take effect at an earlier time, so rows written between the two deploys carry the old order and the corrected pairs. Disclosed: no written row or outcome was read to write this entry, but the builder had seen the page's public summary line that day (outside view: 89 first listings, 26 settled, 4 won, a mean loss of 16.1 cents a share). The change is argued from the finished test, not from that line.",
+      "effective": "From the first record made after the deploy that carries this entry's code. That moment is the time of the first row with detail.order = 2.",
+      "passRule": "None: an amendment.",
+      "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-kpm5-cheap-yes-below': descriptive record."
     }
   ]
 }
