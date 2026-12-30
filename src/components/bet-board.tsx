@@ -4,6 +4,8 @@
 // market opening in place with its quote, spread after fees, depth, open interest, rules, a week's chart with the
 // outside view, how often markets at its price came true and the same bet on the other exchange. Method is folded.
 // Display only: nothing here places an order, sizes a stake or advises anyone. Missing figures show "–".
+import { basisShort, basisTitle, BUY_TITLE, buyWords, chanceOf, chanceText } from "@/lib/price-words";
+import { shutWords } from "@/lib/shut-markets";
 import { PhoneList } from "@/components/ui/phone-list";
 import { AnswerLine } from "@/components/ui/answer-line";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
@@ -156,16 +158,16 @@ function EventPanel({ venue, eventId }: { venue: string; eventId: string }) {
       <p className="text-sm font-medium">{view.title} <span className="font-normal text-muted">· {view.outcomes.length} stored markets · {VENUE[view.venue]}, oldest price stored {et(view.seenAt)}</span></p>
       {view.stack.length > 0 && (
         <>
-          <div className="flex h-5 w-full overflow-hidden rounded" role="img" aria-label={`Chances: ${view.stack.map((s) => `${s.label} ${cents(s.price)}`).join(", ")}`}>
+          <div className="flex h-5 w-full overflow-hidden rounded" role="img" aria-label={`Chances: ${view.stack.map((s) => `${s.label} ${chanceOf(s.price)}`).join(", ")}`}>
             {view.stack.map((s, i) => (
-              <span key={s.label} style={{ width: `${(s.share * 100).toFixed(2)}%`, background: colours[i % colours.length] }} title={`${s.label} ${cents(s.price)}`} />
+              <span key={s.label} style={{ width: `${(s.share * 100).toFixed(2)}%`, background: colours[i % colours.length] }} title={`${s.label} ${chanceOf(s.price)}`} />
             ))}
           </div>
           <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
             {view.stack.map((s, i) => (
               <li key={s.label} className="flex items-center gap-1">
                 <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: colours[i % colours.length] }} />
-                {s.label} <span className="font-mono">{cents(s.price)}</span>
+                {s.label} <span className="font-mono">{chanceOf(s.price)}</span>
               </li>
             ))}
           </ul>
@@ -177,15 +179,15 @@ function EventPanel({ venue, eventId }: { venue: string; eventId: string }) {
           {view.sum.asks == null
             ? `– only ${view.sum.quoted} of ${view.sum.of} outcomes have an asking price, so the field cannot be summed.`
             : <>Yes asks add up to <span className="font-mono">{cents(view.sum.asks, 1)}</span>, <span className="font-mono">{cents(view.sum.asksAfterFees, 1)}</span> with the fees on 100 of each.{view.sum.under ? ` Under $1 after fees, seen at ${et(view.seenAt)}: the quotes disagree with each other, or the market expects a winner who is not listed. Not a sure gain.` : " Not under $1 after fees."}</>}
-          <span className="block text-xs text-muted">Prices add up to {cents(view.sum.prices, 1)}.</span>
+          <span className="block text-xs text-muted">The chances add up to {(view.sum.prices * 100).toFixed(1)}%.</span>
         </p>
       )}
       <ul className="divide-y divide-border rounded-lg border border-border text-sm">
         {view.outcomes.slice(0, 40).map((o) => (
           <li key={o.id} className="flex flex-wrap items-center justify-between gap-x-3 px-3 py-1.5">
             <span className="min-w-0 flex-1">{o.outcome}</span>
-            <span className="font-mono text-xs text-muted">bid {cents(o.bid)} · ask {cents(o.ask)}</span>
-            <span className="w-12 text-right font-mono">{cents(o.price)}</span>
+            <span className="text-xs text-muted">{o.shut ? shutWords(view.venue, o.shut) : buyWords(o.bid, o.ask)}</span>
+            <span className="w-12 text-right font-mono" title={basisTitle(o)}>{o.shut ? "–" : chanceOf(o.price)}</span>
           </li>
         ))}
       </ul>
@@ -229,6 +231,7 @@ function MarketDetail({ row }: { row: BoardRowOut }) {
       ) : null}
       {row.rule ? <p className="text-sm"><span className="font-medium">How it settles:</span> {row.rule} <span className="text-xs text-muted">(the start of {venue}'s own rule; the full rules are on {venue})</span></p> : null}
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+        <Fact name="Chance" value={chanceOf(row.price)} note={basisShort(row)} />
         <Fact name="Yes bid / ask" value={`${cents(row.bid)} / ${cents(row.ask)}`} />
         <Fact name="Spread" value={cents(row.spread, 1)} />
         <Fact name="Spread after fees" value={cents(row.spreadAfterFees, 1)} note="buy at the ask, sell at the bid, one-contract taker fee each way" />
@@ -249,7 +252,7 @@ function MarketDetail({ row }: { row: BoardRowOut }) {
       <div className="rounded-lg bg-surface-2/60 px-3 py-2 text-sm">
         {row.other ? (
           <>
-            Same bet on {VENUE[row.other.venue]}: <span className="font-mono">{cents(row.other.price)}</span> (bid {cents(row.other.bid)} · ask {cents(row.other.ask)}, stored {et(row.other.seenAt)}). {notCompared(pairLegs(row, row.other), Date.now()) ?? <>Gap <span className="font-mono">{pts(row.other.gap)}</span>; holding both sides at the asks ({row.other.way ?? "–"}) {row.other.afterFees == null ? "–" : row.other.afterFees > 0 ? <>pays <span className="font-mono text-up">{cents(row.other.afterFees, 1)}</span> a pair after fees</> : <>costs <span className="font-mono">{cents(-row.other.afterFees, 1)}</span> a pair more than it pays, after fees</>}.</>} <span className="text-muted">Rules may differ.</span>
+            Same bet on {VENUE[row.other.venue]}: <span className="font-mono">{chanceOf(row.other.price)}</span> ({buyWords(row.other.bid, row.other.ask)}, stored {et(row.other.seenAt)}). {notCompared(pairLegs(row, row.other), Date.now()) ?? <>Gap <span className="font-mono">{pts(row.other.gap)}</span>; holding both sides at the asks ({row.other.way ?? "–"}) {row.other.afterFees == null ? "–" : row.other.afterFees > 0 ? <>pays <span className="font-mono text-up">{cents(row.other.afterFees, 1)}</span> a pair after fees</> : <>costs <span className="font-mono">{cents(-row.other.afterFees, 1)}</span> a pair more than it pays, after fees</>}.</>} <span className="text-muted">Rules may differ.</span>
             {row.other.url ? <a href={row.other.url} target="_blank" rel="noreferrer" className="ml-1 text-primary underline">Open ↗</a> : null}
           </>
         ) : (
@@ -354,7 +357,7 @@ function FairLine({ row }: { row: BoardRowOut }) {
   const arm = pmPriceLadder.arms.find((x) => x.id === LADDER_ARM_ID[m.arm]);
   return (
     <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted" title={`A bell curve from the ${LADDER_SERIES[m.arm].name} price and its swing, with no drift: ${m.arm === "spx" ? "the last 60 daily closes, over the trading sessions left to the close (holidays and early closes counted as the exchange keeps them)" : "the last 720 hourly prices from Coinbase, the same method as the test"}. Tested ${pmPriceLadder.registered} on ${arm?.rows ?? "–"} past Kalshi questions: ${arm?.said ?? ""}`}>
-      Site's bell curve <span className="font-mono text-fg">{cents(p)}</span> vs price <span className="font-mono">{cents(row.price)}</span>
+      Site's bell curve <span className="font-mono text-fg">{chanceOf(p)}</span> vs the market's <span className="font-mono">{chanceOf(row.price)}</span>
       <EdgeChip word={armWord(m.arm)} />
       <span>context only</span>
     </span>
@@ -394,7 +397,7 @@ function CostNow({ row }: { row: BoardRowOut }) {
   return (
     <>
       <span title={title}>
-        costs <span className="font-mono">{cents(Math.max(c.yes, c.no), 1)}</span> to buy
+        spread and fee cost <span className="font-mono">{cents(Math.max(c.yes, c.no), 1)}</span>
       </span>
       {" · "}
       <span data-break-even="" title="After the taker fee, held to settlement. Yes only makes money if the true chance is above the first figure, No only if it is below the second. Between them neither side pays. Arithmetic on the quote shown, not a forecast.">
@@ -439,7 +442,7 @@ function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; open: bo
             price={row.price}
             showVenue={false}
             readAt={row.seenAt}
-            lead={<>{extra ? <>{extra} · </> : null}<span className="font-mono">{cents(row.bid)}/{cents(row.ask)}</span> · <CostNow row={row} /><LiquidityChip row={row} /></>}
+            lead={<>{extra ? <>{extra} · </> : null}<span title={BUY_TITLE}>{buyWords(row.bid, row.ask)}</span> · <CostNow row={row} /><LiquidityChip row={row} /></>}
             extra={
               <>
                 <BetMoodChip mood={row.mood} />
@@ -454,12 +457,30 @@ function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; open: bo
         </span>
         <span className="shrink-0 max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-3 sm:text-right">
           <VerdictBadge verdict={row.verdict} className="mb-0.5" />
-          <span className="block font-mono text-sm">Yes {cents(row.price)}</span>
+          <span className="block font-mono text-sm" title={basisTitle(row)}>{chanceText(row)}</span>
           {Math.abs(dayMove(row) ?? 0) >= 0.005 ? <BetMove className="block text-xs" venue={row.venue} change={dayMove(row)} suffix="today" /> : null}
         </span>
       </button>
       {open && <div className="px-3 pb-3 sm:px-4"><MarketDetail row={row} /></div>}
     </li>
+  );
+}
+
+/** kpm2-b: the markets no list above holds because their exchange said they are not trading, with its reason. */
+export function NotTradingFold({ venue, off }: { venue: string; off: NonNullable<Board["notTrading"]> }) {
+  return (
+    <Fold inset summary={`Not trading now: ${off.n.toLocaleString("en-US")} ${off.n === 1 ? "market" : "markets"}`} hint={off.counts}>
+      <p className="text-xs text-muted">{VENUE[venue]} answered that these are not trading, so none has a verdict or a place in the lists. One comes back when {VENUE[venue]} next says it trades.</p>
+      <ul className="mt-1 divide-y divide-border text-sm">
+        {off.rows.map((r) => (
+          <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-3 py-1.5" data-not-trading-row="">
+            <span className="min-w-0 flex-1">{r.url ? <a href={r.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">{label(r)}</a> : label(r)}</span>
+            <span className="text-xs text-muted" suppressHydrationWarning>{shutWords(r.venue, r.why)} · said {et(r.saidAt)}</span>
+          </li>
+        ))}
+      </ul>
+      {off.n > off.rows.length && <p className="mt-1 text-xs text-muted">The {off.rows.length} most traded of {off.n.toLocaleString("en-US")}.</p>}
+    </Fold>
   );
 }
 
@@ -840,6 +861,7 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
               </div>
             )}
           </div>
+          {venue !== "both" && board.notTrading ? <NotTradingFold venue={venue} off={board.notTrading} /> : null}
           {venue !== "both" && <ResolvedFold venue={venue} />}
           {venue === "polymarket" && <BigTradesFold />}
           <Fold inset className="mt-3" summary="How this board works" hint="where each figure comes from">

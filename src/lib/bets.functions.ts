@@ -107,7 +107,7 @@ export const loadLiveQuotes = createServerFn({ method: "POST" })
     }
   });
 
-export type QuestionsResult = QuestionPage & { unavailable: string | null; /** tabs28: the rows came without their verdicts and moods; loadQuestionMarks gives them. */ marksPending?: boolean };
+export type QuestionsResult = QuestionPage & { unavailable: string | null; /** tabs28: the rows came without their verdicts and moods; loadQuestionMarks gives them. */ marksPending?: boolean; /** kpm2-b: markets of each exchange left out of the ordinary lists as not trading. */ leftOut?: { kalshi: number; polymarket: number } };
 
 /** How long one page of questions is reused on one server instance. */
 const QUESTIONS_TTL_MS = 60_000;
@@ -130,13 +130,22 @@ export const loadQuestions = createServerFn({ method: "POST" })
     // pipeline2: one page of questions is a pass over every open bet (1.7 s a call, the costliest page statement on
     // 2026-12-19). The same page asked again within a minute on this instance is answered from memory; the bets
     // themselves change twice an hour. A watch list or a search is read fresh.
+    // kpm2-b: markets their exchange has said are not trading are left out of the ordinary lists, and marked in a search.
+    const off = await import("@/lib/shut-markets.server").then((m) => m.shutIds(sql)).catch(() => ({ kalshi: [] as string[], polymarket: [] as string[], store: {} }));
     const page = data && (data.q || data.keys)
       ? await searchQuestions(sql, data)
-      : structuredClone((await cachedRead(sql, `questions:${JSON.stringify(data ?? {})}`, QUESTIONS_TTL_MS, () => searchQuestions(sql, data), Date.now(), { memoryOnly: true })).value); // a copy: the moods and verdicts below are written onto its rows
+      : structuredClone((await cachedRead(sql, `questions:${JSON.stringify(data ?? {})}`, QUESTIONS_TTL_MS, () => searchQuestions(sql, data, { notTrading: off }), Date.now(), { memoryOnly: true })).value); // a copy: the moods and verdicts below are written onto its rows
     // bets4, bets5: each question's stored coverage mood and its verdict, from the board's shared reads. tabs28: only when
     // this server holds them already; otherwise the list answers now and the page asks for them next (loadQuestionMarks).
     const marked = await import("@/lib/bets-board.server").then((m) => m.attachMarksAtHand(sql, page.rows)).catch(() => false);
-    return { ...page, unavailable: null, marksPending: !marked };
+    const { shutNow } = await import("@/lib/shut-markets");
+    for (const r of page.rows) {
+      for (const o of r.top) {
+        const e = shutNow(off.store, { venue: r.venue, id: o.id, seenAt: o.at });
+        if (e) o.shut = e.why;
+      }
+    }
+    return { ...page, unavailable: null, marksPending: !marked, leftOut: { kalshi: off.kalshi.length, polymarket: off.polymarket.length } };
   });
 
 export type QuestionMarks = Record<string, Pick<QuestionRow, "mood" | "verdict">>;

@@ -48,6 +48,42 @@ Left as it is:
 - The line under a Best bets row saying what it was ranked on keeps the figures of the moment it was ranked, and says so.
 - The day's move is not recomputed against the newer price: the exchange's own day has moved on too.
 
+## Part b: what each price is, and markets that no longer trade (kpm2-b, 2026-12-30)
+
+**Two words, two units.** A chance is a percentage. A price is in cents and is only ever what a share costs to buy now:
+Yes at the best ask, No at one dollar less the best bid. The middle of the bid and ask is a chance, never a price. Before,
+lists wrote the middle as "45¢", which nobody could buy at: on the stored rows the ask was higher by 1.36¢ on average on
+Kalshi and 0.80¢ on Polymarket.
+
+| Book | Kalshi (870 stored rows) | Polymarket (809) | What the page says |
+|---|---|---|---|
+| Bid and ask within 20¢ | 714 | 661 | Chance from the middle; what Yes and No cost |
+| Both, further apart | 6 | 5 | Chance from the last trade, held inside the two offers and marked |
+| No seller of Yes | 129 | 27 | "nobody is selling Yes", and what No costs |
+| No buyer of Yes | 21 | 116 | What Yes costs, "nobody is selling No" |
+| Neither, or bid above ask | 0 | 0 | No price is given |
+
+All 1,679 rows were run through the new code: what Yes and No cost matched the stored bid and ask on every one, and every
+chance called "the middle" was the middle. The last two states did not occur in them, so they are checked by hand-worked
+cases in src/lib/shut-markets.test.ts.
+
+**Markets that no longer trade.** Kalshi answers when asked about a market that is paused, closed or settled. The site
+counted those answers and threw them away, so finished games kept their last price at the top. Asked at 07:01 UTC about
+the 200 stored Kalshi rows with the oldest prices, it said 157 were not trading: 154 of the 192 rows over 45 minutes old,
+and 23 of the first 30 rows of the board. The answers and Kalshi's reason are now kept. Such a market leaves every list, gets no
+verdict, gap or "cheaper" mark, and is named apart under "Not trading now". A later read that finds it trading brings it
+back. No BUY was shown on any of them, and all 161 legs of the matched questions and shown pairs asked were trading.
+
+How many were paused, waiting for a result or settled is not known: that check kept only "not trading".
+
+Registered tests keep reading the stored rows as before. Four read the board as shown and can have logged rows on markets
+that no longer traded; their results were not read and no row was changed: 2026-12-14-bets5-verdict-forward,
+2026-12-19-bets6-ladder-forward, 2026-12-20-bets8-history-v2-forward, 2026-12-20-bets8-time-decay-forward.
+
+Requests to an exchange added: none. One small stored row more is read, at most once every two minutes per server.
+
+Left as it is: a re-read brings the price but not the number of shares on offer, so that number can be older than the price.
+
 ## Not verified
 
 - None of the new screens has been seen in a browser. They need the live check after release.
@@ -59,3 +95,5 @@ Left as it is:
 - fix: Best bets works out how old each quote is while you look, not when the list was made. A row that only compares two exchanges is left out of the ranking once either price is over 45 minutes old, and the page names it with both ages.
 - fix: On the Kalshi and Polymarket market lists, a day's move is no longer shown beside a newer price it was not measured to.
 - data: The strategy view no longer quotes two average results that had no source. It now gives the published figure for Kalshi buyers and sellers, with a link to the study.
+- fix: Kalshi and Polymarket markets that have closed, settled or paused no longer sit in the lists with an old price and a verdict once the exchange says they are not trading. They are named apart with the reason, and return when they trade again.
+- feature: On the Kalshi and Polymarket tabs a chance is now always a percentage, and a price in cents is always what a share costs to buy: Yes at the asking price, No at one dollar less the bid. Where nobody is selling a side, the page says so.
