@@ -11,6 +11,7 @@
 //     Polymarket's closed markets and its largest trades.
 // Nothing here is a forecast, sizes a stake, places an order or advises anyone. Every figure is display only.
 import { kalshiOrderFee, kalshiRateOf } from "./bets.ts";
+import { moveBesideLive } from "./quote-age.ts";
 import { legFee, LIST_CONTRACTS, pairBest, takerFeeOne } from "./bets-strategy.ts";
 
 // ------------------------------------------------------------------ subjects
@@ -69,6 +70,8 @@ export type BoardBet = {
   exclusive: boolean;
   /** When the stored quote was read from the exchange (ISO). */
   seenAt: string | null;
+  /** The list's own price, when a newer read was laid over it: changeDay and changeHour are moves up to THIS price (kpm2). */
+  storedPrice?: number | null;
   /** The second named side of a two-sided bet (a game's other team), '' when the listing names one side only. */
   otherName?: string;
 };
@@ -220,7 +223,7 @@ export function firstBy<T>(rows: readonly T[], order: (a: T, b: T) => number, n:
 export function leadLists(rows: BoardBet[], now: number, n: number = BOARD_RULE.lead): Lead {
   const open = rows.filter((b) => isOpen(b, now));
   const byId = (a: BoardBet, b: BoardBet) => (a.venue + a.id < b.venue + b.id ? -1 : a.venue + a.id > b.venue + b.id ? 1 : 0);
-  const movers = firstBy(open.filter((b) => b.changeDay != null && Math.abs(b.changeDay) >= BOARD_RULE.moverMin - 1e-9 && dollarsDay(b) >= BOARD_RULE.moverMinDollars && b.price != null && b.price > BOARD_RULE.moverDecided && b.price < 1 - BOARD_RULE.moverDecided && (spreadOf(b.bid, b.ask) ?? 0) <= BOARD_RULE.moverMaxSpread + 1e-9), (a, b) => Math.abs(b.changeDay as number) - Math.abs(a.changeDay as number) || byId(a, b), n);
+  const movers = firstBy(open.filter((b) => b.changeDay != null && moveBesideLive(b.storedPrice ?? null, b.price, b.changeDay) != null && Math.abs(b.changeDay) >= BOARD_RULE.moverMin - 1e-9 && dollarsDay(b) >= BOARD_RULE.moverMinDollars && b.price != null && b.price > BOARD_RULE.moverDecided && b.price < 1 - BOARD_RULE.moverDecided && (spreadOf(b.bid, b.ask) ?? 0) <= BOARD_RULE.moverMaxSpread + 1e-9), (a, b) => Math.abs(b.changeDay as number) - Math.abs(a.changeDay as number) || byId(a, b), n);
   const opened = open.filter((b) => {
     const h = hoursTo(b.listedAt, now);
     return h != null && h <= 0 && h >= -BOARD_RULE.newHours;
@@ -770,7 +773,7 @@ export function withHot<T extends { venue: string; id: string; price: number | n
     const at = Date.parse(h.at);
     const seen = r.seenAt ? Date.parse(r.seenAt) : NaN;
     if (!Number.isFinite(at) || (Number.isFinite(seen) && at <= seen)) return r;
-    return { ...r, price: h.price, bid: h.bid, ask: h.ask, ...(h.bidSize !== undefined ? { bidSize: h.bidSize, askSize: h.askSize ?? null } : {}), seenAt: new Date(at).toISOString() };
+    return { ...r, storedPrice: r.price, price: h.price, bid: h.bid, ask: h.ask, ...(h.bidSize !== undefined ? { bidSize: h.bidSize, askSize: h.askSize ?? null } : {}), seenAt: new Date(at).toISOString() };
   });
 }
 

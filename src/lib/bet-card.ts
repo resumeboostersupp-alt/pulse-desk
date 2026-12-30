@@ -139,7 +139,7 @@ export function betKpis(board: BetBoardKpiIn, now = Date.now()): BetKpi[] {
     { key: "both", label: "On both exchanges", value: sumFilter(board, "matched").toLocaleString("en-US"), title: "Markets whose question and outcome match one on the other exchange word for word (the rules are not compared)" },
     { key: "mover", label: "Biggest mover today", value: moved ? `${moved.text} pts` : "–", sub: mover ? rowLabel(mover) : undefined, title: moved ? moved.title : "No market moved two points or more on $500 or more of trading" },
     { key: "volume", label: "Most traded today", value: top ? `$${short(top.dollarsDay)}` : "–", sub: top ? rowLabel(top) : undefined, title: "Dollars traded in the last 24 hours (Kalshi contracts valued at the price)" },
-    { key: "age", label: "Stored list read", value: age ? age.replace(/^read /, "") : "–", title: "When the newest market in the stored list was read; the list is re-read every half hour" },
+    { key: "age", label: "Newest price read", value: age ? age.replace(/^read /, "") : "–", title: "When the newest price on this board was read; each row says when its own was" },
   ];
 }
 

@@ -284,7 +284,7 @@ export function BetsStrategy({ venue, tab, onOpenTests }: { venue?: "kalshi" | "
           </div>
           <div className="mt-3 space-y-2 text-xs text-muted">
             <p>What the grades mean: A, peer-reviewed with a large sample; B, a working paper or a vendor that shows its data and method; C, practitioner convention untested here. This site set the grade on each row; its own test result beside it counts for more.</p>
-            <p>From outside reading, not measured by this site: the average Kalshi contract bought has returned about −20%, and about 3 in 100 Polymarket accounts show lasting skill. Most people who trade these markets lose.</p>
+            <p>From outside reading, not measured by this site: on Kalshi, people who took the price on offer lost about 32% on average and people whose own offers were taken lost about 10%, over more than 300,000 contracts (<a className="text-primary hover:underline" href="https://cepr.org/voxeu/columns/economics-kalshi-prediction-market" target="_blank" rel="noreferrer">Bürgi, Deng and Whelan, CESifo Working Paper 12122, 2025</a>).</p>
             <p>The arithmetic for one contract: expected profit = q − p − fee, where q is the chance the outcome happens, p the price paid and fee the exchange's fee. It is only as good as q, and this site shows a q only from a source that has passed its forward record. Kalshi's taker fee is 0.07 × p × (1 − p) per contract, rounded up to the cent on each order (2¢ on one contract at 50¢); makers pay nothing except on series Kalshi designates, at 0.0175 × p × (1 − p). Polymarket charges what each market's own listing states, on the same p × (1 − p) shape; many list none.</p>
           </div>
           {onOpenTests ? (

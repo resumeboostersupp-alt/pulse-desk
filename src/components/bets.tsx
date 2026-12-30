@@ -34,6 +34,7 @@ import { WrongRecord } from "@/components/bet-accuracy";
 import { LiveQuote } from "@/components/ui/live-quote";
 import { betUnderlying } from "@/lib/bet-underlying";
 import { ReadAt } from "@/components/ui/read-at";
+import { lineReads } from "@/lib/quote-age";
 import { useShowFirst } from "@/components/ui/show-first";
 import { FIRST_ROWS } from "@/lib/show-first";
 
@@ -56,7 +57,7 @@ const storedClock = (asOf: string | null) => storedWhen(asOf);
  */
 const NO_ROWS: QuestionRow[] = [];
 
-function Question({ row, pending = false, rank, open, onToggle, watched, onWatch, showVenue = true, stored, shut = false, readAt, live = false }: { row: QuestionRow; /** The verdict is still being read (tabs28). */ pending?: boolean; rank: number | null; open: boolean; onToggle: (anchor: HTMLElement | null, close?: boolean) => void; watched: boolean; onWatch: () => void; showVenue?: boolean; stored: string | null; /** The exchange said just now that the shown outcome is not trading (betsnext2, debug2 B3). */ shut?: boolean; /** When the stored list was read (the row's price when it is not live). */ readAt: string | null; /** The shown outcome's price was asked of the exchange just now. */ live?: boolean }) {
+export function Question({ row, pending = false, rank, open, onToggle, watched, onWatch, showVenue = true, stored, shut = false, live = false }: { row: QuestionRow; /** The verdict is still being read (tabs28). */ pending?: boolean; rank: number | null; open: boolean; onToggle: (anchor: HTMLElement | null, close?: boolean) => void; watched: boolean; onWatch: () => void; showVenue?: boolean; /** The exchange was asked just now and gave no price for it: the price is a stored one. */ stored: boolean; /** The exchange said just now that the shown outcome is not trading (betsnext2, debug2 B3). */ shut?: boolean; /** The shown outcome's price was asked of the exchange just now. */ live?: boolean }) {
   const lead = leaderOf(row.top, row.exclusive);
   const field = row.exclusive && row.top.length > 1;
   const self = useRef<HTMLLIElement>(null);
@@ -68,6 +69,8 @@ function Question({ row, pending = false, rank, open, onToggle, watched, onWatch
   const moved = line?.moved ?? null;
   const next = line?.next ?? [];
   const pick = line?.pick ?? null;
+  // kpm2: the age beside a row is the shown price's own, not the newest read in the whole list.
+  const reads = lineReads(line?.lead.id, next.map((o) => o.id), row.top);
   const under = betUnderlying(row.title);
   return (
     <li ref={self} className={`scroll-mt-20 ${open ? "bg-surface-2/40" : ""}`}>
@@ -91,7 +94,7 @@ function Question({ row, pending = false, rank, open, onToggle, watched, onWatch
               // Kalshi contracts are valued at the price only for a single bet; a field's contracts span many prices.
               price={row.outcomes === 1 ? (row.top[0]?.price ?? null) : null}
               showVenue={showVenue}
-              readAt={shut ? null : readAt}
+              readAt={shut ? null : reads.at}
               live={live && !shut}
               extra={
                 <>
@@ -108,7 +111,7 @@ function Question({ row, pending = false, rank, open, onToggle, watched, onWatch
                 <LiveQuote id={under.id} kind={under.kind} fallback={null} staleAge={false} />
               </span>
             )}
-            {next.length > 0 && <span className="mt-0.5 block truncate text-[13px] text-muted">then {next.map((o) => `${o.outcome} ${chancePct(o.price)}`).join(", ")}</span>}
+            {next.length > 0 && <span className="mt-0.5 block truncate text-[13px] text-muted">then {next.map((o) => `${o.outcome} ${chancePct(o.price)}`).join(", ")}{reads.nextUnknown ? <span data-next-read=""> · read at a time not stored</span> : reads.nextAt ? <span data-next-read=""> · <ReadAt at={reads.nextAt} every="30 min" /></span> : null}</span>}
             {/* bets5: the question's verdict reason and tested record (the badge leads the right-hand column). */}
             <VerdictLines verdict={row.verdict} outcome={row.verdict?.outcome} className="mt-0.5" />
             {pending && !row.verdict && <span className="mt-0.5 block min-h-8 text-xs text-muted sm:min-h-4" data-verdict-pending>Reading the verdict…</span>}
@@ -268,7 +271,7 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra, frame }:
   // A ranking order already keeps out what is settled, and a search or the starred list shows exactly what was asked for.
   const keepSettled = decided || watching || !!q || sort === "movers" || sort === "sure" || sort === "open" || sort === "payout";
   /** The last live read that answered, kept so the timed re-read of the stored list does not drop it (audit M10). */
-  const lastLive = useRef<{ at: string; quotes: Record<string, { price: number | null; bid: number | null; ask: number | null }>; refused: boolean; shut: string[] } | null>(null);
+  const lastLive = useRef<{ at: string; quotes: Record<string, { price: number | null; bid: number | null; ask: number | null; at?: string }>; refused: boolean; shut: string[] } | null>(null);
   /** Questions on screen whose shown outcome the exchange said is not trading just now (moved to the end, labelled). */
   const [shutRows, setShutRows] = useState<Set<string>>(new Set());
   useEffect(() => {
@@ -293,7 +296,7 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra, frame }:
           quoted.add(String(o.id));
           // The day's move comes from the stored list. Once the live price has left the stored one by a point or
           // more, that move is out of date (an in-play game can swing tens of points in minutes), so it is not shown.
-          return { ...o, price: quote.price, bid: quote.bid, ask: quote.ask, change: moveBesideLive(o.price, quote.price, o.change) };
+          return { ...o, price: quote.price, bid: quote.bid, ask: quote.ask, at: quote.at ?? read.at, change: moveBesideLive(o.price, quote.price, o.change) };
         });
         if (row.exclusive && top.length > 1) top.sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
         // A question counts as live only when the outcome shown as its leader has a live quote: a batch cut short
@@ -420,18 +423,18 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra, frame }:
   const liveLine = !liveAt
     ? result?.rows.length
       ? questionsLive
-        ? `Showing the stored prices from ${storedClock(result.asOf)} while ${exchange} ${only ? "is" : "are"} asked for live ones…`
+        ? `Showing stored prices, each with its own age, while ${exchange} ${only ? "is" : "are"} asked for live ones…`
         : // kpm1: live prices are asked for only once Questions is open; the line said they were being asked for on every sub-tab, and never finished.
           `Stored prices, the newest read ${storedClock(result.asOf)}. Live ones are asked for in Questions.` // two lines on a phone at most, the box's height
       : questionsLive
         ? `Asking ${exchange} for live prices…`
         : "Reading the stored prices…"
     : liveAt.failed
-      ? `The live check did not answer, so every price below is the stored one from ${storedClock(result?.asOf ?? null)}.`
+      ? "The live check did not answer, so every price below is a stored one; each row says when its own was read."
       : liveAt.rows === 0 && liveAt.of > 0
-        ? `${only ? VENUE[only] : "Neither exchange"} ${liveAt.refused ? "refused" : "did not answer"} the live check at ${nyTime(Date.parse(liveAt.at))}, so every price below is the stored one from ${storedClock(result?.asOf ?? null)}, marked "stored price".`
+        ? `${only ? VENUE[only] : "Neither exchange"} ${liveAt.refused ? "refused" : "did not answer"} the live check at ${nyTime(Date.parse(liveAt.at))}, so every price below is a stored one, marked "stored price" with its own age.`
         : liveAt.rows < liveAt.of
-          ? `Live prices for ${liveAt.rows} of the ${liveAt.of} questions below, asked at ${nyTime(Date.parse(liveAt.at))}; the rest show the stored price from ${storedClock(result?.asOf ?? null)}, marked "stored price".${liveAt.refused ? " One exchange refused." : ""}`
+          ? `Live prices for ${liveAt.rows} of the ${liveAt.of} questions below, asked at ${nyTime(Date.parse(liveAt.at))}; the rest show a stored price, marked "stored price" with its own age.${liveAt.refused ? " One exchange refused." : ""}`
           : `Live prices, asked at ${nyTime(Date.parse(liveAt.at))}`;
   const allLive = !!liveAt && !liveAt.failed && liveAt.of > 0 && liveAt.rows === liveAt.of;
   return (
@@ -466,7 +469,7 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra, frame }:
             </p>
             <p className="text-muted">
               Where one of several outcomes must win, such as who gets a nomination, the outcomes are shown together with the front-runner first. A bet that stands alone is a yes-or-no question, and the likelier side is named.
-              {result?.cover ? ` ${result.cover.kalshiWhole ? "All of Kalshi's quoted markets are here" : "Kalshi's list is too long for one pass, so each refresh reads a stretch and continues where the last stopped"}; Polymarket is its ${result.cover.polymarketEvents.toLocaleString("en-US")} most traded events.${Number.isFinite(Number(result.cover.kalshiPages)) ? ` The last refresh that stored anything read ${Number(result.cover.kalshiPages).toLocaleString("en-US")} ${Number(result.cover.kalshiPages) === 1 ? "page" : "pages"} of Kalshi's list` : " How many pages of Kalshi's list the last refresh read is not on record"}${result.cover.refused ? ", and an exchange refused a request during it, so part of the list may be older than the rest." : ", and neither exchange refused a request during it."}` : ""} Which questions are listed, and their order, come from the stored list{result?.asOf ? `, last re-read at ${result.asOf.slice(11)} UTC` : ""}, which is re-read every half hour; the prices beside them are asked of the exchange when the page opens, every five minutes after while it is in view, and when you come back to it, and a question the exchange did not price just now is marked "stored price" with that time. The percentage is the chance the crowd gives for the outcome named above it, and the small figure beside it is the move over the last day in points, from the stored list; it is left off a row whose live price has moved a point or more from the stored one, because it would then be out of date. The site only reads these markets and cannot place a bet.
+              {result?.cover ? ` ${result.cover.kalshiWhole ? "All of Kalshi's quoted markets are here" : "Kalshi's list is too long for one pass, so each refresh reads a stretch and continues where the last stopped"}; Polymarket is its ${result.cover.polymarketEvents.toLocaleString("en-US")} most traded events.${Number.isFinite(Number(result.cover.kalshiPages)) ? ` The last refresh that stored anything read ${Number(result.cover.kalshiPages).toLocaleString("en-US")} ${Number(result.cover.kalshiPages) === 1 ? "page" : "pages"} of Kalshi's list` : " How many pages of Kalshi's list the last refresh read is not on record"}${result.cover.refused ? ", and an exchange refused a request during it, so part of the list may be older than the rest." : ", and neither exchange refused a request during it."}` : ""} Which questions are listed, and their order, come from the stored list{result?.asOf ? `, whose newest price was read at ${result.asOf.slice(11)} UTC` : ""}, which is re-read every half hour; the prices beside them are asked of the exchange when the page opens, every five minutes after while it is in view, and when you come back to it, and a question the exchange did not price just now is marked "stored price" with the time its own price was read. The percentage is the chance the crowd gives for the outcome named above it, and the small figure beside it is the move over the last day in points, from the stored list; it is left off a row whose live price has moved a point or more from the stored one, because it would then be out of date. The site only reads these markets and cannot place a bet.
             </p>
             {bets > 0 && (
               <p className="text-muted">
@@ -650,9 +653,8 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra, frame }:
               watched={watch.includes(`${row.venue}|${row.key}`)}
               onWatch={() => toggleWatch(`${row.venue}|${row.key}`)}
               showVenue={!only}
-              stored={liveRows && !liveRows.has(`${row.venue}|${row.key}`) ? storedClock(result?.asOf ?? null) : null}
+              stored={!!liveRows && !liveRows.has(`${row.venue}|${row.key}`)}
               shut={shutRows.has(`${row.venue}|${row.key}`)}
-              readAt={result?.asOf ?? null}
               live={!!liveRows && liveRows.has(`${row.venue}|${row.key}`)}
             />
           ))}

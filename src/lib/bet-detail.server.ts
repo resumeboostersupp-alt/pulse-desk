@@ -10,6 +10,7 @@ import { parsePolyBook } from "@/lib/kalshi-sources";
 import { candleVolumes } from "@/lib/bet-moves";
 import { loadRefusals, saveRefusals } from "@/lib/bets.server";
 import { DETAIL_TICKERS_SQL, fromBatch, tickerBatches, type KalshiBatch } from "@/lib/audit17/kalshi-batch";
+import { readSpan } from "@/lib/quote-age";
 import { getJson as fetchJson, isRefusal, liveCloseOf, liveState, openOnExchange, parseKey, refusedSince, hostOf, timeLeft } from "@/lib/bets-guard";
 
 const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
@@ -30,7 +31,9 @@ export type DetailOutcome = {
   change: number | null;
   volumeDay: number;
   /** The same bet on the other exchange, when every word of question and outcome agrees. */
-  elsewhere: { venue: string; bid: number | null; ask: number | null; url: string } | null;
+  elsewhere: { venue: string; bid: number | null; ask: number | null; url: string; /** When that exchange's quote was stored (ISO; kpm2). */ seenAt?: string | null } | null;
+  /** When THIS outcome's stored quote was read, "YYYY-MM-DD HH:MM" UTC (kpm2: the first outcome's time stood for all of them). */
+  storedAt?: string | null;
   /** True when the exchange's live answer included this outcome, so its quote is of this moment and not the stored one. */
   fresh?: boolean;
   /** True when the exchange's live answer says this outcome has stopped trading: its quote is the last one, not one on offer. */
@@ -64,8 +67,10 @@ export type BetDetail = {
   live: boolean;
   /** When the quotes are from: an ISO time when live, else the stored list's time as "YYYY-MM-DD HH:MM" (UTC). */
   at: string;
-  /** When the stored quotes were read, as "YYYY-MM-DD HH:MM" UTC, for the outcomes the live answer left out. */
+  /** When the OLDEST of the listed stored quotes was read, as "YYYY-MM-DD HH:MM" UTC; each outcome carries its own (kpm2). */
   storedAt: string;
+  /** The newest of them, when they were not read together; else null. */
+  storedTo?: string | null;
   /** How many listed outcomes still show a stored quote because the live answer left them out. */
   stale: number;
   /** True when the exchange says every listed outcome has stopped trading, or the stored closing time has passed and no outcome was quoted as trading just now. */
@@ -181,7 +186,8 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
   const [{ n: total, open_close: openClose, last_close: lastClose }] = (await sql.query(`select count(*)::int as n, min(closes_at) filter (where closes_at > now()) as open_close, max(closes_at) as last_close from bets where venue = $1 and ${field ? "event_id" : "id"} = $2`, [venue, id])) as unknown as Array<{ n: number; open_close: string | Date | null; last_close: string | Date | null }>;
   const first = rows[0];
   const num = (x: unknown) => (x == null || !Number.isFinite(Number(x)) ? null : Number(x));
-  const outcomes: DetailOutcome[] = rows.map((row) => ({ id: String(row.id), outcome: String(row.outcome ?? "") || String(row.event ?? ""), other: row.other ?? "", price: unit(num(row.price)), bid: unit(num(row.bid)), ask: unit(num(row.ask)), askSize: null, bidSize: null, change: num(row.change_day), volumeDay: Number(row.volume_day) || 0, elsewhere: null, fresh: false, closesAt: isoOrNull(row.closes_at) }));
+  const outcomes: DetailOutcome[] = rows.map((row) => ({ id: String(row.id), outcome: String(row.outcome ?? "") || String(row.event ?? ""), other: row.other ?? "", price: unit(num(row.price)), bid: unit(num(row.bid)), ask: unit(num(row.ask)), askSize: null, bidSize: null, change: num(row.change_day), volumeDay: Number(row.volume_day) || 0, elsewhere: null, storedAt: row.seen ?? null, fresh: false, closesAt: isoOrNull(row.closes_at) }));
+  const span = readSpan(rows.map((row) => row.seen));
   const closeAt = openClose ?? lastClose ?? first.closes_at;
   const closeTime = closeAt == null ? NaN : new Date(closeAt).getTime();
   const closesAt = Number.isFinite(closeTime) ? new Date(closeTime).toISOString() : null;
@@ -203,8 +209,9 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
     // rate the board and the gaps list charge; the stake figures charged the standard 0.07 whatever the series.
     feeRate: venue === "kalshi" ? kalshiRateOf(num(first.fee_rate)) : null,
     live: false,
-    at: first.seen ?? "",
-    storedAt: first.seen ?? "",
+    at: span?.from ?? "",
+    storedAt: span?.from ?? "",
+    storedTo: span?.to ?? null,
     stale: outcomes.length,
     closed: closesAt != null && Date.parse(closesAt) <= Date.now(),
     note: "",
@@ -228,11 +235,11 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
   // The same bets on the other exchange, by the strict key. A key held twice over there cannot say which is meant.
   const keys = rows.map((row) => row.match_key).filter(Boolean);
   if (keys.length) {
-    const others = (await sql.query(`select venue, match_key, bid, ask, url, count(*) over (partition by match_key) as same from bets where venue <> $1 and match_key = any($2::text[]) and (closes_at is null or closes_at > now())`, [venue, keys])) as unknown as Array<{ venue: string; match_key: string; bid: number | null; ask: number | null; url: string; same: number }>;
+    const others = (await sql.query(`select venue, match_key, bid, ask, url, seen_at, count(*) over (partition by match_key) as same from bets where venue <> $1 and match_key = any($2::text[]) and (closes_at is null or closes_at > now())`, [venue, keys])) as unknown as Array<{ venue: string; match_key: string; bid: number | null; ask: number | null; url: string; seen_at: unknown; same: number }>;
     const byKey = new Map(others.filter((o) => Number(o.same) === 1).map((o) => [o.match_key, o]));
     rows.forEach((row, k) => {
       const hit = row.match_key ? byKey.get(row.match_key) : undefined;
-      if (hit) outcomes[k].elsewhere = { venue: hit.venue, bid: unit(num(hit.bid)), ask: unit(num(hit.ask)), url: hit.url ?? "" };
+      if (hit) outcomes[k].elsewhere = { venue: hit.venue, bid: unit(num(hit.bid)), ask: unit(num(hit.ask)), url: hit.url ?? "", seenAt: isoOrNull(hit.seen_at) };
     });
   }
 
@@ -416,7 +423,7 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
   // The exchange's own word beats the stored closing time: Polymarket's end date is an estimate, and a market past it
   // often still trades until it is resolved. An outcome quoted as trading just now means the question is open.
   else if (out.live) out.closed = false;
-  const seen = out.storedAt ? `${out.storedAt} UTC` : "the last refresh";
+  const seen = !out.storedAt ? "the last refresh" : out.storedTo ? `between ${out.storedAt} and ${out.storedTo} UTC (each outcome below shows its own time)` : `${out.storedAt} UTC`;
   if (failed === "cooling") out.note = `${venue === "kalshi" ? "Kalshi" : "Polymarket"} refused a request from this site a short while ago, so it is not asked again yet. These are the stored quotes from ${seen}.`;
   else if (failed === "refused") out.note = `${venue === "kalshi" ? "Kalshi" : "Polymarket"} refused the live check, so these are the stored quotes from ${seen}.`;
   else if (failed === "silent") out.note = `${venue === "kalshi" ? "Kalshi" : "Polymarket"} did not answer in time, so these are the stored quotes from ${seen}.`;

@@ -132,7 +132,8 @@ test("stage E: a newer read of a most-traded bet replaces the shown quote and it
     ["polymarket|D", { at: "2026-12-14T12:02:00.000Z", price: null, bid: null, ask: null }],
   ]);
   const out = withHot(rows, hot);
-  assert.deepEqual(out[0], { venue: "kalshi", id: "A", price: 0.47, bid: 0.46, ask: 0.48, seenAt: "2026-12-14T12:02:10.000Z", x: 1 });
+  // storedPrice (kpm2): the price the list's own day move belongs to.
+  assert.deepEqual(out[0], { venue: "kalshi", id: "A", storedPrice: 0.4, price: 0.47, bid: 0.46, ask: 0.48, seenAt: "2026-12-14T12:02:10.000Z", x: 1 });
   // The stored read is newer than the hot one: kept.
   assert.equal(out[1], rows[1]);
   // A row with no read time takes the hot read whole (bid and all).

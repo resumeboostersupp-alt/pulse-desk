@@ -160,7 +160,7 @@ export function payoff(cost: number, closesAt: string | null, now: number): Payo
 const cents = (x: number) => `${(x * 100).toFixed(1)}¢`;
 const pctOf = (x: number) => (x < 0.005 ? "under 1%" : x > 0.995 ? "over 99%" : `${Math.round(x * 100)}%`);
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
-const agoWords = (m: number | null) => (m == null ? "at a time not stored" : m < 60 ? `${Math.round(m)} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`);
+export const agoWords = (m: number | null) => (m == null ? "at a time not stored" : m < 60 ? `${Math.round(m)} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`);
 
 // ------------------------------------------------------------------ the stored facts of one listing, and its rule
 
@@ -312,7 +312,7 @@ export type BestBet = {
   leg: Leg;
   second: Leg | null;
   /** The same side's cost on the other venue, where the two listings are the same bet. */
-  other: { venue: VenueId; id: string; cost: number } | null;
+  other: { venue: VenueId; id: string; cost: number; /** When that price was read (kpm2). */ quoteAt?: string | null } | null;
   /** The listed side's chance according to the reason, where the reason implies one (outside view, model). */
   implied?: number | null;
   cost: number;
@@ -394,7 +394,7 @@ const legOf = (f: Fact, side: "yes" | "no", now: number): Leg | null => {
 const quoteOf = (f: Fact): VenueQuote => ({ venue: f.venue, id: f.id, url: f.url, bid: f.bid, ask: f.ask, bidSize: f.bidSize, askSize: f.askSize, feeRate: f.feeRate, settles: f.settles, closesAt: f.closesAt, seenAt: f.seenAt });
 const twoSided = (f: Fact) => f.bid != null && f.ask != null && f.bid > 0 && f.ask < 1 && f.ask > f.bid;
 const older = (a: number | null, b: number | null) => (a == null || b == null ? null : Math.max(a, b));
-const staleLine = (ageMin: number | null) => (ageMin == null ? "The quote's time is not stored: treat the price as stale." : ageMin > BEST_BETS_RULE.staleMinutes ? `Stale: the quote was read ${agoWords(ageMin)}, so this row is ranked lower and the price may be gone.` : null);
+export const staleLine = (ageMin: number | null, limit: number = BEST_BETS_RULE.staleMinutes) => (ageMin == null ? "The quote's time is not stored: treat the price as stale." : ageMin > limit ? `Stale: the quote was read ${agoWords(ageMin)}, so this row is ranked lower and the price may be gone.` : null);
 const sizeWords = (l: Leg) => (l.size != null ? `about ${Math.round(l.size).toLocaleString("en-US")} shares at that price` : "size at that price not stored");
 
 export type PairIn = { key: string; kalshi: Fact; polymarket: Fact };
@@ -586,7 +586,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
         key: `price-saving:${p.key}:${side}`,
         merge: `pair|${p.key}|${side}`,
         second: null,
-        other: { venue: dear.venue, id: dear.id, cost: dear.cost },
+        other: { venue: dear.venue, id: dear.id, cost: dear.cost, quoteAt: dear.quoteAt },
         score: (saving - allow) * freshness(age),
         scoreLine: `saving ${cents(saving)} less ${cents(allow)} for the quotes' age × freshness ${freshness(age)}`,
         stale: age == null || age > R.staleMinutes,
@@ -678,7 +678,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
         key: `outside-view:${f.venue}:${f.id}:${side}`,
         merge: `${canon.get(fk(f.venue, f.id)) ?? fk(f.venue, f.id)}|${side}`,
         second: null,
-        other: there && thereLeg ? { venue: useThere ? f.venue : there.venue, id: useThere ? f.id : there.id, cost: useThere ? here.cost : thereLeg.cost } : null,
+        other: there && thereLeg ? { venue: useThere ? f.venue : there.venue, id: useThere ? f.id : there.id, cost: useThere ? here.cost : thereLeg.cost, quoteAt: useThere ? here.quoteAt : thereLeg.quoteAt } : null,
         implied: sideChance,
         score: left * srcW * fr,
         scoreLine: `gap ${cents(Math.abs(view.gap))} less cost ${cents(view.cost)}, spread ${cents(view.spread ?? 0)} and age ${cents(allow)} = ${cents(left)} × ${srcW} for ${view.n} ${view.n === 1 ? "source" : "sources"} × freshness ${fr}`,
