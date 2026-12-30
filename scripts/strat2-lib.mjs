@@ -43,9 +43,9 @@ export function checkOf({ rows, lines, cash }) {
     yields,
   };
 }
-/** The second program's answer, `mode` lines or check. */
+/** The second program's answer: lines or check from line.py, batch from batch.py. */
 export function second(mode) {
-  const r = spawnSync("python3", ["-I", here("../research/strat2/second/line.py"), mode, cacheDir()], { encoding: "utf8", maxBuffer: 1 << 28, timeout: 300_000 });
+  const r = spawnSync("python3", ["-I", here(`../research/strat2/second/${mode === "batch" ? "batch" : "line"}.py`), mode, cacheDir()], { encoding: "utf8", maxBuffer: 1 << 28, timeout: 300_000 });
   if (r.status !== 0) throw new Error(`the second program stopped: ${r.error ?? r.stderr.slice(-2000)}`);
   return JSON.parse(r.stdout);
 }

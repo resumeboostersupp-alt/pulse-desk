@@ -1,0 +1,225 @@
+{
+ "Q1": {
+  "decisions": 383,
+  "from": "1972-01-31",
+  "to": "2022-05-31",
+  "names": {
+   "10": 383
+  },
+  "trips": 15,
+  "costACall": 0.0000391645,
+  "onFunds": {
+   "decisions": 155,
+   "from": "2002-08-30"
+  },
+  "against": {
+   "own": {
+    "error": 0.00129905,
+    "saidYesToNothing": 0.015,
+    "smallestSeen": {
+     "at twice its error, 80 in 100, points a year held": 4.42716,
+     "at the corrected line (3.93 errors), points a year held": 7.43577
+    },
+    "chanceToSee": {
+     "1 a year": [
+      0.087,
+      0.001
+     ],
+     "2 a year": [
+      0.237,
+      0.004
+     ],
+     "4 a year": [
+      0.714,
+      0.086
+     ]
+    }
+   },
+   "cash": {
+    "error": 0.00129653,
+    "smallestSeen": {
+     "at twice its error, 80 in 100, points a year held": 4.41858,
+     "at the corrected line (3.93 errors), points a year held": 7.42135
+    },
+    "chanceToSee": {
+     "1 a year": [
+      0.087,
+      0.001
+     ],
+     "2 a year": [
+      0.237,
+      0.004
+     ],
+     "4 a year": [
+      0.716,
+      0.087
+     ]
+    }
+   }
+  }
+ },
+ "Q2": {
+  "decisions": 605,
+  "from": "1976-06-30",
+  "to": "2026-10-30",
+  "names": {
+   "2": 59,
+   "5": 50,
+   "10": 63,
+   "long": 433
+  },
+  "trips": 84,
+  "costACall": 0.000138843,
+  "onFunds": {
+   "decisions": 238,
+   "from": "2007-01-31"
+  },
+  "against": {
+   "group": {
+    "error": 0.000792107,
+    "saidYesToNothing": 0.23,
+    "smallestSeen": {
+     "at twice its error, 80 in 100, points a year held": 2.6995,
+     "at the corrected line (3.93 errors), points a year held": 4.53402
+    },
+    "chanceToSee": {
+     "1 a year": [
+      0.172,
+      0.002
+     ],
+     "2 a year": [
+      0.541,
+      0.034
+     ],
+     "4 a year": [
+      0.986,
+      0.61
+     ]
+    }
+   },
+   "own": {
+    "error": 0.00131476,
+    "saidYesToNothing": 0,
+    "smallestSeen": {
+     "at twice its error, 80 in 100, points a year held": 4.4807,
+     "at the corrected line (3.93 errors), points a year held": 7.52569
+    },
+    "chanceToSee": {
+     "1 a year": [
+      0.086,
+      0
+     ],
+     "2 a year": [
+      0.232,
+      0.004
+     ],
+     "4 a year": [
+      0.704,
+      0.082
+     ]
+    }
+   }
+  }
+ },
+ "Q3": {
+  "decisions": 593,
+  "from": "1977-06-30",
+  "to": "2026-10-30",
+  "names": {
+   "short": 593
+  },
+  "trips": 43.5083,
+  "costACall": 0.0000733697,
+  "onFunds": {
+   "decisions": 227,
+   "from": "2007-12-31"
+  },
+  "against": {
+   "cash": {
+    "error": 0.00061328,
+    "smallestSeen": {
+     "at twice its error, 80 in 100, points a year held": 2.09006,
+     "at the corrected line (3.93 errors), points a year held": 3.51041
+    },
+    "chanceToSee": {
+     "1 a year": [
+      0.261,
+      0.005
+     ],
+     "2 a year": [
+      0.764,
+      0.113
+     ],
+     "4 a year": [
+      1,
+      0.934
+     ]
+    }
+   }
+  },
+  "amount": {
+   "least": 2.15077,
+   "middle": 3.99347,
+   "most": 16.567
+  }
+ },
+ "Q4": {
+  "decisions": 485,
+  "from": "1962-02-20",
+  "to": "2002-06-21",
+  "names": {
+   "long": 485
+  },
+  "trips": 485,
+  "costACall": 0.001,
+  "onFunds": {
+   "decisions": 193,
+   "from": "1986-06-23"
+  },
+  "against": {
+   "own": {
+    "error": 0.000568626,
+    "saidYesToNothing": 0.015,
+    "smallestSeen": {
+     "at twice its error, 80 in 100, points a year held": 1.93788,
+     "at the corrected line (3.93 errors), points a year held": 3.25482
+    },
+    "chanceToSee": {
+     "1 a year": [
+      0.297,
+      0.007
+     ],
+     "2 a year": [
+      0.824,
+      0.159
+     ],
+     "4 a year": [
+      1,
+      0.973
+     ]
+    }
+   },
+   "cash": {
+    "error": 0.00056821,
+    "smallestSeen": {
+     "at twice its error, 80 in 100, points a year held": 1.93646,
+     "at the corrected line (3.93 errors), points a year held": 3.25243
+    },
+    "chanceToSee": {
+     "1 a year": [
+      0.297,
+      0.007
+     ],
+     "2 a year": [
+      0.825,
+      0.159
+     ],
+     "4 a year": [
+      1,
+      0.974
+     ]
+    }
+   }
+  }
+ }
+}
