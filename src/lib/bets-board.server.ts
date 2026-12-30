@@ -12,6 +12,8 @@
 import type { Sql } from "@/lib/db";
 import { spellCities } from "@/lib/bet-media/teams";
 import { settleSentence } from "@/lib/plain/bet-line";
+import { clashes, kalshiTerms, pairDifferences, polymarketTerms, storedTerms, type Terms } from "./bet-terms.ts";
+import { sameSource } from "./best-price.ts";
 import {
   BOARD_RULE,
   brier,
@@ -320,6 +322,10 @@ export type BoardRowOut = BoardBet & {
   other: (OtherSide & CrossGap) | null;
   /** How the bet settles, in one sentence from its stored rule (bet_rules; betsnext). Null when none is stored; absent from an older server. */
   rule?: string | null;
+  /** kpm4: where the question's own words and its stored rule say different things (bet-terms.ts clashes), in whole sentences; absent when none was seen. */
+  clash?: string[];
+  /** kpm4: what the two exchanges' stored rules show to be different about the same bet; an empty list means none was seen. Only with `other`. */
+  pairDiff?: string[];
   /** bets4: the event's stored coverage mood toward its first outcome (sentiment4's bet_mood, the last day); null without one. */
   mood?: MoodChipIn | null;
   /** bets5: BUY YES, BUY NO or NO BET with its reason and tested record (bet-verdict.ts); bets6: with the depth behind a
@@ -386,9 +392,23 @@ function otherSide(r: BoardBet, s: Stored): OtherSide | null {
 async function attachRules(sql: Sql, rows: BoardRowOut[]): Promise<void> {
   if (!rows.length) return;
   try {
-    const got = (await sql.query(`select r.venue, r.id, r.rule from bet_rules r join unnest($1::text[], $2::text[]) as x(venue, id) on r.venue = x.venue and r.id = x.id`, [rows.map((r) => r.venue), rows.map((r) => r.id)])) as Array<{ venue: string; id: string; rule: string }>;
-    const by = new Map(got.map((g) => [`${g.venue}|${g.id}`, settleSentence(g.rule)]));
-    for (const r of rows) r.rule = by.get(`${r.venue}|${r.id}`) ?? null;
+    // kpm4: the matched listing's rule is read in the same query, so the two can be set side by side.
+    const want = new Map(rows.flatMap((r) => [r, ...(r.other ? [r.other] : [])]).map((x) => [`${x.venue}|${x.id}`, x]));
+    const got = (await sql.query(`select r.venue, r.id, r.rule, to_jsonb(r)->'terms' as terms from bet_rules r join unnest($1::text[], $2::text[]) as x(venue, id) on r.venue = x.venue and r.id = x.id`, [[...want.values()].map((r) => r.venue), [...want.values()].map((r) => r.id)])) as Array<{ venue: string; id: string; rule: string; terms?: unknown }>;
+    const by = new Map(got.map((g) => [`${g.venue}|${g.id}`, { rule: g.rule, terms: storedTerms(g.venue, g.rule, g.terms) }]));
+    for (const r of rows) {
+      const mine = by.get(`${r.venue}|${r.id}`);
+      // The sentence that says what must happen, where one was found: Polymarket's first is often only background, and is not shown as the rule.
+      r.rule = settleSentence(mine?.terms?.must);
+      const clash = clashes({ event: r.event, outcome: r.outcome, closesAt: r.closesAt }, mine?.terms);
+      if (clash.length) r.clash = clash.map((c) => c.words);
+      const there = r.other ? by.get(`${r.other.venue}|${r.other.id}`) : undefined;
+      if (r.other && mine && there) {
+        const a = { terms: mine.terms, closesAt: r.closesAt };
+        const b = { terms: there.terms, closesAt: r.other.closesAt ?? null };
+        r.pairDiff = r.venue === "kalshi" ? pairDifferences(a, b, sameSource) : pairDifferences(b, a, sameSource);
+      }
+    }
   } catch {
     /* rows keep no sentence */
   }
@@ -833,6 +853,8 @@ export type MarketExtras = {
   seriesMeta?: SeriesMeta | null;
   /** When the event is expected to be decided (Kalshi expected_expiration_time), where it differs from the close. */
   eventTime?: string | null;
+  /** kpm4: what the listing's rules say on the points a visitor needs; from the live answer, else as stored. */
+  terms?: Terms | null;
   note: string;
 };
 
@@ -902,12 +924,13 @@ async function readBook(venue: "kalshi" | "polymarket", id: string, deadline: nu
 }
 
 async function readExtras(sql: Sql, venue: "kalshi" | "polymarket", id: string, deadline: number): Promise<MarketExtras> {
-  const [row] = (await sql.query(`select id, event_id, price, ask, open_interest, fee_rate from bets where venue = $1 and id = $2`, [venue, id])) as unknown as Array<Record<string, unknown>>;
+  const [row] = (await sql.query(`select b.id, b.event_id, b.price, b.ask, b.open_interest, b.fee_rate, r.rule, to_jsonb(r)->'terms' as terms from bets b left join bet_rules r on r.venue = b.venue and r.id = b.id where b.venue = $1 and b.id = $2`, [venue, id])) as unknown as Array<Record<string, unknown>>;
   const out: MarketExtras = { venue, id, at: new Date().toISOString(), history: [], historyNote: "", openInterest: row ? num(row.open_interest) : null, openInterestUnit: row && num(row.open_interest) != null ? "contracts" : null, rules: "", sources: [], cal: await calibrationFor(venue, row ? unit(row.price) : null), depth: null, feeCents: null, series: [], holders: null, trades: [], note: "" };
   if (!row) {
     out.note = "This market is no longer in the stored list.";
     return out;
   }
+  out.terms = storedTerms(venue, row.rule as string | null, row.terms);
   const get = (url: string) => getJson(url, { timeoutMs: Math.min(8000, Math.max(500, timeLeft(deadline))), share: "live" });
   const host = hostOf(venue === "kalshi" ? KALSHI : GAMMA);
   if (refusedSince(host) != null) {
@@ -922,6 +945,7 @@ async function readExtras(sql: Sql, venue: "kalshi" | "polymarket", id: string, 
     refused ||= isRefusal(m.status) || isRefusal(book.status);
     const market = (m.body as { market?: Record<string, unknown> } | null)?.market;
     if (market) {
+      out.terms = kalshiTerms(market) ?? out.terms;
       const due = typeof market.expected_expiration_time === "string" ? Date.parse(market.expected_expiration_time) : NaN;
       const close = typeof market.close_time === "string" ? Date.parse(market.close_time) : NaN;
       out.eventTime = Number.isFinite(due) && (!Number.isFinite(close) || Math.abs(close - due) >= 3600000) ? new Date(due).toISOString() : null;
@@ -955,6 +979,7 @@ async function readExtras(sql: Sql, venue: "kalshi" | "polymarket", id: string, 
     refused ||= isRefusal(m.status);
     const market = Array.isArray(m.body) ? (m.body[0] as Record<string, unknown> | undefined) : undefined;
     if (market) {
+      out.terms = polymarketTerms(market) ?? out.terms;
       out.rules = typeof market.description === "string" ? market.description.replace(/\s+/g, " ").trim().slice(0, 1500) : "";
       if (typeof market.resolutionSource === "string" && /^https?:\/\//.test(market.resolutionSource)) out.sources = [{ name: hostOf(market.resolutionSource), url: market.resolutionSource }];
       let tokens: unknown = market.clobTokenIds;

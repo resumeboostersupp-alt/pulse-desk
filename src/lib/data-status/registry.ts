@@ -660,7 +660,7 @@ export const OPS_TABLES: Readonly<Record<string, string>> = {
   bet_outside_view: "the outside view per bet event, rewritten by each bets run: judged by the bets step's collector note",
   bet_view_marks: "a forward record (2026-12-12-bet-outside-view-forward): judged on Track record",
   bet_ladder_marks: "a forward record (2026-12-22-outside1-ladder-forward): the outside-view ladder beside the market once a day, judged on Track record",
-  bet_rules: "the start of the settlement rule of each paired bet and each bet traded in the last day, refreshed by the bets run: shown beside the pair and as the one-sentence \"how it settles\" on a board card",
+  bet_rules: "the start of the settlement rule of each paired bet and each bet traded in the last day, refreshed by the bets run: shown beside the pair and as the one-sentence \"how it settles\" on a board card; its terms column (kpm4) holds the rules' own sentences on who decides, ties, called-off events, early close and the wait for the money",
   bet_grade_checks: "when the grading job last asked each closed bet's exchange and what it answered (bookkeeping): judged by /api/health's bets grading finding",
   catalyst_filings: "the catalyst identifier's filing history; its filings step is off by default: judged by that step's collector note",
   // bets13 (2026-12-22): the Kalshi 91-99c maker test's own paper record (register 2026-12-08-kalshi-dear-maker-tapes-forward).

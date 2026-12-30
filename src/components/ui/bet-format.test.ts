@@ -70,10 +70,10 @@ test("break-even is the cost plus the fee, rounded up and never past 100", () =>
 
 test("a stored time says its day when it is not today, and its age once it is an hour old", () => {
   assert.equal(storedWhen(null, NOW), "the last refresh");
-  assert.equal(storedWhen("2026-12-02 12:39", NOW), "12:39 UTC");
-  assert.equal(storedWhen("2026-12-02 11:30", NOW), "11:30 UTC, 1 hour ago");
-  assert.equal(storedWhen("2026-12-01 20:00", NOW), "2026-12-01 20:00 UTC, 17 hours ago");
-  assert.equal(storedWhen("2026-11-28 13:00", NOW), "2026-11-28 13:00 UTC, 4 days ago");
+  assert.equal(storedWhen("2026-12-02 12:39", NOW), "7:39 AM ET");
+  assert.equal(storedWhen("2026-12-02 11:30", NOW), "6:30 AM ET, 1 hour ago");
+  assert.equal(storedWhen("2026-12-01 20:00", NOW), "Dec 1, 3:00 PM ET, 17 hours ago");
+  assert.equal(storedWhen("2026-11-28 13:00", NOW), "Nov 28, 8:00 AM ET, 4 days ago");
 });
 
 test("moveBesideLive: the stored day move is dropped once the live price has left the stored one by a point", async () => {

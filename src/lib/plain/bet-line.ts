@@ -59,7 +59,7 @@ export function perDollar(ask: number | null | undefined, fee: number | null | u
 }
 
 /** Words a period may follow without ending the sentence: initials, "U.S", month and title abbreviations. */
-const NOT_AN_END = /(?:^|[\s(.])(?:[A-Z]|U\.S|U\.K|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|Mr|Mrs|Ms|Dr|St|Jr|Sr|vs|Inc|Corp|Co|Ltd|a\.m|p\.m|e\.g|i\.e|approx|est)$/;
+export const NOT_AN_END = /(?:^|[\s(.])(?:[A-Z]|U\.S|U\.K|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|Mr|Mrs|Ms|Dr|St|Jr|Sr|vs|Inc|Corp|Co|Ltd|a\.m|p\.m|e\.g|i\.e|approx|est)$/;
 
 /**
  * How a bet settles, in one sentence: the first sentence of the listing's own rule (bet_rules), whole words, at most

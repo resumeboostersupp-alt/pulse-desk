@@ -1,6 +1,7 @@
 // Pulls every open bet from Kalshi and the most traded from Polymarket, and
 // stores them so the site can search them. Read-only against both exchanges:
 // nothing here can place an order.
+import type { Terms } from "@/lib/bet-terms";
 import { shutCounts, whyShut, type ShutWhy } from "@/lib/shut-markets";
 import { playedSql } from "@/lib/game-day";
 import { spellCities } from "@/lib/bet-media/teams";
@@ -163,18 +164,20 @@ async function sweepClosedListed(sql: Sql, since: string | null, deadline: numbe
  * Keeps the start of the rule text of every bet just read whose match key is also held on the other exchange, and
  * drops rules of bets no longer stored. One statement a thousand rows; no request to anyone. Returns the rows kept.
  */
-export async function writeBetRules(sql: Sql, all: ReadonlyArray<{ venue: string; id: string; matchKey: string; rules?: string; volumeDay?: number }>): Promise<number> {
+export async function writeBetRules(sql: Sql, all: ReadonlyArray<{ venue: string; id: string; matchKey: string; rules?: string; terms?: Terms; volumeDay?: number }>): Promise<number> {
   // betsnext 2026-12-14: every bet the parse kept a rule for (matched, or traded in the last day: bets.ts), so a card on
   // one exchange can say how it settles; a matched bet still needs its match on the other exchange. A rule is rewritten
   // only when it changed, so a run writes little once the table is filled.
-  const rows = all.filter((b) => b.rules).map((b) => ({ venue: b.venue, id: b.id, match_key: b.matchKey ?? "", rule: b.rules, traded: (b.volumeDay ?? 0) > 0 }));
+  const rows = all.filter((b) => b.rules).map((b) => ({ venue: b.venue, id: b.id, match_key: b.matchKey ?? "", rule: b.rules, terms: b.terms ?? null, traded: (b.volumeDay ?? 0) > 0 }));
+  // kpm4: the terms column arrives by migration 0372; until it is there the rule is written as before.
+  const col = rows.length ? ((await sql.query(`select 1 as ok from information_schema.columns where table_schema = current_schema() and table_name = 'bet_rules' and column_name = 'terms'`)) as unknown[]).length > 0 : false;
   let kept = 0;
   for (let i = 0; i < rows.length; i += 1000) {
     const got = (await sql.query(
-      `insert into bet_rules (venue, id, rule, at)
-       select x.venue, x.id, x.rule, now() from jsonb_to_recordset($1::jsonb) as x(venue text, id text, match_key text, rule text, traded boolean)
+      `insert into bet_rules (venue, id, rule, ${col ? "terms, " : ""}at)
+       select x.venue, x.id, x.rule, ${col ? "x.terms, " : ""}now() from jsonb_to_recordset($1::jsonb) as x(venue text, id text, match_key text, rule text, terms jsonb, traded boolean)
        where x.traded or exists (select 1 from bets o where o.match_key <> '' and o.match_key = x.match_key and o.venue <> x.venue)
-       on conflict (venue, id) do update set rule = excluded.rule, at = excluded.at where bet_rules.rule is distinct from excluded.rule returning id`,
+       on conflict (venue, id) do update set rule = excluded.rule, ${col ? "terms = excluded.terms, " : ""}at = excluded.at where bet_rules.rule is distinct from excluded.rule${col ? " or bet_rules.terms is distinct from excluded.terms" : ""} returning id`,
       [JSON.stringify(rows.slice(i, i + 1000))],
     )) as unknown[];
     kept += got.length;
