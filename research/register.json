@@ -15323,6 +15323,49 @@
      "multipleTesting": "Four data checks with fixed lines, no test statistic; nothing about returns is read.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise1-bar-fields-against-yahoo'.",
      "entered": "2026-12-30 by the rise1 builder, alone in its commit."
+    },
+    {
+     "id": "2026-12-30-rise1-big-rises-list",
+     "registered": "2026-12-30",
+     "registeredAt": "2026-12-30T03:50Z",
+     "family": "rise-2026-12-30",
+     "strategyMap": "described",
+     "planItem": "rise1 item c: the first full list of big rises. Entered alone in its commit with its test-ledger row, after the held-back years (2026-12-30-rise1-held-back-years) and before any rise was counted.",
+     "claim": "Descriptive only, with no pass or fail. Which US stocks rose far more than SPY and than stocks like them, over one day, 21, 63, 252 and 756 sessions, since the stored history begins; how many, when, of what size and in which sector.",
+     "notAsked": "No cause of any rise, and nothing about what happened after one. The list cannot say what to buy.",
+     "data": "The stored Marketstack history through the site's export (body version 4: the registered split repair and price screen applied), US listings only, closes on today's share basis without dividends, SPY from the same store. Funds, warrants, units, rights, preferred shares and listings whose kind the site's own lists do not say are counted apart, not listed.",
+     "define": {
+      "window": "W sessions of SPY's calendar, W = 1, 21, 63, 252, 756: from the close of session t-W to the close of session t. Both closes must be there and fit, with at least 90% of the sessions between.",
+      "gainOverSpy": "(1 + the stock's gain) / (1 + SPY's gain) - 1.",
+      "gainOverMatched": "the same against the middle (median) gain of the matched stocks.",
+      "matched": "Other stocks with the same window, tradeable by the same rule at its start, in the same price band then ($5-10, 10-20, 20-50, over 50; for the smaller names under $1, 1-5, over 5) and the same third of dollar volume that day. At least 20 of them; if fewer, the price band is dropped; if still fewer, there is no matched figure and the rise is counted apart.",
+      "big": {
+       "1": "15%",
+       "21": "40%",
+       "63": "75%",
+       "252": "150%",
+       "756": "300%",
+       "rule": "both over SPY and over the matched stocks"
+      },
+      "once": "The day a rise is listed is the first session its gain reaches the line. The same stock is not listed again for that window until W sessions later. So no figure after that day is used, and the gain listed is the gain on that day, not the top.",
+      "tradeable": "At the START of the window: the price as traded then (not today's share basis) $5 or more, and a middle dollar volume of $1M or more a day over the 20 sessions to it, at least 15 of them with volume. Rises that start under either line are a second list, apart.",
+      "suspect": "Taken out and counted, by reason: inside the window or within 2 sessions of it, a split the size of the step that day, a one-day step of 1.6 times or more in either direction whose dollar volume was not at least twice its usual, a hole of 10 sessions or more, or a session the reader refused at either end."
+     },
+     "groups": {
+      "year": "of the last day",
+      "size": "middle dollar volume at the start: $1M-10M, $10M-100M, over $100M a day (no history of company values is stored)",
+      "sector": "today's sector on the site's own lists"
+     },
+     "handCheck": "200 rises of the main list drawn by lot, 40 for each window, from the open years only (order: sampleKey of stock, window and last day with the seed 'rise1 hand check 2026-12-30'). Each is read by hand beside its daily closes, volumes and stored splits, and beside Yahoo's cached closes where they reach. Three answers: right, wrong (with what kind of error), cannot tell. The error rate is wrong over right plus wrong, with a 95% range, and cannot tell is given beside it. Nothing is taken out of the list because of the hand check: if one kind of error is common, a new version of the rule is a new entry.",
+     "heldBack": "Rises that touch 2023 or 2024 are counted by window and nothing else.",
+     "survivorship": "The store holds today's listings. Stocks that failed or were bought before 2026 are mostly missing. So rises of companies that were later bought, and rises that ended in failure, are missing; the count of rises a year is too low, more so the further back, and the stocks shown are those that lived. No figure on the list may be read as how often a stock rises.",
+     "expected": "Written before any count: main list about 6,000 one-day, 5,000 of 21 sessions, 3,000 of 63, 1,500 of 252 and 400 of 756; most in 2020 and 2021 and the fewest before 2013; health care the largest sector; the smallest size with over half. Hand check: about 3% wrong.",
+     "report": "One table by window: rises, stocks, over SPY only, no matched group, suspect by reason, smaller names, held back. Tables by year, size and sector. The list itself is kept outside the public repository (the provider's rows are not passed on); its size and hash are given.",
+     "secondImplementation": "The list is worked out twice by separately written code, from the same export; every difference is explained or the list is not handed back.",
+     "kill": "The lines above are fixed here. Any change is a new entry and a new list.",
+     "multipleTesting": "No test, no cell. Later rounds that look for causes in this list count their own.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise1-big-rises-list'.",
+     "entered": "2026-12-30 by the rise1 builder, alone in its commit."
     }
   ]
 }
