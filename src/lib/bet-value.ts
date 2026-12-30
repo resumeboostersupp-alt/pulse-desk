@@ -13,6 +13,7 @@
 //      the edge in cents with the test's id. Where none has (today: everywhere) the card says so plainly;
 //   4. money on the table: sets that lock in money, cross-exchange gaps after fees, and Yes+No under $1 after fees.
 // Never sizing, orders or "buy" wording.
+import { chanceOf } from "./price-words.ts";
 import { gameDayOf, nyToday } from "./game-day.ts";
 import { sureSide } from "./bets.ts";
 import { setProven } from "./mispriced.ts";
@@ -950,7 +951,7 @@ export function opportunities(input: {
     const then = input.hourAgo.get(`${r.venue}|${r.id}`);
     const move = r.changeHour != null && Number.isFinite(r.changeHour) ? r.changeHour : then != null && r.price != null ? r.price - then : null;
     if (move == null || Math.abs(move) < 0.05) continue;
-    moves.push({ kind: "moved in the hour", title: r.outcome && r.outcome !== r.event ? `${r.event}: ${r.outcome}` : r.event, detail: `${move > 0 ? "+" : "−"}${Math.abs(move * 100).toFixed(0)} points in the last hour, now ${(((r.price as number) * 100)).toFixed(0)}¢. A move says the crowd changed its mind; nothing tested here says it carries on`, venue: r.venue, url: r.url || null, at: r.seenAt, value: Math.abs(move) });
+    moves.push({ kind: "moved in the hour", title: r.outcome && r.outcome !== r.event ? `${r.event}: ${r.outcome}` : r.event, detail: `${move > 0 ? "+" : "−"}${Math.abs(move * 100).toFixed(0)} points in the last hour, now ${chanceOf(r.price)}. A move says the crowd changed its mind; nothing tested here says it carries on`, venue: r.venue, url: r.url || null, at: r.seenAt, value: Math.abs(move) });
   }
   out.push(...moves.sort((a, b) => b.value - a.value).slice(0, per));
   const even: Opportunity[] = [];
@@ -961,7 +962,7 @@ export function opportunities(input: {
     const p = r.price as number;
     if (p < 0.4 || p > 0.6 || seenEvent.has(`${r.venue}|${r.eventId}`)) continue;
     seenEvent.add(`${r.venue}|${r.eventId}`);
-    even.push({ kind: "closing near even", title: r.outcome && r.outcome !== r.event ? `${r.event}: ${r.outcome}` : r.event, detail: `Yes ${(p * 100).toFixed(0)}¢, closing within a day, ${usd(dollarsDay(r))} traded today. The market cannot call it`, venue: r.venue, url: r.url || null, at: r.closesAt, readAt: r.seenAt, value: dollarsDay(r) });
+    even.push({ kind: "closing near even", title: r.outcome && r.outcome !== r.event ? `${r.event}: ${r.outcome}` : r.event, detail: `${chanceOf(p)} Yes, closing within a day, ${usd(dollarsDay(r))} traded today. The market cannot call it`, venue: r.venue, url: r.url || null, at: r.closesAt, readAt: r.seenAt, value: dollarsDay(r) });
     if (even.length >= per) break;
   }
   out.push(...even);

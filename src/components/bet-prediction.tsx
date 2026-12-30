@@ -74,7 +74,7 @@ function Line({ e, p, detail }: { e: Evidence; p: Predicted; detail: BetDetail }
       return (
         <li>
           <span className="text-fg">The other exchange.</span> {VENUE[e.venue] ?? e.venue}'s stored quote for the same bet, read {otherAge(pickOf(p, detail)?.elsewhere?.seenAt)}, is {pts(e.chance)}.{" "}
-          {e.agrees ? "The two agree, which is as much confirmation as a price gets." : `They differ by ${pts(Math.abs(e.gap))}; the middle of the two is ${pts((e.chance + p.price) / 2)}. Check that both settle on the same rules before reading anything into it.`}
+          {e.agrees ? "The two agree, which is as much confirmation as a price gets." : `They differ by ${pts(Math.abs(e.gap))}. Check that both settle on the same rules before reading anything into it.`}
         </li>
       );
     case "field":

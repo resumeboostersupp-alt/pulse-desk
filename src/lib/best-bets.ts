@@ -373,7 +373,7 @@ export type BestBetsHeader = {
 
 /** One reason's forward record as the page shows it (best-bets-record.ts ReasonRecord, kept loose here so this file imports nothing from it). */
 export type ReasonRecordView = { type: ReasonType; testId: string; state: "collecting" | "passed" | "no edge" | "too few"; judgeOn: string; written: number; first: number; graded: number; voided: number; hits: number; hitRate: number | null; mean: number | null; se: number | null; line: string };
-export type BestBetsPart = { v: 1; at: string; rows: BestBet[]; total: number; setAside: SetAside[]; header: BestBetsHeader; note: string | null; records?: ReasonRecordView[] };
+export type BestBetsPart = { v: 1; at: string; rows: BestBet[]; total: number; setAside: SetAside[]; header: BestBetsHeader; note: string | null; records?: ReasonRecordView[]; /** kpm2-b: keys of rows with a leg its exchange has said is not trading, worked out when the page is read; never stored. */ notTrading?: string[] };
 
 type Cand = Omit<BestBet, "rank" | "also" | "tested" | "lead"> & { merge: string };
 

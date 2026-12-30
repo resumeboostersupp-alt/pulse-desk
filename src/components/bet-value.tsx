@@ -4,6 +4,7 @@
 // is any), the market's pick, our record at this price, the site's pick (only where a registered test passed), and the
 // outcomes with both exchanges side by side and the day's price path. Every rule is in src/lib/bet-value.ts.
 // Display only: nothing here places an order, sizes a stake or advises anyone; a pick is "the outcome we'd expect".
+import { basisTitle, buyWords, chanceOf } from "@/lib/price-words";
 import { TabLead } from "@/components/ui/tab-lead";
 import { betsLead } from "@/lib/tab-leads";
 import { Plain } from "@/components/plain/plain";
@@ -303,8 +304,8 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }
               {card.outcomes.map((o) => (
                 <tr key={o.id} className="border-t border-border align-middle">
                   <td className="max-w-[12rem] truncate px-4 py-1" title={o.label}>{o.label}</td>
-                  <td className="px-2 py-1 text-right font-mono" title={`bid ${cents(o.bid)} · ask ${cents(o.ask)}`}>{cents(o.price)}{sameRead(o.seenAt, card.seenAt) ? null : <ReadAt at={o.seenAt ?? null} every="30 min" className="block font-sans" />}</td>
-                  {anyOther && <td className="px-2 py-1 text-right font-mono" title={o.other ? `bid ${cents(o.other.bid)} · ask ${cents(o.other.ask)}; both sides after fees ${o.other.afterFees == null ? "–" : fmtCents(o.other.afterFees)} a pair` : "Not on the other exchange"}>{o.other ? cents(o.other.price) : "–"}{o.other && !sameRead(o.other.seenAt, card.seenAt) ? <ReadAt at={o.other.seenAt} every="30 min" className="block font-sans" /> : null}</td>}
+                  <td className="px-2 py-1 text-right font-mono" title={`${basisTitle(o)} ${o.id ? `Now: ${buyWords(o.bid, o.ask)}.` : ""}`.trim()}>{chanceOf(o.price)}{sameRead(o.seenAt, card.seenAt) ? null : <ReadAt at={o.seenAt ?? null} every="30 min" className="block font-sans" />}</td>
+                  {anyOther && <td className="px-2 py-1 text-right font-mono" title={o.other ? `${buyWords(o.other.bid, o.other.ask)}; both sides after fees ${o.other.afterFees == null ? "–" : fmtCents(o.other.afterFees)} a pair` : "Not on the other exchange"}>{o.other ? chanceOf(o.other.price) : "–"}{o.other && !sameRead(o.other.seenAt, card.seenAt) ? <ReadAt at={o.other.seenAt} every="30 min" className="block font-sans" /> : null}</td>}
                   <td className="px-2 py-1">{o.id ? <Path points={paths[`${card.venue}|${o.id}`]} /> : null}</td>
                   <td className="px-4 py-1 text-right"><BetMove venue={card.venue} change={o.changeDay} /></td>
                 </tr>

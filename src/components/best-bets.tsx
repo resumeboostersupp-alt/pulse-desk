@@ -193,6 +193,8 @@ export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
     );
   }
   const h = part.header;
+  const old = shown.aged.filter((a) => !a.closed);
+  const shut = shown.aged.filter((a) => a.closed);
   const groups = groupByEvent(shownBestRows(part.rows, all));
   const at = open == null ? -1 : part.rows.findIndex((r) => r.key === open);
   const row = at >= 0 ? part.rows[at] : null;
@@ -225,9 +227,10 @@ export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
         <p className="mt-2 text-xs text-muted">
           {h.pairs} matched {h.pairs === 1 ? "question" : "questions"} read; in {h.rawUnderDollar} of them Yes on one exchange plus No on the other adds to under $1 after both fees on paper{h.rawUnderDollar > 0 ? `, of which ${h.lockIns} ${h.lockIns === 1 ? "is a true lock-in" : "are true lock-ins"} once the rules, the books and the quotes' age are checked` : ""}.{h.belowNoise > 0 ? ` ${h.belowNoise} ${h.belowNoise === 1 ? "gap was" : "gaps were"} smaller than what the quotes' age can move, so ${h.belowNoise === 1 ? "it is" : "they are"} not listed.` : ""}{h.modelLeans > 0 ? ` ${h.modelLeans} model ${h.modelLeans === 1 ? "lean is" : "leans are"} listed under the flags: the reference leans that way but its own range reaches the price.` : ""}{h.divergences > 0 ? ` ${h.divergences} news-and-price ${h.divergences === 1 ? "divergence is" : "divergences are"} listed last, untested.` : ""} {h.quotesFrom ? `Quotes were read between ${et(h.quotesFrom)} and ${et(h.quotesTo)}; nothing is read from an exchange when you open this page, so check the exchange's own page before acting on any price.` : "No quote time is stored."}
         </p>
-        {shown.aged.length > 0 && (
+        {shut.length > 0 && <p className="mt-1 text-xs text-muted" data-not-trading="">{shut.length} more {shut.length === 1 ? "row is" : "rows are"} not listed, because the exchange says {shut.length === 1 ? "it is" : "they are"} not trading now: {shut.slice(0, 3).map((a) => a.name).join("; ")}{shut.length > 3 ? "; and others" : ""}.</p>}
+        {old.length > 0 && (
           <p className="mt-1 text-xs text-muted" data-not-compared="" suppressHydrationWarning>
-            {shown.aged.length} more {shown.aged.length === 1 ? "row was" : "rows were"} on the stored list but {shown.aged.length === 1 ? "is" : "are"} not ranked, because a price is over {MAX_COMPARE_AGE_MIN} minutes old: {shown.aged.slice(0, 3).map((a) => `${a.name} (${a.label.toLowerCase()}; ${a.why.replace(/^Not compared: /, "").replace(/\.$/, "")})`).join("; ")}{shown.aged.length > 3 ? "; and others" : ""}.
+            {old.length} more {old.length === 1 ? "row was" : "rows were"} on the stored list but {old.length === 1 ? "is" : "are"} not ranked, because a price is over {MAX_COMPARE_AGE_MIN} minutes old: {old.slice(0, 3).map((a) => `${a.name} (${a.label.toLowerCase()}; ${a.why.replace(/^Not compared: /, "").replace(/\.$/, "")})`).join("; ")}{old.length > 3 ? "; and others" : ""}.
           </p>
         )}
         {part.note && <p className="mt-1 text-xs text-warn">{part.note}</p>}

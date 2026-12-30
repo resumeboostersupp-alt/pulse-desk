@@ -7,7 +7,7 @@
 import { MAX_COMPARE_AGE_MIN, notCompared, quoteMinutes, tooOldToCompare, type QuoteLeg } from "./quote-age.ts";
 import { agoWords, staleLine, type BestBet, type BestBetsPart, type Leg } from "./best-bets.ts";
 
-export type AgedRow = { key: string; name: string; label: string; why: string };
+export type AgedRow = { key: string; name: string; label: string; why: string; /** Its exchange said a leg is not trading. */ closed?: boolean };
 export type ShownBest = { part: BestBetsPart; aged: AgedRow[] };
 
 /** The two prices a row compares; [] for a row that rests on one exchange's price. */
@@ -26,13 +26,23 @@ const some = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : m
 
 export function shownBest(part: BestBetsPart, now: number): ShownBest {
   const left: AgedRow[] = [];
-  const gone = { "lock-in": 0, "price-saving": 0 };
+  const gone: Record<string, number> = {};
+  const off = new Set(part.notTrading ?? []);
+  const drop = (r: BestBet) => {
+    const k = r.lean ? "lean" : r.reason.type;
+    gone[k] = (gone[k] ?? 0) + 1;
+  };
   const rows: BestBet[] = [];
   for (const r of part.rows) {
+    if (off.has(r.key)) {
+      left.push({ key: r.key, name: r.name, label: r.reason.label, why: "", closed: true });
+      drop(r);
+      continue;
+    }
     const legs = comparedLegs(r);
     if (legs.length && tooOldToCompare(legs, now)) {
       left.push({ key: r.key, name: r.name, label: r.reason.label, why: notCompared(legs, now) ?? "" });
-      gone[r.reason.type as "lock-in" | "price-saving"] += 1;
+      drop(r);
       continue;
     }
     const at = { ...r, leg: aged(r.leg, now), second: r.second ? aged(r.second, now) : null };
@@ -45,11 +55,14 @@ export function shownBest(part: BestBetsPart, now: number): ShownBest {
   // A set-aside question's ages were taken when the list was built: the time since then is added.
   const since = Math.max(0, quoteMinutes(part.at, now) ?? 0);
   const later = <T extends { ageMin: number | null }>(s: T): T => ({ ...s, ageMin: s.ageMin == null ? null : s.ageMin + since });
-  const lockIns = Math.max(0, part.header.lockIns - gone["lock-in"]);
-  const savings = Math.max(0, part.header.savings - gone["price-saving"]);
+  const less = (n: number, k: string) => Math.max(0, n - (gone[k] ?? 0));
+  const h = part.header;
+  const [lockIns, outsideGaps, modelFlags, modelLeans, savings, divergences] = [less(h.lockIns, "lock-in"), less(h.outsideGaps, "outside-view"), less(h.modelFlags, "model-flag"), less(h.modelLeans, "lean"), less(h.savings, "price-saving"), less(h.divergences, "divergence")];
   const said = part.header.line.split("; ");
   if (said.length >= 4) {
     said[0] = lockIns === 0 ? "No true lock-in right now" : some(lockIns, "true lock-in", "true lock-ins");
+    said[1] = said[1].replace(/^\d+ outside-view gaps?/, some(outsideGaps, "outside-view gap", "outside-view gaps"));
+    said[2] = `${some(modelFlags, "model flag", "model flags")}${modelLeans ? ` and ${some(modelLeans, "weaker model lean", "weaker model leans")}` : ""}`;
     said[3] = some(savings, "price saving", "price savings");
   }
   return {
@@ -58,7 +71,7 @@ export function shownBest(part: BestBetsPart, now: number): ShownBest {
       rows,
       total: part.total - left.length,
       setAside: part.setAside.map((s) => ({ ...s, kalshi: later(s.kalshi), polymarket: later(s.polymarket) })),
-      header: { ...part.header, lockIns, savings, line: said.join("; ") },
+      header: { ...h, lockIns, outsideGaps, modelFlags, modelLeans, savings, divergences, line: said.join("; ") },
     },
     aged: left,
   };

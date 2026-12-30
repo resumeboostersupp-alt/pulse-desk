@@ -25,8 +25,10 @@ export const loadTopPicks = createServerFn({ method: "GET" }).handler(async (): 
     } catch {
       /* no response to add a header to (a test calling the handler) */
     }
-    // kpm2: a set kept by an older rule, or checked too long ago, is not served from the kept picture.
-    return { view: read.view.best ? { ...read.view, best: heldSets(read.view.best, Date.now()) } : read.view, unavailable: null };
+    // kpm2: a set kept by an older rule or checked too long ago, and a bet whose exchange has said it is not trading, are
+    // not listed; the kept picture is not changed.
+    const [{ readShut }, { openPicks }] = await Promise.all([import("@/lib/shut-markets.server"), import("@/lib/shut-markets")]);
+    return { view: openPicks(read.view.best ? { ...read.view, best: heldSets(read.view.best, Date.now()) } : read.view, await readShut(sql)), unavailable: null };
   } catch (error) {
     return { view: null, unavailable: plainUnavailable(error, "The database did not answer.", "top-picks.functions.ts") };
   }

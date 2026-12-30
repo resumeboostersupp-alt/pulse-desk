@@ -1,6 +1,7 @@
 // Pulls every open bet from Kalshi and the most traded from Polymarket, and
 // stores them so the site can search them. Read-only against both exchanges:
 // nothing here can place an order.
+import { shutCounts, whyShut, type ShutWhy } from "@/lib/shut-markets";
 import { playedSql } from "@/lib/game-day";
 import { spellCities } from "@/lib/bet-media/teams";
 import { rungOf, easierOf, type Rung, quoteOf, kalshiSeriesRate, applySeriesFees, fromKalshi, fromPolymarket, polymarketFeeRate, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
@@ -391,6 +392,8 @@ export type BetQuery = { q?: string; venue?: string; category?: string; sort?: s
  * A price on a thinly traded bet is only an offer for a few shares: buying any size moves it.
  */
 export const VOLUME_FLOORS: Record<string, [number, number]> = { some: [100, 1000], solid: [500, 5000], heavy: [5000, 50000] };
+/** Questions left out of an ordinary list because their exchange said they are not trading (kpm2-b). */
+export type NotTradingOut = { kalshi: string[]; polymarket: string[] };
 export type BetCover = { kalshiWhole: boolean; kalshiPages: number; polymarketEvents: number; refused: boolean };
 export type BetPage = { rows: BetRow[]; total: number; asOf: string | null; cover: BetCover | null; counts: Array<{ venue: string; n: number }>; categories: Array<{ venue: string; category: string; n: number }> };
 
@@ -864,10 +867,12 @@ export async function runBetsHotJob(sql: Sql, nowMs = Date.now()): Promise<HotJo
       [JSON.stringify(rows)],
     );
   }
+  // kpm2-b: which markets answered "not trading", and why, kept for the lists visitors see (shut-markets.ts).
+  await import("@/lib/shut-markets.server").then((m) => m.noteShut(sql, got.why, Object.keys(got.quotes))).catch(() => undefined);
   const by = (venue: string) => rows.filter((r) => r.venue === venue).length;
   const closing = rows.filter((r) => why.get(`${r.venue}|${r.id}`) === "closing").length;
   const asked = [...why.values()].filter((w) => w === "closing").length;
-  const note = `hot quotes: Kalshi ${by("kalshi")} of ${ids.kalshi.length}, Polymarket ${by("polymarket")} of ${ids.polymarket.length}${asked ? `; closing within a day ${closing} of ${asked}` : ""}${got.shut.length ? `; ${got.shut.length} answered as not trading` : ""}${got.refused ? "; an exchange refused a request" : ""}`;
+  const note = `hot quotes: Kalshi ${by("kalshi")} of ${ids.kalshi.length}, Polymarket ${by("polymarket")} of ${ids.polymarket.length}${asked ? `; closing within a day ${closing} of ${asked}` : ""}${got.shut.length ? `; ${got.shut.length} answered as not trading (${shutCounts(Object.values(got.why).map((w) => ({ why: w })))})` : ""}${got.refused ? "; an exchange refused a request" : ""}`;
   await sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [HOT_JOB_KEY, JSON.stringify({ note, written: rows.length, asked: ids.kalshi.length + ids.polymarket.length, closing: { written: closing, asked }, shut: got.shut.slice(0, 200), refused: got.refused })]);
   return done(true, note, !got.refused, { written: rows.length, shut: got.shut.length });
 }
@@ -1164,15 +1169,20 @@ export type LiveQuote = { price: number | null; bid: number | null; ask: number 
  */
 /** How long a live quote read for one visitor answers every other visitor on this server (no exchange request). */
 export const LIVE_KEPT_MS = 60_000;
-const liveKept = new Map<string, { at: number; quote: LiveQuote | null }>();
+const liveKept = new Map<string, { at: number; quote: LiveQuote | null; why?: ShutWhy }>();
 /** For tests: forget the kept live quotes. */
 export const forgetLiveQuotes = () => liveKept.clear();
 
-export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }, deadline = Date.now() + 12000): Promise<{ at: string; quotes: Record<string, LiveQuote>; refused: boolean; shut: string[] }> {
+export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }, deadline = Date.now() + 12000): Promise<{ at: string; quotes: Record<string, LiveQuote>; refused: boolean; shut: string[]; /** Why each is not trading, in the exchange's terms (kpm2-b). */ why: Record<string, ShutWhy> }> {
   const quotes: Record<string, LiveQuote> = {};
   // betsnext2 (debug2 B3): the markets the exchange answered for and said are not trading (halted in play, closed),
   // as venue|id. They used to be thrown away, so a halted game could lead "Most traded" until the next list read.
   const shut = new Set<string>();
+  const why: Record<string, ShutWhy> = {};
+  const notTrading = (key: string, reason: ShutWhy) => {
+    shut.add(key);
+    why[key] = reason;
+  };
   // A quote read in the last minute (for any visitor) is served as it is; only the rest are asked. A market the
   // exchange said is closed is kept as "no quote" for the same minute, so it is not asked again either.
   const started = Date.now();
@@ -1182,7 +1192,7 @@ export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }
       const kept = liveKept.get(`${venue}|${id}`);
       if (!kept) return true;
       if (kept.quote) quotes[`${venue}|${id}`] = { ...kept.quote, at: new Date(kept.at).toISOString() };
-      else shut.add(`${venue}|${id}`);
+      else notTrading(`${venue}|${id}`, kept.why ?? "not trading");
       return false;
     });
   // Each exchange on its own: Kalshi refusing must not leave the Polymarket prices unasked.
@@ -1212,9 +1222,9 @@ export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }
     for (const m of (body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? []) {
       if (!m || typeof m.ticker !== "string") continue;
       const q = openOnExchange("kalshi", m) ? quote(unit(m.yes_bid_dollars), unit(m.yes_ask_dollars), unit(m.last_price_dollars)) : null;
-      liveKept.set(`kalshi|${m.ticker}`, { at: now, quote: q });
+      liveKept.set(`kalshi|${m.ticker}`, { at: now, quote: q, ...(q ? {} : { why: whyShut("kalshi", m) }) });
       if (q) quotes[`kalshi|${m.ticker}`] = { ...q, at: new Date(now).toISOString() };
-      else shut.add(`kalshi|${m.ticker}`);
+      else notTrading(`kalshi|${m.ticker}`, whyShut("kalshi", m));
     }
     if (i + 100 < kalshi.length) await sleep(300);
   }
@@ -1230,13 +1240,13 @@ export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }
     for (const m of Array.isArray(body) ? (body as Array<Record<string, unknown>>) : []) {
       if (!m || m.id == null) continue;
       const q = openOnExchange("polymarket", m) ? quote(unit(m.bestBid), unit(m.bestAsk), unit(m.lastTradePrice)) : null;
-      liveKept.set(`polymarket|${String(m.id)}`, { at: now, quote: q });
+      liveKept.set(`polymarket|${String(m.id)}`, { at: now, quote: q, ...(q ? {} : { why: whyShut("polymarket", m) }) });
       if (q) quotes[`polymarket|${String(m.id)}`] = { ...q, at: new Date(now).toISOString() };
-      else shut.add(`polymarket|${String(m.id)}`);
+      else notTrading(`polymarket|${String(m.id)}`, whyShut("polymarket", m));
     }
     if (i + 100 < poly.length) await sleep(250);
   }
-  return { at: new Date().toISOString(), quotes, refused: refused.kalshi || refused.polymarket, shut: [...shut] };
+  return { at: new Date().toISOString(), quotes, refused: refused.kalshi || refused.polymarket, shut: [...shut], why };
 }
 
 /**
@@ -1995,7 +2005,7 @@ export type QuestionRow = {
   outcomes: number;
   exclusive: boolean;
   /** The highest-priced outcomes, best first, at most five. */
-  top: Array<{ id: string; outcome: string; other: string; price: number | null; bid: number | null; ask: number | null; /** The move over the last day. */ change: number | null; /** When THIS outcome's price was read (kpm2; ISO). Absent from an older server. */ at?: string | null }>;
+  top: Array<{ id: string; outcome: string; other: string; price: number | null; bid: number | null; ask: number | null; /** The move over the last day. */ change: number | null; /** When THIS outcome's price was read (kpm2; ISO). Absent from an older server. */ at?: string | null; /** Its exchange said it is not trading, and why (kpm2-b); attached by loadQuestions. */ shut?: ShutWhy }>;
   /** The largest move over the last day of any outcome in the question. */
   move: number | null;
   /** How sure the crowd is of the most likely outcome. */
@@ -2124,7 +2134,7 @@ async function pageOutcomes(sql: Sql, rows: Array<Record<string, unknown>>, cate
  * are one question with a leader; every other bet is its own yes-or-no
  * question. This is what stops a long shot being listed as if it were a pick.
  */
-export async function searchQuestions(sql: Sql, query: BetQuery, opts: { pageSize?: number; outcomes?: boolean } = {}): Promise<QuestionPage> {
+export async function searchQuestions(sql: Sql, query: BetQuery, opts: { pageSize?: number; outcomes?: boolean; /** The visitor's page only: ids their exchange said are not trading. The collector's own callers pass none and read what they always read. */ notTrading?: NotTradingOut } = {}): Promise<QuestionPage> {
   // The collector's own lists (the outside record, the picks board) take many pages at once in one pass over the
   // bets, where they used to ask page by page: fifteen to twenty passes over every open bet per run (database health
   // 2026-12-06). Visitors' pages stay at fifty. `outcomes: false` skips the outcomes under each question.
@@ -2145,6 +2155,15 @@ export async function searchQuestions(sql: Sql, query: BetQuery, opts: { pageSiz
   if (query.category) {
     params.push(query.category.slice(0, 40));
     where.push(`b.category = $${params.length}`);
+  }
+  // Left out of an ordinary list; a search or a watch list still finds them, and the page says why they are not trading.
+  if (!q && !Array.isArray(query.keys)) {
+    for (const venue of ["kalshi", "polymarket"] as const) {
+      const ids = opts.notTrading?.[venue] ?? [];
+      if (!ids.length) continue;
+      params.push(ids);
+      where.push(`not (b.venue = '${venue}' and b.id = any($${params.length}::text[]))`);
+    }
   }
   const having: string[] = [];
   const ranked = query.sort === "sure" || query.sort === "open" || query.sort === "payout" || query.sort === "movers";
