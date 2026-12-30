@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Older company filings, and what our price source lacks",
+    changes: [
+      { kind: "feature", text: "The site can now read which kinds of company filings came out on which day from 2011 to 2018, so the big rises of those years can be matched to their news. It starts only after a trial run, and it stops for a day if the SEC says no." },
+      { kind: "data", text: "Our price source was asked for 20 US companies that failed, were bought or were taken off an exchange. Only 1 came back whole, so past stock tests here still leave out most such companies and look better than they should." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Seven more tests can be read when their day comes",
     changes: [
       { kind: "model", text: "Seven older tests now have a judge, each switched off: big-move chances (two tests), the drivers model and its readings, the Under $10 count, the top-ten lists, and reports as a trigger. None has been read. The first is due around 10 February 2027." },
