@@ -176,6 +176,7 @@ import { loadProps, type PropBoard } from "@/lib/props.functions";
 import { seasonBehindText } from "@/lib/models2/season-age";
 import { propsResults } from "@/lib/props-results";
 import { loadWeather, type WeatherCity } from "@/lib/weather.functions";
+import { asShown, passedWords } from "@/lib/algo22/weather-yes";
 import { decidedLine, leadDay, splitDecided } from "@/lib/weather-days";
 import { quietCards, quietLine } from "@/lib/quiet-today";
 import { SCREENS } from "@/lib/screens";
@@ -443,7 +444,8 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
   const fetchScreener = useServerFn(loadScreener);
   const fetchEconomy = useServerFn(loadEconomy);
   const fetchPolitics = useServerFn(loadPolitics);
-  const fetchWeather = useServerFn(loadWeather);
+  const askWeather = useServerFn(loadWeather);
+  const fetchWeather = () => askWeather().then((cities) => asShown(cities));
   const fetchPlays = useServerFn(loadPlays);
   const fetchPortfolio = useServerFn(loadPortfolio);
   const [plays, setPlays] = useState<PlaysResult | null>(null);
@@ -6152,7 +6154,7 @@ function WeatherPage({ cities, after }: { cities: WeatherCity[] | null; /** Part
                     </p>
                   </div>
                   <p className="mt-0.5 text-xs text-muted" suppressHydrationWarning>
-                    {forecast.members > 0 ? `Our figure averages ${forecast.members} weather ${forecast.members === 1 ? "model" : "models"} for this day.` : "No weather model had a figure for this day."}{" "}
+                    {forecast.passed ? passedWords(forecast.passed).how : forecast.members > 0 ? `Our figure averages ${forecast.members} weather ${forecast.members === 1 ? "model" : "models"} for this day.` : "No weather model had a figure for this day."}{" "}
                     {new Set(forecast.rows.map((row) => row.closes)).size <= 1
                       ? `Trading closes ${closeTime(forecast.closes)}.`
                       : `Trading closes: ${forecast.rows.map((row) => `${row.label}, ${closeTime(row.closes)}`).join("; ")}.`}
@@ -6161,7 +6163,7 @@ function WeatherPage({ cities, after }: { cities: WeatherCity[] | null; /** Part
                     <div className="mt-2">
                       {/* Owner decision 2026-12-24 ("Yes, our own"): the pick is our forecast's range, outlined when it differs; the price's range stays beside it (stack.ts weatherShownPick). */}
                       {(() => {
-                        const shown = weatherShownPick(crowdTop, oursTop?.ours != null ? { label: oursTop.label, ours: oursTop.ours } : null, forecast.settled, crowdPct);
+                        const shown = weatherShownPick(crowdTop, oursTop?.ours != null ? { label: oursTop.label, ours: oursTop.ours } : null, forecast.settled, crowdPct, forecast.passed ? passedWords(forecast.passed) : null);
                         return <PickPair group="Weather" crowd={crowdTop.label} crowdSub={`${crowdPct(crowdTop.crowd)} at today's prices`} ours={shown.ours} oursSub={shown.oursSub} differs={shown.differs} note={shown.note ?? undefined} />;
                       })()}
                     </div>
