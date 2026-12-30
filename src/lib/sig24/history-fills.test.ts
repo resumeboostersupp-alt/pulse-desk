@@ -115,3 +115,16 @@ test("the health page names a session that many stored histories lack, and says 
   assert.equal(bad, 1);
   assert.match(String(which), /^\d{4}-\d{2}-\d{2} \(30 listings\)$/);
 });
+
+test("the studies' re-read fills a copy of the export row, on the same shares, and leaves the row given alone", async () => {
+  const { fillRow, chartOf } = await import("../../../scripts/sig24-fill-parts.mjs" as string);
+  const n = (d: string) => Date.parse(`${d}T00:00:00Z`) / 86_400_000;
+  const kept = DAYS.filter((d) => !LOST.includes(d));
+  const row = { s: "AAA", src: "ms", d: kept.map(n), c: kept.map((d) => today().get(d)!), v: kept.map(() => 10), sf: kept.map((d) => (d === "2026-06-12" ? 2 : 1)), ev: [[1, "x"]] };
+  const was = structuredClone(row);
+  const chart = chartOf({ chart: { result: [{ meta: { gmtoffset: -14400 }, timestamp: DAYS.map((d) => (Date.parse(`${d}T13:30:00Z`)) / 1000), indicators: { quote: [{ close: [...today().values()], volume: DAYS.map(() => 7) }] } }] } });
+  const r = fillRow(row, chart);
+  assert.deepEqual([r.added, r.row.d, r.row.c, r.row.v[4], r.row.sf.at(-1), r.row.ev], [2, DAYS.map(n), [...today().values()], 7, 2, row.ev]);
+  assert.deepEqual(row, was);
+  assert.equal(fillRow(row, null).left, 2);
+});
