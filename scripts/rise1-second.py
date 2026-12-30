@@ -19,14 +19,16 @@ iso = lambda n: (EPOCH + datetime.timedelta(days=n)).isoformat()
 
 known = set()
 for f in ("universe-data", "cheap-universe-data"):
-    known |= {m.upper().replace("-", ".").replace("/", ".") for m in re.findall(r'\{"s":"([^"]+)"', open(f"{repo}/src/lib/{f}.ts").read())}
+    known |= {m.upper().replace("-", ".").replace("/", ".") for m in re.findall(r'\{"s":"([^"]+)"', open(f"{repo}/src/lib/{f}.ts").read().split('"markets":')[-1].split('"pruned":')[0])}
 
 raw, spy = {}, None
 for p in sorted(glob.glob(f"{parts}/c5-*.json.gz")):
     for x in json.load(gzip.open(p))["symbols"]:
         if x["s"] == "SPY": spy = x
         elif not x.get("foreign") and x["src"] == "ms" and x["s"] in known and x["s"] not in raw: raw[x["s"]] = x
-SHUT = {"2012-10-29", "2012-10-30", "2018-12-05", "2025-01-09"}
+SHUT = {"2012-10-29", "2012-10-30", "2018-12-05", "2025-01-09",
+        # holidays on which the store has a stray SPY row all the same
+        "2023-11-23", "2024-03-29", "2026-12-25"}
 cal = [n for n in spy["d"] if iso(n) not in SHUT]
 pos = {n: i for i, n in enumerate(cal)}
 date = [iso(n) for n in cal]
