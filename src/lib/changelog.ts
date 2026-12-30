@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "What a stock usually does when results come out",
+    changes: [
+      { kind: "model", text: "We asked whether the state a stock is in decides how it takes its news. On 41,308 past results days, none of ten states and six pairs brought clearly more rises than falls of 15%." },
+      { kind: "feature", text: "A stock's page now says how far it moved on its last results days, and how many of 1,000 such days brought a rise of 15% and how many a fall, beside all stocks." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Stocks that move alike, from the right price stores",
     changes: [
       { kind: "fix", text: "The weekly list of stocks that move alike now reads prices and volumes from the stores that hold them. Its first trial covered only 1,419 of 3,929 stocks, so nothing was stored or shown from it." },
