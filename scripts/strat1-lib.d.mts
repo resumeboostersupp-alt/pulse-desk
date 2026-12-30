@@ -1,0 +1,14 @@
+import type { ClosesCall, ClosesWorld, runCloses } from "../src/lib/buytest/closes.ts";
+type Ran = ReturnType<typeof runCloses>;
+export const DAY: number;
+export const HOUR: number;
+export const LAST: string;
+export const FUND_OF: Record<string, string>;
+export function yahoo(path: string, adjusted?: boolean): Array<[string, number]>;
+export function strike(day: string, hour: number, zone: string): number;
+export function worldOf(kind: ClosesWorld["kind"], lines: Record<string, Array<[string, number]>>, costs: (name: string) => number, cash?: Array<[string, number]> | null, windowsOf?: (name: string, dates: string[]) => Array<{ from: string; to: string }> | null): { dates: string[]; world: ClosesWorld };
+export const STORED: Record<string, () => { dates: string[]; world: ClosesWorld }>;
+export function roughCloses(seed: number): { world: ClosesWorld; calls: ClosesCall[] };
+export function secondCloses(worlds: unknown[], python?: string): Ran[];
+export function closesDifferences(one: Ran, two: Ran): string[];
+export function drawnCalls(w: ClosesWorld, n: number, seed: number, holds: number[]): ClosesCall[];

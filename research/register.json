@@ -16932,6 +16932,35 @@
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-earn3-filing-clock-correction'.",
       "entered": "2026-12-30 by the earn3 builder. Counting read filing times only, no price. The lines on sector waves and on prices were added at 13:56Z, before this entry was published or anything was run again.",
       "pricesOfTheRunsAgain": "'Unchanged' in 2026-12-30-earn3-company-news-right-clock means the prices too: the price files kept from the first runs, taken before the study export began to read the repaired price history on 2026-12-30 at 14:02Z. They do not hold that repair, and only the filing days change."
+    },
+    {
+      "id": "2026-12-30-strat1-closes-bench-check",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T13:51Z",
+      "family": "strat1-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "strat1: the bench for coins, currencies and commodities, which sig25 left out because its two programs had only met made-up cases.",
+      "claim": "One bench for daily closes (src/lib/buytest/closes.ts) prices a BUY on a coin, a currency or a commodity the way its rules page says, says yes to nothing no more often than it states, and finds a true lead as often as it states, on the prices the site has stored.",
+      "expected": "Written before any stored chart was put through either program. Coins and currencies hold on every line. The likeliest to fail is line 5: a joined chart may jump on days the stored list of contract changes does not cover, above all in natural gas and platinum. Next likeliest is a yes to nothing just over the bar in coins, whose wild spells come together.",
+      "why": "The first bench for these markets counted rows and not days, so a chart with ten weeks missing turned a five-day hold into eleven weeks. It took faulty prints for prices, let a price that stood still pass for a market, left a call open for ever when its contract stopped, and compared a BUY with nothing. No strategy on these markets can be asked again fairly until that is mended.",
+      "rules": "research/strat1/closes-rules.md, as committed with this entry.",
+      "data": "Kept daily closes to 2026-12-01, the day before the oldest open test began: 28 large coins; the coins of a second venue; seven dollar pairs and sixteen pairs worked out from them, from 2006; 24 joined commodity futures from about 2000 with the days on which each may change contract; eight commodity funds. The prices stay outside the repository.",
+      "test": {
+        "1 agreement": "On each of the five stored sets, 4,000 calls drawn by lot (any day, any name, four times of day, five holds, a few that must be refused) go through both programs, and 300 made-up worlds of 60 calls. The second program was written by another writer from the rules page alone. Only counts, reasons and differences are kept, no return.",
+        "2 yes to nothing": "400 runs each on coins (hold 10 days), currencies (10) and commodities (5). A run picks names by lot: 20 stretches of 8 buying days, one every five days, four names a day. A yes is a mean lead, before costs, with a one-sided p under 0.05 by the bench's own error, over the group and over the name's own usual move.",
+        "3 a true lead": "200 more runs each with a lead planted in the prices of what was picked, before costs: 2 points for coins, 0.2 for currencies, 0.8 for commodities. The lead over the group is smaller than the planted one because the group holds other picks; the program works out by how much from the calendar of picks alone. The stated share comes from the error the bench gave in part 2.",
+        "4 planted mistakes": "Each named in src/lib/buytest/closes.test.ts: a hole, a faulty print, a change of units, a great fall, a price standing still, a possible change of contract, the step between two contracts, a contract that stopped, a coin that ended, too little time to buy, a bar stamped by its beginning, weekend rows, the bar still running, a look ahead.",
+        "5 joined charts": "Days on which a joined chart and a fund that holds the metal itself, or the front contract alone, part by more than five times their usual parting and at least 1.5 points, and stay apart the day after. Judged together: gold, silver, platinum, natural gas, and oil to 2020-03-31. Copper, corn and wheat funds hold several contracts and are shown, not judged."
+      },
+      "passRule": "PASSES when all hold: (1) no difference on any call or total, to one part in a million; (2) each of the six shares of yes to nothing is at most 7.5% (5% and what 400 runs may miss by); (3) each of the six shares found is no more than 8 points under the stated one, and the mean lead found is within 15% of the lead over it plus three times its own error; (4) every planted mistake is caught; (5) at least 90% of the judged partings fall inside the days a contract may change. Otherwise DID NOT PASS, and what failed is named, market by market. A market whose lines 1 to 4 hold may be used even if another market fails. If line 5 fails, joined charts stay refused for every strategy.",
+      "seenBefore": "The number of rows, gaps, still prices and first and last days of the stored charts were counted before this was written, and earlier rounds published studies on the same charts. The made-up worlds and one invented market were run while the programs were built. No stored chart had gone through either program.",
+      "power": "400 runs at a true 5% stay at or under 7.5% about 98 times in 100. 200 runs miss a share by up to 7 points, 95 times in 100.",
+      "limits": "A check of a tool, on days that are known. Coins that died are not in the stored charts, so a run on past dates can turn a coin rule down and never prove one. A joined chart allows only holds that fit between two changes of contract, a few weeks at most.",
+      "costs": "None are in the figures judged. The costs the bench takes afterwards are on the rules page.",
+      "kill": "Each part is run once; the program will not write over a result. A slip found after a part has been scored is stated before anything is scored again, the first score stays stored, and both are given in the outcome.",
+      "multipleTesting": "None: a check of a tool. It is not counted as a try at a strategy.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-strat1-closes-bench-check'.",
+      "entered": "2026-12-30 by the strat1 builder. No result of an open test was read."
     }
   ]
 }
