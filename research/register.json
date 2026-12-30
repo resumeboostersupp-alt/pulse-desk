@@ -17002,6 +17002,56 @@
       "passRule": "None: an amendment.",
       "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-kpm5-cheap-yes-below': descriptive record."
+    },
+    {
+      "id": "2026-12-30-rise6-long-slow-winners",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T15:02Z",
+      "family": "rise-2026-12-30",
+      "strategyMap": "described",
+      "planItem": "rise6 (program round 28, long slow winners). Entered alone in its commit with its test-ledger row. Before it: who has which filed figure by year (research/rise/round6-counts.json) and the stretches and spread of the holds, on other stocks drawn by lot (research/rise/round6-power.json). No price after a start had been read beside any company's figures.",
+      "claim": "Question A only, descriptive, with no pass or fail: what did the accounts of companies look like at the start of a long, slow rise, beside like stocks that did not go on; and of all companies whose accounts looked that way, how many went on to one and how many did not.",
+      "lookingForwardNotRun": "Question B as a test (bought at the next open after the filing, held 252 and 756 sessions) is stopped before any result, by the line written before the spread was measured (scripts/rise6-accounts.mjs GATE): the smallest lead over like stocks found 8 times in 10 at the register's own line had to be 5 points or less at 252 sessions and 15 at 756. It is 12.3 points at 252 (11 stretches that do not overlap, 5.0 degrees, 1,278 questions tried on the register). At 756 the bench gives no error at all: 3 stretches from 2012 to 2022, 61% of pairs of days overlap. Two more bars: the shared bench refuses a hold over 63 sessions without dividends, which these prices do not hold; and the companies that failed are missing. Asked alone 252 sessions could have shown 2.8 points. The site corrects every question for all others, so that is not the line.",
+      "seenBefore": "Judged and not asked again: value, quality, growth, long-run winners and losers (strategy map), sales growth (revgrowth, buys2). 2026-12-27-buys2-quality-value-buy waits for the same figures and is not touched: no list of its is formed and none of its horizons (60, 120, 250) is read.",
+      "figures": {
+        "source": "Table filing_history: each company's figures on every day it filed any, from its SEC companyfacts file (2026-12-27-buys2-history-source-addendum). Read once, 2026-12-30 15:00Z.",
+        "clock": "The day is the SEC's own filing date in that file, a calendar day and not a time, so the late clock (2026-12-30-earn3-filing-clock-correction) does not touch it. A paper accepted in the evening carries the next day's date: late if anything, never early.",
+        "firstFiled": "The newest period whose first paper was filed before the start day and that ended at most 200 days before it; each figure at its first filed value; the year before is the period ending within 20 days of twelve months earlier, at its own first filed value.",
+        "sales": "The largest twelve-month sum under any heading a company files its sales under. Not known at zero or below, or where it is less than the profit or the cash made from it.",
+        "shares": "The change in twelve months with share splits taken out (price as traded over price on today's shares; under 4% is read as none).",
+        "notHeld": "Operating margin and gross margin are not stored; gross profit is held over what the company owns. Long-term debt is not known for a company that files no such line: never read as none."
+      },
+      "prices": "rise2's kept board of today's companies, 2011-12-27 on, throughout. It does not hold the price repair of 2026-12-30. Closes, without dividends for stocks and SPY alike.",
+      "start": "The last session of June, 2013 to 2019: seven starts whose three years end before the closed years 2023 and 2024. 2012 is left out: the year before is held for a third of companies only, since most began to file in this form in mid 2011. Main list at that close: $5 or more, $1 million or more a day.",
+      "longSlowRise": "Over the next 756 sessions: half as far again as SPY or more; ahead of SPY in each of the three years of 252 sessions; and no single session more than a quarter of the whole lead (log scale). A close up to four sessions before an end stands in. Nine in ten sessions present and no stored doubt in the window, or the stock is left out and counted.",
+      "marks": [
+        "sales up 10% or more on the year",
+        "a profit over twelve months",
+        "cash from its business above zero",
+        "share count up by 2% or less",
+        "ALL FOUR of these: the look asked about",
+        "sales up 25% or more",
+        "turned from a loss to a profit within the year",
+        "kept 10% or more of sales as profit",
+        "kept more of its sales than a year before",
+        "long-term debt under 30% of what it owns"
+      ],
+      "beside": "Up to five like stocks, three at least, by 2026-12-30-rise2-matched-controls-and-power (same sector, like dollars and swing at the start), among those with figures and readable years that did not go on a long, slow rise. A mark counts where both sides know it.",
+      "alsoShown": "For each mark, with it and without it: how many went on, how many ended ahead of SPY, lower than they began, and down by half. Each of the seven starts apart. Middle values of five figures. No t, no p, no verdict: the starts overlap, and there are only three stretches of three years that do not overlap.",
+      "missingCompanies": "For each 100 stocks held, how many traded in that year have since gone (research/rise/round3). Beside the share of the look that went on stands the share if the gone had the look as often and none of them went on.",
+      "twoReadings": {
+        "why": "The store is still being filled, in the order of SEC numbers read as text. 1,957 of 4,319 companies are in: those whose number begins with 1000 to 1779, registered from about 1996 to 2019. Companies older than that (numbers of six digits or fewer) and the newest are not. 255 of the companies in were read before every sales heading was kept: their sales come from one heading only and are read again later. On the start of June 2019, 822 of 1,914 main-list stocks have figures.",
+        "first": "Now, on the companies loaded, and named so wherever a figure stands.",
+        "second": "Once, by the same program, when /api/jobs?filings=history-dry says at most 1% of companies still wait, counting requestsLeft and readAgainLeft together. Its figures then stand on the page; the first ones stay in research/rise/round6-look.json and beside them in the note, whatever they say.",
+        "noChoice": "Nothing is picked from the first reading for the second."
+      },
+      "expected": "Written before any three years were read beside a company's figures: about 5% of stocks go on a long, slow rise (3% to 8%). The look: 24% of winners had it, 19% of their like stocks. A profit: 80% against 76%. Turned to a profit within the year: 7% against 5%. Shares up by 2% or less: 70% against 68%. No mark is more than 10 points apart. Of the companies with all four marks about 7 in 100 went on and 93 did not; of those without, 5 in 100. So the accounts of past winners look much like those of others.",
+      "use": "A description on a stock's page, in plain words, with the limits beside it. It feeds no rating and no BUY, and no test may be drawn from it on these years: whoever asks the question forward must use years after 2026-12-30.",
+      "heldBack": "No start whose three years touch 2023 or 2024.",
+      "kill": "Fixed here. A changed rule is a new entry.",
+      "multipleTesting": "Descriptive. Ten marks looked at, all shown.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise6-long-slow-winners'.",
+      "entered": "2026-12-30 by the rise6 builder, alone in its commit."
     }
   ]
 }
