@@ -79,9 +79,9 @@ export type ShownPick = { ours: string; oursSub: string; differs: boolean; note:
  * "Yes, our own") the pick is our forecast's range, outlined when it differs from the price's, which stays beside it.
  * With no forecast, or a day all but decided, the box names the crowd's range and says why.
  */
-export function weatherShownPick(crowd: { label: string; crowd: number }, forecast: { label: string; ours: number } | null, settled: boolean, pct: (p: number) => string): ShownPick {
+export function weatherShownPick(crowd: { label: string; crowd: number }, forecast: { label: string; ours: number } | null, settled: boolean, pct: (p: number) => string, /** algo22: the words of a version whose test passed */ passed?: { by: string; note: string } | null): ShownPick {
   if (settled) return { ours: crowd.label, oursSub: "the crowd's: the day is all but decided, so there is nothing left to forecast", differs: false, note: null };
   if (!forecast) return { ours: crowd.label, oursSub: "the crowd's: we have no forecast for this day", differs: false, note: null };
   const differs = forecast.label !== crowd.label;
-  return { ours: forecast.label, oursSub: `${pct(forecast.ours)} by our corrected three-model forecast; the price's range is ${crowd.label}, ${pct(crowd.crowd)}`, differs, note: OWN_PICK_LINE.Weather };
+  return { ours: forecast.label, oursSub: `${pct(forecast.ours)} ${passed?.by ?? "by our corrected three-model forecast"}; the price's range is ${crowd.label}, ${pct(crowd.crowd)}`, differs, note: passed?.note ?? OWN_PICK_LINE.Weather };
 }

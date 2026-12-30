@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { bucketChance, DAY_AHEAD_SPREAD, rangeQuote, standardDay } from "@/lib/events";
+import type { PassedDay } from "@/lib/algo22/weather-yes";
 import { eventKey } from "@/lib/feed-math";
 import { eventDay, gridTemps, stationHistory } from "@/lib/market.functions";
 import { missesFrom, shiftOf, type CorrectionDays, type Misses, type ModelVoices } from "@/lib/bp11/correction";
@@ -23,6 +24,8 @@ export type WeatherDay = {
   members: number;
   /** algo5: the three models' own figures for the day (GFS, ECMWF, ICON), read only by the shadow challengers. */
   models?: number[];
+  /** algo22: a version of our forecast whose test passed, for the page (asShown); `ours` on the rows stays the tested one. */
+  passed?: PassedDay;
   rows: WeatherRow[];
 };
 export type WeatherCity = {
@@ -259,7 +262,11 @@ async function readCity(def: CityDef, readAt: string, ask: (path: string) => Pro
 export const weatherAnswer = {
   name: "weather",
   refreshMs: FULL_KEEP_MS,
-  compute: () => readWeather(),
+  // algo22: a version whose test passed rides beside our own chance once its card is switched on; nothing until then.
+  compute: async () => {
+    const cities = await readWeather(), sql = await import("@/lib/db").then((m) => m.getSql()).catch(() => null);
+    return sql ? (await import("@/lib/algo22/weather-yes.server")).withPassed(sql, cities, Date.now()) : cities;
+  },
   // Each row carries Kalshi's price: never served past the ten minutes (one minute after a partial read) it was kept before.
   priced: true,
   keep: (rows: WeatherCity[]) => rows.some((city) => city.days.length > 0),
