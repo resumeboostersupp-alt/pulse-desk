@@ -15755,6 +15755,25 @@
      "multipleTesting": "No test, no cell.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise1-listings-gone-by-year'.",
      "entered": "2026-12-30 by the rise1 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-30-sig24-price-history-missing-sessions",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T05:50Z",
+      "family": "sig24-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "sig24 (owner 2026-12-29: 'Yes audit all of our strategies and how they are implemented'). A correction beside scored studies, entered with its test-ledger line. No study is scored again.",
+      "claim": "None about prices. The stored long price history that our stock studies export lacks a few whole sessions of 2026 for many stocks and for SPY.",
+      "amends": "Every scored stock study that reads the export of the stored long price history (the catalysts5 store) and uses closes from April 2026 on. Nothing in any of them is changed.",
+      "defect": "Counted on 1,500 stocks of the export on 2026-12-30: 2026-06-09 is absent for 92% of them, 2026-06-10 for 91%, 2026-06-15 for 63% and 2026-06-04 for 34%. SPY lacks 2026-04-07, 2026-04-08, 2026-06-09, 2026-06-10 and 2026-06-15, and carries a row for 2026-12-25, when the exchange was closed. The site's own chart reads hold these sessions, so the shown BUY does not have the gap. A study that counts sessions by a stock's own rows is then one to four sessions off around those days, and a 20-session gain can start or end on a different day for a stock than for SPY.",
+      "rule": "Studies already scored keep their figures and verdicts. A later study that reads this export has to check it against the exchange calendar and leave out, or fill from a second stored source, the sessions it lacks; it says in its own entry which it did.",
+      "seenBefore": "The size was measured before this entry, on one study only: the stock BUY's history was run on kept charts that hold every session, then again with these sessions taken out. Plain BUY against SPY over 20 sessions: -1.09% (t -3.5) with every session, -1.12% (t -3.6) without. Stricter BUY against SPY: -0.93% (t -2.6) and -0.84% (t -2.4). Stricter BUY against equally tradable stocks: -0.03% (t -0.1) and +0.06% (t 0.2). No verdict of it would change.",
+      "limits": "The other studies were not run again, so for them the size is not known. The cause of the gap in the store was not looked for.",
+      "unchanged": "Every rule, bar, date, figure and verdict of every entry; every shown word.",
+      "effective": "Studies registered after this entry.",
+      "passRule": "None: a correction.",
+      "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-sig24-price-history-missing-sessions': descriptive record."
     }
   ]
 }
