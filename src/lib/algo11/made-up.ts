@@ -52,3 +52,11 @@ export async function freshStore(): Promise<Sql> {
   return sql;
 }
 const filled = async (sql: Sql, tables: readonly string[]) => (await sql.query<{ t: string }>(tables.map((t) => `select '${t}' as t where exists (select 1 from ${t})`).join(" union all "))).map((r) => r.t);
+
+/** A statement without the only things algo23's counts may ask of a stored outcome: whether a key is there, how many names a
+ *  group or a session has, and when it was graded. Whatever else it takes from an outcome is left for a test to find. */
+export const withoutCounts = (q: string) => q
+  .replace(/jsonb_exists\((?:\w\.)?outcome(?:->'big')?, (?:'(?:noPrice|gaveUp|h20|h60)'|r->>0)\)/g, "")
+  .replace(/\((?:\w\.)?outcome(?:->'h[26]0'->'(?:top|rest|avoid|other)')?->>'n'\)::int/g, "")
+  .replace(/outcome->'h[26]0'->>'gradedAt'/g, "")
+  .replace("(select jsonb_agg(jsonb_build_object('h', x->'h', 'flagged', x->'flagged')) from jsonb_array_elements(k.value) x)) from jsonb_each(e.outcome->'keys') k", "");
