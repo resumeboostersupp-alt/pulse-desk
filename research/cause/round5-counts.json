@@ -1,0 +1,429 @@
+{
+ "registerId": "2026-12-30-cause5-what-the-results-said",
+ "what": "results days behind each side of each feature; big moves by side are counted together, never which way they went",
+ "all": {
+  "days": 41308,
+  "stocks": 2728,
+  "big": 3449
+ },
+ "features": {
+  "sales": {
+   "known": 9877,
+   "stocks": 1246,
+   "months": 67,
+   "years": {
+    "2019": 1039,
+    "2020": 1298,
+    "2021": 1655,
+    "2022": 1807,
+    "2025": 2081,
+    "2026": 1997
+   },
+   "better": 3128,
+   "worse": 2255,
+   "bigBetter": 449,
+   "bigWorse": 251,
+   "bigBetterByStretch": [
+    216,
+    233
+   ],
+   "bigWorseByStretch": [
+    97,
+    154
+   ],
+   "smallestGapInPoints": 19.78006,
+   "smallestMeanInPoints": 1.17867
+  },
+  "pace": {
+   "known": 9775,
+   "stocks": 1238,
+   "months": 67,
+   "years": {
+    "2019": 1032,
+    "2020": 1285,
+    "2021": 1649,
+    "2022": 1802,
+    "2025": 2022,
+    "2026": 1985
+   },
+   "better": 2636,
+   "worse": 2657,
+   "bigBetter": 324,
+   "bigWorse": 328,
+   "bigBetterByStretch": [
+    142,
+    182
+   ],
+   "bigWorseByStretch": [
+    157,
+    171
+   ],
+   "smallestGapInPoints": 19.65862,
+   "smallestMeanInPoints": 1.17292
+  },
+  "profit": {
+   "known": 10583,
+   "stocks": 1347,
+   "months": 68,
+   "years": {
+    "2019": 1055,
+    "2020": 1290,
+    "2021": 1605,
+    "2022": 1686,
+    "2025": 2102,
+    "2026": 2845
+   },
+   "better": 5925,
+   "worse": 4516,
+   "bigBetter": 699,
+   "bigWorse": 475,
+   "bigBetterByStretch": [
+    221,
+    478
+   ],
+   "bigWorseByStretch": [
+    196,
+    279
+   ],
+   "smallestGapInPoints": 14.92407,
+   "smallestMeanInPoints": 0.84283
+  },
+  "margin": {
+   "known": 6221,
+   "stocks": 756,
+   "months": 68,
+   "years": {
+    "2019": 641,
+    "2020": 812,
+    "2021": 1017,
+    "2022": 1085,
+    "2025": 1155,
+    "2026": 1511
+   },
+   "better": 2111,
+   "worse": 1790,
+   "bigBetter": 320,
+   "bigWorse": 219,
+   "bigBetterByStretch": [
+    124,
+    196
+   ],
+   "bigWorseByStretch": [
+    104,
+    115
+   ],
+   "smallestGapInPoints": 22.01081,
+   "smallestMeanInPoints": 1.3709
+  },
+  "raised": {
+   "known": 24758,
+   "stocks": 1681,
+   "months": 69,
+   "years": {
+    "2019": 3076,
+    "2020": 3424,
+    "2021": 4260,
+    "2022": 4546,
+    "2025": 3950,
+    "2026": 5502
+   },
+   "better": 3831,
+   "worse": 19295,
+   "bigBetter": 420,
+   "bigWorse": 1858,
+   "bigBetterByStretch": [
+    134,
+    286
+   ],
+   "bigWorseByStretch": [
+    915,
+    943
+   ],
+   "smallestGapInPoints": 13.56026,
+   "smallestMeanInPoints": 0.75467
+  },
+  "cash": {
+   "known": 11293,
+   "stocks": 1427,
+   "months": 68,
+   "years": {
+    "2019": 1129,
+    "2020": 1360,
+    "2021": 1690,
+    "2022": 1820,
+    "2025": 2251,
+    "2026": 3043
+   },
+   "better": 3266,
+   "worse": 3456,
+   "bigBetter": 445,
+   "bigWorse": 431,
+   "bigBetterByStretch": [
+    171,
+    274
+   ],
+   "bigWorseByStretch": [
+    152,
+    279
+   ],
+   "smallestGapInPoints": 16.96181,
+   "smallestMeanInPoints": 1.04122
+  },
+  "debt": {
+   "known": 6901,
+   "stocks": 963,
+   "months": 69,
+   "years": {
+    "2019": 666,
+    "2020": 833,
+    "2021": 1078,
+    "2022": 1162,
+    "2025": 1329,
+    "2026": 1833
+   },
+   "better": 1071,
+   "worse": 1028,
+   "bigBetter": 124,
+   "bigWorse": 117,
+   "bigBetterByStretch": [
+    44,
+    80
+   ],
+   "bigWorseByStretch": [
+    44,
+    73
+   ],
+   "smallestGapInPoints": 32.3477,
+   "smallestMeanInPoints": 1.86296
+  },
+  "shares": {
+   "known": 12520,
+   "stocks": 1503,
+   "months": 69,
+   "years": {
+    "2019": 1206,
+    "2020": 1469,
+    "2021": 1959,
+    "2022": 2124,
+    "2025": 2405,
+    "2026": 3357
+   },
+   "better": 1565,
+   "worse": 1487,
+   "bigBetter": 209,
+   "bigWorse": 183,
+   "bigBetterByStretch": [
+    61,
+    148
+   ],
+   "bigWorseByStretch": [
+    61,
+    122
+   ],
+   "smallestGapInPoints": 25.40873,
+   "smallestMeanInPoints": 1.54514
+  },
+  "tone": {
+   "known": 24441,
+   "stocks": 1665,
+   "months": 69,
+   "years": {
+    "2019": 3029,
+    "2020": 3382,
+    "2021": 4214,
+    "2022": 4503,
+    "2025": 3856,
+    "2026": 5457
+   },
+   "better": 3619,
+   "worse": 3420,
+   "bigBetter": 367,
+   "bigWorse": 379,
+   "bigBetterByStretch": [
+    183,
+    184
+   ],
+   "bigWorseByStretch": [
+    194,
+    185
+   ],
+   "smallestGapInPoints": 18.38042,
+   "smallestMeanInPoints": 1.0175
+  },
+  "last": {
+   "known": 39466,
+   "stocks": 2702,
+   "months": 68,
+   "years": {
+    "2019": 3956,
+    "2020": 5740,
+    "2021": 6860,
+    "2022": 7300,
+    "2025": 6500,
+    "2026": 9110
+   },
+   "better": 3603,
+   "worse": 3208,
+   "bigBetter": 672,
+   "bigWorse": 643,
+   "bigBetterByStretch": [
+    248,
+    424
+   ],
+   "bigWorseByStretch": [
+    267,
+    376
+   ],
+   "smallestGapInPoints": 13.84559,
+   "smallestMeanInPoints": 1.03572
+  },
+  "sales+profit": {
+   "known": 8383,
+   "stocks": 1133,
+   "months": 67,
+   "years": {
+    "2019": 909,
+    "2020": 1120,
+    "2021": 1389,
+    "2022": 1466,
+    "2025": 1793,
+    "2026": 1706
+   },
+   "better": 1808,
+   "worse": 1357,
+   "bigBetter": 272,
+   "bigWorse": 149,
+   "bigBetterByStretch": [
+    107,
+    165
+   ],
+   "bigWorseByStretch": [
+    64,
+    85
+   ],
+   "smallestGapInPoints": 25.58009,
+   "smallestMeanInPoints": 1.53245
+  },
+  "profit+pace": {
+   "known": 8303,
+   "stocks": 1124,
+   "months": 67,
+   "years": {
+    "2019": 906,
+    "2020": 1110,
+    "2021": 1383,
+    "2022": 1463,
+    "2025": 1745,
+    "2026": 1696
+   },
+   "better": 1395,
+   "worse": 1149,
+   "bigBetter": 182,
+   "bigWorse": 141,
+   "bigBetterByStretch": [
+    70,
+    112
+   ],
+   "bigWorseByStretch": [
+    69,
+    72
+   ],
+   "smallestGapInPoints": 28.15754,
+   "smallestMeanInPoints": 1.6998
+  },
+  "profit+raised": {
+   "known": 7341,
+   "stocks": 946,
+   "months": 68,
+   "years": {
+    "2019": 682,
+    "2020": 858,
+    "2021": 1116,
+    "2022": 1195,
+    "2025": 1481,
+    "2026": 2009
+   },
+   "better": 838,
+   "worse": 2616,
+   "bigBetter": 127,
+   "bigWorse": 294,
+   "bigBetterByStretch": [
+    22,
+    105
+   ],
+   "bigWorseByStretch": [
+    123,
+    171
+   ],
+   "smallestGapInPoints": 26.65043,
+   "smallestMeanInPoints": 1.69359
+  },
+  "pace+cash": {
+   "known": 8839,
+   "stocks": 1185,
+   "months": 67,
+   "years": {
+    "2019": 964,
+    "2020": 1176,
+    "2021": 1439,
+    "2022": 1554,
+    "2025": 1906,
+    "2026": 1800
+   },
+   "better": 707,
+   "worse": 768,
+   "bigBetter": 119,
+   "bigWorse": 117,
+   "bigBetterByStretch": [
+    50,
+    69
+   ],
+   "bigWorseByStretch": [
+    47,
+    70
+   ],
+   "smallestGapInPoints": 32.67595,
+   "smallestMeanInPoints": 2.22379
+  },
+  "profit+last": {
+   "known": 10297,
+   "stocks": 1338,
+   "months": 67,
+   "years": {
+    "2019": 859,
+    "2020": 1259,
+    "2021": 1587,
+    "2022": 1674,
+    "2025": 2087,
+    "2026": 2831
+   },
+   "better": 800,
+   "worse": 594,
+   "bigBetter": 181,
+   "bigWorse": 118,
+   "bigBetterByStretch": [
+    49,
+    132
+   ],
+   "bigWorseByStretch": [
+    43,
+    75
+   ],
+   "smallestGapInPoints": 29.69573,
+   "smallestMeanInPoints": 2.3109
+  }
+ },
+ "bigWithNoneOfTen": 501,
+ "leftOut": {
+  "a paper within five sessions of one counted": 64783,
+  "a paper beside results": 15651,
+  "held-back years": 23146,
+  "not on the main list that day": 9195,
+  "a second results paper within 20 sessions": 3604,
+  "results were out days before the paper": 1180,
+  "a price in doubt": 273,
+  "an open forward record holds it": 151,
+  "no close that day": 11,
+  "the base cannot be read": 559
+ }
+}
