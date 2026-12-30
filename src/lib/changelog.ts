@@ -11,6 +11,7 @@ export const CHANGELOG: Release[] = [
     date: "2026-12-30",
     title: "Older company filings, and what our price source lacks",
     changes: [
+      { kind: "ops", text: "Kalshi prices near the top of the lists, closing soon or moving are read again more often. The site no longer spends half-hourly reads on games that are over, and asks Kalshi no more often than before." },
       { kind: "feature", text: "The site can now read which kinds of company filings came out on which day from 2011 to 2018, so the big rises of those years can be matched to their news. It starts only after a trial run, and it stops for a day if the SEC says no." },
       { kind: "data", text: "Our price source was asked for 20 US companies that failed, were bought or were taken off an exchange. Only 1 came back whole, so past stock tests here still leave out most such companies and look better than they should." },
     ],
