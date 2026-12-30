@@ -34,6 +34,7 @@ import { ReadAt } from "@/components/ui/read-at";
 import { legAges, moveBesideLive, notCompared } from "@/lib/quote-age";
 import { KpiRow } from "@/components/ui/kpi-row";
 import { betKpis, liquidityWords } from "@/lib/bet-card";
+import { BuysSoFar } from "@/components/buys-so-far";
 import { CalledCheapLine, VerdictBadge, VerdictLines } from "@/components/bet-verdict";
 import { EDGE_NAMES, picksTrust, recordSentence, VERDICT_ID, VERDICT_RULE } from "@/lib/bet-verdict";
 import { bookFill, FILL_DOLLARS, fillSentence } from "@/lib/bets7";
@@ -727,11 +728,12 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
             // The shared answer line: a bet has no up or down, and the badge follows the picking tests listed below.
             <AnswerLine
               trust={picksTrust(board.picks.tests)}
-              sentence={board.picks.rows.length ? `Picks from ${name} tests that passed are listed under "The site's tested picks" below, each with its own test.` : `${board.own?.length ? `Our own forecasts read BUY where their after-fee test has passed. ${board.own.join(" ")}` : `No test of picking ${name} markets has passed yet.`} ${(board.bets?.total ?? 0).toLocaleString("en-US")} read BUY now, where an edge clears its bar after fees. ${recordSentence(board.record, name)}`}
+              sentence={board.picks.rows.length ? `Picks from ${name} tests that passed are listed under "The site's tested picks" below, each with its own test.` : `${board.own?.length ? `Our own forecasts read BUY where their after-fee test has passed. ${board.own.join(" ")}` : `No test of picking ${name} markets has passed yet.`} ${(board.bets?.total ?? 0).toLocaleString("en-US")} read BUY now, where an edge clears its bar after fees.${board.soFar ? "" : ` ${recordSentence(board.record, name)}`}`}
               source={`${name}'s own list; newest price`}
               asOf={et(board.asOf)}
             />
           )}
+          {board.soFar && <BuysSoFar part={board.soFar} />}
           <div className="grid gap-3 lg:grid-cols-2">
             <LeadList title="Biggest movers" hint="24h move, with volume" rows={board.lead.movers} openId={openId} setOpen={setOpenId} empty="– No market moved two points or more on $500 or more of trading." extra={(r) => <span>24h <span className={`font-mono ${(r.changeDay ?? 0) > 0 ? "text-up" : "text-down"}`}>{pts(r.changeDay)}</span> · 1h <span className="font-mono">{pts(moveBesideLive(r.storedPrice ?? null, r.price, r.changeHour))}</span></span>} />
             <LeadList title="Newly listed" hint="opened in the last 3 days" rows={board.lead.fresh} openId={openId} setOpen={setOpenId} empty="– No market opened in the last 3 days, or the list has not yet stored opening times (filled from the next refresh)." extra={(r) => <span>listed {et(r.listedAt)}</span>} />

@@ -85,6 +85,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=buys6-check                    buys6: read-only, stock BUYs a surface before and now, and live bet calls by
 //                                                 edge kind (2026-12-28-buys6-strict-buy-shown); buys9: where the changeover to the
 //                                                 newest close stands, and near misses by condition. Database window only.
+//   /api/jobs?mode=kpm151-buys                    kpm151: read-only, what every BUY now on the two boards rests on, as counts;
+//                                                 no ending of a bet is read. Database window only.
 //   /api/jobs?mode=sig4-best-first-grade          sig4: read-only check of the Best buys report card's first grades (tiers,
 //                                                 liquidity basis, unlabelled names, own-cost re-read); database window only.
 //   /api/jobs?mode=sig4-value-lists               sig4: read-only, the kept Undervalued lists and the list each newest record
@@ -277,8 +279,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  first write and after fees (both from 2027-03-31). Counts until due, then once.
 //   /api/jobs?mode=algo21-on|algo21-off&id=<entry>  the learning engine round 21: the switch of a judge built off. Off: it
 //                                                  counts only. On: it reads its test once, at its count or day.
-//   /api/jobs?mode=algo29-on|algo29-off&what=record|show  the BUYs that know the score (NFL, NHL), both off until switched on.
-//                                                  record: keep the scores and write the chances; show: the line under a BUY.
+//   /api/jobs?mode=algo29-on|algo29-off&what=record|show  our own chance on NFL and NHL games, both off until switched on.
+//                                                  record: keep the scores and write the chances; show: the line on a bet's row.
 //   /api/jobs?mode=algo29-status                  read only, counts only: rows, games, BUYs written and how old score and price were.
 //                                                  &what=late: BUY rows on NFL and NHL games made after a known start, by series, with games.
 //   /api/jobs?mode=algo26-starts[&record=<name>][&from=day&to=day]  read only, times only: rows of each forward record on games written over an
@@ -1203,6 +1205,14 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { buys6Check }] = await Promise.all([import("@/lib/db"), import("@/lib/buys6/check.server")]);
             return Response.json(await buys6Check(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "kpm151-buys") {
+            // kpm151 (2026-12-30-kpm151-where-buys-go-wrong, item 3): counts over the BUYs on the boards. Read-only, store
+            // only, database window only; it reads no ending of any bet.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { buysNow }] = await Promise.all([import("@/lib/db"), import("@/lib/kpm151/count.server")]);
+            return Response.json(await buysNow(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "sig5-picks-readiness" || modeArg === "sig5-si-change-grade") {
             // sig5: the Picks month-end check (read-only) and the short-interest change record's grading job (its own

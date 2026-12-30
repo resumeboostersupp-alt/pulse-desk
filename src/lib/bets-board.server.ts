@@ -65,6 +65,8 @@ import { oldestRead, tooOldToCompare } from "@/lib/quote-age";
 import { readPairQuotes } from "@/lib/pair-quotes.server";
 import { partShut, shutCounts, shutNow, type ShutWhy } from "@/lib/shut-markets";
 import { readShut } from "@/lib/shut-markets.server";
+import { ownLine, soFar, type SoFar } from "@/lib/kpm151/so-far";
+import { writtenKept } from "@/lib/kpm151/so-far.server";
 import { byEdge, EDGE_KINDS, EDGE_NAMES, countWords, hitWords, openState, recordLine, VERDICT_ID, verdictFor, type AnyEdgeKind, type Edge, type Verdict } from "@/lib/bet-verdict";
 import { verdictContext, type VerdictContext } from "@/lib/bet-verdict.server";
 import { ladderEdges, shownVerdict, type ShownVerdict } from "@/lib/bets6";
@@ -195,7 +197,7 @@ export function storedBoard(sql: Sql, now = Date.now()): Promise<Stored> {
  * The re-reads laid over the stored list: the most traded (bet_snaps src 'hot') and, kpm1, the Kalshi side of the
  * questions both exchanges list (kv, pair-quotes.server.ts; none while its switch is off), the later read of the two.
  */
-async function newestReads(sql: Sql): Promise<ReadonlyMap<string, HotQuote>> {
+export async function newestReads(sql: Sql): Promise<ReadonlyMap<string, HotQuote>> {
   const [raw, pair] = await Promise.all([
     (sql.query(HOT_READ_SQL) as unknown as Promise<Array<Record<string, unknown>>>).catch(() => [] as Array<Record<string, unknown>>),
     readPairQuotes(sql),
@@ -369,6 +371,8 @@ export type MarketBoard = {
   bets?: { on: boolean; total: number; bySubject: Record<string, number>; /** bp13: with no BUY here, one sentence: why, and when the first answer is due (bp13/map.ts). */ why?: string };
   /** bets6: this exchange's written BUYs so far per edge kind (kv bets5-verdict-record), worst first; absent from an older server. */
   record?: BoardRecord;
+  /** kpm151: "How good are these BUYs so far", by kind (kpm151/so-far.ts); absent on the Both tab and from an older server. */
+  soFar?: SoFar;
   /** buys14: what our own forecasts' tests found, a line each; absent until one has passed. */
   own?: string[];
   /** bets6: the BUY filters as the server read them, and the kinds whose test was judged and did not pass (absent from an older server). */
@@ -391,6 +395,11 @@ function twinOf(r: BoardBet, s: Stored): BoardBet | undefined {
   }
   return r.matchKey && s.matched.has(r.matchKey) ? byKey.get(`${r.venue === "kalshi" ? "polymarket" : "kalshi"}|${r.matchKey}`) : undefined;
 }
+/** kpm151: the same question on the other exchange, as "venue|id"; for counts only. */
+export const twinKey = (r: BoardBet, s: Stored): string | null => {
+  const there = twinOf(r, s);
+  return there ? `${there.venue}|${there.id}` : null;
+};
 function otherSide(r: BoardBet, s: Stored): OtherSide | null {
   const there = twinOf(r, s);
   return there ? { venue: there.venue, id: there.id, bid: there.bid, ask: there.ask, price: there.price, feeRate: there.feeRate, url: there.url, seenAt: there.seenAt, bidSize: there.bidSize, askSize: there.askSize, closesAt: there.closesAt, volumeDay: there.volumeDay } : null;
@@ -804,6 +813,7 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
   const offset = Math.max(0, Math.min(Math.floor(Number(q.offset) || 0), Math.max(0, all.length - 1)));
   const open = mine.filter((b) => b.price != null && (!b.closesAt || Date.parse(b.closesAt) > now));
   const moods = await moodMap(sql, now);
+  const soFarPart = both ? null : await boardSoFar(sql, ctx, venue, mine.map((r) => verdicts.get(`${r.venue}|${r.id}`)), now);
   const shown = { movers: await decorate(lead.movers, s, moods, verdicts), fresh: await decorate(lead.fresh, s, moods, verdicts), closing: await decorate(lead.closing, s, moods, verdicts), volume: await decorate(lead.volume, s, moods, verdicts), rows: await decorate(all.slice(offset, offset + PAGE), s, moods, verdicts) };
   await attachRules(sql, [...shown.movers, ...shown.fresh, ...shown.closing, ...shown.volume, ...shown.rows]);
   return {
@@ -822,10 +832,20 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
     rule: BOARD_RULE,
     bets: { on: betsOnly, total: betsTotal, bySubject, ...((q.subject ? bySubject[q.subject] ?? 0 : betsTotal) === 0 ? { why: noBuySentence(q.subject, new Date(now).toISOString().slice(0, 10)) } : {}) },
     record,
+    ...(soFarPart ? { soFar: soFarPart } : {}),
     ...(venue === "kalshi" && ctx?.own ? { own: Object.entries(ctx.own.groups).map(([g, x]) => `${g === "Props" ? "Player props" : g}: ${x.record}.`) } : {}),
     buyFilters: { minEdge, trusted: q.trusted === true, worse: [...worse] },
     ...(!both && shutMine.length ? { notTrading: { n: shutMine.length, counts: shutCounts(shutMine), rows: shutMine.slice(0, 20) } } : {}),
   };
+}
+
+/** kpm151: the counts behind "How good are these BUYs so far" on one exchange's tab. */
+async function boardSoFar(sql: Sql, ctx: VerdictContext | null, venue: "kalshi" | "polymarket", said: ReadonlyArray<ShownVerdict | undefined>, now: number): Promise<SoFar> {
+  const count: Record<string, number> = {};
+  for (const v of said) if (v && v.call !== "NO BET" && v.kind) count[v.proven ? "own" : v.kind] = (count[v.proven ? "own" : v.kind] ?? 0) + 1;
+  const today = new Date(now).toISOString().slice(0, 10);
+  const rec = ctx?.record, own = rec?.own;
+  return soFar({ venue, name: venue === "kalshi" ? "Kalshi" : "Polymarket", now: count, written: await writtenKept(sql, now), hits: { ...rec?.byVenue?.[venue] }, states: { cross: own?.cross?.state, history: own?.history?.state, fair: own?.fair?.state }, ladderWords: ctx?.ladderWords ?? null, own: venue === "kalshi" ? ownLine(today) : null, today });
 }
 
 /** bets6: each edge kind's written BUYs on this exchange so far (every exchange's when the record has no split yet). */

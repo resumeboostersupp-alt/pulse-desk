@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "How good are these BUYs so far",
+    changes: [
+      { kind: "feature", text: "Kalshi and Polymarket tabs: a short table, \"How good are these BUYs so far\", says for each kind of BUY how many are on the board, written down and settled, and on which day we will know whether they were right. Until then it says \"too early to say\"." },
+      { kind: "fix", text: "Best bets: when an outside chance is an hour or more older than the price beside it, the row now says so. Where we already held a newer price or chance, it says how much of the gap is left. On December 30 we checked four Bitcoin and Ethereum rows this way: all four gaps shrank and two were gone." },
+      { kind: "data", text: "We wrote down, before any result, how we will look for the places where our Kalshi and Polymarket BUYs are wrong too often. Every settled BUY still belongs to a running test, so nothing is read yet; the first answer comes on February 17, 2027." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "More game start times known",
     changes: [
       { kind: "fix", text: "The site now knows that a touchdown, player-points or period question is on the same game as the winner question, so it can say more often whether a stored price is from before or during the game." },
