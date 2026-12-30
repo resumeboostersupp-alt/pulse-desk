@@ -1,6 +1,7 @@
 // algo10 (the learning engine, round 10 of 175, the retrospective): the shared night stores what each block stores alone,
 // with fewer reads; the calendar of looks says what the register says. In-memory Postgres; no network; clocks injected.
 import { closeAfter } from "../test-pglite.ts";
+import { withoutCounts } from "../algo11/made-up.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -252,7 +253,7 @@ test("the calendar route: open entries only, rows counted, each look's reader na
   assert.ok(asked.length > 0);
   for (const q of asked) {
     assert.match(q, /^select|^with/i, q);
-    assert.doesNotMatch(q.replaceAll("hit is not null", ""), /outcome|\bhit\b|\bvalue as value/, q);
+    assert.doesNotMatch(withoutCounts(q).replaceAll("hit is not null", ""), /outcome|\bhit\b|\bvalue as value/, q); // algo23: a count may look at which keys an outcome has, never at a figure
   }
   const jobs = code("../../routes/api/jobs.ts"), i = jobs.indexOf('if (modeArg === "algo10-calendar"');
   assert.ok(i > 0);

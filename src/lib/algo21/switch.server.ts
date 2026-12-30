@@ -5,12 +5,13 @@
 // IMPORTS: relative ".ts" paths, so the node test runs this file.
 import type { Sql } from "../db.ts";
 import { ids as algo22 } from "../algo22/ids.ts";
+import { ids as algo23 } from "../algo23/ids.ts";
 import { CARD_SWITCHES } from "../algo22/weather-yes.ts";
 import { quoteTest } from "./btc-quote.ts";
 
 export const SWITCH_KEY = "algo21-judges-on";
 /** The entries whose judge has a switch. */
-export const SWITCHED: readonly string[] = [quoteTest.registerId, ...Object.values(algo22)];
+export const SWITCHED: readonly string[] = [quoteTest.registerId, ...Object.values(algo22), ...Object.values(algo23)];
 /** algo22: the Weather card's switches, one a test (algo22/weather-yes.server.ts). On, they change a page, so each needs the owner's yes. */
 const TAKEN: readonly string[] = [...SWITCHED, ...CARD_SWITCHES];
 
