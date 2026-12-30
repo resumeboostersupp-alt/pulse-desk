@@ -1,0 +1,35 @@
+// sent1: "Where our sentiment comes from": the sources a visitor's sentiment readings can rest on, by kind, in plain
+// words. Pure: which kept copy each one is, and what its state is called. The times come from where.server.ts.
+export type Where = { kind: string; name: string; gives: string; key: string; /** Hours after which a read is late. */ late: number; /** The kv switch it waits on, when it is new. */ mode?: string };
+export const WHERE: readonly Where[] = [
+  { kind: "News and commentary", name: "Market news", gives: "headlines about companies from Benzinga, Nasdaq.com and others", key: "feed:news-markets", late: 72 },
+  { kind: "News and commentary", name: "Coin news", gives: "headlines from CoinDesk, The Block and Decrypt", key: "feed:news-crypto", late: 48 },
+  { kind: "News and commentary", name: "Companies' own releases", gives: "what companies say about themselves, never counted as an outside voice", key: "feed:news-press", late: 72 },
+  { kind: "News and commentary", name: "Regulators and central banks", gives: "press releases", key: "feed:news-regulator", late: 96 },
+  { kind: "People talking", name: "Mastodon posts", gives: "how many people name a stock or a coin each hour", key: "feed:voices-mastodon", late: 12, mode: "voices-mastodon-mode" },
+  { kind: "People talking", name: "Lemmy comments", gives: "the same, from a discussion site", key: "feed:voices-lemmy", late: 12, mode: "voices-lemmy-mode" },
+  { kind: "People talking", name: "Mastodon counts", gives: "how many posts carry a few market tags", key: "feed:sentiment-mastodon", late: 72 },
+  { kind: "Central banks", name: "Speeches", gives: "titles of speeches by central banks around the world", key: "feed:voices-speeches", late: 24, mode: "voices-speeches-mode" },
+  { kind: "Surveys", name: "University of Michigan", gives: "how US consumers feel, twice a month", key: "feed:sweep2-umich", late: 72 },
+  { kind: "Surveys", name: "New York Fed", gives: "how many households expect higher stock prices", key: "feed:sentiment-sce", late: 960 },
+  { kind: "What traders hold", name: "Futures positions (CFTC)", gives: "who holds futures, each week", key: "feed:macro-cftc-tff", late: 72 },
+  { kind: "What traders hold", name: "Bitcoin funds", gives: "money into and out of them, each day", key: "feed:tftc-etf-flows", late: 72 },
+  { kind: "Fear gauges", name: "Stock fear gauges (VIX)", gives: "what protection against a fall costs", key: "feed:sentiment-vix", late: 72 },
+  { kind: "Fear gauges", name: "Coin fear gauges", gives: "the same for Bitcoin and Ethereum", key: "feed:deribit-vol", late: 48 },
+];
+/** Places people ask about that this site may not read, or that want money. */
+export const NOT_READ = "Not read, because they do not allow it, turned us away or want money: Reddit, X, StockTwits, Bluesky, TradingView, Google Trends, Wikipedia page views, AAII and sentix.";
+
+export type Held = { key: string; at: string | null; paused: boolean; on: boolean };
+export type WhereState = "on" | "late" | "resting" | "not on yet";
+export type WhereRow = { kind: string; name: string; gives: string; state: WhereState; at: string | null };
+export function whereRows(held: readonly Held[], now: number): WhereRow[] {
+  const by = new Map(held.map((h) => [h.key, h]));
+  return WHERE.map((w) => {
+    const h = by.get(w.key), t = Date.parse(h?.at ?? "");
+    const off = w.mode != null && !h?.on;
+    const state: WhereState = off ? "not on yet" : h?.paused ? "resting" : Number.isFinite(t) && now - t <= w.late * 3_600_000 ? "on" : "late";
+    return { kind: w.kind, name: w.name, gives: w.gives, state, at: off || !Number.isFinite(t) ? null : new Date(t).toISOString() };
+  });
+}
+export const STATE_SAID: Record<WhereState, string> = { on: "On", late: "Late", resting: "Paused for a day: it turned us away", "not on yet": "Built, not on yet" };

@@ -259,6 +259,10 @@ export const FEED_RULES: readonly FeedRule[] = [
   // ---- src21 (2026-12-28): BEA's dates and figures from FRED, Canada's policy rate from the BIS, in place of two stopped hosts
   w("feed:bea-fred", 12 * HOUR, "src21 bea", ["api.stlouisfed.org"], "feeds", "read every 12 hours by the src21 job, off until the dry read and mode=src21-on&feed=bea"),
   w("feed:bis-canada", 12 * HOUR, "src21 canada", ["stats.bis.org"], "feeds", "read every 12 hours by the src21 job, off until the dry read and mode=src21-on&feed=canada"),
+  // ---- sent1 (2026-12-30): public posts, public comments and central banks' speeches (voices/store.server.ts)
+  w("feed:voices-mastodon", 30 * MIN, "voices mastodon", ["mastodon.social"], "feeds", "seven public tag pages each half hour, off until the dry read and mode=voices-on&feed=mastodon"),
+  w("feed:voices-lemmy", 30 * MIN, "voices lemmy", ["lemmy.world"], "feeds", "one public community page each half hour, off until the dry read and mode=voices-on&feed=lemmy"),
+  w("feed:voices-speeches", 6 * HOUR, "voices speeches", ["www.bis.org", "www.federalreserve.gov"], "feeds", "two feeds of speeches every six hours, off until the dry read and mode=voices-on&feed=speeches"),
   // ---- src22 (2026-12-30): station forecasts of the German weather service; the CFTC's weekly positions since 2006
   w("feed:src22-dwd-stations", 6 * HOUR, "src22 stations", ["opendata.dwd.de"], "feeds", "read every six hours by the src22 job, off until the dry read and mode=src22-on&feed=stations"),
   w("feed:src22-cftc-history", 12 * HOUR, "src22 positions", ["publicreporting.cftc.gov"], "feeds", "read every 12 hours by the src22 job, off until the dry read and mode=src22-on&feed=positions"),
