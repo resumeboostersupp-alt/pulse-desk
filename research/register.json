@@ -17147,6 +17147,31 @@
       "multipleTesting": "84 cells, corrected over the whole register; the first run counts there as 84 tries.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-earn3-sector-waves-right-clock'.",
       "entered": "2026-12-30 by the earn4 builder, 15:40Z, from the text the earn3 builder drafted; claim, expected answer, bars and rules unchanged. The drafter knew the first run's results. At this moment no filing day on the right clock had been joined to any price, in this study or in 2026-12-30-earn3-company-news-right-clock, and none of the right days had been fetched."
+    },
+    {
+      "id": "2026-12-30-algo26-rows-after-the-start",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T16:12Z",
+      "family": "algo26-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "algo26 brief, item 3: what the judge does with rows on game questions that were written against the entry's own words on time. Entered alone in its commit, before the count of such rows, before the code and before any result.",
+      "claim": "None tested here. No verdict, bar, floor, date, formula, price, fee or unit of any entry changes, and no stored row is deleted or edited.",
+      "fault": "Read in the code, not counted. src/lib/bet-models/reference.server.ts takes a bookmaker's line for 26 hours after it was read and drops a question only once it has closed. It sets the line beside the newest stored price. Kalshi keeps a game's question open past the start, so a line from before a game could be set beside a price from during it and flagged. The line was read at least an hour before the start, but the start was not stored with it. The first flag on a bet is the one that counts.",
+      "amends": "2026-12-08-bm-flags-sports-forward, whose universe reads: questions on who wins one game or fight, closing within 14 days of the write, more than one hour before the start.",
+      "rule": [
+        "1. OUTSIDE THE WINDOW. A flag of that entry written one hour or less before the start, or after it, was never a row of that entry. The judge leaves it out. The same holds for the references the entry reports beside the flags.",
+        "2. IT MUST BE SHOWN. A row counts only when times the site stored show that it was written more than one hour before the start. A row for which they do not show it is left out too, and counted apart as 'start not known'. The entry asks for a time before the start, and a row that cannot show one has not met it.",
+        "3. WHAT SHOWS THE START, in this order, and nothing else: (a) the start stored with the row; (b) the New York time in the Kalshi ticker; (c) with only a day in the ticker, the start lies between the first and the last minute of that day in New York; (d) the site stores a bookmaker's chance only when the bookmaker's own start is at least an hour away, so a line stored at a moment shows the start was at least 58 minutes after it (two minutes are allowed for the store). The latest such line on the bet is used. Polymarket's stated end is not used, because it is the start for some games and days later for others. Two stated starts up to three hours apart: the earlier one is used. Further apart, or where two of these cannot both be true: the start is not known.",
+        "4. ONE FLAG A BET, as before. A bet whose one stored flag is left out has no flag. No later flag is made for it and none is looked for.",
+        "5. SAID BESIDE THE VERDICT: how many flags were left out as inside the hour, after the start and start not known; and, as description that decides nothing, the mean result a share on all flags as first stored. The entry's floors (300 graded flags, 60 close dates a half) are read on the rows that count.",
+        "6. OTHER RECORDS THAT READ THE SAME LINES but whose own words set no time before a start (2026-12-08-picks-bets-forward, whose words ask for one hour before the close; the 2026-12-12 bestbets records; 2026-12-12-bet-outside-view-forward; 2026-12-14-bets5-verdict-forward): the verdict is given on all rows, as registered. Beside it stands the same reading without the sports rows that rule 2 would leave out. The picks record says so from this round's code on. The others must do so before they are judged on 2027-06-30."
+      ],
+      "forward": "From the deploy of this round's code, whose rows carry the start: no bookmaker line is turned into a reference, flag, pick, outside view or fair value for a game that starts within the hour, has started, or has no known start. This also changes which new rows the records in rule 6 receive. It is the entry's own window, applied when the row is written.",
+      "expected": "Written before any count. Most flags on games were probably written well before the start, since lines are read up to 14 days ahead; the share left out is not known. Older Polymarket flags written on the day of the game will often fall under 'start not known', because their start was never stored. Fewer rows make 'too few to tell' more likely on 2027-06-30.",
+      "whyThisRule": "It is the plainest reading of the words already there. Keeping the rows would judge a price from during a game as if it could be known before it. Keeping only the unknown ones would let rows in that nobody can check.",
+      "seenBefore": "The code; the note in research/algo25/audit.md section 5; the entries named here. Not seen: how many rows are touched, on which side they were, any price, any outcome, any result or running total of these records.",
+      "notAffected": "The coin, Fed, inflation and weather families. Records that carry their own kickoff and their own limit (the NFL game and player records, the NHL favourites).",
+      "display": "The record's line on the page says how many flags were left out and why. No stake, order or advice."
     }
   ]
 }
