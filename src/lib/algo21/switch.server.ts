@@ -4,11 +4,12 @@
 //
 // IMPORTS: relative ".ts" paths, so the node test runs this file.
 import type { Sql } from "../db.ts";
+import { ids as algo22 } from "../algo22/ids.ts";
 import { quoteTest } from "./btc-quote.ts";
 
 export const SWITCH_KEY = "algo21-judges-on";
 /** The entries whose judge has a switch. */
-export const SWITCHED: readonly string[] = [quoteTest.registerId];
+export const SWITCHED: readonly string[] = [quoteTest.registerId, ...Object.values(algo22)];
 
 export async function judgesOn(sql: Sql): Promise<ReadonlySet<string>> {
   const [r] = await sql<{ value: unknown }>`select value from kv where key = ${SWITCH_KEY}`;

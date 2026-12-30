@@ -35,7 +35,8 @@ export function onceVerdicts(entries, others, finishOnce) {
     const sisters = entries.filter((x) => x !== e && x.registerId === e.registerId);
     const missing = sisters.filter((x) => !x.look).length;
     // An entry judged in several cells is judged when all are read: BH over its own cells, or the register with them in it.
-    if (missing) return { registerId: e.registerId, part: e.part, verdict: null, said: `${missing} more of its cells to read first` };
+    // algo22: a cell with the entry's own rule is corrected with nothing, so it does not wait for the others.
+    if (missing && e.look.bar !== "own") return { registerId: e.registerId, part: e.part, verdict: null, said: `${missing} more of its cells to read first` };
     const near = sisters.map((x) => (x.look.cell.enough && x.look.cell.p != null ? x.look.cell.p : 1));
     const f = finishOnce(e.look.cell, e.look.bar === "register" ? [...near, ...others(e.registerId)] : near);
     return { registerId: e.registerId, ...(e.part ? { part: e.part } : {}), date: e.look.date, rows: e.look.cell.rows, dueDays: e.look.cell.dueDays, meanD: e.look.cell.meanD, t: e.look.cell.t, p: e.look.cell.p, adjustedP: f.adjustedP, over: e.look.bar === "register" ? "the whole register" : e.look.bar === "parts" ? "the entry's own cells" : "the entry's own rule", verdict: f.verdict };
