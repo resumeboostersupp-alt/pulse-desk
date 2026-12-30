@@ -19221,6 +19221,132 @@
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-algo29-score-buys-nfl-forward'.",
       "games": "about 25 games in January and February 2027, then the season from September",
       "entered": "2026-12-30 by the algo29 builder, before the model was built."
+    },
+    {
+      "id": "2026-12-30-algo29-before-start-history",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T22:40Z",
+      "family": "algo29-2026-12-30",
+      "strategyMap": [
+        [
+          "OWN",
+          "sp",
+          "score"
+        ]
+      ],
+      "planItem": "algo29, the coordinator's correction of 2026-12-30: the boards hold no chance of our own on games, so the same model answers before the start too (score 0:0, all the time left). Entered before the figures below were worked out.",
+      "claim": "Before an NFL or NHL game starts, our price-free chance for the winner, the spread and the total ('score-v1' at minute 0, without the stretch) is better than the plain share of past games in which the same thing happened, and it is calibrated.",
+      "expected": "Written first. Better than the plain share: NFL winner and spread and NHL winner and spread (90%), the totals of both leagues (65%), by little. Calibration: the winners and totals pass (75%), the spreads are doubtful (50%). It is expected to lose to a market price: 2026-12-05-nfl-game-model-history lost to the bookmakers.",
+      "seenBefore": "These seasons were read once today by 2026-12-30-algo29-score-chance-history, where this chance was an opponent. Its mean log loss per kind is therefore known (NFL winner 0.631, spread 0.523, total 0.648; NHL winner 0.672, spread 0.542, total 0.638, each over the rows of that test). Not seen: the loss of the plain shares, its own calibration, its result season by season. The seasons are not fresh for this question; the forward records are the real test.",
+      "data": "The files, games, seasons and frozen numbers of 2026-12-30-algo29-score-chance-history. Nothing is fitted again. No price and no bookmaker's line.",
+      "opponent": "For each question the share of games of the fit seasons (NFL 2012 to 2019, NHL ending 2012 to 2019) in which it came true; ties left out for the winner.",
+      "rows": "One row a question a game, at the start: home wins; the spread and total lines of 2026-12-30-algo29-score-chance-history.",
+      "measure": "Log loss clipped to 1% and 99%; one game is one case, the mean over its rows of a kind; calibration in tenths.",
+      "test": "Six questions: two leagues, three kinds. t = mean gain over games divided by its error. Seasons NFL 2022 to 2025, NHL ending 2023 to 2026. Read once.",
+      "passRule": {
+        "better": "t at least 3, and a gain above zero in each of the four seasons",
+        "calibrated": "no tenth that holds rows of at least 100 games is off by more than 6 points, and the mean gap is at most 2.5 points",
+        "kind": "a league's kind passes with both; each stands alone",
+        "else": "did not pass, with the figures"
+      },
+      "meaning": "A kind that passes may be shown on the pages before the start as our own chance, labelled untested. It says nothing about beating a price and makes no BUY on the boards.",
+      "secondImplementation": "Two programs written apart, TypeScript (the site's engine) and Python; the same answers, chances alike to 0.001.",
+      "kill": "One run. No line, bar or number is changed after it.",
+      "multipleTesting": "6, all reported.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-algo29-before-start-history'.",
+      "entered": "2026-12-30 by the algo29 builder, in a commit of its own."
+    },
+    {
+      "id": "2026-12-30-algo29-before-start-nhl-forward",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T22:40Z",
+      "family": "algo29-2026-12-30",
+      "strategyMap": [
+        [
+          "OWN",
+          "sp",
+          "after"
+        ],
+        [
+          "OWN",
+          "sp",
+          "score"
+        ]
+      ],
+      "planItem": "algo29, the coordinator's correction of 2026-12-30: a live record of our own chance before a game starts.",
+      "claim": "Before NHL games start, 'score-v1' at 0:0 gives a better chance than the plain share of past games, and the BUYs it would write come out above zero after the fee.",
+      "expected": "Accuracy: PASSES (75%). BUYs: DID NOT PASS (92%): the exchanges know line-ups and injuries and we do not.",
+      "rows": {
+        "from": "Games that start on or after 2027-01-08 00:00 UTC. Rows before that day are kept, marked, and never judged.",
+        "chance": "At a run of the BUY job (twice an hour) in the last 35 minutes before the known start: for every open Kalshi or Polymarket bet on the winner, spread or total, our chance, the plain share of past games for a winner (home or away) or for the nearest line of the history test, and when the price was read.",
+        "start": "The start in the league's own schedule as the site stores it. A game put off later is left out if its final score never comes.",
+        "buy": "Written as a BUY of the record when all hold: the kind passed 2026-12-30-algo29-before-start-history; the price was read at most 20 minutes before the row; bid and ask at most 10 cents apart; chance less cost with the fee at least 4 cents; $25 fills at the price where the exchange gives the size. Otherwise the chance alone, with the reason.",
+        "never": "It changes no call on the boards. By the present rule a chance of our own becomes a BUY there only after its own test after fees has passed; wiring that in is a later entry."
+      },
+      "outcome": "The final score of the game from the league's own answers. No contract's settlement is read.",
+      "test": {
+        "accuracy": "The last row of each bet before the start. One game is one case: the mean log loss over its bets. Gain against the plain share, t over games. Calibration in tenths beside it.",
+        "buys": "The first BUY row of each bet and side: what it paid less its cost with the fee. One day of games is one case for the error."
+      },
+      "passRule": {
+        "accuracy": "at least 200 games, t at least 2, and a gain above zero in each half by date",
+        "buys": "at least 100 BUYs on at least 20 days of games, mean above zero with t at least 2.5, and above zero in each half",
+        "else": "did not pass; fewer: too few to tell"
+      },
+      "judgeOn": "2027-05-01, once, on games started through 2027-04-20",
+      "meaning": "'Better than a plain share' only for accuracy. 'Beats the price' only if the BUY part passes. A pass is no promise of profit and no advice.",
+      "heldBack": "Until the day only counts are shown.",
+      "kill": "A change of the model, a bar or a limit is a new version with a new entry; this record then ends as it stands.",
+      "judge": "src/lib/algo29/judge.server.ts, called by /api/jobs?mode=looks",
+      "display": "With the switch on, our chance stands on the row of the bet, before the start and with the score during the game, whatever the call (BUY or NO BET), labelled untested, and only for a kind that passed its history test. For the during-game record this widens where the line stands (its entry spoke of the present BUY); nothing else of that entry changes.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-algo29-before-start-nhl-forward'.",
+      "entered": "2026-12-30 by the algo29 builder, before any figure of the history entry."
+    },
+    {
+      "id": "2026-12-30-algo29-before-start-nfl-forward",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T22:40Z",
+      "family": "algo29-2026-12-30",
+      "strategyMap": [
+        [
+          "OWN",
+          "sp",
+          "after"
+        ],
+        [
+          "OWN",
+          "sp",
+          "score"
+        ]
+      ],
+      "planItem": "algo29, the coordinator's correction of 2026-12-30: a live record of our own chance before a game starts.",
+      "claim": "Before NFL games start, 'score-v1' at 0:0 gives a better chance than the plain share of past games, and the BUYs it would write come out above zero after the fee.",
+      "expected": "Accuracy: PASSES (75%). BUYs: DID NOT PASS (92%): the exchanges know line-ups and injuries and we do not.",
+      "rows": {
+        "from": "Games that start on or after 2027-01-08 00:00 UTC. Rows before that day are kept, marked, and never judged.",
+        "chance": "At a run of the BUY job (twice an hour) in the last 35 minutes before the known start: for every open Kalshi or Polymarket bet on the winner, spread or total, our chance, the plain share of past games for a winner (home or away) or for the nearest line of the history test, and when the price was read.",
+        "start": "The start in the league's own schedule as the site stores it. A game put off later is left out if its final score never comes.",
+        "buy": "Written as a BUY of the record when all hold: the kind passed 2026-12-30-algo29-before-start-history; the price was read at most 20 minutes before the row; bid and ask at most 10 cents apart; chance less cost with the fee at least 4 cents; $25 fills at the price where the exchange gives the size. Otherwise the chance alone, with the reason.",
+        "never": "It changes no call on the boards. By the present rule a chance of our own becomes a BUY there only after its own test after fees has passed; wiring that in is a later entry."
+      },
+      "outcome": "The final score of the game from the league's own answers. No contract's settlement is read.",
+      "test": {
+        "accuracy": "The last row of each bet before the start. One game is one case: the mean log loss over its bets. Gain against the plain share, t over games. Calibration in tenths beside it.",
+        "buys": "The first BUY row of each bet and side: what it paid less its cost with the fee. One day of games is one case for the error."
+      },
+      "passRule": {
+        "accuracy": "at least 100 games, t at least 2, and a gain above zero in each half by date",
+        "buys": "at least 100 BUYs on at least 20 days of games, mean above zero with t at least 2.5, and above zero in each half",
+        "else": "did not pass; fewer: too few to tell"
+      },
+      "judgeOn": "2028-02-20, once, on games started through 2028-02-14",
+      "meaning": "'Better than a plain share' only for accuracy. 'Beats the price' only if the BUY part passes. A pass is no promise of profit and no advice.",
+      "heldBack": "Until the day only counts are shown.",
+      "kill": "A change of the model, a bar or a limit is a new version with a new entry; this record then ends as it stands.",
+      "judge": "src/lib/algo29/judge.server.ts, called by /api/jobs?mode=looks",
+      "display": "With the switch on, our chance stands on the row of the bet, before the start and with the score during the game, whatever the call (BUY or NO BET), labelled untested, and only for a kind that passed its history test. For the during-game record this widens where the line stands (its entry spoke of the present BUY); nothing else of that entry changes.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-algo29-before-start-nfl-forward'.",
+      "entered": "2026-12-30 by the algo29 builder, before any figure of the history entry."
     }
   ]
 }
