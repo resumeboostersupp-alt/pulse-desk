@@ -1,12 +1,12 @@
 // sig22: five published rules on coins (register 2026-12-30-sig22-coin-cells-batch). Invented prices only.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MANY, panelOf, SET } from "../sig21/study.ts";
-import { COIN_CELLS } from "./coin-cells.ts";
-import { brief, panelOfCoins, scoreAll } from "../../../scripts/sig22-coins.mjs";
-import { madeUp } from "../../../scripts/sig22-pages.mjs";
+import { MANY, panelOf, SET } from "../src/lib/sig21/study.ts";
+import { COIN_CELLS } from "../src/lib/sig22/coin-cells.ts";
+import { brief, panelOfCoins, scoreAll } from "./sig22-coins.mjs";
+import { madeUp } from "./sig22-pages.mjs";
 
-const world = (kind: string, seed: number) => brief(scoreAll(panelOfCoins(madeUp("coins", kind, seed)), 0));
+const world = (kind, seed) => brief(scoreAll(panelOfCoins(madeUp("coins", kind, seed)), 0));
 
 test("sig22 coins: nothing planted, nothing found; drifts are found by the squeeze and lose money for one-month reversal", () => {
   const none = world("none", 11), trends = world("trends", 11);
