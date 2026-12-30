@@ -42,6 +42,8 @@ export function made(seed, n) {
     const paper = paperX >= px && paperX < zc ? momentOf(paperX, from, to) + second : null, closed = r() < 0.1 ? Date.parse(nyToUtc(from, "21:15:30")) : null;
     out.push({ from, to, papers: { results: i % 3 === 0 ? (closed ?? paper) : null, news: i % 3 === 1 ? (closed ?? paper) : null }, bars: stockDay(r, from, to, { kind, start, size, busy }), truth: { kind, start, size, busy, paperX } });
   }
+  // every ninth stock-day has minutes with a price missing or nought: both programs must leave those minutes out
+  out.forEach((d, i) => { if (i % 9 === 4) d.bars.forEach((b, j) => { if (j % 5 === 0) b["ohlc"[(i + j) % 4]] = j % 2 ? null : 0; }); });
   return { spy: spyOn, days: out };
 }
 export const numbersFor = (m) => m.days.map((d) => numbersOf(d.bars, minutesOf(m.spy[d.to], d.from, d.to), d.from, d.to, d.papers));

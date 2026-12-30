@@ -139,6 +139,46 @@ export function lineWords(f: StartFacts, now: number): string | null {
 
 /** Kalshi writes one game under many series (KXNBAGAME, KXNBASPREAD, KXNBAPTS). Only these leagues, with these endings, are read as one game. */
 const LEAGUE_SERIES = /^KX(NCAAMB|NCAAWB|NCAAF|WNBA|NBA|NHL|NFL|MLB|MLS|EPL|UCL|LALIGA|SERIEA|BUNDESLIGA|LIGUE1)(?:GAME|SPREAD|TOTAL|TEAMTOTAL|BTTS|[12]H|[1-4]Q|FIRST|ANYTD|FTTS|PTS|REB|AST|STL|BLK|3PT|GOAL|SAVES|MENTION|OT|RFI|HR|KS|HIT|TB|F5|PASS|REC|RSH|RUSH)/;
+/** algo28: what follows the league in a series that is a game of its own. Only endings seen in stored ids (research/algo28/audit.md). */
+const ENDINGS = "GAME MATCH FIGHT SPREAD TOTAL TEAMTOTAL BTTS SCORE ADVANCE FTTS GOAL FIRSTGOAL CORNERS TCORNERS SOA 1H 1HSPREAD 1HTOTAL 1HBTTS 1HSCORE 1HTEAMTOTAL 2H 2HSPREAD 2HTOTAL 2HBTTS SETWINNER DOUBLES MAP TOTALMAPS MOV MOF ROUNDS VICROUND DISTANCE".split(" ");
+/** The same for the big American leagues only: these are too short to be read off a series nobody has looked at. */
+const US_LEAGUES = new Set(["NBA", "NFL", "NHL", "NCAAF", "NCAAMB", "NCAAWB"]);
+const US_ENDINGS = "WINMARGIN RACE PRA PRAPROT 2D 2DPROT 3D 3DPROT STOCK STOCKPROT ESCALATORPTS ESCALATOR3PT TD TDPROT TEAMFIRSTTD TEAMRECTD TEAMRECYDS TEAMRSHYDS TEAMYDS TEAMSACK DSTTD FFPTS FFPTSLADDER RRYDS RRYDSPROT FG ESCALATORREC ESCALATORRECYDS ESCALATORRSHYDS LADDERREC LADDERRECYDS LADDERRSHYDS LONGREC LONGRSH LONGESTTD MOSTRECYDS MOSTRSHYDS BOTH SFTY EQBTTS TIE DELAY 1P 1PSPREAD 1PTOTAL 2P 2PSPREAD 2PTOTAL 3P 3PSPREAD 3PTOTAL F10G SAVE".split(" ");
+const longest = (list: string[]) => [...list].sort((a, b) => b.length - a.length);
+const BY_LENGTH = longest(ENDINGS);
+const US_BY_LENGTH = longest(US_ENDINGS);
+
+/**
+ * The league a Kalshi series belongs to: what is left when a known ending is taken off, letter for letter. So UCLW (women),
+ * LALIGA2 (second division) and an e-sports league stay leagues of their own. A series with no known ending is its own.
+ */
+export function leagueOfSeries(series: string): string {
+  let league = leagues.get(series);
+  if (league == null) {
+    league = readLeague(series);
+    if (leagues.size > 5000) leagues.clear();
+    leagues.set(series, league);
+  }
+  return league;
+}
+/** Kept, since one series is asked about for thousands of bets. */
+const leagues = new Map<string, string>();
+function readLeague(series: string): string {
+  const known = LEAGUE_SERIES.exec(series)?.[1];
+  if (known) return known;
+  const name = series.replace(/^KX/, "");
+  const cut = (list: string[]) => list.find((e) => name.length > e.length + 1 && name.endsWith(e));
+  const us = cut(US_BY_LENGTH);
+  if (us && US_LEAGUES.has(name.slice(0, -us.length))) return name.slice(0, -us.length);
+  const e = cut(BY_LENGTH);
+  return e ? name.slice(0, -e.length) : name;
+}
+/** A key kept before algo28 stood under its whole series ("KXNFLTD|26DEC13BUFGB"): the same key under its league. */
+export function sameGame(game: string): string {
+  const cut = game.indexOf("|");
+  return game.startsWith("KX") && cut > 0 ? `${leagueOfSeries(game.slice(0, cut))}${game.slice(cut)}` : game;
+}
+
 const TICKER_GAME = new RegExp(`^([A-Z0-9]+)-(\\d{2}(?:${TICKER_MONTHS.join("|")})\\d{2})(\\d{4})?([A-Z0-9]{4,})(?:-|$)`);
 
 /** The keys of the game a bet is on: its own, and for a ticker with a time also the same game without one. Null when it is no game's ticker. */
@@ -146,24 +186,57 @@ export function gameKeys(venue: string, id: string): { own: string; untimed: str
   if (venue !== "kalshi") return { own: `${venue}|${id}`, untimed: `${venue}|${id}` };
   const m = tickerGameDay(id) ? TICKER_GAME.exec(id) : null;
   if (!m) return null;
-  const league = LEAGUE_SERIES.exec(m[1])?.[1] ?? m[1];
+  const league = leagueOfSeries(m[1]);
   return { own: `${league}|${m[2]}${m[3] ?? ""}${m[4]}`, untimed: `${league}|${m[2]}${m[4]}` };
 }
 
 /** "26DEC30" for a day in New York. */
 export const tickerDate = (day: string): string => `${day.slice(2, 4)}${TICKER_MONTHS[Number(day.slice(5, 7)) - 1]}${day.slice(8, 10)}`;
 
-export type StartFact = { game: string; source: string; startsAt: string };
-export type StartBook = { times: Map<string, Set<string>>; lines: Map<string, string> };
+export type StartFact = {
+  game: string;
+  source: string;
+  startsAt: string;
+  /** algo28: the game the source spoke of, under its own key: a ticker with a time, or the game itself. Absent: not known, so it never replaces nor is replaced. */
+  saidOf?: string | null;
+  /** When the source first said it; absent: when it was first kept. */
+  first?: string | null;
+  /** When it last said it, for a list that is read anew; absent for a copy that only repeats what was once written down. */
+  last?: string | null;
+};
+export type Stated = { startsAt: string; source?: string; saidOf?: string | null; at?: string | null };
+export type StartBook = { times: Map<string, Stated[]>; lines: Map<string, string> };
 export const emptyBook = (): StartBook => ({ times: new Map(), lines: new Map() });
 
-/** One stated start of one game. A time that cannot be read is not written. */
-export function addStart(book: StartBook, game: string, startsAt: string | number | null | undefined): void {
+/** One stated start of one game, with who said it, of which ticker and when, where that is known. A time that cannot be read is not written. */
+export function addStart(book: StartBook, game: string, startsAt: string | number | null | undefined, by: { source?: string; saidOf?: string | null; at?: string | null } = {}): void {
   const t = typeof startsAt === "number" ? startsAt : ms(startsAt);
   if (t == null || !Number.isFinite(t)) return;
-  const set = book.times.get(game) ?? new Set<string>();
-  set.add(new Date(t).toISOString());
-  book.times.set(game, set);
+  const list = book.times.get(game) ?? [];
+  list.push({ startsAt: new Date(t).toISOString(), ...by });
+  book.times.set(game, list);
+}
+
+/**
+ * algo28, rule 4: the starts that still stand. A later statement of the same source about the same ticker or game replaces an
+ * earlier one, but only if it was made before the earlier start had come: a game put off is announced ahead of its time, and
+ * what is written down afterwards settles nothing. Nothing is replaced between sources, nor where who, of what or when is not known.
+ */
+export function standing(said: readonly Stated[]): string[] {
+  const gone = (a: Stated) =>
+    a.source != null && a.saidOf != null && ms(a.at) != null &&
+    said.some((b) => b.source === a.source && b.saidOf === a.saidOf && b.startsAt !== a.startsAt && ms(b.at) != null && ms(b.at)! > ms(a.at)! && ms(b.at)! < ms(a.startsAt)!);
+  const out = new Set<string>();
+  // One source may hold a start twice (kept, and said again now): it is gone only when every saying of it is.
+  const key = (x: Stated) => `${x.source ?? ""}~${x.saidOf ?? ""}~${x.startsAt}`;
+  const newest = new Map<string, Stated>();
+  for (const x of said) {
+    const had = newest.get(key(x));
+    if (!had || (ms(x.at) ?? -Infinity) > (ms(had.at) ?? -Infinity)) newest.set(key(x), x);
+  }
+  const list = [...newest.values()];
+  for (const x of list) if (!gone(x)) out.add(x.startsAt);
+  return [...out].sort();
 }
 /** A bookmaker's line stored at a moment; the newest is kept. */
 export function addLine(book: StartBook, game: string, at: string | null | undefined): void {
@@ -175,7 +248,7 @@ export function addLine(book: StartBook, game: string, at: string | null | undef
 /** What the site knows of the start of the game this bet is on, from every place it keeps one. */
 export function bookFacts(book: StartBook, venue: string, id: string): StartFacts {
   const k = gameKeys(venue, id);
-  return k ? { venue, id, stated: [...(book.times.get(k.own) ?? [])], line: book.lines.get(k.own) ?? null } : { venue, id };
+  return k ? { venue, id, stated: standing(book.times.get(k.own) ?? []), line: book.lines.get(k.own) ?? null } : { venue, id };
 }
 
 /** Where a stored price stood against the game, for a page: null where the bet is on no game the site can place, or the start is not known. */

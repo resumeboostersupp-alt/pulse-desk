@@ -101,11 +101,18 @@ export async function runVerdictJob(sql: Sql, opts: { now?: number } = {}): Prom
   for (const row of fwd) {
     for (const c of Object.keys(cols)) cols[c].push((row as unknown as Record<string, unknown>)[c]);
   }
+  // algo28: when each price behind the row was read (migration 0392). Kept, never a reason to leave a row out.
+  const { hasColumn } = await import("./game-start.server.ts");
+  const aged = cols.venue.length > 0 && (await hasColumn(sql, "bet_verdicts", "quote_at").catch(() => false));
+  if (aged) {
+    cols.quote_at = cols.id.map((id, i) => iso(byKey.get(`${cols.venue[i]}|${id}`)?.seenAt));
+    cols.other_quote_at = cols.other_id.map((id, i) => (id ? iso(byKey.get(`${cols.other_venue[i]}|${id}`)?.seenAt) : null));
+  }
   let written = 0;
   if (cols.venue.length) {
     const res = (await sql.query(
-      `insert into bet_verdicts (venue, id, kind, side, event_id, subject, closes_at, price, fee, cost, edge, contracts, other_venue, other_id, other_side, other_cost, placebo_cost, reason)
-       select * from unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::timestamptz[], $8::float8[], $9::float8[], $10::float8[], $11::float8[], $12::int[], $13::text[], $14::text[], $15::text[], $16::float8[], $17::float8[], $18::text[])
+      `insert into bet_verdicts (venue, id, kind, side, event_id, subject, closes_at, price, fee, cost, edge, contracts, other_venue, other_id, other_side, other_cost, placebo_cost, reason${aged ? ", quote_at, other_quote_at" : ""})
+       select * from unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::timestamptz[], $8::float8[], $9::float8[], $10::float8[], $11::float8[], $12::int[], $13::text[], $14::text[], $15::text[], $16::float8[], $17::float8[], $18::text[]${aged ? ", $19::timestamptz[], $20::timestamptz[]" : ""})
        on conflict (venue, id, kind, side) do nothing returning 1`,
       Object.values(cols),
     )) as unknown as unknown[];

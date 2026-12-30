@@ -23,8 +23,8 @@ test("one game under many series has one key; another league's letters, another 
   assert.equal(key("KXNBAGAME-26DEC08LALBOS-LAL"), "NBA|26DEC08LALBOS");
   assert.equal(key("KXNBASPREAD-26DEC08LALBOS-LAL7"), "NBA|26DEC08LALBOS");
   assert.equal(key("KXWNBAGAME-26DEC08LALBOS-LAL"), "WNBA|26DEC08LALBOS");
-  assert.equal(key("KXUCLWGAME-26DEC08ARSCHE-ARS"), "KXUCLWGAME|26DEC08ARSCHE", "the women's cup is not the men's");
-  assert.equal(key("KXNBA2KGAME-26DEC08LALBOS-LAL"), "KXNBA2KGAME|26DEC08LALBOS");
+  assert.equal(key("KXUCLWGAME-26DEC08ARSCHE-ARS"), "UCLW|26DEC08ARSCHE", "the women's cup is not the men's");
+  assert.equal(key("KXNBA2KGAME-26DEC08LALBOS-LAL"), "NBA2K|26DEC08LALBOS");
   assert.deepEqual(gameKeys("kalshi", "KXMLBGAME-26APR051305NYYBOS-NYY"), { own: "MLB|26APR051305NYYBOS", untimed: "MLB|26APR05NYYBOS" });
   assert.equal(gameKeys("kalshi", "KXCPI-26DEC-T0.3"), null);
   assert.deepEqual(gameKeys("polymarket", "501"), { own: "polymarket|501", untimed: "polymarket|501" });
@@ -96,7 +96,7 @@ test("the start is kept by game, once, and read back after the listing is gone",
   assert.equal(await keepStarts(sql), 0, "nothing is written twice");
   await sql.query(`delete from bets`);
   await sql.query(`delete from outside_marks`);
-  assert.deepEqual(await gatherStarts(sql), []);
+  assert.deepEqual((await gatherStarts(sql)).filter((f) => f.source !== "nfl"), [], "only the season file's kick-offs are left");
   assert.equal(startState(bookFacts(await startBook(sql), "kalshi", SPREAD), Date.parse(at(1))), "started");
   assert.equal(startBounds(bookFacts(await startsFor(sql, "kalshi", [SPREAD]), "kalshi", SPREAD)).known, "time");
   await sql.query(`drop table game_start_facts`);

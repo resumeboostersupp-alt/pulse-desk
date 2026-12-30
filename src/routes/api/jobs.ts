@@ -284,6 +284,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  hour before the start, within it, after it, or with no start on record.
 //   /api/jobs?mode=algo27-prices[&what=buys][&after=<id>]  read only, times only: every daily price on a Kalshi game (or the boards'
 //                                                  BUY rows) against the game's start, in parts: call again with after=<next> until done.
+//   /api/jobs?mode=algo28-starts[&what=late][&after=<id>]  read only, times only: where known starts come from, the exchanges' other
+//                                                  times beside them and the ages of the prices behind new BUYs; what=late:
+//                                                  the boards' BUY rows made after a known start, by league and time since it.
 //   /api/jobs?mode=algo14-check                   read only, store only: the days the two kept blend bulletins begin with, and whether
 //                                                  four kept answers exist, their dates and counts. Never a verdict or result.
 //   /api/jobs?mode=algo17-dry                     read only, store only: whether the alarm for our own chance getting worse would
@@ -1820,6 +1823,13 @@ export const Route = createFileRoute("/api/jobs")({
             const sql = await (await import("@/lib/db")).getSql();
             return Response.json(await (await import("@/lib/algo27/prices.server")).countPrices(sql, params.get("what"), params.get("after")), { headers: { "cache-control": "no-store" } });
           }
+          if (modeArg === "algo28-starts") {
+            // algo28: where the known starts come from, the exchanges' other times beside them, how old the prices behind a BUY were, and
+            // the BUYs made after a known start. Times and ids only (algo28/says.server.ts).
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const sql = await (await import("@/lib/db")).getSql();
+            return Response.json(await (await import("@/lib/algo28/says.server")).countStarts(sql, params.get("what"), params.get("after")), { headers: { "cache-control": "no-store" } });
           if (modeArg === "algo29-on" || modeArg === "algo29-off" || modeArg === "algo29-status") {
             // algo29: the switches and the counts of the BUYs that know the score (algo29/live.server.ts). Never a result.
             const { tickWindowOpen } = await import("@/lib/tick-window");

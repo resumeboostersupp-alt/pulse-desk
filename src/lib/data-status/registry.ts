@@ -729,6 +729,7 @@ export const OPS_TABLES: Readonly<Record<string, string>> = {
   game_states: "the score of running NFL and NHL games as the site read it, with the time of the read (algo29, off until switched on): what a BUY could have known; counts in /api/jobs?mode=algo29-status",
   score_chances: "a forward record (2026-12-30-algo29-score-buys-nhl-forward and -nfl-forward): beside each open bet on a running game the chance worked out from the score, off until switched on; read once on 2027-05-01 (NHL) and 2028-02-20 (NFL)",
   game_start_facts: "every start of a game the site has been told (algo27), kept hourly by the bets run from its own stores: says whether a stored daily price was taken before or after the start; decides no test",
+  game_time_says: "the other times an exchange gives for a game (algo28): when Kalshi expects the result, its occurrence time, Polymarket's game start time. Kept hourly by the bets run from the listings already read, to be measured beside known starts; none of them is taken for a start",
   bet_grade_checks: "when the grading job last asked each closed bet's exchange and what it answered (bookkeeping): judged by /api/health's bets grading finding",
   catalyst_filings: "the catalyst identifier's filing history; its filings step is off by default: judged by that step's collector note",
   // bets13 (2026-12-22): the Kalshi 91-99c maker test's own paper record (register 2026-12-08-kalshi-dear-maker-tapes-forward).

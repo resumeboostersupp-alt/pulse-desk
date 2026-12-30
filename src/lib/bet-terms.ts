@@ -139,6 +139,8 @@ export function kalshiTerms(m: Raw): Terms | null {
   const last = iso(m.latest_expiration_time);
   if (due) out.due = due;
   if (last) out.last = last;
+  const occ = iso(m.occurrence_datetime);
+  if (occ) out.occ = occ;
   const wait = Number(m.settlement_timer_seconds);
   if (m.settlement_timer_seconds != null && Number.isFinite(wait) && wait >= 0 && wait <= 90 * 86400) out.wait = wait;
   return out;
@@ -149,7 +151,11 @@ export function polymarketTerms(m: Raw): Terms | null {
   const text = one(m.description);
   if (!text) return null;
   const src = one(m.resolutionSource);
-  return read(text, src ? hostIn(src) || tidySource(src) : "");
+  const out = read(text, src ? hostIn(src) || tidySource(src) : "");
+  // Written "2026-12-31 00:30:00+00": not a form every reader of dates takes.
+  const game = iso(one(m.gameStartTime).replace(/^(\d{4}-\d\d-\d\d) /, "$1T").replace(/\+00(?::?00)?$/, "Z"));
+  if (game) out.game = game;
+  return out;
 }
 
 /** Stored terms as read back (a jsonb value or its text); null for none, or for another version. */

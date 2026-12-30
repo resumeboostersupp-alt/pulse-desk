@@ -1,6 +1,6 @@
 # cause2: the clock, and when the move began
 
-Entries `2026-12-30-cause2-when-the-move-began` and `2026-12-30-cause2-what-was-left`, alone in their commit, before one minute price was asked for. The minute reader is built and OFF.
+Entries `2026-12-30-cause2-when-the-move-began` and `2026-12-30-cause2-what-was-left`, alone in their commit, before one minute price was asked for. Correction `2026-12-30-cause2-days-drawn-again`, also before any: the first draw took a missing price for a fall of 100%, so the days were drawn again. The counts below are the new ones; the old are in `cause2-days.json`, named as withdrawn. The minute reader is built and OFF.
 
 **In short.** A headline's time is the time of a half-hourly batch, not of the story. It is **never good to the minute**: it means "public no later than". So nothing here may say that a price moved before the news because of a headline's time. The start of a move will be put beside the SEC's minute instead. The reader that finds when moves began is ready: about 6,000 requests and two days, once it is switched on.
 
@@ -36,15 +36,15 @@ Off. Switch `cause-minutes`; job "Past minute prices (cause2)", twice an hour fr
 | | Requests (estimate) | Stock-days | Units |
 |---|---:|---:|---:|
 | 1. Days drawn in cause1 | about 1,200 | 5,989 | 1,151 |
-| 2. Days picked by what could be seen at the time | about 3,400 | 48,356 | 1,715 |
-| 3. All other big moves, one like stock each | about 1,700 | 15,230 | 1,448 |
-| Together | **about 6,000 to 6,500** | **69,575** | 4,314 |
+| 2. Days picked by what could be seen at the time | about 3,400 | 47,968 | 1,706 |
+| 3. All other big moves, one like stock each | about 1,700 | 15,074 | 1,448 |
+| Together | **about 6,000 to 6,500** | **69,031** | 4,305 |
 
 About 70 requests a run: some 90 runs, **about 45 hours** if every run comes. About 3 GB is downloaded and thrown away. Requests and gigabytes are estimates until the first runs; the status route gives the true ones.
 
 **A refusal.** 401, 403 or 429 stops it for six hours. 401 and 429 are about the whole key and pause the others too; 403 is about these prices alone. A request called wrong is set aside with its reason and not asked again.
 
-**Kept:** 121 small numbers a stock-day, no price: change and share of the money by 11 times of day, what one could have got a minute after each, how wide that minute was, when the move began by both rules, and the same around the company's paper. All 69,575 stock-days, filled with made-up numbers in a copy of the table: **11.5 MB**, under the 15 allowed. At 15 MB it stops by itself. It does not grow after its list is done.
+**Kept:** 121 small numbers a stock-day, no price: change and share of the money by 11 times of day, what one could have got a minute after each, how wide that minute was, when the move began by both rules, and the same around the company's paper. All 69,031 stock-days, filled with made-up numbers in a copy of the table: **11.3 MB**, under the 15 allowed. At 15 MB it stops by itself. It does not grow after its list is done.
 
 **Closed years.** No window touches 2023 or 2024, none ends after 2026-12-01. The list, the reader and (for the last day) the table refuse it; Data status shows a red line if one ever got in.
 
@@ -61,11 +61,11 @@ A day known to have ended up 15% always had something left. So the question is a
 
 | List | Rule | Stock-days |
 |---|---|---:|
-| At the open | each session: up to 15 stocks that opened 4.5% or more up, 10 down | 26,850 |
+| At the open | each session: up to 15 stocks that opened 4.5% or more up, 10 down | 26,572 |
 | During the day | each session: up to 8 whose high was 4.5% or more up, 4 whose low was as far down | 17,831 |
 | Papers | 500 results and 500 other news papers a year, whatever the stock did | 6,000 |
 
-A stock can only be up 5% at some minute if its high is, so the second list shuts out none that was. Which of them count is read from the price at that minute alone. All three cost about 3,400 requests, half of the whole.
+A stock can only be up 5% at some minute if its high is, so the second list shuts out none that was, except days with a stored price missing: those are in neither of the first two lists. Which of them count is read from the price at that minute alone. All three cost about 3,400 requests, half of the whole.
 
 Judged: 20 cells, two questions each, once. A pass is a lead for a forward record, never a BUY.
 
@@ -79,7 +79,7 @@ Judged: 20 cells, two questions each, once. A pass is a lead for a forward recor
 | `scripts/cause2-clock.mjs` | the count of section 1 |
 | `scripts/cause2-made.mjs` | made-up minutes with a known start |
 
-- 3,600 made-up stock-days (weekends, half days, both changes of the clock, thin stocks, moves given back): both programs gave the same numbers, 435,600 of them. One number changed by hand was caught.
+- 3,600 made-up stock-days (weekends, half days, both changes of the clock, thin stocks, moves given back, minutes with a price missing or nought): both programs gave the same numbers, 435,600 of them. One number changed by hand was caught.
 - In a stock that trades nearly every minute, a sudden move put in at a known minute is found within 3 minutes in at least 9 of 10. In a stock that trades one minute in ten the middle error is 10 minutes, and it can be an hour: that is why thin days are not timed.
 - Made-up stores with no lead, a lead of 3% and a loss of 3%: all 20 cells said "did not hold up", "goes on" and "gives back".
 - The scoring refuses to run while a day of its lists is neither read nor set aside.
@@ -108,13 +108,13 @@ python3 -I scripts/cause2-second.py describe <parts> <rows.jsonl> <out.json> <mi
 
 The two leads come from `cause=spread` (`wireBeforeTheSec`).
 
-**First thing to check:** how many days lie more than a point from the stored daily move. Stored opens 5% or more below the close before are far more common since November 2025 than opens as far above. The minutes will show whether those are real.
+**First thing to check:** how many days lie more than a point from the stored daily move. Some days have no stored open. They came into this list only through the papers and the big moves, and the minutes will give their true first price. (An earlier version of this page said that opens far below the close before are far more common than opens far above. That was wrong: it had counted missing opens as falls.)
 
 ## 7. Routes, in order
 
 1. Merge and deploy (migration 0391, one new table).
 2. `GET /api/jobs?cause=spread`
-3. `POST /api/jobs?cause=minutes-enroll` with the gzipped list: 4,314 units, 69,575 stock-days, checksum `fa59439b…10155`. Then the same with `&go=1`.
+3. `POST /api/jobs?cause=minutes-enroll` with the gzipped list: 4,305 units, 69,031 stock-days, checksum `90754342…5d0927`. Then the same with `&go=1`.
 4. `GET /api/jobs?mode=cause-minutes-on`
 5. After two runs `GET /api/jobs?cause=minutes-status`
 6. When list 1 is done: `GET /api/jobs?cause=minutes-part`, then `&after=` the last unit, until none comes.
@@ -130,7 +130,7 @@ The two leads come from `cause=spread` (`wireBeforeTheSec`).
 | | |
 |---|---|
 | What you could notice | Nothing yet. No page changed. |
-| What it costs | About 6,000 requests once, on the price key already in use; about 11.5 MB in the database. |
+| What it costs | About 6,000 requests once, on the price key already in use; about 11.3 MB in the database. |
 | What it will tell | Whether big jumps begin before the news, with it or after it, and whether anything was left once a person could act. |
 | What I expect | That little or nothing was left after costs. |
 

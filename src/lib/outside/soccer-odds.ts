@@ -322,6 +322,8 @@ export function buildSoccerReads(q: OutsideQuestion, m: FdMatch, picks: SoccerPi
     if (giveChance) {
       read.chance = f[p.side];
       read.chanceFor = p.label;
+      // algo28: the file states the kick-off, so the line carries it like the other bookmakers' (algo26, rule 3a).
+      read.startsAt = m.kickoff;
       read.method = `${best.name === "the average of the bookmakers listed" ? "The average of the bookmakers'" : `${best.name}'s`} decimal odds for home, draw and away from Football-Data's fixtures file were turned into chances (1 ÷ odds) and raised to one common power so they add up to 1 (the power method) to remove the bookmaker's margin.`;
     }
     return read;
@@ -333,6 +335,9 @@ export function buildSoccerReads(q: OutsideQuestion, m: FdMatch, picks: SoccerPi
 const HEADERS = { "User-Agent": "PulseDesk/1.0", Accept: "text/csv" };
 const KEEP_MS = 2 * 3600_000;
 let cache: { at: number; matches: FdMatch[]; fileAt: string | null } | null = null;
+
+/** algo28: the fixtures file this process holds, or null. Asks nothing. */
+export const heldFixtures = () => cache;
 
 /** The fixtures file, read at most once every two hours. Never throws: a failure gives nothing (and is not kept). */
 export async function loadFdFixtures(now: number): Promise<{ matches: FdMatch[]; fileAt: string | null }> {

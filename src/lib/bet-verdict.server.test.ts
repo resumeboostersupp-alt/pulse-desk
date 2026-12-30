@@ -78,6 +78,9 @@ test("the job: writes each buy once (a cross pair from its Kalshi listing only),
   assert.equal(again.written, 0, "never written twice");
   const [row] = await sql<{ kind: string; side: string; other_venue: string; other_id: string; other_side: string; cost: number; other_cost: number; contracts: number }>`select kind, side, other_venue, other_id, other_side, cost, other_cost, contracts from bet_verdicts`;
   assert.deepEqual([row.kind, row.side, row.other_venue, row.other_id, row.other_side, row.contracts], ["cross", "yes", "polymarket", "P-PAIR", "no", 2000]);
+  // algo28: when each of the two prices was read is kept with the row, as the listings had it.
+  const [read] = await sql<{ here: boolean; there: boolean }>`select v.quote_at = k.seen_at as here, v.other_quote_at = p.seen_at as there from bet_verdicts v join bets k on k.id = v.id join bets p on p.id = v.other_id`;
+  assert.deepEqual(read, { here: true, there: true });
   // Only one leg settled: it waits.
   await sql.query(`insert into bet_results (venue, id, yes) values ('kalshi', 'K-PAIR', true)`);
   assert.equal((await runVerdictJob(sql)).graded, 0);
