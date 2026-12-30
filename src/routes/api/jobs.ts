@@ -387,6 +387,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  series for models: only rows known at or before `before`.
 //   /api/jobs?clock=dry|moves|status              earn3: the stored SEC times: how many rows are right, late or without the
 //                                                  SEC's text; how many papers of each kind change session. Reads only.
+//   /api/jobs?catalysts5=days&part=N[&late=1]     the events of 400 US listings by day, without a price, on the right
+//                                                  clock (late=1: as read before), for a study run again (earn3).
 //   /api/jobs?clock=mend|undo[&again=1]           rewrites those times from the SEC's text, a chunk at a time, on from where
 //                                                  the last call stopped; undo puts the late ones back.
 //   /api/jobs?rise=status                         rise1: what the 15-year price history holds, by first year and last month, the
@@ -2087,7 +2089,16 @@ export const Route = createFileRoute("/api/jobs")({
               if (!body) return Response.json({ ok: false, error: "no such part" }, { status: 404 });
               return new Response(new Uint8Array(body), { headers: { "content-type": "application/gzip", "cache-control": "no-store" } });
             }
-            return Response.json({ ok: false, error: "catalysts5 is one of status, part" }, { status: 400 });
+            if (c5 === "days") {
+              // earn3: the events alone by day, no price; late=1 gives the days as they were read before.
+              const { tickWindowOpen } = await import("@/lib/tick-window");
+              if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+              const part = Number(params.get("part"));
+              const body = Number.isInteger(part) && part >= 0 ? await x.daysPart(sql, part, params.get("late") === "1") : null;
+              if (!body) return Response.json({ ok: false, error: "no such part" }, { status: 404 });
+              return new Response(new Uint8Array(body), { headers: { "content-type": "application/gzip", "cache-control": "no-store" } });
+            }
+            return Response.json({ ok: false, error: "catalysts5 is one of status, part, days" }, { status: 400 });
           }
           if (modeArg) {
             const next ={ "lanes-off": { lanes: false }, "lanes-on": { lanes: true }, "grading-lanes": { grading: "lanes" as const }, "grading-collector": { grading: "collector" as const } }[modeArg];

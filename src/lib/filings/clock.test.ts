@@ -120,3 +120,21 @@ test("the count of papers that change session: by kind, and only the hours that 
   assert.deepEqual(m.byYear["2026"], { papers: 28, news: 4, open: 8 });
   assert.deepEqual(m.warnings.late_filing, { papers: 3, news: 0, open: 2 });
 });
+
+test("the events by day without a price, on the right clock and as they were read before", async () => {
+  const { gunzipSync } = await import("node:zlib");
+  const { daysPart } = await import("../catalysts5/export.server.ts");
+  await sql`insert into securities (security_id, kind, name, exchange, cik, active, first_seen, last_seen) values ('US-1', 's', 'A Company', 'Q', '1', true, '2026-01-01', '2026-12-30')`;
+  await sql`insert into security_ids (security_id, scheme, value, valid_from) values ('US-1', 'yahoo', 'ZZAA', '2019-01-01')`;
+  await sql`insert into closes_daily (symbol, day, close, source) values ('ZZAA', '2026-03-06', 10, 't')`;
+  const read = async (late: boolean) => {
+    const b = JSON.parse(gunzipSync((await daysPart(sql, 0, late))!).toString("utf8")) as { clock: string; parts: number; symbols: Array<{ s: string; ev: Array<[number, string]> }> };
+    assert.deepEqual([b.clock, b.parts, b.symbols.length, Object.keys(b.symbols[0])], [late ? "late" : "right", 1, 1, ["s", "ev", "f4"]]);
+    return b.symbols[0].ev.filter(([, k]) => k === "earnings").map(([n]) => new Date(n * 86_400_000).toISOString().slice(0, 10)).sort();
+  };
+  const on = (days: string[], d: string) => days.filter((x) => x === d).length;
+  const right = await read(false), late = await read(true);
+  // Friday 6 March 2026: 06:00, 09:29, 09:31 and 15:59 belong to it; read late, 15:59 went to Monday.
+  assert.deepEqual([right.length, on(right, "2026-03-06"), on(late, "2026-03-06")], [28, 4, 3]);
+  assert.equal(await daysPart(sql, 1), null);
+});
