@@ -157,6 +157,10 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=bets-hot                       re-reads the 100 most traded open bets of each exchange once (one request per
 //                                                  exchange) into bet_snaps (src 'hot'), inside the write window only (the
 //                                                  first step of bets-grade.yml; betsnext2 stage E). The stored list is unchanged.
+//   /api/jobs?mode=pair-quotes[&dry=1|&status=1]  kpm1: the Kalshi side of the questions both exchanges list, re-read in at
+//                                                  most two requests (100 a day, its own cap) into kv bets-pair-quotes, which
+//                                                  the board lays over older stored quotes. dry=1 asks and reports but keeps no
+//                                                  quote; status=1 asks nothing. Off until ?mode=pair-quotes-on (-off ends it).
 //   /api/jobs?mode=alerts-send                    each family member's alerts written to their private outbox, and the ones
 //                                                  their settings send at once pushed outside their quiet hours (reach,
 //                                                  nextlevel bet 2; alerts-send.yml; database window only; counts only).
@@ -844,6 +848,18 @@ export const Route = createFileRoute("/api/jobs")({
             const run = await runBetsHotJob(sql);
             await (await import("@/lib/net-meter")).flushNetMeter(sql).catch(() => 0);
             return Response.json(run);
+          }
+          if (modeArg === "pair-quotes" || modeArg === "pair-quotes-on" || modeArg === "pair-quotes-off") {
+            // kpm1: the Kalshi side of the questions both exchanges list, re-read in at most two requests (a step of
+            // bets-grade.yml). Database window only; off until -on. Counts and ages only (the workflow's log is public).
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, ran: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { runPairQuotes, setPairSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/pair-quotes.server")]);
+            const sql = await getSql();
+            if (modeArg !== "pair-quotes") return Response.json(await setPairSwitch(sql, modeArg === "pair-quotes-on"), { headers: { "cache-control": "no-store" } });
+            const run = await runPairQuotes(sql, { dry: params.get("dry") === "1", status: params.get("status") === "1" });
+            if (run.requests) await (await import("@/lib/net-meter")).flushNetMeter(sql).catch(() => 0);
+            return Response.json(run, { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "alerts-send") {
             // reach (nextlevel bet 2): each family member's alerts written to their outbox, the ones their settings send

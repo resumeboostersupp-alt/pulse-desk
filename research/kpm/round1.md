@@ -33,8 +33,27 @@ not loosened. The remedy is to read those Kalshi markets more often, not to comp
 
 Requests to an exchange, queries and page reads added: none.
 
+## Part b: the Kalshi side of matched questions is read each half hour (kpm1-b, 2026-12-30)
+
+Built, off at deploy. Register entry 2026-12-30-kpm1-matched-pair-quotes, entered before the code.
+
+- What it does: src/lib/pair-quotes.server.ts asks Kalshi for the questions both exchanges list, up to 100 in one request,
+  as a step of bets-grade.yml after the most-traded re-reads and before grading. The board lays such a quote over the stored
+  one only when it is newer, price, bid, ask and sizes together, with the moment Kalshi answered.
+- Where it is kept: kv bets-pair-quotes. Tables bets and bet_snaps are not written, so the records that read them are as
+  they were. The four records that read the board as shown are named in the register entry.
+- Limits: 2 requests a run, 100 in any 24 hours, each written down before it is sent. It asks nothing while Kalshi is
+  paused, for 30 minutes after Kalshi refused anyone, when the site sent 1,000 requests in the last hour, or at its cap. It
+  stops on a refusal. A quote read in the last 10 minutes is not asked again.
+- Use, inside the database window: /api/jobs?mode=pair-quotes&dry=1 asks and reports tickers asked and answered, requests,
+  and ages before and after, and keeps no quote; &status=1 only reads; mode=pair-quotes-on and -off are the switch. Turning
+  it off removes the kept quotes at once.
+- Cost to a page: one kv row more, read beside the most-traded re-reads, at most once every two minutes per server.
+- Not measured yet: the real request count and how many questions become comparable. Both need the dry run on the live site.
+
 ## Changelog lines
 
 - fix: On Kalshi, Polymarket and Both exchanges, a price now shows its own age. Before, an event's row could say "1 min ago" for a price read over an hour earlier, because another outcome of the same event had just been read.
 - fix: One exchange is called cheaper, and a gap between the two is listed, only while both prices are under 45 minutes old. When a price is older the page says so and gives both ages. Most of these marks rested on older Kalshi prices, so far fewer show now.
 - feature: The event card shows both exchanges' price, fee and the time each was read, and gives the chance needed to break even on each.
+- (only once the switch is on) improvement: Kalshi's prices for questions both exchanges list are read again each half hour, so the two can be compared far more often.
