@@ -5,6 +5,8 @@ import { eventDays } from "../catalysts5/export.server.ts";
 import type { Sql } from "../db.ts";
 import { sessionNumber, windowDoubt } from "./bars.ts";
 import { LIST, TO } from "./beside-days.ts";
+import { BEFORE_LIST } from "./before-days.ts";
+import type { Before } from "./before-words.ts";
 import { ALIKE, DAY0, FOREIGN, LETTER, type BigRise } from "./beside-words.ts";
 import { trueAcceptedSql } from "../filings/clock.ts";
 import { reactionSession } from "../history/digest.ts";
@@ -16,13 +18,19 @@ import { type DayMove, listBefore, movesBetween, studiedMoved, together } from "
 import type { Closes } from "./in-falls.ts";
 import { LINE, middle, touchesHeldBack } from "./rises.ts";
 
-export type BesideRises = { symbol: string; rows: BigRise[]; to: string };
+export type BesideRises = { symbol: string; rows: BigRise[]; to: string; /** rise9: what stood at the close before the study's own rises of this stock; null: none of its rises is in it. */ before: Before | null };
 let days: Map<string, Map<string, string>> | null = null;
 /** The study's list: a ticker's days, and the letters of each. */
 export function studied(): Map<string, Map<string, string>> {
   if (days) return days;
   const zero = Date.parse(DAY0);
   return (days = new Map(LIST.trim().split("\n").map((l) => { const [s, x] = l.split(":"); return [s, new Map(x.split(",").map((z) => [new Date(zero + parseInt(z.slice(0, 3), 36) * 86_400_000).toISOString().slice(0, 10), z.slice(3)]))]; })));
+}
+let before: Map<string, Before> | null = null;
+/** What stood at the close before each of a stock's rises (rise9), counted. */
+export function beforeOf(symbol: string): Before | null {
+  before ??= new Map(BEFORE_LIST.trim().split("\n").map((l) => { const [s, x] = l.split(":"), rows = x.split(","), there: Record<string, number> = {}; for (const r of rows) for (const k of r.slice(3)) there[k] = (there[k] ?? 0) + 1; return [s, { rises: rows.length, there }]; }));
+  return before.get(symbol) ?? null;
 }
 let foreign: Set<string> | null = null;
 /** Whether the study found a foreign company's 6-K beside this rise. */
@@ -79,7 +87,7 @@ export async function besideRises(sql: Sql, symbol: string, now = Date.now()): P
     for (const n of newer.slice(0, 10)) rows.push({ day: n.t, gain: n.g, found: first <= dayNo(n.a) ? await beside(sql, s, n.a, n.t, n.spy, news) : "Q" });
   }
   rows.sort((p, q) => (p.day < q.day ? 1 : -1));
-  return { symbol: s, rows, to: x.d[x.d.length - 1] };
+  return { symbol: s, rows, to: x.d[x.d.length - 1], before: beforeOf(s) };
 }
 /** Tests only. */
 export const forgetKept = (): void => { spyKept = null; };

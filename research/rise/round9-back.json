@@ -1,0 +1,105 @@
+{
+ "registerId": "2026-12-30-rise9-before-the-rise",
+ "what": "at the close before a one-day rise of 15% or more over SPY since 2019, stocks at $5 or more; and on ordinary days of the same stocks",
+ "rises": 6683,
+ "stocks": 1920,
+ "left": 0,
+ "ordinaryDays": 306877,
+ "nothing": {
+  "rises": 956,
+  "share": 0.14305,
+  "usual": 0.19709
+ },
+ "facts": [
+  {
+   "id": "swing",
+   "known": 6254,
+   "there": 4254,
+   "share": 0.6802,
+   "compared": 6157,
+   "shareCompared": 0.67549,
+   "usual": 0.6097
+  },
+  {
+   "id": "up",
+   "known": 6511,
+   "there": 2067,
+   "share": 0.31746,
+   "compared": 6385,
+   "shareCompared": 0.31731,
+   "usual": 0.2363
+  },
+  {
+   "id": "down",
+   "known": 6511,
+   "there": 1504,
+   "share": 0.23099,
+   "compared": 6385,
+   "shareCompared": 0.22662,
+   "usual": 0.17278
+  },
+  {
+   "id": "like",
+   "known": 4991,
+   "there": 341,
+   "share": 0.06832,
+   "compared": 4920,
+   "shareCompared": 0.0685,
+   "usual": 0.04353
+  },
+  {
+   "id": "results",
+   "known": 4766,
+   "there": 451,
+   "share": 0.09463,
+   "compared": 4705,
+   "shareCompared": 0.09437,
+   "usual": 0.08817
+  },
+  {
+   "id": "due",
+   "known": 4766,
+   "there": 668,
+   "share": 0.14016,
+   "compared": 4705,
+   "shareCompared": 0.14113,
+   "usual": 0.04798
+  },
+  {
+   "id": "insiders",
+   "known": 6178,
+   "there": 1078,
+   "share": 0.17449,
+   "compared": 6060,
+   "shareCompared": 0.17673,
+   "usual": 0.1986
+  },
+  {
+   "id": "activist",
+   "known": 6178,
+   "there": 406,
+   "share": 0.06572,
+   "compared": 6060,
+   "shareCompared": 0.06403,
+   "usual": 0.06509
+  },
+  {
+   "id": "sold",
+   "known": 3505,
+   "there": 664,
+   "share": 0.18944,
+   "compared": 3469,
+   "shareCompared": 0.18593,
+   "usual": 0.16112
+  },
+  {
+   "id": "fresh",
+   "known": 6437,
+   "there": 785,
+   "share": 0.12195,
+   "compared": 6297,
+   "shareCompared": 0.10529,
+   "usual": 0.10406
+  }
+ ]
+}
