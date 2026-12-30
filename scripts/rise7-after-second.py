@@ -50,7 +50,9 @@ for h, rows in K.items():
         if not (O[i * T + e] > 0 and C[i * T + z] > 0): continue   # bought or sold late: the bench's own rule, looked at by its own second program
         if abs(C[i * T + z] / O[i * T + e] - 1 - r["b"]) > 1e-9 or abs(spy[z] / spyO[e] - 1 - r["m"]) > 1e-9: far += 1
         if (i, t) not in memo: memo[i, t] = like(i, t)
-        g = [C[j * T + z] / O[j * T + e] - 1 for j in memo[i, t] if O[j * T + e] > 0 and C[j * T + z] > 0 and not any(t - 2 <= q <= z + 2 for q in BAD.get(j, ()))]; checked += 1
+        # a like stock with no trade on the last day counts with its last close before it, as the bench's rules say
+        end = lambda j: next(k for k in range(z, t, -1) if C[j * T + k] > 0 or k == t + 1)
+        g = [C[j * T + end(j)] / O[j * T + e] - 1 for j in memo[i, t] if O[j * T + e] > 0 and C[j * T + end(j)] > 0 and not any(t - 2 <= q <= z + 2 for q in BAD.get(j, ()))]; checked += 1
         if len(g) >= 3 and abs(sum(g) / len(g) - r["l"]) > 1e-9: likeFar += 1
     mean = sum(sum(v) / len(v) for v in by.values()) / len(by); c = score[h]
     print(h, "trades", len(rows), "own result differs", far, "| like stocks' mean differs", likeFar, "of", checked, "| not of the group", strange, "| mean lead", round(mean, 6), "against", c["overLike"], "| days", len(by), c["days"], "| fell", round(sum(r["b"] < 0 for r in rows) / len(rows), 6), c["fell"])
