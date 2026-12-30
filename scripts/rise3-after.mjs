@@ -42,7 +42,7 @@ function counts(dir, out) {
   console.log(JSON.stringify({ events: ev.length, like: ev.filter((e) => e.like).length, left, by, months })); console.table(years);
 }
 /** Windows with a stored doubt in them, each asked once. */
-const doubter = (m) => { const seen = new Map(); return (j, a, t) => { if (!m.doubts[j].length) return false; const k = (j * 4096 + a) * 4096 + t; let x = seen.get(k); if (x === undefined) { x = windowDoubt({ doubts: m.doubts[j] }, m.days[a], m.days[t]) != null; seen.set(k, x); } return x; }; };
+export const doubter = (m) => { const seen = new Map(); return (j, a, t) => { if (!m.doubts[j].length) return false; const k = (j * 4096 + a) * 4096 + t; let x = seen.get(k); if (x === undefined) { x = windowDoubt({ doubts: m.doubts[j] }, m.days[a], m.days[t]) != null; seen.set(k, x); } return x; }; };
 const mean = (a) => (a.length ? a.reduce((p, q) => p + q, 0) / a.length : null), mid = (a) => { const s = [...a].sort((p, q) => p - q), n = s.length; return n ? (n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; }, part = (a, f) => (a.length ? a.filter(f).length / a.length : null);
 const over = (r, spy) => (1 + r) / (1 + spy) - 1;
 export function show(rows, plain) {

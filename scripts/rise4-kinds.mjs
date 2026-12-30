@@ -10,7 +10,7 @@ import * as K from "../src/lib/rise/kinds.ts";
 import * as L from "../src/lib/rise/like.ts";
 import { touchesHeldBack } from "../src/lib/rise/rises.ts";
 import { filingsFrom, readEvents } from "./rise2-events.mjs";
-import { readMarket } from "./rise3-after.mjs";
+import { doubter, goneBy, readMarket, show } from "./rise3-after.mjs";
 
 export const ID = "2026-12-30-rise4-after-company-news";
 const resultsOf = (e) => [...(e?.get("results") ?? []), ...(e?.get("results-calendar") ?? [])];
@@ -69,8 +69,67 @@ function counts(dir, out, monthly) {
   console.log(JSON.stringify({ split, together }));
 }
 
+const mean = (a) => (a.length ? a.reduce((p, q) => p + q, 0) / a.length : null);
+/** One kind: every event with what was known and what came after, at both horizons, to a file outside the repository. */
+function part(dir, kind, out) {
+  if (!K.FRESH[kind]) throw new Error(`${kind} is not a kind of this entry`);
+  if (!JSON.parse(readFileSync(new URL("../research/register.json", import.meta.url), "utf8")).entries.some((e) => e.id === ID)) throw new Error("not registered");
+  const m = readMarket(dir), ev = readEvents(dir), lists = filingsFrom(dir), bad = doubter(m), memo = new Map(), res = { kind, h: {} };
+  for (const h of K.NEWS.horizons) {
+    const [left, no] = tally(), rows = [], events = eventsOf(m, ev, lists, kind, h, no, memo);
+    for (const q of events) {
+      const f = A.factsAt(m, q.i, q.x), o = f ? A.outAt(m, q.i, q.x, h, q.like?.ids ?? null, bad, no) : null;
+      if (!f) no("no open that day");
+      const d = m.days[q.x.entry], g = o?.like == null ? null : { e: q.e, t: q.x.entry + h - 1 };
+      // the soonest open, a best case: that same morning's
+      const from = (O, C) => C[g.t] / O[g.e] - 1, r = g && from(m.O[q.i], m.C[q.i]), l = g ? q.like.ids.map((j) => from(m.O[j], m.C[j])).filter(Number.isFinite) : [];
+      rows.push({ s: m.syms[q.i], e: q.e, day: d, month: Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7)), withResults: q.withResults, ids: q.like?.ids.map((j) => m.syms[j]) ?? null, ...(f ?? {}), o: o != null, ...(o ?? {}), soon: Number.isFinite(r) && l.length >= L.LIKE.least ? r - mean(l) : null });
+    }
+    const at = new Map(m.syms.map((s, i) => [s, i])), gone = goneBy(m, rows.filter((q) => q.o && q.like != null && !q.withResults).map((q) => ({ i: at.get(q.s), x: { base: q.e - 1, entry: q.e + 1 }, move: q.move })), h);
+    res.h[h] = { left, gone, rows };
+  }
+  writeFileSync(out, JSON.stringify(res));
+  console.log(kind, "done", JSON.stringify(Object.fromEntries(Object.entries(res.h).map(([h, z]) => [h, [z.rows.length, z.left]]))), `${Math.round(process.memoryUsage().rss / 1e6)} MB`);
+}
+
+/** Every part's rows through the registered lines, with the table of past events. */
+export function linesOf(parts, others, ratio) {
+  const cells = [], shown = {}, table = {}, missing = {}, left = {}, gone = {}, soonest = {};
+  for (const p of parts) for (const h of K.NEWS.horizons) {
+    const z = p.h[h], plain = z.rows.filter((q) => q.o), rows = plain.filter((q) => q.like != null), cutLike = A.clipOf(rows.map((q) => q.r - q.like)), cutSpy = A.clipOf(rows.map((q) => q.r - q.spy));
+    for (const g of K.PARTS) {
+      const k = rows.filter(g.in);
+      ((shown[p.kind] ??= {})[g.id] ??= {})[h] = k.length ? show(k, plain.filter(g.in)) : null;
+      if (k.length) cells.push({ kind: p.kind, ...A.cellOf(g.id, h, k, cutLike, cutSpy, K.NEWS.half) });
+      else cells.push({ kind: p.kind, group: g.id, h, n: 0, months: 0, pBuy: 1, pAvoid: 1, halves: [{ n: 0, months: 0 }, { n: 0, months: 0 }] });
+    }
+    for (const w of ["alone", "results"]) ((table[p.kind] ??= {})[w] ??= {})[h] = K.likeThis(plain.filter(K.PARTS.find((g) => g.id === w).in));
+    (left[p.kind] ??= {})[h] = z.left; (gone[p.kind] ??= {})[h] = z.gone;
+    const s = rows.filter((q) => !q.withResults && q.soon != null); (soonest[p.kind] ??= {})[h] = { n: s.length, overLikeFromThatMorning: mean(s.map((q) => q.soon)), overLikeFromTheSureOpen: mean(s.map((q) => q.r - q.like)) };
+  }
+  const judged = A.judge(cells, others);
+  for (const c of judged) if (c.n && (c.group === "alone" || c.word.startsWith("holds up"))) {
+    const rows = parts.find((p) => p.kind === c.kind).h[c.h].rows.filter((q) => q.o && q.like != null).filter(K.PARTS.find((g) => g.id === c.group).in), days = rows.reduce((p, q) => p + ratio[q.day.slice(0, 4)], 0), each = K.goneEach(rows.length, new Set(rows.map((q) => q.s)).size), companies = days / each, x = (s) => A.withGone(c.overLike, rows.length, days, companies, s);
+    missing[`${c.kind} ${c.group} ${c.h}`] = { held: rows.length, gone: Math.round(days), goneCompanies: Math.round(companies), asMeasured: c.overLike, tenth: x(0.1), quarter: x(0.25), half: x(0.5) };
+  }
+  return { cells: judged, shown, table, leftOut: left, goneAtTheOpen: gone, soonest, missing };
+}
+async function join(dir, out, tableFile, goneFile, ...files) {
+  const parts = files.map((f) => JSON.parse(readFileSync(f, "utf8"))).sort((p, q) => Object.keys(K.FRESH).indexOf(p.kind) - Object.keys(K.FRESH).indexOf(q.kind));
+  if (parts.map((p) => p.kind).join() !== Object.keys(K.FRESH).join()) throw new Error("every kind once");
+  const entries = JSON.parse(readFileSync(new URL("../research/register.json", import.meta.url), "utf8")).entries, { registerPs } = await import("./sig21.mjs"), S = await import("../src/lib/sig21/study.ts");
+  const others = [...(await registerPs(entries.filter((e) => e.id !== ID))), ...new Array(S.MANY[S.BATCH_ID]).fill(1)];
+  const ratio = Object.fromEntries(JSON.parse(readFileSync(goneFile, "utf8")).years.filter((y) => y.venue === "listed" && y.year >= 2012).map((y) => [y.year, y.stoppedSince / y.heldLiving])), { table, ...res } = linesOf(parts, others, ratio);
+  writeFileSync(out, `${JSON.stringify({ registerId: ID, family: { own: 2 * res.cells.length, others: others.length }, ...res }, null, 1)}\n`);
+  const round = (x) => (x === null ? null : Array.isArray(x) ? x.map(round) : typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, round(v)])) : Number(x.toPrecision(4)));
+  writeFileSync(tableFile, `${JSON.stringify({ registerId: ID, about: "What US stocks of $5 or more trading $1 million or more a day did after each kind of company news, 2019 to 2022 and 2025 to 2026, from the open of the session after the news could first move the price, over 21 and 63 sessions. The plain gain, no market taken off, no cost, dividends left out. 'mid' is the middle one, 'half' where the middle half ended, 'eightInTen' the middle eight in ten. Companies that are gone are missing, which flatters every line. It describes the past and is no forecast.", judged: "research/rise/round4.md", kinds: Object.fromEntries(Object.entries(table).map(([k, t]) => [k, { what: K.FRESH[k], alone: round(t.alone), withResults: round(t.results) }])) }, null, 1)}\n`);
+  for (const c of res.cells) if (c.n) console.log(c.kind.padEnd(14), c.group.padEnd(8), c.h, String(c.n).padStart(6), (100 * c.overLike).toFixed(2), (100 * c.cost).toFixed(2), "t", c.tAvoid.toFixed(2), "p", c.buy.toFixed(3), c.avoid.toFixed(3), c.halves.map((z) => `${z.n}:${(100 * z.overLike).toFixed(2)}/${(100 * z.overSpy).toFixed(2)}`).join(" "), c.word);
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [mode, dir, ...rest] = process.argv.slice(2);
   if (mode === "counts") counts(dir, ...rest);
+  else if (mode === "part") part(dir, ...rest);
+  else if (mode === "join") await join(dir, ...rest);
   else { console.error("usage: rise4-kinds.mjs counts|part|join <list dir> ..."); process.exit(2); }
 }
