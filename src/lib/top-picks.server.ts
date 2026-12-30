@@ -173,7 +173,7 @@ const BOOK_NAME: Record<string, string> = { "the-odds-api": "bookmakers' average
 export async function buildPrices(sql: Sql, now = Date.now()): Promise<PricesPart> {
   const rows = (await sql.query(PAIRS_SQL).catch(() => null)) as Array<Record<string, unknown>> | null;
   if (!rows) return { rows: [], pairs: 0, gaps: 0, note: "The matched questions could not be read just now." };
-  if (!rows.length) return { rows: [], pairs: 0, gaps: 0, note: "No question is listed on both exchanges with quotes read in the last 12 hours and within 2 hours of each other." };
+  if (!rows.length) return { rows: [], pairs: 0, gaps: 0, note: "No question on both exchanges has two stored prices read in the last 12 hours and within 2 hours of each other just now. The Both board reads newer prices." };
   const kids = rows.map((r) => String(r.kid));
   const pids = rows.map((r) => String(r.pid));
   const books = new Map<string, { chance: number; source: string; asOf: string | null }>();
