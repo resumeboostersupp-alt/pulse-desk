@@ -487,7 +487,8 @@ test("the accuracy step: ten tickers a pass against Yahoo and Alpaca, no Markets
   assert.ok(health.accuracy.table.includes(`| Closes vs Yahoo | ${(200 * DAYS.length).toLocaleString("en-US")} | 0 | 0.00% | passed: may be shown |`));
   // Now a page may have the figures, labelled.
   const shown = await marketstackCloses(sql, "S1", { from: "2026-08-31" });
-  assert.deepEqual([shown.shown, shown.source, shown.rows[0]], [true, "Marketstack, end of day", { day: "2026-08-31", close: 11, closeAdj: 5.5, volume: 1000 }]);
+  // sig24: the closes stand at 11 on both sides of the 2-for-1, so they carry it already; its factor is not applied again.
+  assert.deepEqual([shown.shown, shown.source, shown.rows[0]], [true, "Marketstack, end of day", { day: "2026-08-31", close: 11, closeAdj: 11, volume: 1000 }]);
   // Done once: later passes ask nothing more.
   await pass(sql, noRequests, deps);
   assert.equal(asked.length, 200);

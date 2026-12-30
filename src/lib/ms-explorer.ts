@@ -3,6 +3,7 @@
 // queries are in ms-explorer.server.ts. Nothing in the explorer asks Marketstack anything: it reads the store only.
 import type { Accuracy, Bar, Field } from "./marketstack.ts";
 import { badRunDays, splitAdjusted } from "./marketstack.ts";
+import { cutText, splitsOf, trustedCloses, type Trusted } from "./sig24/trusted.ts";
 import { nextSession } from "./nyse-calendar.ts";
 
 /** The explorer's address for one listing (the stock page's "Marketstack facts" link). */
@@ -49,18 +50,24 @@ export type MsxDropped = { from: string; to: string; sessions: number; level: nu
  * stretches (another listing's prices inside the series, cleanAdjusted's rule) left out, and each left-out stretch
  * named (first and last day, sessions, its level against the close kept before it), so the page can say where.
  */
-export function historyView(bars: readonly Bar[]): { rows: MsxDay[]; dropped: MsxDropped[] } {
+export function historyView(bars: readonly Bar[], second: ReadonlyMap<string, number> | null = null): { rows: MsxDay[]; dropped: MsxDropped[]; cut: Trusted["cut"]; unsure: string | null } {
   const sorted = bars.filter((b) => b.close > 0).sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
   const adj = splitAdjusted(sorted);
   const bad = badRunDays(adj);
+  // sig24: a day the site's own daily closes hold at another price is left out as well (RTX and FTAI in 2026), and so are
+  // older closes whose share basis is not the same; a large step nothing explains is named, not cut.
+  const t = trustedCloses(adj.filter((r) => !bad.has(r.day)), splitsOf(sorted), second, { mark: true });
+  const good = new Map(t.rows.map((r) => [r.day, r.close]));
+  const wrong = new Set(t.wrong.map((r) => r.day));
   const rows: MsxDay[] = [];
   const dropped: MsxDropped[] = [];
   let run: MsxDropped | null = null;
   let lastKept: number | null = null;
   for (let i = 0; i < sorted.length; i++) {
     const b = sorted[i];
-    const c = adj[i].close;
-    if (bad.has(b.day)) {
+    const c = good.get(b.day) ?? adj[i].close;
+    if (!good.has(b.day) && !bad.has(b.day) && !wrong.has(b.day)) continue; // before the cut: named by cutText
+    if (bad.has(b.day) || wrong.has(b.day)) {
       if (!run) run = { from: b.day, to: b.day, sessions: 0, level: c, around: lastKept ?? c };
       run.to = b.day;
       run.sessions++;
@@ -75,7 +82,12 @@ export function historyView(bars: readonly Bar[]): { rows: MsxDay[]; dropped: Ms
     lastKept = c;
   }
   if (run) dropped.push(run);
-  return { rows, dropped };
+  return { rows, dropped, cut: t.cut, unsure: t.unsure };
+}
+
+/** droppedNote, then what was left out or could not be confirmed before the first day shown (sig24). */
+export function historyNote(h: Pick<ReturnType<typeof historyView>, "dropped" | "cut" | "unsure">): string {
+  return [droppedNote(h.dropped), h.cut ? `${cutText(h.cut, "Marketstack")}.` : "", h.unsure ? `Closes before ${h.unsure} are not confirmed: the price moves there by 60% or more in one session, no stored split explains it, and no second source covers it.` : ""].filter(Boolean).join(" ");
 }
 
 /** The one line under the chart that says where stretches were left out (empty string when none were). */

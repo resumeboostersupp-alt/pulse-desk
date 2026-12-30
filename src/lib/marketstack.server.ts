@@ -27,9 +27,10 @@ import { politeFetch, retryAfterMs } from "./polite-fetch.ts";
 import { claimRun, finishRun, holderName } from "./run-lock.ts";
 import {
   COMMODITIES, EMPTY_RUN_STOP, FIELDS, HARD_STOP, STOP_SHARE, HISTORY_TRIES, INDEX_WANTED, LANES, MAX_FUNDS_A_MONTH, MAX_INDEXES, MAX_ROWS, MAX_SYMBOLS, MS_HOST, MS_LABEL, MS_LICENCE, PACE_PAUSE_MS, PLANS, REFUSAL_PAUSE_MS, REQUEST_GAP_MS, SAMPLE_DAYS, SAMPLE_TICKERS, STEPS, WORLD_BONDS,
-  accuracyTable, askForms, cleanAdjusted, oneRowPerExDay, latestBySymbol, miscFigure, liveText, rtPerPass, msLabel, MS_UNCHECKED, flatRow, parseIntraday, type MsIntradayBar, benchmarkNames, capsFor, dayCapFor, laneDayFor, daysLeftInMonth, historyMonthFor, historyDayFor, paceOf, requestsFor, cleanSymbol, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, laneDayCap, liveVerdict, mergeState, newestStamp, miscRows, newState, olderBars, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, shapeOf, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
+  accuracyTable, askForms, cleanAdjusted, type OlderBar, oneRowPerExDay, latestBySymbol, miscFigure, liveText, rtPerPass, msLabel, MS_UNCHECKED, flatRow, parseIntraday, type MsIntradayBar, benchmarkNames, capsFor, dayCapFor, laneDayFor, daysLeftInMonth, historyMonthFor, historyDayFor, paceOf, requestsFor, cleanSymbol, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, laneDayCap, liveVerdict, mergeState, newestStamp, miscRows, newState, olderPart, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, shapeOf, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
   type Accuracy, type Bar, type DirExchange, type Budget, type Caps, type CostModel, type Dividend, type Endpoint, type Field, type LaneId, type OtherSeries, type Pace, type Pack, type PlanId, type QueueSeed, type Shown, type Split, type State, type StepId, type TickerCheck,
 } from "./marketstack.ts";
+import { cutText, splitsOf, trustedCloses } from "./sig24/trusted.ts";
 
 export const STATE_KEY = "marketstack-state";
 export const PROBE_KEY = "marketstack-probe";
@@ -1764,7 +1765,8 @@ export async function marketstackCloses(sql: Sql, symbol: string, opts: { from?:
   return loaded(await shownFor(sql, "close"), opts.research, async () => {
     const bars = await barsOf(sql, sym);
     // dataaudit11 M2: another listing's stretches inside the series are left out (cleanAdjusted), not drawn.
-    const adj = new Map(cleanAdjusted(bars).map((r) => [r.day, r.close]));
+    // sig24: split factors applied twice, or never, are repaired; where one cannot be, the closes before it are left out.
+    const adj = new Map(trustedCloses(cleanAdjusted(bars), splitsOf(bars), null).rows.map((r) => [r.day, r.close]));
     return bars.filter((b) => (!opts.from || b.day >= opts.from) && adj.has(b.day)).map((b) => ({ day: b.day, close: b.close, closeAdj: adj.get(b.day)!, volume: b.volume }));
   });
 }
@@ -1772,13 +1774,14 @@ export async function marketstackCloses(sql: Sql, symbol: string, opts: { from?:
  * A stock chart's bars older than its own source's first day (marketstack3): the stored 15-year history, on today's
  * share basis. Empty unless closes have passed the comparison (the gate); never throws.
  */
-export async function marketstackOlderBars(sql: Sql, symbol: string, beforeMs: number): Promise<{ source: string; bars: ReturnType<typeof olderBars> }> {
+export async function marketstackOlderBars(sql: Sql, symbol: string, chart: ReadonlyArray<{ t: number; c: number }>): Promise<{ source: string; bars: OlderBar[]; note: string }> {
   try {
     const g = await shownFor(sql, "close");
-    if (!g.shown) return { source: MS_LABEL, bars: [] };
-    return { source: msLabel(g), bars: olderBars(await barsOf(sql, toMs(symbol)), dayOf(beforeMs)) };
+    if (!g.shown || !chart.length) return { source: MS_LABEL, bars: [], note: "" };
+    const part = olderPart(await barsOf(sql, toMs(symbol)), dayOf(chart[0].t), new Map(chart.map((b) => [dayOf(b.t), b.c])));
+    return { source: msLabel(g), bars: part.bars, note: cutText(part.cut, MS_LABEL) };
   } catch {
-    return { source: MS_LABEL, bars: [] };
+    return { source: MS_LABEL, bars: [], note: "" };
   }
 }
 /** The newest stored close of each listing asked for (the listing universe's "end-of-day price"). */

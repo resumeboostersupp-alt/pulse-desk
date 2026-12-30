@@ -5,7 +5,7 @@
 import type { Sql } from "./db.ts";
 import { MS_UNCHECKED, flatRow, msLabel, planBudget, toMs, type FlatRow } from "./marketstack.ts";
 import { barsOf, marketstackPace, marketstackShown, readAccuracy, readState } from "./marketstack.server.ts";
-import { CSV_MAX_ROWS, cleanMsxQuery, csvName, droppedNote, historyView, namePrefixQuery, nextAsk, toCsv, typeOf, uncheckedLabel, type MsxQuery, type QueueRow } from "./ms-explorer.ts";
+import { CSV_MAX_ROWS, cleanMsxQuery, csvName, historyNote, historyView, namePrefixQuery, nextAsk, toCsv, typeOf, uncheckedLabel, type MsxQuery, type QueueRow } from "./ms-explorer.ts";
 import { lastClosedSession, previousSession } from "./nyse-calendar.ts";
 
 export const COUNT_CAP = 10_000;
@@ -13,6 +13,12 @@ const MEMO_MS = 30 * 60_000;
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 const d10 = (v: unknown): string | null => (v == null ? null : String(v).slice(0, 10));
 const iso = (v: unknown): string | null => (v == null ? null : Number.isFinite(Date.parse(String(v))) ? new Date(Date.parse(String(v))).toISOString() : String(v));
+
+/** The site's own daily closes of a US listing on today's share basis, Marketstack's copies left out: the second source its history is checked against. */
+async function ownCloses(sql: Sql, store: string): Promise<Map<string, number> | null> {
+  const rows = await sql<{ day: string; c: number }>`select day::text as day, close * adj_factor as c from closes_daily where symbol = ${store.replace(/\./g, "-")} and source not like 'marketstack%'`.catch(() => []);
+  return rows.length ? new Map(rows.map((r) => [String(r.day).slice(0, 10), Number(r.c)])) : null;
+}
 
 // ------------------------------------------------------------------ search
 export type MsxHit = {
@@ -179,11 +185,12 @@ export async function tickerPage(sql: Sql, input: { symbol: string; mic?: string
   const ids = idsOf(store, queue?.ms_symbol, ticker?.symbol);
   const lastDays: string[] = [];
   for (let d = lastClosedSession(now, 0), i = 0; i < 10; i++, d = previousSession(d)) lastDays.push(d);
-  const [exchange, g, accuracy, bars, info, holdings, dividends, splits, asof, kept, rot] = await Promise.all([
+  const [exchange, g, accuracy, bars, second, info, holdings, dividends, splits, asof, kept, rot] = await Promise.all([
     ticker ? sql<Record<string, unknown>>`select mic, name, acronym, country, country_code, city, website, status, seen_at::text as seen_at from marketstack_exchanges where mic = ${ticker.mic}`.then((r) => r[0] ?? null) : Promise.resolve(null),
     marketstackShown(sql, "close"),
     readAccuracy(sql).catch(() => null),
     barsOf(sql, store),
+    ownCloses(sql, store),
     sql<{ day: string; body: unknown }>`select day::text as day, body from marketstack_misc where kind = 'ticker-info' and id = any(${ids}::text[]) order by day desc limit 1`,
     sql<{ day: string; body: unknown }>`select day::text as day, body from marketstack_misc where kind = 'etf-holdings' and id = any(${ids}::text[]) order by day desc limit 1`,
     sql<{ ex_day: string; amount: number; pay_day: string | null; record_day: string | null; declared_day: string | null; frequency: string | null; read_at: string }>`select ex_day::text as ex_day, amount, pay_day::text as pay_day, record_day::text as record_day, declared_day::text as declared_day, frequency, read_at::text as read_at from marketstack_dividends where symbol = ${store} order by ex_day desc limit 2000`,
@@ -192,7 +199,7 @@ export async function tickerPage(sql: Sql, input: { symbol: string; mic?: string
     sql<{ key: string; value: unknown; at: string }>`select key, value, at::text as at from kv where key = any(${[...ids.flatMap((i) => [`ms-bar:${i}`, `ms-live:${i}`]), ...ids.flatMap((i) => lastDays.map((d) => `ms-15m:${i}:${d}`))]}::text[])`,
     rotationAt(sql, now),
   ]);
-  const h = g.shown ? historyView(bars) : { rows: [], dropped: [] };
+  const h = g.shown ? historyView(bars, second) : { rows: [], dropped: [], cut: null, unsure: null };
   const infoRow = info[0] ? bodyRows(asJson<unknown>(info[0].body), 1)[0] ?? null : null;
   const currency = infoRow ? Object.entries(infoRow).filter(([k]) => /currency/i.test(k)).map(([k, v]) => `${k}: ${v}`).join(", ") || null : null;
   const latest = h.rows.length ? h.rows[h.rows.length - 1] : null;
@@ -214,7 +221,7 @@ export async function tickerPage(sql: Sql, input: { symbol: string; mic?: string
     queue: queue ? flatRow({ ...queue }) : null,
     next: nextAsk(queue ?? null, rot),
     latest: g.shown && latest ? { day: latest.day, close: latest.raw, closeAdj: latest.c } : null,
-    history: { rows: h.rows, dropped: h.dropped, note: droppedNote(h.dropped), stored: bars.length },
+    history: { rows: h.rows, dropped: h.dropped, note: historyNote(h), stored: bars.length },
     info: infoRow ? { day: d10(info[0].day), row: infoRow } : null,
     holdings: holdings[0] ? { day: d10(holdings[0].day), rows: bodyRows(asJson<unknown>(holdings[0].body), 2000) } : null,
     dividends: { label: label.dividend, rows: (research ? [] : dividends).map((r) => ({ exDay: d10(r.ex_day)!, amount: Number(r.amount), payDay: d10(r.pay_day), recordDay: d10(r.record_day), declaredDay: d10(r.declared_day), frequency: r.frequency, read: iso(r.read_at) })) },

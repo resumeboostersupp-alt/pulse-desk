@@ -23,6 +23,7 @@
 // and charts on the site's own pages, never a bulk download), and (2) the accuracy comparison has passed for that
 // field (closes, splits, dividends: compareTicker, judge). Until then every loader answers "not shown" with the reason.
 
+import { splitsOf, trustedCloses, type Trusted } from "./sig24/trusted.ts";
 export const MS_HOST = "api.marketstack.com";
 export const MS_BASE = `https://${MS_HOST}/v2`;
 /** The label every shown figure carries. */
@@ -789,30 +790,31 @@ export function cleanAdjusted(bars: ReadonlyArray<Pick<Bar, "day" | "close" | "s
 }
 
 /**
- * Whether a stock chart may reach back past Yahoo's ten years with the stored Marketstack closes. Off since 2026-12-30:
- * sig24 found that older part several times too low, or with a false step at a split, for at least 142 of 4,002
- * listings (AAPL four times too low). It goes back on only when each listing's join and steps are checked.
- */
-export const CHART_OLDER_BARS: boolean = false;
-/**
  * The stored history older than another source's first day, on today's share basis, as chart bars (marketstack3: a
  * chart's "Max" reaches 15 years where the other source stops at 10). Open, high and low are scaled by the same split
  * factor as the close; a bar's time is the session's 14:30 UTC (the regular open in winter; only the day is drawn).
  */
-export function olderBars(bars: readonly Bar[], beforeDay: string): Array<{ t: number; c: number; o?: number; h?: number; l?: number; v?: number }> {
+export type OlderBar = { t: number; c: number; o?: number; h?: number; l?: number; v?: number };
+/**
+ * olderBars with the reason for what it leaves out. `chart`: the other source's closes by day. sig24 (2026-12-30): this
+ * part was several times too low, or had a false step at a split, for at least 142 of 4,002 listings (AAPL four times),
+ * so it is drawn only where the two sources agree at the join and no unexplained step lies between (trustedCloses).
+ */
+export function olderPart(bars: readonly Bar[], beforeDay: string, chart: ReadonlyMap<string, number> | null): { bars: OlderBar[]; cut: Trusted["cut"] } {
   const sorted = bars.slice().sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
-  const adj = splitAdjusted(sorted);
-  const bad = badRunDays(adj);
-  const out: Array<{ t: number; c: number; o?: number; h?: number; l?: number; v?: number }> = [];
-  for (let i = 0; i < sorted.length; i++) {
-    const b = sorted[i];
-    if (b.day >= beforeDay) break;
-    if (bad.has(b.day)) continue;
-    const k = adj[i].close / b.close;
-    const t = Date.parse(`${b.day}T14:30:00Z`);
-    out.push({ t, c: adj[i].close, ...(b.open != null ? { o: b.open * k } : {}), ...(b.high != null ? { h: Math.max(b.high * k, adj[i].close) } : {}), ...(b.low != null ? { l: Math.min(b.low * k, adj[i].close) } : {}), ...(b.volume != null ? { v: b.volume / k } : {}) });
+  const t = trustedCloses(cleanAdjusted(sorted), splitsOf(sorted), chart && new Map([...chart].filter(([d]) => d >= beforeDay)));
+  const at = new Map(sorted.map((b) => [b.day, b]));
+  const out: OlderBar[] = [];
+  for (const r of t.rows) {
+    if (r.day >= beforeDay) break;
+    const b = at.get(r.day)!;
+    const k = r.close / b.close;
+    out.push({ t: Date.parse(`${b.day}T14:30:00Z`), c: r.close, ...(b.open != null ? { o: b.open * k } : {}), ...(b.high != null ? { h: Math.max(b.high * k, r.close) } : {}), ...(b.low != null ? { l: Math.min(b.low * k, r.close) } : {}), ...(b.volume != null ? { v: b.volume / k } : {}) });
   }
-  return out;
+  return { bars: out, cut: t.cut };
+}
+export function olderBars(bars: readonly Bar[], beforeDay: string, chart: ReadonlyMap<string, number> | null = null): OlderBar[] {
+  return olderPart(bars, beforeDay, chart).bars;
 }
 /** Splits and dividends as the daily rows themselves carry them (a cross-check on the two event endpoints). */
 export function eventsFromBars(bars: readonly Bar[]): { splits: Array<{ day: string; factor: number }>; dividends: Array<{ day: string; amount: number }> } {
@@ -826,15 +828,21 @@ export function eventsFromBars(bars: readonly Bar[]): { splits: Array<{ day: str
 }
 
 // ------------------------------------------------------------------ the stored pack (one row a ticker)
-export type Pack = { v: 1; symbol: string; d: string[]; o: Array<number | null>; h: Array<number | null>; l: Array<number | null>; c: number[]; vol: Array<number | null>; a: Array<number | null>; sf: number[]; dv: number[] };
+export type Pack = { v: 1; symbol: string; d: string[]; o: Array<number | null>; h: Array<number | null>; l: Array<number | null>; c: number[]; vol: Array<number | null>; a: Array<number | null>; sf: number[]; dv: number[];
+  /** The exchange and currency Marketstack sent with each row (kept since 2026-12-30: another listing's rows under one ticker could not be proved without them), as lists of names and each row's place in them (-1: not sent). Absent on older packs. */
+  ex?: string[]; xi?: number[]; cu?: string[]; ci?: number[] };
 export function packBars(symbol: string, bars: readonly Bar[]): Pack {
   const byDay = new Map<string, Bar>();
   for (const b of bars) byDay.set(b.day, b);
   const s = [...byDay.values()].sort((x, y) => (x.day < y.day ? -1 : 1));
-  return { v: 1, symbol, d: s.map((b) => b.day), o: s.map((b) => b.open), h: s.map((b) => b.high), l: s.map((b) => b.low), c: s.map((b) => b.close), vol: s.map((b) => b.volume), a: s.map((b) => b.adjClose), sf: s.map((b) => b.splitFactor), dv: s.map((b) => b.dividend) };
+  return { v: 1, symbol, d: s.map((b) => b.day), o: s.map((b) => b.open), h: s.map((b) => b.high), l: s.map((b) => b.low), c: s.map((b) => b.close), vol: s.map((b) => b.volume), a: s.map((b) => b.adjClose), sf: s.map((b) => b.splitFactor), dv: s.map((b) => b.dividend), ...named(s) };
+}
+function named(s: readonly Bar[]): Pick<Pack, "ex" | "xi" | "cu" | "ci"> {
+  const ex = [...new Set(s.flatMap((b) => (b.exchange ? [b.exchange] : [])))], cu = [...new Set(s.flatMap((b) => (b.currency ? [b.currency] : [])))];
+  return { ...(ex.length ? { ex, xi: s.map((b) => (b.exchange ? ex.indexOf(b.exchange) : -1)) } : {}), ...(cu.length ? { cu, ci: s.map((b) => (b.currency ? cu.indexOf(b.currency) : -1)) } : {}) };
 }
 export function unpackBars(p: Pack): Bar[] {
-  return p.d.map((d, i) => ({ symbol: p.symbol, day: d, open: p.o[i] ?? null, high: p.h[i] ?? null, low: p.l[i] ?? null, close: p.c[i], volume: p.vol[i] ?? null, adjClose: p.a[i] ?? null, splitFactor: p.sf[i] ?? 1, dividend: p.dv[i] ?? 0, exchange: null, currency: null }));
+  return p.d.map((d, i) => ({ symbol: p.symbol, day: d, open: p.o[i] ?? null, high: p.h[i] ?? null, low: p.l[i] ?? null, close: p.c[i], volume: p.vol[i] ?? null, adjClose: p.a[i] ?? null, splitFactor: p.sf[i] ?? 1, dividend: p.dv[i] ?? 0, exchange: p.ex?.[p.xi?.[i] ?? -1] ?? null, currency: p.cu?.[p.ci?.[i] ?? -1] ?? null }));
 }
 
 // ------------------------------------------------------------------ the accuracy comparison and the gate
