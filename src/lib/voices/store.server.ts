@@ -162,25 +162,34 @@ async function toClean(sql: Sql, now: number): Promise<boolean> {
 // ------------------------------------------------------------------ the feeds
 
 export type PagesKept = Added & { asked: number; pages: number; next: number; leftOut: number };
-async function loadPages(sql: Sql, feed: "mastodon" | "lemmy", deps: VoicesDeps): Promise<FeedView<PagesKept>> {
-  const now = deps.now ?? Date.now(), kept = obj((await kv(sql, KEY[feed]))?.data);
+async function takePages(sql: Sql, get: Getter, feed: "mastodon" | "lemmy", from: number, deps: VoicesDeps, now: number): Promise<PagesKept | null> {
+  if ((await full(sql, "voice_items")) || (await full(sql, "voice_hours"))) throw new Error("its table is at its ceiling");
+  const page = await readPages(get, feed, from, deps.sleep ?? wait);
+  if (!page) return null;
+  const { items, leftOut } = toStore(page.raw, await saltOf(sql, now), now);
+  const got = await storeItems(sql, feed, items, deps.matcher ?? (await siteMatcher()), now);
+  return { ...got, asked: page.asked, pages: page.read, next: page.next, leftOut };
+}
+const nextOf = async (sql: Sql, feed: "mastodon" | "lemmy"): Promise<number> => Number(obj((await kv(sql, KEY[feed]))?.data)?.next ?? 0);
+async function loadMastodon(sql: Sql, deps: VoicesDeps): Promise<FeedView<PagesKept>> {
+  const now = deps.now ?? Date.now(), from = await nextOf(sql, "mastodon");
   return loadFeed<PagesKept>({
-    key: KEY[feed], source: SOURCE[feed], refreshMs: EVERY_MS[feed], budgetMs: feed === "mastodon" ? 50_000 : 15_000, timeoutMs: 10_000,
-    read: async (get) => {
-      if ((await full(sql, "voice_items")) || (await full(sql, "voice_hours"))) throw new Error("its table is at its ceiling");
-      const page = await readPages(get, feed, Number(kept?.next ?? 0), deps.sleep ?? wait);
-      if (!page) return null;
-      const { items, leftOut } = toStore(page.raw, await saltOf(sql, now), now);
-      const got = await storeItems(sql, feed, items, deps.matcher ?? (await siteMatcher()), now);
-      return { ...got, asked: page.asked, pages: page.read, next: page.next, leftOut };
-    },
+    key: "feed:voices-mastodon", source: SOURCE.mastodon, refreshMs: EVERY_MS.mastodon, budgetMs: 50_000, timeoutMs: 10_000,
+    read: (get) => takePages(sql, get, "mastodon", from, deps, now),
+  }, { ...deps, sql: sql as FeedDeps["sql"], now });
+}
+async function loadLemmy(sql: Sql, deps: VoicesDeps): Promise<FeedView<PagesKept>> {
+  const now = deps.now ?? Date.now(), from = await nextOf(sql, "lemmy");
+  return loadFeed<PagesKept>({
+    key: "feed:voices-lemmy", source: SOURCE.lemmy, refreshMs: EVERY_MS.lemmy, budgetMs: 15_000, timeoutMs: 10_000,
+    read: (get) => takePages(sql, get, "lemmy", from, deps, now),
   }, { ...deps, sql: sql as FeedDeps["sql"], now });
 }
 export type SpeechesKept = { bis: number; fed: number; added: number };
 async function loadSpeeches(sql: Sql, deps: VoicesDeps): Promise<FeedView<SpeechesKept>> {
   const now = deps.now ?? Date.now();
   return loadFeed<SpeechesKept>({
-    key: KEY.speeches, source: SOURCE.speeches, refreshMs: EVERY_MS.speeches, budgetMs: 20_000, timeoutMs: 9000,
+    key: "feed:voices-speeches", source: SOURCE.speeches, refreshMs: EVERY_MS.speeches, budgetMs: 20_000, timeoutMs: 9000,
     read: async (get) => {
       if (await full(sql, "bank_speeches")) throw new Error("its table is at its ceiling");
       const got = await readSpeeches(get);
@@ -216,7 +225,8 @@ export async function warmVoices(sql: Sql, feed: VoiceFeed, deps: VoicesDeps = {
   }
   // The "off" marker holds a read time but no figures; it is cleared so the first read after the switch is not put off.
   if (store?.off) await put(sql, KEY[feed], {});
-  return feed === "speeches" ? safeFeed(loadSpeeches(sql, { ...deps, now }), SOURCE.speeches) : safeFeed(loadPages(sql, feed, { ...deps, now }), SOURCE[feed]);
+  const d = { ...deps, now };
+  return feed === "speeches" ? safeFeed(loadSpeeches(sql, d), SOURCE.speeches) : feed === "mastodon" ? safeFeed(loadMastodon(sql, d), SOURCE.mastodon) : safeFeed(loadLemmy(sql, d), SOURCE.lemmy);
 }
 
 // ------------------------------------------------------------------ the dry reads: counts printed, nothing kept, no words
