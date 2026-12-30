@@ -3,6 +3,7 @@
 like stocks, every outcome and the t of every judged cell. Written from the register entries. Prints the differences.
 
   python3 -I scripts/rise3-second.py <list dir> <round3-results.json>      about two minutes, three processes
+  python3 -I scripts/rise3-second.py <list dir> <round4-results.json> <part.json>      rise4: one kind of news, both horizons, against its part
 """
 import bisect, json, math, sys
 from array import array
@@ -38,9 +39,14 @@ def merged(s):
 def shut(a, t): return days[a] <= "2024-12-31" and days[t] >= "2023-01-01"
 def cost(p, dv): return max(.005, .01 if p < 5 else 0, .01 if not dv >= 5e6 else .0075 if dv < 2e7 else 0)
 
+# what a study counts as events, which sessions bar a like stock, and its horizons; rise4 puts its own in
+events_of = lambda i: merged(syms[i])
+barred = lambda i, x: [z[0] + 1 for z in x]
+HS = (1, 5, 21, 63)
+
 def work(ids):
     """one sector: its stocks' events with like stocks and outcomes"""
-    P = {i: load(i) for i in ids}; res = {i: merged(syms[i]) for i in ids}; first = {i: [x[0] + 1 for x in res[i]] for i in ids}
+    P = {i: load(i) for i in ids}; res = {i: events_of(i) for i in ids}; first = {i: barred(i, res[i]) for i in ids}
     bad = {i: sorted(bisect.bisect_left(days, z["day"]) for z in doubts.get(syms[i], [])) for i in ids}
     memo = {}
     def swing(i, a):
@@ -79,7 +85,7 @@ def work(ids):
             if not (o[e] > 0 and spyo[e] and spy[a]): out.append((i, a, e, when, like and [syms[j] for j in like], None, {})); continue
             q = a - 63; prior = (c[a] / c[q]) / (spy[a] / spy[q]) - 1 if q >= 0 and c[q] > 0 and spy[q] else None
             facts = ((o[e] / c[a]) / (spyo[e] / spy[a]) - 1, prior, p[a], d[a]); got = {}
-            for h in (1, 5, 21, 63):
+            for h in HS:
                 t = e + h - 1
                 if t >= T or days[t] > "2026-12-14" or shut(a, t) or not c[t] > 0 or not spy[t] or doubt(i, a, t): continue
                 g = [P[j][0][t] / P[j][3][e] - 1 for j in like or [] if P[j][0][t] > 0 and P[j][3][e] > 0 and not doubt(j, a, t)]
@@ -96,7 +102,44 @@ def tstat(x, mo, lag):
     q = math.fsum(v * v for v in s.values()) + 2 * math.fsum((1 - l / (lag + 1)) * v * s[k + l] for l in range(1, lag + 1) for k, v in list(s.items()) if k + l in s)
     return m, m / (math.sqrt(q * len(s) / (len(s) - 1)) / n)
 
-if __name__ == "__main__":
+def kinds(part):
+    """rise4: one kind of company news, its windows, like stocks, outcomes and every judged cell"""
+    global events_of, barred, HS
+    J = json.load(open(part)); R = json.load(open(RES)); kind = J["kind"]; since = json.load(open(f"{D}/events.json"))["filings"]; y19 = next(t for t, d in enumerate(days) if d >= "2019-01-01"); worst = 0; cells = 0
+    parts = {"alone": lambda w, m, d: not w, "results": lambda w, m, d: w, "up": lambda w, m, d: not w and m >= .03, "flat": lambda w, m, d: not w and -.03 < m < .03, "down": lambda w, m, d: not w and m <= -.03, "small": lambda w, m, d: not w and d < 1e7, "large": lambda w, m, d: not w and d >= 1e7}
+    by = defaultdict(list)
+    for i, s in enumerate(sector): by[s or "none"].append(i)
+    for h in (21, 63):
+        def pick(i):
+            k = EV.get(syms[i], {}); rep = set(k.get("results", [])) | set(k.get("results-calendar", [])); out = []; free = 1
+            for e in sorted(k.get(kind, [])):
+                if e < max(free, y19): continue
+                free = e + h
+                if e + h < T and not shut(e - 1, e + h): out.append((e - 1, e + 1, bool({e - 1, e, e + 1} & rep)))
+            return out
+        events_of, HS = pick, (h,)
+        barred = lambda i, _: list(range(since.get(syms[i], T))) + [e for e in sorted(EV.get(syms[i], {}).get(kind, [])) if e >= since.get(syms[i], T)]
+        with get_context("fork").Pool(3) as pool: ev = [x for z in pool.imap_unordered(work, sorted(by.values(), key=len, reverse=True)) for x in z]
+        theirs = {(q["s"], q["e"]): q for q in J["h"][str(h)]["rows"] if q["o"]}; diff = defaultdict(int); rows = []
+        for i, a, e, w, like, f, got in ev:
+            if h not in got: continue
+            q = theirs.pop((syms[i], a + 1), None); r, sp, l = got[h]
+            if q is None: diff["only here"] += 1; continue
+            diff["same event"] += 1
+            if like != (q["ids"] or None): diff["other like stocks"] += 1
+            if w != q["withResults"] or max(abs(r - q["r"]), abs(sp - q["spy"]), abs(f[0] - q["move"])) > 1e-9 or (l is None) != (q["like"] is None) or (l is not None and abs(l - q["like"]) > 1e-9): diff["another figure"] += 1
+            if l is not None: rows.append((w, f, r - l, int(days[e][:4]) * 12 + int(days[e][5:7])))
+        diff["only there"] = len(theirs); print(kind, h, dict(diff))
+        s = sorted(z[2] for z in rows); lo, hi = s[math.floor(len(s) * .005)], s[math.ceil(len(s) * .995) - 1]; lag = 2 if h == 21 else 4
+        for name, inn in parts.items():
+            k = [z for z in rows if inn(z[0], z[1][0], z[1][3])]; v = [min(hi, max(lo, z[2])) for z in k]; mo = [z[3] for z in k]
+            m, t = tstat(v, mo, lag); _, tb = tstat([x - cost(z[1][2], z[1][3]) for x, z in zip(v, k)], mo, lag); c = next(q for q in R["cells"] if (q["kind"], q["group"], q["h"]) == (kind, name, h))
+            off = max(abs(m - c["overLike"]), abs(t - c["tAvoid"]), abs(tb - c["tBuy"])); worst = max(worst, off); cells += 1
+            if len(k) != c["n"] or off > 1e-6: print("DIFFERS", name, h, len(k), c["n"], m, c["overLike"], t, c["tAvoid"])
+    print(kind, "judged cells compared:", cells, "largest difference", worst)
+
+if __name__ == "__main__" and len(sys.argv) > 3: kinds(sys.argv[3])
+elif __name__ == "__main__":
     by = defaultdict(list)
     for i, s in enumerate(sector): by[s or "none"].append(i)
     with get_context("fork").Pool(3) as pool: ev = [x for z in pool.imap_unordered(work, sorted(by.values(), key=len, reverse=True)) for x in z]
