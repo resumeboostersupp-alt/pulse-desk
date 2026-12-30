@@ -31,9 +31,9 @@ only the slow list, where Kalshi was over two hours behind, and not the newer pr
 
 So the ages in the outside table say little about the readers. By source:
 
-| Source | Last good answer known | Lines or figures counted on 30 December | State |
+| Source | Last good answer known | Figures stored on 30 December (up to 23:01) | State |
 |---|---|---|---|
-| Manifold | lists at 22:08, 21:10 and 18:12 | 8 | works |
+| Manifold | lists at 22:08, 21:10 and 18:12 | 8 seen; 0 in the graded record | works |
 | PredictIt | 22:39 | crowd list only | works; 145 markets |
 | Options market (Deribit) | chain at about 22:37; chances worked out at 22:39 | 10 on option chains | works; each question's first reading of the day is what version 1 keeps |
 | Bovada's lines | 85 requests by the bets run in a day, none refused | 4 | works, but asked for one question at a time |
@@ -63,8 +63,9 @@ This is a commit and a patch of its own, so it can be left out.
 - The reading plan does reach the boards (on since 09:31). It did not reach Best bets, which reads only the slow list. Version 2 reads it.
 - It chose by money traded, close and move, and did not know which questions have a chance. With the new switch on, the places left in the matched read (about 40
   of 200) and the plan's own go to those first. No request is added.
-- Kalshi refused five times in the day; the last three were at 20:31, 22:03 and 22:33. Four of the five fell on a page being opened, in a second when several pages asked at
-  once, after 2 to 6 requests of ours in ten seconds. Each stops the list read for half an hour, and Kalshi's list was still from 21:39 at 23:01. The pause is a rule and stays.
+- Kalshi refuses now and then. The day's refusal log (from 00:00 UTC) names five: 10:49, 16:38, 20:31, 22:03 and 22:33. Four of the five were asked by a page function, the last
+  two after 2 and 6 requests by the same server in ten seconds. The health route counts by the last 24 hours and says six, at least three of them from our own jobs. The two do not
+  agree on who was refused, and why was not found; so "page views cause it" is likely for the evening, not shown for the day. Each stops the list read for half an hour, and Kalshi's list was still from 21:39 at 23:01. The pause is a rule and stays.
   Who opens those pages at :03 and :33 was not found.
 
 ## 6. Version 2 of the outside view (built, off)
