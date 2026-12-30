@@ -1,0 +1,756 @@
+{
+ "registerId": "2026-12-30-cause9-state-when-news-lands",
+ "what": "events behind each state; rises and falls are counted over all events together, never by a state",
+ "groups": {
+  "results": {
+   "events": 41308,
+   "stocks": 2728,
+   "per1000": {
+    "rises": 41.90472,
+    "falls": 41.59001
+   },
+   "years": {
+    "2019": 5331,
+    "2020": 5873,
+    "2021": 6971,
+    "2022": 7383,
+    "2025": 6553,
+    "2026": 9197
+   },
+   "states": {
+    "small": {
+     "known": 39276,
+     "there": 3539,
+     "share": 0.09011,
+     "stocks": 905,
+     "months": 69,
+     "years": {
+      "2019": 392,
+      "2020": 562,
+      "2021": 467,
+      "2022": 510,
+      "2025": 599,
+      "2026": 1009
+     },
+     "atTheRateOfAll": {
+      "rises": 148.30079,
+      "falls": 147.18703
+     },
+     "smallestTilt": 1.78047
+    },
+    "upweek": {
+     "known": 41287,
+     "there": 2306,
+     "share": 0.05585,
+     "stocks": 1298,
+     "months": 68,
+     "years": {
+      "2019": 92,
+      "2020": 607,
+      "2021": 335,
+      "2022": 385,
+      "2025": 255,
+      "2026": 632
+     },
+     "atTheRateOfAll": {
+      "rises": 96.63227,
+      "falls": 95.90656
+     },
+     "smallestTilt": 2.04347
+    },
+    "high": {
+     "known": 33737,
+     "there": 7795,
+     "share": 0.23105,
+     "stocks": 2015,
+     "months": 59,
+     "years": {
+      "2019": 1405,
+      "2020": 1135,
+      "2021": 2341,
+      "2022": 652,
+      "2026": 2262
+     },
+     "atTheRateOfAll": {
+      "rises": 326.64726,
+      "falls": 324.1941
+     },
+     "smallestTilt": 1.47506
+    },
+    "low": {
+     "known": 33737,
+     "there": 4451,
+     "share": 0.13193,
+     "stocks": 1801,
+     "months": 57,
+     "years": {
+      "2019": 598,
+      "2020": 427,
+      "2021": 275,
+      "2022": 1989,
+      "2026": 1162
+     },
+     "atTheRateOfAll": {
+      "rises": 186.51789,
+      "falls": 185.11712
+     },
+     "smallestTilt": 1.67262
+    },
+    "quiet": {
+     "known": 39926,
+     "there": 5504,
+     "share": 0.13786,
+     "stocks": 1690,
+     "months": 64,
+     "years": {
+      "2019": 748,
+      "2020": 759,
+      "2021": 915,
+      "2022": 1123,
+      "2025": 895,
+      "2026": 1064
+     },
+     "atTheRateOfAll": {
+      "rises": 230.64356,
+      "falls": 228.9114
+     },
+     "smallestTilt": 1.58816
+    },
+    "jumpy": {
+     "known": 36010,
+     "there": 4951,
+     "share": 0.13749,
+     "stocks": 1200,
+     "months": 66,
+     "years": {
+      "2019": 306,
+      "2020": 591,
+      "2021": 539,
+      "2022": 651,
+      "2025": 922,
+      "2026": 1942
+     },
+     "atTheRateOfAll": {
+      "rises": 207.47025,
+      "falls": 205.91212
+     },
+     "smallestTilt": 1.62861
+    },
+    "sold": {
+     "known": 24486,
+     "there": 1173,
+     "share": 0.0479,
+     "stocks": 692,
+     "months": 64,
+     "years": {
+      "2019": 137,
+      "2020": 160,
+      "2021": 260,
+      "2022": 163,
+      "2025": 96,
+      "2026": 357
+     },
+     "atTheRateOfAll": {
+      "rises": 49.15423,
+      "falls": 48.78508
+     },
+     "smallestTilt": 2.72377
+    },
+    "shorted": {
+     "known": 25098,
+     "there": 3521,
+     "share": 0.14029,
+     "stocks": 922,
+     "months": 39,
+     "years": {
+      "2021": 258,
+      "2022": 628,
+      "2025": 862,
+      "2026": 1773
+     },
+     "atTheRateOfAll": {
+      "rises": 147.5465,
+      "falls": 146.43841
+     },
+     "smallestTilt": 1.78309
+    },
+    "mood": {
+     "known": 41308,
+     "there": 7339,
+     "share": 0.17767,
+     "stocks": 2281,
+     "months": 20,
+     "years": {
+      "2019": 103,
+      "2020": 1453,
+      "2022": 3691,
+      "2025": 1796,
+      "2026": 296
+     },
+     "atTheRateOfAll": {
+      "rises": 307.53871,
+      "falls": 305.22906
+     },
+     "smallestTilt": 1.49271
+    },
+    "lean": {
+     "known": 41308,
+     "there": 8262,
+     "share": 0.2,
+     "atTheRateOfAll": {
+      "rises": 346.2,
+      "falls": 343.6
+     },
+     "smallestTilt": 1.45873
+    },
+    "shorted+jumpy": {
+     "known": 23140,
+     "there": 1054,
+     "share": 0.04555,
+     "stocks": 404,
+     "months": 37,
+     "years": {
+      "2021": 44,
+      "2022": 145,
+      "2025": 232,
+      "2026": 633
+     },
+     "atTheRateOfAll": {
+      "rises": 44.16757,
+      "falls": 43.83587
+     },
+     "smallestTilt": 2.87792
+    },
+    "small+jumpy": {
+     "known": 34529,
+     "there": 920,
+     "share": 0.02664,
+     "stocks": 359,
+     "months": 61,
+     "years": {
+      "2019": 56,
+      "2020": 139,
+      "2021": 107,
+      "2022": 126,
+      "2025": 141,
+      "2026": 351
+     },
+     "atTheRateOfAll": {
+      "rises": 38.55234,
+      "falls": 38.26281
+     },
+     "smallestTilt": 3.1001
+    },
+    "upweek+jumpy": {
+     "known": 35990,
+     "there": 574,
+     "share": 0.01595,
+     "stocks": 401,
+     "months": 58,
+     "years": {
+      "2019": 16,
+      "2020": 110,
+      "2021": 67,
+      "2022": 81,
+      "2025": 51,
+      "2026": 249
+     },
+     "atTheRateOfAll": {
+      "rises": 24.05331,
+      "falls": 23.87266
+     },
+     "smallestTilt": 4.18879
+    },
+    "low+mood": {
+     "known": 33737,
+     "there": 1424,
+     "share": 0.04221,
+     "stocks": 1035,
+     "months": 18,
+     "years": {
+      "2019": 23,
+      "2020": 109,
+      "2022": 1237,
+      "2026": 55
+     },
+     "atTheRateOfAll": {
+      "rises": 59.67232,
+      "falls": 59.22417
+     },
+     "smallestTilt": 2.4829
+    },
+    "high+quiet": {
+     "known": 32385,
+     "there": 964,
+     "share": 0.02977,
+     "stocks": 632,
+     "months": 50,
+     "years": {
+      "2019": 200,
+      "2020": 146,
+      "2021": 275,
+      "2022": 89,
+      "2026": 254
+     },
+     "atTheRateOfAll": {
+      "rises": 40.39615,
+      "falls": 40.09277
+     },
+     "smallestTilt": 3.02017
+    },
+    "small+shorted": {
+     "known": 25098,
+     "there": 606,
+     "share": 0.02415,
+     "stocks": 313,
+     "months": 39,
+     "years": {
+      "2021": 43,
+      "2022": 145,
+      "2025": 121,
+      "2026": 297
+     },
+     "atTheRateOfAll": {
+      "rises": 25.39426,
+      "falls": 25.20354
+     },
+     "smallestTilt": 4.03126
+    }
+   }
+  },
+  "papers": {
+   "events": 119820,
+   "stocks": 3235,
+   "per1000": {
+    "rises": 3.97263,
+    "falls": 2.76248
+   },
+   "years": {
+    "2019": 15233,
+    "2020": 18110,
+    "2021": 21162,
+    "2022": 20077,
+    "2025": 18683,
+    "2026": 26555
+   },
+   "states": {
+    "small": {
+     "known": 111064,
+     "there": 9487,
+     "share": 0.08542,
+     "stocks": 1036,
+     "months": 69,
+     "years": {
+      "2019": 1029,
+      "2020": 1584,
+      "2021": 1311,
+      "2022": 1321,
+      "2025": 1593,
+      "2026": 2649
+     },
+     "atTheRateOfAll": {
+      "rises": 37.6883,
+      "falls": 26.20762
+     },
+     "smallestTilt": 3.5292
+    },
+    "upweek": {
+     "known": 119495,
+     "there": 8371,
+     "share": 0.07005,
+     "stocks": 2288,
+     "months": 69,
+     "years": {
+      "2019": 611,
+      "2020": 1750,
+      "2021": 1369,
+      "2022": 1131,
+      "2025": 1564,
+      "2026": 1946
+     },
+     "atTheRateOfAll": {
+      "rises": 33.25485,
+      "falls": 23.1247
+     },
+     "smallestTilt": 3.82861
+    },
+    "high": {
+     "known": 98173,
+     "there": 22572,
+     "share": 0.22992,
+     "stocks": 2509,
+     "months": 60,
+     "years": {
+      "2019": 4000,
+      "2020": 3722,
+      "2021": 6960,
+      "2022": 2280,
+      "2026": 5610
+     },
+     "atTheRateOfAll": {
+      "rises": 89.67011,
+      "falls": 62.35463
+     },
+     "smallestTilt": 2.26496
+    },
+    "low": {
+     "known": 98173,
+     "there": 14364,
+     "share": 0.14631,
+     "stocks": 2309,
+     "months": 60,
+     "years": {
+      "2019": 1980,
+      "2020": 1997,
+      "2021": 912,
+      "2022": 5462,
+      "2026": 4013
+     },
+     "atTheRateOfAll": {
+      "rises": 57.06279,
+      "falls": 39.68022
+     },
+     "smallestTilt": 2.78672
+    },
+    "quiet": {
+     "known": 114273,
+     "there": 4994,
+     "share": 0.0437,
+     "stocks": 1915,
+     "months": 65,
+     "years": {
+      "2019": 338,
+      "2020": 761,
+      "2021": 838,
+      "2022": 969,
+      "2025": 830,
+      "2026": 1258
+     },
+     "atTheRateOfAll": {
+      "rises": 19.83929,
+      "falls": 13.79581
+     },
+     "smallestTilt": 5.68664
+    },
+    "jumpy": {
+     "known": 105265,
+     "there": 14854,
+     "share": 0.14111,
+     "stocks": 1260,
+     "months": 68,
+     "years": {
+      "2019": 885,
+      "2020": 1699,
+      "2021": 1573,
+      "2022": 1847,
+      "2025": 3367,
+      "2026": 5483
+     },
+     "atTheRateOfAll": {
+      "rises": 59.00938,
+      "falls": 41.03383
+     },
+     "smallestTilt": 2.73962
+    },
+    "sold": {
+     "known": 95257,
+     "there": 5371,
+     "share": 0.05638,
+     "stocks": 964,
+     "months": 69,
+     "years": {
+      "2019": 549,
+      "2020": 712,
+      "2021": 1060,
+      "2022": 634,
+      "2025": 852,
+      "2026": 1564
+     },
+     "atTheRateOfAll": {
+      "rises": 21.33697,
+      "falls": 14.83726
+     },
+     "smallestTilt": 5.34418
+    },
+    "shorted": {
+     "known": 67723,
+     "there": 10385,
+     "share": 0.15335,
+     "stocks": 979,
+     "months": 40,
+     "years": {
+      "2021": 663,
+      "2022": 1606,
+      "2025": 2847,
+      "2026": 5269
+     },
+     "atTheRateOfAll": {
+      "rises": 41.25572,
+      "falls": 28.68832
+     },
+     "smallestTilt": 3.33781
+    },
+    "mood": {
+     "known": 119820,
+     "there": 17765,
+     "share": 0.14826,
+     "stocks": 2689,
+     "months": 20,
+     "years": {
+      "2019": 777,
+      "2020": 3896,
+      "2022": 8422,
+      "2025": 2607,
+      "2026": 2063
+     },
+     "atTheRateOfAll": {
+      "rises": 70.57369,
+      "falls": 49.0754
+     },
+     "smallestTilt": 2.5132
+    },
+    "lean": {
+     "known": 119820,
+     "there": 23964,
+     "share": 0.2,
+     "atTheRateOfAll": {
+      "rises": 95.2,
+      "falls": 66.2
+     },
+     "smallestTilt": 2.21103
+    }
+   },
+   "kinds": {
+    "results": 0,
+    "agreement": 9847,
+    "deal-closed": 956,
+    "share-sale": 1035,
+    "chiefs": 15593,
+    "other-news": 31376,
+    "passive-stake": 28815,
+    "insider-forms": 45100
+   }
+  },
+  "ordinary days": {
+   "events": 1141888,
+   "stocks": 3365,
+   "per1000": {
+    "rises": 1.22341,
+    "falls": 0.69884
+   },
+   "years": {
+    "2019": 116360,
+    "2020": 171043,
+    "2021": 204408,
+    "2022": 216761,
+    "2025": 196126,
+    "2026": 237190
+   },
+   "states": {
+    "small": {
+     "known": 930453,
+     "there": 90303,
+     "share": 0.09705,
+     "stocks": 1129,
+     "months": 66,
+     "years": {
+      "2019": 8213,
+      "2020": 15607,
+      "2021": 12373,
+      "2022": 14111,
+      "2025": 16508,
+      "2026": 23491
+     },
+     "atTheRateOfAll": {
+      "rises": 110.47781,
+      "falls": 63.10758
+     },
+     "smallestTilt": 2.18659
+    },
+    "upweek": {
+     "known": 1138199,
+     "there": 64605,
+     "share": 0.05676,
+     "stocks": 3149,
+     "months": 66,
+     "years": {
+      "2019": 3109,
+      "2020": 15626,
+      "2021": 9307,
+      "2022": 11551,
+      "2025": 10840,
+      "2026": 14172
+     },
+     "atTheRateOfAll": {
+      "rises": 79.03856,
+      "falls": 45.14873
+     },
+     "smallestTilt": 2.52173
+    },
+    "high": {
+     "known": 916109,
+     "there": 187080,
+     "share": 0.20421,
+     "stocks": 2854,
+     "months": 57,
+     "years": {
+      "2019": 32292,
+      "2020": 28743,
+      "2021": 57887,
+      "2022": 19882,
+      "2026": 48276
+     },
+     "atTheRateOfAll": {
+      "rises": 228.876,
+      "falls": 130.73948
+     },
+     "smallestTilt": 1.7221
+    },
+    "low": {
+     "known": 916109,
+     "there": 143419,
+     "share": 0.15655,
+     "stocks": 2703,
+     "months": 57,
+     "years": {
+      "2019": 17629,
+      "2020": 14039,
+      "2021": 12602,
+      "2022": 63610,
+      "2026": 35539
+     },
+     "atTheRateOfAll": {
+      "rises": 175.46059,
+      "falls": 100.22731
+     },
+     "smallestTilt": 1.8604
+    },
+    "quiet": {
+     "known": 1141888,
+     "there": 166616,
+     "share": 0.14591,
+     "stocks": 2494,
+     "months": 66,
+     "years": {
+      "2019": 18265,
+      "2020": 25312,
+      "2021": 30712,
+      "2022": 32833,
+      "2025": 26904,
+      "2026": 32590
+     },
+     "atTheRateOfAll": {
+      "rises": 203.84009,
+      "falls": 116.43836
+     },
+     "smallestTilt": 1.77883
+    },
+    "jumpy": {
+     "known": 925910,
+     "there": 125980,
+     "share": 0.13606,
+     "stocks": 1318,
+     "months": 66,
+     "years": {
+      "2019": 10057,
+      "2020": 14038,
+      "2021": 13170,
+      "2022": 17825,
+      "2025": 28780,
+      "2026": 42110
+     },
+     "atTheRateOfAll": {
+      "rises": 154.1255,
+      "falls": 88.04019
+     },
+     "smallestTilt": 1.93938
+    },
+    "sold": {
+     "known": 841331,
+     "there": 38842,
+     "share": 0.04617,
+     "stocks": 999,
+     "months": 66,
+     "years": {
+      "2019": 3455,
+      "2020": 6013,
+      "2021": 8207,
+      "2022": 5546,
+      "2025": 5777,
+      "2026": 9844
+     },
+     "atTheRateOfAll": {
+      "rises": 47.51979,
+      "falls": 27.14444
+     },
+     "smallestTilt": 3.29658
+    },
+    "shorted": {
+     "known": 610573,
+     "there": 78966,
+     "share": 0.12933,
+     "stocks": 1070,
+     "months": 40,
+     "years": {
+      "2021": 6680,
+      "2022": 15344,
+      "2025": 21462,
+      "2026": 35480
+     },
+     "atTheRateOfAll": {
+      "rises": 96.60799,
+      "falls": 55.18481
+     },
+     "smallestTilt": 2.30856
+    },
+    "mood": {
+     "known": 1141888,
+     "there": 166959,
+     "share": 0.14621,
+     "stocks": 3193,
+     "months": 19,
+     "years": {
+      "2020": 34972,
+      "2022": 97443,
+      "2025": 22916,
+      "2026": 11628
+     },
+     "atTheRateOfAll": {
+      "rises": 204.25972,
+      "falls": 116.67806
+     },
+     "smallestTilt": 1.77778
+    },
+    "lean": {
+     "known": 1141888,
+     "there": 228378,
+     "share": 0.2,
+     "atTheRateOfAll": {
+      "rises": 279.4,
+      "falls": 159.6
+     },
+     "smallestTilt": 1.63551
+    }
+   }
+  }
+ },
+ "leftOut": {
+  "news: a paper within five sessions of one counted": 64783,
+  "news: a paper beside results": 15651,
+  "results: held-back years": 23146,
+  "papers: held-back years": 66919,
+  "papers: an open forward record holds it": 2213,
+  "results: not on the main list that day": 9195,
+  "papers: not on the main list that day": 25610,
+  "results: a price in doubt": 273,
+  "papers: a price in doubt": 818,
+  "news: a second results paper within 20 sessions": 3604,
+  "news: results were out days before the paper": 1180,
+  "papers: no close that day": 248,
+  "results: an open forward record holds it": 151,
+  "results: no close that day": 11,
+  "papers: the base cannot be read": 1487,
+  "results: the base cannot be read": 559,
+  "ordinary days: the base cannot be read": 14986
+ }
+}
