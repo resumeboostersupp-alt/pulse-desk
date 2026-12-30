@@ -3654,8 +3654,8 @@
    "id": "2026-12-27-buys2-revenue-acceleration-buy",
    "strategy": "buys2-revenue-acceleration-buy",
    "ledger": "too few to tell",
-   "call": "not a fair test",
-   "why": "Too few companies with four clean quarters. Ahead at 60 sessions (t 2.1)",
+   "call": "fair test and failed",
+   "why": "32 stretches at 60 sessions gave it an 84% chance to show. Behind SPY at every span; ahead of similar stocks at 60 sessions (t 2.1)",
    "best": {
     "what": "revenue speeding up",
     "side": "own",
@@ -3665,10 +3665,6 @@
     "t": 2.0549,
     "stretches": 32,
     "smallestSeen": 0.013966
-   },
-   "needs": {
-    "stretches": 28,
-    "years": 7
    }
   },
   {
