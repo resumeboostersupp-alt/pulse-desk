@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "When each daily close is taken",
+    changes: [
+      { kind: "fix", text: "The record of what our currency pages say now counts gains from the end of a day. Yahoo's daily close of a currency is a price from the start of that day, so the first version would have used a price from before the page was read. Nothing had been worked out from it yet." },
+      { kind: "fix", text: "Our tests of news tone now grade coins on the close of the day itself. They could have taken the close from the day before the news. No row had been graded." },
+      { kind: "data", text: "The Data status page now checks at what moment each market's daily close was taken, and turns red if a market other than a currency shows a close from the start of its day." },
+      { kind: "fix", text: "When the SEC refuses one paper, our readers of small deals, insider trades, new listings and failed deliveries set it aside instead of stopping at it again every day." },
+      { kind: "feature", text: "Currency pages say that a currency's daily close is its price at the start of that day." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "What was there the day before a big rise",
     changes: [
       { kind: "model", text: "We asked what could be seen the day before a stock rose 15%. Of seven things tested on 488,416 past stock-days, none pointed to a rise rather than a fall. Results due soon bring bigger moves in both directions." },

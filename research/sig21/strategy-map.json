@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-rise9-before-the-rise",
- "entries": 757,
+ "upTo": "2026-12-30-audit32-coin-close-of-its-day",
+ "entries": 760,
  "strategies": 360,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 100,
-  "rule": 181
+  "rule": 184
  },
  "counts": {
   "passed": 22,
