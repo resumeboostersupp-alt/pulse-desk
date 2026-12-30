@@ -24,6 +24,8 @@ test("the sessions counted as missing are days the exchange traded, and closures
   assert.deepEqual(holesOf(["2025-01-08", "2025-01-10"]), [], "2025-01-09 was a day of mourning");
   assert.deepEqual(holesOf(["2012-10-26", "2012-10-31"]), [], "the storm of 2012");
   assert.deepEqual(holesOf(["2026-06-03", "2026-06-18"]), [], "a long run is a halt, not a hole");
+  assert.equal(holesOf(["2026-05-22", "2026-06-09"]).length, 10, "a stretch 1,724 listings lack from the same day to the same day is a hole");
+  assert.equal(planFills({ d: ["2026-05-22", "2026-06-09"], c: [10, 11], vol: [1, 1], sf: [1, 1] }, { closes_daily: { closes: new Map([["2026-05-22", 10], ["2026-05-27", 10.5], ["2026-06-09", 11]]) } }, new Set()).fills.length, 1, "filled only on the day another store holds");
   assert.deepEqual(holesOf(["2025-12-24", "2025-12-25", "2025-12-26"]), [], "a row on a closed day neither fills nor makes a hole");
 });
 

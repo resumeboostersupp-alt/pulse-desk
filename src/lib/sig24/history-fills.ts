@@ -19,6 +19,12 @@ export const FILL_STORES = ["marketstack_eod", "closes_daily", "universe_bars"] 
 export type FillStore = (typeof FILL_STORES)[number];
 /** A longer run of missing sessions is a halt or a listing that did not trade, not a hole in the store. */
 export const MAX_HOLE = 5;
+/**
+ * Longer stretches that many listings lack from the same day to the same day, so no halt: the provider's answer left them
+ * out (counted 2026-12-30 on 10,087 US listings: 1,724, 220, 207, 36 and 35 of them). Last day held, next day held.
+ */
+export const SHARED_GAPS: ReadonlyArray<readonly [string, string]> = [["2026-05-22", "2026-06-09"], ["2021-04-09", "2022-10-18"], ["2021-02-19", "2021-03-26"], ["2025-05-05", "2025-05-15"], ["2025-06-18", "2025-07-28"]];
+const sharedGap = (from: string, to: string) => SHARED_GAPS.some(([a, b]) => a === from && b === to);
 /** The sessions missing for 1% or more of the listings, counted on every listing's export on 2026-12-30 (research/sig24/audit.md). */
 export const BAD_SESSIONS: readonly string[] = [
   "2018-11-23", "2020-02-05", "2020-06-04", "2020-06-05", "2020-06-17", "2020-06-18", "2020-06-19", "2020-06-22", "2020-06-23", "2020-07-29", "2020-07-30", "2020-07-31",
@@ -38,19 +44,20 @@ function sessionAfter(day: string): string {
   return d;
 }
 
-export type Hole = { day: string; before: string; after: string };
-/** The sessions missing between two stored days, in runs of at most MAX_HOLE. `days` oldest first. */
+export type Hole = { day: string; before: string; after: string; shared?: true };
+/** The sessions missing between two stored days, in runs of at most MAX_HOLE or a SHARED_GAPS stretch. `days` oldest first. */
 export function holesOf(days: readonly string[]): Hole[] {
   const own = days.filter(traded);
   const out: Hole[] = [];
   for (let i = 1; i < own.length; i++) {
     const run: string[] = [];
     let d = sessionAfter(own[i - 1]);
-    while (d < own[i] && run.length <= MAX_HOLE) {
+    const shared = sharedGap(own[i - 1], own[i]);
+    while (d < own[i] && (shared || run.length <= MAX_HOLE)) {
       run.push(d);
       d = sessionAfter(d);
     }
-    if (run.length && run.length <= MAX_HOLE) for (const day of run) out.push({ day, before: own[i - 1], after: own[i] });
+    if (run.length && (shared || run.length <= MAX_HOLE)) for (const day of run) out.push({ day, before: own[i - 1], after: own[i], ...(shared ? { shared: true as const } : {}) });
   }
   return out;
 }
@@ -61,9 +68,9 @@ export type Fill = { day: string; close: number; volume: number | null; splitFac
 export type Held = { closes: ReadonlyMap<string, number>; volumes?: ReadonlyMap<string, number | null>; factors?: ReadonlyMap<string, number>; /** Holds copies of the same provider's closes, so it cannot judge them. */ copied?: boolean };
 export type Left = { day: string; why: "not held" | "sides disagree" };
 
-/** The closes to add to one pack, and why each other hole stays. `only`: fill these sessions and no other. */
+/** The closes to add to one pack, and why each other hole stays. `only`: fill these sessions and the shared stretches, no other. */
 export function planFills(pack: RawPack, held: Partial<Record<FillStore, Held>>, only?: ReadonlySet<string>): { fills: Fill[]; left: Left[] } {
-  const holes = holesOf(pack.d).filter((h) => !only || only.has(h.day));
+  const holes = holesOf(pack.d).filter((h) => !only || only.has(h.day) || h.shared);
   const fills: Fill[] = [];
   const left: Left[] = [];
   if (!holes.length) return { fills, left };
@@ -102,7 +109,8 @@ export type WrongDay = { day: string; close: number; other: number };
  * Stored closes that are not this listing's (sig24 2026-12-30). A day is wrong when the site's own stores hold it over 2%
  * apart. It is replaced by that stored close only when the two histories agree within 0.2% on a day before and a day
  * after it (at most WRONG_SPAN_DAYS apart, no split between): then the share basis is the same and only the days
- * between are another listing's. A stretch with no agreeing day on one side is a share-basis difference: counted, left.
+ * between are another listing's. Two sources cannot say which of them is wrong, so the pack's closes must also be the
+ * rougher path between those two days: a wrong stretch steps out and back in, a right one does not. A stretch with no agreeing day on one side is a share-basis difference: counted, left.
  */
 export function planWrong(pack: RawPack, held: Partial<Record<FillStore, Held>>): { fixes: Fill[]; wrong: WrongDay[] } {
   const stores = (["closes_daily", "universe_bars"] as const).filter((s) => held[s] && !held[s]!.copied);
@@ -120,12 +128,22 @@ export function planWrong(pack: RawPack, held: Partial<Record<FillStore, Held>>)
     }
     return -1;
   };
+  const rougher = (p: number, q: number): boolean => {
+    let mine = 0, theirs = 0, last = p;
+    for (let j = p + 1; j <= q; j++) {
+      if (!other[j] || !other[last]) continue;
+      mine += Math.abs(Math.log(adj[j].close / adj[last].close));
+      theirs += Math.abs(Math.log(other[j]!.c / other[last]!.c));
+      last = j;
+    }
+    return mine > theirs;
+  };
   for (let i = 0; i < pack.d.length; i++) {
     const a = apart(i);
     if (a == null || a <= TRUST_AGREE) continue;
     wrong.push({ day: pack.d[i], close: adj[i].close, other: other[i]!.c });
     const p = good(i, -1), q = good(i, 1);
-    if (p < 0 || q < 0 || pack.sf.slice(p + 1, q + 1).some((f) => (f ?? 1) !== 1)) continue;
+    if (p < 0 || q < 0 || pack.sf.slice(p + 1, q + 1).some((f) => (f ?? 1) !== 1) || !rougher(p, q)) continue;
     const k = pack.c[p] / adj[p].close;
     const v = held[other[i]!.source]!.volumes?.get(pack.d[i]);
     fixes.push({ day: pack.d[i], close: Number((other[i]!.c * k).toPrecision(9)), volume: v == null ? null : v / k, splitFactor: 1, source: other[i]!.source, was: { close: pack.c[i], volume: pack.vol[i] ?? null } });
