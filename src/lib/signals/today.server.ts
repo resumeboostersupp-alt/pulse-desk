@@ -13,6 +13,7 @@ import type { Sql } from "../db.ts";
 import { toMs } from "../marketstack.ts";
 import { COMPOSITE_ID, RULE, INDICATOR_RULE_NAME, cardReading, verdictOf, verdictRank, type VerdictCode, factsOf, recordPasses, indicatorRule, returnOver, type DayBar, type Reading, type SignalLite } from "./asset-signal.ts";
 import { BOARD_MARKET_RULES, boardRuleRecord } from "./records.ts";
+import { withPastWords } from "../sig22/shown.ts";
 
 export const TODAY_KEY = "signals1-today";
 export const ASSETS_KEY = "signals1-assets";
@@ -297,5 +298,7 @@ export async function readSignalsToday(sql: Sql): Promise<TodayView | null> {
   const a = kept.find((r) => r.key === ASSETS_KEY);
   const c = kept.find((r) => r.key === COINS_KEY);
   const w = kept.find((r) => r.key === WORLD_KEY);
-  return { ...view, assets: mergeCoins(mergeCoins(a ? asJson<AssetsStore>(a.value) : view.assets, c ? asJson<CoinsStore>(c.value) : null), w ? asJson<CoinsStore>(w.value) : null) };
+  const assets = mergeCoins(mergeCoins(a ? asJson<AssetsStore>(a.value) : view.assets, c ? asJson<CoinsStore>(c.value) : null), w ? asJson<CoinsStore>(w.value) : null);
+  // sig22: rows stored before the rule's own tests on these markets still say "not tested yet"; replaced as they are read.
+  return { ...view, assets: assets && { ...assets, rows: assets.rows.map(withPastWords) } };
 }

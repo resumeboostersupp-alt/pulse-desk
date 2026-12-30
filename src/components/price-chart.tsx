@@ -14,6 +14,7 @@ import { relativeLine, spanBarsFor, yearBarsOf, yearWindowLabel } from "@/lib/de
 import { pctPlace } from "@/lib/ordinal";
 import { loadPriceTargetView, type PriceTargetView } from "@/lib/price-target.functions";
 import { priceTargetResults as PT } from "@/lib/price-target-results";
+import { pastWords } from "@/lib/sig22/shown";
 import { indicatorDirection as ID } from "@/lib/indicator-direction-results";
 import { wordIs } from "@/lib/verdict-words";
 import type { BarEvents } from "@/lib/price-quality";
@@ -939,7 +940,7 @@ export function PriceChart({
       </p>
       {!intra && showVerdict && band.runs.length > 0 && (
         <p className="mt-1 text-xs text-muted" data-verdict-history="">
-          {equity ? "Uptrend history in this window:" : "BUY history in this window:"} {historyLine({ points: band.points, runs: band.runs, changes: band.changes }, replayWord) ?? "the rule could not be read on any day"}{band.pending ? " (still working back through the days…)" : ""}. Each day is the indicator rule (trend, MACD, RSI, strength against SPY) read on that day's closes only, so no day sees a later price; the Signal card's tested board rules are not replayed. {equity ? "A stock's verdict today uses a stricter rule, so a green day here is not a BUY call." : "Its live record is not judged yet (register 2026-12-14-signals1-indicator-rule-forward). This is where it read BUY, not how BUY days turned out."}
+          {equity ? "Uptrend history in this window:" : "BUY history in this window:"} {historyLine({ points: band.points, runs: band.runs, changes: band.changes }, replayWord) ?? "the rule could not be read on any day"}{band.pending ? " (still working back through the days…)" : ""}. Each day is the indicator rule (trend, MACD, RSI, strength against SPY) read on that day's closes only, so no day sees a later price; the Signal card's tested board rules are not replayed. {equity ? "A stock's verdict today uses a stricter rule, so a green day here is not a BUY call." : `${pastWords(kind, market?.id ?? symbol)?.line ?? ""} This is where it read BUY, not how BUY days turned out.`}
         </p>
       )}
       {showFan && fanNote && <p className="mt-1 text-xs text-muted">{fanNote} {SURVIVOR_LIMIT}</p>}

@@ -8,7 +8,7 @@ import type { ContextChip } from "./context.ts";
 import type { Sql } from "../db.ts";
 import { closeSeries } from "../close-series.server.ts";
 import { toMs } from "../marketstack.ts";
-import { COMPOSITE_ID, RULE, untested, type ChipId, type DayBar, type FiringRule, type RuleRecord, type SignalLite } from "./asset-signal.ts";
+import { RULE, ruleRecordFor, type ChipId, type DayBar, type FiringRule, type RuleRecord, type SignalLite } from "./asset-signal.ts";
 import { BOARD_MARKET_RULES, boardRuleRecord, chipRecord } from "./records.ts";
 import { ASSETS_KEY, COINS_KEY, WORLD_KEY, mergeCoins, spyBench, type AssetsStore, type CoinsStore } from "./today.server.ts";
 
@@ -125,7 +125,7 @@ export async function assetSignalFor(sql: Sql, input: { kind: "equity" | "crypto
     bench,
     firing,
     boardAt: board?.at ?? null,
-    ruleRecord: untested(COMPOSITE_ID, "20 trading days"),
+    ruleRecord: ruleRecordFor(input.kind, input.id),
     chipRecords,
     stored: assets?.rows.find((r) => r.s.toUpperCase() === id) ?? null,
     context,

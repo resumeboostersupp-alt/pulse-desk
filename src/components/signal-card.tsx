@@ -17,13 +17,14 @@ import { boardOfKind as boardOfMarketKind, ratingWords, type Board } from "@/lib
 import { leadRead, quietUntested, testStatus } from "@/lib/uiux9/lead";
 import { TRUST_MARK, TRUST_MARK_WHY, trustMarked } from "@/lib/sig13/trust-band";
 import { UntestedTag } from "@/components/uiux9/untested-tag";
+import { pastWords, type PastWords } from "@/lib/sig22/shown";
 import { ratingEvidence, type StockBoard } from "@/lib/rating-evidence";
 import { buyNote } from "@/lib/buys11/words";
 import { isMiss, missLine, strictEvidence, strictNote } from "@/lib/buys6/shown";
 import { WordDay } from "@/components/word-day";
 import { shownVerdict } from "@/lib/buys6/shown-views";
 import {
-  COMPOSITE_ID, READING_LIGHT, READING_WORDS, cardReading, untested, indicatorRead, indicatorRule, recordLine, recordPasses, verdictOf,
+  COMPOSITE_ID, READING_LIGHT, READING_WORDS, cardReading, untested, ruleRecordFor, indicatorRead, indicatorRule, recordLine, recordPasses, verdictOf,
   type Chip, type DayBar, type Light, type MarketKind, type Reading, type RuleRecord,
 } from "@/lib/signals/asset-signal";
 
@@ -41,7 +42,7 @@ const LIGHT: Record<Light, { text: string; edge: string; dot: string; word: stri
  * learn5 item 2: the BUY side's words come from rating-words.ts. Plain "BUY" only when the call comes from a rule whose
  * own test passed (`passingRule`) or the board's live record passed; otherwise "LEANS UP" with "not a proven edge".
  */
-export function VerdictBadge({ buy, strength, reason, sell = false, size = "lg", board: shownBoard = "stocks-indicator", passingRule = false, tested = false, older = false, tag = "beside", wordDay = null }: { /** buys9: the session the word is for, when it is not the day of the price beside it (the new close is still being checked). */ wordDay?: string | null; /** buys6: a listing that keeps the older rule (a fund, a preferred, a warrant), so its word reads the funds board. */ older?: boolean; buy: boolean; strength: "strong" | "weak" | null; reason: string; sell?: boolean; size?: "lg" | "sm"; board?: Board; passingRule?: boolean; /** uiux9: the row names a rule whose own test passed (Today's "Named by a rule whose test passed"), so it keeps full emphasis. */ tested?: boolean; /** uiux9: where the Untested tag sits: beside the badge (one-line rows: the page header, list cells), or under it (Today's calls). */ tag?: "under" | "beside" }) {
+export function VerdictBadge({ buy, strength, reason, sell = false, size = "lg", board: shownBoard = "stocks-indicator", passingRule = false, tested = false, older = false, tag = "beside", wordDay = null, past = null }: { /** sig22: the words about this rule's own test on this coin, future or currency; they take the Untested tag's place. */ past?: PastWords | null; /** buys9: the session the word is for, when it is not the day of the price beside it (the new close is still being checked). */ wordDay?: string | null; /** buys6: a listing that keeps the older rule (a fund, a preferred, a warrant), so its word reads the funds board. */ older?: boolean; buy: boolean; strength: "strong" | "weak" | null; reason: string; sell?: boolean; size?: "lg" | "sm"; board?: Board; passingRule?: boolean; /** uiux9: the row names a rule whose own test passed (Today's "Named by a rule whose test passed"), so it keeps full emphasis. */ tested?: boolean; /** uiux9: where the Untested tag sits: beside the badge (one-line rows: the page header, list cells), or under it (Today's calls). */ tag?: "under" | "beside" }) {
   const big = size === "lg";
   // tests1: a fund, a preferred or a warrant keeps the older rule, which no test judges on it: its own board.
   const board: Board = older ? "funds" : shownBoard;
@@ -54,12 +55,12 @@ export function VerdictBadge({ buy, strength, reason, sell = false, size = "lg",
   // ratings4: a stock's buy word carries its evidence line (rating-evidence.ts): live n, the first grade's date, the past record.
   const ev = board.startsWith("stocks-") ? ratingEvidence(board as StockBoard, "buy", { passingRule, strong: strength === "strong" }) : null;
   return (
-    <span data-verdict={buy ? "buy" : "not-a-buy"} data-proven={buy ? (w.proven ? "1" : "0") : undefined} data-quiet={quiet ? "untested" : undefined} data-evidence={buy && ev ? "" : undefined} className={`inline-flex ${quiet && tag === "beside" ? "flex-row items-center gap-1.5 [&>[data-untested-badge]]:mt-0" : "flex-col"} ${big ? "" : "leading-tight"}`} title={buy ? (ev ? (w.proven ? ev.line : strictEvidence(w.phrase)) : `${w.phrase}: ${w.why}.`) : undefined}>
+    <span data-verdict={buy ? "buy" : "not-a-buy"} data-proven={buy ? (w.proven ? "1" : "0") : undefined} data-quiet={quiet ? "untested" : undefined} data-evidence={buy && ev ? "" : undefined} className={`inline-flex ${quiet && tag === "beside" ? "flex-row items-center gap-1.5 [&>[data-untested-badge]]:mt-0" : "flex-col"} ${big ? "" : "leading-tight"}`} title={buy ? (ev ? (w.proven ? ev.line : strictEvidence(w.phrase)) : past ? `${w.phrase}. ${past.short}.` : `${w.phrase}: ${w.why}.`) : undefined}>
       <span className={`verdict ${buy ? "verdict-buy" : sell ? "verdict-sell" : "verdict-none"} inline-flex items-center gap-1.5 whitespace-nowrap rounded-md tracking-wide ${tone} ${big ? "px-3 py-1 text-2xl" : "px-1.5 py-0 text-sm"}`}>
         {buy ? w.word : "NOT A BUY"}
         {buy && strength ? <span className={`${quiet ? "font-normal" : "font-semibold"} ${big ? "text-sm" : "text-[10px]"}`} title={strength === "strong" ? STRONG_NOTE : undefined}>{strength}</span> : null}
       </span>
-      {quiet ? <UntestedTag big={big} /> : null}
+      {quiet ? <UntestedTag big={big} past={past} /> : null}
       {buy && w.note && big ? <span className="mt-1 text-sm text-muted">{w.note}</span> : null}
       {!buy && reason ? <span className={`${big ? "mt-1 text-sm" : "text-[10px]"} text-muted`}>{reason}</span> : null}
       {wordDay ? <WordDay day={wordDay} /> : null}
@@ -179,7 +180,7 @@ export function useAssetVerdict(kind: MarketKind, id: string, chartBars: readonl
     // buys6: a stock's word waits for the stored answer, so it never flashes NOT A BUY first.
     if (kind === "equity" && !answer) return null;
     const rule = read ? indicatorRule(read.r.facts, read.r.bars) : null;
-    const c = cardReading(rule, answer?.firing ?? [], answer?.ruleRecord);
+    const c = cardReading(rule, answer?.firing ?? [], kind === "equity" ? answer?.ruleRecord : ruleRecordFor(kind, id));
     const verdict = verdictOf(c, rule, read?.r.facts ?? null);
     if (kind !== "equity") return { ...c, verdict, strict: null, older: false, wordDay: null };
     // buys6: a stock is a BUY here only by the stricter rule every page shows (one stored answer a session); the
@@ -215,7 +216,7 @@ export function HeaderVerdict({ kind, id, name, chartBars, chartSource }: { kind
     // tabs14: one line at every width (the reason is cut short; the Signal card below gives it whole). On a phone the
     // reason wrapped onto a second line when the verdict landed and every block under the header moved down 19 px.
     <span className={HEADER_VERDICT_ROW} data-header-verdict={card.verdict.buy ? "buy" : "not-a-buy"}>
-      <span className="shrink-0"><VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason="" sell={card.reading === "sell"} size="sm" board={boardOfKind(kind)} older={card.older} passingRule={kind !== "equity" && card.verdict.buy && recordPasses(card.record)} tag="beside" wordDay={card.wordDay} /></span>
+      <span className="shrink-0"><VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason="" sell={card.reading === "sell"} size="sm" board={boardOfKind(kind)} older={card.older} passingRule={kind !== "equity" && card.verdict.buy && recordPasses(card.record)} past={pastWords(kind, id)} tag="beside" wordDay={card.wordDay} /></span>
       {kind === "equity" && trustMarked({ buy: card.verdict.buy, name, close: read?.close }) ? <span className="shrink-0 rounded border border-warn/50 px-1 text-[11px] text-warn" title={TRUST_MARK_WHY} data-trust-mark="">{TRUST_MARK}</span> : null}
       <span className="shrink-0"><ReadingBadge reading={card.reading} small /></span>
       {!card.verdict.buy && card.verdict.reason ? <span className="min-w-0 truncate text-xs text-muted" title={card.verdict.reason}>{card.verdict.reason}</span> : null}
@@ -269,7 +270,7 @@ export function SignalCard({ kind, id, symbol, name, chartBars, chartSource }: {
     <div className="mt-1" data-read="rule">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="text-xs text-muted">Verdict, as at the top of the page:</span>
-        <VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason="" sell={card.reading === "sell"} size="sm" board={boardOfKind(kind)} older={card.older} passingRule={card.verdict.buy && ruleTested} tag="beside" wordDay={card.wordDay} />
+        <VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason="" sell={card.reading === "sell"} size="sm" board={boardOfKind(kind)} older={card.older} passingRule={card.verdict.buy && ruleTested} past={pastWords(kind, id)} tag="beside" wordDay={card.wordDay} />
         {!card.verdict.buy && card.verdict.reason ? <span className="text-sm">{card.verdict.reason}</span> : null}
       </p>
       {trust ? <p className="mt-1 text-xs text-warn" data-trust-mark=""><span className="font-semibold">{TRUST_MARK}:</span> {TRUST_MARK_WHY}</p> : null}

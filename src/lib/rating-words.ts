@@ -68,9 +68,10 @@ export const BOARD_RECORDS: Record<Board, BoardRecord> = {
   "stocks-best": { name: "Best buys (the stricter rule's BUYs)", ...STRICT, sell: NO_SELL },
   "stocks-value": { name: "Undervalued", rule: "value-v1", market: "US stocks", forward: "2026-12-14-value1-value-score-forward", forwardVerdict: "running", history: null, historyVerdict: null },
   funds: { name: "Funds, preferreds and warrants (older rule)", market: "US funds and other listings", ...NO_TEST },
-  futures: { name: "Futures (older rule)", market: "futures", ...NO_TEST },
-  fx: { name: "FX (older rule)", market: "FX", ...NO_TEST },
-  crypto: { name: "Coins (older rule)", market: "coins", ...NO_TEST },
+  // sig22 (2026-12-30): the rule was tested on past prices of 8 commodities, 23 currency pairs and 28 coins; no live record judges it.
+  futures: { name: "Futures (older rule)", market: "futures", ...NO_TEST, history: "2026-12-30-sig22-pages-buy-commodities-history", historyVerdict: "did not pass" },
+  fx: { name: "FX (older rule)", market: "FX", ...NO_TEST, history: "2026-12-30-sig22-pages-buy-currencies-history", historyVerdict: "did not pass" },
+  crypto: { name: "Coins (older rule)", market: "coins", ...NO_TEST, history: "2026-12-30-sig22-pages-buy-coins-history", historyVerdict: "did not pass" },
   kalshi: { name: "Kalshi bets verdict", market: "Kalshi", ...BETS5 },
   polymarket: { name: "Polymarket bets verdict", market: "Polymarket", ...BETS5 },
 };
@@ -123,7 +124,7 @@ export function ratingWords(board: Board, call: Call, opts: { passingRule?: bool
   const lean = LEAN_WORD[call];
   const phrase = `${lean.charAt(0)}${lean.slice(1).toLowerCase()}, ${NOT_PROVEN}`;
   const hist = b.history && b.historyVerdict && b.historyVerdict !== "passed" && call !== "sell" ? `; its history test ${b.historyVerdict}` : "";
-  const why = !rec ? (b.market === "Kalshi" || b.market === "Polymarket" ? "no test of this kind of bet has passed" : `no test judges this rule on ${MARKET_WORDS[b.market]} yet`)
+  const why = !rec ? (b.market === "Kalshi" || b.market === "Polymarket" ? "no test of this kind of bet has passed" : `no test judges this rule${hist ? "'s live calls" : ""} on ${MARKET_WORDS[b.market]} yet${hist}`)
     : v === "running" ? `its live record is still running (${rec.id})${hist}` : `its live record ${v ?? "has no verdict"} (${rec.id})${hist}`;
   return { proven, word: lean, note: NOT_PROVEN, phrase, why };
 }

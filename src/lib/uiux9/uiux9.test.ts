@@ -73,7 +73,7 @@ test("the verdict badge: quiet look and the one Untested tag for an untested buy
   const src = read("components/signal-card.tsx");
   assert.match(src, /const quiet = quietUntested\(buy, w\.proven, tested\);/);
   assert.match(src, /quiet \? "border border-up\/40 text-up font-semibold" : "border-2 border-up bg-up\/10 text-up font-extrabold"/);
-  assert.match(src, /\{quiet \? <UntestedTag big=\{big\} \/> : null\}/);
+  assert.match(src, /\{quiet \? <UntestedTag big=\{big\} past=\{past\} \/> : null\}/);
   assert.match(src, /data-quiet=\{quiet \? "untested" : undefined\}/);
   // The shapes and the verdict classes the ux2 rule reads stay.
   assert.match(src, /`verdict \$\{buy \? "verdict-buy" : sell \? "verdict-sell" : "verdict-none"\}/);
