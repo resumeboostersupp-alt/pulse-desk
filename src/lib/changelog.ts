@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Stocks that moved with it",
+    changes: [
+      { kind: "feature", text: "A stock's page and the Spikes list now show which stocks moved with it on a big day, with their moves, and how often such a group is there on an ordinary day." },
+      { kind: "model", text: "For 1,748 one-day jumps with no cause found, we checked the 20 stocks that usually move most like each one. They had jumped together too for 12 in 100, against 1.5 in 100 on ordinary days. Jumps with nothing we can name fall from 37 to 34 in 100." },
+      { kind: "model", text: "A paper filed by a foreign company (6-K) now counts as something found beside a jump. With it, jumps with nothing we can name are 32 in 100, and 57 in 100 among cheaper and less traded stocks. We do not read what the paper says." },
+      { kind: "fix", text: "Round 7 said we hold takeover papers. We do not, so they are still not looked for beside a jump." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "A judge for the company filings records",
     changes: [
       { kind: "feature", text: "The two running records of what company filings say now have a judge. It answers once, on the day each record names, and nothing is shown before." },
