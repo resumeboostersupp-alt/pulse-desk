@@ -429,7 +429,7 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=fund-holdings-back-on|off      by default); older quarters need the second switch as well.
 //   /api/jobs?fund=status                         fund1: counts.
 //   /api/jobs?fund=probe[&go=1]                   fund1: what a first look at the SEC's files would ask; with go=1 it asks (seven
-//                                                  requests at most, from 2026-12-31 22:00 UTC, minute 8 of a half hour).
+//                                                  requests at most, from 2026-12-31 16:35 UTC, minute 8 of a half hour).
 //   /api/jobs?fund=next|piece&n=K                 fund1: the plan and one piece of a file, for fund-holdings.yml only.
 //   POST /api/jobs?fund=stocks|reports|lines|finish&quarter=DAY  what that job packed, gzipped JSON (at most 4 MB).
 //   /api/jobs?fund=part|managers&quarter=DAY[&after=X]  positions, or managers for the sheet to be labelled, gzipped, for our

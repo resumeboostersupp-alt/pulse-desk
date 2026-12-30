@@ -22,8 +22,8 @@ import { ASSUMPTIONS, MEMBERS, TABLES_VERSION, amount, dayOf, fullNumber, member
 import { beginning, directoryOf, piecesFor, type Directory } from "./zip.ts";
 
 export const STATE_KEY = "fund-holdings";
-/** The coordinator's order for this round: the SEC's readers rest until 2026-12-31 15:36 UTC and that day's papers come first. */
-export const NOT_BEFORE = Date.parse("2026-12-31T22:00:00Z");
+/** The coordinator's order for this round: the SEC's readers rest until 2026-12-31 15:36 UTC and that day's papers come first. An hour after the rest, once the paper reader has been answered (owner, 2026-12-30: sooner). */
+export const NOT_BEFORE = Date.parse("2026-12-31T16:35:00Z");
 export const PER_RUN = 12, PER_DAY = 120, PIECE = 4_000_000, TAIL = 65_536;
 export const FROM_MINUTE = 8, LAST_MS = 9.5 * 60_000;
 /** Its tables together; it stops there. 18 to 29 MB a quarter in full, about 4 MB as sums (research/fund/round1.md). */

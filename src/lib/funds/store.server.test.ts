@@ -66,7 +66,7 @@ test("the probe says what is not as expected, and then nothing is read", async (
 
 test("last in line: not before its day, off, too early, before or while the same day's papers are read, behind the companies' papers, past a ceiling", async () => {
   const w = world(), sql = await ready(w), now = NOW + HALF, day = "2027-01-04";
-  w.set(Date.parse("2026-12-31T21:38:10Z")); assert.match(await why(sql, w), /nothing is asked of the SEC before 2026-12-31T22:00Z/); w.set(now);
+  w.set(Date.parse("2026-12-31T16:08:10Z")); assert.match(await why(sql, w), /nothing is asked of the SEC before 2026-12-31T16:35Z/); w.set(now);
   await setSwitch(sql, "fund-holdings", false); assert.match(await why(sql, w), /off/); await setSwitch(sql, "fund-holdings", true);
   w.set(OPEN + HALF + 5 * 60_000); assert.match(await why(sql, w), /only from minute 8/); w.set(OPEN + HALF + 15 * 60_000); assert.match(await why(sql, w), /outside the database window/); w.set(now);
   await papersDone(sql, OPEN); assert.match(await why(sql, w), /has not finished in this window/); await papersDone(sql, OPEN + HALF, { due: [{ a: "1", c: "1", at: "", t: 0 }] }); assert.match(await why(sql, w), /still being looked for/); await papersDone(sql, OPEN + HALF);

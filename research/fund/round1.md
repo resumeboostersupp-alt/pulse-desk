@@ -30,7 +30,7 @@ Newest two quarters: about 60 requests, 200 MB, one day. All 43 older ones: 700 
 
 **What this way costs in freshness.** Managers file up to 45 days after the quarter's end; the SEC's file covers filings to the end of that month and comes some weeks later. So the tab would be about a month behind the filings. Single reports of a few hundred chosen managers in the week they are due (300 to 600 requests) would close that gap. Proposed for a later round, once the kinds are known.
 
-**The probe.** `/api/jobs?fund=probe` says what it would ask. With `&go=1` it asks: at most seven requests, about 3 MB at most from the files, nothing stored but whether each assumption held. The code itself refuses before 2026-12-31 22:00 UTC.
+**The probe.** `/api/jobs?fund=probe` says what it would ask. With `&go=1` it asks: at most seven requests, about 3 MB at most from the files, nothing stored but whether each assumption held. The code itself refuses before 2026-12-31 16:35 UTC.
 
 ## 2. What is kept
 
@@ -122,7 +122,7 @@ On a phone: the choice folds into one line, the lists are one at a time, a row i
 
 1. Merge and deploy (migration 0395, four empty tables).
 2. `GET /api/jobs?fund=status` : off; `openQuarters` 45, newest 2026-09-30.
-3. From 2026-12-31 22:00 UTC, at minute :08 or :38: `GET /api/jobs?fund=probe`, then in the same or a later half hour `GET /api/jobs?fund=probe&go=1`. If `mayAskNow` names a reader before it, wait for the next half hour.
+3. From 2026-12-31 16:35 UTC, at minute :08 or :38: `GET /api/jobs?fund=probe`, then in the same or a later half hour `GET /api/jobs?fund=probe&go=1`. If `mayAskNow` names a reader before it, wait for the next half hour.
 4. Read `checks`. All `ok`: go on. One not: do not switch on; the parser is mended first (fund2, step 1).
 5. Owner's yes, then `GET /api/jobs?mode=fund-holdings-on`, and start `fund-holdings.yml` by hand (or wait for 15:57 or 21:57 UTC).
 6. `GET /api/jobs?fund=status`: `stored` has 2026-09-30 with `usable: true`.
