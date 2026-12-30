@@ -38,7 +38,7 @@
    "name": "FRED copies of the Federal Reserve's H.4.1 and H.8 series",
    "gives": "Fed balance sheet and bank credit, weekly, the same figures",
    "feeds": "feed:fed-board-h41-h8 reads them today from ready-made packages of the Fed's Data Download Program, which the Fed retires on 2027-03-31 (the pages go on 2027-07-01)",
-   "terms": "FRED's API terms, already accepted for the owner's key; Federal Reserve Board figures are public domain",
+   "terms": "The API is used today with the owner's key; its terms page has not been read by a builder (that site is on the stay-off list), so the owner should confirm it",
    "termsPage": "https://www.federalreserve.gov/datadownload/",
    "robots": "api host already read",
    "limits": "120 a minute",
