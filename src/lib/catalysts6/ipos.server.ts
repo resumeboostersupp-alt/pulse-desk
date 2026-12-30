@@ -21,7 +21,7 @@ export const DAYS_PER_RUN = 6;
 export const CHECKS_PER_RUN = 12;
 const RECHECK_MS = 7 * 86_400_000;
 
-type State = { next?: string; firstRunAt?: string; lastRunAt?: string; noIndex?: string[]; note?: string; through?: string };
+type State = { refusedDay?: string; next?: string; firstRunAt?: string; lastRunAt?: string; noIndex?: string[]; note?: string; through?: string };
 export type IposDeps = {
   now?: number;
   /** One SEC text answer (index or listing), null when not 200; throws SecRefused on 403/429. */
@@ -69,6 +69,8 @@ export async function runIpos(sql: Sql, until: number, deps: IposDeps = {}): Pro
   const notes: string[] = [];
   let days = 0, kept = 0, checks = 0, ipos = 0;
   let stop = "";
+  // audit32: what a 403 sets aside, or the same first day or company would stop every SEC reader again each day.
+  let setAside: (() => Promise<string>) | null = null;
   try {
     const listings = new Map<string, Set<string> | null>();
     while (next <= newest && days < DAYS_PER_RUN && until - Date.now() > 8_000) {
@@ -88,7 +90,16 @@ export async function runIpos(sql: Sql, until: number, deps: IposDeps = {}): Pro
         break;
       }
       await pace();
+      const refusedDay = next;
+      // A day holds many papers, so it is asked once more before it is passed over.
+      setAside = async () => {
+        if (state.refusedDay !== refusedDay) return (state.refusedDay = refusedDay), `; ${refusedDay} is asked once more`;
+        state.noIndex = [...(state.noIndex ?? []), refusedDay].slice(-20);
+        advance();
+        return `; ${refusedDay} was refused twice and is passed over`;
+      };
       const body = await text(edgar.dailyIndexUrl(next)!);
+      setAside = null;
       days++;
       if (body != null) {
         const rows = ipoIndexRows(edgar.parseDailyIndex(body));
@@ -119,7 +130,13 @@ export async function runIpos(sql: Sql, until: number, deps: IposDeps = {}): Pro
     for (const c of due) {
       if (until - Date.now() < 5_000) break;
       await pace();
+      // A company set aside is looked at again when it files a new pricing or effect notice.
+      setAside = async () => {
+        await sql`update ipo_companies set why = ${"the SEC refused this company's list (403)"}, checked_at = now() where cik = ${c.cik}`;
+        return "; that company's list is set aside";
+      };
       const json = await submissions(String(Number(c.cik)).padStart(10, "0"));
+      setAside = null;
       const day = (c.priced ?? c.effective ?? "").slice(0, 10);
       const k = classifyIpo(json, day);
       if (k.ipo) ipos++;
@@ -129,7 +146,8 @@ export async function runIpos(sql: Sql, until: number, deps: IposDeps = {}): Pro
   } catch (e) {
     if (!(e instanceof SecRefused)) throw e;
     await noteSecRefusal(sql, now, e.status);
-    stop = `; the SEC answered ${e.status}: every SEC reader pauses for a day`;
+    const aside = e.status === 403 && setAside ? await (setAside as () => Promise<string>)() : "";
+    stop = `; the SEC answered ${e.status}: every SEC reader pauses for a day${aside}`;
   }
   state.next = next;
   state.note = notes.slice(-3).join("; ");

@@ -36,7 +36,7 @@ export type WorldDeps = {
   /** The session the readings are for (default: the last closed NYSE session). */
   day?: string;
 };
-type Meter = { requests: number; bytes: number };
+type Meter = { requests: number; bytes: number; see?: (answer: unknown, yahoo: string) => void };
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 
@@ -56,13 +56,14 @@ async function boardIndexes(): Promise<WorldItem[]> {
 
 async function realCloses(c: WorldItem, day: string, meter: Meter): Promise<DayBar[]> {
   const { readChart, Refused } = await import("../breakout-forward.server.ts");
-  const fetcher = async (url: string, init: { headers: Record<string, string>; signal: AbortSignal }) => {
+  const { seeing } = await import("../audit32/clocks.server.ts");
+  const fetcher = seeing(async (url: string, init: { headers: Record<string, string>; signal: AbortSignal }) => {
     meter.requests++;
     const res = await fetch(url, init);
     const body = await res.text();
     meter.bytes += body.length;
     return new Response(body, { status: res.status, headers: res.headers });
-  };
+  }, meter.see ?? (() => undefined));
   try {
     const bars = await readChart(fetcher, c.id, "futures", day);
     if (!bars) throw new Error("Yahoo Finance has no daily chart for it.");
@@ -101,7 +102,8 @@ export async function collectSignalWorld(sql: Sql, deps: WorldDeps = {}): Promis
   if (!todo.length) return `signals world ${day}: done (${store.rows.length} read, ${Object.keys(store.notRead).length} not read)`;
   const spy = await (deps.spy ?? ((d: string) => spyBench(sql, [], d)))(day).catch(() => [] as DayBar[]);
   const closes = deps.closes ?? realCloses;
-  const meter: Meter = { requests: 0, bytes: 0 };
+  const clocks = (await import("../audit32/clocks.server.ts")).clockNotes(now);
+  const meter: Meter = { requests: 0, bytes: 0, see: clocks.see };
   let tried = 0;
   let refused: WorldRefused | null = null;
   for (const c of todo) {
@@ -125,6 +127,7 @@ export async function collectSignalWorld(sql: Sql, deps: WorldDeps = {}): Promis
     store.pv![c.id] = parserVersion(WORLD_KEY);
   }
   const ms = Date.now() - started;
+  await clocks.keep(sql);
   store.cost = { requests: meter.requests, bytes: meter.bytes, ms, at: new Date(now).toISOString() };
   await sql`insert into kv (key, value, at) values (${WORLD_KEY}, ${JSON.stringify(store)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   if (refused) await sql`insert into kv (key, value, at) values (${REFUSAL_KEY}, ${JSON.stringify({ status: refused.status, at: new Date(now).toISOString(), host: "query1.finance.yahoo.com" })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;

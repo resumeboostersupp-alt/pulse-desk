@@ -9,6 +9,7 @@ import type { Counts } from "../algo7/looks.server.ts";
 import { rd, type OnceCell } from "../algo11/cells.ts";
 import { groupBy, num, obj, once } from "../algo11/eight.server.ts";
 import type { OnceEntry } from "../algo11/once.server.ts";
+import { coinClosesByDay, isCoinId } from "../audit32/coin-closes.server.ts";
 import { eraTable, type Spell } from "../audit23/gap-eras.ts";
 import { h10Table } from "../bets-strategy.ts";
 import { bp4Params } from "../bp4/params.ts";
@@ -145,7 +146,9 @@ async function closes(sql: Sql, symbols: readonly string[], days: readonly strin
   const long = await sql<{ k: string; c: number }>`select symbol || '|' || day::text as k, close * adj_factor as c from closes_daily where symbol = any(${[...symbols]}::text[]) and day = any(${[...days]}::date[])`;
   const daily = new Map<string, number>();
   for (const r of await sql<{ slot: string; ids: unknown; cs: unknown }>`select slot, detail->'ids' as ids, detail->'closes' as cs from estimates where kind = 'breakout-day' and subject = 'day' and slot = any(${[...days]}::text[])`)
-    (Array.isArray(r.ids) ? r.ids : []).forEach((id, i) => { const c = Number((r.cs as unknown[])?.[i]); if (c > 0) daily.set(`${String(id)}|${r.slot}`, c); });
+    (Array.isArray(r.ids) ? r.ids : []).forEach((id, i) => { const c = Number((r.cs as unknown[])?.[i]); if (c > 0 && !isCoinId(String(id))) daily.set(`${String(id)}|${r.slot}`, c); });
+  // A coin's close is the close of that very UTC day (2026-12-30-audit32-coin-close-of-its-day).
+  for (const [k, c] of await coinClosesByDay(sql, days)) daily.set(k, c);
   return { long: new Map(long.map((r) => [r.k, Number(r.c)])), daily };
 }
 async function settledMarkets(sql: Sql, sessions: readonly string[]): Promise<LeanCells> {
@@ -189,7 +192,7 @@ function lean(sql: Sql, now: number): OnceEntry {
     id: ids.lean, date: "2027-03-31", bar: "own",
     counts: async () => { const d = await days(); return { units: d.markets.length + d.bets.length, graded: d.markets.length + d.bets.length, dueDays: d.markets.length, note: `days with a record: ${d.markets.length} sessions, ${d.bets.length} days of bets; rows are read on the day` }; },
     cell: async () => (await read()).cell,
-    also: async () => { const { read: cells, betsWithoutAPrice, betsWithoutAnOutcome } = await read(); return { note: "a match is not a trade: no cost is charged in the rule", cells, stopped: (await days()).stops, betsWithoutAPrice, betsWithoutAnOutcome }; },
+    also: async () => { const { read: cells, betsWithoutAPrice, betsWithoutAnOutcome } = await read(); return { note: "a match is not a trade: no cost is charged in the rule; a future's close is its settlement, up to about three hours before the news of the day stops being counted, so A-f can look a little better than it is", cells, stopped: (await days()).stops, betsWithoutAPrice, betsWithoutAnOutcome }; },
   };
 }
 

@@ -91,6 +91,7 @@ The answer: `{ "calls": [{ id, state, why, a, e, last, exit, p, q, changes, befo
 ## How stored charts become a world
 
 - A daily bar is stamped when it BEGINS. A coin's close is known 24 hours after its stamp; a currency's at the end of its London day; a future's at 17:00 New York time on its day. The newest bar of a file was still running when it was fetched and is dropped.
+- Since 2026-12-30 (2026-12-30-audit32-price-clock-rule): a currency's close is a price from the START of its day, so the end of day D is the open of the next weekday's bar, and a day without a next one is left out; a future's settlement is stamped 11:30 New York, before the earliest settlement, so a call seen during the day is never filled at it. The registered check above used the lines before this one and stands; its script keeps them.
 - Currency days are Monday to Friday by the London date. Commodity days are those on which any of the names has a row. Coin days are all days.
 - A day a file holds twice is one day: its last row stands. (Added after the first scoring; see audit.md.)
 - A joined commodity chart is handed over with the windows of `rollWindows` (src/lib/futures-roll.ts), never as if it were one contract.

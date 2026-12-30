@@ -17,6 +17,7 @@
 import { ageCheck, spanWords } from "../health.ts";
 import { lastClosedSession, newYorkNow, nextSession, sessionCloseMs, sessionsBetween } from "../nyse-calendar.ts";
 import { hasRawSql, rawMomentSql } from "../filings/clock.ts";
+import { CLOCK_ALARM_SQL } from "../audit32/price-clock.ts";
 import { EOD_ALARM_SQL, GAP_ALARM_SQL, MIXED_ALARM_SQL, WRONG_ALARM_SQL } from "../sig24/gap-alarms.ts";
 
 /** How old a dataset may get. `sessions`: market sessions behind the last closed one; `hours`: plain hours. */
@@ -613,6 +614,12 @@ export const DATASETS: readonly Dataset[] = [
     id: "quality-report", name: "Cross-source price checks", what: "Coins, currencies and stocks compared across two sources once a day.",
     tables: ["price_checks"], kv: ["data-quality"], newest: kvAt("data-quality"), rule: { kind: "hours", hours: 30 },
     usedBy: "/api/health, the Sources tab", source: "Coinbase, Yahoo, the ECB, Alpaca IEX",
+  },
+  {
+    id: "price-clocks", name: "When each daily close was taken", what: "Whether a market's daily close is from the end of its day. A currency pair's is from the start, which the site allows for; any other market's must not be.",
+    tables: [], kv: ["price-clocks"], newest: kvAt("price-clocks"), rule: { kind: "hours", hours: 48 },
+    validity: [{ id: "close-from-the-start", text: "markets, currencies aside, whose close lies at the day's open or moves with the day before", sql: CLOCK_ALARM_SQL }],
+    usedBy: "the records that grade a call on a daily close", source: "the daily charts the site already reads (no request of its own)",
   },
   {
     id: "saved-under-10", name: "Saved copy: Under $10", what: "The Under $10 lists kept for when the live read fails.",

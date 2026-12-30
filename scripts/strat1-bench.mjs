@@ -11,7 +11,7 @@ import { runCloses } from "../src/lib/buytest/closes.ts";
 import { priceCloses } from "../src/lib/buytest/bench-other.ts";
 import { studentTail } from "../src/lib/buytest/bench.ts";
 import { lots } from "../src/lib/buytest/worlds.ts";
-import { closesDifferences, drawnCalls, FUND_OF, roughCloses, secondCloses, STORED } from "./strat1-lib.mjs";
+import { closesDifferences, drawnCalls, FUND_OF, roughCloses, secondCloses, AS_CHECKED as STORED } from "./strat1-lib.mjs";
 
 export const ID = "2026-12-30-strat1-closes-bench-check";
 export const HOLDS = { coins: [1, 5, 10, 30, 90], "coins on Coinbase": [1, 5, 10, 30, 90], currencies: [1, 5, 20, 60, 120], commodities: [1, 2, 5, 10, 20], "commodity funds": [1, 5, 20, 60, 120] };

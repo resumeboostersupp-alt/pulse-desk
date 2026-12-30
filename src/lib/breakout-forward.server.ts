@@ -209,7 +209,9 @@ export async function collectBreakoutForward(sql: Sql, opts: { now?: Date; budge
   // A wall-clock deadline: nowMs is the session's clock (tests pass a fixed one), the budget is real time.
   const until = Date.now() + (opts.budgetMs ?? 20_000);
   const deps = opts.deps ?? {};
-  const fetcher: Fetcher = deps.fetch ?? ((url, init) => fetch(url, init));
+  const { clockNotes, seeing } = await import("./audit32/clocks.server.ts");
+  const clocks = clockNotes(nowMs);
+  const fetcher: Fetcher = seeing(deps.fetch ?? ((url, init) => fetch(url, init)), clocks.see);
   const markets = deps.markets ?? breakoutForwardList.markets;
   const win = windowAt(nowMs);
   if (!win) return "breakout forward waits for the close";
@@ -309,6 +311,7 @@ export async function collectBreakoutForward(sql: Sql, opts: { now?: Date; budge
     await sleep(deps.pauseMs ?? PAUSE_MS);
   }
   for (const [slot, g] of grades) await kvSet(sql, GRADES_PREFIX + slot, g);
+  await clocks.keep(sql);
   if (refusedBy) {
     await kvSet(sql, REFUSAL_KEY, { status: refusedBy.status, at: new Date(nowMs).toISOString(), host: HOST } satisfies Refusal);
     stage.note = `refused (${refusedBy.status})`;

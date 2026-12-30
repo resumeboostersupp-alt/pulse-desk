@@ -33,6 +33,10 @@ type Kept = {
   requests: number;
   refs: Form4Ref[];
   form4Days: string[];
+  /** Forms the SEC refused (403): null in docs for good. */
+  refused?: string[];
+  /** When the SEC refused this company's list (403): not asked again for a week. */
+  listRefusedAt?: number;
   /** By accession number: the parsed document, or null when it was asked for and could not be read. */
   docs: Record<string, Form4Doc | null>;
 };
@@ -128,6 +132,8 @@ export async function loadInsiderFilings(symbol: string, now: number = Date.now(
           else if (cik === null) {
             kept = { at: now, ok: true, cik: null, windowAt: now, requests: 0, refs: [], form4Days: [], docs: {} };
             changed = true;
+          } else if (kept?.listRefusedAt != null && now - kept.listRefusedAt < 7 * DAY) {
+            note = "The SEC turned down the list of this company's filings; the site asks for it again a week later.";
           } else if (kept && now - kept.windowAt < DAY && kept.requests >= FORM4_MAX_REQUESTS) {
             note = "The site has asked the SEC about this company as often as it allows itself in a day; it asks again tomorrow.";
           } else {
@@ -135,16 +141,24 @@ export async function loadInsiderFilings(symbol: string, now: number = Date.now(
             const windowAt = inWindow ? kept!.windowAt : now;
             const requests = (inWindow ? kept!.requests : 0) + 1;
             await pace();
-            const json = await submissions(cik);
+            const json = await submissions(cik).catch((e: unknown) => {
+              // audit32: a refused list waits a week, or it would stop every SEC reader again each day.
+              if (e instanceof SecRefused && e.status === 403) {
+                kept = { at: kept?.at ?? now - DAY, ok: kept?.ok ?? false, cik, windowAt, requests, refs: kept?.refs ?? [], form4Days: kept?.form4Days ?? [], docs: kept?.docs ?? {}, ...(kept?.refused ? { refused: kept.refused } : {}), listRefusedAt: now, sic: kept?.sic, sicText: kept?.sicText };
+                changed = true;
+              }
+              throw e;
+            });
             const old: Record<string, Form4Doc | null> = kept?.docs ?? {};
             if (json) {
               const { refs, form4Days } = parseSubmissions(json, FORM4_MAX_FILINGS);
               // A document read on an earlier day is kept; one that could not be read is asked for again today.
               const docs: Record<string, Form4Doc | null> = {};
               for (const r of refs) if (old[r.accession]) docs[r.accession] = old[r.accession];
+              else if (kept?.refused?.includes(r.accession)) docs[r.accession] = null;
               const head = json as { sic?: unknown; sicDescription?: unknown };
               const sic = typeof head.sic === "string" && /^\d{3,4}$/.test(head.sic.trim()) ? head.sic.trim() : typeof head.sic === "number" ? String(head.sic) : null;
-              kept = { at: now, ok: true, cik, windowAt, requests, refs, form4Days, docs, sic, sicText: typeof head.sicDescription === "string" ? head.sicDescription.slice(0, 80) : null };
+              kept = { at: now, ok: true, cik, windowAt, requests, refs, form4Days, docs, ...(kept?.refused ? { refused: kept.refused } : {}), sic, sicText: typeof head.sicDescription === "string" ? head.sicDescription.slice(0, 80) : null };
             } else {
               kept = { at: now, ok: false, cik, windowAt, requests, refs: kept?.refs ?? [], form4Days: kept?.form4Days ?? [], docs: old };
               note = "The SEC's list of this company's filings could not be read just now; the site tries again in an hour.";
@@ -159,8 +173,16 @@ export async function loadInsiderFilings(symbol: string, now: number = Date.now(
             kept.requests += 1;
             changed = true;
             // A document that fails to load or to parse is recorded as unreadable; one bad filing does not stop the rest.
-            kept.docs[ref.accession] = await form4(kept.cik, ref).catch((e) => {
-              if (e instanceof SecRefused) throw e;
+            const k: Kept = kept;
+            k.docs[ref.accession] = await form4(kept.cik, ref).catch((e) => {
+              if (e instanceof SecRefused) {
+                // audit32: a form refused with 403 is not asked for again, or it would stop every SEC reader each day.
+                if (e.status === 403) {
+                  k.refused = [...(k.refused ?? []), ref.accession].slice(-40);
+                  k.docs[ref.accession] = null;
+                }
+                throw e;
+              }
               return null;
             });
           }

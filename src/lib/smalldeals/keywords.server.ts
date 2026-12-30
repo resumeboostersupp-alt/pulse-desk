@@ -121,6 +121,7 @@ export async function runKeywordJob(sql: Sql, now = Date.now(), deps: KeywordDep
   const until = deps.until ?? now + 40_000;
   const max = deps.maxRequests ?? MAX_REQUESTS;
   let stop = "";
+  let on: string | null = null;
   try {
     const clock = deps.clock ?? Date.now;
     while (summary.asked < max && until - clock() > 6_000) {
@@ -130,6 +131,7 @@ export async function runKeywordJob(sql: Sql, now = Date.now(), deps: KeywordDep
         break;
       }
       if (summary.asked > 0) await pace();
+      on = q.key;
       summary.asked++;
       const res = await secRequest(keywordQueryUrl(q), deps.fetchImpl ?? fetch, 15_000, "application/json");
       const parsed = res ? parseEfts(await res.json().catch(() => null)) : null;
@@ -156,6 +158,11 @@ export async function runKeywordJob(sql: Sql, now = Date.now(), deps: KeywordDep
     if (e instanceof SecRefused) {
       await noteSecRefusal(sql, now, e.status);
       summary.refused = true;
+      // audit32: this phrase and month waits for its next turn, or it would be asked first again after the pause.
+      if (e.status === 403 && on) {
+        state.done[on] = today;
+        state.cursor = null;
+      }
       state.refused = { at: new Date(now).toISOString(), status: e.status };
       stop = `; the SEC refused (${e.status}): every SEC reader paused for a day`;
     } else stop = `; stopped: ${e instanceof Error ? e.message.slice(0, 80) : "a read failed"}`;

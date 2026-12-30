@@ -84,6 +84,8 @@ export type State = {
   queue?: QueueItem[];
   done?: number;
   skipped?: number;
+  /** The index day last refused (403); passed over when refused a second time. */
+  refusedDay?: string;
   noIndex?: string[];
   refused?: { at: string; status: number; path: string };
   /** When the step first and last asked the SEC, and its last note. */
@@ -389,6 +391,8 @@ async function runLeased(
   const notes: string[] = [];
   let daysRead = 0;
   let stop = "";
+  // audit32: what a 403 sets aside by name, or the same first paper, list or day would stop every SEC reader again each day.
+  let setAside: (() => Promise<string>) | null = null;
   const { SecRefused } = await import("../outside/sec-facts.ts");
   const { noteSecRefusal } = await import("../company-fundamentals.server.ts");
   try {
@@ -421,7 +425,16 @@ async function runLeased(
         notes.push(`${next} not published yet`);
         break;
       }
+      const refusedDay = next;
+      // A day holds many papers, so it is asked once more before it is passed over.
+      setAside = async () => {
+        if (state.refusedDay !== refusedDay) return (state.refusedDay = refusedDay), `; ${refusedDay} is asked once more`;
+        state.noIndex = [...(state.noIndex ?? []), refusedDay].slice(-20);
+        advance();
+        return `; ${refusedDay} was refused twice and is passed over`;
+      };
       const text = await getText(ctx, dailyIndexUrl(next));
+      setAside = null;
       daysRead++;
       if (text == null) {
         state.noIndex = [...(state.noIndex ?? []), next].slice(-20);
@@ -449,7 +462,9 @@ async function runLeased(
     for (const c of cap.full ? [] : toList) {
       if (lists >= (deps.maxLists ?? LISTS_PER_RUN) || until - Date.now() < 12_000) break;
       await ctx.pace();
+      setAside = async () => (state.listed = [...listed, c], "; this company's list is set aside");
       const json = await ctx.submissions(c.padStart(10, "0"));
+      setAside = null;
       if (json) await keepFilings(sql, c, json).catch(() => 0);
       listed.add(c);
       lists++;
@@ -484,7 +499,14 @@ async function runLeased(
       if (n >= (deps.maxFilings ?? FILINGS_PER_RUN) || until - Date.now() < 6_000) break;
       const [have] = await sql<{ n: number }>`select (select count(*) from small_deals where accession = ${q.accession}) + (select count(*) from small_deal_checks where accession = ${q.accession}) as n`;
       if (!Number(have?.n)) {
+        setAside = async () => {
+          await sql`insert into small_deal_checks (accession, cik, form, filed, why) values (${q.accession}, ${q.cik}, ${q.form}, ${q.filed}::date, ${REFUSED_WHY}) on conflict (accession) do nothing`;
+          const i = queue.findIndex((x) => x.accession === q.accession);
+          if (i >= 0) queue.splice(i, 1);
+          return "; that paper is set aside";
+        };
         const r = await readOne(ctx, q, band.byCik.get(q.cik), names, factsOf, cache);
+        setAside = null;
         tally[r.why] = (tally[r.why] ?? 0) + 1;
         if (r.stored) state.done = (state.done ?? 0) + 1;
         else {
@@ -509,7 +531,8 @@ async function runLeased(
       await noteSecRefusal(sql, now, e.status);
       const path = asking.replace(/^https?:\/\/[^/]+/, "").slice(0, 120);
       state.refused = { at: new Date(now).toISOString(), status: e.status, path };
-      stop = `; the SEC refused (${e.status}) at ${path || "an unknown address"}: every SEC reader paused for a day`;
+      const aside = e.status === 403 && setAside ? await (setAside as () => Promise<string>)() : "";
+      stop = `; the SEC refused (${e.status}) at ${path || "an unknown address"}: every SEC reader paused for a day${aside}`;
       state.lastRun = { at: new Date(now).toISOString(), read: 0, kept: 0, lists: 0, refused: true };
     } else stop = `; stopped: ${e instanceof Error ? e.message.slice(0, 80) : "a read failed"}`;
   }
@@ -553,6 +576,9 @@ export function planSample(rows: ReadonlyArray<Omit<SampleRow, "stratum">>, plan
 /** dev when the accession's last digit is even, held out when odd (fixed before labelling). */
 export const splitOf = (accession: string): "dev" | "heldout" => (Number(accession.slice(-1)) % 2 === 0 ? "dev" : "heldout");
 
+/** The note of a paper the SEC refused (403): it is not asked for again (as src/lib/filings/reader.server.ts does). */
+export const REFUSED_WHY = "the SEC refused this paper (403)";
+
 /** The collector step "small deals sample". */
 export async function runSmallDealsSample(sql: Sql, until: number, deps: Deps = {}): Promise<string> {
   const now = deps.now ?? Date.now();
@@ -580,9 +606,11 @@ export async function runSmallDealsSample(sql: Sql, until: number, deps: Deps = 
   const { SecRefused } = await import("../outside/sec-facts.ts");
   let read = 0;
   let stop = "";
+  let on: SampleRow | null = null;
   try {
     for (const r of todo) {
       if (until - Date.now() < 5_000) break;
+      on = r;
       const p = await readPapers(ctx, r, SAMPLE_TEXT);
       const docs = p ? [...(p.main ? [{ name: p.main.name, type: r.form, text: p.main.text.slice(0, SAMPLE_TEXT) }] : []), ...p.exhibits.map((e) => ({ name: e.name, type: e.type, text: e.text.slice(0, SAMPLE_TEXT) }))] : [];
       kept.items.push({ ...r, split: splitOf(r.accession), docs, readAt: new Date().toISOString() });
@@ -591,6 +619,8 @@ export async function runSmallDealsSample(sql: Sql, until: number, deps: Deps = 
   } catch (e) {
     if (e instanceof SecRefused) {
       await (await import("../company-fundamentals.server.ts")).noteSecRefusal(sql, now, e.status);
+      // Kept without papers, so the same first filing does not stop the queue again tomorrow.
+      if (e.status === 403 && on) kept.items.push({ ...on, split: splitOf(on.accession), docs: [], readAt: new Date().toISOString() });
       stop = `; the SEC refused (${e.status}): every SEC reader paused for a day`;
     } else stop = "; a read did not answer";
   }

@@ -10,6 +10,7 @@
 import type { Sql } from "@/lib/db";
 import { lastClosedSession, nextSession, sessionCloseMs } from "../nyse-calendar.ts";
 import { excessOver } from "../sentiment3-day.ts";
+import { coinClosesByDay, isCoinId } from "../audit32/coin-closes.server.ts";
 import { benchReady } from "../sentiment3-day.server.ts";
 import type { S3View } from "../sentiment3.ts";
 import { LIVE_KIND, LIVE_RULE, LIVE_TALLY_KEY, liveState, liveTally, shownTally, type LiveDay, type LiveOutcome, type LiveRow, type LiveTally, type PriceKind } from "./live.ts";
@@ -94,6 +95,8 @@ export async function writeLive(sql: Sql, now: number, budgetMs = 120_000): Prom
   return `wrote ${day}: ${rows.length} assets, ${shown} with a shown tone${notes.length ? `; ${notes.join("; ")}` : ""}${tail}`;
 }
 
+/** What a row waits for: its benchmark, and for a coin always bitcoin's close, which is stored later than the stocks'. */
+const waitsFor = (r: LiveRow) => (r[6] === "c" ? "BTC-USD" : bench(r));
 const bench = (r: LiveRow) => (r[6] === "e" ? "SPY" : r[6] === "c" && r[0] !== "BTC-USD" ? "BTC-USD" : null);
 
 /** The 5-session excess returns of one record (pure apart from the closes it is handed). */
@@ -125,8 +128,10 @@ async function closesFor(sql: Sql, rec: LiveDay, sessions: string[]): Promise<Ma
   for (const g of await safe(sql<{ symbol: string; day: string; close: number }>`select symbol, day::text as day, close from screen_days where symbol = any(${stocks}::text[]) and day = any(${sessions}::date[])`, [])) put(g.symbol, g.day, Number(g.close));
   for (const b of await safe(sql<{ slot: string; detail: unknown }>`select slot, detail from estimates where kind = 'breakout-day' and subject = 'day' and slot = any(${sessions}::text[])`, [])) {
     const d = asJson<{ ids?: string[]; closes?: number[] }>(b.detail);
-    (d.ids ?? []).forEach((id, i) => put(id, b.slot, Number(d.closes?.[i])));
+    (d.ids ?? []).forEach((id, i) => { if (!isCoinId(id)) put(id, b.slot, Number(d.closes?.[i])); });
   }
+  // A coin's close is the close of that very UTC day (2026-12-30-audit32-coin-close-of-its-day).
+  for (const [k, c] of await safe(coinClosesByDay(sql, sessions), new Map<string, number>())) put(k.split("|")[0], k.split("|")[1], c);
   // algo12: SPY is not a row of screen_days on every session; its stored daily close fills the days that are missing.
   for (const g of await safe(sql<{ day: string; close: number }>`select day::text as day, close * adj_factor as close from closes_daily where symbol = 'SPY' and day = any(${sessions}::date[])`, [])) if (!out.get("SPY")?.has(g.day)) put("SPY", g.day, Number(g.close));
   return out;
@@ -148,7 +153,7 @@ export async function gradeLiveDue(sql: Sql, now: number): Promise<{ graded: num
     const late = now > Date.parse(`${d5}T00:00:00Z`) + LIVE_RULE.lateDays * 86_400_000;
     if (!(latest?.day && latest.day >= d5) && !late) continue;
     const closes = await closesFor(sql, rec, [rec.day, d5]);
-    if (!late && !benchReady(closes, [rec.day, d5], rec.rows.map(bench))) continue;
+    if (!late && !benchReady(closes, [rec.day, d5], rec.rows.map(waitsFor))) continue;
     const out = gradeLive(rec, closes, new Date(now).toISOString());
     await sql`update estimates set graded_at = now(), outcome = ${JSON.stringify(out)}::jsonb where id = ${row.id}`;
     graded++;
