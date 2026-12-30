@@ -35,6 +35,7 @@ import { LiveQuote } from "@/components/ui/live-quote";
 import { betUnderlying } from "@/lib/bet-underlying";
 import { ReadAt } from "@/components/ui/read-at";
 import { lineReads } from "@/lib/quote-age";
+import { shutWords, type ShutWhy } from "@/lib/shut-markets";
 import { useShowFirst } from "@/components/ui/show-first";
 import { FIRST_ROWS } from "@/lib/show-first";
 
@@ -57,7 +58,7 @@ const storedClock = (asOf: string | null) => storedWhen(asOf);
  */
 const NO_ROWS: QuestionRow[] = [];
 
-export function Question({ row, pending = false, rank, open, onToggle, watched, onWatch, showVenue = true, stored, shut = false, live = false }: { row: QuestionRow; /** The verdict is still being read (tabs28). */ pending?: boolean; rank: number | null; open: boolean; onToggle: (anchor: HTMLElement | null, close?: boolean) => void; watched: boolean; onWatch: () => void; showVenue?: boolean; /** The exchange was asked just now and gave no price for it: the price is a stored one. */ stored: boolean; /** The exchange said just now that the shown outcome is not trading (betsnext2, debug2 B3). */ shut?: boolean; /** The shown outcome's price was asked of the exchange just now. */ live?: boolean }) {
+export function Question({ row, pending = false, rank, open, onToggle, watched, onWatch, showVenue = true, stored, shut = false, live = false, shutWhy }: { row: QuestionRow; /** Why its shown outcome is not trading, when the exchange said (kpm2-b). */ shutWhy?: ShutWhy; /** The verdict is still being read (tabs28). */ pending?: boolean; rank: number | null; open: boolean; onToggle: (anchor: HTMLElement | null, close?: boolean) => void; watched: boolean; onWatch: () => void; showVenue?: boolean; /** The exchange was asked just now and gave no price for it: the price is a stored one. */ stored: boolean; /** The exchange said just now that the shown outcome is not trading (betsnext2, debug2 B3). */ shut?: boolean; /** The shown outcome's price was asked of the exchange just now. */ live?: boolean }) {
   const lead = leaderOf(row.top, row.exclusive);
   const field = row.exclusive && row.top.length > 1;
   const self = useRef<HTMLLIElement>(null);
@@ -100,7 +101,7 @@ export function Question({ row, pending = false, rank, open, onToggle, watched, 
                 <>
                   {typeof row.volume === "number" && Number.isFinite(row.volume) && row.volume > 0 ? <span>· {amount(row.venue, row.volume)} since it opened</span> : null}
                   <BetMoodChip mood={row.mood} />
-                  {shut ? <span className="rounded bg-surface-2 px-1 text-xs text-fg/80" title="The exchange answered the live check and said this outcome is not trading now: a game paused in play, or a market closed before the stored list was re-read. It is moved to the end of the page until it trades again or leaves the list.">not trading on {VENUE[row.venue] ?? "the exchange"} just now</span> : stored ? <span className="rounded bg-surface-2 px-1 text-xs text-muted" title="The exchange did not give a live price for this question just now">stored price</span> : null}
+                  {shut ? <span className="rounded bg-surface-2 px-1 text-xs text-fg/80" title="The exchange answered the live check and said this outcome is not trading now: a game paused in play, or a market closed before the stored list was re-read. It is moved to the end of the page until it trades again or leaves the list.">{shutWords(row.venue, shutWhy ?? "not trading")}</span> : stored ? <span className="rounded bg-surface-2 px-1 text-xs text-muted" title="The exchange did not give a live price for this question just now">stored price</span> : null}
                 </>
               }
             />
@@ -111,19 +112,19 @@ export function Question({ row, pending = false, rank, open, onToggle, watched, 
                 <LiveQuote id={under.id} kind={under.kind} fallback={null} staleAge={false} />
               </span>
             )}
-            {next.length > 0 && <span className="mt-0.5 block truncate text-[13px] text-muted">then {next.map((o) => `${o.outcome} ${chancePct(o.price)}`).join(", ")}{reads.nextUnknown ? <span data-next-read=""> · read at a time not stored</span> : reads.nextAt ? <span data-next-read=""> · <ReadAt at={reads.nextAt} every="30 min" /></span> : null}</span>}
+            {!shut && next.length > 0 && <span className="mt-0.5 block truncate text-[13px] text-muted">then {next.map((o) => `${o.outcome} ${chancePct(o.price)}`).join(", ")}{reads.nextUnknown ? <span data-next-read=""> · read at a time not stored</span> : reads.nextAt ? <span data-next-read=""> · <ReadAt at={reads.nextAt} every="30 min" /></span> : null}</span>}
             {/* bets5: the question's verdict reason and tested record (the badge leads the right-hand column). */}
-            <VerdictLines verdict={row.verdict} outcome={row.verdict?.outcome} className="mt-0.5" />
-            {pending && !row.verdict && <span className="mt-0.5 block min-h-8 text-xs text-muted sm:min-h-4" data-verdict-pending>Reading the verdict…</span>}
+            {!shut && <VerdictLines verdict={row.verdict} outcome={row.verdict?.outcome} className="mt-0.5" />}
+            {pending && !shut && !row.verdict && <span className="mt-0.5 block min-h-8 text-xs text-muted sm:min-h-4" data-verdict-pending>Reading the verdict…</span>}
           </span>
-          <VerdictBadge verdict={row.verdict} className="shrink-0" />
+          {!shut && <VerdictBadge verdict={row.verdict} className="shrink-0" />}
           {/* tabs28: the badge's place, held while the verdict is read, so the row does not grow when it lands. */}
-          {pending && !row.verdict && <span aria-hidden="true" className="invisible shrink-0 rounded-md border px-2 py-0.5 text-base font-extrabold tracking-wide">NO BET</span>}
+          {pending && !shut && !row.verdict && <span aria-hidden="true" className="invisible shrink-0 rounded-md border px-2 py-0.5 text-base font-extrabold tracking-wide">NO BET</span>}
           {lead ? (
             <Chance
               pick={pick}
               value={chancePct(lead.chance)}
-              note={moved != null && Math.abs(moved) >= 0.005 ? <BetMove venue={row.venue} change={moved} suffix="today" /> : undefined}
+              note={shut ? <span className="text-xs text-muted">last price</span> : moved != null && Math.abs(moved) >= 0.005 ? <BetMove venue={row.venue} change={moved} suffix="today" /> : undefined}
             />
           ) : (
             <span className="shrink-0 text-sm text-muted">No price</span>
@@ -271,9 +272,10 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra, frame }:
   // A ranking order already keeps out what is settled, and a search or the starred list shows exactly what was asked for.
   const keepSettled = decided || watching || !!q || sort === "movers" || sort === "sure" || sort === "open" || sort === "payout";
   /** The last live read that answered, kept so the timed re-read of the stored list does not drop it (audit M10). */
-  const lastLive = useRef<{ at: string; quotes: Record<string, { price: number | null; bid: number | null; ask: number | null; at?: string }>; refused: boolean; shut: string[] } | null>(null);
+  const lastLive = useRef<{ at: string; quotes: Record<string, { price: number | null; bid: number | null; ask: number | null; at?: string }>; refused: boolean; shut: string[]; why?: Record<string, ShutWhy> } | null>(null);
   /** Questions on screen whose shown outcome the exchange said is not trading just now (moved to the end, labelled). */
   const [shutRows, setShutRows] = useState<Set<string>>(new Set());
+  const [liveWhy, setLiveWhy] = useState<Record<string, ShutWhy>>({});
   useEffect(() => {
     let live = true;
     // A timed refresh swaps the figures in place; only a change the visitor made dims the list.
@@ -306,13 +308,17 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra, frame }:
       });
       const unsettled = keepSettled ? rows : rows.filter((row) => !settled(row));
       // A question whose shown outcome the exchange just said is not trading goes to the end (debug2 B3).
-      const { rows: kept, shut } = shutLast(unsettled, new Set(read?.shut ?? []));
+      const said = new Set(read?.shut ?? []);
+      // kpm2-b: the kept answers mark a row too, unless the live check has just quoted it.
+      for (const row of page.rows) for (const o of row.top) if (o.shut && !read?.quotes[`${row.venue}|${o.id}`]) said.add(`${row.venue}|${o.id}`);
+      const { rows: kept, shut } = shutLast(unsettled, said);
       return { kept, aside: rows.length - unsettled.length, fresh, shut };
     };
     const show = (page: QuestionsResult, read: typeof lastLive.current, failedCheck = false) => {
       const { kept, aside, fresh, shut } = overlay(page, read);
       setSetAside(aside);
       setShutRows(shut);
+      setLiveWhy(read?.why ?? {});
       setResult({ ...page, rows: kept });
       if (failedCheck) {
         setLiveRows(new Set());
@@ -655,11 +661,16 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra, frame }:
               showVenue={!only}
               stored={!!liveRows && !liveRows.has(`${row.venue}|${row.key}`)}
               shut={shutRows.has(`${row.venue}|${row.key}`)}
+              shutWhy={((id) => liveWhy[`${row.venue}|${id}`] ?? row.top.find((o) => o.id === id)?.shut)(leaderOf(row.top, row.exclusive)?.id)}
               live={!!liveRows && liveRows.has(`${row.venue}|${row.key}`)}
             />
           ))}
         </ul>
         {moreQuestions && <div className="border-t border-border px-4">{moreQuestions}</div>}
+        {!q && !watching && (() => {
+          const n = (only ? [only] : ["kalshi", "polymarket"]).reduce((sum, v) => sum + (result?.leftOut?.[v as "kalshi" | "polymarket"] ?? 0), 0);
+          return n > 0 ? <p className="border-t border-border px-4 py-2 text-sm text-muted" data-left-out="">{n.toLocaleString("en-US")} {n === 1 ? "market is" : "markets are"} left out because {n === 1 ? "its exchange says it is" : "their exchange says they are"} not trading now. A search still finds {n === 1 ? "it" : "them"}.</p> : null;
+        })()}
         {setAside > 0 && !keepSettled && (
           <p className="flex min-h-11 flex-wrap items-center gap-x-2 border-t border-border px-4 py-1 text-sm text-muted">
             <span className="min-w-0 flex-1">{setAside} {setAside === 1 ? "question" : "questions"} on this page {setAside === 1 ? "is" : "are"} set aside: the live price puts {setAside === 1 ? "it" : "them"} at {SETTLED * 100} in 100 or more, such as a game that has finished but not yet been settled.</span>

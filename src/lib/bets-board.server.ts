@@ -61,6 +61,8 @@ import {
 import type { MoodChipIn } from "@/lib/bet-card";
 import { oldestRead, tooOldToCompare } from "@/lib/quote-age";
 import { readPairQuotes } from "@/lib/pair-quotes.server";
+import { partShut, shutCounts, shutNow, type ShutWhy } from "@/lib/shut-markets";
+import { readShut } from "@/lib/shut-markets.server";
 import { byEdge, EDGE_KINDS, EDGE_NAMES, countWords, hitWords, openState, recordLine, VERDICT_ID, verdictFor, type AnyEdgeKind, type Verdict } from "@/lib/bet-verdict";
 import { verdictContext, type VerdictContext } from "@/lib/bet-verdict.server";
 import { ladderEdges, shownVerdict, type ShownVerdict } from "@/lib/bets6";
@@ -225,6 +227,30 @@ export async function displayBoard(sql: Sql, now = Date.now()): Promise<Stored> 
   return p;
 }
 
+/** A stored market its exchange has said is not trading, as the page names it: the last price is history, not an offer. */
+export type NotTrading = Pick<BoardBet, "venue" | "id" | "eventId" | "url" | "event" | "outcome" | "price" | "seenAt" | "volumeDay"> & { why: ShutWhy; saidAt: string };
+export type VisitorBoard = Stored & { shut: NotTrading[] };
+const visitorKept = new WeakMap<Stored, { at: number; p: Promise<VisitorBoard> }>();
+
+/**
+ * The board a VISITOR sees (kpm2-b): displayBoard without the markets their exchange has said are not trading since they
+ * were last read (shut-markets.ts). They get no verdict, chance against the price, gap, "cheaper" mark or place in an
+ * order, because no list holds them; they are named apart, in `shut`. The recorders of registered tests keep reading
+ * displayBoard and storedBoard. One kv row more, read once per two minutes per server instance.
+ */
+export async function visitorBoard(sql: Sql, now = Date.now()): Promise<VisitorBoard> {
+  const s = await displayBoard(sql, now);
+  const k = visitorKept.get(s);
+  if (k && now - k.at < HOT_KEPT_MS) return k.p;
+  const p = readShut(sql).then((store): VisitorBoard => {
+    const { open, shut } = partShut(s.rows, store);
+    if (!shut.length) return { ...s, shut: [] };
+    return { ...s, rows: open, matched: matchedKeys(open), shut: shut.map(({ r, e }) => ({ venue: r.venue, id: r.id, eventId: r.eventId, url: r.url, event: r.event, outcome: r.outcome, price: r.price, seenAt: r.seenAt, volumeDay: r.volumeDay, why: e.why, saidAt: e.at })) };
+  });
+  visitorKept.set(s, { at: now, p });
+  return p;
+}
+
 // ------------------------------------------------------------------ Today's biggest day moves (tabs12)
 
 /** One mover as Today lists it: the board's own row, display fields only. */
@@ -257,17 +283,18 @@ export async function todayMovers(sql: Sql, now = Date.now()): Promise<TodayMove
   let rows: BoardBet[];
   let asOf: Record<string, string | null>;
   if (k && now - k.at < BOARD_KEPT_MS) {
-    const s = await displayBoard(sql, now);
+    const s = await visitorBoard(sql, now);
     rows = s.rows;
     asOf = s.asOf;
   } else {
-    const [raw, hot, stamps] = await Promise.all([
+    const [raw, hot, stamps, store] = await Promise.all([
       sql.query(MOVER_SQL) as unknown as Promise<Array<Record<string, unknown>>>,
       newestReads(sql),
       (sql.query(MOVER_AS_OF_SQL) as unknown as Promise<Array<{ venue: string; at: unknown }>>).catch(() => [] as Array<{ venue: string; at: unknown }>),
+      readShut(sql),
     ]);
     const base = raw.map(boardRow);
-    rows = hot.size ? withHot(base, hot) : base;
+    rows = partShut(hot.size ? withHot(base, hot) : base, store).open;
     asOf = { kalshi: null, polymarket: null };
     for (const s of stamps) if (s.venue === "kalshi" || s.venue === "polymarket") asOf[s.venue] = iso(s.at);
   }
@@ -327,6 +354,8 @@ export type MarketBoard = {
   own?: string[];
   /** bets6: the BUY filters as the server read them, and the kinds whose test was judged and did not pass (absent from an older server). */
   buyFilters?: { minEdge: number; trusted: boolean; worse: AnyEdgeKind[] };
+  /** kpm2-b: markets left out of every list above because their exchange said they are not trading, the most traded first. */
+  notTrading?: { n: number; counts: string; rows: NotTrading[] };
 };
 /** bets6: the verdict rule's forward record as the board's answer line reads it. */
 export type BoardRecord = { registerId: string; kinds: Array<{ kind: AnyEdgeKind; name: string; words: string; worse: boolean; graded: number }> };
@@ -607,7 +636,7 @@ export async function questionMarks(sql: Sql, rows: ReadonlyArray<Pick<MarkedRow
 export async function attachQuestionVerdicts(sql: Sql, rows: Array<{ venue: string; key: string; top: Array<{ id: string }>; verdict?: (ShownVerdict & { outcome: string | null }) | null }>, now = Date.now()): Promise<void> {
   if (!rows.length) return;
   try {
-    const s = await displayBoard(sql, now);
+    const s = await visitorBoard(sql, now);
     const ctx = await verdictContext(sql, now).catch(() => null);
     const verdicts = boardVerdicts(s, ctx, now);
     const byEvent = new Map<string, BoardBet[]>();
@@ -647,7 +676,8 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
   const both = q.venue === "both";
   const venue = q.venue === "polymarket" ? "polymarket" : "kalshi";
   // The most traded bets show their newer hot read (stage E); display only.
-  const s = await displayBoard(sql, now);
+  const s = await visitorBoard(sql, now);
+  const shutMine = s.shut.filter((r) => r.venue === venue).sort((a, b) => dollarsDay(b) - dollarsDay(a));
   const mine = both ? s.rows.filter((r) => r.venue === "kalshi" && !!r.matchKey && s.matched.has(r.matchKey)) : s.rows.filter((r) => r.venue === venue);
   const lead = leadLists(mine, now);
   const betsOnly = q.bets === true;
@@ -706,6 +736,7 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
     record,
     ...(venue === "kalshi" && ctx?.own ? { own: Object.entries(ctx.own.groups).map(([g, x]) => `${g === "Props" ? "Player props" : g}: ${x.record}.`) } : {}),
     buyFilters: { minEdge, trusted: q.trusted === true, worse: [...worse] },
+    ...(!both && shutMine.length ? { notTrading: { n: shutMine.length, counts: shutCounts(shutMine), rows: shutMine.slice(0, 20) } } : {}),
   };
 }
 
@@ -733,7 +764,7 @@ export type EventView = {
   url: string;
   exclusive: boolean;
   seenAt: string | null;
-  outcomes: Array<{ id: string; outcome: string; price: number | null; bid: number | null; ask: number | null; feeRate: number | null; volumeDay: number; closesAt: string | null }>;
+  outcomes: Array<{ id: string; outcome: string; price: number | null; bid: number | null; ask: number | null; feeRate: number | null; volumeDay: number; closesAt: string | null; /** Its exchange said it is not trading, and why (kpm2-b). */ shut?: ShutWhy }>;
   stack: Array<{ label: string; price: number; share: number }>;
   sum: SumCheck | null;
 };
@@ -748,6 +779,13 @@ export async function eventView(sql: Sql, venueIn: string, eventId: string): Pro
   const raw = (await sql.query(EVENT_SQL, [venue, eventId])) as unknown as Array<Record<string, unknown>>;
   if (!raw.length) return null;
   const outcomes = raw.map((r) => ({ id: String(r.id), outcome: spellCities(String(r.outcome ?? ""), eventId, String(r.event ?? "")), price: unit(r.price), bid: unit(r.bid), ask: unit(r.ask), feeRate: num(r.fee_rate), volumeDay: num(r.volume_day) ?? 0, closesAt: iso(r.closes_at) }));
+  const store = await readShut(sql);
+  raw.forEach((r, i) => {
+    const e = shutNow(store, { venue, id: String(r.id), seenAt: iso(r.seen_at) });
+    if (e) (outcomes[i] as EventView["outcomes"][number]).shut = e.why;
+  });
+  // A field with a market nobody can trade has no sum to buy.
+  const allOpen = !(outcomes as EventView["outcomes"]).some((o) => o.shut);
   const exclusive = raw.some((r) => r.exclusive === true);
   // kpm1: the group is as old as its oldest price (it said the newest read for every market of the event).
   const seenAt = oldestRead(raw.map((r) => iso(r.seen_at)));
@@ -759,8 +797,8 @@ export async function eventView(sql: Sql, venueIn: string, eventId: string): Pro
     exclusive,
     seenAt,
     outcomes,
-    stack: exclusive ? stackedShares(outcomes) : [],
-    sum: exclusive && outcomes.length > 1 ? sumCheck(venue, outcomes) : null,
+    stack: exclusive && allOpen ? stackedShares(outcomes) : [],
+    sum: exclusive && allOpen && outcomes.length > 1 ? sumCheck(venue, outcomes) : null,
   };
 }
 

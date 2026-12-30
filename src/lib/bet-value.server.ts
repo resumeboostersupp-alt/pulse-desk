@@ -6,6 +6,7 @@
 // (kv, never re-run from here), and the price path of the cards on screen from bet_snaps. The bets run copies the
 // stored quotes it has just refreshed into bet_snaps and bet_late (writeValueSnaps); that is the only writer.
 import { setFresh } from "@/lib/mispriced";
+import { lockShut } from "@/lib/shut-markets";
 import type { Sql } from "@/lib/db";
 import { subjectOf } from "@/lib/bets-board";
 import {
@@ -394,7 +395,7 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timi
       timings[name] = Date.now() - at;
     });
   };
-  const { displayBoard, boardVerdicts } = await import("@/lib/bets-board.server");
+  const { visitorBoard, boardVerdicts } = await import("@/lib/bets-board.server");
   const subject = typeof q.subject === "string" ? q.subject : "";
   // betsmedia4: the coverage filter reads only each event's count from the stored readings, and only when it is on.
   const coverage = q.coverage === "few" || q.coverage === "enough" ? q.coverage : null;
@@ -411,10 +412,11 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timi
   // The hour-ago price from the site's own path (Kalshi gives no hour move).
   const hourP = time("hour-ago prices", (sql.query(`select distinct on (venue, id) venue, id, price from bet_snaps where at between now() - interval '90 minutes' and now() - interval '50 minutes' and price is not null order by venue, id, at desc`) as Promise<unknown>).catch(() => [])) as Promise<Array<{ venue: string; id: string; price: unknown }>>;
   // The event cards show the most traded bets' newer hot reads (betsnext2 stage E); display only.
-  const [s, rec, keptAll, lead] = await Promise.all([time("stored list", displayBoard(sql, now)), time("record", valueRecord(sql)), time("lock-in sets", keptLocks(sql)), time("lead test", leadLine(sql))]);
+  const [s, rec, keptAll, lead] = await Promise.all([time("stored list", visitorBoard(sql, now)), time("record", valueRecord(sql)), time("lock-in sets", keptLocks(sql)), time("lead test", leadLine(sql))]);
   // Only sets that lock in money whatever happens, with their times as instants (dataaudit M2, W3).
-  // kpm2: a set last checked more than 45 minutes ago is not one to call buyable now.
-  const locks = provenLocks(keptAll).filter((l) => setFresh(l.checkedAt, now));
+  // kpm2: a set last checked more than 45 minutes ago, or with a leg its exchange has since said is not trading, is not
+  // one to call buyable now.
+  const locks = provenLocks(keptAll).filter((l) => setFresh(l.checkedAt, now) && !lockShut(l, s.shut));
   const rows = s.rows as CardBet[];
   const rules = await time("pick rules", pickRules(rec));
   let at = Date.now();
