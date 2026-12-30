@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Stocks that move alike, from the right price stores",
+    changes: [
+      { kind: "fix", text: "The weekly list of stocks that move alike now reads prices and volumes from the stores that hold them. Its first trial covered only 1,419 of 3,929 stocks, so nothing was stored or shown from it." },
+      { kind: "fix", text: "\"Which stocks moved with it\" now reads a day's prices for every stock on the list, not only the several hundred most traded." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Drug and device news beside big moves",
     changes: [
       { kind: "feature", text: "The page of a drug or device company now shows an FDA decision, or trial results first posted on the public register, beside its big one-day rises, with the date and a link to the source." },
