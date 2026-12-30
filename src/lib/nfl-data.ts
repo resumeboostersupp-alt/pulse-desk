@@ -514,6 +514,8 @@ export type ExchangePrice = { /** bets11: the market's own id (the exchange clos
 
 /** Kalshi's codes where they differ from nflverse's. */
 const KALSHI_ALIAS: Record<string, string> = { JAC: "JAX", WSH: "WAS", LAR: "LA", LVR: "LV", KCC: "KC", GBP: "GB", NOS: "NO", NEP: "NE", SFO: "SF", TBB: "TB" };
+/** Every code Kalshi may write for a team in a ticker (algo27, game-start.server.ts). */
+export const kalshiCodes = (team: string): string[] => [team, ...Object.entries(KALSHI_ALIAS).flatMap(([theirs, ours]) => (ours === team ? [theirs] : []))];
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
 /** A Kalshi NFL game market id (KXNFLGAME-26DEC06DETATL-DET): the Eastern day, the pair code and the team the market is on. */

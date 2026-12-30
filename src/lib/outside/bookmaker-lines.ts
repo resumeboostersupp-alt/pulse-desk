@@ -11,6 +11,7 @@
 // Checked 2026-12-02: the tennis list answered empty (the tour is in its off-season), so tennis is not read here or
 // anywhere yet; golf and rugby were not checked. NFL, NBA, MLB, NHL and college football are left to espn.ts.
 import { politeFetch } from "../polite-fetch.ts";
+import { startFits } from "../game-start.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { americanToChance, easternDate, gameDateInText } from "./espn.ts";
 import { normName } from "./basketball-model.ts";
@@ -276,6 +277,7 @@ export function matchTwoWay(q: OutsideQuestion, events: BovEvent[], sport: Exclu
     const onDay = stated ? easternDate(e.start) === stated : false;
     const nearClose = Number.isFinite(close) && Math.abs(Date.parse(e.start) - close) <= 3 * 3600_000;
     if (!onDay && !nearClose) continue;
+    if (q.start && !startFits(q.start, e.start)) continue;
     for (const order of [[0, 1], [1, 0]] as Array<[number, number]>) {
       const f1 = fit(sides[0], e.competitors[order[0]], sport);
       const f2 = fit(sides[1], e.competitors[order[1]], sport);

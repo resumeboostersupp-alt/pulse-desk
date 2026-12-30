@@ -11,6 +11,7 @@ import type { Sql } from "./db.ts";
 import { paysApart, storedTerms, type PairSide } from "./bet-terms.ts";
 import { ruleMarks } from "./rule-marks.server.ts";
 import { PAIR_FRESH_SQL } from "./bet-gap-sql.ts";
+import { rowStart } from "./game-start.ts";
 import type { BetRow } from "./top-picks.ts";
 import type { OutsideSummary } from "./bet-outside/outside-read.ts";
 import type { MediaRead } from "./bet-media/read.ts";
@@ -251,13 +252,15 @@ export async function gradeBestPicks(sql: Sql): Promise<number> {
 
 /** Each reason's record from every written row. */
 export async function bestRecords(sql: Sql, now: number): Promise<ReasonRecord[]> {
-  const rows = (await sql.query(`select subject, slot, detail, graded_at is not null as graded, to_char(graded_at at time zone 'UTC', 'YYYY-MM-DD') as graded_on, outcome from estimates where kind = $1 order by slot, subject limit 20000`, [BEST_KIND])) as Array<Record<string, unknown>>;
+  const rows = (await sql.query(`select subject, slot, made_at, detail, graded_at is not null as graded, to_char(graded_at at time zone 'UTC', 'YYYY-MM-DD') as graded_on, outcome from estimates where kind = $1 order by slot, subject limit 20000`, [BEST_KIND])) as Array<Record<string, unknown>>;
   const out: BestRecordRow[] = [];
+  const { newestLines } = await import("./game-start.server.ts");
+  const lines = await newestLines(sql).catch(() => new Map<string, string>());
   for (const r of rows) {
     const detail = asJson<BestPickDetail & { first?: boolean }>(r.detail);
     if (!detail || detail.v !== 1) continue;
     const o = asJson<BestOutcome & { void?: boolean }>(r.outcome);
-    out.push({ subject: String(r.subject), slot: String(r.slot), detail, first: detail.first === true, graded: r.graded === true, void: !!o?.void, outcome: o && !o.void ? o : null, gradedOn: typeof r.graded_on === "string" ? r.graded_on : null });
+    out.push({ subject: String(r.subject), slot: String(r.slot), detail, first: detail.first === true, graded: r.graded === true, void: !!o?.void, outcome: o && !o.void ? o : null, gradedOn: typeof r.graded_on === "string" ? r.graded_on : null, start: rowStart([...(detail.legs ?? []), ...(detail.other ? [detail.other] : [])], Date.parse(iso(r.made_at) ?? ""), lines) });
   }
   return reasonRecords(out, new Date(now).toISOString().slice(0, 10));
 }

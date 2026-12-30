@@ -10,7 +10,8 @@
 // kv bets5-verdict-judged and never again.
 import type { Sql } from "./db.ts";
 import { subjectOf } from "./bets-board.ts";
-import { VERDICT_ID, verdictRecord, type EdgeKind, type GradedVerdict } from "./bet-verdict.ts";
+import { rowStart } from "./game-start.ts";
+import { JUDGE, VERDICT_ID, verdictRecord, type EdgeKind, type GradedVerdict } from "./bet-verdict.ts";
 import { RECORD_KEY } from "./bet-verdict.server.ts";
 
 export const JUDGED_KEY = "bets5-verdict-judged";
@@ -145,11 +146,13 @@ export async function runVerdictJob(sql: Sql, opts: { now?: number } = {}): Prom
         where v.venue = x.venue and v.id = x.id and v.kind = x.kind and v.side = x.side and v.graded_at is null`,
       Object.values(g),
     );
+  // algo27: on the judge's day the record is read a second time without its late games' rows; until then no start is looked up.
+  const lines = now >= Date.parse(`${JUDGE.on}T00:00:00Z`) ? await import("./game-start.server.ts").then((m) => m.newestLines(sql)).catch(() => new Map<string, string>()) : null;
   // (3) The record for the pages, and (4) the judgement once when due.
-  const rows = ((await sql.query(`select venue, kind, result, placebo, edge, closes_at, price, cost, other_cost from bet_verdicts where graded_at is not null and closes_at is not null`)) as unknown as Array<Record<string, unknown>>).map(
+  const rows = ((await sql.query(`select venue, id, at, other_venue, other_id, kind, result, placebo, edge, closes_at, price, cost, other_cost from bet_verdicts where graded_at is not null and closes_at is not null`)) as unknown as Array<Record<string, unknown>>).map(
     (r): GradedVerdict => {
       const closesAt = iso(r.closes_at) ?? "";
-      return { kind: String(r.kind) as EdgeKind, result: num(r.result), placebo: num(r.placebo), edge: Number(r.edge), closeDay: closesAt.slice(0, 10), closesAt, venue: String(r.venue), price: num(r.price), won: wonOf(r) };
+      return { kind: String(r.kind) as EdgeKind, result: num(r.result), placebo: num(r.placebo), edge: Number(r.edge), closeDay: closesAt.slice(0, 10), closesAt, venue: String(r.venue), price: num(r.price), won: wonOf(r), ...(lines ? { start: rowStart([{ venue: String(r.venue), id: String(r.id) }, ...(r.other_id ? [{ venue: String(r.other_venue), id: String(r.other_id) }] : [])], Date.parse(iso(r.at) ?? ""), lines) } : {}) };
     },
   );
   const [{ n: total }] = (await sql.query(`select count(*)::int as n from bet_verdicts`)) as unknown as Array<{ n: number }>;

@@ -1,5 +1,6 @@
 import { politeFetch } from "../polite-fetch.ts";
 import { ensureEnvAliases } from "./env-alias.ts";
+import { startFits } from "../game-start.ts";
 // The Odds API (the-odds-api.com, free key): every listed bookmaker's moneyline ("h2h") for one game, read from
 // one request per sport. For a question about who wins one upcoming game in a sport listed below, each bookmaker's
 // decimal odds are turned into chances with that bookmaker's margin taken out proportionally (1 ÷ odds for each
@@ -219,6 +220,7 @@ export function matchTwoWay(q: OutsideQuestion, events: OddsEvent[], now: number
   const close = q.closesAt ? Date.parse(q.closesAt) : NaN;
   const hits = events.filter((e) => {
     if (!((e.home === a && e.away === b) || (e.home === b && e.away === a))) return false;
+    if (q.start && !startFits(q.start, e.commence)) return false;
     if (stated) return easternDate(e.commence) === stated;
     return Number.isFinite(close) && Math.abs(Date.parse(e.commence) - close) <= 12 * 3600_000;
   });

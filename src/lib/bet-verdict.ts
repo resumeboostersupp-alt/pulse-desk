@@ -24,7 +24,7 @@
 import { bandOf, bandText, feePerShare, PAIR_GAP_CEILING, type RecordCell } from "./bet-value.ts";
 import { legFee } from "./bets-strategy.ts";
 import { subjectOf, type Subject } from "./bets-board.ts";
-import { refStands } from "./game-start.ts";
+import { isLateRow, refStands, type StartState } from "./game-start.ts";
 import { flagFor } from "./bet-models/mismatch.ts";
 
 export const VERDICT_ID = "2026-12-14-bets5-verdict-forward";
@@ -425,6 +425,8 @@ export type GradedVerdict = {
   venue?: string;
   price?: number | null;
   won?: boolean | null;
+  /** algo27, filled on the judge's day only: where the row's games stood when it was written; null when none of its bets is a game. */
+  start?: StartState | null;
 };
 
 /**
@@ -476,6 +478,8 @@ export type VerdictRecord = {
   /** bets6: each kind's hit rate against the prices paid, in all and per exchange (descriptive; see hitSummary). */
   hits?: Record<EdgeKind, HitSummary>;
   byVenue?: Record<string, Record<EdgeKind, HitSummary>>;
+  /** algo27: once judged, the same reading without rows on games not shown to be written over an hour before the start. It decides nothing. */
+  withoutLateGames?: { rowsLeftOut: Record<EdgeKind, number>; cells: Record<EdgeKind, CellRecord> };
 };
 
 type StatT = { n: number; clusters: number; mean: number | null; se: number | null; t: number | null };
@@ -553,5 +557,9 @@ export function verdictRecord(rows: readonly GradedVerdict[], now: number): Verd
   const summaries = (xs: readonly GradedVerdict[]) => Object.fromEntries(EDGE_KINDS.map((k) => [k, hitSummary(xs, k)])) as Record<EdgeKind, HitSummary>;
   const byVenue: Record<string, Record<EdgeKind, HitSummary>> = {};
   for (const v of [...new Set(all.map((r) => r.venue).filter((x): x is string => !!x))].sort()) byVenue[v] = summaries(all.filter((r) => r.venue === v));
-  return { registerId: VERDICT_ID, judged: due, cells, line: `${due ? "Judged" : `Collecting until ${JUDGE.on}`}: ${words.join("; ")}.`, hits: summaries(all), byVenue };
+  // algo27 (register 2026-12-30-algo27-prices-during-games, rule 6): the verdict above is on every row, as registered.
+  const left = due ? all.filter((r) => r.result != null && isLateRow(r.start) && (EDGE_KINDS as readonly string[]).includes(r.kind)) : [];
+  const again = left.length ? { rowsLeftOut: Object.fromEntries(EDGE_KINDS.map((k) => [k, left.filter((r) => r.kind === k).length])) as Record<EdgeKind, number>, cells: verdictRecord(rows.filter((r) => !isLateRow(r.start)), now).cells } : null;
+  const beside = again ? ` Read again without the rows on games not shown to be written over an hour before the start, which decides nothing: ${EDGE_KINDS.filter((k) => again.rowsLeftOut[k]).map((k) => `${EDGE_NAMES[k].toLowerCase()} ${again.cells[k].state} (${again.cells[k].graded} graded, ${again.rowsLeftOut[k]} left out)`).join("; ")}.` : "";
+  return { registerId: VERDICT_ID, judged: due, cells, line: `${due ? "Judged" : `Collecting until ${JUDGE.on}`}: ${words.join("; ")}.${beside}`, hits: summaries(all), byVenue, ...(again ? { withoutLateGames: again } : {}) };
 }

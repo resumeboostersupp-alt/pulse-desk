@@ -158,7 +158,7 @@ async function resultsFor(sql: Sql, keys: ReadonlyArray<{ venue: string; id: str
  * its key and never recomputed. Before the date it does nothing (one kv read). Exported for the test.
  */
 export async function judgeViewTests(sql: Sql, now = Date.now()): Promise<string> {
-  const { gradeViewMarks } = await import("./view-grade.ts");
+  const [{ gradeViewMarks }, { isLateRow }] = await Promise.all([import("./view-grade.ts"), import("../game-start.ts")]);
   const today = new Date(now).toISOString().slice(0, 10);
   const said: string[] = [];
   for (const which of ["history", "forward"] as const) {
@@ -177,12 +177,17 @@ export async function judgeViewTests(sql: Sql, now = Date.now()): Promise<string
         crowds.map((r) => ({ venue: String(r.venue), id: String(r.id), source: String(r.source), day: String(r.day), at: iso(r.at), eventId: String(r.event_id ?? ""), chance: Number(r.chance), sourceAsOf: String(r.source_as_of ?? ""), bid: num(r.bid), ask: num(r.ask) })),
       );
     } else {
-      const rows = (await sql.query(`select venue, event_id, day::text as day, version, subject, outcome_id, price, bid, ask, fee_rate, chance, n, weight, gap, verdict, sources from bet_view_marks where version = 1 and day <= $1::date`, [j.marksBy])) as Array<Record<string, unknown>>;
-      marks = rows.map((r) => ({ venue: String(r.venue), eventId: String(r.event_id), day: String(r.day), version: Number(r.version), subject: String(r.subject ?? ""), outcomeId: String(r.outcome_id), price: num(r.price), bid: num(r.bid), ask: num(r.ask), feeRate: num(r.fee_rate), chance: num(r.chance), n: Number(r.n) || 0, weight: Number(r.weight) || 0, gap: num(r.gap), verdict: String(r.verdict), sources: (asJson<Array<{ source: string; kind: string; weight: number }>>(r.sources) ?? []).map((s) => ({ source: String(s.source), kind: String(s.kind), weight: Number(s.weight) || 0 })) }));
+      const [{ newestLines }, { rowStart }] = await Promise.all([import("../game-start.server.ts"), import("../game-start.ts")]);
+      const lines = await newestLines(sql).catch(() => new Map<string, string>());
+      const rows = (await sql.query(`select venue, event_id, day::text as day, version, subject, outcome_id, at, price, bid, ask, fee_rate, chance, n, weight, gap, verdict, sources from bet_view_marks where version = 1 and day <= $1::date`, [j.marksBy])) as Array<Record<string, unknown>>;
+      marks = rows.map((r) => ({ venue: String(r.venue), eventId: String(r.event_id), day: String(r.day), version: Number(r.version), subject: String(r.subject ?? ""), outcomeId: String(r.outcome_id), price: num(r.price), bid: num(r.bid), ask: num(r.ask), feeRate: num(r.fee_rate), chance: num(r.chance), n: Number(r.n) || 0, weight: Number(r.weight) || 0, gap: num(r.gap), verdict: String(r.verdict), sources: (asJson<Array<{ source: string; kind: string; weight: number }>>(r.sources) ?? []).map((s) => ({ source: String(s.source), kind: String(s.kind), weight: Number(s.weight) || 0 })), start: rowStart([{ venue: String(r.venue), id: String(r.outcome_id) }], new Date(r.at as string).getTime(), lines) }));
     }
     const results = await resultsFor(sql, [...new Map(marks.map((m) => [`${m.venue}|${m.outcomeId}`, { venue: m.venue, id: m.outcomeId }])).values()]);
     const grade = gradeViewMarks(marks, results, { version: 1, marksBy: j.marksBy, settledBy: j.settledBy });
-    await sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do nothing`, [j.key, JSON.stringify({ registerId: j.id, judgedOn: today, ...grade })]);
+    // algo27 (register 2026-12-30-algo27-prices-during-games, rule 6): the forward record is read once more without its late games' rows. It decides nothing.
+    const late = marks.filter((m) => isLateRow(m.start)).length;
+    const beside = late ? { withoutLateGames: { marksLeftOut: late, cells: gradeViewMarks(marks, results, { version: 1, marksBy: j.marksBy, settledBy: j.settledBy, withoutLateGames: true }).cells } } : {};
+    await sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do nothing`, [j.key, JSON.stringify({ registerId: j.id, judgedOn: today, ...grade, ...beside })]);
     said.push(`${j.id}: ${grade.events} events, ${grade.settledEvents} settled; ${grade.cells.map((c) => `${c.id} ${c.verdict} (n ${c.n})`).join(", ")}`);
   }
   return said.length ? `view tests judged: ${said.join("; ")}` : "view tests: nothing to judge yet";

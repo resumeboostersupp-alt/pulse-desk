@@ -225,7 +225,7 @@ function StoredMarks({ detail }: { detail: BetDetail }) {
                       <td className="py-1 pr-2 text-right">{m.price == null ? "–" : cents(m.price)}</td>
                       <td className="py-1 pr-2 text-right">{m.bid == null ? "–" : cents(m.bid)}</td>
                       <td className="py-1 pr-2 text-right">{m.ask == null ? "–" : cents(m.ask)}</td>
-                      <td className="py-1 text-right" suppressHydrationWarning>{Number.isFinite(t) ? stampET(m.markedAt) : "–"}</td>
+                      <td className="py-1 text-right" suppressHydrationWarning>{Number.isFinite(t) ? stampET(m.markedAt) : "–"}{m.afterStart ? <span className="block text-muted">after the start</span> : null}</td>
                     </tr>
                   );
                 })}
@@ -233,7 +233,7 @@ function StoredMarks({ detail }: { detail: BetDetail }) {
             </table>
           </div>
           <p className="mt-2 text-muted">
-            One row per outcome per day, written once by the first refresh of that day and never edited: the price for "yes", with the most anyone offered (bid) and the least anyone asked (ask) at that moment. The newest sixty rows are shown. It is the record this site grades its own predictions against, not a forecast and not a tested signal. "Written at" is on your clock; rows from before the time was kept show "–".
+            One row per outcome per day, written once by the first refresh of that day and never edited: the price for "yes", with the most anyone offered (bid) and the least anyone asked (ask) at that moment. The newest sixty rows are shown. It is the record this site grades its own predictions against, not a forecast and not a tested signal. "Written at" is on your clock; rows from before the time was kept show "–".{marks.some((m) => m.afterStart) ? " \"After the start\" marks a price from during or after the game: it knew part of the result." : ""}
           </p>
         </>
       )}

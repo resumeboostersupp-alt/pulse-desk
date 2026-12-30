@@ -279,6 +279,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  counts only. On: it reads its test once, at its count or day.
 //   /api/jobs?mode=algo26-starts[&record=<name>][&from=day&to=day]  read only, times only: rows of each forward record on games written over an
 //                                                  hour before the start, within it, after it, or with no start on record.
+//   /api/jobs?mode=algo27-prices[&what=buys][&after=<id>]  read only, times only: every daily price on a Kalshi game (or the boards'
+//                                                  BUY rows) against the game's start, in parts: call again with after=<next> until done.
 //   /api/jobs?mode=algo14-check                   read only, store only: the days the two kept blend bulletins begin with, and whether
 //                                                  four kept answers exist, their dates and counts. Never a verdict or result.
 //   /api/jobs?mode=algo17-dry                     read only, store only: whether the alarm for our own chance getting worse would
@@ -1726,6 +1728,13 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const sql = await (await import("@/lib/db")).getSql();
             return Response.json(await (await import("@/lib/algo26/starts.server")).countAllStarts(sql, params.get("record"), { from: params.get("from"), to: params.get("to") }), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "algo27-prices") {
+            // algo27: every daily price on a Kalshi game against the game's start, walked in parts. Times and ids only (algo27/prices.server.ts).
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const sql = await (await import("@/lib/db")).getSql();
+            return Response.json(await (await import("@/lib/algo27/prices.server")).countPrices(sql, params.get("what"), params.get("after")), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "algo21-on" || modeArg === "algo21-off") {
             // The learning engine, round 21: the switch of a judge built off (algo21/switch.server.ts).

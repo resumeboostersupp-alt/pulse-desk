@@ -10,6 +10,8 @@ import { parsePolyBook } from "@/lib/kalshi-sources";
 import { candleVolumes } from "@/lib/bet-moves";
 import { loadRefusals, saveRefusals } from "@/lib/bets.server";
 import { DETAIL_TICKERS_SQL, fromBatch, tickerBatches, type KalshiBatch } from "@/lib/audit17/kalshi-batch";
+import { bookFacts, emptyBook, priceMoment } from "@/lib/game-start";
+import { startsFor } from "@/lib/game-start.server";
 import { clashes, kalshiTerms, pairKind, pairParts, polymarketTerms, storedTerms, type Terms } from "@/lib/bet-terms";
 import { sameSource } from "@/lib/best-price";
 import { readSpan } from "@/lib/quote-age";
@@ -94,7 +96,7 @@ export type BetDetail = {
   marks?: DetailMark[];
 };
 /** One stored daily price of one outcome, as written and never edited. */
-export type DetailMark = { id: string; day: string; price: number | null; bid: number | null; ask: number | null; /** When in the day it was written (ISO, UTC); null for marks from before the time was kept. */ markedAt: string | null };
+export type DetailMark = { id: string; day: string; price: number | null; bid: number | null; ask: number | null; /** When in the day it was written (ISO, UTC); null for marks from before the time was kept. */ markedAt: string | null; /** algo27: set where the price is known to be from after the game's start. */ afterStart?: true };
 
 /** A stored or given time as an ISO string, or null. */
 const isoOrNull = (x: unknown): string | null => {
@@ -264,7 +266,10 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
          from bet_marks where venue = $1 and id = any($2::text[]) order by day desc, id limit 60`,
         [venue, outcomes.map((o) => o.id)],
       )) as unknown as Array<{ id: string; day: string; price: number | null; bid: number | null; ask: number | null; marked_at: string | null }>;
-      out.marks = marks.map((m) => ({ id: String(m.id), day: String(m.day ?? ""), price: unit(num(m.price)), bid: unit(num(m.bid)), ask: unit(num(m.ask)), markedAt: m.marked_at ?? null }));
+      // algo27: Kalshi keeps a game's question open past the game, so a stored price can be from during it: said where the start is known.
+      const book = await startsFor(sql, venue, outcomes.map((o) => o.id)).catch(() => emptyBook());
+      const after = (m: { id: string; marked_at: string | null }) => priceMoment(bookFacts(book, venue, String(m.id)), m.marked_at) === "during or after";
+      out.marks = marks.map((m) => ({ id: String(m.id), day: String(m.day ?? ""), price: unit(num(m.price)), bid: unit(num(m.bid)), ask: unit(num(m.ask)), markedAt: m.marked_at ?? null, ...(after(m) ? { afterStart: true as const } : {}) }));
     } catch {
       // Left out: the page says the stored prices could not be read.
     }
