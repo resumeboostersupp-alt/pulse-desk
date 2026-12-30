@@ -1,0 +1,173 @@
+{
+ "registerId": "2026-12-30-rise3-after-results",
+ "events": 96609,
+ "withLikeStocks": 79497,
+ "stocks": 3344,
+ "leftOut": {
+  "held-back years": 25497,
+  "not on the main list that day": 25822,
+  "no close before": 251,
+  "after the last day": 1
+ },
+ "when": {
+  "not known": 55420,
+  "before or during the day": 17132,
+  "after the close": 24057
+ },
+ "years": {
+  "2012": {
+   "events": 4498,
+   "withLike": 3148,
+   "wide": 786,
+   "calendar": 4498,
+   "filing": 0,
+   "both": 0
+  },
+  "2013": {
+   "events": 5186,
+   "withLike": 4147,
+   "wide": 1282,
+   "calendar": 5186,
+   "filing": 0,
+   "both": 0
+  },
+  "2014": {
+   "events": 5759,
+   "withLike": 4471,
+   "wide": 1386,
+   "calendar": 5759,
+   "filing": 0,
+   "both": 0
+  },
+  "2015": {
+   "events": 6004,
+   "withLike": 4876,
+   "wide": 1450,
+   "calendar": 6004,
+   "filing": 0,
+   "both": 0
+  },
+  "2016": {
+   "events": 6040,
+   "withLike": 4911,
+   "wide": 1438,
+   "calendar": 6040,
+   "filing": 0,
+   "both": 0
+  },
+  "2017": {
+   "events": 6643,
+   "withLike": 5480,
+   "wide": 1701,
+   "calendar": 6643,
+   "filing": 0,
+   "both": 0
+  },
+  "2018": {
+   "events": 7021,
+   "withLike": 5844,
+   "wide": 1509,
+   "calendar": 7021,
+   "filing": 0,
+   "both": 0
+  },
+  "2019": {
+   "events": 7391,
+   "withLike": 6180,
+   "wide": 1750,
+   "calendar": 1894,
+   "filing": 293,
+   "both": 5204
+  },
+  "2020": {
+   "events": 7708,
+   "withLike": 6476,
+   "wide": 1550,
+   "calendar": 1639,
+   "filing": 555,
+   "both": 5514
+  },
+  "2021": {
+   "events": 8997,
+   "withLike": 7368,
+   "wide": 2209,
+   "calendar": 1685,
+   "filing": 485,
+   "both": 6827
+  },
+  "2022": {
+   "events": 9079,
+   "withLike": 7600,
+   "wide": 2049,
+   "calendar": 1528,
+   "filing": 476,
+   "both": 7075
+  },
+  "2025": {
+   "events": 10692,
+   "withLike": 8913,
+   "wide": 2639,
+   "calendar": 1729,
+   "filing": 551,
+   "both": 8412
+  },
+  "2026": {
+   "events": 11591,
+   "withLike": 10083,
+   "wide": 2559,
+   "calendar": 1842,
+   "filing": 741,
+   "both": 9008
+  }
+ },
+ "byMonthOfYear": {
+  "10": [
+   10570,
+   8905
+  ],
+  "11": [
+   12343,
+   9774
+  ],
+  "12": [
+   1438,
+   1383
+  ],
+  "01": [
+   5680,
+   5204
+  ],
+  "02": [
+   14189,
+   11535
+  ],
+  "03": [
+   4110,
+   3856
+  ],
+  "04": [
+   9026,
+   7595
+  ],
+  "05": [
+   13683,
+   10610
+  ],
+  "06": [
+   1232,
+   1185
+  ],
+  "07": [
+   10299,
+   8490
+  ],
+  "08": [
+   12771,
+   9759
+  ],
+  "09": [
+   1268,
+   1201
+  ]
+ }
+}
