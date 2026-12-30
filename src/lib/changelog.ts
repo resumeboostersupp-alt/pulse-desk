@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Coin, commodity and currency pages say how their reading did on past prices",
+    changes: [
+      { kind: "fix", text: "Coin, commodity and currency pages now say how their buy reading did on past prices: it did not pass. Each page gives the years, the number of markets, and the result after costs beside holding and beside cash. They used to say \"not tested yet\"." },
+      { kind: "model", text: "We tested the coin, commodity and currency reading on past prices, after costs. It did not clearly beat keeping cash in any of the three. On 28 coins it made 5% a year against 34% for holding them, though coins that died are missing from that figure. On eight commodities and 23 currency pairs it came out level with cash." },
+      { kind: "model", text: "We also tried three calmer versions of the same reading. They traded less than half as often in most cases, but none passed our test either, so the reading stays as it is." },
+      { kind: "model", text: "We tested five more published rules on 28 coins together, after costs: buying a squeeze that breaks upward, buying short dips, buying last month's worst, holding less after wild months, and holding the calmest. None passed." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "More price history from the plan we pay for",
     changes: [
       { kind: "data", text: "In the last five days of a month, the download of 15 years of price history now also uses Marketstack requests that nothing else can spend. Thousands went unused before. The monthly stop, and every other part's share, stay the same." },
