@@ -6,6 +6,8 @@ import { chanceFill } from "./reading.ts";
 import { planWeight } from "../reading-plan.ts";
 import type { BoardBet, OtherSide } from "../bets-board.ts";
 import type { FairRef } from "../bet-verdict.ts";
+import { settlementSourceOf } from "../bets.ts";
+import { comparable } from "../best-bets.ts";
 
 const NOW = Date.parse("2030-03-01T12:00:00Z");
 const ago = (min: number) => new Date(NOW - min * 60_000).toISOString();
@@ -54,4 +56,15 @@ test("the free places go to kept references first, the longest unread first, nev
   assert.deepEqual(chanceFill(list, new Set(), store, 0, NOW), []);
   const r = { id: "a", seenAt: ago(100), closesAt: null, place: 500, change: null, matched: false };
   assert.equal(planWeight({ ...r, chance: true }, NOW), 3 * planWeight(r, NOW));
+});
+
+test("a party named as the source is read, a vague consensus still is not, and the check itself is as it was", () => {
+  const rule = (who: string) => `This market will resolve to "Yes" if the named individual wins and accepts the 2028 nomination. The resolution source for this market will be a consensus of ${who}. Any replacement will not change the resolution.`;
+  assert.equal(settlementSourceOf(rule("official Democratic Party sources")), "Democratic Party");
+  for (const vague of ["credible reporting", "official sources", "official government sources", "major media"]) assert.equal(settlementSourceOf(rule(vague)), "");
+  const k = { settles: "Republican Party (gop.com) / Democratic Party (democrats.org)", closesAt: "2028-11-07T15:00:00Z" };
+  assert.equal(comparable(k, { settles: "Democratic Party", closesAt: "2028-11-08T05:00:00Z" }).verdict, "same");
+  assert.equal(comparable(k, { settles: "", closesAt: "2028-11-08T05:00:00Z" }).verdict, "not comparable");
+  assert.equal(comparable(k, { settles: "Democratic Party", closesAt: "2028-11-20T05:00:00Z" }).verdict, "differ");
+  assert.equal(comparable(k, { settles: "Democratic Party", closesAt: "2028-11-08T05:00:00Z" }, ["They pay on different things."]).verdict, "differ");
 });

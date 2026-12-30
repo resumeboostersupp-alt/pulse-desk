@@ -271,6 +271,9 @@ export function settlementSourceOf(rules: string | null | undefined, resolutionS
   const text = (rules ?? "").replace(/\s+/g, " ").replace(/\bU\.S\.(?=\s)/g, "US");
   const m = text.match(/\b(?:according to|as (?:first )?reported by|reported by|published by|as published by|as determined by|data from|source(?: agency)? is|resolution source (?:is|will be))\s+(?:the\s+)?([A-Z][A-Za-z0-9&.'’()\- ]{2,70}?)(?=[,.;:]|\s+(?:on|for|at|in|and|if|when|by|as)\b|$)/);
   if (m) return m[1].trim().replace(/\s+/g, " ").slice(0, 80);
+  // kpm156 (register 2026-12-30-kpm156-party-source-read): "The resolution source for this market will be a consensus of official Democratic Party sources."
+  const official = text.match(/\bresolution source(?: for this market)? (?:is|will be) (?:a consensus of )?official ([A-Z][A-Za-z0-9&.'’\- ]{2,70}?) sources\b/);
+  if (official) return official[1].trim();
   const url = text.match(/https?:\/\/([a-z0-9.-]+\.[a-z]{2,})/i);
   return url ? url[1].replace(/^www\./, "").slice(0, 80) : "";
 }
