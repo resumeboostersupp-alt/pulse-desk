@@ -1,6 +1,6 @@
 {
- "upTo": "2026-12-30-strat1-closes-bench-check",
- "onTheMap": 353,
+ "upTo": "2026-12-30-kpm5-lockin-pairs-unchecked",
+ "onTheMap": 356,
  "markets": [
   {
    "id": "large",
@@ -22,7 +22,7 @@
     "size": 0,
     "fair": 28,
     "fragile": 5,
-    "unfair": 20,
+    "unfair": 21,
     "live": 25,
     "notrun": 5
    },
@@ -420,6 +420,11 @@
      "Quiet stretch, then a break upward"
     ],
     [
+     "2026-12-30-rise5-crash-rebounds",
+     "unfair",
+     "Buy what just fell; Own the calmest (or the wildest) of the group"
+    ],
+    [
      "2026-12-06-explosive-h5-gap-rvol-daily",
      "unfair",
      "After an extreme move, a gap or an after-hours move"
@@ -680,7 +685,7 @@
     "size": 0,
     "fair": 23,
     "fragile": 5,
-    "unfair": 18,
+    "unfair": 19,
     "live": 18,
     "notrun": 4
    },
@@ -871,6 +876,11 @@
      "2026-12-19-catboll-squeeze-volume-break-history",
      "unfair",
      "Quiet stretch, then a break upward"
+    ],
+    [
+     "2026-12-30-rise5-crash-rebounds",
+     "unfair",
+     "Buy what just fell; Own the calmest (or the wildest) of the group"
     ],
     [
      "2026-12-01-lowvar-alpha",
@@ -1138,11 +1148,11 @@
    "next": "After the filing clock is mended. The live lists already run.",
    "count": {
     "size": 0,
-    "fair": 4,
+    "fair": 5,
     "fragile": 0,
     "unfair": 5,
     "live": 9,
-    "notrun": 7
+    "notrun": 8
    },
    "strategies": [
     {
@@ -1373,6 +1383,16 @@
      "Earnings, sales growth and report dates"
     ],
     [
+     "2026-12-30-rise5-sector-waves",
+     "fair",
+     "Earnings, sales growth and report dates"
+    ],
+    [
+     "2026-12-30-earn3-company-news-right-clock",
+     "notrun",
+     "Earnings, sales growth and report dates"
+    ],
+    [
      "2026-12-02-cheap-growth-forward",
      "live",
      "Earnings, sales growth and report dates"
@@ -1403,11 +1423,11 @@
    "next": "Live records for insiders and Congress. The rest waits for the filing clock.",
    "count": {
     "size": 0,
-    "fair": 8,
+    "fair": 9,
     "fragile": 0,
     "unfair": 5,
     "live": 20,
-    "notrun": 4
+    "notrun": 5
    },
    "strategies": [
     {
@@ -1620,6 +1640,11 @@
      "One market moves first, another follows"
     ],
     [
+     "2026-12-30-rise5-sector-waves",
+     "fair",
+     "One market moves first, another follows"
+    ],
+    [
      "2026-12-14-filings-b1-event-flags",
      "notrun",
      "Splits, share sales, spin-offs, dividends and deals"
@@ -1632,6 +1657,11 @@
     [
      "2026-12-20-learn3-event-family",
      "fair",
+     "Splits, share sales, spin-offs, dividends and deals; Insiders and members of Congress"
+    ],
+    [
+     "2026-12-30-earn3-company-news-right-clock",
+     "notrun",
      "Splits, share sales, spin-offs, dividends and deals; Insiders and members of Congress"
     ],
     [

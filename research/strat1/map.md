@@ -2,16 +2,16 @@
 
 Written by scripts/strat1-table.mjs. Verdicts come from the test ledger and the fairness audit, never by hand.
 
-Register up to 2026-12-30-strat1-closes-bench-check. 18 markets, 188 strategies, 353 register entries placed.
+Register up to 2026-12-30-kpm5-lockin-pairs-unchecked. 18 markets, 188 strategies, 356 register entries placed.
 
 A study here is one whose record we opened. 42 were read as far as their summary; for the rest we saw little more than the title and authors, and the list at the end says which. We did not read the full papers, and a study is no proof that a strategy pays today.
 
 | Market | Strategies | Fair tests | Not fair | Fragile passes | Live records | Never run |
 |---|---|---|---|---|---|---|
-| [Large US stocks: prices and factors](#large) | 20 | 28 | 20 | 5 | 25 | 5 |
-| [Small US stocks](#small) | 8 | 23 | 18 | 5 | 18 | 4 |
-| [Company facts](#facts) | 12 | 4 | 5 | 0 | 9 | 7 |
-| [Stock events](#events) | 12 | 8 | 5 | 0 | 20 | 4 |
+| [Large US stocks: prices and factors](#large) | 20 | 28 | 21 | 5 | 25 | 5 |
+| [Small US stocks](#small) | 8 | 23 | 19 | 5 | 18 | 4 |
+| [Company facts](#facts) | 12 | 5 | 5 | 0 | 9 | 8 |
+| [Stock events](#events) | 12 | 9 | 5 | 0 | 20 | 5 |
 | [Foreign markets](#foreign) | 7 | 2 | 2 | 0 | 0 | 0 |
 | [Funds](#funds) | 13 | 13 | 10 | 7 | 8 | 0 |
 | [Bonds and interest rates](#bonds) | 11 | 3 | 4 | 3 | 1 | 0 |
@@ -40,7 +40,7 @@ The rounds were numbered market by market. We put them in the order of what can 
 | strat4 | Energy (was 9) | 4 | Daily prices of the first few contracts over decades, public as far as we know, not stored here | A data round first. We have not opened that record, so check that it is there and may be used. The curve questions wait for it. |
 | strat5 | Metals and farm goods (was 10) | 4 | Gold and silver through funds that hold the metal; positions since 2006 have been used | Metals through the funds. Farm goods only inside one contract, up to about three weeks. |
 | strat6 | Foreign markets (was 6) | 2 | Monthly returns by region with failed companies in them, public, not stored here | A data round first. If the source refuses, drop it. |
-| strat7 | Company facts and stock events together (were 4 and 5) | 4 and 8 | Few | Only after the filing clock is mended. Then only the questions that were waiting for the right hour. |
+| strat7 | Company facts and stock events together (were 4 and 5) | 5 and 9 | Few | Only after the filing clock is mended. Then only the questions that were waiting for the right hour. |
 | strat8 | Between markets (was 15) | 5 | Whatever strat2 to strat5 have built | At most one small batch, on those new lines. |
 | strat9 | Large and small coins together (were 12 and 13) | 1 and 0 | None that is fair, because coins that died are missing | Write down now the full list of coins that trade, and every price from that day. In a year it is a fair test. No new history test. |
 | strat10 | Large US stocks (was 2) | 28 | Almost none | Only if a list of companies as they stood on past days can be had. Otherwise drop. |
@@ -102,11 +102,12 @@ Left out: the trend. Two entries have used long Treasuries from 1951 to 1999 for
 | Let a model weigh many inputs | [Gu and others, 2018](https://doi.org/10.3386/w25398) | Fair test, did not pass | 2026-12-13-m5-ranker-history<br>2026-12-14-learn1-wl-model-history<br>2026-12-14-learn1-wl-model-forward<br>2026-12-19-learn2-wl-trade-less-history<br>2026-12-21-learn6-signal-inputs-challenger<br>2026-12-07-picks-boosted-trees-holdout |  |
 | The site's own BUY rule | - | Fair test, did not pass | 2026-12-27-buys1-strict-buy-history<br>2026-12-27-buys1-strict-buy-forward<br>2026-12-27-buys1-signal-buy-why<br>2026-12-27-buys3-long-hold-liquid | The site's own rule |
 
-Other tests placed in this market (51):
+Other tests placed in this market (52):
 
 - 2026-12-21-signals1-indicator-forward: live record running (follow the trend (own it while it is above its own past); breakout or new high; volume and money flows)
 - 2026-12-09-tiingo-rule-sweep-sample: written down, never run (own the strongest of the group; buy what just fell; buy the weakest of the past years; own the calmest (or the wildest) of the group)
 - 2026-12-08-sw2-flagship-history: tested, but not a fair test (quiet stretch, then a break upward)
+- 2026-12-30-rise5-crash-rebounds: tested, but not a fair test (buy what just fell; own the calmest (or the wildest) of the group)
 - 2026-12-06-explosive-h5-gap-rvol-daily: tested, but not a fair test (after an extreme move, a gap or an after-hours move)
 - 2026-12-06-explosive-h5-gap-rvol-5min-forward: live record running (after an extreme move, a gap or an after-hours move)
 - 2026-12-07-after-hours-to-open-history: tested, but not a fair test (after an extreme move, a gap or an after-hours move)
@@ -181,7 +182,7 @@ Other tests placed in this market (51):
 | Own what trades least | [Amihud, 2002](https://doi.org/10.1016/s1386-4181(01)00024-6) | Not tested | - | Volume that passed a check is not stored |
 | Buy last month's losers, small companies | [Jegadeesh, 1990](https://doi.org/10.1111/j.1540-6261.1990.tb05110.x) | Fair test, did not pass | 2026-12-08-swing-setups-history<br>2026-12-08-swing-setups-forward<br>2026-12-08-sw2-families-history<br>2026-12-30-sig25-faulty-ones-again |  |
 
-Other tests placed in this market (58):
+Other tests placed in this market (59):
 
 - 2026-12-09-tiingo-rule-sweep-sample: written down, never run (own the strongest of the group; buy what just fell; buy the weakest of the past years; own the calmest (or the wildest) of the group)
 - 2026-12-14-m7-cheap-arms-vol-matched: passed on past data only, and fragile (own the strongest of the group; breakout or new high)
@@ -192,6 +193,7 @@ Other tests placed in this market (58):
 - 2026-12-08-sw2-flagship-history: tested, but not a fair test (quiet stretch, then a break upward)
 - 2026-12-14-bb-squeeze-direction-history: fair test, did not pass (quiet stretch, then a break upward)
 - 2026-12-19-catboll-squeeze-volume-break-history: tested, but not a fair test (quiet stretch, then a break upward)
+- 2026-12-30-rise5-crash-rebounds: tested, but not a fair test (buy what just fell; own the calmest (or the wildest) of the group)
 - 2026-12-01-lowvar-alpha: fair test, did not pass (own the calmest (or the wildest) of the group)
 - 2026-12-07-after-hours-to-open-history: tested, but not a fair test (after an extreme move, a gap or an after-hours move)
 - 2026-12-07-after-hours-forward: live record running (after an extreme move, a gap or an after-hours move)
@@ -271,7 +273,7 @@ Other tests placed in this market (58):
 | Watch for late filers | [Dee and others, 2010](https://doi.org/10.1016/j.racreg.2010.07.007) | Tested, but not a fair test | 2026-12-28-buys5-filing-day-shift<br>2026-12-21-learn8-edge-scan |  |
 | Own companies that raised their guidance | - | Written down, never run | 2026-12-14-filings-b2-guidance | No free feed of past guidance is stored |
 
-Other tests placed in this market (8):
+Other tests placed in this market (10):
 
 - 2026-12-12-dividend-portfolios-forward: live record running (own what pays more to hold)
 - 2026-12-14-filings-d1-forward: live record running (company accounts: cheap or good quality; earnings, sales growth and report dates)
@@ -279,6 +281,8 @@ Other tests placed in this market (8):
 - 2026-12-14-value1-value-score-forward: live record running (company accounts: cheap or good quality)
 - 2026-12-02-entry-after-earnings-gap: tested, but not a fair test (earnings, sales growth and report dates)
 - 2026-12-13-datafound-j1-filing-reaction: live record running (earnings, sales growth and report dates)
+- 2026-12-30-rise5-sector-waves: fair test, did not pass (earnings, sales growth and report dates)
+- 2026-12-30-earn3-company-news-right-clock: written down, never run (earnings, sales growth and report dates)
 - 2026-12-02-cheap-growth-forward: live record running (earnings, sales growth and report dates)
 - 2026-12-07-cheap-accel-forward: live record running (earnings, sales growth and report dates)
 
@@ -311,12 +315,14 @@ Other tests placed in this market (8):
 | Follow customers and suppliers | [Cohen and Frazzini, 2016](https://doi.org/10.2139/ssrn.2758776) | Fair test, did not pass | 2026-12-01-short-horizon-signals |  |
 | Buy ahead of a drug decision | - | Live record running | 2026-12-20-media7-pdufa-runup-forward | Eight or fewer dated decisions a month |
 
-Other tests placed in this market (16):
+Other tests placed in this market (18):
 
 - 2026-12-14-commodity-producer-next-day: written down, never run (one market moves first, another follows)
+- 2026-12-30-rise5-sector-waves: fair test, did not pass (one market moves first, another follows)
 - 2026-12-14-filings-b1-event-flags: written down, never run (splits, share sales, spin-offs, dividends and deals)
 - 2026-12-14-filings-d1-forward: live record running (splits, share sales, spin-offs, dividends and deals)
 - 2026-12-20-learn3-event-family: fair test, did not pass (splits, share sales, spin-offs, dividends and deals; insiders and members of congress)
+- 2026-12-30-earn3-company-news-right-clock: written down, never run (splits, share sales, spin-offs, dividends and deals; insiders and members of congress)
 - 2026-12-14-smalldeals-forward: live record running (splits, share sales, spin-offs, dividends and deals)
 - 2026-12-07-congress-sells-history: fair test, did not pass (insiders and members of congress)
 - 2026-12-07-congress-member-persistence-history: tested, but not a fair test (insiders and members of congress)

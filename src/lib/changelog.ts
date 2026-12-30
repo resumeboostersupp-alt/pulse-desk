@@ -20,7 +20,7 @@ export const CHANGELOG: Release[] = [
     title: "What people try in each market",
     changes: [
       { kind: "feature", text: "Coin, currency and commodity pages now have a short block: what people try in that market, and how far each was tested here. None is proven to make money after costs." },
-      { kind: "data", text: "We listed 188 strategies across 18 parts of the market, with who trades each, what it costs and what we found. 353 earlier tests each have their place in it, so nothing we tried is left out." },
+      { kind: "data", text: "We listed 188 strategies across 18 parts of the market, with who trades each, what it costs and what we found. 356 earlier tests each have their place in it, so nothing we tried is left out." },
       { kind: "fix", text: "Our test program for coins, currencies and commodities could stretch a five-day hold to weeks where a chart had days missing. It is rewritten, and two programs written apart agree on 38,000 calls. No published result used the old one." },
     ],
   },
