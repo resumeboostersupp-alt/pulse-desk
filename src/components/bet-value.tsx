@@ -56,7 +56,7 @@ const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 const KIND_HEAD: Record<Opportunity["kind"], { title: string; hint: string; empty: string }> = {
   "lock-in set": { title: "Sets that lock in money", hint: "the regular check's live prices, after fees", empty: "None at the last check." },
-  "cross gap": { title: "The same question cheaper on one exchange", hint: "after both fees, at the stored quotes; a pair is held back when a listing has no bid, has closed or did not trade in the last day, or when the gap is over 25¢ (two different bets, not one priced twice), and not compared when either price is over 45 minutes old", empty: "No pair with two recent prices pays after both fees at the stored quotes." },
+  "cross gap": { title: "Priced apart on the two exchanges", hint: "each row says whether the stored rules show one bet; after both fees, at the stored quotes; a pair is held back when a listing has no bid, has closed or did not trade in the last day, or when the gap is over 25¢ (two different bets, not one priced twice), and not compared when either price is over 45 minutes old", empty: "No pair with two recent prices pays after both fees at the stored quotes." },
   "beat the price": { title: "Price bands where our record beat the price", hint: "our own settled record, after fees; not a tested edge", empty: "No band and subject has beaten the price after fees by enough to tell, in our record so far." },
   "moved in the hour": { title: "Big moves in the last hour", hint: "5 points or more, $1K+ traded today", empty: "Nothing moved 5 points in the last hour on a busy question." },
   "closing near even": { title: "Closing within a day, split near 50/50", hint: "the market cannot call these", empty: "No busy question closing within a day is priced 40 to 60." },
@@ -233,7 +233,7 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }
       {money.length > 0 && (
         <div className={`border-b border-border px-4 py-2 text-sm ${money.some(worthMore) ? "bg-up/10" : "bg-surface-2"}`}>
           {/* kpm1: green only when something here earns more than the same money in Treasury bills (or that is not known). */}
-          <p className={`text-xs font-semibold uppercase tracking-wider ${money.some(worthMore) ? "text-up" : "text-muted"}`}>{money.some(worthMore) ? "Money on the table" : "Pays, but less than Treasury bills"}</p>
+          <p className={`text-xs font-semibold uppercase tracking-wider ${money.some(worthMore) ? "text-up" : "text-muted"}`}>{money.some(worthMore) ? "Money on the table" : money.every((m) => m.unsure) ? "Under $1 together, not confirmed as one bet" : "Pays, but less than Treasury bills"}</p>
           <ul className="mt-1 space-y-1">
             {money.slice(0, 3).map((m, i) => (
               <li key={`${m.kind}-${i}`} suppressHydrationWarning>
@@ -544,7 +544,7 @@ function EventLine({ card, reading, row, showVenue, verdict, ladder }: { card: S
           lead={card.subject}
           extra={
             <>
-              {card.money.length > 0 && !card.money.some(worthMore) && <span className="shrink-0 rounded-full border border-border px-1.5 text-[11px] font-medium text-muted" data-under-bills="" title="A set of bets on this event pays more than it costs, but the same money would earn more in Treasury bills by the time it pays.">pays less than Treasury bills</span>}
+              {card.money.length > 0 && !card.money.some(worthMore) && !card.money.every((m) => m.unsure) && <span className="shrink-0 rounded-full border border-border px-1.5 text-[11px] font-medium text-muted" data-under-bills="" title="A set of bets on this event pays more than it costs, but the same money would earn more in Treasury bills by the time it pays.">pays less than Treasury bills</span>}
               {card.money.some(worthMore) && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A set of bets on this event paid more than it cost at the last check; open the card for the figures."><span aria-hidden="true">● </span>money on the table</span>}
               {/* kpm1: a gap left out for its quotes' age says so, with both ages, so it does not read as "no difference". */}
               {card.money.length === 0 && card.aged[0]?.legs ? <span data-not-compared="" title="A gap between the two exchanges showed at the stored prices, but one of them is too old to act on.">{notCompared(card.aged[0].legs, Date.now())}</span> : null}

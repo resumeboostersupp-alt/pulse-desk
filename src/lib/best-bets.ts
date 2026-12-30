@@ -10,7 +10,8 @@
 //                    same settlement source and close within a day of each other AND both books are two-sided and the
 //                    gap is no wider than 25 cents (a wider one is a different bet or a dead book: dataaudit M3); or a
 //                    set the regular check kept at live prices that pays whatever happens (never a set that can end
-//                    with no winner: dataaudit M2). Ranked by return after fees.
+//                    with no winner: dataaudit M2; kpm5: nor a pair across the exchanges the rule check does not
+//                    accept as the same bet, pair-check.ts). Ranked by return after fees.
 //   2 outside view   the outside view (bet-outside/outside-view.ts: other exchange, real-money crowd, reference
 //                    models) differs from this price by more than its own spread PLUS the cost to act PLUS what the
 //                    quote's age can move. Ranked by the gap left over, weighted by the number of independent sources
@@ -26,6 +27,7 @@
 import { FIELD_RULE, setFresh } from "./mispriced.ts";
 import { FIELD_WHOLE, PAIR_GAP_CEILING } from "./bet-value.ts";
 import { compareRules, sideCost, type VenueQuote } from "./best-price.ts";
+import { DEADLINE_WORDS, UNCHECKED, notLockIn, type PairCheck } from "./pair-check.ts";
 import type { RealCost } from "./real-cost.ts";
 import { outsideView, type OutsideView } from "./bet-outside/outside-view.ts";
 import type { OutsideSummary } from "./bet-outside/outside-read.ts";
@@ -291,6 +293,14 @@ export function withSeriesSource<F extends Pick<Fact, "venue" | "eventId" | "id"
   return s ? { ...f, settles: s, settlesFrom: "series" } : f;
 }
 
+/** The rule check of a matched pair from a board's own rows, the Kalshi listing first, with Kalshi's series sources (kpm5): the check above, for the boards and cards. */
+export const pairCheckOf =
+  (kept: SeriesSources | null | undefined) =>
+  (k: { id: string; eventId?: string; settles?: string | null; closesAt?: string | null }, p: { settles?: string | null; closesAt?: string | null }): PairCheck => {
+    const c = comparable(withSeriesSource({ venue: "kalshi", id: k.id, eventId: k.eventId ?? "", settles: k.settles ?? "", closesAt: k.closesAt ?? null }, kept), { settles: p.settles ?? "", closesAt: p.closesAt ?? null });
+    return { same: c.verdict === "same", words: c.words };
+  };
+
 // ------------------------------------------------------------------ rows
 
 export type Tested = { badge: "Untested" | "Passed" | "Did not pass" | "Too few to tell"; testId: string | null; record: string };
@@ -331,6 +341,8 @@ export type BestBet = {
   comparable: Comparable | null;
   /** kpm2: the rule a "one Yes of every outcome" set was made by; absent on other rows and on a list kept before it. */
   setRule?: number | null;
+  /** kpm5: a kept pair the rule check accepted as the same bet. Absent on other rows, and on a pair kept before pairs were checked. */
+  pairChecked?: true;
   /** A kept set's legs, for a lock-in the regular check found on one exchange. */
   setLegs: string[];
   /** The listing the bet drawer opens. */
@@ -374,7 +386,7 @@ export type BestBetsHeader = {
 
 /** One reason's forward record as the page shows it (best-bets-record.ts ReasonRecord, kept loose here so this file imports nothing from it). */
 export type ReasonRecordView = { type: ReasonType; testId: string; state: "collecting" | "passed" | "no edge" | "too few"; judgeOn: string; written: number; first: number; graded: number; voided: number; hits: number; hitRate: number | null; mean: number | null; se: number | null; line: string };
-export type BestBetsPart = { v: 1; at: string; rows: BestBet[]; total: number; setAside: SetAside[]; header: BestBetsHeader; note: string | null; records?: ReasonRecordView[]; /** kpm2-b: keys of rows with a leg its exchange has said is not trading, worked out when the page is read; never stored. */ notTrading?: string[] };
+export type BestBetsPart = { v: 1; at: string; rows: BestBet[]; total: number; setAside: SetAside[]; header: BestBetsHeader; note: string | null; records?: ReasonRecordView[]; /** kpm5: kept pairs under $1 that are not lock-ins. Absent on a list kept before it. */ notLockIns?: NotLockIn[]; /** kpm2-b: keys of rows with a leg its exchange has said is not trading, worked out when the page is read; never stored. */ notTrading?: string[] };
 
 type Cand = Omit<BestBet, "rank" | "also" | "tested" | "lead"> & { merge: string };
 
@@ -407,7 +419,10 @@ export function mediaStale(m: Pick<MediaIn, "at">, now: number): boolean {
   const t = Date.parse(m.at ?? "");
   return !Number.isFinite(t) || now - t > BEST_BETS_RULE.mediaMaxMinutes * 60_000;
 }
-export type LockIn = { kind: string; venue: string; title: string; legs: Array<{ event: string; url: string }>; labels?: string[]; rule?: number | null; profit: number; outlay: number; checkedAt: string; url: string };
+/** A kept pair that adds to under $1 but is not called a lock-in, with what differs or cannot be confirmed (kpm5). */
+export type NotLockIn = { key: string; name: string; why: string };
+
+export type LockIn = { /** The rule check of a pair of questions; absent = not checked, so not a lock-in. */ check?: PairCheck | null; kind: string; venue: string; title: string; legs: Array<{ event: string; url: string }>; labels?: string[]; rule?: number | null; profit: number; outlay: number; checkedAt: string; url: string };
 export type Paths = ReadonlyMap<string, ReadonlyArray<readonly [number, number]>>;
 
 export type BestBetsInput = {
@@ -605,8 +620,14 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
   }
 
   // ---- kept sets that pay whatever happens (the regular check's live prices)
+  const notLockIns: NotLockIn[] = [];
   for (const l of input.locks) {
     if (!(l.profit >= 0.005) || !(l.outlay >= 0.005)) continue;
+    const unsure = notLockIn(l);
+    if (unsure) {
+      notLockIns.push({ key: `${l.kind}:${l.title}`, name: l.title, why: unsure });
+      continue;
+    }
     const age = ageMinutes(l.checkedAt, now);
     const ret = l.profit / l.outlay;
     const venue: VenueId = l.venue === "polymarket" ? "polymarket" : "kalshi";
@@ -627,6 +648,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
       payoff: { days: null, perShare: l.profit, pct: ret, annual: null, line: `The set costs $${l.outlay.toFixed(2)} and pays $${(l.outlay + l.profit).toFixed(2)} whichever way it settles: ${(ret * 100).toFixed(1)}% after fees, at the sizes the check found. The money is tied up until every leg settles.` },
       drawer: { venue, id: "" },
       ...(l.kind === "field-yes" ? { setRule: l.rule ?? null } : {}),
+      ...(l.check?.same ? { pairChecked: true as const } : {}),
       setLegs: l.legs.map((g, i) => `${labels[i] ? `${labels[i]}: ` : ""}${g.event}`),
       score: ret * freshness(age),
       scoreLine: `return after fees ${(ret * 100).toFixed(1)}% × freshness ${freshness(age)} (checked ${agoWords(age)})`,
@@ -635,7 +657,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
       reason: {
         type: "lock-in",
         label: REASON_LABEL["lock-in"],
-        sentence: `${l.kind === "cross" ? "A pair across the two exchanges" : `A set of ${l.legs.length} bets on ${VENUE[venue] ?? "one exchange"}`} cost $${l.outlay.toFixed(2)} and pays $${(l.outlay + l.profit).toFixed(2)} whichever way it settles, at the live prices and sizes the regular check read ${agoWords(age)}: $${l.profit.toFixed(2)} after fees.`,
+        sentence: `${l.kind === "cross" ? "A pair across the two exchanges" : `A set of ${l.legs.length} bets on ${VENUE[venue] ?? "one exchange"}`} cost $${l.outlay.toFixed(2)} and pays $${(l.outlay + l.profit).toFixed(2)} whichever way it settles, at the live prices and sizes the regular check read ${agoWords(age)}: $${l.profit.toFixed(2)} after fees.${l.check?.same ? ` ${l.check.words}` : ""}`,
       },
       wrongIf: "It is wrong if a leg's price or size is gone before every leg fills, or a leg is voided: the set pays only when all of it is held.",
       rules: [],
@@ -833,7 +855,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
     quotesTo: times[times.length - 1] ?? null,
     line: `${counts["lock-in"] === 0 ? "No true lock-in right now" : plural(counts["lock-in"], "true lock-in", "true lock-ins")}; ${plural(counts["outside-view"], "outside-view gap", "outside-view gaps")} beyond cost (${viewsRead} outcomes had an outside source); ${plural(counts["model-flag"], "model flag", "model flags")}${leans ? ` and ${plural(leans, "weaker model lean", "weaker model leans")}` : ""}; ${plural(counts["price-saving"], "price saving", "price savings")}; ${plural(counts.divergence, "news-and-price divergence", "news-and-price divergences")}. ${setAside.length} of ${input.pairs.length} matched questions set aside as not the same bet.`,
   };
-  return { v: 1, at: new Date(now).toISOString(), rows, total: kept.length, setAside: [...setAside].sort((a, b) => (b.pairAfterFees ?? -1) - (a.pairAfterFees ?? -1) || (a.key < b.key ? -1 : 1)), header, note: null };
+  return { v: 1, at: new Date(now).toISOString(), rows, total: kept.length, setAside: [...setAside].sort((a, b) => (b.pairAfterFees ?? -1) - (a.pairAfterFees ?? -1) || (a.key < b.key ? -1 : 1)), header, note: null, ...(notLockIns.length ? { notLockIns } : {}) };
 }
 
 /** The part with nothing in it and a line saying why, for a picture built when the stored rows could not be read. */
@@ -924,13 +946,16 @@ export function glanceCost(r: Pick<BestBet, "setLegs" | "cost" | "leg">, venueNa
 
 /**
  * The kept list as a page may show it (kpm2): without the kept sets the current rule does not prove, or whose check is
- * past the age limit, their count taken off the header. The stored list and the day's written rows are not changed.
+ * past the age limit, their count taken off the header. kpm5: a pair kept before pairs were checked is named apart with
+ * the reason the same list set it aside for, never as a lock-in. The stored list and the day's written rows are not changed.
  */
 export function heldSets(part: BestBetsPart, now: number): BestBetsPart {
-  const rows = part.rows.filter((r) => !r.setLegs.length || ((!r.key.startsWith("lock-in:set:field-yes:") || r.setRule === FIELD_RULE) && setFresh(r.leg.quoteAt, now)));
+  const unsure = part.rows.filter((r) => /^lock-in:set:(cross|deadline):/.test(r.key) && !r.pairChecked);
+  const rows = part.rows.filter((r) => !unsure.includes(r) && (!r.setLegs.length || ((!r.key.startsWith("lock-in:set:field-yes:") || r.setRule === FIELD_RULE) && setFresh(r.leg.quoteAt, now))));
   const gone = part.rows.length - rows.length;
   if (!gone) return part;
   const lockIns = Math.max(0, part.header.lockIns - gone);
   const said = part.header.line.replace(/^(No true lock-in right now|\d+ true lock-ins?)/, lockIns === 0 ? "No true lock-in right now" : `${lockIns} true ${lockIns === 1 ? "lock-in" : "lock-ins"}`);
-  return { ...part, rows: rows.map((r, i) => ({ ...r, rank: i + 1 })), total: Math.max(0, part.total - gone), header: { ...part.header, lockIns, line: said } };
+  const apart = unsure.map((r) => ({ key: r.key, name: r.name, why: part.setAside.find((s) => s.name === r.name)?.reason ?? (r.key.startsWith("lock-in:set:deadline:") ? DEADLINE_WORDS : UNCHECKED.words) }));
+  return { ...part, ...(apart.length ? { notLockIns: [...(part.notLockIns ?? []), ...apart] } : {}), rows: rows.map((r, i) => ({ ...r, rank: i + 1 })), total: Math.max(0, part.total - gone), header: { ...part.header, lockIns, line: said } };
 }

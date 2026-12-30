@@ -186,8 +186,12 @@ async function kvValue(sql: Sql, key: string, maxAgeMs: number): Promise<unknown
   }
 }
 
-/** The lock-in sets the regular checks kept in the last two hours: related-question sets and live cross-exchange pairs. */
-export async function keptLocks(sql: Sql): Promise<KeptLock[]> {
+/**
+ * The sets the regular checks kept in the last two hours: related-question sets and live cross-exchange pairs. kpm5:
+ * each cross-exchange pair carries the rule check of its two listings; one the check does not accept is no lock-in
+ * (pair-check.ts notLockIn), whoever reads this.
+ */
+export async function keptLocks(sql: Sql, now = Date.now()): Promise<KeptLock[]> {
   const out: KeptLock[] = [];
   const seen = new Set<string>();
   // tabs16: the four kv rows are read at once (they were four round trips one after the other on every board read).
@@ -202,7 +206,7 @@ export async function keptLocks(sql: Sql): Promise<KeptLock[]> {
       const profit = num(r.profit);
       const outlay = num(r.outlay);
       if (profit == null || outlay == null) continue;
-      out.push({ kind: String(r.kind ?? ""), venue: String(r.venue ?? ""), title: String(r.title ?? ""), legs, labels: Array.isArray(r.legs) ? (r.legs as Array<Record<string, unknown>>).map((g) => String(g.label ?? "")) : [], profit, outlay, checkedAt: String(r.checkedAt ?? ""), url: String(r.url ?? ""), rule: num(r.rule), days: num(r.days), cash: num(r.cash) });
+      out.push({ kind: String(r.kind ?? ""), venue: String(r.venue ?? ""), title: String(r.title ?? ""), legs, labels: Array.isArray(r.legs) ? (r.legs as Array<Record<string, unknown>>).map((g) => String(g.label ?? "")) : [], profit, outlay, checkedAt: String(r.checkedAt ?? ""), url: String(r.url ?? ""), rule: num(r.rule), days: num(r.days), cash: num(r.cash), ...(r.kind === "cross" && k.split("|").length === 3 ? { pair: { kalshi: k.split("|")[1], polymarket: k.split("|")[2] } } : {}) });
     }
   }
   const gapsKept = gaps as { cross?: unknown; liveAt?: unknown } | null;
@@ -214,9 +218,14 @@ export async function keptLocks(sql: Sql): Promise<KeptLock[]> {
     const p = g.polymarket as { event?: unknown; url?: unknown } | undefined;
     const profit = num(live.walk?.profit) ?? net;
     const outlay = num(live.walk?.outlay) ?? (num(live.yesAsk) ?? 0) + (num(live.noCost) ?? 0) + (num(live.fees) ?? 0);
-    out.push({ kind: "cross", venue: "both", title: `${String(g.question ?? "")}${g.outcome ? `: ${String(g.outcome)}` : ""}`, legs: [{ event: String(k?.event ?? ""), url: String(k?.url ?? "") }, { event: String(p?.event ?? ""), url: String(p?.url ?? "") }], profit, outlay, checkedAt: String(gapsKept?.liveAt ?? ""), url: String(k?.url ?? ""), days: num(g.years) != null ? (num(g.years) as number) * 365 : null, cash: num(live.cash) });
+    const ids = g.ids as { kalshi?: unknown; polymarket?: unknown } | undefined;
+    out.push({ ...(ids?.kalshi && ids?.polymarket ? { pair: { kalshi: String(ids.kalshi), polymarket: String(ids.polymarket) } } : {}), kind: "cross", venue: "both", title: `${String(g.question ?? "")}${g.outcome ? `: ${String(g.outcome)}` : ""}`, legs: [{ event: String(k?.event ?? ""), url: String(k?.url ?? "") }, { event: String(p?.event ?? ""), url: String(p?.url ?? "") }], profit, outlay, checkedAt: String(gapsKept?.liveAt ?? ""), url: String(k?.url ?? ""), days: num(g.years) != null ? (num(g.years) as number) * 365 : null, cash: num(live.cash) });
   }
-  return out;
+  const pairs = out.flatMap((l) => (l.pair ? [l.pair] : []));
+  if (!pairs.length) return out;
+  const { checkPairs, pairId } = await import("@/lib/pair-check.server");
+  const checks = await checkPairs(sql, pairs, now).catch(() => null);
+  return out.map((l) => (l.pair ? { ...l, check: checks?.get(pairId(l.pair)) ?? null } : l));
 }
 
 /** The cross-venue lead/lag test (2026-12-06-cross-venue-lead-lag), as the strategy step keeps its status. */
@@ -412,7 +421,9 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timi
   // The hour-ago price from the site's own path (Kalshi gives no hour move).
   const hourP = time("hour-ago prices", (sql.query(`select distinct on (venue, id) venue, id, price from bet_snaps where at between now() - interval '90 minutes' and now() - interval '50 minutes' and price is not null order by venue, id, at desc`) as Promise<unknown>).catch(() => [])) as Promise<Array<{ venue: string; id: string; price: unknown }>>;
   // The event cards show the most traded bets' newer hot reads (betsnext2 stage E); display only.
-  const [s, rec, keptAll, lead] = await Promise.all([time("stored list", visitorBoard(sql, now)), time("record", valueRecord(sql)), time("lock-in sets", keptLocks(sql)), time("lead test", leadLine(sql))]);
+  const [s, rec, keptAll, lead, series] = await Promise.all([time("stored list", visitorBoard(sql, now)), time("record", valueRecord(sql)), time("lock-in sets", keptLocks(sql, now)), time("lead test", leadLine(sql)), time("series sources", import("@/lib/best-bets.server").then((m) => m.seriesSources(sql)).catch(() => null))]);
+  // kpm5: the rule check the Best bets list makes, on the same stored facts, for every gap shown across the exchanges.
+  const checkOf = (await import("@/lib/best-bets")).pairCheckOf(series);
   // Only sets that lock in money whatever happens, with their times as instants (dataaudit M2, W3).
   // kpm2: a set last checked more than 45 minutes ago, or with a leg its exchange has since said is not trading, is not
   // one to call buyable now.
@@ -420,7 +431,7 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timi
   const rows = s.rows as CardBet[];
   const rules = await time("pick rules", pickRules(rec));
   let at = Date.now();
-  const all = buildCards(rows, { venue, matched: s.matched, cells: rec.cells, rules, locks, now });
+  const all = buildCards(rows, { venue, matched: s.matched, cells: rec.cells, rules, locks, now, checkOf });
   if (timings) timings["cards (no query)"] = Date.now() - at;
   const subjects = new Map<string, number>();
   for (const c of all) subjects.set(c.subject, (subjects.get(c.subject) ?? 0) + 1);
@@ -489,7 +500,7 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timi
     .catch(() => ({ readings: {}, summary: null })));
   at = Date.now();
   const agedGaps: Opportunity[] = [];
-  const opps = opportunities({ rows, matched: s.matched, cells: rec.cells, locks, hourAgo, venue, now, agedGaps });
+  const opps = opportunities({ rows, matched: s.matched, cells: rec.cells, locks, hourAgo, venue, now, agedGaps, checkOf });
   if (timings) {
     timings["opportunities (no query)"] = Date.now() - at;
     timings.total = Date.now() - started;
@@ -532,13 +543,13 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timi
 
 /**
  * tabs16: the plain board of each exchange (first page, no subject, no filter, board order), as the last full read
- * worked it out, kept in kv "value-board-2:<venue>" ("-2" since kpm2: a copy under the old name can hold a set the old lock-in rule let through, so it is not read again) with that read's timings. The live check found the full read at
+ * worked it out, kept in kv "value-board-3:<venue>" ("-3" since kpm5, "-2" since kpm2: a copy under an old name can hold a lock-in the rules of its day let through, so it is not read again) with that read's timings. The live check found the full read at
  * 4.5-8.5 s in every run and once past 15 s on a cold start, so Kalshi › Opportunities sat on its loading line. A page
  * now shows the kept board at once (one kv read); when it is older than the stored list or the hot quotes, or older than
  * VALUE_KEPT_MS, it is marked stale and the page asks for a full read after showing it. Display only: no record reads it.
  */
 export const VALUE_KEPT_MS = 30 * 60_000;
-export const valueKeptKey = (venue: string): string => `value-board-2:${venue === "kalshi" || venue === "polymarket" ? venue : "both"}`;
+export const valueKeptKey = (venue: string): string => `value-board-3:${venue === "kalshi" || venue === "polymarket" ? venue : "both"}`;
 /** The kv rows whose newer time makes a kept board stale: the bets run's note (the stored list), the hot quotes job and, kpm1, the matched questions' quotes. */
 export const VALUE_BASIS_KEYS = ["bets-notes", "bets-hot-job", "bets-pair-quotes"] as const;
 

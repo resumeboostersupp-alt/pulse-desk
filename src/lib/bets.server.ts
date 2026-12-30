@@ -1466,6 +1466,8 @@ export type CrossGap = {
   flags: string[];
   /** Why this is not one bet after all, when the two sets of rules name different last dates. Such a pair is listed but never counted. */
   differs: string | null;
+  /** kpm5: set when shown (pair-check.server.ts withPairChecks): why the pair is not called a lock-in; null when the rule check accepts it. Never stored. */
+  unsure?: string | null;
   /** Both exchanges' own settlement rules, for the pairs with a gap, so they can be read side by side. */
   rules: { kalshi: string; polymarket: string } | null;
   /** When this gap was first seen open by the regular check, and in how many checks since. null when it is new this minute. */

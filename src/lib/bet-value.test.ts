@@ -293,7 +293,7 @@ test("cards: one per event, a matched Kalshi event stands for the pair on 'both'
   assert.equal(fed.outcomes[0].other?.venue, "polymarket");
   const poly = buildCards(rows, { venue: "polymarket", matched, cells: [], rules: [], locks: [], now: NOW });
   assert.deepEqual(poly.map((c) => c.key), ["polymarket|pfed"]);
-  const withLock = buildCards(rows, { venue: "kalshi", matched, cells: [], rules: [], locks: [{ kind: "cross", venue: "both", title: "Fed", legs: [{ event: "Fed cuts?", url: "" }], profit: 1, outlay: 50, checkedAt: "c", url: "" }], now: NOW });
+  const withLock = buildCards(rows, { venue: "kalshi", matched, cells: [], rules: [], locks: [{ check: { same: true, words: "Same bet." }, kind: "cross", venue: "both", title: "Fed", legs: [{ event: "Fed cuts?", url: "" }], profit: 1, outlay: 50, checkedAt: "c", url: "" }], now: NOW });
   assert.equal(withLock[0].key, "kalshi|FED", "money on the table first");
 });
 

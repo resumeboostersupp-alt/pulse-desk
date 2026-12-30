@@ -80,7 +80,9 @@ test("Today's opportunities list a cross-exchange gap only between recent prices
 test("an old gap does not lift its event above busier ones", () => {
   const busy = row({ id: "Z", eventId: "BUSY", event: "Busy", exclusive: false, volumeDay: 9e6 });
   assert.equal(buildCards([...live(82), busy], opts("kalshi"))[0].eventId, "BUSY");
-  assert.equal(buildCards([...live(10), busy], opts("kalshi"))[0].eventId, "NOM");
+  // kpm5: a recent gap lifts its event only when the rule check accepts the pair as one bet.
+  assert.equal(buildCards([...live(10), busy], { ...opts("kalshi"), checkOf: () => ({ same: true, words: "Same bet." }) })[0].eventId, "NOM");
+  assert.equal(buildCards([...live(10), busy], opts("kalshi"))[0].eventId, "BUSY");
 });
 
 test("ages: the edge of the limit, unknown times, the list's zone-less stamps, wording", () => {

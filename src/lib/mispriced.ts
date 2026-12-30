@@ -6,6 +6,7 @@
 // the wrong way, a one-winner field priced under a dollar). DISAGREEMENT: an outside market says a different chance;
 // that is unproven, and the forward record is what says whether a source has ever been right to disagree.
 // Nothing here forecasts anything, and the registered arithmetic (gap-math.ts, outside-ledger.ts) is only called.
+import { notLockIn, type PairCheck } from "./pair-check.ts";
 import { easierOf, kalshiRateOf, rungOf, type Rung } from "./bets.ts";
 import { cashEarned, walkPair, type Level, type Walk } from "./gap-math.ts";
 import { feeAt, NEEDED_BLOCKS } from "./outside-ledger.ts";
@@ -582,6 +583,17 @@ export function fromGapLog(rows: LogRow[], lastAt: string | null, closes: Record
       // The regular check reads the bids of a Polymarket field but not the shares behind them.
       ...(kind === "field-no" && rowVenue === "polymarket" ? { noSize: true as const } : {}),
     });
+  }
+  return out;
+}
+
+/** kpm5: the sets that lock money in, and the pairs that do not because the rule check does not accept their two questions as one bet, each with the reason as its condition. */
+export function splitLocked(rows: LockedRow[], checks: ReadonlyMap<string, PairCheck> | null): { rows: LockedRow[]; unsure: LockedRow[] } {
+  const out = { rows: [] as LockedRow[], unsure: [] as LockedRow[] };
+  for (const r of rows) {
+    const why = notLockIn({ kind: r.kind, check: r.kind === "cross" ? checks?.get(r.key.split("|").slice(1, 3).join("|")) : null });
+    if (why == null) out.rows.push(r);
+    else out.unsure.push({ ...r, condition: why });
   }
   return out;
 }

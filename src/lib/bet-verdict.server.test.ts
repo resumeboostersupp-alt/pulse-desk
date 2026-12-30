@@ -15,13 +15,13 @@ async function db() {
   return { sql };
 }
 
-/** A matched pair with a locked gap (Kalshi Yes at 45¢ with 2,000 resting, Polymarket No at 48¢, fee 0) and a quiet market. */
+/** A matched pair naming one source (kpm5: without one, no BUY is shown on it), with a locked gap (Kalshi Yes at 45¢ with 2,000 resting, Polymarket No at 48¢, fee 0) and a quiet market. */
 async function seed(sql: import("./db.ts").Sql) {
   await sql.query(
-    `insert into bets (venue, id, event_id, event, outcome, category, price, bid, ask, bid_size, ask_size, volume_day, closes_at, url, exclusive, seen_at, match_key, fee_rate)
-     values ('kalshi', 'K-PAIR', 'KE', 'Will it rain in Paris on Friday?', 'Yes', 'Climate and Weather', 0.44, 0.43, 0.45, 2000, 2000, 5000, now() + interval '3 days', '', false, now() - interval '5 minutes', 'rain-paris-friday', 0.07),
-            ('polymarket', 'P-PAIR', 'PE', 'Will it rain in Paris on Friday?', 'Yes', 'Weather', 0.525, 0.52, 0.53, null, null, 8000, now() + interval '3 days', '', false, now() - interval '6 minutes', 'rain-paris-friday', 0),
-            ('kalshi', 'K-QUIET', 'QE', 'Will the Fed cut in March?', 'Yes', 'Economics', 0.3, 0.29, 0.31, 500, 500, 900, now() + interval '30 days', '', false, now() - interval '5 minutes', '', 0.07)`,
+    `insert into bets (venue, id, event_id, event, outcome, category, price, bid, ask, bid_size, ask_size, volume_day, closes_at, url, exclusive, seen_at, match_key, fee_rate, settles)
+     values ('kalshi', 'K-PAIR', 'KE', 'Will it rain in Paris on Friday?', 'Yes', 'Climate and Weather', 0.44, 0.43, 0.45, 2000, 2000, 5000, now() + interval '3 days', '', false, now() - interval '5 minutes', 'rain-paris-friday', 0.07, 'Meteo-France'),
+            ('polymarket', 'P-PAIR', 'PE', 'Will it rain in Paris on Friday?', 'Yes', 'Weather', 0.525, 0.52, 0.53, null, null, 8000, now() + interval '3 days', '', false, now() - interval '6 minutes', 'rain-paris-friday', 0, 'Meteo-France'),
+            ('kalshi', 'K-QUIET', 'QE', 'Will the Fed cut in March?', 'Yes', 'Economics', 0.3, 0.29, 0.31, 500, 500, 900, now() + interval '30 days', '', false, now() - interval '5 minutes', '', 0.07, '')`,
   );
 }
 

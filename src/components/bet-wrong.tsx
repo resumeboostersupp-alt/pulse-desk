@@ -129,6 +129,18 @@ export function LockedPanel({ part, only }: { part: LockedPart; only?: string })
           </ul>
         </Fold>
       )}
+      {part.unsure?.length ? (
+        <Fold summary={`${plural(part.unsure.length, "pair")} under $1 that ${part.unsure.length === 1 ? "is" : "are"} not proof`} hint="the site cannot confirm both sides are one bet, so both could lose" className="border-t border-border">
+          <ul className="-mx-4 -my-3 divide-y divide-border" data-not-lockins="">
+            {part.unsure.map((r) => (
+              <li key={r.key} className="px-4 py-2.5 text-[13px] sm:px-5" suppressHydrationWarning>
+                {r.url ? <a href={r.url} target="_blank" rel="noreferrer" className="row-title font-medium hover:underline">{r.title}</a> : <span className="block font-medium">{r.title}</span>}
+                <span className="block text-muted">{KIND[r.kind].label}: the two sides cost {money(r.outlay)} with fees where one of them paying would bring {money(r.outlay + r.profit)}, checked {when(r.checkedAt)}. {r.condition}</span>
+              </li>
+            ))}
+          </ul>
+        </Fold>
+      ) : null}
       <Fold summary="How this check works" hint="what was looked at and what was left out" className="border-t border-border">
       <p className="text-[13px] text-muted" suppressHydrationWarning>
         {lookedLine}

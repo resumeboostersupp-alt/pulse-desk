@@ -1,13 +1,15 @@
 // The board "Where the market is wrong, and where it has been", assembled for one exchange tab. Three parts, strongest
 // evidence first, each with its own time budget: one that fails says so, and the others still show. Never throws.
 import type { Sql } from "@/lib/db";
-import { CATCH_ALL, fromGapLog, disagreeRows, lockedHeadline, restGaps, restStated, setFresh, setProven, sortLocked, withCash, type DisagreeRow, type LockedRow } from "@/lib/mispriced";
+import { CATCH_ALL, splitLocked, fromGapLog, disagreeRows, lockedHeadline, restGaps, restStated, setFresh, setProven, sortLocked, withCash, type DisagreeRow, type LockedRow } from "@/lib/mispriced";
 import { atlasRates, auditRates, upsetTally, type GradedLastMark, type UpsetTally, type VenueRates } from "@/lib/upsets";
 
 export type Part<T> = { ok: true; data: T } | { ok: false; failed: string };
 
 export type LockedPart = {
   rows: LockedRow[];
+  /** kpm5: pairs that add to under $1 but are not lock-ins: the rule check does not accept the two questions as one bet. `condition` says why. */
+  unsure?: LockedRow[];
   headline: { count: number; profit: number; outlay: number; beatCash: number; cashKnown: number };
   /** What cash earns, from the Treasury's bill rate, for comparison. null when it could not be read. */
   cash: { rate: number; asOf: string } | null;
@@ -51,9 +53,14 @@ async function lockedPart(sql: Sql, venue: string | undefined, deadline: number)
     const found = (await sql.query(`select venue, id, to_char(closes_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as closes from bets where id = any($1::text[])`, [ids])) as unknown as Array<{ venue: string; id: string; closes: string | null }>;
     for (const r of found) closes[`${r.venue}|${r.id}`] = r.closes;
   }
-  const rows = withCash(sortLocked([...related.rows.filter((r) => setProven(r)), ...fromGapLog(logRows, log?.lastAt ?? null, closes, venue, now)].filter((r) => setFresh(r.checkedAt, now))), cash?.rate ?? null);
+  const found = withCash(sortLocked([...related.rows.filter((r) => setProven(r)), ...fromGapLog(logRows, log?.lastAt ?? null, closes, venue, now)].filter((r) => setFresh(r.checkedAt, now))), cash?.rate ?? null);
+  // kpm5: only a pair the rule check accepts as one bet locks anything in; the others are listed apart, with the reason.
+  const { checkPairs } = await import("@/lib/pair-check.server");
+  const checks = await checkPairs(sql, found.filter((r) => r.kind === "cross").map((r) => ({ kalshi: r.key.split("|")[1] ?? "", polymarket: r.key.split("|")[2] ?? "" })), now).catch(() => null);
+  const { rows, unsure } = splitLocked(found, checks);
   return {
     rows: rows.slice(0, 25),
+    unsure: unsure.slice(0, 25),
     headline: lockedHeadline(rows),
     cash,
     related: { liveAt: related.liveAt, note: related.note, looked: related.looked, stored: related.stored, asked: related.asked, setAside: related.setAside, incomplete: related.incomplete ?? 0 },

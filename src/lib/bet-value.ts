@@ -17,6 +17,7 @@ import { chanceOf } from "./price-words.ts";
 import { gameDayOf, nyToday } from "./game-day.ts";
 import { sureSide } from "./bets.ts";
 import { setProven } from "./mispriced.ts";
+import { UNCHECKED, notLockIn, type PairCheck } from "./pair-check.ts";
 import { legFee, pairBest, POLY_RATE_CEILING as STRATEGY_POLY_CEILING } from "./bets-strategy.ts";
 import { realCost, type RealCost } from "./real-cost.ts";
 import { dollarsDay, subjectOf, type BoardBet, type OtherSide, type Subject } from "./bets-board.ts";
@@ -531,7 +532,7 @@ export type CardOutcome = {
   changeDay: number | null;
   changeHour: number | null;
   /** The same outcome on the other exchange, by the strict match key, with the gap after fees. */
-  other: (OtherSide & { afterFees: number | null }) | null;
+  other: (OtherSide & { afterFees: number | null; /** kpm5: the rule check of the two listings. */ check?: PairCheck }) | null;
   /** When this outcome's own price was read (kpm1). Absent from a board kept before it. */
   seenAt?: string | null;
 };
@@ -574,10 +575,10 @@ export function compareVenues(p: Pick<MarketPick, "breakEven" | "seenAt" | "ther
   return p.there.cost < p.breakEven ? { state: "cheaper", venue: p.there.venue, cost: p.there.cost, legs } : { state: "cheaper", venue, cost: p.breakEven, legs };
 }
 
-export type MoneyItem = { kind: "lock-in set" | "cross gap" | "yes+no under $1"; text: string; profit: number; checkedAt: string | null; url: string | null; /** cross gap: when each exchange's price was read (kpm1). */ legs?: QuoteLeg[]; /** lock-in set: whether it earns more than Treasury bills over the wait; null when not known (kpm1). */ beatsBills?: boolean | null };
+export type MoneyItem = { kind: "lock-in set" | "cross gap" | "yes+no under $1"; text: string; profit: number; checkedAt: string | null; url: string | null; /** cross gap: when each exchange's price was read (kpm1). */ legs?: QuoteLeg[]; /** lock-in set: whether it earns more than Treasury bills over the wait; null when not known (kpm1). */ beatsBills?: boolean | null; /** cross gap: what differs or cannot be confirmed about the two listings (kpm5); absent when the rule check accepts them as one bet. */ unsure?: string };
 
-/** A set that earns less than Treasury bills over the wait is not money on the table: the same dollars earn more doing nothing. */
-export const worthMore = (x: { beatsBills?: boolean | null }): boolean => x.beatsBills !== false;
+/** A set that earns less than Treasury bills over the wait is not money on the table: the same dollars earn more doing nothing. Nor is a pair not confirmed as one bet (kpm5). */
+export const worthMore = (x: { beatsBills?: boolean | null; unsure?: string }): boolean => x.beatsBills !== false && !x.unsure;
 
 /**
  * Whether a mark may be shown now. A cross-exchange gap only while both quotes are within the verdicts' age limit;
@@ -743,8 +744,12 @@ export function sitePick(card: Pick<EventCard, "venue" | "subject" | "title" | "
   return { state: "none" };
 }
 
+/** The rule check of a matched pair, the Kalshi listing first (kpm5). */
+export type CheckOf = (kalshi: PairFacts, polymarket: Omit<PairFacts, "id" | "eventId">) => PairCheck;
+export type PairFacts = { id: string; eventId?: string; settles?: string | null; closesAt?: string | null };
+
 /** A set that locks in money, as the regular check keeps it (mispriced.ts LockedRow, the fields the cards read). */
-export type KeptLock = { kind: string; venue: string; title: string; legs: Array<{ event: string; url: string }>; profit: number; outlay: number; checkedAt: string; url: string; /** The outcomes' names, for a one-winner field. */ labels?: string[];
+export type KeptLock = { /** kpm5: a pair across the exchanges: its listings, and the rule check of them (pair-check.ts). */ pair?: { kalshi: string; polymarket: string }; check?: PairCheck | null; kind: string; venue: string; title: string; legs: Array<{ event: string; url: string }>; profit: number; outlay: number; checkedAt: string; url: string; /** The outcomes' names, for a one-winner field. */ labels?: string[];
   /** tabs21: days until the last bet closes (the money is tied up until then), and what the same outlay would earn in Treasury bills over them, as the regular check kept them; null or absent when not known. */
   days?: number | null; cash?: number | null; /** kpm2: the rule a field set was made by (mispriced.ts FIELD_RULE). */ rule?: number | null };
 
@@ -780,13 +785,16 @@ export function moneyFor(card: Pick<EventCard, "venue" | "title" | "url" | "seen
   const out: MoneyItem[] = [];
   for (const l of locks) {
     const venueOk = l.venue === card.venue || l.venue === "both";
-    if (!venueOk || !l.legs.some((g) => g.event === card.title)) continue;
+    // kpm5: a pair the rule check does not accept is no lock-in; its gap at the stored quotes is a line below, with the reason.
+    if (!venueOk || notLockIn(l) || !l.legs.some((g) => g.event === card.title)) continue;
     // Nothing standing at the quote: a lock-in that rounds to $0.00 is not money on the table.
     if (!(l.profit >= 0.005) || !(l.outlay >= 0.005)) continue;
     out.push({ kind: "lock-in set", text: `${l.kind === "cross" ? "A pair across the two exchanges" : "A set of this question's outcomes"} ${lockWorth(l).text}`, profit: l.profit, checkedAt: l.checkedAt, url: l.url || null, beatsBills: lockWorth(l).beatsBills });
   }
   for (const o of outcomes) {
-    if (o.other?.afterFees != null && o.other.afterFees > EPS) out.push({ kind: "cross gap", text: `"${o.label}": holding both sides across the exchanges pays ${fmtCents(o.other.afterFees)} a pair after fees, at the stored quotes`, profit: o.other.afterFees, ...crossTimes(card.venue, o.seenAt, o.other), url: o.other.url || null });
+    if (o.other?.afterFees == null || !(o.other.afterFees > EPS)) continue;
+    const check = o.other.check ?? UNCHECKED;
+    out.push({ kind: "cross gap", ...(check.same ? {} : { unsure: check.words }), text: check.same ? `"${o.label}": holding both sides across the exchanges pays ${fmtCents(o.other.afterFees)} a pair after fees, at the stored quotes` : `"${o.label}": both sides across the exchanges add to ${(o.other.afterFees * 100).toFixed(1)}¢ under $1 after fees, at the stored quotes. Not a lock-in. ${check.words.replace(/\.$/, "")}`, profit: o.other.afterFees, ...crossTimes(card.venue, o.seenAt, o.other), url: o.other.url || null });
   }
   for (const r of rows) {
     if (r.bid == null || r.ask == null) continue;
@@ -805,13 +813,13 @@ const usd = (x: number) => `$${x >= 100 ? Math.round(x).toLocaleString("en-US") 
 const cents = (x: number) => `${(x * 100).toFixed(1)}¢`;
 
 /** The strict cross-exchange match index: a key held by exactly one market on each exchange. */
-export function otherIndex(rows: CardBet[], matched: Set<string>): (r: CardBet) => (OtherSide & { closesAt?: string | null; volumeDay?: number | null }) | null {
+export function otherIndex(rows: CardBet[], matched: Set<string>, checkOf?: CheckOf): (r: CardBet) => (OtherSide & { closesAt?: string | null; volumeDay?: number | null; check?: PairCheck }) | null {
   const byKey = new Map<string, CardBet>();
   for (const x of rows) if (x.matchKey && matched.has(x.matchKey)) byKey.set(`${x.venue}|${x.matchKey}`, x);
   return (r) => {
     if (!r.matchKey || !matched.has(r.matchKey)) return null;
     const t = byKey.get(`${r.venue === "kalshi" ? "polymarket" : "kalshi"}|${r.matchKey}`);
-    return t ? { venue: t.venue, id: t.id, bid: t.bid, ask: t.ask, price: t.price, feeRate: t.feeRate, url: t.url, seenAt: t.seenAt, closesAt: t.closesAt, volumeDay: t.volumeDay } : null;
+    return t ? { venue: t.venue, id: t.id, bid: t.bid, ask: t.ask, price: t.price, feeRate: t.feeRate, url: t.url, seenAt: t.seenAt, closesAt: t.closesAt, volumeDay: t.volumeDay, ...(checkOf ? { check: r.venue === "kalshi" ? checkOf(r, t) : checkOf(t, r) } : {}) } : null;
   };
 }
 
@@ -821,8 +829,8 @@ export function otherIndex(rows: CardBet[], matched: Set<string>): (r: CardBet) 
  * one exchange's events (the other's prices still shown beside matched outcomes); "both" keeps every event, a Kalshi
  * event standing for the pair where the two are matched.
  */
-export function buildCards(rows: CardBet[], opts: { venue: "kalshi" | "polymarket" | "both"; matched: Set<string>; cells: RecordCell[]; rules: PickRule[]; locks: KeptLock[]; now: number }): EventCard[] {
-  const otherFor = otherIndex(rows, opts.matched);
+export function buildCards(rows: CardBet[], opts: { venue: "kalshi" | "polymarket" | "both"; matched: Set<string>; cells: RecordCell[]; rules: PickRule[]; locks: KeptLock[]; now: number; checkOf?: CheckOf }): EventCard[] {
+  const otherFor = otherIndex(rows, opts.matched, opts.checkOf);
   const groups = new Map<string, CardBet[]>();
   for (const r of rows) {
     if (opts.venue !== "both" && r.venue !== opts.venue) continue;
@@ -927,6 +935,8 @@ export function opportunities(input: {
   per?: number;
   /** kpm1: filled with the gaps left out because a quote is too old, widest first, so the page can say so. */
   agedGaps?: Opportunity[];
+  /** kpm5: the rule check of a matched pair, the Kalshi listing first. A pair without one is said to be unchecked. */
+  checkOf?: CheckOf;
 }): Opportunity[] {
   const per = input.per ?? 5;
   const venueOk = (v: string) => input.venue === "both" || v === input.venue || v === "both";
@@ -934,16 +944,17 @@ export function opportunities(input: {
   const out: Opportunity[] = [];
   // kpm1: the sets that earn more than Treasury bills over the wait first, then the ones not known, most dollars first.
   const rank = (l: KeptLock) => (({ true: 0, null: 1, false: 2 }) as Record<string, number>)[String(lockWorth(l).beatsBills)];
-  const locks = input.locks.filter((l) => venueOk(l.venue) && l.profit > 0).sort((a, b) => rank(a) - rank(b) || b.profit - a.profit).slice(0, per);
+  const locks = input.locks.filter((l) => venueOk(l.venue) && l.profit > 0 && !notLockIn(l)).sort((a, b) => rank(a) - rank(b) || b.profit - a.profit).slice(0, per);
   for (const l of locks) out.push({ kind: "lock-in set", title: l.title, detail: lockWorth(l).text, venue: l.venue, url: l.url || null, at: l.checkedAt, value: l.profit, beatsBills: lockWorth(l).beatsBills });
-  const otherFor = otherIndex(input.rows, input.matched);
+  const otherFor = otherIndex(input.rows, input.matched, input.checkOf);
   const gaps: Opportunity[] = [];
   for (const r of open) {
     if (r.venue !== "kalshi") continue;
     const t = otherFor(r);
     if (!t) continue;
     const g = pairGapShown(r, t, input.now);
-    if (g != null && g > EPS) gaps.push({ kind: "cross gap", title: r.outcome && r.outcome !== r.event ? `${r.event}: ${r.outcome}` : r.event, detail: `${fmtCents(g)} a pair after fees at the stored quotes; the two exchanges' rules may differ`, venue: "both", url: r.url || null, at: r.seenAt && t.seenAt ? oldestRead([r.seenAt, t.seenAt]) : null, value: g, legs: [{ venue: r.venue, at: r.seenAt }, { venue: t.venue, at: t.seenAt }] });
+    const check = t.check ?? UNCHECKED;
+    if (g != null && g > EPS) gaps.push({ kind: "cross gap", title: r.outcome && r.outcome !== r.event ? `${r.event}: ${r.outcome}` : r.event, detail: `${check.same ? `${fmtCents(g)} a pair after fees at the stored quotes` : `the two sides add to ${(g * 100).toFixed(1)}¢ under $1 after fees at the stored quotes`}. ${check.words}`, venue: "both", url: r.url || null, at: r.seenAt && t.seenAt ? oldestRead([r.seenAt, t.seenAt]) : null, value: g, legs: [{ venue: r.venue, at: r.seenAt }, { venue: t.venue, at: t.seenAt }] });
   }
   // kpm1: gaps whose two quotes are both within the verdicts' age limit; the rest are kept apart (agedGaps) and said, not listed.
   out.push(...gaps.filter((g) => gapCurrent(g, input.now)).sort((a, b) => b.value - a.value).slice(0, per));

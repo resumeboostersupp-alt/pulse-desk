@@ -65,11 +65,12 @@ import { oldestRead, tooOldToCompare } from "@/lib/quote-age";
 import { readPairQuotes } from "@/lib/pair-quotes.server";
 import { partShut, shutCounts, shutNow, type ShutWhy } from "@/lib/shut-markets";
 import { readShut } from "@/lib/shut-markets.server";
-import { byEdge, EDGE_KINDS, EDGE_NAMES, countWords, hitWords, openState, recordLine, VERDICT_ID, verdictFor, type AnyEdgeKind, type Verdict } from "@/lib/bet-verdict";
+import { byEdge, EDGE_KINDS, EDGE_NAMES, countWords, hitWords, openState, recordLine, VERDICT_ID, verdictFor, type AnyEdgeKind, type Edge, type Verdict } from "@/lib/bet-verdict";
 import { verdictContext, type VerdictContext } from "@/lib/bet-verdict.server";
 import { ladderEdges, shownVerdict, type ShownVerdict } from "@/lib/bets6";
 import { withOwn } from "@/lib/buys14/own-buy";
 import { gateHistory } from "@/lib/bets7";
+import { pairCheckOf } from "@/lib/best-bets";
 import { noBuySentence } from "@/lib/bp13/map";
 import { getJson, hostOf, isRefusal, refusedSince, timeLeft } from "@/lib/bets-guard";
 import { parseKalshiTrades, parsePolyBook, parseSeriesMeta, type SeriesMeta, type Trade } from "@/lib/kalshi-sources";
@@ -374,14 +375,17 @@ export type BoardQuery = { /** bets5: only markets whose verdict is BUY YES or B
 
 const matchIndex = new WeakMap<Stored, Map<string, BoardBet>>();
 /** The same bet on the other exchange, by the strict match key, or null. */
-function otherSide(r: BoardBet, s: Stored): OtherSide | null {
+function twinOf(r: BoardBet, s: Stored): BoardBet | undefined {
   let byKey = matchIndex.get(s);
   if (!byKey) {
     byKey = new Map<string, BoardBet>();
     for (const x of s.rows) if (x.matchKey && s.matched.has(x.matchKey)) byKey.set(`${x.venue}|${x.matchKey}`, x);
     matchIndex.set(s, byKey);
   }
-  const there = r.matchKey && s.matched.has(r.matchKey) ? byKey.get(`${r.venue === "kalshi" ? "polymarket" : "kalshi"}|${r.matchKey}`) : undefined;
+  return r.matchKey && s.matched.has(r.matchKey) ? byKey.get(`${r.venue === "kalshi" ? "polymarket" : "kalshi"}|${r.matchKey}`) : undefined;
+}
+function otherSide(r: BoardBet, s: Stored): OtherSide | null {
+  const there = twinOf(r, s);
   return there ? { venue: there.venue, id: there.id, bid: there.bid, ask: there.ask, price: there.price, feeRate: there.feeRate, url: there.url, seenAt: there.seenAt, bidSize: there.bidSize, askSize: there.askSize, closesAt: there.closesAt, volumeDay: there.volumeDay } : null;
 }
 
@@ -436,7 +440,15 @@ export function rawVerdicts(s: Stored, ctx: VerdictContext | null, now: number):
 }
 
 type Shown = Map<string, ShownVerdict>;
-const shownKept = new WeakMap<Map<string, Verdict>, { ladders: ReturnType<typeof ladderEdges>; ladder?: Shown; board?: Shown }>();
+/** One verdict as a view shows it. */
+function asShown(r: BoardBet, v: Verdict, ctx: VerdictContext | null, now: number, ladder: Edge | null, view: "ladder" | "board"): ShownVerdict {
+  // bets7: a BUY resting only on history at this price is NO BET unless 2026-12-20-bets7-history-v2-backtest passed
+  // the market's hours to close (bets7.ts gateHistory); then the depth, fill and ladder rules as bets6 shows them.
+  const recordOf = (kind: AnyEdgeKind) => recordLine(kind, ctx?.record, kind === "fair" ? (ctx?.refs.get(`${r.venue}|${r.id}`) ?? null) : null, r.venue);
+  const said = view === "ladder" ? v : gateHistory(v, r, ctx?.historyGate ?? null, now, ctx?.record?.own?.history ?? null, recordOf, ctx?.v2Line ?? null);
+  return shownVerdict(said, r, now, ladder, ctx?.ladderLine ?? null);
+}
+const shownKept = new WeakMap<Map<string, Verdict>, { ladders: ReturnType<typeof ladderEdges>; ladder?: Shown; board?: Shown; visitor?: Shown }>();
 /**
  * The verdicts as one of the two views shows them, each worked out once per shown board and only when asked: a page
  * needs the board's, the ladder record's job the ladder's (tabs27; both were worked out on every first visit).
@@ -448,28 +460,59 @@ function shownView(s: Stored, ctx: VerdictContext | null, now: number, view: "la
   if (!k) shownKept.set(raw, (k = { ladders: ladderEdges(s.rows.filter((r) => isOpen(r, now)), now) }));
   const had = k[view];
   if (had) return had;
-  const forward = ctx?.record?.own?.history ?? null;
   const out: Shown = new Map();
   for (const r of s.rows) {
     const key = `${r.venue}|${r.id}`;
     const v = raw.get(key);
     if (!v) continue;
-    // bets7: a BUY resting only on history at this price is NO BET unless 2026-12-20-bets7-history-v2-backtest passed
-    // the market's hours to close (bets7.ts gateHistory); then the depth, fill and ladder rules as bets6 shows them.
-    const recordOf = (kind: AnyEdgeKind) => recordLine(kind, ctx?.record, kind === "fair" ? (ctx?.refs.get(key) ?? null) : null, r.venue);
-    const said = view === "ladder" ? v : gateHistory(v, r, ctx?.historyGate ?? null, now, forward, recordOf, ctx?.v2Line ?? null);
-    out.set(key, shownVerdict(said, r, now, k.ladders.get(key) ?? null, ctx?.ladderLine ?? null));
+    out.set(key, asShown(r, v, ctx, now, k.ladders.get(key) ?? null, view));
   }
   k[view] = out;
   return out;
 }
+/**
+ * kpm5: the board's verdicts as a visitor sees them. A BUY on "both sides for under a dollar" holds only when the two
+ * listings are one bet, so where the rule check (pair-check.ts) does not accept the pair, the market is judged without
+ * its other exchange and the reason says so. With no such pair this is the board's own map. The forward records read
+ * recordVerdicts and keep the rule they registered.
+ */
+function visitorVerdicts(s: Stored, ctx: VerdictContext | null, now: number): Shown {
+  const raw = rawVerdicts(s, ctx, now);
+  const board = shownView(s, ctx, now, "board");
+  const k = shownKept.get(raw)!;
+  if (k.visitor) return k.visitor;
+  const checkOf = pairCheckOf(ctx?.series);
+  let alone: Map<string, Verdict> | null = null;
+  const why = new Map<string, string>();
+  for (const r of s.rows) {
+    const key = `${r.venue}|${r.id}`;
+    const gap = raw.get(key)?.edges.find((e) => e.kind === "cross");
+    const there = gap ? twinOf(r, s) : undefined;
+    if (!gap || !there) continue;
+    const check = r.venue === "kalshi" ? checkOf(r, there) : checkOf(there, r);
+    if (check.same) continue;
+    (alone ??= new Map()).set(key, verdictFor(r, { other: null, cells: ctx?.cells ?? [], ref: ctx?.refs.get(key) ?? null, record: ctx?.record }, now));
+    why.set(key, `the two exchanges' sides add to ${(gap.edge * 100).toFixed(1)}¢ under $1 after fees, but this is not a lock-in. ${check.words}`);
+  }
+  if (!alone) return (k.visitor = board);
+  const out: Shown = new Map(board);
+  for (const r of s.rows) {
+    const key = `${r.venue}|${r.id}`;
+    const v = alone.get(key);
+    if (!v) continue;
+    const shown = asShown(r, v, ctx, now, k.ladders.get(key) ?? null, "board");
+    out.set(key, shown.call === "NO BET" ? { ...shown, reason: why.get(key)! } : shown);
+  }
+  return (k.visitor = out);
+}
+
 /**
  * bets6: the verdicts as the boards show them (bets6.ts shownVerdict): the registered verdict with the depth behind each
  * BUY and the quote's time, and NO BET where $25 cannot fill at the price. bets7: with the history gate (bets7.ts
  * gateHistory). The "Bets only" view and its counts read this.
  */
 export function boardVerdicts(s: Stored, ctx: VerdictContext | null, now: number): Map<string, ShownVerdict> {
-  const base = shownView(s, ctx, now, "board");
+  const base = visitorVerdicts(s, ctx, now);
   // buys14 (2026-12-28-buys14-own-chance-buy-shown): null until one of our own forecasts has passed its after-fee test.
   const own = ctx?.own;
   if (!own) return base;

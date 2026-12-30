@@ -292,7 +292,7 @@ test("one outcome and side is one row: the stronger reason stands and the weaker
 });
 
 test("a kept set that pays whatever happens is a lock-in row naming its legs; a stale check says so", () => {
-  const locks = [{ kind: "deadline", venue: "kalshi", title: "Rate cut by March or by June", legs: [{ event: "Cut by March?", url: "u1" }, { event: "Cut by June?", url: "u2" }], labels: ["Yes", "No"], profit: 0.04, outlay: 0.96, checkedAt: iso(NOW - 90 * MIN), url: "u1" }];
+  const locks = [{ kind: "threshold", venue: "kalshi", title: "Rate cut by March or by June", legs: [{ event: "Cut by March?", url: "u1" }, { event: "Cut by June?", url: "u2" }], labels: ["Yes", "No"], profit: 0.04, outlay: 0.96, checkedAt: iso(NOW - 90 * MIN), url: "u1" }];
   const part = buildBestBets(input({ locks }), NOW);
   assert.equal(part.rows.length, 1);
   const r = part.rows[0];
@@ -388,7 +388,7 @@ test("Kalshi's series sources stand in where a Kalshi rule names none, and make 
 // for a kept cross-exchange set: the set's whole outlay in dollars ($4,529.68 at the sizes the check found) was drawn
 // as one contract's price in cents.
 test("debug2: a kept set's price line gives the whole set's cost in dollars, never one contract's price in cents", () => {
-  const locks = [{ kind: "cross", venue: "kalshi", title: "2028 Democratic presidential nominee (In 2028): Raphael Warnock", legs: [{ event: "2028 Democratic presidential nominee (In 2028)", url: "u1" }, { event: "Democratic Presidential Nominee 2028", url: "u2" }], labels: [], profit: 39.32, outlay: 4529.68, checkedAt: iso(NOW - 1 * MIN), url: "u1" }];
+  const locks = [{ check: { same: true, words: "Same bet." }, kind: "cross", venue: "kalshi", title: "2028 Democratic presidential nominee (In 2028): Raphael Warnock", legs: [{ event: "2028 Democratic presidential nominee (In 2028)", url: "u1" }, { event: "Democratic Presidential Nominee 2028", url: "u2" }], labels: [], profit: 39.32, outlay: 4529.68, checkedAt: iso(NOW - 1 * MIN), url: "u1" }];
   const r = buildBestBets(input({ locks }), NOW).rows[0];
   const line = priceLine(r) ?? "";
   assert.match(line, /\$4,529\.68/);
@@ -400,7 +400,7 @@ test("debug2: a kept set's price line gives the whole set's cost in dollars, nev
 
 // debug2 (2026-12-13): the Today card's top three read "Sarah Huckabee Sanders · Yes on Kalshi 2513788.6¢ after the fee".
 test("debug2: the Today card gives a kept set's cost in dollars for the whole set, and a contract's in cents", () => {
-  const locks = [{ kind: "cross", venue: "kalshi", title: "2028 Republican presidential nominee (In 2028): Sarah Huckabee Sanders", legs: [{ event: "a", url: "u1" }, { event: "b", url: "u2" }], labels: [], profit: 120.5, outlay: 25137.89, checkedAt: iso(NOW - 1 * MIN), url: "u1" }];
+  const locks = [{ check: { same: true, words: "Same bet." }, kind: "cross", venue: "kalshi", title: "2028 Republican presidential nominee (In 2028): Sarah Huckabee Sanders", legs: [{ event: "a", url: "u1" }, { event: "b", url: "u2" }], labels: [], profit: 120.5, outlay: 25137.89, checkedAt: iso(NOW - 1 * MIN), url: "u1" }];
   const r = buildBestBets(input({ locks }), NOW).rows[0];
   const name = (v: string) => (v === "kalshi" ? "Kalshi" : "Polymarket");
   assert.equal(glanceCost(r, name), "the whole set $25,137.89 with fees");

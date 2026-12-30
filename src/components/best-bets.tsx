@@ -206,7 +206,7 @@ export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
   const at = open == null ? -1 : part.rows.findIndex((r) => r.key === open);
   const row = at >= 0 ? part.rows[at] : null;
   const tiles: Array<[string, number, string]> = [
-    ["True lock-ins", h.lockIns, "Both sides of one question for under $1 after fees, with the same settlement source and close, live books, and a gap larger than the quotes' age can move; or a set the regular check kept at live prices."],
+    ["True lock-ins", h.lockIns, "Both sides of one question for under $1 after fees, with the same settlement source and close, live books, and a gap larger than the quotes' age can move; or a set the regular check kept at live prices, a pair across the two exchanges only where the same check accepts it as one bet."],
     ["Outside-view gaps beyond cost", h.outsideGaps, "Outcomes where outside sources differ from this price by more than their own spread, the cost to act and the quote's age."],
     ["Model flags", h.modelFlags, `Outcomes where the site's own reference clears its whole range after the fee.${h.modelLeans ? ` ${h.modelLeans} weaker ${h.modelLeans === 1 ? "lean is" : "leans are"} listed under them: the reference leans that way but its own range reaches the price.` : ""}`],
     ["Price savings", h.savings, "The same contract cheaper on one exchange after both fees. A saving, not an edge."],
@@ -240,6 +240,14 @@ export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
             {old.length} more {old.length === 1 ? "row was" : "rows were"} on the stored list but {old.length === 1 ? "is" : "are"} not ranked, because a price is over {MAX_COMPARE_AGE_MIN} minutes old: {old.slice(0, 3).map((a) => `${a.name} (${a.label.toLowerCase()}; ${a.why.replace(/^Not compared: /, "").replace(/\.$/, "")})`).join("; ")}{old.length > 3 ? "; and others" : ""}.
           </p>
         )}
+        {part.notLockIns?.length ? (
+          <details className="mt-1 text-xs text-muted" data-not-lockins="">
+            <summary className="min-h-11 cursor-pointer py-1 sm:min-h-0"><span className="text-warn">Not lock-ins: {part.notLockIns.length} {part.notLockIns.length === 1 ? "pair" : "pairs"} under $1.</span> We cannot confirm that both sides are the same bet. Both could lose. See each reason.</summary>
+            <ul className="space-y-1 pb-1">
+              {part.notLockIns.map((x) => <li key={x.key}><span className="font-medium text-fg">{x.name}.</span> {x.why}</li>)}
+            </ul>
+          </details>
+        ) : null}
         {part.note && <p className="mt-1 text-xs text-warn">{part.note}</p>}
       </div>
       {part.rows.length === 0 ? (

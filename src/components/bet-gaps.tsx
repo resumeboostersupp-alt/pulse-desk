@@ -31,7 +31,7 @@ const SEEN_KEY = "pulse-desk-gap-seen";
 function worth(gap: CrossGap, stake: number | null, rate: number | null) {
   const walk = gap.live?.walk;
   // A pair set aside as not one bet locks in nothing, so it adds nothing to what can be locked in.
-  if (gap.differs || !walk || !(walk.pairs > 0)) return null;
+  if (gap.differs || gap.unsure || !walk || !(walk.pairs > 0)) return null;
   const at = stake != null ? atStake(walk.steps, stake) : { pairs: walk.pairs, outlay: walk.outlay, profit: walk.profit };
   // audit20: the walk may now start with a stretch eaten by Kalshi's round-up that the pairs behind it pay for; a stake
   // that stops inside it locks in nothing.
@@ -82,7 +82,7 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
           } catch { /* it will alert again next time */ }
           if (quiet || !fresh.length || typeof Notification === "undefined" || Notification.permission !== "granted") return;
           const top = fresh.sort((a, b) => b.profit - a.profit)[0];
-          new Notification(fresh.length > 1 ? `Pulse Desk: ${fresh.length} price gaps opened` : "Pulse Desk: a price gap opened", { body: `${top.label}: ${money(top.profit)} locked in for ${money(top.outlay)} at the last check. It may already be gone.` });
+          new Notification(fresh.length > 1 ? `Pulse Desk: ${fresh.length} price gaps opened` : "Pulse Desk: a price gap opened", { body: `${top.label}: ${money(top.profit)} under what one side pays, on ${money(top.outlay)}, at the last check. Read both rules: it locks in money only if both sides are one bet. It may already be gone.` });
         })
         .catch(() => undefined);
     // The first look only notes what is already open, so switching alerts on does not announce old gaps.
@@ -135,7 +135,7 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
             <div className="rounded-lg border border-border px-3 py-2">
               <p className="text-xs uppercase tracking-wider text-muted">Pay after both fees, now</p>
               <p className="mt-0.5 font-mono text-lg">{gaps.liveChecked ? paying.length : "—"} <span className="font-sans text-xs text-muted">of {gaps.liveChecked} pairs checked</span></p>
-              <p className="text-xs text-muted">{paying.length ? `${money(total)} in all${stake != null ? `, at up to ${money(stake)} each` : ", buying everything on offer"}` : gaps.liveChecked ? "Nothing can be locked in at this moment." : gaps.liveNote || "The live check did not run."}</p>
+              <p className="text-xs text-muted">{paying.length ? `${money(total)} in all${stake != null ? `, at up to ${money(stake)} each` : ", buying everything on offer"}` : gaps.liveChecked ? "No pair confirmed as one bet pays at this moment." : gaps.liveNote || "The live check did not run."}</p>
             </div>
             <div className="rounded-lg border border-border px-3 py-2">
               <p className="text-xs uppercase tracking-wider text-muted">Of those, beat cash</p>
@@ -158,7 +158,7 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
                 <>
                   <span className="text-up">Alerts on in this browser</span>
                   <label className="flex items-center gap-1 text-muted">
-                    for gaps locking in at least $
+                    for gaps of at least $
                     <input inputMode="decimal" aria-label="Smallest gap to alert on, in dollars" value={alert.min} onChange={(event) => keep({ on: true, min: Number(event.target.value.replace(/[^0-9.]/g, "")) || 1 })} className="min-h-11 w-16 rounded-md border border-border bg-bg px-2 py-0.5 font-mono text-base sm:text-sm" />
                   </label>
                   <button type="button" onClick={() => keep({ ...alert, on: false })} className="inline-flex min-h-11 items-center px-2 text-primary hover:underline">Turn off</button>
@@ -170,7 +170,7 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
             {alertNote && <span className="text-down">{alertNote}</span>}
           </div>
           <p className="border-t border-border px-4 py-3 text-xs text-muted">
-            Read this first. Nothing tested on this site can say a price is wrong by judgement. What can be shown is arithmetic: if "yes" on one exchange and "no" on the other together cost less than the dollar the pair must pay, one of the two prices is off, whichever way the question ends. {gaps.liveChecked ? `Pairs are found in the stored list (as of ${gaps.asOf ?? "the last refresh"} UTC) and were asked of both exchanges again at ${gaps.liveAt} UTC.` : `These are stored quotes as of ${gaps.asOf ?? "the last refresh"} UTC, hours old.`} What is not in any figure here: the seconds between your two orders, in which the second price can move and leave you holding one side; the cost of getting dollars onto Polymarket, which settles in a dollar-pegged token, and back; and tax. Alerts only work while this site is open in a tab, and a gap that raised one has often closed by the time you look. This site cannot place orders.
+            Read this first. Nothing tested on this site can say a price is wrong by judgement. What can be shown is arithmetic: if "yes" on one exchange and "no" on the other together cost less than the dollar the pair must pay, one of the two prices is off, provided both sides are the same bet. A pair the site cannot confirm as one bet says so and is not counted. {gaps.liveChecked ? `Pairs are found in the stored list (as of ${gaps.asOf ?? "the last refresh"} UTC) and were asked of both exchanges again at ${gaps.liveAt} UTC.` : `These are stored quotes as of ${gaps.asOf ?? "the last refresh"} UTC, hours old.`} What is not in any figure here: the seconds between your two orders, in which the second price can move and leave you holding one side; the cost of getting dollars onto Polymarket, which settles in a dollar-pegged token, and back; and tax. Alerts only work while this site is open in a tab, and a gap that raised one has often closed by the time you look. This site cannot place orders.
           </p>
           <div className="overflow-x-auto border-t border-border">
             <table className="w-full text-left text-sm">
@@ -204,10 +204,11 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
                           Traded in the last day: Kalshi {vol("kalshi", gap.kalshi.volumeDay)}, Polymarket {vol("polymarket", gap.polymarket.volumeDay)}. At the stored quotes, the gap after both fees as a yearly rate on the money tied up (price and fees) until the later close: {typeof gap.yearly === "number" && Number.isFinite(gap.yearly) ? `${gap.yearly >= 0 ? "+" : "−"}${Math.abs(gap.yearly * 100).toFixed(1)}% a year` : "–"}.
                         </span>
                         {gap.differs && <span className="block text-xs text-down">Set aside, not counted: {gap.differs}. If those dates decide the bet, buying both sides locks in nothing.</span>}
+                        {!gap.differs && gap.unsure && <span className="block text-xs text-down">Not counted as a lock-in: {gap.unsure} Both sides could lose.</span>}
                         {there && gap.flags.map((flag) => (
                           <span key={flag} className="block text-xs text-down">Check: {flag}</span>
                         ))}
-                        {(there || gap.differs) && gap.rules && (
+                        {(there || gap.differs || gap.unsure) && gap.rules && (
                           <details className="mt-0.5 text-xs text-muted">
                             <summary className="inline-flex min-h-11 cursor-pointer items-center text-primary">{gap.flags.length ? "Read both sets of rules" : "No difference caught by machine. Read both sets of rules"}</summary>
                             <p className="mt-1"><span className="font-medium text-fg">Kalshi:</span> {gap.rules.kalshi || "not published in its listing."}</p>
@@ -223,12 +224,12 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
                       </td>
                       {/* audit20 (owner 2026-12-24): one figure, a pair costed as one order a side of up to 100 contracts (the
                           board's), limited by the depth the walk finds; "eaten on one contract" is only the hover note. */}
-                      <td className={`px-2 py-1.5 font-mono ${live && live.net > 0 && !gap.differs ? "text-up" : ""} text-right`} title={live && live.net > 0 && live.net1 != null && !(live.net1 > 0) && !gap.differs ? "Eaten by fees on one contract a side: Kalshi rounds each order's fee up to the cent." : undefined}>
+                      <td className={`px-2 py-1.5 font-mono ${live && live.net > 0 && !gap.differs && !gap.unsure ? "text-up" : ""} text-right`} title={live && live.net > 0 && live.net1 != null && !(live.net1 > 0) && !gap.differs ? "Eaten by fees on one contract a side: Kalshi rounds each order's fee up to the cent." : undefined}>
                         {!live ? <span className="font-sans">could not be checked</span> : gap.differs ? <span className="font-sans text-muted">set aside</span> : live.net > 0 ? `+${(live.net * 100).toFixed(1)}¢` : live.gap > 0 ? <span className="font-sans">eaten by fees</span> : <span className="font-sans">gone: both now cost {((1 - live.gap) * 100).toFixed(1)}¢</span>}
                         {live && live.gap > 0 && !gap.differs && <span className="block font-sans text-xs text-muted">{(live.gap * 100).toFixed(1)}¢ gap less {(live.fees * 100).toFixed(1)}¢ fees a pair{live.contracts ? `, on ${live.contracts.toLocaleString("en-US")} as one order a side` : ""}</span>}
                       </td>
                       <td className="px-2 py-1.5 font-mono text-right">
-                        {!live || !(live.gap > 0) || gap.differs ? "—" : !w ? <span className="font-sans">{live.shares == null && !live.walk?.steps.length ? "size not published" : "under one pair pays"}</span> : (
+                        {!live || !(live.gap > 0) || gap.differs || gap.unsure ? "—" : !w ? <span className="font-sans">{live.shares == null && !live.walk?.steps.length ? "size not published" : "under one pair pays"}</span> : (
                           <>
                             <span className="text-up">+{money(w.profit)}</span>
                             <span className="block font-sans text-xs text-muted">{w.pairs.toLocaleString("en-US")} pairs for {money(w.outlay)} put in{w.capped ? "; the books hold no more that pays" : ""}{live.walk?.deep ? "" : "; best prices only"}</span>
@@ -286,7 +287,7 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
                         <th className="py-1 pr-2 font-normal">First seen</th>
                         <th className="py-1 pr-2 text-right font-normal">Open for</th>
                         <th className="py-1 pr-2 text-right font-normal">Checks</th>
-                        <th className="py-1 pr-2 text-right font-normal">Locked in</th>
+                        <th className="py-1 pr-2 text-right font-normal">Left after fees</th>
                         <th className="py-1 pr-2 text-right font-normal">Put in</th>
                         <th className="py-1 font-normal">Beat cash?</th>
                       </tr>

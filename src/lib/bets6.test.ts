@@ -308,9 +308,9 @@ test("the board's BUY filters: edge after fees at least, and kinds whose test wa
   const sql = await migratedDb();
   // A matched pair with a locked gap of about 5¢ (as in bet-verdict.server.test.ts).
   await sql.query(
-    `insert into bets (venue, id, event_id, event, outcome, category, price, bid, ask, bid_size, ask_size, volume_day, closes_at, url, exclusive, seen_at, match_key, fee_rate)
-     values ('kalshi', 'K-PAIR', 'KE', 'Will it rain in Paris on Friday?', 'Yes', 'Climate and Weather', 0.44, 0.43, 0.45, 2000, 2000, 5000, now() + interval '3 days', '', false, now() - interval '5 minutes', 'rain-paris-friday', 0.07),
-            ('polymarket', 'P-PAIR', 'PE', 'Will it rain in Paris on Friday?', 'Yes', 'Weather', 0.525, 0.52, 0.53, null, null, 8000, now() + interval '3 days', '', false, now() - interval '6 minutes', 'rain-paris-friday', 0)`,
+    `insert into bets (venue, id, event_id, event, outcome, category, price, bid, ask, bid_size, ask_size, volume_day, closes_at, url, exclusive, seen_at, match_key, fee_rate, settles)
+     values ('kalshi', 'K-PAIR', 'KE', 'Will it rain in Paris on Friday?', 'Yes', 'Climate and Weather', 0.44, 0.43, 0.45, 2000, 2000, 5000, now() + interval '3 days', '', false, now() - interval '5 minutes', 'rain-paris-friday', 0.07, 'Meteo-France'),
+            ('polymarket', 'P-PAIR', 'PE', 'Will it rain in Paris on Friday?', 'Yes', 'Weather', 0.525, 0.52, 0.53, null, null, 8000, now() + interval '3 days', '', false, now() - interval '6 minutes', 'rain-paris-friday', 0, 'Meteo-France')`,
   );
   const { marketBoard } = await import("./bets-board.server.ts");
   const only = await marketBoard(sql as never, { venue: "kalshi", bets: true });

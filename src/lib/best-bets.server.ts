@@ -90,6 +90,17 @@ async function safe<T>(p: Promise<T>, d: T): Promise<T> {
   }
 }
 
+/** The stored facts of the listings named, open ones only, by "venue|id", each Kalshi listing with its series' source (kpm5: the one read behind every rule check). */
+export async function storedFacts(sql: Sql, keys: ReadonlyArray<readonly [string, string]>): Promise<Map<string, Fact>> {
+  const list = keys.slice(0, 4000);
+  if (!list.length) return new Map();
+  const [rows, series] = await Promise.all([sql.query(FACTS_SQL, [list.map((x) => x[0]), list.map((x) => x[1])]) as Promise<Array<Record<string, unknown>>>, seriesSources(sql)]);
+  return new Map(rows.map((r) => withSeriesSource(rawFact(r), series)).map((f) => [`${f.venue}|${f.id}`, f]));
+}
+/** The settlement sources Kalshi lists for its series; null when none is stored or the read failed. */
+export const seriesSources = (sql: Sql): Promise<SeriesSources | null> =>
+  safe((sql.query(`select value from kv where key = $1`, [SERIES_SOURCES_KEY]) as Promise<Array<Record<string, unknown>>>).then((r) => asJson<SeriesSources>(r[0]?.value) ?? null), null as SeriesSources | null);
+
 /** The list from stored rows only. `flags` are the ranked reference rows the picks step has just built. Never throws for a missing table. */
 export async function buildBest(sql: Sql, flags: readonly BetRow[], now: number): Promise<BestBetsPart> {
   type Row = Record<string, unknown>;
@@ -97,13 +108,10 @@ export async function buildBest(sql: Sql, flags: readonly BetRow[], now: number)
     safe(sql.query(BEST_PAIRS_SQL) as Promise<Row[]>, null as Row[] | null),
     safe(sql.query(`select venue, event_id, read from bet_outside where read->>'state' = 'same' limit 2000`) as Promise<Row[]>, [] as Row[]),
     safe(sql.query(MOVED_SQL) as Promise<Row[]>, [] as Row[]),
-    safe(import("./bet-value.server.ts").then(async (m) => (await import("./bet-value.ts")).provenLocks(await m.keptLocks(sql))), [] as LockIn[]),
+    safe(import("./bet-value.server.ts").then(async (m) => (await import("./bet-value.ts")).provenLocks(await m.keptLocks(sql, now))), [] as LockIn[]),
   ]);
   // Kalshi's series sources, where the listing's own rule names none (bets.server.ts readSeriesSources).
-  const series = await safe(
-    (sql.query(`select value from kv where key = $1`, [SERIES_SOURCES_KEY]) as Promise<Row[]>).then((r) => asJson<SeriesSources>(r[0]?.value) ?? null),
-    null as SeriesSources | null,
-  );
+  const series = await seriesSources(sql);
   const factOf = (r: Record<string, unknown>, p = "") => withSeriesSource(rawFact(r, p), series);
   const pairs: PairIn[] = (pairRows ?? []).map((r) => ({ key: String(r.match_key), kalshi: factOf(r, "k_"), polymarket: factOf(r, "p_") }));
   const outside: OutsideIn[] = [];

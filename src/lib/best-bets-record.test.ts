@@ -49,7 +49,7 @@ test("the rows written are the list's top rows as shown: reason, legs with cost 
   assert.equal(save.detail.other?.venue === save.detail.legs[0].venue, false);
   assert.equal(legsToGrade(save.detail).length, 2, "a saving needs both listings' results");
   // A kept set on one exchange has no single listing: written, never gradable.
-  const set = bestPickRows(buildBestBets(input({ locks: [{ kind: "deadline", venue: "kalshi", title: "Cut by March or June", legs: [{ event: "A", url: "" }, { event: "B", url: "" }], labels: ["Yes", "No"], profit: 0.04, outlay: 0.96, checkedAt: iso(NOW), url: "" }] }), NOW), "2027-01-12", NOW);
+  const set = bestPickRows(buildBestBets(input({ locks: [{ kind: "threshold", venue: "kalshi", title: "Cut by March or June", legs: [{ event: "A", url: "" }, { event: "B", url: "" }], labels: ["Yes", "No"], profit: 0.04, outlay: 0.96, checkedAt: iso(NOW), url: "" }] }), NOW), "2027-01-12", NOW);
   assert.equal(set[0].detail.gradable, false);
   assert.match(set[0].subject, /^best:lock-in:set:/);
   // dataaudit2 W7 (debug2 B5): the quoted column is a one-share price; a set's dollars are not written into it.

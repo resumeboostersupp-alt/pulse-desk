@@ -73,7 +73,10 @@ export const loadBetGaps = createServerFn({ method: "POST" }).handler(async (): 
     const { getSql } = await import("@/lib/db");
     // The regular check's kept result when it is recent: opening the fold no longer asks the exchanges per visitor.
     const { pageBetGaps } = await import("@/lib/bets.server");
-    return await pageBetGaps(await getSql());
+    const sql = await getSql();
+    // kpm5: shown rows only; what the regular check writes down is not changed.
+    const { withPairChecks } = await import("@/lib/pair-check.server");
+    return await withPairChecks(sql, await pageBetGaps(sql));
   } catch {
     return null;
   }
