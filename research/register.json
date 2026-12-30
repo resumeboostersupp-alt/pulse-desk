@@ -16354,6 +16354,340 @@
       "entered": "2026-12-30 by the buytest2 builder. No result of an open test was read.",
       "whatWasSeenBefore": "The first run, on other seeds: lines 1 and 2 held in all 13 sets of 1,000 worlds. Line 4 failed: 1 of 18,000 calls had a different reason in the two programs (\"not over\" against \"not started\"), because the rules page had not said that a row after the day the data ends may not be looked at. The two judged strategies had already been priced again by the first version and both programs agreed on them; they are run once more with the second version.",
       "changed": "The rules page now says that no step looks at a row after the last known day, and what is done where shares traded are not held: the cost goes by price alone, no like names are chosen, and the call is marked \"size not known\". The second program was mended from the page alone. No bar moved."
+    },
+    {
+      "id": "2026-12-30-sig25-faulty-ones-again",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T12:25Z",
+      "family": "sig25-2026-12-30",
+      "strategyMap": [
+        [
+          "VM",
+          "L M S",
+          "after"
+        ],
+        [
+          "EXT",
+          "L M S",
+          "before"
+        ],
+        [
+          "EXEC",
+          "L M S",
+          "after"
+        ],
+        [
+          "REV",
+          "L M S",
+          "after"
+        ],
+        [
+          "XM",
+          "L M S",
+          "after"
+        ],
+        [
+          "TR",
+          "L M S",
+          "before"
+        ]
+      ],
+      "planItem": "sig25 (the faulty ones again, fairly; owner 2026-12-30: \"audit our strategies and upgrade them\"). sig24 called seventy tests not a fair test; research/sig25/list.json reads all seventy. Stored data can give four of them a fair test, and one kind of strategy had never been run on stocks. Entered alone in its commit, before any of the ten results was worked out.",
+      "claim": "TEN QUESTIONS, ONE BATCH. At least one of seven rules, asked again with the fault taken out, leads its opponent on stock prices its old test did not use.",
+      "replaces": {
+        "VM1, VML, VMM, VMS": "Never run on stocks. The whole-market test 2026-12-08-sig-15-vol-managed-exposure was void. Commodity, currency and bond funds: 2026-12-29-sig21-empty-cells-batch",
+        "MAX": "2026-12-06-explosive-h6-max-effect",
+        "STOP, BRACKET": "2026-12-02-exploder-exit-rules",
+        "BOUNCE, STRONG": "2026-12-08-sw2-families-history, families F4 and F5",
+        "AGE": "2026-12-01-trend-age"
+      },
+      "oldVerdicts": "Stay as they are. This is a new entry with its own answer.",
+      "expected": {
+        "all": "Nothing passes (85%). The correction needs about four times the error, and these rules were weak where they were tried.",
+        "VM1": "Behind by 0 to 0.1 point a month after costs",
+        "VML": "Ahead by 0.1 to 0.2 point a month before costs, t between 1 and 2.5; does not survive the correction",
+        "VMM": "0 to 0.2, t under 2",
+        "VMS": "Near 0 after costs",
+        "MAX": "The flagged trail like names by 0 to 0.5 point a month, t under 2",
+        "STOP": "Costs 0.5 to 2 points a trade: today's companies recovered",
+        "BRACKET": "Costs 0.5 to 2 points a trade",
+        "BOUNCE": "0 to 0.5 point ahead of SPY before costs, behind after",
+        "STRONG": "Within half a point of SPY either way before costs, behind after",
+        "AGE": "New and old trends within 0.3 point of each other"
+      },
+      "why": {
+        "VM": "Wild months tend to be followed by wild months and not by better ones, so holding less then should lose little gain (Moreira and Muir 2017); others found it does not hold up in real time (Cederburg and others 2020)",
+        "MAX": "People overpay for stocks that look like a lottery ticket (Bali, Cakici and Whitelaw 2011)",
+        "STOP, BRACKET": "Selling early helps only if falls go on falling; it hurts if they come back",
+        "BOUNCE": "Forced selling can push a price too far for a few days",
+        "STRONG": "Slow news within an industry (Moskowitz and Grinblatt 1999)",
+        "AGE": "A visitor often buys months into a rise and wants to know whether that is late"
+      },
+      "notTheReason": "None is here because its old result was near a pass. Each had too few separate stretches or a broken check, and needs closes, opens, highs and lows only.",
+      "data": {
+        "stocks": "Our stored 15-year prices of today's companies, read through the checked reader (src/lib/rise/bars.ts): the kept board of 2026-12-30-rise2-big-rises-list-v3 with its opens, and highs and lows of the same days. Opens, highs and lows passed their check; shares traded did not and are read nowhere here. Split-adjusted, dividends not added back on either side. Nothing after 2021-12-31 is laid out.",
+        "size groups": "Kenneth French's daily returns of the smallest 30%, middle 40% and largest 30% of all US stocks by value, companies that later failed or were bought included, and the bill rate; 1926-07 to 2026-09, kept since earlier rounds. No request was made.",
+        "noHost": "No outside host is asked."
+      },
+      "dates": {
+        "stocks": "Decisions from 2012-12-31; every trade over by 2021-11-30. The old tries of MAX, STOP, BRACKET, BOUNCE and STRONG used prices from 2021-12-02 on, so no day is used twice. AGE's old try used thirty industries over these years, so its names are new and its years are not. VM1 is new in both. The stored years 2023 and 2024, held back for another study, are not opened.",
+        "size groups": "The rule needs 24 months and 12 of its own weights: from 1929 on. The same rule was read on the whole market over these years (void); the groups were not. So this part can earn a live test at most."
+      },
+      "names": "A stock is looked at on a day when it has 245 rows in the last 252 sessions and all of the last 20, moved within the day on 18 of those 20, stood at $5 or more as traded, has a sector, and has no stored doubt about its prices in those 252 sessions.",
+      "missingCompanies": {
+        "stocks": "Only companies that trade today are stored. That flatters BOUNCE and STRONG (buying), so a failure there is firm and a pass could earn a live record only. It works against MAX, STOP and BRACKET: the stocks a warning or a way out would have saved one from are the ones not there. For those three the share of picks that would have to have gone to nothing, unseen, for the lead to be twice its error is worked out; at 0.25% a month or less (3% a year, a guess) the answer is cannot tell.",
+        "size groups": "Failed companies are in."
+      },
+      "rules": {
+        "decision": "At a session's close, seen seven hours later. The shared bench (src/lib/buytest/bench.ts, 2026-12-30-buytest2-bench-check-v2) buys at the next session's open and sells at the close of the last session, or at the stop or target it was handed. Month end means the last session of a calendar month.",
+        "VM1": "Each stock by itself. Every month end from the 25th with prices: spread = the variance of its last 21 daily moves (15 at least); weight = the mean of all earlier months' spreads over this month's, at most 1.5. Bought at the next open and held to the close of the next month end. Judged: (weight less the mean of its own earlier weights, 12 at least) times the gain, less half a round trip on the change of weight. Cash earns nothing.",
+        "VML, VMM, VMS": "The same on the largest, middle and smallest group, with the variance of the calendar month's days, on the next month's gain over bills. Not priced by the bench: a group's return is not a price one can pay.",
+        "MAX": "Month end: the tenth of the names with the largest one-day gain in the last 21 sessions. Followed for 21 sessions. Judged: like names less the flagged, before costs (staying away costs nothing).",
+        "STOP": "Month end: the tenth of the names with the widest 60-session swings, bought and kept 60 sessions; against the same buy sold at 15% under the first price. Money from a sale lies still. The old score of its stocks reads volume, so widest swings stand in for it.",
+        "BRACKET": "The same with a stop at 20% under and a sale at 50% over. The old rule's two other ways out (20% under the highest close since, and selling half) are not run: the bench does not price them.",
+        "BOUNCE": "Any session: RSI(14) under 30 today or yesterday; yesterday's close under the lower Bollinger band (20, 2) or 10% under its 20-day average; today up from its open and from yesterday, in the top 40% of its range, after a down day. Held 10 sessions; stop 2 and target 3 average ranges (ATR 14) of the last close away. Not bought again while held. As family F4, but the stop and target are met within the day.",
+        "STRONG": "Month end: the three sectors whose own stocks rose most on average over 63 sessions, ten stocks or more each and ahead of SPY; in each the tenth that rose most, above its 50-day average. Held 20 sessions; stop 2 and target 3 average ranges (250 sessions of prices). Family F5 used sector funds and every day.",
+        "AGE": "Month end: above the mean of the last ten month-end closes. New: for the first month end. Old: for seven or more. Seventeen month ends held. Followed 21 sessions. Judged each month: mean gain of the new less mean gain of the old, before costs, either way round; five stocks at least in each."
+      },
+      "versions": "One of each, two of the way out, and the calm rule on single stocks and on size groups. No other setting is tried.",
+      "opponents": {
+        "BOUNCE, STRONG": "SPY over the same sessions (judged), and like names (must agree)",
+        "MAX": "Like names (judged), and SPY (must agree)",
+        "STOP, BRACKET": "Keeping the same stock",
+        "VM": "Owning the same thing at the rule's own usual weight",
+        "AGE": "Each other",
+        "cash": "Shown for nothing here: the store holds no daily bill rate beside these prices"
+      },
+      "likeNames": "Up to five of the same sector with the nearest 60-session swing, within one and a half times, not picked by the rule that day, looked at under the same rule for names; three at least. The bench's own like names go by dollars traded, which are not relied on, so they are chosen here and priced by the bench over the same sessions.",
+      "costs": "By the bench where shares traded are not known: 0.5% a round trip, 1% under $5. SPY and like names pay nothing. The true cost of thin stocks may be higher, so a buying rule must still lead at 1%. Size groups: 0.1%, 0.2% and 0.5% a round trip on what changes.",
+      "test": "The bench's own error: one decision day is one case, days whose holds overlap move together, Student's t. Months of the size groups: three that touch count as near. One-sided, AGE two-sided. Halves cut at the middle decision day.",
+      "passRule": {
+        "passed": [
+          "the lead is at least twice its error",
+          "above zero in both halves (AGE: the same way round)",
+          "MAX: behind SPY too. BOUNCE and STRONG: ahead of like names after costs too, and the lead lasts to a cost of 1%. STOP and BRACKET: the middle trade is no worse, and at most 5 of 100 draws that sell on days drawn by lot from the rule's own holding times do as well",
+          "its p survives Benjamini-Hochberg at 5% over all ten and every other test in the register, 1182 in all when this was written"
+        ],
+        "cannot tell": "Not passed, and the top of the 95% one-sided range still holds a lead worth having (1 point a trade; for the calm rule a quarter of a point a month), or fewer than 60 decision days or 40 cases in a half, or the missing companies could turn it (above)",
+        "did not pass": "Everything else: a lead worth having is ruled out"
+      },
+      "entryVerdict": "Passed in part when any passes; too few to tell when all ten end at cannot tell; else did not pass.",
+      "multipleTesting": "One family: these ten at their p, the edge ledger's cells at theirs, and p = 1 for every other tried entry, counted once for each cell where it had many. Any part handed to a later round would still count here; none is.",
+      "power": {
+        "how": "The error was planned from the larger of two: the old test's error moved to the new number of separate stretches, and one and a half times the error with names (or months) drawn by lot. That run on real prices printed counts and errors only; no mean, sign or t of any rule was worked out.",
+        "cells": {
+          "VM1": {
+            "planned error, points": 0.04,
+            "chance to see a lead of (points): at twice its error, and at the corrected line": {
+              "1": [
+                1,
+                1
+              ],
+              "2": [
+                1,
+                1
+              ],
+              "3": [
+                1,
+                1
+              ],
+              "0.25": [
+                1,
+                0.948
+              ],
+              "0.5": [
+                1,
+                1
+              ]
+            }
+          },
+          "VML": {
+            "planned error, points": 0.1,
+            "chance to see a lead of (points): at twice its error, and at the corrected line": {
+              "1": [
+                1,
+                1
+              ],
+              "2": [
+                1,
+                1
+              ],
+              "3": [
+                1,
+                1
+              ],
+              "0.25": [
+                0.665,
+                0.058
+              ],
+              "0.5": [
+                0.998,
+                0.803
+              ]
+            }
+          },
+          "VMM": {
+            "planned error, points": 0.12,
+            "chance to see a lead of (points): at twice its error, and at the corrected line": {
+              "1": [
+                1,
+                1
+              ],
+              "2": [
+                1,
+                1
+              ],
+              "3": [
+                1,
+                1
+              ],
+              "0.25": [
+                0.5,
+                0.023
+              ],
+              "0.5": [
+                0.977,
+                0.499
+              ]
+            }
+          },
+          "VMS": {
+            "planned error, points": 0.15,
+            "chance to see a lead of (points): at twice its error, and at the corrected line": {
+              "1": [
+                1,
+                0.994
+              ],
+              "2": [
+                1,
+                1
+              ],
+              "3": [
+                1,
+                1
+              ],
+              "0.25": [
+                0.357,
+                0.009
+              ],
+              "0.5": [
+                0.897,
+                0.231
+              ]
+            }
+          },
+          "MAX": {
+            "planned error, points": 0.63,
+            "chance to see a lead of (points): at twice its error, and at the corrected line": {
+              "1": [
+                0.337,
+                0.004
+              ],
+              "2": [
+                0.877,
+                0.15
+              ],
+              "3": [
+                0.997,
+                0.707
+              ]
+            }
+          },
+          "STOP": {
+            "planned error, points": 1.02,
+            "chance to see a lead of (points): at twice its error, and at the corrected line": {
+              "1": [
+                0.153,
+                0
+              ],
+              "2": [
+                0.482,
+                0.002
+              ],
+              "3": [
+                0.824,
+                0.024
+              ]
+            }
+          },
+          "BRACKET": {
+            "planned error, points": 1.02,
+            "chance to see a lead of (points): at twice its error, and at the corrected line": {
+              "1": [
+                0.153,
+                0
+              ],
+              "2": [
+                0.482,
+                0.002
+              ],
+              "3": [
+                0.824,
+                0.024
+              ]
+            }
+          },
+          "BOUNCE": {
+            "planned error, points": 0.2,
+            "chance to see a lead of (points): at twice its error, and at the corrected line": {
+              "1": [
+                0.999,
+                0.828
+              ],
+              "2": [
+                1,
+                1
+              ],
+              "3": [
+                1,
+                1
+              ]
+            }
+          },
+          "STRONG": {
+            "planned error, points": 0.29,
+            "chance to see a lead of (points): at twice its error, and at the corrected line": {
+              "1": [
+                0.929,
+                0.253
+              ],
+              "2": [
+                1,
+                0.997
+              ],
+              "3": [
+                1,
+                1
+              ]
+            }
+          },
+          "AGE": {
+            "planned error, points": 0.16,
+            "chance to see a lead of (points): at twice its error, and at the corrected line": {
+              "1": [
+                1,
+                0.969
+              ],
+              "2": [
+                1,
+                1
+              ],
+              "3": [
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "plainly": "A lead of 1 point a trade would be seen by BOUNCE, STRONG and AGE. MAX needs about 2 to 3. STOP and BRACKET can hardly pass at all under the correction; they are here because a cost of 2 points or more would show, and that is what a visitor needs to know."
+      },
+      "leftOut": "Coins, commodities and currencies: the bench's two programs have been compared on made-up cases only, and prices of dead coins and prices by contract are not stored. Everything resting on shares traded.",
+      "seenBefore": "The builder knew the old results of these rules, sig21's on funds and sig24's audit when this was written.",
+      "secondProgram": "The picks and all ten readings are worked out again by a program in another language, written from this entry and research/buytest/bench-rules.md, sharing no code.",
+      "meaning": "A pass on past data is not a BUY and changes no rating. It earns a live record, switched off until the owner says so. A warning that passes may be said as tested on past data.",
+      "kill": "Each question is scored once; a second scoring is refused by the program. A run that stops before a result may be started again unchanged. No other setting, hold or group is tried on these dates by this round.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-sig25-faulty-ones-again'.",
+      "entered": "2026-12-30 by the sig25 builder, before any of the ten was scored."
     }
   ]
 }
