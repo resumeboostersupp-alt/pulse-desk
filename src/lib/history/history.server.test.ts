@@ -10,7 +10,7 @@ type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 const { keepFilings, keepInsider, runSecBackfill } = await import("./sec-filings.server.ts");
 const { runFtd } = await import("./ftd.server.ts");
 const { runHistoryKeep, runFilingReactions } = await import("./keep.server.ts");
-const { runJ1, runJ5 } = await import("./studies.server.ts");
+const { runJ1, runJ5, storedStudy } = await import("./studies.server.ts");
 const { makeZip } = await import("../revgrowth-zip.server.ts");
 const { setSwitch, switchLines, switchOn } = await import("./switches.ts");
 
@@ -133,6 +133,14 @@ test("J1 join and its run: a results filing placed on its reaction session; J5 r
   assert.equal(await n(), 1);
   const j1 = (await runJ1(sql)) as { A1: { n: number; passes: boolean | null } };
   assert.equal(j1.A1.passes, null, "one filing: not judged");
+  // earn4: the kept answer is read without a run; once it holds a verdict, a second call gives it back as it is.
+  const kept = await storedStudy(sql, "j1");
+  assert.equal((kept.stored as unknown as { A1: { n: number } }).A1.n, 1);
+  assert.equal((await storedStudy(sql, "j5")).stored, null, "never run: null");
+  await sql`update kv set value = jsonb_set(value, '{A1,passes}', 'false') where key = 'datafound-study:j1'`;
+  const frozen = (await storedStudy(sql, "j1")).stored;
+  assert.deepEqual(await runJ1(sql), { ...frozen, already: true });
+  assert.deepEqual((await storedStudy(sql, "j1")).stored, frozen);
   const j5 = (await runJ5(sql)) as { groups: Array<{ group: string; n: number }> };
   assert.equal(j5.groups[0].n, 1);
 });
