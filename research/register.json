@@ -19675,6 +19675,22 @@
       "display": "Data status only: 'the filing-time join is aligned' or 'not aligned'.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-earn6-filing-reaction-right-clock'.",
       "entered": "2026-12-30 by the earn6 builder, before any figure."
+    },
+    {
+      "id": "2026-12-30-earn6-industry-rule-stricter",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T23:59Z",
+      "family": "earn6-2026-12-30",
+      "strategyMap": "described",
+      "planItem": "earn6, a stricter version of 'across' in 2026-12-30-earn6-company-trends, after its first count.",
+      "seenFirst": "The first count, no price: with the first rule 30 in 100 industry-quarters passed for sales growth, but 17 in 100 passed with the industries dealt out by lot. For margin 30 against 17, share count 12 against 10, debt 17 against 12, cash 25 against 15. Half or more of what the first rule shows is luck, so it may not feed a page. The first rule and its counts stand in the record.",
+      "claim": "Descriptive only. It fixes when a page may say that most companies of an industry turn the same way.",
+      "rule": "All of the first rule, and: the industry's net share (up less down) lies at least 3 standard errors from that of all companies filed for the quarter, the error being that of a draw without replacement of as many companies from all of them (hypergeometric). Same direction as the net share.",
+      "expected": "Written before it was counted: by lot it passes at most 1 in 100 industry-quarters; of the real ones 5 to 12 in 100 for sales growth and margin, and 1 to 4 in 100 for share count.",
+      "alsoDecided": "By the first entry's kill rule: turns in months of cash (30 in 100 lost half their move within two quarters, 28 in 100 in the random order) and in long-term debt (28 against 23) turn back as often as chance, so neither is listed on a page, for companies or for industries. Turns in sales growth (8 against 29), margin (14 against 28) and share count (11 against 21) turn back less often than chance and may be listed.",
+      "kill": "If by lot more than 2 in 100 pass, no industry is shown at all.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-earn6-industry-rule-stricter'.",
+      "entered": "2026-12-30 by the earn6 builder, before the stricter rule was counted."
     }
   ]
 }
