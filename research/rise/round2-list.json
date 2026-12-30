@@ -886,6 +886,10 @@
    "rows": 5,
    "sha256": "6418670b6887f44061d23e4095d14faaba1cc676794762faa79d39fcd997c48b"
   },
+  "suspects": {
+   "rows": 1127,
+   "sha256": "4637519e0ced16199eaea8ebfa7fafe76fd1dbb5d15dadd5122471ae26c95aba"
+  },
   "cuts": {
    "rows": 313,
    "sha256": "7a088774632c4903cc7aa9a2f41f19464968e9308a1b9bd486d6b5c2edcfc2fa"
