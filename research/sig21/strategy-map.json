@@ -1,7 +1,7 @@
 {
- "upTo": "2026-12-30-rise2-gone-companies-price-test",
- "entries": 724,
- "strategies": 350,
+ "upTo": "2026-12-30-rise3-after-results",
+ "entries": 725,
+ "strategies": 351,
  "notStrategies": {
   "size": 98,
   "business": 11,
@@ -3321,6 +3321,11 @@
      "2026-12-28-buys7-ten-fastest-forward-120",
      "after",
      "running"
+    ],
+    [
+     "2026-12-30-rise3-after-results",
+     "after",
+     "did not pass"
     ]
    ]
   },
@@ -3392,6 +3397,11 @@
      "2026-12-28-buys7-ten-fastest-forward-120",
      "after",
      "running"
+    ],
+    [
+     "2026-12-30-rise3-after-results",
+     "after",
+     "did not pass"
     ]
    ]
   },
@@ -3473,6 +3483,11 @@
      "2026-12-28-buys7-ten-fastest-forward-120",
      "after",
      "running"
+    ],
+    [
+     "2026-12-30-rise3-after-results",
+     "after",
+     "did not pass"
     ]
    ]
   },
