@@ -175,7 +175,7 @@ Five are used or shown without an entry of their own (`withoutEntry` in `strateg
 ### Decisions for the owner
 
 1. **One cost for one trade.** Print every judged stock result at a single cost, by dollars traded, beside its registered one. My advice: yes. It changes no verdict.
-2. **Buy lists of stocks as they stood, with failed companies?** Ideas 4 and 1 cannot be settled without them. Free sources do not have them.
+2. **Buy lists of stocks as they stood, with failed companies?** Ideas 4 and 1 cannot be settled without them. We hold none that cover the years these ideas need. Whether a free source does was not looked into here.
 3. **Leave the running records alone.** Ideas 1, 6 and 10 are being answered now, and starting again would throw those days away. My advice: yes.
 
 ## Changelog lines
