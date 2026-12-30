@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-earn3-filing-clock-correction",
- "entries": 739,
+ "upTo": "2026-12-30-strat1-closes-bench-check",
+ "entries": 740,
  "strategies": 356,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 95,
-  "rule": 172
+  "rule": 173
  },
  "counts": {
   "passed": 22,
