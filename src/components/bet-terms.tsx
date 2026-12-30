@@ -5,8 +5,10 @@ import { moneyLine, termLines, type Terms } from "@/lib/plain/bet-terms-words";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 
-export function BetTerms({ venue, terms, closesAt, clash, of, url, reading, rule }: { venue: string; terms: Terms | null | undefined; closesAt: string | null; clash?: string[]; /** Whose rule this is, on a question with several outcomes. */ of?: string; url?: string; /** True while the listing is being read; the stored sentence stands until then. */ reading?: boolean; rule?: string | null }) {
+export function BetTerms({ venue, terms: read, closesAt, clash, of, url, reading, rule }: { venue: string; terms: Terms | null | undefined; closesAt: string | null; clash?: string[]; /** Whose rule this is, on a question with several outcomes. */ of?: string; url?: string; /** True while the listing is being read; the stored sentence stands until then. */ reading?: boolean; rule?: string | null }) {
   const v = VENUE[venue] ?? "the exchange";
+  // The listing could not be read at all: the sentence the row came with is still its stored rule.
+  const terms: Terms | null = read ?? (rule ? { v: 1, must: rule, cut: true } : null);
   const said = terms ? termLines(terms) : null;
   if (reading) return rule ? <p className="text-sm"><span className="font-medium">What must happen:</span> {rule}</p> : null;
   return (
