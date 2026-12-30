@@ -287,7 +287,7 @@ export async function picksBoard(sql: Sql, venueIn?: string): Promise<PicksBoard
       closesAt: q.closesAt,
       exclusive: q.exclusive,
       total: q.outcomes,
-      outcomes: top.map((t) => ({ id: t.id, label: t.outcome, other: t.other || null, price: t.price, bid: t.bid, ask: t.ask, fresh: false, readAt: seenAt.get(`${q.venue}|${t.id}`) ?? asOf })),
+      outcomes: top.map((t) => ({ id: t.id, label: t.outcome, other: t.other || null, price: t.price, bid: t.bid, ask: t.ask, fresh: false, readAt: seenAt.get(`${q.venue}|${t.id}`) ?? t.at ?? null })),
       // A mark is filed under the outcome it was written for, so its chance is for that outcome's "yes".
       outside: top.flatMap((t) => (byBet.get(`${q.venue}|${t.id}`) ?? []).map((x) => ({ id: x.id, source: x.name, chance: x.chance, chanceFor: t.outcome, asOf: x.sourceAsOf || x.at, method: x.method, comparable: true }))),
       now,

@@ -108,13 +108,4 @@ export function storedWhen(at: string | null | undefined, now = Date.now()): str
   return `${today ? at.slice(11, 16) : at.slice(0, 16)} UTC${ago}`;
 }
 
-/**
- * The stored list's day move, kept beside a live price only while the live price is within a point of the stored
- * one. Past that the stored move is out of date (Albot vs Loge, 2026-12-02: stored 53 with +27.5 on the day, live
- * 45.5 a minute later with Polymarket's own day move +0.5), so it is dropped rather than shown beside a newer price.
- */
-export function moveBesideLive(stored: number | null, live: number | null, change: number | null | undefined): number | null {
-  if (change == null) return null;
-  if (live == null || stored == null) return change;
-  return Math.abs(live - stored) >= 0.01 - 1e-9 ? null : change;
-}
+export { moveBesideLive } from "../../lib/quote-age.ts";

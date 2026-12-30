@@ -25,7 +25,7 @@ import { closesText } from "@/components/ui/bet-format";
 import { fmtSigned } from "@/components/ui/format";
 import { BetFacts, BetMoodChip, BetMove } from "@/components/ui/bet-card-line";
 import { ReadAt } from "@/components/ui/read-at";
-import { legAges, notCompared } from "@/lib/quote-age";
+import { legAges, moveBesideLive, notCompared } from "@/lib/quote-age";
 import { KpiRow } from "@/components/ui/kpi-row";
 import { betKpis, liquidityWords } from "@/lib/bet-card";
 import { VerdictBadge, VerdictLines } from "@/components/bet-verdict";
@@ -36,6 +36,9 @@ import { useCollectorTick } from "@/lib/use-visible-poll";
 
 /** bets6: the "Edge after fees" choices under "Bets only", in cents a share. */
 const MIN_EDGES = [0, 1, 2, 5, 10] as const;
+/** The day's move beside the price it belongs to: dropped once a newer read has left the list's own price (kpm2). */
+const dayMove = (r: { storedPrice?: number | null; price: number | null; changeDay: number | null }) => moveBesideLive(r.storedPrice ?? null, r.price, r.changeDay);
+
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket", both: "Both exchanges" };
 const isFailed = (x: unknown): x is Failed => x != null && typeof x === "object" && typeof (x as Failed).failed === "string";
 
@@ -452,7 +455,7 @@ function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; open: bo
         <span className="shrink-0 max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-3 sm:text-right">
           <VerdictBadge verdict={row.verdict} className="mb-0.5" />
           <span className="block font-mono text-sm">Yes {cents(row.price)}</span>
-          {row.changeDay != null && Math.abs(row.changeDay) >= 0.005 ? <BetMove className="block text-xs" venue={row.venue} change={row.changeDay} suffix="today" /> : null}
+          {Math.abs(dayMove(row) ?? 0) >= 0.005 ? <BetMove className="block text-xs" venue={row.venue} change={dayMove(row)} suffix="today" /> : null}
         </span>
       </button>
       {open && <div className="px-3 pb-3 sm:px-4"><MarketDetail row={row} /></div>}
@@ -678,7 +681,7 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
   return (
     <LadderContext.Provider value={inputs}>
     <Panel label={`${name} markets now`}>
-      <PanelHeader lineage="bet-price" readAt={board ? et(board.asOf) : null} eyebrow={`${name} · stored list ${board ? et(board.asOf) : "…"}`} title={venue === "both" ? "The same question on both exchanges" : `${name} markets now`}>
+      <PanelHeader lineage="bet-price" readAt={board ? et(board.asOf) : null} eyebrow={`${name} · newest price read ${board ? et(board.asOf) : "…"}`} title={venue === "both" ? "The same question on both exchanges" : `${name} markets now`}>
         {venue === "both"
           ? "Every question stored on Kalshi and Polymarket whose question and outcome match word for word, widest gap after fees first. The two exchanges' rules are not compared here: open a market and read both before treating them as one bet."
           : <>What moved, what is new, what closes today and what trades most, read from {name}'s own list. Press a market for its quote, costs, chart and the same bet elsewhere.</>}
@@ -705,12 +708,12 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
             <AnswerLine
               trust={picksTrust(board.picks.tests)}
               sentence={board.picks.rows.length ? `Picks from ${name} tests that passed are listed under "The site's tested picks" below, each with its own test.` : `${board.own?.length ? `Our own forecasts read BUY where their after-fee test has passed. ${board.own.join(" ")}` : `No test of picking ${name} markets has passed yet.`} ${(board.bets?.total ?? 0).toLocaleString("en-US")} read BUY now, where an edge clears its bar after fees. ${recordSentence(board.record, name)}`}
-              source={`${name}'s own list`}
+              source={`${name}'s own list; newest price`}
               asOf={et(board.asOf)}
             />
           )}
           <div className="grid gap-3 lg:grid-cols-2">
-            <LeadList title="Biggest movers" hint="24h move, with volume" rows={board.lead.movers} openId={openId} setOpen={setOpenId} empty="– No market moved two points or more on $500 or more of trading." extra={(r) => <span>24h <span className={`font-mono ${(r.changeDay ?? 0) > 0 ? "text-up" : "text-down"}`}>{pts(r.changeDay)}</span> · 1h <span className="font-mono">{pts(r.changeHour)}</span></span>} />
+            <LeadList title="Biggest movers" hint="24h move, with volume" rows={board.lead.movers} openId={openId} setOpen={setOpenId} empty="– No market moved two points or more on $500 or more of trading." extra={(r) => <span>24h <span className={`font-mono ${(r.changeDay ?? 0) > 0 ? "text-up" : "text-down"}`}>{pts(r.changeDay)}</span> · 1h <span className="font-mono">{pts(moveBesideLive(r.storedPrice ?? null, r.price, r.changeHour))}</span></span>} />
             <LeadList title="Newly listed" hint="opened in the last 3 days" rows={board.lead.fresh} openId={openId} setOpen={setOpenId} empty="– No market opened in the last 3 days, or the list has not yet stored opening times (filled from the next refresh)." extra={(r) => <span>listed {et(r.listedAt)}</span>} />
             <LeadList title="Closing in the next 24h" hint="most traded first" rows={board.lead.closing} openId={openId} setOpen={setOpenId} empty="– Nothing stored closes in the next 24 hours." extra={(r) => <span>closes {et(r.closesAt)}</span>} />
             <LeadList title="Highest volume" hint="24h, in dollars" rows={board.lead.volume} openId={openId} setOpen={setOpenId} empty="–" extra={() => null} />

@@ -13,6 +13,7 @@ import { breakEven, chancePct, closesText, money, orderFee, stakeFeeRate, stored
 import { leaderOf } from "@/lib/bets";
 import { nearSentence } from "@/lib/bets-board";
 import { whatMoved } from "@/lib/bet-moves";
+import { otherAge, ownStored, storedSpan } from "@/components/bet-detail-words";
 import { ChartFigure, KitLine, RangeChips } from "@/components/ui/chart-kit";
 import { asOfWords, chartSummary, fitRanges, lastSpan, tickDigits } from "@/lib/chart-kit";
 
@@ -98,7 +99,7 @@ function History({ points: all, label, venue, questionKey, near, mood, closed, e
         formatValue={pct}
         formatTick={(v) => `${(v * 100).toFixed(Math.max(0, tickDigits(lo, hi, 4) - 2))}%`}
         formatTime={dayTime}
-        refs={other ? [{ v: other.ask as number, label: `${VENUE[other.venue] ?? other.venue}: Yes costs ${pct(other.ask as number)} now`, tone: "primary" }] : []}
+        refs={other ? [{ v: other.ask as number, label: `${VENUE[other.venue] ?? other.venue}: Yes cost ${pct(other.ask as number)} ${otherAge(other.seenAt)}`, tone: "primary" }] : []}
         overlay={(frac) => <CatalystOverlay rows={drawn} xFrac={(r) => frac(r.t)} unit="points" />}
       />
       {vTop > 0 ? (
@@ -176,7 +177,7 @@ function Cost({ detail }: { detail: BetDetail }) {
         <p className="mt-3 text-sm text-muted">
           Breaks even if right {breakEven(cost, shares > 0 ? fee / shares : rate * cost * (1 - cost))} times in 100.{" "}
           {rate > 0 ? `Includes ${detail.venue === "kalshi" ? (rate === 0.07 ? "Kalshi's standard fee" : "this Kalshi series' fee") : unknownFee ? "Polymarket's highest listed taker fee (5%), because its listing gave no fee this page can work out," : `Polymarket's listed ${(rate * 100).toFixed(1)}% taker fee`} of about ${money(fee)}${detail.venue === "kalshi" ? "" : ", worked as the rate times the price times one less the price, a share; check the exchange's own figure before trading"}. ` : detail.venue === "kalshi" ? "This Kalshi series charges no taker fee. " : ""}
-          {stored ? `This is the stored quote from ${storedWhen(detail.storedAt)}, not one asked of the exchange just now, so it may no longer be on offer. ` : ""}
+          {stored ? `This is the stored quote from ${storedWhen(ownStored(o, detail))}, not one asked of the exchange just now, so it may no longer be on offer. ` : ""}
           {available == null ? "The exchange did not give the size on offer at this price." : shares > available ? `Only ${count(available)} shares stand at this price, so an order this size would fill part of the way at worse prices.` : `${count(available)} shares stand at this price, enough for this order.`}
         </p>
       )}
@@ -273,8 +274,8 @@ export function BetDetailPanel({ venue, questionKey }: { venue: string; question
       <p className="text-sm text-muted" suppressHydrationWarning>
         {detail.closesAt && !detail.closed ? <span className="text-fg/80">{closesText(detail.closesAt)} ({detail.closesAt.slice(0, 16).replace("T", " ")} UTC, the exchange's stated time). </span> : null}
         {detail.closed ? <span className="text-down">This question has closed; the figures below are its last quotes and nothing is on offer. </span> : null}
-        {detail.live ? `Asked of ${VENUE[detail.venue] ?? "the exchange"} at ${quotedAt(detail.at, true)}.` : detail.note || `These are the stored quotes from ${quotedAt(detail.storedAt || detail.at, false)}.`}
-        {stale > 0 ? ` ${stale} of the ${outcomes.length} outcomes listed were not in its answer and show the stored quote from ${quotedAt(detail.storedAt, false)}, marked "stored".` : ""}
+        {detail.live ? `Asked of ${VENUE[detail.venue] ?? "the exchange"} at ${quotedAt(detail.at, true)}.` : detail.note || `These are the stored quotes from ${storedSpan(detail)}.`}
+        {stale > 0 ? ` ${stale} of the ${outcomes.length} outcomes listed were not in its answer and show a stored quote, marked "stored" with its own time.` : ""}
         {detail.total > outcomes.length ? ` The ${outcomes.length} likeliest of ${detail.total} outcomes are listed.` : ""}
         {!detail.live && !detail.closed ? (
           <>
@@ -316,7 +317,7 @@ export function BetDetailPanel({ venue, questionKey }: { venue: string; question
                 <tr key={o.id} className="border-t border-border align-top">
                   <th scope="row" className="sticky left-0 max-w-[10rem] bg-surface px-3 py-2 text-left font-sans font-normal sm:max-w-none">
                     {o.outcome}{o.other ? <span className="text-muted"> against {o.other}</span> : null}
-                    {o.closed ? <span className="ml-1 rounded bg-surface-2 px-1 text-xs text-muted">closed</span> : detail.live && !o.fresh ? <span className="ml-1 rounded bg-surface-2 px-1 text-xs text-muted">stored</span> : null}
+                    {o.closed ? <span className="ml-1 rounded bg-surface-2 px-1 text-xs text-muted">closed</span> : !o.fresh ? <span className="ml-1 rounded bg-surface-2 px-1 text-xs text-muted" data-own-read={o.id} suppressHydrationWarning>stored {storedWhen(ownStored(o, detail))}</span> : null}
                   </th>
                   <td className="px-2 py-2 text-right">{chancePct(o.price, true)}</td>
                   <td className="px-2 py-2 text-right"><Move change={o.change} /></td>
@@ -328,6 +329,7 @@ export function BetDetailPanel({ venue, questionKey }: { venue: string; question
                       {o.elsewhere ? (
                         <a href={o.elsewhere.url || undefined} target="_blank" rel="noreferrer" className="text-primary hover:underline">
                           {o.elsewhere.bid != null && o.elsewhere.ask != null ? `${cents(o.elsewhere.bid)} / ${cents(o.elsewhere.ask)}` : "listed"}
+                          <span className="block text-xs text-muted" suppressHydrationWarning>stored {otherAge(o.elsewhere.seenAt)}</span>
                         </a>
                       ) : "—"}
                     </td>
@@ -344,7 +346,7 @@ export function BetDetailPanel({ venue, questionKey }: { venue: string; question
           </button>
         )}
         <p className="border-t border-border px-4 py-3 text-xs text-muted sm:px-5">
-          "Day" is the move over the last day in points of chance, from the exchange's own figures. "Buy no" is one dollar less the best bid for yes. Sizes are what stands at that one price. "Traded today" is the exchange's own figure for the last day ({detail.venue === "polymarket" ? "dollars" : "contracts"}), as stored at the last refresh{detail.storedAt ? ` (${storedWhen(detail.storedAt)})` : ""}: how busy the outcome is, not a tested signal.{cross ? ` The last column is the same bet's stored bid and ask on ${VENUE[other]}; check its rules before treating the two as one bet.` : ""}
+          "Day" is the move over the last day in points of chance, from the exchange's own figures. "Buy no" is one dollar less the best bid for yes. Sizes are what stands at that one price. "Traded today" is the exchange's own figure for the last day ({detail.venue === "polymarket" ? "dollars" : "contracts"}), as stored when the outcome was last read: how busy the outcome is, not a tested signal.{cross ? ` The last column is the same bet's stored bid and ask on ${VENUE[other]}; check its rules before treating the two as one bet.` : ""}
         </p>
         <StoredMarks detail={detail} />
       </Panel>

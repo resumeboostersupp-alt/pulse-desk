@@ -4,10 +4,13 @@
 // would make it wrong and how each venue settles it. Matched questions that are not the same bet sit in a closed
 // fold. Every rule is in src/lib/best-bets.ts; this file only draws the stored picture. Display only: no stake, no
 // number of shares, no order, and firm wording only once a reason's registered test has passed.
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadBestBetDrawer, type BestBetDrawer } from "@/lib/best-bets.functions";
 import { BEST_BETS_RULE, BEST_SHOWN_FIRST, REASON_LABEL, REASON_WHAT, glanceCost, groupByEvent, priceLine, rankingText, shownBestRows, type BestBet, type BestBetsPart, type Leg, type ReasonType, type RuleSide, type SetAside } from "@/lib/best-bets";
+import { useMinute } from "@/lib/use-minute";
+import { shownBest } from "@/lib/best-bets-shown";
+import { MAX_COMPARE_AGE_MIN, quoteMinutes } from "@/lib/quote-age";
 import { Section } from "@/components/ui/section";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
@@ -98,7 +101,7 @@ function RowBody({ r }: { r: BestBet }) {
       <p className="text-[13px]">
         {priceLine(r) ?? <LegLine l={r.leg} />}
         {r.second ? <span className="block"><LegLine l={r.second} lead="plus " /></span> : null}
-        {r.other ? <span className="block text-muted">The same side on {VENUE[r.other.venue]} costs <span className="num">{cents(r.other.cost)}</span> with its fee.</span> : null}
+        {r.other ? <span className="block text-muted">The same side on {VENUE[r.other.venue]} costs <span className="num">{cents(r.other.cost)}</span> with its fee, quote {agoMin(quoteMinutes(r.other.quoteAt, Date.now()))}.</span> : null}
         {r.staleLine ? <span className="block text-warn">{r.staleLine}</span> : null}
       </p>
       <p className="text-[13px]"><span className="font-semibold">Why:</span> {r.reason.sentence}</p>
@@ -113,7 +116,7 @@ function RowBody({ r }: { r: BestBet }) {
         {r.comparable ? <span className={`block ${r.comparable.verdict === "same" ? "text-muted" : "text-warn"}`}>{r.comparable.words}</span> : null}
       </p>
       <p className="text-xs text-muted">
-        {r.tested.record} {r.tested.testId ? <TestLink id={r.tested.testId}>its test</TestLink> : null} <span title="How this row's place in the list was worked out">Ranked on: {r.scoreLine}.</span>
+        {r.tested.record} {r.tested.testId ? <TestLink id={r.tested.testId}>its test</TestLink> : null} <span title="How this row's place in the list was worked out">Ranked when the list was worked out, on: {r.scoreLine}.</span>
       </p>
     </>
   );
@@ -174,11 +177,15 @@ function AsideList({ rows, total }: { rows: SetAside[]; total: number }) {
 }
 
 /** The ranked list, its header, how it is ranked, and the fold of matched questions that are not the same bet. */
-export function BestBets({ part }: { part: BestBetsPart | undefined }) {
+export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
   const [open, setOpen] = useState<string | null>(null);
   // accuracy2: the first BEST_SHOWN_FIRST rows until asked (the phone page was 35,130 px, mostly this list).
   const [all, setAll] = useState(false);
-  if (!part) {
+  // kpm2: every age is the quote's own, worked out now; two prices too old to set side by side are said, not ranked.
+  const now = useMinute();
+  const shown = useMemo(() => (kept ? shownBest(kept, now) : null), [kept, now]);
+  const part = shown?.part;
+  if (!shown || !part) {
     return (
       <Section id="best-bets" tone="accent" flush title="Best bets right now" what="One ranked list of outcomes, each with the best price after fees and the reason why.">
         <Status kind="empty">The list is being worked out for the first time; it appears after the next reading of the stored quotes.</Status>
@@ -218,6 +225,11 @@ export function BestBets({ part }: { part: BestBetsPart | undefined }) {
         <p className="mt-2 text-xs text-muted">
           {h.pairs} matched {h.pairs === 1 ? "question" : "questions"} read; in {h.rawUnderDollar} of them Yes on one exchange plus No on the other adds to under $1 after both fees on paper{h.rawUnderDollar > 0 ? `, of which ${h.lockIns} ${h.lockIns === 1 ? "is a true lock-in" : "are true lock-ins"} once the rules, the books and the quotes' age are checked` : ""}.{h.belowNoise > 0 ? ` ${h.belowNoise} ${h.belowNoise === 1 ? "gap was" : "gaps were"} smaller than what the quotes' age can move, so ${h.belowNoise === 1 ? "it is" : "they are"} not listed.` : ""}{h.modelLeans > 0 ? ` ${h.modelLeans} model ${h.modelLeans === 1 ? "lean is" : "leans are"} listed under the flags: the reference leans that way but its own range reaches the price.` : ""}{h.divergences > 0 ? ` ${h.divergences} news-and-price ${h.divergences === 1 ? "divergence is" : "divergences are"} listed last, untested.` : ""} {h.quotesFrom ? `Quotes were read between ${et(h.quotesFrom)} and ${et(h.quotesTo)}; nothing is read from an exchange when you open this page, so check the exchange's own page before acting on any price.` : "No quote time is stored."}
         </p>
+        {shown.aged.length > 0 && (
+          <p className="mt-1 text-xs text-muted" data-not-compared="" suppressHydrationWarning>
+            {shown.aged.length} more {shown.aged.length === 1 ? "row was" : "rows were"} on the stored list but {shown.aged.length === 1 ? "is" : "are"} not ranked, because a price is over {MAX_COMPARE_AGE_MIN} minutes old: {shown.aged.slice(0, 3).map((a) => `${a.name} (${a.label.toLowerCase()}; ${a.why.replace(/^Not compared: /, "").replace(/\.$/, "")})`).join("; ")}{shown.aged.length > 3 ? "; and others" : ""}.
+          </p>
+        )}
         {part.note && <p className="mt-1 text-xs text-warn">{part.note}</p>}
       </div>
       {part.rows.length === 0 ? (
@@ -284,7 +296,9 @@ export function BestBets({ part }: { part: BestBetsPart | undefined }) {
 }
 
 /** Today's card: the answer at a glance and the top rows, each with its reason type. */
-export function BestBetsToday({ part }: { part: BestBetsPart | undefined }) {
+export function BestBetsToday({ part: kept }: { part: BestBetsPart | undefined }) {
+  const now = useMinute();
+  const part = kept ? shownBest(kept, now).part : undefined;
   if (!part) return <p className="text-muted">The best-bets list has not been worked out yet.</p>;
   const top = part.rows.slice(0, 3);
   return (

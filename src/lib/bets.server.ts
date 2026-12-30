@@ -1155,7 +1155,7 @@ async function checkFields(fields: FieldGap[], deadline = Date.now() + 15000): P
   }
 }
 
-export type LiveQuote = { price: number | null; bid: number | null; ask: number | null };
+export type LiveQuote = { price: number | null; bid: number | null; ask: number | null; /** When the exchange gave it (ISO): up to a minute before the answer it is served in (LIVE_KEPT_MS; kpm2). */ at?: string };
 
 /**
  * The quotes for the bets on screen, asked of the exchanges now. The stored list decides what is shown and in
@@ -1181,7 +1181,7 @@ export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }
     list.filter((id) => {
       const kept = liveKept.get(`${venue}|${id}`);
       if (!kept) return true;
-      if (kept.quote) quotes[`${venue}|${id}`] = kept.quote;
+      if (kept.quote) quotes[`${venue}|${id}`] = { ...kept.quote, at: new Date(kept.at).toISOString() };
       else shut.add(`${venue}|${id}`);
       return false;
     });
@@ -1213,7 +1213,7 @@ export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }
       if (!m || typeof m.ticker !== "string") continue;
       const q = openOnExchange("kalshi", m) ? quote(unit(m.yes_bid_dollars), unit(m.yes_ask_dollars), unit(m.last_price_dollars)) : null;
       liveKept.set(`kalshi|${m.ticker}`, { at: now, quote: q });
-      if (q) quotes[`kalshi|${m.ticker}`] = q;
+      if (q) quotes[`kalshi|${m.ticker}`] = { ...q, at: new Date(now).toISOString() };
       else shut.add(`kalshi|${m.ticker}`);
     }
     if (i + 100 < kalshi.length) await sleep(300);
@@ -1231,7 +1231,7 @@ export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }
       if (!m || m.id == null) continue;
       const q = openOnExchange("polymarket", m) ? quote(unit(m.bestBid), unit(m.bestAsk), unit(m.lastTradePrice)) : null;
       liveKept.set(`polymarket|${String(m.id)}`, { at: now, quote: q });
-      if (q) quotes[`polymarket|${String(m.id)}`] = q;
+      if (q) quotes[`polymarket|${String(m.id)}`] = { ...q, at: new Date(now).toISOString() };
       else shut.add(`polymarket|${String(m.id)}`);
     }
     if (i + 100 < poly.length) await sleep(250);
@@ -1995,7 +1995,7 @@ export type QuestionRow = {
   outcomes: number;
   exclusive: boolean;
   /** The highest-priced outcomes, best first, at most five. */
-  top: Array<{ id: string; outcome: string; other: string; price: number | null; bid: number | null; ask: number | null; /** The move over the last day. */ change: number | null }>;
+  top: Array<{ id: string; outcome: string; other: string; price: number | null; bid: number | null; ask: number | null; /** The move over the last day. */ change: number | null; /** When THIS outcome's price was read (kpm2; ISO). Absent from an older server. */ at?: string | null }>;
   /** The largest move over the last day of any outcome in the question. */
   move: number | null;
   /** How sure the crowd is of the most likely outcome. */
@@ -2101,7 +2101,7 @@ async function pageOutcomes(sql: Sql, rows: Array<Record<string, unknown>>, cate
     params.push(category);
     extra += ` and b.category = $${params.length}`;
   }
-  const cols = "b.id, b.outcome, b.other, b.price, b.bid, b.ask, b.change_day as change";
+  const cols = `b.id, b.outcome, b.other, b.price, b.bid, b.ask, b.change_day as change, to_char(b.seen_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at`; // kpm2: each outcome's own read time
   const found = (await sql.query(
     `select b.venue, 'e:' || b.event_id as key, ${cols} from bets b join unnest($1::text[], $2::text[]) as k(venue, ref) on b.venue = k.venue and b.event_id = k.ref where ${extra}
      union all
@@ -2268,7 +2268,7 @@ export async function searchQuestions(sql: Sql, query: BetQuery, opts: { pageSiz
         volume: Number.isFinite(Number(row.volume_all)) ? Number(row.volume_all) : 0,
         outcomes: Number(row.outcomes),
         exclusive,
-        top: (top ?? []).map((o) => ({ id: String(o.id), outcome: String(o.outcome), other: String(o.other ?? ""), price: n(o.price), bid: n(o.bid), ask: n(o.ask), change: n(o.change) })),
+        top: (top ?? []).map((o) => ({ id: String(o.id), outcome: String(o.outcome), other: String(o.other ?? ""), price: n(o.price), bid: n(o.bid), ask: n(o.ask), change: n(o.change), at: typeof o.at === "string" ? o.at : null })),
         sure: n(row.sure),
         move: n(row.move),
       };

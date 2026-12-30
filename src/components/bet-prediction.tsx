@@ -3,7 +3,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { isFailed, loadBetOutside, loadBetRecord } from "@/lib/bets.functions";
 import { predict, TIER_BADGE, TIER_MEANING, type Evidence, type OutsideEvidence, type Prediction as Predicted, type PredictInput, type RecordInput, type Tier } from "@/lib/predict";
 import { atlasCell } from "@/lib/atlas-lookup";
-import type { BetDetail } from "@/lib/bet-detail.server";
+import type { BetDetail, DetailOutcome } from "@/lib/bet-detail.server";
+import { otherAge } from "@/components/bet-detail-words";
+import { notCompared, tooOldToCompare, type QuoteLeg } from "@/lib/quote-age";
 import type { BetRecord } from "@/lib/bets.server";
 import type { OutsideRead } from "@/lib/outside/types";
 import { Pill } from "@/components/ui/pill";
@@ -22,9 +24,15 @@ const figureFrom = (iso: string | null | undefined): string => {
 // The record is the same for every question on an exchange, so it is asked for once per visit.
 const records = new Map<string, Promise<BetRecord | null>>();
 
+/** When an outcome's own quote was read: its stored time, else the live answer's (kpm2: never another outcome's). */
+const ownRead = (o: DetailOutcome, detail: BetDetail): string | null => o.storedAt || detail.storedAt || (!detail.live ? detail.at : "") || null;
+/** kpm1's rule: the other exchange's price is set beside this one only while both were read within the verdicts' limit. */
+const legsOf = (o: DetailOutcome, detail: BetDetail): QuoteLeg[] => [{ venue: detail.venue, at: detail.live && o.fresh === true ? detail.at : ownRead(o, detail) }, { venue: o.elsewhere?.venue ?? "", at: o.elsewhere?.seenAt }];
+export const otherComparable = (o: DetailOutcome, detail: BetDetail, now: number): boolean => !!o.elsewhere && !tooOldToCompare(legsOf(o, detail), now);
+const pickOf = (p: Predicted, detail: BetDetail): DetailOutcome | undefined => (Array.isArray(detail.outcomes) ? detail.outcomes : []).find((o) => o.id === p.pick.outcomeId);
+
 /** The question as plain data for the prediction engine. A quote is current when given just now, or stored within the engine's limit. */
 function predictionInput(detail: BetDetail, outside: OutsideRead[], record: RecordInput | undefined, now: number): PredictInput {
-  const storedAt = detail.storedAt || (!detail.live ? detail.at : "");
   const list = Array.isArray(detail.outcomes) ? detail.outcomes : [];
   // Kalshi's record for bets like each outcome, from the archive atlas (null where there is no certain match).
   const atlas = Object.fromEntries(list.map((o) => [o.id, atlasCell({ venue: detail.venue, id: o.id, title: detail.title, category: detail.category, closesAt: detail.closesAt, yesPrice: o.price, now })]));
@@ -39,7 +47,7 @@ function predictionInput(detail: BetDetail, outside: OutsideRead[], record: Reco
     closed: detail.closed,
     outcomes: (Array.isArray(detail.outcomes) ? detail.outcomes : []).map((o) => {
       const fresh = detail.live && o.fresh === true;
-      return { id: o.id, label: o.outcome, other: o.other || null, price: o.price, bid: o.bid, ask: o.ask, fresh, readAt: fresh ? null : storedAt || null, closed: o.closed === true, elsewhere: o.elsewhere };
+      return { id: o.id, label: o.outcome, other: o.other || null, price: o.price, bid: o.bid, ask: o.ask, fresh, readAt: fresh ? null : ownRead(o, detail), closed: o.closed === true, elsewhere: otherComparable(o, detail, now) ? o.elsewhere : null };
     }),
     outside,
     audit: record === undefined ? undefined : { record },
@@ -57,7 +65,7 @@ function Line({ e, p, detail }: { e: Evidence; p: Predicted; detail: BetDetail }
       return (
         <li>
           <span className="text-fg">{e.live ? "The live price." : e.closed || detail.closed ? "The last price." : "The stored price."}</span> {venue} {e.live ? "has" : "had"} it at {pts(p.price)}
-          {e.live ? "" : ` when it was last read (${detail.storedAt ? storedWhen(detail.storedAt) : "at the last refresh"}), so it may have moved since`}
+          {e.live ? "" : ` when it was last read (${e.readAt ? storedWhen(e.readAt) : "at a time not stored"}), so it may have moved since`}
           {w == null ? ", with no two-sided quote, so that figure is the last trade and may be stale." : e.firmness === "firm" ? `, and buyers and sellers are within ${pts(w)} of each other: a firm figure.` : e.firmness === "fairly firm" ? `, with buyers and sellers ${pts(w)} apart: fairly firm.` : `, but buyers and sellers are ${pts(w)} apart, so the true figure could sit anywhere in that range.`}
         </li>
       );
@@ -65,7 +73,7 @@ function Line({ e, p, detail }: { e: Evidence; p: Predicted; detail: BetDetail }
     case "other exchange":
       return (
         <li>
-          <span className="text-fg">The other exchange.</span> {VENUE[e.venue] ?? e.venue}'s stored quote for the same bet is {pts(e.chance)}.{" "}
+          <span className="text-fg">The other exchange.</span> {VENUE[e.venue] ?? e.venue}'s stored quote for the same bet, read {otherAge(pickOf(p, detail)?.elsewhere?.seenAt)}, is {pts(e.chance)}.{" "}
           {e.agrees ? "The two agree, which is as much confirmation as a price gets." : `They differ by ${pts(Math.abs(e.gap))}; the middle of the two is ${pts((e.chance + p.price) / 2)}. Check that both settle on the same rules before reading anything into it.`}
         </li>
       );
@@ -198,6 +206,8 @@ export function Prediction({ detail, questionKey }: { detail: BetDetail; questio
   // The two or three strongest items first; the rest fold away under how the number was made.
   const shown = p.evidence.slice(0, 3);
   const rest = p.evidence.slice(3);
+  const picked = pickOf(p, detail);
+  const apart = picked?.elsewhere && !otherComparable(picked, detail, now) ? notCompared(legsOf(picked, detail), now) : null;
 
   return (
     <div className="rounded-lg border border-primary/40 bg-surface">
@@ -230,6 +240,7 @@ export function Prediction({ detail, questionKey }: { detail: BetDetail; questio
           {shown.map((e, i) => (
             <Line key={`${e.kind}-${i}`} e={e} p={p} detail={detail} />
           ))}
+          {apart ? <li data-not-compared="" suppressHydrationWarning><span className="text-fg">The other exchange.</span> {apart}</li> : null}
         </ul>
         <p className="mt-2 text-xs text-muted">This is the best estimate this site has, not a certainty: at {pts(p.chance)} in 100 it is wrong {wrongTimes(p.chance)}. A price can be right on average and still lose on the day; "How often the market has been wrong", below the list, has the record.</p>
       </div>

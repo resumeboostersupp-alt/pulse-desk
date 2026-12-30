@@ -55,3 +55,48 @@ export function notCompared(legs: readonly QuoteLeg[], now: number): string | nu
   const age = (l: QuoteLeg) => quoteMinutes(l.at, now) ?? Infinity;
   return `Not compared: ${legAges([...legs].sort((a, b) => age(b) - age(a)), now)}.`;
 }
+
+/** Stored read times ("YYYY-MM-DD HH:MM" UTC or ISO) as their oldest and newest; one time when they are the same read. Null when none is known. */
+export function readSpan(times: ReadonlyArray<string | null | undefined>): { from: string; to: string | null } | null {
+  const known = times.filter((t): t is string => !!t && Number.isFinite(parseStamp(t))).sort((a, b) => parseStamp(a) - parseStamp(b));
+  if (!known.length) return null;
+  const to = known[known.length - 1];
+  return { from: known[0], to: parseStamp(to) - parseStamp(known[0]) > SAME_READ_MIN * 60_000 ? to : null };
+}
+
+/** Two reads closer together than this are one read to a visitor: a pass over the list takes a few minutes. */
+export const SAME_READ_MIN = 5;
+
+export type ReadOutcome = { id: string; at?: string | null };
+
+/**
+ * The read times behind one line of the question list (kpm2). `at` is the shown price's own: the page used to put the
+ * newest time of the whole stored list beside every row, so a price read three hours ago said "3 min ago". `nextAt` is
+ * the oldest time among the runners-up, given only when it is not the same read as the shown price's; `nextUnknown`
+ * says a runner-up's time is not known.
+ */
+export function lineReads(leadId: string | null | undefined, nextIds: readonly string[], top: readonly ReadOutcome[]): { at: string | null; nextAt: string | null; nextUnknown: boolean } {
+  const of = (id: string) => top.find((o) => o.id === id)?.at ?? null;
+  const at = leadId == null ? null : of(leadId);
+  const times = nextIds.map(of);
+  const nextUnknown = times.some((t) => !t || !Number.isFinite(parseStamp(t)));
+  const old = oldestRead(times);
+  const apart = old != null && (at == null || Math.abs(parseStamp(old) - parseStamp(at)) > SAME_READ_MIN * 60_000);
+  return { at, nextAt: apart ? old : null, nextUnknown };
+}
+
+/** Two read times that belong to one read, to a visitor. False when either is not known. */
+export function sameRead(a: string | null | undefined, b: string | null | undefined): boolean {
+  return !!a && !!b && Math.abs(parseStamp(a) - parseStamp(b)) <= SAME_READ_MIN * 60_000;
+}
+
+/**
+ * The stored list's day move, kept beside a live price only while the live price is within a point of the stored
+ * one. Past that the stored move is out of date (Albot vs Loge, 2026-12-02: stored 53 with +27.5 on the day, live
+ * 45.5 a minute later with Polymarket's own day move +0.5), so it is dropped rather than shown beside a newer price.
+ */
+export function moveBesideLive(stored: number | null, live: number | null, change: number | null | undefined): number | null {
+  if (change == null) return null;
+  if (live == null || stored == null) return change;
+  return Math.abs(live - stored) >= 0.01 - 1e-9 ? null : change;
+}
