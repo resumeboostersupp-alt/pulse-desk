@@ -3,6 +3,8 @@ import type { Sql } from "@/lib/db";
 import { READERS } from "@/lib/outside/readers";
 import type { OutsideQuestion, OutsideRead } from "@/lib/outside/types";
 import { admitMark } from "@/lib/outside-ledger";
+import { beforeStart, BOOK_SOURCES, isBookSource } from "@/lib/game-start";
+import { hasColumn } from "@/lib/game-start.server";
 import { missId, orderOutside, pipeline, seenKey, SKIP } from "@/lib/outside-collect";
 import { family, NAMES, recordBuilder, type Mark, type OutsideGap, type OutsideRecord } from "@/lib/outside-record";
 import type { Prediction, PredictInput } from "@/lib/predict";
@@ -84,6 +86,8 @@ export async function markOutside(sql: Sql, deadline = Date.now() + 30000): Prom
   const refused = new Set<string>();
   let asked = 0;
   let written = 0;
+  // algo26: the game's start goes in with its line; the column arrives by migration 0378 and is left out until then.
+  const starts = await hasColumn(sql, "outside_marks", "starts_at").catch(() => false);
   const done = await pipeline<(typeof picked)[number], { detail: Awaited<ReturnType<typeof betDetail>> }>(picked, {
     concurrency: READ_WIDTH,
     // A new question needs time for its exchange request, its sources and its writes.
@@ -123,9 +127,15 @@ export async function markOutside(sql: Sql, deadline = Date.now() + 30000): Prom
         // earliest open close: outcomes of one question can close on different dates (audit C2). The test of the
         // mark (admitMark) still uses the question's close, as it always has, so which marks are admitted is unchanged.
         if (!admitMark(read, { title: detail.title, rules: detail.rules, closesAt: detail.closesAt }, Date.now())) continue;
-        await sql`insert into outside_marks (venue, id, source, day, event_id, event, outcome, url, chance, bid, ask, closes_at, rev, method, source_as_of)
-          values (${detail.venue}, ${row.id}, ${String(read.id).slice(0, 60)}, current_date, ${q.key}, ${detail.title}, ${row.outcome}, ${detail.url}, ${read.chance}, ${row.bid}, ${row.ask}, ${row.closesAt ?? detail.closesAt}, 2, ${String(read.method ?? "").slice(0, 600)}, ${String(read.asOf ?? "").slice(0, 40)})
-          on conflict do nothing`;
+        // algo26: a line whose stated start does not fit the bet's own day or time is another game's (the second of two on one
+        // day, or a game put off), so it is not comparable and is not written.
+        if (isBookSource(read.id) && read.startsAt && !beforeStart({ venue: detail.venue, id: row.id, stated: [read.startsAt] }, Date.now())) continue;
+        const mark = [detail.venue, row.id, String(read.id).slice(0, 60), q.key, detail.title, row.outcome, detail.url, read.chance, row.bid, row.ask, row.closesAt ?? detail.closesAt, String(read.method ?? "").slice(0, 600), String(read.asOf ?? "").slice(0, 40)];
+        await sql.query(
+          `insert into outside_marks (venue, id, source, day, event_id, event, outcome, url, chance, bid, ask, closes_at, rev, method, source_as_of${starts ? ", starts_at" : ""})
+           values ($1, $2, $3, current_date, $4, $5, $6, $7, $8, $9, $10, $11, 2, $12, $13${starts ? ", $14" : ""}) on conflict do nothing`,
+          starts ? [...mark, read.startsAt && Number.isFinite(Date.parse(read.startsAt)) ? new Date(read.startsAt).toISOString() : null] : mark,
+        );
         written += 1;
       }
       // Every checkable figure any reader stated is written down too, apart from the paper record, so each source earns a track record.
@@ -138,6 +148,7 @@ export async function markOutside(sql: Sql, deadline = Date.now() + 30000): Prom
 
 export type { OutsideGap, OutsideSource, OutsideRecord } from "@/lib/outside-record";
 
+const BOOK_LIST = BOOK_SOURCES.map((s) => `'${s}'`).join(", ");
 /** Marks read per page. The record reads every mark, in the order written, a page at a time. */
 const PAGE = 5000;
 /** The record changes at most once a collector run; two lists opened together share one read for this long. */
@@ -163,7 +174,7 @@ async function readRecord(sql: Sql): Promise<OutsideRecord> {
   let after: { at: string; venue: string; id: string; source: string } | null = null;
   for (let page = 0; page < 10000; page++) {
     const rows = (await sql.query(
-      `select m.venue, m.id, m.source, to_char(m.at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at, m.at::text as at_key, m.event_id, m.event, m.outcome, m.url, m.chance, m.bid, m.ask, m.method, m.source_as_of,
+      `select m.venue, m.id, m.source, to_char(m.at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at, m.at::text as at_key, m.event_id, m.event, m.outcome, m.url, m.chance, m.bid, m.ask, m.method, m.source_as_of, case when m.source in (${BOOK_LIST}) then to_jsonb(m)->>'starts_at' end as starts_at,
          to_char(m.closes_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as closes_at, r.yes, (r.venue is not null) as settled
        from outside_marks m left join bet_results r on r.venue = m.venue and r.id = m.id
        where m.rev >= 2 and ($1::timestamptz is null or (m.at, m.venue, m.id, m.source) > ($1::timestamptz, $2::text, $3::text, $4::text))
@@ -249,17 +260,19 @@ export async function picksBoard(sql: Sql, venueIn?: string): Promise<PicksBoard
   // One pick per family of questions: a ladder of "Bitcoin above ___" bets is one question asked many ways.
   const families = new Set<string>();
   // Only rows written under Amendment 1 (rev 2), which admitMark let through: each is comparable to the price.
-  const recent = await sql<{ venue: string; id: string; source: string; chance: number; at: string; method: string | null; source_as_of: string | null }>`
-    select distinct on (venue, id, source) venue, id, source, chance, to_char(at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at, method, source_as_of
+  const recent = await sql<{ venue: string; id: string; source: string; chance: number; at: string; method: string | null; source_as_of: string | null; starts_at: string | null }>`
+    select distinct on (venue, id, source) venue, id, source, chance, to_char(at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at, method, source_as_of, to_jsonb(outside_marks)->>'starts_at' as starts_at
     from outside_marks where rev >= 2 and at > now() - interval '2 days' order by venue, id, source, at desc`;
   const byBet = new Map<string, Array<{ id: string; name: string; chance: number; at: string; method: string; sourceAsOf: string }>>();
+  const now = Date.now();
   for (const m of recent) {
+    // algo26: a bookmaker's line is no evidence beside the price of a game that starts within the hour, has started, or has no known start.
+    if (isBookSource(m.source) && !beforeStart({ venue: m.venue, id: m.id, stated: [m.starts_at] }, now)) continue;
     const k = `${m.venue}|${m.id}`;
     const name = NAMES[family(m.source)] ?? family(m.source);
     if (!byBet.has(k)) byBet.set(k, []);
     if (!byBet.get(k)!.some((x) => x.name === name)) byBet.get(k)!.push({ id: m.source, name, chance: Number(m.chance), at: m.at, method: typeof m.method === "string" ? m.method : "", sourceAsOf: typeof m.source_as_of === "string" ? m.source_as_of : "" });
   }
-  const now = Date.now();
   const month = now + 30 * 86400000;
   const due = rows.filter((q) => q.closesAt && Date.parse(q.closesAt) <= month && Date.parse(q.closesAt) >= now);
   // When each listed outcome's stored quote was last read. The list's own time is the newest read of the whole

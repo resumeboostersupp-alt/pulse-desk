@@ -45,6 +45,9 @@ export function gameDayOf(venue: string, id: string | null | undefined, closesAt
   return after >= 2 * DAY_MS && after < (GAME_CLOSE_DAYS + 1) * DAY_MS ? day : null;
 }
 
+/** The day a Kalshi ticker shaped like a game's carries (the date runs on into the teams), whatever its close; null otherwise. */
+export const tickerGameDay = (id: string | null | undefined): string | null => (GAME_SHAPE.test(id ?? "") ? tickerDay(id) : null);
+
 /** The New York start time some game tickers carry after the day (26DEC300505ANHNAG: 5:05 AM), as an ISO time; null without one. */
 export function gameStartOf(id: string | null | undefined): string | null {
   const day = tickerDay(id);

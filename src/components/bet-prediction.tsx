@@ -7,6 +7,7 @@ import type { BetDetail, DetailOutcome } from "@/lib/bet-detail.server";
 import { otherAge } from "@/components/bet-detail-words";
 import { notCompared, tooOldToCompare, type QuoteLeg } from "@/lib/quote-age";
 import type { BetRecord } from "@/lib/bets.server";
+import { lineIsPast } from "@/lib/game-start";
 import type { OutsideRead } from "@/lib/outside/types";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
@@ -45,7 +46,8 @@ function predictionInput(detail: BetDetail, outside: OutsideRead[], record: Reco
       const fresh = detail.live && o.fresh === true;
       return { id: o.id, label: o.outcome, other: o.other || null, price: o.price, bid: o.bid, ask: o.ask, fresh, readAt: fresh ? null : ownRead(o, detail), closed: o.closed === true, elsewhere: otherComparable(o, detail, now) ? o.elsewhere : null };
     }),
-    outside,
+    // algo26: a bookmaker's line is no evidence beside a price from the last hour before the game or from during it.
+    outside: outside.filter((r) => !lineIsPast(r, now)),
     audit: record === undefined ? undefined : { record },
     atlas,
     now,

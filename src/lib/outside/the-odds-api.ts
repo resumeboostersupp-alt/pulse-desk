@@ -300,6 +300,7 @@ export function buildReads(args: { q: OutsideQuestion; route: Route; event: Odds
       read.chance = c.chances[i];
       read.chanceFor = p.label;
       read.method = METHOD;
+      read.startsAt = event.commence;
     }
     return read;
   });

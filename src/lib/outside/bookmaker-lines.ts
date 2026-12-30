@@ -348,6 +348,7 @@ export function buildLineReads(args: { q: OutsideQuestion; event: BovEvent; line
       read.chance = fair.chances[p.sideIndex];
       read.chanceFor = p.label;
       read.method = METHOD;
+      read.startsAt = event.start;
     }
     return read;
   });

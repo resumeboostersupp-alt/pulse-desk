@@ -1,15 +1,19 @@
 // The forward record of a family's references and flags, graded from settled bets. Description until the registered
 // judge date; the verdict words come only from the register's own bar (types.ts SPECS). Statistics are the shared
 // harness's (Wilson interval) and bet-value's clustered mean. Pure.
+import type { StartState } from "../game-start.ts";
 import { feePerShare, fmtCents, groupedMean } from "../bet-value.ts";
 import { wilson } from "../harness.ts";
 import { flagResult, MARGIN } from "./mismatch.ts";
 import { CLOSES_BY, RECORD_FROM, SPECS, type Family, type FamilyRecord } from "./types.ts";
 
 /** One bet's first reference, with the quote beside it and how the bet settled (null: not settled or voided). */
-export type RefRow = { family: Family; day: string; p: number; bid: number | null; ask: number | null; closesAt: string | null; yes: boolean | null };
+export type RefRow = { family: Family; day: string; p: number; bid: number | null; ask: number | null; closesAt: string | null; yes: boolean | null; /** algo26, games only: where the row stood against the start. */ start?: StartState };
 /** One flag as written, and how the bet settled. */
-export type FlagRow = { family: Family; at: string; side: "yes" | "no"; cost: number; closesAt: string | null; yes: boolean | null; venue?: string; price?: number; low?: number; high?: number; gradedAt?: string | null };
+export type FlagRow = { family: Family; at: string; side: "yes" | "no"; cost: number; closesAt: string | null; yes: boolean | null; venue?: string; price?: number; low?: number; high?: number; gradedAt?: string | null; /** algo26, games only: where the flag stood against the start. */ start?: StartState };
+
+/** algo26 (register 2026-12-30-algo26-rows-after-the-start): a row on a game is one of its entry's only when stored times show it was written more than an hour before the start. */
+export const inWindow = (r: { family: Family; start?: StartState }): boolean => r.family !== "sports" || r.start === "ahead";
 
 /**
  * algo12: a flag as its entry judges it, or null when it is not one of the entry's: the bet closed by 06-15 (a flag with
@@ -36,13 +40,31 @@ export function halves<T>(rows: T[], key: (r: T) => string): [T[], T[]] {
   return [sorted.filter((r) => key(r) <= m), sorted.filter((r) => key(r) > m)];
 }
 
+const some = (n: number, words: string) => (n ? [`${n} ${words}`] : []);
+/** What was left out of a game record and what it would read with those rows in. */
+export function asideWords(a: NonNullable<FamilyRecord["aside"]>): string {
+  const n = a.inside + a.started + a.unknown;
+  const parts = [...some(a.started, "written after the start"), ...some(a.inside, "within the hour before it"), ...some(a.unknown, "with no start on record")];
+  return `Left out: ${n} ${n === 1 ? "flag" : "flags"} not shown to be written over an hour before the game (${parts.join(", ")}).${a.withThem == null ? "" : ` With them in, which decides nothing: ${fmtCents(a.withThem)} a share on ${a.withThemGraded} settled.`}`;
+}
+
 export function familyRecord(family: Family, refs: RefRow[], flags: FlagRow[], now: number): FamilyRecord {
   const spec = SPECS[family];
-  const myRefs = refs.filter((r) => r.family === family && r.day >= RECORD_FROM);
+  const myRefs = refs.filter((r) => r.family === family && r.day >= RECORD_FROM && inWindow(r));
   const scored = myRefs.filter((r) => r.yes != null && r.bid != null && r.ask != null);
   const avg = (f: (r: RefRow) => number) => (scored.length ? scored.reduce((s, r) => s + f(r), 0) / scored.length : null);
   const mid = (r: RefRow) => ((r.bid as number) + (r.ask as number)) / 2;
-  const mine = flags.filter((f) => f.family === family && f.at.slice(0, 10) >= RECORD_FROM);
+  const stored = flags.filter((f) => f.family === family && f.at.slice(0, 10) >= RECORD_FROM);
+  const mine = stored.filter(inWindow);
+  const out = stored.filter((f) => !inWindow(f));
+  const every = out.length ? stored.filter((f) => f.yes != null) : [];
+  const aside = family !== "sports" ? undefined : {
+    inside: out.filter((f) => f.start === "inside").length,
+    started: out.filter((f) => f.start === "started").length,
+    unknown: out.filter((f) => f.start !== "inside" && f.start !== "started").length,
+    withThem: every.length ? groupedMean(every.map((f) => ({ v: flagResult(f, f.yes as boolean), q: dateOf(f.closesAt) || f.at.slice(0, 10) }))).mean : null,
+    withThemGraded: every.length,
+  };
   const graded = mine.filter((f) => f.yes != null);
   const xs = graded.map((f) => ({ v: flagResult(f, f.yes as boolean), q: dateOf(f.closesAt) || f.at.slice(0, 10), cost: f.cost, won: (f.side === "yes") === f.yes }));
   const g = groupedMean(xs.map((x) => ({ v: x.v, q: x.q })));
@@ -66,7 +88,7 @@ export function familyRecord(family: Family, refs: RefRow[], flags: FlagRow[], n
     else state = clears(all) && clears(ga) && clears(gb) ? "passed" : "no edge";
   }
   const cents = fmtCents;
-  const line =
+  const said =
     state === "collecting"
       ? !mine.length
         ? `No mismatch flagged yet. Judged on ${spec.judgeOn}.`
@@ -78,6 +100,7 @@ export function familyRecord(family: Family, refs: RefRow[], flags: FlagRow[], n
         : state === "no edge"
           ? `Did not pass: ${cents(g.mean)} a share after fees on ${xs.length} settled flags.`
           : `Too few settled flags to tell (${xs.length}).`;
+  const line = aside && out.length ? `${said} ${asideWords(aside)}` : said;
   return {
     family,
     testId: spec.testId,
@@ -102,6 +125,7 @@ export function familyRecord(family: Family, refs: RefRow[], flags: FlagRow[], n
     perDollar: xs.length ? xs.reduce((s, x) => s + x.v / x.cost, 0) / xs.length : null,
     dates: g.groups,
     from: mine.map((f) => f.at).sort()[0] ?? null,
+    ...(aside ? { aside } : {}),
     line,
   };
 }

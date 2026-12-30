@@ -37,6 +37,8 @@ export type OutsideRead = {
   chanceFor?: string;
   /** How the chance was arrived at, when it is a calculation and not a figure the source publishes. */
   method?: string;
+  /** algo26: when the game this figure is for starts, as the source states it (ISO). Kept with the stored mark (game-start.ts). */
+  startsAt?: string;
   /** ISO time the source's figure is from. */
   asOf: string;
 };
