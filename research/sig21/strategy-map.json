@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-rise3-after-results",
- "entries": 725,
+ "upTo": "2026-12-30-algo23-round23-rows",
+ "entries": 726,
  "strategies": 351,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 95,
-  "rule": 163
+  "rule": 164
  },
  "counts": {
   "passed": 22,
