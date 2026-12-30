@@ -30,3 +30,21 @@ create table if not exists history_gaps (
   checked_at timestamptz not null default now()
 );
 revoke all on history_gaps from public;
+-- The exchange and currency Marketstack sends with each daily row, kept from now on (null on older rows). Nullable, no
+-- default: no stored row is rewritten.
+alter table marketstack_eod add column if not exists exchange text;
+alter table marketstack_eod add column if not exists currency text;
+-- universe_fixes: closes in the Screener's packs (universe_bars) that were copied from Marketstack at another price than
+-- the site's own daily close, with the old value, so a run can be taken back.
+create table if not exists universe_fixes (
+  symbol text not null,
+  day date not null,
+  old_close double precision not null,
+  old_volume double precision,
+  new_close double precision not null check (new_close > 0),
+  source text not null,
+  run text not null,
+  added_at timestamptz not null default now(),
+  primary key (run, symbol, day)
+);
+revoke all on universe_fixes from public;

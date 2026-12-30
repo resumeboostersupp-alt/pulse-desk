@@ -282,7 +282,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=src21-compare-on|-off          whether the nightly reconciliation keeps that result (off by default).
 //   /api/jobs?mode=history-fills&dry=1|&run=NAME[&after=SYM][&all=1]   sig24: the sessions the long price history lacks, from
 //                                                  closes already stored (sig24/history-fills.server.ts); -undo&run=NAME,
-//                                                  -on, -off and -check beside it. Store reads only.
+//                                                  -on, -off and -check beside it; -screener&dry=1|&run=NAME and
+//                                                  -screener-undo&run=NAME for the Screener's packs. Store reads only.
 //   /api/jobs?mode=src22-dry&feed=stations|positions&dry=1   one read of a new source; stores nothing.
 //   /api/jobs?mode=src22-on|src22-off&feed=...    the switch of that source (off until its dry read is clean).
 //   /api/jobs?mode=src22-check                    read only, counts only: rows held by the two sources and times out of order.
@@ -1609,6 +1610,14 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/sig24/history-fills.server")]);
             const noStore = { headers: { "cache-control": "no-store" } };
             const sql = await getSql();
+            if (modeArg === "history-fills-screener" || modeArg === "history-fills-screener-undo") {
+              // The Screener's own packs: closes copied from Marketstack at another price than the site's daily close.
+              const u = await import("@/lib/sig24/universe-clean.server");
+              const name = /^[a-z0-9-]{3,40}$/.exec(params.get("run") ?? "")?.[0] ?? null;
+              if (modeArg.endsWith("-undo")) return name ? Response.json(await u.undoUniverse(sql, name), noStore) : Response.json({ ok: false, note: "name the run to take back" }, { status: 400 });
+              if ((params.get("dry") === "1") === Boolean(name)) return Response.json({ ok: false, note: "either dry=1 (stores nothing) or run=NAME" }, { status: 400 });
+              return Response.json(await u.cleanUniverse(sql, { run: name, after: params.get("after") ?? "", until: Date.now() + 120_000 }), noStore);
+            }
             if (modeArg === "history-fills-check") return Response.json(await m.checkFills(sql), noStore);
             if (modeArg === "history-fills-on" || modeArg === "history-fills-off") return Response.json(await m.setFills(sql, modeArg === "history-fills-on"), noStore);
             const run = /^[a-z0-9-]{3,40}$/.exec(params.get("run") ?? "")?.[0] ?? null;

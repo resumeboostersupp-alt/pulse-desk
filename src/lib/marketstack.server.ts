@@ -536,10 +536,10 @@ async function storeEod(sql: Sql, sent: readonly Bar[]): Promise<void> {
   const bars = door.good;
   for (let i = 0; i < bars.length; i += 2000) {
     await sql`
-      insert into marketstack_eod (symbol, day, open, high, low, close, volume, adj_close, split_factor, dividend)
-      select r.symbol, r.day::date, r.open, r.high, r.low, r.close, r.volume, r."adjClose", r."splitFactor", r.dividend
-      from jsonb_to_recordset(${JSON.stringify(bars.slice(i, i + 2000))}::jsonb) as r(symbol text, day text, open float8, high float8, low float8, close float8, volume float8, "adjClose" float8, "splitFactor" float8, dividend float8)
-      on conflict (symbol, day) do update set open = excluded.open, high = excluded.high, low = excluded.low, close = excluded.close, volume = excluded.volume, adj_close = excluded.adj_close, split_factor = excluded.split_factor, dividend = excluded.dividend, read_at = now()`;
+      insert into marketstack_eod (symbol, day, open, high, low, close, volume, adj_close, split_factor, dividend, exchange, currency)
+      select r.symbol, r.day::date, r.open, r.high, r.low, r.close, r.volume, r."adjClose", r."splitFactor", r.dividend, r.exchange, r.currency
+      from jsonb_to_recordset(${JSON.stringify(bars.slice(i, i + 2000))}::jsonb) as r(symbol text, day text, open float8, high float8, low float8, close float8, volume float8, "adjClose" float8, "splitFactor" float8, dividend float8, exchange text, currency text)
+      on conflict (symbol, day) do update set exchange = coalesce(excluded.exchange, marketstack_eod.exchange), currency = coalesce(excluded.currency, marketstack_eod.currency), open = excluded.open, high = excluded.high, low = excluded.low, close = excluded.close, volume = excluded.volume, adj_close = excluded.adj_close, split_factor = excluded.split_factor, dividend = excluded.dividend, read_at = now()`;
   }
 }
 const stepBack = (day: string, sessions: number): string => {
