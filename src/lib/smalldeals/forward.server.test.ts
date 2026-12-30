@@ -71,6 +71,19 @@ test("entries: written once the entry session's close is stored; before-start an
   assert.match(await F.writeEntries(sql, NOW1 + 60_000), /nothing new \(1 waiting/);
 });
 
+test("earn4 draft: off, the second record writes nothing; begun, it enters the noon deal that same day, and the first record is as it was", async () => {
+  const before = await sql`select * from small_deal_entries order by accession`;
+  assert.equal(F.RIGHT.from, null, "a draft: not begun");
+  assert.equal(await F.writeEntries(sql, NOW1, F.RIGHT), "");
+  const begun = { ...F.RIGHT, from: "2026-12-15T05:00:00Z" };
+  assert.match(await F.writeEntries(sql, NOW1, begun), /4 written \(2 entered\), 0 waiting/);
+  const rows = await sql<{ a: string; day: string; status: string }>`select right(accession, 3) as a, entry_day::text as day, status from small_deal_entries_right order by accession`;
+  assert.deepEqual(rows.find((r) => r.a === "101"), { a: "101", day: DAY1, status: "entered" });
+  assert.match(await F.writeEntries(sql, NOW1 + 60_000, begun), /nothing new/);
+  assert.deepEqual(await sql`select * from small_deal_entries order by accession`, before);
+  await sql`delete from small_deal_entries_right`;
+});
+
 test("prices: the step writes entries first, keeps pricing open entries, and prices a stock off the wide list from universe_names", async () => {
   const day2 = "2026-12-16";
   await kv("under10-wide-view", { day: day2, rows: [{ s: "ACME", p: 1.35, dv: 300_000, sec: "" }, { s: "BETA", p: 0.82, dv: 120_000, sec: "" }] });

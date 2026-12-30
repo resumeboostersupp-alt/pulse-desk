@@ -7,7 +7,8 @@
 //   loadForward    the tab's read: counts only (entered, graded per arm and horizon) and the verdict once judged.
 //   judgeForward   /api/jobs?mode=smalldeals-judge (smalldeals-backfill.yml, once a day): writes the verdict ONCE when
 //                  the register's judging point is reached; never rewrites it.
-import { lateAcceptedSql } from "../filings/clock.ts";
+import { lateAcceptedSql, trueAcceptedSql } from "../filings/clock.ts";
+import { RIGHT_CLOCK_FROM } from "../filings/right-clock-records.ts";
 import { BENCHMARKS } from "./band.ts";
 import type { DealClass } from "./classify.ts";
 import {
@@ -19,6 +20,11 @@ import { previousSession } from "../nyse-calendar.ts";
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
 const day10 = (x: unknown): string => (x instanceof Date ? x.toISOString().slice(0, 10) : String(x ?? "").slice(0, 10));
+/** One record of entries: its table, the reading of the SEC's clock it goes by, and the moment from which a deal counts. */
+export type DealsRecord = { table: "small_deal_entries" | "small_deal_entries_right"; at: (t: string) => string; from: string | null };
+export const FIRST: DealsRecord = { table: "small_deal_entries", at: lateAcceptedSql, from: FORWARD_FROM };
+/** Draft, off while its first day is null (filings/right-clock-records.ts). It has no judge yet. */
+export const RIGHT: DealsRecord = { table: "small_deal_entries_right", at: trueAcceptedSql, from: RIGHT_CLOCK_FROM && `${RIGHT_CLOCK_FROM}T05:00:00Z` };
 /** An entry session whose close is not stored this many sessions after it is written as 'no-close'. */
 const WAIT_SESSIONS = 2;
 
@@ -64,18 +70,20 @@ async function closeFor(sql: Sql, symbol: string, day: string, wide: { day: stri
  * Write the forward entries the store can now settle. Deals are planned together (one entry per symbol and session, the
  * both-arms rule), and only rows not yet written are inserted; a row is never rewritten.
  */
-export async function writeEntries(sql: Sql, now = Date.now()): Promise<string> {
-  const fromDay = new Date(Date.parse(FORWARD_FROM) - 2 * 86_400_000).toISOString().slice(0, 10);
+export async function writeEntries(sql: Sql, now = Date.now(), rec: DealsRecord = FIRST): Promise<string> {
+  if (!rec.from) return "";
+  const fromDay = new Date(Date.parse(rec.from) - 2 * 86_400_000).toISOString().slice(0, 10);
   // earn3: the record was registered while the SEC's times were read 4 to 5 hours late. Its entries go on by that reading
   // until the owner decides; a deal from the middle of a session enters at the next close (research/earn/round3.md section 4).
   const deals = await sql.query<{ accession: string; symbol: string; filed: unknown; accepted_at: unknown; cls: string; confidence: string; prior_close: number | null; benchmark: string; rules: string }>(
-    `select accession, symbol, filed, ${lateAcceptedSql("d")} as accepted_at, cls, confidence, prior_close::float8 as prior_close, benchmark, rules from small_deals d where filed >= $1::date`, [fromDay]);
+    `select accession, symbol, filed, ${rec.at("d")} as accepted_at, cls, confidence, prior_close::float8 as prior_close, benchmark, rules from small_deals d where filed >= $1::date`, [fromDay]);
   if (!deals.length) return "forward entries: no deal filed since the test began";
-  const done = new Set((await sql<{ accession: string }>`select accession from small_deal_entries`).map((r) => r.accession));
+  const done = new Set((await sql.query<{ accession: string }>(`select accession from ${rec.table}`)).map((r) => r.accession));
   const firmOk = await firmGate(sql);
   const plan = planEntries(
     deals.map((d) => ({ accession: d.accession, symbol: d.symbol, filed: day10(d.filed), acceptedAt: d.accepted_at == null ? null : new Date(d.accepted_at as string).toISOString(), cls: d.cls as DealClass, confidence: d.confidence, priorClose: d.prior_close, benchmark: d.benchmark, rules: d.rules })),
     firmOk,
+    rec.from,
   );
   const today = finalSession(now);
   const { WIDE_VIEW_KEY } = await import("../under10-wide.ts");
@@ -109,7 +117,7 @@ export async function writeEntries(sql: Sql, now = Date.now()): Promise<string> 
   }
   if (!rows.length) return `forward entries: nothing new (${waiting} waiting for their first close)`;
   const got = await sql.query(
-    `insert into small_deal_entries (accession, symbol, arm, status, entry_day, entry_close, entry_source, benchmark, bench_close, dollar_volume, cls, confidence, accepted_at, rules)
+    `insert into ${rec.table} (accession, symbol, arm, status, entry_day, entry_close, entry_source, benchmark, bench_close, dollar_volume, cls, confidence, accepted_at, rules)
      select accession, symbol, arm, status, entry_day, entry_close, entry_source, benchmark, bench_close, dollar_volume, cls, confidence, accepted_at, rules
      from jsonb_to_recordset($1::jsonb) as x(accession text, symbol text, arm text, status text, entry_day date, entry_close float8, entry_source text, benchmark text, bench_close float8, dollar_volume float8, cls text, confidence text, accepted_at timestamptz, rules text)
      on conflict (accession) do nothing returning status`,
@@ -123,7 +131,8 @@ export async function writeEntries(sql: Sql, now = Date.now()): Promise<string> 
 /** Symbols the recorder must keep pricing: every entered deal until its last horizon has passed. */
 export async function openEntrySymbols(sql: Sql, now = Date.now()): Promise<string[]> {
   const today = finalSession(now);
-  const rows = await sql<{ symbol: string; entry_day: unknown }>`select symbol, entry_day from small_deal_entries where status = 'entered'`.catch(() => [] as Array<{ symbol: string; entry_day: unknown }>);
+  const rows: Array<{ symbol: string; entry_day: unknown }> = [];
+  for (const rec of [FIRST, RIGHT]) if (rec.from) rows.push(...(await sql.query<{ symbol: string; entry_day: unknown }>(`select symbol, entry_day from ${rec.table} where status = 'entered'`).catch(() => [])));
   const last = HORIZONS[HORIZONS.length - 1];
   // Keep pricing a little past the last horizon so a missing close at h can still be told from a delisting.
   return [...new Set(rows.filter((r) => sessionsAfter(day10(r.entry_day), last + 12) >= today).map((r) => r.symbol))];

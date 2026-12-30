@@ -611,7 +611,8 @@ export async function runSmallDealPrices(sql: Sql, deps: { now?: number } = {}):
   const [{ n } = { n: 0 }] = await sql<{ n: number }>`select count(*)::int as n from small_deals`;
   if (!n) return "small deal prices: no deal recorded yet";
   const fwd = await import("./forward.server.ts");
-  const entriesNote = await fwd.writeEntries(sql, now).catch((e: unknown) => `forward entries failed: ${e instanceof Error ? e.message.slice(0, 120) : "error"}`);
+  const write = (rec: typeof fwd.FIRST) => fwd.writeEntries(sql, now, rec).catch((e: unknown) => `forward entries failed: ${e instanceof Error ? e.message.slice(0, 120) : "error"}`);
+  const first = await write(fwd.FIRST), right = await write(fwd.RIGHT), entriesNote = right ? `${first}; on the right clock: ${right}` : first;
   const { WIDE_VIEW_KEY } = await import("../under10-wide.ts");
   const view = await kvGet<{ day: string; rows: Array<{ s: string; p: number | null }> }>(sql, WIDE_VIEW_KEY);
   if (!view?.day) return `small deal prices: the Under $10 wide list is not stored; ${entriesNote}`;

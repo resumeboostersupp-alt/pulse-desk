@@ -1,0 +1,55 @@
+{
+ "about": "DRAFTS, NOT REGISTERED and not switched on. A second version, on the right filing clock, of two forward records that began on the late one. The owner has been asked and has not answered. The first records go on by their own rule to their end; no row, bar or judge of theirs is touched.",
+ "toBegin": [
+  "The owner's yes, for one or both",
+  "Both entries on the register in a commit of their own, with id, time and first day filled in, a line in src/lib/test-ledger.ts and one in src/lib/call-scorecard.ts",
+  "For small deals: its judge, written before any result, by the first record's lines on the second table, with a verdict of its own",
+  "The first day in src/lib/filings/right-clock-records.ts, a session after the deploy that carries it. Until then every path is off",
+  "Migration 0380 only adds an empty table"
+ ],
+ "whatItCosts": "No request to any outside host. One more small insert on days with a reading, and one more on days with a new small deal.",
+ "entries": [
+  {
+   "id": "SET AT THE YES: <day>-earn-filings-readings-forward-right-clock",
+   "registered": "SET AT THE YES",
+   "registeredAt": "SET AT THE YES",
+   "family": "filings-2026-12-14",
+   "strategyMap": "SET AT THE YES",
+   "planItem": "earn4 item 7: 2026-12-14-filings-d1-forward once more beside itself, with each filing's time read as the SEC means it.",
+   "claim": "Word for word that of 2026-12-14-filings-d1-forward: the filing readings keep their direction on companies and months after this entry.",
+   "why": "The first record reads the SEC's times 4 to 5 hours late (2026-12-30-earn3-filing-clock-correction). A paper from before 9:30 New York is then entered at the next day's open, so its whole first day is left out. A morning paper is common here. The rule of a record cannot change under it, so the right reading needs a record of its own.",
+   "expected": "Written before any row: no reading passes here that does not pass in the first record (85%). The two differ mostly at 20 sessions, on papers filed before the open.",
+   "changedFromTheFirst": {
+    "only this": "The acceptance time is read as UTC (src/lib/filings/clock.ts trueAcceptedSql). It decides which session an event or a guidance reading is entered on, and which papers count as known at a month's last close.",
+    "unchanged": "Readings, version fl1, horizons, cells, costs, statistics, bars and floors: the first entry's, by name."
+   },
+   "data": "FORWARD ONLY. Rows of kind 'filings-fwd-right' in estimates, from the session SET AT THE YES, never rewritten. No row is written for an earlier session, also not one that could be worked out.",
+   "test": "As the first entry's, on these rows alone. Rows of the two records are never pooled.",
+   "passRule": "As the first entry's. Judged once, twelve and a half months after its first session as the first record is: SET AT THE YES.",
+   "sameNews": "The two records hold mostly the same papers. A pass in both is one finding, not two; a pass in one alone is said with the other's figure beside it.",
+   "multipleTesting": "A try of its own on the register, with the first entry's correction inside it.",
+   "display": "Nothing on a page until it is judged, then beside the first record's answer."
+  },
+  {
+   "id": "SET AT THE YES: <day>-earn-smalldeals-forward-right-clock",
+   "registered": "SET AT THE YES",
+   "registeredAt": "SET AT THE YES",
+   "family": "smalldeals-2026-12-14",
+   "strategyMap": "SET AT THE YES",
+   "planItem": "earn4 item 7: 2026-12-14-smalldeals-forward once more beside itself, with each filing's time read as the SEC means it.",
+   "claim": "Word for word that of 2026-12-14-smalldeals-forward: strategic deals in stocks of $0.01 to $5 are followed by a higher gain over their fund than financing deals, at 20, 60 and 120 sessions, after costs.",
+   "why": "The first record enters a deal filed from 11:00 (winter) or 12:00 (summer) to the close at the next session's close, one session late. That is few deals and one session of a long hold, so this one is worth less than the filings record's second version. It is drafted so that the owner can choose.",
+   "expected": "Written before any row: the same verdict as the first record (95%). It starts later and needs 60 graded deals in each arm like the first, so it is the likelier to end as too few to tell.",
+   "changedFromTheFirst": {
+    "only this": "The acceptance time is read as UTC, so the entry is the first close after the filing was truly public.",
+    "unchanged": "Arms, the firm reading, the price band, one entry a stock and session, the order of price sources, funds, costs, horizons, splits, gone stocks, bars and floors: the first entry's and its later clarifications', by name."
+   },
+   "data": "FORWARD ONLY. Deals accepted from 05:00 UTC on SET AT THE YES, in a table of its own (small_deal_entries_right, migration 0380), insert-only. A stock's later prices are the shared small_deal_prices, which goes on recording it for this record too.",
+   "test": "As the first entry's, on these entries alone.",
+   "passRule": "As the first entry's: judged once, when 60 deals of each arm are graded at 120 sessions or on SET AT THE YES (its first day plus the first record's length), whichever is first.",
+   "sameNews": "As above: mostly the same deals, so a pass in both is one finding.",
+   "multipleTesting": "A try of its own on the register, three horizons corrected inside it as before.",
+   "display": "The tab goes on showing the first record. This one is named only once judged."
+  }
+ ]
+}

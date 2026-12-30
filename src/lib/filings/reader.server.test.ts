@@ -253,6 +253,14 @@ test("the panel and the row flags read the store; the forward record writes even
   assert.deepEqual(row.detail.readings.events, ["LATE"]);
   assert.equal(row.detail.registerId, "2026-12-14-filings-d1-forward");
   assert.match(await F.writeForward(sql, Date.parse("2025-05-13T22:00:00Z")), /0 rows/, "never written twice");
+  // earn4 draft: off, nothing; begun, the paper of 08:00 is entered that same morning, under a name of its own.
+  const at = Date.parse("2025-05-12T22:00:00Z");
+  assert.equal(F.RIGHT.from, null, "a draft: not begun");
+  assert.equal(await F.writeForward(sql, at, F.RIGHT), "");
+  assert.equal(await F.writeForward(sql, at, { ...F.RIGHT, from: "2025-05-13" }), "", "not before its first session");
+  assert.match(await F.writeForward(sql, at, { ...F.RIGHT, from: "2025-05-12" }), /1 rows for 2025-05-12/);
+  const kinds = await sql<{ kind: string; slot: string }>`select kind, slot from estimates where kind like 'filings-fwd%' order by kind`;
+  assert.deepEqual(kinds.map((k) => [k.kind, k.slot]), [["filings-fwd", "2025-05-13"], ["filings-fwd-right", "2025-05-12"]]);
 });
 
 const COMPANYFACTS = { facts: { "us-gaap": { Assets: { units: { USD: [{ end: "2024-12-31", val: 10, accn: "0000001234-25-000010", filed: "2025-02-20", form: "10-K" }] } } } } };

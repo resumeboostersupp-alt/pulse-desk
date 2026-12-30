@@ -388,7 +388,7 @@ export const DATASETS: readonly Dataset[] = [
   },
   {
     id: "small-deal-prices", name: "Small-company deal prices", what: "Each session's close of every recorded deal's stock and of the benchmark funds, for the deals' forward test.",
-    tables: ["small_deal_prices", "small_deal_entries"], newest: "select max(day)::text as newest from small_deal_prices", rule: { kind: "sessions", sessions: 3 },
+    tables: ["small_deal_prices", "small_deal_entries", "small_deal_entries_right"], newest: "select max(day)::text as newest from small_deal_prices", rule: { kind: "sessions", sessions: 3 },
     validity: [
       { id: "non-positive-close", text: "rows with a close of zero or less", sql: "select count(*)::int as bad from small_deal_prices where close <= 0" },
       { id: "entered-without-close", text: "forward entries marked entered with no entry close", sql: "select count(*)::int as bad from small_deal_entries where status = 'entered' and not (entry_close > 0)" },
