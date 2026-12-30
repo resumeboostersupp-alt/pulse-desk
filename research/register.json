@@ -15458,6 +15458,31 @@
       ],
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-sig22-coin-cells-batch'.",
       "entered": "2026-12-30 by the sig22 builder, alone in its commit, before any return of these cells was read."
+    },
+    {
+      "id": "2026-12-29-algo22-cheap-yes-rows",
+      "registered": "2026-12-29",
+      "registeredAt": "2026-12-30T02:17Z",
+      "family": "algo22-2026-12-29",
+      "planItem": "algo22 brief item 1; research/algo21/audit.md section 4 (tests read at a count with no judge).",
+      "describes": "A CLARIFICATION with no pass or fail of its own: which stored rows the judge of 2026-12-01-cheap-yes-forward reads. It changes no claim, bar, floor or date.",
+      "expected": "EXPECTED ANSWER, written first: both exchanges are past 300 already, and both read NOT USABLE. The accuracy audit found no lean in cheap 'yes' bets once they are chosen without regard to trading, and the asking price costs more than the middle of the quote.",
+      "words": "The entry: 'For each bet, the last mark at least one day before its close. Scored if that mark's price is from 2 to 20 in 100'; 'each exchange separately'; 'at least 300 scored bets have settled'; 'Below three standard errors at 300: not usable'.",
+      "rows": [
+        "1. Marks with a day from 2026-12-02 on. A mark is at least one day before its close when its write time (marked_at) is 24 hours or more before the close stored on that same mark. A mark with no write time counts only when its whole UTC day ended 24 hours or more before that close.",
+        "2. A bet's mark is the latest one that meets line 1. The bet is scored when that mark's price is 0.02 to 0.20, both ends in. A bet whose latest such mark is outside the band is not scored, whatever its earlier marks say.",
+        "3. A scored bet has settled when the exchange's stored result is yes or no. A void is not settled; it is counted apart.",
+        "4. ORDER: the entry reads the record when the 300th scored bet has settled, so the order is the time the site stored the result (bet_results.checked_at), earliest first; equal times by the md5 of '<exchange>|<bet id>'. The first 300 of each exchange are read, once, whenever the judge is switched on, and never more.",
+        "5. An exchange short of 300 stays open; the entry names no last date."
+      ],
+      "arithmetic": "As the entry: 1 less the ask when yes, minus the ask when no; the plain standard error over the 300 (n - 1). USABLE at a mean three standard errors or more above zero, else NOT USABLE.",
+      "alsoReported": "No verdict from any of these: how often the 300 came true against price and ask; voids; how many were stored as settled before their scheduled close, and the same average on the first 300 by scheduled close, because bets that end early are stored early; the days the 300 span.",
+      "fault": "The tally on the bets pages compares dates only, so it can take a mark written a few hours before the close, and it goes on past 300, so its word could change from day to day.",
+      "seenBefore": "The entry, the code and table definitions, and the site's list of overdue looks, which says this test is at its count. The page has shown a running average since December, as the entry allows; the builder did not open it, nor any result of a bet.",
+      "kill": "These rows never change under this entry.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-algo22-cheap-yes-rows'.",
+      "entered": "2026-12-29 (New York) by the algo22 builder, alone in its commit with its test-ledger line, before its judge exists and before any count or result under it.",
+      "strategyMap": "rule"
     }
   ]
 }
