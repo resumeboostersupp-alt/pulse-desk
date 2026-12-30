@@ -15366,6 +15366,27 @@
      "multipleTesting": "No test, no cell. Later rounds that look for causes in this list count their own.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise1-big-rises-list'.",
      "entered": "2026-12-30 by the rise1 builder, alone in its commit."
+    },
+    {
+     "id": "2026-12-30-rise1-listings-gone-by-year",
+     "registered": "2026-12-30",
+     "registeredAt": "2026-12-30T03:57Z",
+     "family": "rise-2026-12-30",
+     "strategyMap": "described",
+     "planItem": "rise1 item b: who is missing from the 15-year history. Entered alone in its commit with its test-ledger row, before its code.",
+     "claim": "Descriptive only, with no pass or fail. For each year from 2011: how many US common stocks were trading, how many of those have stopped trading since, and how many of each the 15-year price history holds.",
+     "data": "The list of tickers of the Tiingo sample frame (first and last price day of 22,391 US common stocks, including those that no longer trade; tiingo_frame, built 2026-12 from the provider's public ticker file) against the symbols of marketstack_bars. Counts only: no ticker, price or return leaves the server, as in every scorer of that store.",
+     "rule": [
+      "A stock counts as trading in a year when its first price day is on or before 1 July of it and its last price day is on or after that day.",
+      "It has stopped since when the frame marks it as no longer trading.",
+      "It is held when marketstack_bars has a row under the same ticker (a hyphen read as a dot) whose first day is on or before that 1 July. A held row can belong to a later company that took the ticker: the frame leaves out tickers its own list gives twice, so this is rare but not checked."
+     ],
+     "limits": "The frame leaves out tickers used by two companies, stocks that lived under 90 days, and over-the-counter names that still trade; over-the-counter names that stopped are in it. So it counts the missing, it does not name every one. Why a stock stopped (failed, bought, went private) is not in it.",
+     "expected": "Written before any count: about 5,000 to 6,500 listed names trading each year; about six in ten of those of 2012 have stopped since; the history holds under 5% of the stopped ones and over 80% of the living.",
+     "kill": "The rule is fixed. A changed one is a new entry.",
+     "multipleTesting": "No test, no cell.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise1-listings-gone-by-year'.",
+     "entered": "2026-12-30 by the rise1 builder, alone in its commit."
     }
   ]
 }
