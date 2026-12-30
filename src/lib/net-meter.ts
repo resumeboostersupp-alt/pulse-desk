@@ -94,7 +94,7 @@ export function callerOf(address: string): string {
   if (path === "/api/tick") return "tick";
   if (path === "/api/collect") return "collect";
   if (path === "/api/jobs") {
-    for (const name of ["marketstack", "universe", "lane", "mode", "tiingo", "revgrowth", "catalysts5", "sentiment", "actions", "datafound", "infra", "warm", "plan", "accuracy", "livecheck"]) {
+    for (const name of ["marketstack", "universe", "lane", "mode", "tiingo", "revgrowth", "catalysts5", "sentiment", "actions", "datafound", "infra", "warm", "plan", "accuracy", "livecheck", "filings"]) {
       const v = u.searchParams.get(name);
       if (v != null) return `jobs:${name}=${tidy(v, 24)}`;
     }

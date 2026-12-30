@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
+import { acceptedWords, clockWords, isToday } from "@/lib/filings/search";
 import { loadFilingsPanel, type FilingsView } from "@/lib/filings/filings.functions";
 
 const DASH = "–";
@@ -57,6 +58,19 @@ export function FilingsPanel({ symbol }: { symbol: string }) {
       <p className="mt-1 text-xs text-muted">Read from the company's own annual (10-K) and quarterly (10-Q) reports and results releases filed with the SEC. Each reading is being tested before the site leans on it.<SecHoldNote /></p>
       {view === undefined && <p className="mt-2 text-sm text-muted">Reading the filings…</p>}
       {view === null && <p className="mt-2 text-sm text-muted">The filings did not load.</p>}
+      {view && view.newest.length > 0 && (
+        <div className="mt-3">
+          <h3 className="text-sm font-semibold">Newest papers</h3>
+          <ul className="mt-1 space-y-1 text-sm">
+            {view.newest.map((p) => (
+              <li key={p.accession}>
+                {p.acceptedAt && isToday(p, Date.now()) ? <><Pill tone="accent">Today</Pill> <span className="font-mono">{clockWords(p.acceptedAt)}</span></> : <span className="font-mono text-muted">{acceptedWords(p.acceptedAt, p.filed)}</span>} · {ext(p.url, `${p.what} (${p.form})`)}
+                {p.waiting ? <span className="text-xs text-muted"> · not read here yet</span> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {view && view.note && <p className="mt-2 text-sm text-muted">{view.note}</p>}
       {view && view.status === "ok" && (
         <div className="mt-3 space-y-4">

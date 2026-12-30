@@ -36,6 +36,8 @@ export type FilingsView = {
   symbol: string;
   status: "ok" | "unread" | "none";
   note: string | null;
+  /** earn2: the company's newest papers of the last 90 days, whatever has been read of them, newest first. */
+  newest: Array<{ accession: string; what: string; form: string; filed: string; acceptedAt: string | null; url: string | null; waiting: boolean }>;
   papers: PaperView[];
   events: Array<{ arm: string; label: string; filed: string; url: string | null; quote: string | null }>;
   guidance: { cls: string; filed: string; url: string | null; sentence: string | null } | null;
@@ -69,9 +71,17 @@ export async function readingVerdicts(): Promise<Verdicts> {
 
 export async function filingsView(sql: Sql, symbol: string, now = Date.now()): Promise<FilingsView> {
   const sym = symbol.toUpperCase();
-  const base: FilingsView = { symbol: sym, status: "unread", note: null, papers: [], events: [], guidance: null, measures: { asOf: null, share_chg_12m: null, accruals: null, gross_prof: null, asset_growth: null, fscore: null, runway_months: null, interest_cover: null, debt_assets: null }, verdicts: await readingVerdicts() };
+  const base: FilingsView = { symbol: sym, status: "unread", note: null, newest: [], papers: [], events: [], guidance: null, measures: { asOf: null, share_chg_12m: null, accruals: null, gross_prof: null, asset_growth: null, fscore: null, runway_months: null, interest_cover: null, debt_assets: null }, verdicts: await readingVerdicts() };
   const [co] = await sql<{ cik: string; pass1_done: boolean }>`select cik, pass1_done from filing_companies where upper(symbol) = ${sym} limit 1`;
   if (!co) return { ...base, note: "This company's filings have not been read yet." };
+  const { trueAcceptedSql } = await import("./clock.ts");
+  const { FORMS, whatWords } = await import("./search.ts");
+  const newRows = await sql.query<{ accession: string; form: string; items: string; filed: unknown; at: unknown; status: string | null }>(
+    `select f.accession, f.form, f.items, f.filed, ${trueAcceptedSql("f.accepted_at")} as at, q.status from sec_filings f left join filing_queue q on q.accession = f.accession
+     where f.cik = $1 and f.form = any($2::text[]) and f.filed > ($3::date - 90) order by f.filed desc, f.accepted_at desc nulls last, f.accession desc limit 4`,
+    [co.cik, [...FORMS.all], new Date(now).toISOString().slice(0, 10)],
+  );
+  const newest = await Promise.all(newRows.map(async (r) => ({ accession: r.accession, what: whatWords(r.form, r.items), form: r.form, filed: day(r.filed), acceptedAt: r.at == null ? null : new Date(r.at as string).toISOString(), url: await urlOf(co.cik, r.accession), waiting: r.status === "due" || r.status === "served" })));
   const latest = await sql<{ accession: string; form: string; filed: unknown; f: unknown }>`
     select distinct on (case when q.form like '10-Q%' then 'Q' else 'K' end) q.accession, q.form, q.filed, f.f
     from filing_queue q join filing_features f on f.accession = q.accession and f.version = ${VERSION}
@@ -111,9 +121,8 @@ export async function filingsView(sql: Sql, symbol: string, now = Date.now()): P
     where f.cik = ${co.cik} and f.version = ${VERSION} and f.f ? 'xbrl_end' order by q.filed desc limit 1`;
   const mf = m ? asJson<Record<string, unknown>>(m.f) : {};
   const measures = { asOf: m ? day(m.filed) : null, share_chg_12m: num(mf.share_chg_12m), accruals: num(mf.accruals), gross_prof: num(mf.gross_prof), asset_growth: num(mf.asset_growth), fscore: num(mf.fscore), runway_months: num(mf.runway_months), interest_cover: num(mf.interest_cover), debt_assets: num(mf.debt_assets) };
-  void now;
   const any = papers.length || events.length || guidance || measures.asOf;
-  return { ...base, status: any ? "ok" : co.pass1_done ? "none" : "unread", note: any ? null : co.pass1_done ? "No 10-K, 10-Q or results release on file from 2018 on." : "This company's filings are being read.", papers, events, guidance, measures };
+  return { ...base, status: any ? "ok" : co.pass1_done ? "none" : "unread", note: any ? null : co.pass1_done ? "No 10-K, 10-Q or results release on file from 2018 on." : "This company's filings are being read.", newest, papers, events, guidance, measures };
 }
 
 /** Active flags per symbol for list rows: a registered B1 event filed in the last 365 days. */

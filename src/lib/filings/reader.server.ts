@@ -25,7 +25,7 @@ const FACTS_PLAIN_CAP = MAX_ANSWER_BYTES * 4;
 /** A document larger than this (raw) is not read: the full-text submission of an old filing can run to 50 MB. */
 export const MAX_DOC_BYTES = 25_000_000;
 export const SIZE_CAP_BYTES = 400 * 1024 * 1024;
-/** earn1 (2026-12-30): past the cap the reader stops for new papers too, so the years before 2018 stop this far short of it. */
+/** earn1 (2026-12-30): past the cap the reader stops for new papers too, so back years stop this far short of it. earn2: every back year, not only those before 2018. */
 export const NEW_PAPERS_ROOM_BYTES = 60 * 1024 * 1024;
 /** A served document whose features have not come back after this long is served again (at most three times). */
 const RESERVE_MS = 2 * 3600_000;
@@ -59,7 +59,7 @@ const cik10 = (cik: string) => String(Number(cik)).padStart(10, "0");
 const cikPlain = (cik: string) => String(Number(cik));
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? JSON.parse(v) : v) as T;
 
-async function defaultText(url: string): Promise<string | null> {
+export async function defaultText(url: string): Promise<string | null> {
   const { secRequest } = await import("../outside/sec-facts.ts");
   const res = await secRequest(url, fetch, 30_000, "text/html,text/plain,application/xml");
   if (!res) return null;
@@ -71,7 +71,7 @@ async function defaultText(url: string): Promise<string | null> {
   const body = await res.text();
   return body.length > MAX_DOC_BYTES ? null : body;
 }
-async function defaultJson(url: string): Promise<unknown | null> {
+export async function defaultJson(url: string): Promise<unknown | null> {
   const { secRequest } = await import("../outside/sec-facts.ts");
   const res = await secRequest(url, fetch, 30_000);
   return res ? res.json() : null;
@@ -112,7 +112,7 @@ export async function gate(sql: Sql, now: number, deps: Deps = {}): Promise<stri
   return null;
 }
 
-async function refused(sql: Sql, now: number, e: unknown): Promise<string | null> {
+export async function refused(sql: Sql, now: number, e: unknown): Promise<string | null> {
   const { SecRefused } = await import("../outside/sec-facts.ts");
   if (!(e instanceof SecRefused)) return null;
   const { noteSecRefusal } = await import("../company-fundamentals.server.ts");
@@ -121,7 +121,7 @@ async function refused(sql: Sql, now: number, e: unknown): Promise<string | null
 }
 
 /** The scan's companies (active stocks and ADRs with a CIK) not yet in filing_companies are added, in CIK order. */
-async function enroll(sql: Sql): Promise<number> {
+export async function enroll(sql: Sql): Promise<number> {
   const got = await sql<{ cik: string }>`
     insert into filing_companies (cik, symbol)
     select c.cik, c.symbol from (
@@ -146,10 +146,10 @@ async function insertQueue(sql: Sql, rows: readonly QueueRow[], pass: number): P
   return (got as unknown[]).length;
 }
 
-type Ctx = { sql: Sql; now: number; text: (url: string) => Promise<string | null>; json: (url: string) => Promise<unknown | null>; pace: () => Promise<void> };
+export type Ctx = { sql: Sql; now: number; text: (url: string) => Promise<string | null>; json: (url: string) => Promise<unknown | null>; pace: () => Promise<void> };
 
 /** Reads a company's filing lists for a pass: the main file, and the older pages that reach back into the pass's years. */
-async function readLists(ctx: Ctx, cik: string, pass: 1 | 2): Promise<{ rows: number; requests: number; ok: boolean }> {
+export async function readLists(ctx: Ctx, cik: string, pass: 1 | 2): Promise<{ rows: number; requests: number; ok: boolean }> {
   const from = pass === 1 ? PASS1_FROM : PASS2_FROM;
   const to = pass === 1 ? "9999-12-31" : PASS2_TO;
   await ctx.pace();
@@ -172,7 +172,7 @@ async function readLists(ctx: Ctx, cik: string, pass: 1 | 2): Promise<{ rows: nu
 }
 
 /** Reads the newest page of a company's list again and queues what is new. Returns the new rows, or null when it could not be read. */
-async function refreshList(ctx: Ctx, cik: string): Promise<{ rows: number; periodic: number } | null> {
+export async function refreshList(ctx: Ctx, cik: string): Promise<{ rows: number; periodic: number } | null> {
   await ctx.pace();
   const main = await ctx.json(`https://data.sec.gov/submissions/CIK${cik10(cik)}.json`);
   if (!main) return null;
@@ -189,14 +189,18 @@ export type ServedDoc = {
   accession: string; cik: string; symbol: string | null; form: string; kind: string; filed: string; accepted_at: string | null; report_date: string | null; items: string;
   /** Plain text of the document read (main paper, or EX-99.1 for a results 8-K); null for an event or when none could be read. */
   text: string | null; doc: string | null; note?: string;
+  /** earn2: last year's paper of the same kind, sent just before the new one so "what changed" can be worked out. Nothing of it is stored again. */
+  compareOnly?: true;
+  /** earn2: a new paper of a company whose back years are not read yet. Its warnings wait for its turn in the company's order. */
+  early?: true;
 };
 
-type QRow = { accession: string; cik: string; form: string; kind: string; filed: unknown; accepted_at: unknown; report_date: unknown; items: string; primary_doc: string; symbol: string | null };
+export type QRow = { accession: string; cik: string; form: string; kind: string; filed: unknown; accepted_at: unknown; report_date: unknown; items: string; primary_doc: string; symbol: string | null };
 const day = (v: unknown): string => (v instanceof Date ? v.toISOString().slice(0, 10) : String(v ?? "").slice(0, 10));
 const iso = (v: unknown): string | null => (v == null ? null : v instanceof Date ? v.toISOString() : new Date(String(v)).toISOString());
 
 /** Reads the one document a queue row needs, as plain text. */
-async function readDocument(ctx: Ctx, r: QRow): Promise<{ text: string | null; doc: string | null; note?: string }> {
+export async function readDocument(ctx: Ctx, r: QRow): Promise<{ text: string | null; doc: string | null; note?: string }> {
   if (r.kind === "event") return { text: null, doc: null };
   const { folderUrl, filingIndexUrl, parseFilingIndex, mainDocument, htmlToText } = await import("../smalldeals/edgar.ts");
   const folder = folderUrl(r.cik, r.accession);
@@ -217,6 +221,38 @@ async function readDocument(ctx: Ctx, r: QRow): Promise<{ text: string | null; d
   const raw = await ctx.text(`${folder}/${name}`);
   if (raw == null) return { text: null, doc: name, note: "document not read (missing or too large)" };
   return { text: htmlToText(raw), doc: name };
+}
+
+export function servedDoc(r: QRow, got: { text: string | null; doc: string | null; note?: string }): ServedDoc {
+  return { accession: r.accession, cik: r.cik, symbol: r.symbol, form: r.form, kind: r.kind, filed: day(r.filed), accepted_at: iso(r.accepted_at), report_date: r.report_date ? day(r.report_date) : null, items: r.items, text: got.text, doc: got.doc, ...(got.note ? { note: got.note } : {}) };
+}
+export async function markServed(sql: Sql, r: QRow, got: { text: string | null; note?: string }): Promise<void> {
+  const status = got.text == null && r.kind !== "event" ? "skip" : "served";
+  await sql`update filing_queue set status = case when ${status} = 'skip' and tries >= 2 then 'skip' else 'served' end, tries = tries + 1, served_at = now(), note = ${got.note ?? null} where accession = ${r.accession}`;
+}
+
+/** earn2: how new a paper must be to be read ahead of the companies' back years. */
+export const NEW_DAYS = 45;
+/** The note of a paper read ahead of its company's back years: it is read once more in its turn, for the warnings that need them. */
+export const EARLY = "read ahead of its turn";
+export type NewRow = QRow & { early: boolean };
+/**
+ * earn2: the new papers not read yet, the company with the newest first, each company's in filing order. For a company
+ * whose back years are not read, only its reports and releases: the registered warnings are "new since the last paper",
+ * which only the company's own order can say.
+ */
+export async function newRows(sql: Sql, now: number, limit: number): Promise<NewRow[]> {
+  const from = new Date(now - NEW_DAYS * 86_400_000).toISOString().slice(0, 10);
+  return sql<NewRow>`
+    with n as materialized (
+      select q.* from filing_queue q where q.pass = 1 and q.filed >= ${from}::date
+        and (q.status = 'due' or (q.status = 'served' and q.served_at < ${new Date(now - RESERVE_MS).toISOString()}::timestamptz and q.tries < 3))
+    ), e as (
+      select n.*, exists (select 1 from filing_queue o where o.cik = n.cik and o.pass = 1 and o.filed < ${from}::date
+        and (o.status = 'due' or (o.status = 'served' and o.tries < 3) or (o.status = 'done' and o.note = ${EARLY}))) as early from n
+    )
+    select e.*, c.symbol from e left join filing_companies c on c.cik = e.cik where not (e.early and e.kind in ('event', 'auditor'))
+    order by max(coalesce(e.accepted_at, e.filed::timestamptz)) over (partition by e.cik) desc, e.cik, e.filed, e.accession limit ${limit}`;
 }
 
 export type DocsAnswer = { ran: boolean; why?: string; served: number; requests: number; bytes: number; stop: string; refused: boolean; body?: Buffer };
@@ -246,13 +282,12 @@ export async function serveDocs(sql: Sql, deps: Deps = {}, only?: readonly strin
     json: async (u) => (requests++, ctx.json(u)),
   };
   const emit = async (r: QRow, got: { text: string | null; doc: string | null; note?: string }) => {
-    const d: ServedDoc = { accession: r.accession, cik: r.cik, symbol: r.symbol, form: r.form, kind: r.kind, filed: day(r.filed), accepted_at: iso(r.accepted_at), report_date: r.report_date ? day(r.report_date) : null, items: r.items, text: got.text, doc: got.doc, ...(got.note ? { note: got.note } : {}) };
-    const line = JSON.stringify(d);
+    const early = (r as Partial<NewRow>).early === true;
+    const line = JSON.stringify({ ...servedDoc(r, got), ...(early ? { early } : {}) });
     lines.push(line);
     bytes += line.length;
     served++;
-    const status = got.text == null && r.kind !== "event" ? "skip" : "served";
-    await sql`update filing_queue set status = case when ${status} = 'skip' and tries >= 2 then 'skip' else 'served' end, tries = tries + 1, served_at = now(), note = ${got.note ?? null} where accession = ${r.accession}`;
+    await markServed(sql, r, got);
   };
   // Raw text compresses about 4:1; stop adding at the cap of plain bytes that keeps the gzip under MAX_ANSWER_BYTES.
   const PLAIN_CAP = MAX_ANSWER_BYTES * 3;
@@ -266,14 +301,18 @@ export async function serveDocs(sql: Sql, deps: Deps = {}, only?: readonly strin
         await emit(r, await readDocument(countingCtx, r));
       }
     } else {
-      const bytesHeld = await tableBytes(sql);
-      while (Date.now() < until - 3_000 && bytes < PLAIN_CAP) {
+      // earn2: the last of the room is for new papers. Short of it, the back years wait and only new papers are read.
+      const short = (await tableBytes(sql)) > (deps.capBytes ?? SIZE_CAP_BYTES) - NEW_PAPERS_ROOM_BYTES;
+      if (short) {
+        for (const r of await newRows(sql, now, 40)) {
+          if (Date.now() >= until - 3_000 || bytes >= PLAIN_CAP) break;
+          await emit(r, await readDocument(countingCtx, r));
+        }
+        if (Date.now() < until - 3_000 && bytes < PLAIN_CAP) stop = "the back years wait: the room left is kept for new papers";
+      }
+      while (!short && Date.now() < until - 3_000 && bytes < PLAIN_CAP) {
         const pass1 = (await sql<{ n: number }>`select count(*)::int as n from filing_companies where not pass1_done and not (cik = any(${[...waiting]}::text[]))`)[0]?.n ?? 0;
         const pass: 1 | 2 = pass1 > 0 ? 1 : 2;
-        if (pass === 2 && bytesHeld > (deps.capBytes ?? SIZE_CAP_BYTES) - NEW_PAPERS_ROOM_BYTES) {
-          stop = "the years before 2018 wait: the room left is kept for new papers";
-          break;
-        }
         const doneCol = pass === 1 ? "pass1_done" : "pass2_done";
         const listCol = pass === 1 ? "lists1_at" : "lists2_at";
         const [co] = await sql.query<{ cik: string; symbol: string | null; listed: boolean }>(
@@ -296,7 +335,7 @@ export async function serveDocs(sql: Sql, deps: Deps = {}, only?: readonly strin
         const rows = await sql<QRow>`
           select q.*, ${co.symbol} as symbol from filing_queue q
           where q.cik = ${co.cik} and q.pass = ${pass}
-            and (q.status = 'due' or (q.status = 'served' and q.served_at < ${new Date(now - RESERVE_MS).toISOString()}::timestamptz and q.tries < 3))
+            and (q.status = 'due' or (q.status = 'served' and q.served_at < ${new Date(now - RESERVE_MS).toISOString()}::timestamptz and q.tries < 3) or (q.status = 'done' and q.note = ${EARLY}))
           order by q.filed, q.accession limit 25`;
         if (!rows.length) {
           const [open] = await sql<{ n: number }>`select count(*)::int as n from filing_queue where cik = ${co.cik} and pass = ${pass} and status = 'served' and tries < 3`;
@@ -516,7 +555,7 @@ export async function storeBatch(sql: Sql, b: StoreBatch): Promise<Record<string
     : 0;
   const docs = b.docs.length
     ? n(await sql.query(
-        `update filing_queue q set status = x.status, done_at = now(), note = coalesce(x.note, q.note) from jsonb_to_recordset($1::jsonb) as x(accession text, status text, note text) where q.accession = x.accession returning q.accession`,
+        `update filing_queue q set status = x.status, done_at = coalesce(q.done_at, now()), note = coalesce(x.note, q.note) from jsonb_to_recordset($1::jsonb) as x(accession text, status text, note text) where q.accession = x.accession returning q.accession`,
         [j(b.docs)],
       ))
     : 0;
@@ -591,7 +630,7 @@ export async function filingsStatus(sql: Sql, now: number): Promise<Record<strin
     select count(*) filter (where q.pass = 1 and q.kind in ('periodic', 'auditor', 'event') and q.filed <= '2026-10-31')::int as papers, count(*) filter (where q.pass = 1 and q.kind = 'pr' and q.filed <= '2026-09-30')::int as releases,
       count(*) filter (where q.pass = 2)::int as older, (select count(*) from filing_companies where lists1_at is null)::int as "listsUnread", (select count(*) from filing_companies where lists2_at is null)::int as "olderListsUnread", (select count(*) from filing_companies where facts_at is null)::int as "factsUnread",
       (select count(*) from filing_companies where facts_status = 'ok' and lists2_at > facts_at)::int as "figuresBeforeOlderLists"
-    from filing_queue q where q.status = 'due' or (q.status = 'served' and q.tries < 3)`;
+    from filing_queue q where q.status = 'due' or (q.status = 'served' and q.tries < 3) or (q.status = 'done' and q.note = ${EARLY})`;
   const paused = await secPausedAt(sql, now);
   return {
     waiting: { papers: Number(w?.papers ?? 0), releases: Number(w?.releases ?? 0), older: Number(w?.older ?? 0), listsUnread: Number(w?.listsUnread ?? 0), olderListsUnread: Number(w?.olderListsUnread ?? 0), factsUnread: Number(w?.factsUnread ?? 0), figuresBeforeOlderLists: Number(w?.figuresBeforeOlderLists ?? 0) },

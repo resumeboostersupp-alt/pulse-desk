@@ -59,7 +59,9 @@ test("the search: by kind, company, days and the words of kept sentences; then t
   const results = await ask({});
   assert.deepEqual(results.rows.map((r) => [r.symbol, r.what, r.read]), [["ACME", "Results", "yes"], ["BOLT", "Results", "waiting"]]);
   assert.match(results.rows[0].url ?? "", /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/1234\//);
-  assert.equal(results.rows[0].acceptedAt, "2026-01-15T21:05:00.000Z");
+  // earn2: the store reads the SEC's UTC digits as New York time, five hours late in winter; what is shown is the true time.
+  assert.equal(results.rows[0].acceptedAt, "2026-01-15T16:05:00.000Z");
+  assert.equal(results.coverage?.late, null, "no lateness is claimed while the same-day reader is off");
   assert.deepEqual(results.rows[0].sentences.map((s) => s.from), ["From the results release, on its forecast"]);
   assert.equal((await ask({ days: 90 })).rows.length, 3);
   assert.deepEqual((await ask({ kind: "news" })).rows.map((r) => r.what), ["Change of chiefs or directors"]);
