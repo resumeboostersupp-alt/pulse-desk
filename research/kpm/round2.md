@@ -84,9 +84,59 @@ Requests to an exchange added: none. One small stored row more is read, at most 
 
 Left as it is: a re-read brings the price but not the number of shares on offer, so that number can be older than the price.
 
+## Part c: a reading plan for Kalshi (kpm2-c, 2026-12-30). Off until its switch is on
+
+**How old the prices are.** Stored rows at 06:32 UTC, minutes since each price was read:
+
+| | Kalshi, over 45 minutes old | Polymarket |
+|---|---|---|
+| First 30 rows of the board | 63% | 13% |
+| Rows 31 to 100 | 67% | 4% |
+| Rows 101 to 300 | 88% | 10% |
+| Rows 301 to 600 | 82% | 6% |
+| Closing within 3 hours | 65% | |
+| Closing in 3 to 24 hours | 100% | |
+| Moved 2 points or more in the day | 83% | |
+| Median age, all rows read | 114 min | 23 min |
+
+Polymarket needs no plan. Kalshi's list takes several hours to walk, so only the half-hourly re-read of the 200 most
+traded keeps a price fresh, and 75 of those 200 were games already over.
+
+**The plan.** A market Kalshi last said is over is asked again after six hours instead of every half hour. Its place goes
+to the open market where a fresh price is worth most: minutes since it was read, times place on the board, times nearness
+of the close, times the day's move, times two when it is matched with Polymarket (src/lib/reading-plan.ts).
+
+**Before and after, worked out on stored rows.** 870 stored Kalshi rows, 152 of them known not to be trading and taken
+out of both columns. Six half-hourly re-reads were run forward twice with the real code, the list itself standing still.
+Markets with a price over 45 minutes old, five minutes after a re-read:
+
+| Open markets | First re-read, before | after | Sixth, before | after |
+|---|---|---|---|---|
+| First 30 | 1 of 30 | 0 | 2 of 30 | 1 |
+| 31 to 100 | 41 of 70 | 18 | 48 of 67 | 25 |
+| 101 to 300 | 162 of 200 | 127 | 180 of 199 | 145 |
+| Closing in 3 to 24 hours | 250 of 271 | 220 | 250 of 271 | 145 |
+| Moved 2 points or more | 163 of 234 | 100 | 184 of 227 | 121 |
+| All | 552 of 718 | 477 | 593 of 689 | 443 |
+
+Requests to Kalshi: 12 before and 12 after over the six runs. The plan fills only the hundreds the old picks would have
+used, so the day's total of about 7,600 does not rise.
+
+**Registered tests.** The note was entered before the code (2026-12-30-kpm2-reading-plan). The added quotes are kept
+apart: not in the stored list, not in the re-reads other tests use, not in the board four forward records choose from. A
+test in src/lib/reading-plan.test.ts holds that. Those records could lose a re-read only if a market Kalshi called over
+trades again within six hours.
+
+**The switch.** In the database window: `/api/jobs?mode=reading-plan-on`, `-off`, and with no suffix it says which. Off
+removes the added quotes at once. The re-read's own note then says how many were passed over and how many filled in.
+
+Left as it is: about two in three of the open Kalshi rows counted here would still be over 45 minutes old. Reading them all needs more requests.
+
 ## Not verified
 
 - None of the new screens has been seen in a browser. They need the live check after release.
+- The plan has not run against Kalshi. The figures above are worked out, and take the 152 markets as over for all six runs.
+- Whether markets Kalshi calls closed ever trade again within six hours was not measured.
 
 ## Changelog lines
 
@@ -97,3 +147,7 @@ Left as it is: a re-read brings the price but not the number of shares on offer,
 - data: The strategy view no longer quotes two average results that had no source. It now gives the published figure for Kalshi buyers and sellers, with a link to the study.
 - fix: Kalshi and Polymarket markets that have closed, settled or paused no longer sit in the lists with an old price and a verdict once the exchange says they are not trading. They are named apart with the reason, and return when they trade again.
 - feature: On the Kalshi and Polymarket tabs a chance is now always a percentage, and a price in cents is always what a share costs to buy: Yes at the asking price, No at one dollar less the bid. Where nobody is selling a side, the page says so.
+
+For when the reading plan is switched on, not before:
+
+- ops: Kalshi prices near the top of the lists, closing soon or moving are read again more often. The site no longer spends half-hourly reads on games that are over, and asks Kalshi no more often than before.

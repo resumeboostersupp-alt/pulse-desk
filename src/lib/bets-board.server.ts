@@ -230,21 +230,25 @@ export async function displayBoard(sql: Sql, now = Date.now()): Promise<Stored> 
 /** A stored market its exchange has said is not trading, as the page names it: the last price is history, not an offer. */
 export type NotTrading = Pick<BoardBet, "venue" | "id" | "eventId" | "url" | "event" | "outcome" | "price" | "seenAt" | "volumeDay"> & { why: ShutWhy; saidAt: string };
 export type VisitorBoard = Stored & { shut: NotTrading[] };
+/** The reading plan's added quotes (kpm2-c; none while its switch is off), without sizes: like the most traded re-read, they leave the stored ones. */
+const planReadsOf = async (sql: Sql): Promise<ReadonlyMap<string, HotQuote>> =>
+  new Map(Object.entries(await import("@/lib/reading-plan.server").then((m) => m.readPlanQuotes(sql))).map(([id, q]) => [`kalshi|${id}`, { at: q.at, price: q.price, bid: q.bid, ask: q.ask }]));
 const visitorKept = new WeakMap<Stored, { at: number; p: Promise<VisitorBoard> }>();
 
 /**
  * The board a VISITOR sees (kpm2-b): displayBoard without the markets their exchange has said are not trading since they
  * were last read (shut-markets.ts). They get no verdict, chance against the price, gap, "cheaper" mark or place in an
  * order, because no list holds them; they are named apart, in `shut`. The recorders of registered tests keep reading
- * displayBoard and storedBoard. One kv row more, read once per two minutes per server instance.
+ * displayBoard and storedBoard. Two kv rows more, read once per two minutes per server instance.
  */
 export async function visitorBoard(sql: Sql, now = Date.now()): Promise<VisitorBoard> {
   const s = await displayBoard(sql, now);
   const k = visitorKept.get(s);
   if (k && now - k.at < HOT_KEPT_MS) return k.p;
-  const p = readShut(sql).then((store): VisitorBoard => {
-    const { open, shut } = partShut(s.rows, store);
-    if (!shut.length) return { ...s, shut: [] };
+  const p = Promise.all([readShut(sql), planReadsOf(sql)]).then(([store, added]): VisitorBoard => {
+    const rows = withHot(s.rows, added);
+    const { open, shut } = partShut(rows, store);
+    if (!shut.length) return { ...s, rows, shut: [] };
     return { ...s, rows: open, matched: matchedKeys(open), shut: shut.map(({ r, e }) => ({ venue: r.venue, id: r.id, eventId: r.eventId, url: r.url, event: r.event, outcome: r.outcome, price: r.price, seenAt: r.seenAt, volumeDay: r.volumeDay, why: e.why, saidAt: e.at })) };
   });
   visitorKept.set(s, { at: now, p });
@@ -287,14 +291,15 @@ export async function todayMovers(sql: Sql, now = Date.now()): Promise<TodayMove
     rows = s.rows;
     asOf = s.asOf;
   } else {
-    const [raw, hot, stamps, store] = await Promise.all([
+    const [raw, hot, stamps, store, added] = await Promise.all([
       sql.query(MOVER_SQL) as unknown as Promise<Array<Record<string, unknown>>>,
       newestReads(sql),
       (sql.query(MOVER_AS_OF_SQL) as unknown as Promise<Array<{ venue: string; at: unknown }>>).catch(() => [] as Array<{ venue: string; at: unknown }>),
       readShut(sql),
+      planReadsOf(sql),
     ]);
     const base = raw.map(boardRow);
-    rows = partShut(hot.size ? withHot(base, hot) : base, store).open;
+    rows = partShut(withHot(hot.size ? withHot(base, hot) : base, added), store).open;
     asOf = { kalshi: null, polymarket: null };
     for (const s of stamps) if (s.venue === "kalshi" || s.venue === "polymarket") asOf[s.venue] = iso(s.at);
   }
