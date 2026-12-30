@@ -4,6 +4,10 @@
 //   node --experimental-strip-types --test src/lib/bets6.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { holdClockBefore } from "./test-clock.ts";
+
+// These tests read open records before their judge date.
+holdClockBefore("2027-04-15");
 
 type G = import("./bet-verdict.ts").GradedVerdict;
 const row = (i: number, over: Partial<G> = {}): G => {

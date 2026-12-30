@@ -10,6 +10,10 @@ import { bestRecords, buildBest, drawerEvent, gradeBestPicks, withRecords, write
 import { BEST_KIND, BEST_TESTS } from "./best-bets-record.ts";
 import { RULE_EXCERPT, fromKalshi, ruleExcerpt } from "./bets.ts";
 import { buildView, readTopPicks, runTopPicks, VIEW_KEY } from "./top-picks.server.ts";
+import { holdClockBefore } from "./test-clock.ts";
+
+// These tests read open records before their judge date.
+holdClockBefore("2027-04-15");
 
 aliasImports();
 const { writeBetRules } = await import("./bets.server.ts");

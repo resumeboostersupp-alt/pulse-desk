@@ -11,6 +11,10 @@ import { brierUnit, GOOD, modelNeeded, moneyUnit, passChance, unitsNeeded } from
 import { designHash, designOf } from "../bp7/sequential.ts";
 import { admitMark } from "../outside-ledger.ts";
 import { SPECS } from "../bet-models/types.ts";
+import { holdClockBefore } from "../test-clock.ts";
+
+// These tests read open records before their judge date.
+holdClockBefore("2027-04-15");
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 type Entry = { id: string; registered: string; sequential?: { checkpoints: Array<{ date: string }>; hash: string } };

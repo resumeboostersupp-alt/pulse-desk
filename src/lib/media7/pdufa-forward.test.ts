@@ -8,6 +8,10 @@ import { test } from "node:test";
 import { addDays, nextSession, previousSession, sessionsBetween } from "../nyse-calendar.ts";
 import { cellOf, costOf, gradeHold, judge, loggable, JUDGE_AT, JUDGE_END, PDUFA_FORWARD_ID, PDUFA_FORWARD_KIND } from "./pdufa-forward.ts";
 import type { NewsDate } from "./news-dates.ts";
+import { holdClockBefore } from "../test-clock.ts";
+
+// These tests read open records before their judge date.
+holdClockBefore("2027-04-15");
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 

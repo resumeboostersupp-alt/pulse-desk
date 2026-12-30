@@ -10,6 +10,10 @@ import type { Sql } from "../db.ts";
 import { black76Call, type Chain } from "../outside/deribit-options.ts";
 import { chanceAbove } from "./crypto.ts";
 import { SPECS, NO_REFERENCE } from "./types.ts";
+import { holdClockBefore } from "../test-clock.ts";
+
+// These tests read open records before their judge date.
+holdClockBefore("2027-04-15");
 
 aliasImports();
 const { runBetModels, modelBoard, referenceFor, referencesFor, modelRecords, fromChains } = await import("./reference.server.ts");

@@ -6,6 +6,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { aliasImports, migratedDb } from "./test-pglite.ts";
 import type { Sql } from "./db.ts";
+import { holdClockBefore } from "./test-clock.ts";
+
+// These tests read open records before their judge date.
+holdClockBefore("2027-04-15");
 
 aliasImports();
 const { writeValueSnaps, computeValueRecord, valueBoard, keptLocks, readKeptBoard, keepBoard, keptIsStale, isPlainQuery, VALUE_KEPT_MS } = await import("./bet-value.server.ts");

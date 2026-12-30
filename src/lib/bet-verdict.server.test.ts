@@ -3,6 +3,10 @@
 //   node --experimental-strip-types --test src/lib/bet-verdict.server.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
+import { holdClockBefore } from "./test-clock.ts";
+
+// These tests read open records before their judge date.
+holdClockBefore("2027-04-15");
 
 async function db() {
   const { aliasImports, migratedDb } = await import("./test-pglite.ts");
