@@ -23,6 +23,9 @@ export const PAUSES_KEY = "exchange-refusals";
 export const AWAKE_MS = 60_000;
 /** The longest a request waits for the row to answer before it goes at its own process's pace. */
 export const ANSWER_MS = 1500;
+/** kpm3-a2: the longest a request made for someone's open page waits for its turn, and for the row to answer. Past it the page shows what is stored. */
+export const VISITOR_WAIT_MS = 2000;
+export const VISITOR_ANSWER_MS = 500;
 /** How far back the row remembers who took a turn. */
 export const KEPT_TURNS_MS = 15_000;
 export const BEFORE_MS = 10_000;
@@ -52,6 +55,9 @@ function route(): string {
     return "unknown";
   }
 }
+
+/** Whether someone is waiting: the request comes from a page or a page's own call, not from a job, the tick or the collector. */
+export const forVisitor = (): boolean => /^page\b/.test(route());
 
 const NOW = "(extract(epoch from clock_timestamp()) * 1000)::float8";
 /** The next free moment in a kept row: never in the past, and never more than a minute off whatever the row says. */
@@ -88,7 +94,7 @@ export async function siteTurn(host: string, gapMs: number, maxWaitMs: number, s
   }
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const late = new Promise<null>((r) => (timer = setTimeout(() => r(null), ANSWER_MS)));
+    const late = new Promise<null>((r) => (timer = setTimeout(() => r(null), forVisitor() ? VISITOR_ANSWER_MS : ANSWER_MS)));
     const got = await Promise.race([s.run(TURN_SQL, [LINE_PREFIX + h, gapMs, Math.max(0, maxWaitMs), who, h]), late]);
     const row = got?.[0] as { slot: unknown; now: unknown; paused_at: unknown; paused_until: unknown } | undefined;
     if (!row) throw new Error("no answer");
