@@ -13,9 +13,10 @@
 // table small enough to read whole. A probe returns:
 //   newest:    one row with `newest` (a timestamptz or a date as text);
 //   coverage:  one row with `n` and `of` (integers; `of` may be null when the denominator is not measured);
-//   validity:  one row with `bad` (an integer: rows that break the rule).
+//   validity:  one row with `bad` (an integer: rows that break the rule), and `which` where it can name them.
 import { ageCheck, spanWords } from "../health.ts";
 import { lastClosedSession, newYorkNow, nextSession, sessionCloseMs, sessionsBetween } from "../nyse-calendar.ts";
+import { EOD_ALARM_SQL, GAP_ALARM_SQL, MIXED_ALARM_SQL, WRONG_ALARM_SQL } from "../sig24/gap-alarms.ts";
 
 /** How old a dataset may get. `sessions`: market sessions behind the last closed one; `hours`: plain hours. */
 export type AgeRule = { kind: "sessions"; sessions: number } | { kind: "hours"; hours: number } | { kind: "none"; why: string };
@@ -222,6 +223,18 @@ export const DATASETS: readonly Dataset[] = [
     // dataaudit9: impossible ranges in the stored history blobs (one row per ticker).
     validity: [{ id: "range", text: "tickers whose stored history has no bars, ends before it starts, or ends in the future", sql: "select count(*)::int as bad from marketstack_bars where n <= 0 or first_day > last_day or last_day > current_date + 1" }],
     usedBy: "nothing yet: the accuracy check that would allow display waits for 200 tickers", source: "Marketstack (owner's paid plan)",
+  },
+  {
+    // sig24 (2026-12-30): which exchange sessions the stored histories lack, and the closes added for them from other stores.
+    id: "history-gaps", name: "Missing sessions of the long price history", what: "The exchange sessions a stored 15-year history lacks, and the closes added for them from prices the site already held.",
+    tables: ["history_gaps", "history_fills", "universe_fixes"], newest: "select max(checked_at) as newest from history_gaps", rule: { kind: "none", why: "written when a history is stored or filled" },
+    validity: [
+      { id: "session-missing", level: "amber", text: "sessions missing from 1% or more of the stored histories", sql: GAP_ALARM_SQL },
+      { id: "daily-session-missing", level: "amber", text: "recent sessions missing from the daily rows of 25 or more of the 500 most traded names", sql: EOD_ALARM_SQL },
+      { id: "other-listing", level: "amber", text: "histories whose answer carried another market's rows under the ticker (left out)", sql: MIXED_ALARM_SQL },
+      { id: "wrong-closes", level: "amber", text: "histories with five or more closes that are not the price the site's own stores hold", sql: WRONG_ALARM_SQL },
+    ],
+    usedBy: "the stock studies' price export, once its switch is on (/api/jobs?mode=history-fills-on)", source: "the site's own stores (no request)",
   },
   {
     // marketstack2 round 2 (2026-12-19): every Marketstack figure kept as a series with the time it was known (models read it).

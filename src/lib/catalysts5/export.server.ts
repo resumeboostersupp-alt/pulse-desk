@@ -13,6 +13,7 @@ import { filingTypes, type EventType } from "./study.ts";
 import { WORLD_SUFFIX, cleanAdjusted } from "../marketstack.ts";
 import { repairSplits, REPAIR_VERSION, type Repair } from "../learn/split-repair.ts";
 import { screenSeries, type ScreenHit } from "../learn/price-screen.ts";
+import { withFills, type Fill } from "../sig24/history-fills.ts";
 
 /** Bar-days per part: keeps a gzipped part well under the platform's response limit. */
 export const PART_BAR_DAYS = 300_000;
@@ -76,7 +77,7 @@ export async function exportStatus(sql: Sql): Promise<ExportStatus> {
   };
 }
 
-type Series = { d: number[]; c: number[]; v: Array<number | null> | null; sf: number[] | null; rp?: Repair[]; sc?: ScreenHit[] };
+type Series = { d: number[]; c: number[]; v: Array<number | null> | null; sf: number[] | null; rp?: Repair[]; sc?: ScreenHit[]; fl?: Array<[number, string]> };
 
 /**
  * Body version: 2 = newer marketstack_eod rows appended (dataaudit11 O3); 3 = the split repair step (learn3 stage B);
@@ -85,6 +86,8 @@ type Series = { d: number[]; c: number[]; v: Array<number | null> | null; sf: nu
  * no volume are left out, each logged in the series' `sc`.
  */
 export const EXPORT_VERSION = 4;
+/** 4 with the sessions the packs lack filled from the site's other stores (sig24/history-fills.ts), each listed in `fl` as [day, store]. Only while that switch is on. */
+export const FILLED_VERSION = 5;
 
 /**
  * One stored Marketstack pack as the export's series: every close on today's share basis (the traded close divided by
@@ -134,7 +137,7 @@ export function withNewerRows<P extends { d: string[]; c: number[]; vol: Array<n
   return { ...p, d, c, vol, sf };
 }
 
-async function seriesOf(sql: Sql, items: readonly ExportPlanItem[]): Promise<Map<string, Series>> {
+async function seriesOf(sql: Sql, items: readonly ExportPlanItem[], fills: ReadonlyMap<string, readonly Fill[]> | null): Promise<Map<string, Series>> {
   const out = new Map<string, Series>();
   const ms = items.filter((x) => x.src === "ms").map((x) => x.s);
   const cd = items.filter((x) => x.src === "cd").map((x) => x.s);
@@ -152,7 +155,10 @@ async function seriesOf(sql: Sql, items: readonly ExportPlanItem[]): Promise<Map
       const s = r.symbol.toUpperCase();
       newer.set(s, [...(newer.get(s) ?? []), r]);
     }
-    for (const [s, p] of packs) out.set(s, msSeries(withNewerRows(p, newer.get(s) ?? [])));
+    for (const [s, p] of packs) {
+      const f = withFills(withNewerRows(p, newer.get(s) ?? []), fills?.get(s) ?? []);
+      out.set(s, { ...msSeries(f.pack), ...(f.added.length ? { fl: f.added.map((x): [number, string] => [dayNo(x.day), x.source]) } : {}) });
+    }
   }
   if (cd.length) {
     const rows = await sql<{ symbol: string; day: string; c: number }>`select symbol, day::text as day, close * adj_factor as c from closes_daily where symbol = any(${cd}::text[]) order by symbol, day`;
@@ -179,7 +185,9 @@ export async function exportPart(sql: Sql, part: number): Promise<Buffer | null>
   const items = parts[part];
   if (!items) return null;
   const symbols = items.map((x) => x.s);
-  const series = await seriesOf(sql, items);
+  const { fillsOn, readFills } = await import("../sig24/history-fills.server.ts");
+  const fills = (await fillsOn(sql)) ? await readFills(sql, items.filter((x) => x.src === "ms").map((x) => x.s)) : null;
+  const series = await seriesOf(sql, items, fills);
   const { listedStocks } = await import("../catalysts.server.ts");
   const { sectors } = await listedStocks();
   // the scan's symbol for each SEC number (today's spelling)
@@ -228,8 +236,8 @@ export async function exportPart(sql: Sql, part: number): Promise<Buffer | null>
   const out = items.map((x) => {
     const srs = series.get(x.s);
     // dataaudit11 M3: a listing on a foreign exchange (prices in its own currency) is marked, so a US-stock study can leave it out.
-    return srs && srs.d.length ? { s: x.s, src: x.src, ...(foreignListing(x.s) ? { foreign: true } : {}), ind: sectors.get(x.s)?.ind || null, d: srs.d, c: srs.c, v: srs.v, sf: srs.sf, ...(srs.rp ? { rp: srs.rp } : {}), ev: ev.get(x.s) ?? [], f4: f4.get(x.s) ?? [], si: siBy.get(x.s) ?? [] } : null;
+    return srs && srs.d.length ? { s: x.s, src: x.src, ...(foreignListing(x.s) ? { foreign: true } : {}), ind: sectors.get(x.s)?.ind || null, d: srs.d, c: srs.c, v: srs.v, sf: srs.sf, ...(srs.rp ? { rp: srs.rp } : {}), ...(srs.fl ? { fl: srs.fl } : {}), ev: ev.get(x.s) ?? [], f4: f4.get(x.s) ?? [], si: siBy.get(x.s) ?? [] } : null;
   }).filter(Boolean);
-  const body = { v: EXPORT_VERSION, eodNewer: true, repair: REPAIR_VERSION, part, parts: parts.length, symbols: out, fomc: FOMC_MEETINGS.map((m) => dayNo(m.decision)) };
+  const body = { v: fills ? FILLED_VERSION : EXPORT_VERSION, eodNewer: true, repair: REPAIR_VERSION, part, parts: parts.length, symbols: out, fomc: FOMC_MEETINGS.map((m) => dayNo(m.decision)) };
   return gzipSync(Buffer.from(JSON.stringify(body), "utf8"));
 }

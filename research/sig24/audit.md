@@ -12,7 +12,7 @@ Audit only. No rule, page, verdict or bar is changed here. Licensed prices are q
 
 1. **No shown BUY, passed test or shown chance has a fault that changes it.** Each history that could be run again gave the published figures. Differences are listed below.
 2. **The stored long price history lacks whole sessions.** Of 1,500 stocks, 92% have no 2026-06-09, 91% no 06-10, 63% no 06-15 and 34% no 06-04. SPY lacks five days of April and June and has a row for Christmas Day. The site's own charts hold these days, so the shown BUY is not touched. Our stock studies read this history. Taking the same days out of the stock BUY's test moved it from -0.93% to -0.84% against SPY and changed no verdict. The other studies were not run again. Register: 2026-12-30-sig24-price-history-missing-sessions.
-3. **The big-move and squeeze chances were tested on one group and are shown for another.** The tests used every eligible stock, about 2,900 a day. The page gives a chance only to the 110 to 250 names its own board picked first. Whether the chances hold for picked names is what the forward records answer; the history does not.
+3. **The big-move and squeeze chances were tested on one group and are shown for another.** The tests used every eligible stock, about 2,700 a day for the big move and 2,900 for the squeeze. The page gives a chance only to the 110 to 250 names its own board picked first. Whether the chances hold for picked names is what the forward records answer; the history does not.
 4. **The swing list is not the swing test.** The test took every listing with $20M a day and 254 days of prices. The page reads companies of $1B and more on a three-month chart (64 days are enough). The five rules themselves are the same.
 5. **The records keep too little to work some days out again.** Fund readings are not kept at all. The big-move and squeeze records keep the chance but not its inputs. A later audit cannot check those days.
 6. **Commodity, coin and currency days could not be rebuilt**: the prices on this disk end on 2026-12-04 and their records start on 2026-12-16. sig22 rebuilt their histories with a second program and found the same figures; they did not pass in any market.
@@ -55,8 +55,8 @@ Two faults were in the second programs, not in the site: the first Explosive run
 
 ### Differences left open
 
-- **Four stocks on 2026-12-28 (ITT, MTN, CXT, HCI)** read "watch" in one program and nothing in the other. None is a BUY. Not explained.
-- **Three swing names were recorded and not rebuilt (HMC, PAY, BFLY), two the other way (BRBR, GCT).** Their newest volumes are not kept, so the $20M line is the likely cause. Not confirmed.
+- **Four stocks on 2026-12-28 (ITT, MTN, CXT, HCI)** read "watch" in the second program and nothing in the record. None is a BUY. Each sits a hair from a line: MTN's RSI is 29.6 against 30, and the MACD of the other three is within 0.05 of its signal line. A close that differed slightly that evening flips the mark. Likely, not proved: the closes read that evening are not kept.
+- **Three swing names were recorded and not rebuilt (HMC, PAY, BFLY), two the other way (BRBR, GCT).** The first three come out at $17M to $18M a day against the $20M line, from only 5 to 10 of the 20 volumes needed, so the missing volumes explain them. BRBR and GCT pass every part here; with 5 of 20 volumes held, why the page left them out cannot be settled.
 - **Opportunities: 516 recorded, 520 rebuilt, 514 in both.**
 
 ## Part b: how far each answer can be trusted
@@ -190,13 +190,83 @@ Five are used or shown without an entry of their own (`withoutEntry` in `strateg
 2. **Buy lists of stocks as they stood, with failed companies?** Ideas 4 and 1 cannot be settled without them. We hold none that cover the years these ideas need. Whether a free source does was not looked into here.
 3. **Leave the running records alone.** Ideas 1, 6 and 10 are being answered now, and starting again would throw those days away. My advice: yes.
 
+## Part c: faults in the stored long price history
+
+### What is wrong, and why
+
+| Fault | How much | Cause |
+|---|---|---|
+| Sessions missing | 8,597 of 10,087 US listings lack at least one; 135,969 listing-days in all. 24 single sessions, and five longer stretches that begin and end on the same days for many listings | The provider's answer left them out, or sent them without a close. The answer was stored as it came and never compared with the exchange calendar. Newer daily rows are added only after the last stored day, so a hole could never fill |
+| The longest shared stretches | 2026-05-26 to 06-08: 1,724 listings. 2021-04-12 to 2022-10-17: 220. 2021-02-22 to 03-25: 207. 2025-05-06 to 05-14: 36. 2025-06-20 to 07-25: 35 | The same. No halt starts and ends on the same day for hundreds of listings. Many of the 2021 ones are closed-end funds |
+| Another listing's prices | RTX and FTAI, 148 days each from 2026-02-25. In others (WEX, AMX, BIOX) the export's own checks dropped such days and left gaps | From that date the provider's history answers held rows of other markets under one ticker. The reader kept the last row of a day and read neither exchange nor currency. Neither was stored, so which exchange it was cannot be proved |
+| False steps at a change of share basis | Mostly on 2025-05-08 and 2026-01-02 (31 listings each); PANW on 2016-01-04 and 2020-01-02 | The provider's rows change basis on those days; the step is the product of the splits that came later |
+
+Compared with the project's own Yahoo charts (3,779 listings, 4.2 million days). Days more than 2% apart, by shape:
+
+| Shape | Listings | Days |
+|---|---|---|
+| A later split factor explains it | 78 | 35,314 |
+| A steady gap under 35% (spin-offs and special dividends would look like this) | 60 | 9,539 |
+| Larger, and no stored split explains it | 33 | 7,597 |
+| One to three days | 332 | 6,877 |
+| The 2026 stretch | 7 | 404 |
+
+The other 6,308 listings have no second chart on this disk. The count over the whole store comes from the dry run, which compares with the site's own daily closes.
+
+### Who reads it
+
+- **Pages:** the older part of a stock's "Max" chart and the Marketstack explorer (both put right in c1), and the closes copied into the Screener's packs.
+- **Live rules and daily jobs:** no shown BUY, chance or laggard list was found using a wrong close. The daily rows since 2026-12-11 were compared: 8,575 closes of 1,908 stocks, none more than 2% off.
+- **Scored studies that read the export:** 2026-12-14-catalysts5 precursors and setup-lift; learn1 a1 and a2; learn2 (three); learn3 (three); learn5 (three); tabs20 price screen; learn6 (two); learn7 quality-value; learn8 (three); ratings5 edge-family; ratings6 (two); buys1 (three); buys2 revenue acceleration; buys3 (three); buys4 (two); buys5 filing-day shift; buys11 (three); buys13 (two); possibly sig21's empty-cells batch (not checked).
+- **Behind a shown rule or a pass:** buys1's strict BUY, learn2's likely laggard, learn8's fair ties. These are run again (2026-12-30-sig24-missing-sessions-reread and -repairs-reread): as stored, with the 24 sessions, and with the wider repair.
+
+### The three studies run again
+
+No verdict changes (Actions run 52702169918; register 2026-12-30-sig24-reread-result). Scored figures stay as they are.
+
+| Study | Scored | As stored now | 24 sessions back | Wider repair |
+|---|---|---|---|---|
+| Strict BUY against equally tradable stocks, t (bar: 2) | 2.03 | 1.99 | **1.73** | **1.73** |
+| Strict BUY against SPY after costs, t | -0.68 | -0.70 | -0.94 | -0.94 |
+| Best-buy order with fair ties, 20 sessions, t | 2.41, holds | 2.42, holds | 2.19, holds | 2.20, holds |
+| The same, 60 sessions, t | 1.28, does not | 1.28, does not | 1.65, does not | 1.65, does not |
+| Best-buy formula: break rules that broke it, of 11 | 3 | 3 | 6 | 6 |
+| Likely laggard: arms that pass | the four SELL arms | the same | the same | the same |
+
+The strict BUY did not pass before and does not now. But its lead over equally tradable stocks is no longer clear of chance.
+
+### What the repair touches, and what reads it
+
+- **`history-fills`** writes to a table of its own. The stored history is not changed. Only the study export reads that table, and only after `history-fills-on`. No page, live rule, daily job or running test reads it. A study run after that reads the repaired prices.
+- **`history-fills-screener`** changes closes inside the Screener's packs, for listings whose pack took closes from Marketstack, and only for days up to 2026-12-10. The running tests label names from these packs, but every recorded session is on or after 2026-12-15, so no grade can move. A corrected close can change a later day's reading of such a stock. The wide forward record leaves these listings out; whether the strict BUY's record does was not traced.
+
+### What stops it happening again
+
+- A new history answer is compared with the exchange calendar as it is stored, and what it lacks is written down.
+- Rows in another currency are refused. Of two rows for one day, the one from the exchange most rows name is kept. Exchange and currency are now stored.
+- The health page has four new amber lines, which name the session or the listing: sessions missing from 1% of histories, sessions missing from the daily rows of the most traded names, histories that came with another market's rows, and closes that disagree with the site's own.
+
+### The repair (off when deployed)
+
+1. **Missing sessions** come from prices the site already holds, and only where that store and the history agree within 0.2% on both sides of the hole. Each row keeps its source.
+2. **Another listing's prices** are replaced by the site's own stored close only when the two agree within 0.2% on a day before and a day after, no split lies between, and ours is the rougher path between those days. The old close is kept.
+3. **The Screener's packs** are cleaned the same way, by a separate run, for days up to 2026-12-10. Later wrong days are counted only.
+4. **False steps are not repaired.** Rescaling by the split product put 7,773 days right and made 3,210 wrong. Charts already start after such a step. The study export still holds them.
+
+Nothing is worked out or interpolated. Each run has a name and can be taken back. The study export reads the repair only once its switch is on.
+
+**Marketstack requests, not made:** at most 1,394 for the holes before 2026 (one a listing; 1,358 with a hole before 2025 and 36 with one in 2025), less what the site's own stores fill. For 2026 about 100 is a guess from a sample; the dry run gives the number. The provider left these days out once and may again, so ask for three listings first (SPY, one closed-end fund, one newer fund).
+
 ## Changelog lines
 
-- None: no page changed.
+- The Data health page now names any market day missing from the stored price history, and any stock whose stored closes disagree with our own.
 
 ## After deploy
 
-- Nothing to switch on. The register gains one correction entry.
+- Migration 0369 (new tables, and two empty columns on the daily rows; no stored row changes).
+- `history-fills&dry=1`, following `next`, until it is null. Then `history-fills-screener&dry=1` the same way. Both only count.
+- If the counts look right: `history-fills&run=sig24-1`, `history-fills-check`, `history-fills-on`; and `history-fills-screener&run=sig24-1`.
+- To take it back: `history-fills-off`, `history-fills-undo&run=sig24-1`, `history-fills-screener-undo&run=sig24-1`.
 
 ## Not verified
 
@@ -204,7 +274,9 @@ Five are used or shown without an entry of their own (`withoutEntry` in `strateg
 - Fund readings of any day (not kept). The function is the older rule's own.
 - Coin, commodity and currency readings of a finished day.
 - The gap swing setup of a finished day.
-- The missing sessions' effect on any study but the stock BUY's.
+- The missing sessions' effect on the studies listed in part c that were not run again.
+- The number of wrong closes in the whole store and in the Screener's packs: the dry runs give it.
+- That the site's own stores hold the ten sessions of 2026-05-26 to 06-08 for all 1,724 listings. In the kept charts 130 of 132 were filled.
 - Bets, Weather, Props, NFL and Bitcoin 15-minute chances: listed and judged, but no second program was written here.
 - Part b's calls rest on the stored entries and results. Only the shown rules, industry strength and its false-pass check were run again.
 - The squeeze's +25% chance on the page now comes from its third version; the second program followed the second version.
@@ -215,6 +287,5 @@ Five are used or shown without an entry of their own (`withoutEntry` in `strateg
 ## Skipped as low value
 
 - A planted cost mistake for rules that charge no cost.
-- The cause of the four watch marks.
 - A second program for passes that are ranges or sizes of moves (explosive and squeeze were done).
 - A call on tests that are still running: their own judge dates settle them.

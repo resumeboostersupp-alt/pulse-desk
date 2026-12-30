@@ -70,8 +70,8 @@ async function probe(sql: Sql, d: (typeof DATASETS)[number], until: number, null
   for (const v of d.validity ?? []) {
     if (until - Date.now() < 1_000) break;
     try {
-      const [row] = await within(sql.query<{ bad: unknown }>(v.sql), left(), v.id);
-      findings.push({ id: v.id, level: v.level ?? "red", text: v.text, bad: num(row?.bad) ?? 0 });
+      const [row] = await within(sql.query<{ bad: unknown; which?: unknown }>(v.sql), left(), v.id);
+      findings.push({ id: v.id, level: v.level ?? "red", text: row?.which ? `${v.text}: ${String(row.which).slice(0, 400)}` : v.text, bad: num(row?.bad) ?? 0 });
     } catch {
       /* a rule that cannot run says nothing; the newest probe decides whether the dataset was read */
     }
