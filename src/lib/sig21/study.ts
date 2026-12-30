@@ -283,4 +283,5 @@ export const MANY: Record<string, number> = {
   "2026-12-30-rise5-sector-waves": 84, "2026-12-30-rise5-crash-rebounds": 4,
   // earn3: both once more on the right clock, one family.
   "2026-12-30-earn3-company-news-right-clock": 252,
+  "2026-12-30-earn3-sector-waves-right-clock": 84,
 };
