@@ -161,7 +161,7 @@ async function packTails(sql: Sql, now: number): Promise<Map<string, Tail>> {
 /**
  * Every listed stock's move between two stored closes. The scan's stocks from closes_daily, whose factor takes a split out;
  * the rest from the packs, unless a split is recorded that day; what is left from Marketstack's daily rows, which hold only
- * the most traded names after every session (612 listings on 2026-12-29). Kept for ten minutes.
+ * the most traded names after every session. Kept for ten minutes.
  */
 export async function movesBetween(sql: Sql, a: string, t: string, now = Date.now()): Promise<DayMove[]> {
   const k = `${a}|${t}`, had = daysKept.get(k);
