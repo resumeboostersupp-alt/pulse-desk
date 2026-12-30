@@ -1,10 +1,9 @@
 // One card layout for every bet row (betsnext2, betsread2 item 3): the facts line and the day's move, drawn the same way
 // on the question list, the market board and the event list, on both exchanges. Words from src/lib/bet-card.ts.
 import type { ReactNode } from "react";
-import { MOOD_TEST_ID, freshWords, parseStamp, moodChip, moveWords, quietWords, stateWords, volumeWords, type MoodChipIn } from "@/lib/bet-card";
-import { closesText } from "@/components/ui/bet-format";
+import { MOOD_TEST_ID, freshWords, parseStamp, moodChip, moveWords, quietWords, volumeWords, type MoodChipIn } from "@/lib/bet-card";
 import { ReadAt } from "@/components/ui/read-at";
-import { gameWhenText } from "@/lib/plain/say-b";
+import { whenText } from "@/lib/plain/say-b";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const TONE = { up: "text-up", down: "text-down", flat: "text-muted" } as const;
@@ -25,8 +24,12 @@ export function BetMove({ venue, change, suffix, className = "" }: { venue: stri
  * The facts under a bet's question, in one order everywhere: when it closes (or that it is past its close), what traded
  * in the last day, the exchange (when the page shows both), how old the price is, then any row-specific extras.
  */
-export function BetFacts({ venue, eventKey, closesAt, volumeDay, price, dollarsDay, showVenue, readAt, live = false, lead, extra, className = "" }: {
+export function BetFacts({ venue, eventKey, closesAt, volumeDay, price, dollarsDay, showVenue, readAt, live = false, lead, extra, className = "", title, starts }: {
   venue: string;
+  /** The question's own title: a game names two sides (kpm5). */
+  title?: string | null;
+  /** The stated end is when the event starts, by the listing's own rules (rule-marks.server.ts). */
+  starts?: boolean;
   /** The event or question id gameWhenText reads a game's start from. */
   eventKey: string;
   closesAt: string | null;
@@ -46,8 +49,7 @@ export function BetFacts({ venue, eventKey, closesAt, volumeDay, price, dollarsD
   className?: string;
 }) {
   const now = Date.now();
-  const past = stateWords(venue, closesAt, now);
-  const when = past ?? gameWhenText(venue, eventKey, closesAt, now) ?? closesText(closesAt, now);
+  const when = whenText({ venue, key: eventKey, closesAt, now, title, starts });
   const fresh = freshWords(readAt ?? null, now, live);
   const quiet = live ? null : quietWords(venue, readAt ?? null, now);
   return (

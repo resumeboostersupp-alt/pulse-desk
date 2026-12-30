@@ -125,7 +125,7 @@ test("the boards: no BUY rests on a pair not accepted, the reason is said, and t
   for (const key of ["kalshi|K-Unnamed", "polymarket|P-Unnamed", "kalshi|K-Later"]) {
     assert.equal(kept.get(key)?.kind, "cross", `${key}: the registered rule is unchanged`);
     assert.equal(said.get(key)?.call, "NO BET");
-    assert.match(said.get(key)?.reason ?? "", /under \$1 after fees, but this is not a lock-in\. (Not the same bet|Cannot be shown)/);
+    assert.match(said.get(key)?.reason ?? "", /under \$1 after fees, but this is not a lock-in\. (Not confirmed as the same bet|Not the same bet|Cannot be shown)/);
     assert.ok(!said.get(key)?.edges.some((e) => e.kind === "cross"));
   }
 });

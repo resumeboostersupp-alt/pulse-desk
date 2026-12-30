@@ -10,16 +10,12 @@ import type { BetRecord } from "@/lib/bets.server";
 import type { OutsideRead } from "@/lib/outside/types";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
-import { storedWhen, wrongTimes } from "@/components/ui/bet-format";
+import { storedWhen, wrongTimes, stampET } from "@/components/ui/bet-format";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const pts = (x: number) => (x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0);
-/** When an outside source's figure is from, on the visitor's clock; the source's own text when it is not a time; nothing when it gave none. */
-const figureFrom = (iso: string | null | undefined): string => {
-  if (typeof iso !== "string" || !iso.trim()) return "";
-  const t = Date.parse(iso);
-  return Number.isFinite(t) ? new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : iso.trim().slice(0, 40);
-};
+/** When an outside source's figure is from; the source's own text when it is not a time; nothing when it gave none. */
+const figureFrom = (iso: string | null | undefined): string => stampET(iso, "");
 
 // The record is the same for every question on an exchange, so it is asked for once per visit.
 const records = new Map<string, Promise<BetRecord | null>>();
@@ -73,7 +69,7 @@ function Line({ e, p, detail }: { e: Evidence; p: Predicted; detail: BetDetail }
     case "other exchange":
       return (
         <li>
-          <span className="text-fg">The other exchange.</span> {VENUE[e.venue] ?? e.venue}'s stored quote for the same bet, read {otherAge(pickOf(p, detail)?.elsewhere?.seenAt)}, is {pts(e.chance)}.{" "}
+          <span className="text-fg">The other exchange.</span> {VENUE[e.venue] ?? e.venue}'s stored quote for the matched question, read {otherAge(pickOf(p, detail)?.elsewhere?.seenAt)}, is {pts(e.chance)}.{" "}
           {e.agrees ? "The two agree, which is as much confirmation as a price gets." : `They differ by ${pts(Math.abs(e.gap))}. Check that both settle on the same rules before reading anything into it.`}
         </li>
       );

@@ -1,3 +1,4 @@
+import { stampET } from "@/components/ui/bet-format";
 import { useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { isFailed, loadBetOutside, type Failed } from "@/lib/bets.functions";
@@ -15,14 +16,8 @@ import type { OutsideSummary } from "@/lib/bet-outside/outside-read";
 import { OutsideStored } from "@/components/bet-outside-stored";
 
 const pts = (x: number) => (x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0);
-/** When a source's figure is from, on the visitor's clock; the source's own text when it is not a time; nothing when it gave none. */
-const figureTime = (iso: unknown): string | null => {
-  if (typeof iso !== "string" || !iso.trim()) return null;
-  const t = Date.parse(iso);
-  if (!Number.isFinite(t)) return iso.trim().slice(0, 40);
-  // A bare date carries no clock time, so none is invented for it.
-  return /^\d{4}-\d{2}-\d{2}$/.test(iso.trim()) ? new Date(t).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-};
+/** When a source's figure is from; the source's own text when it is not a time; nothing when it gave none. */
+const figureTime = (iso: unknown): string | null => stampET(typeof iso === "string" ? iso : null, "") || null;
 
 export { groupOf };
 
@@ -196,7 +191,7 @@ export function BetOutside({ detail, venue, questionKey }: { detail: BetDetail; 
         {reads.length} reading{reads.length === 1 ? "" : "s"} from the {outside.asked} sources this site asks. None changes the prediction above.
         {outside.kept && Number.isFinite(readAt) && (
           <span className="mt-1 block text-fg" suppressHydrationWarning>
-            The sources did not answer just now, so these are what they said at {new Date(readAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.
+            The sources did not answer just now, so these are what they said at {stampET(new Date(readAt).toISOString())}.
           </span>
         )}
       </PanelHeader>

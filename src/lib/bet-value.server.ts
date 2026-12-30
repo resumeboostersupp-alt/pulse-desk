@@ -316,6 +316,10 @@ export type ValueBoard = {
   anyPick: boolean;
   /** Each card's two readings, by card key: "What the media is saying" and "Market sentiment" (src/lib/bet-media), from stored rows only. */
   readings: Record<string, import("@/lib/bet-media/media.server").CardReading>;
+  /** kpm5: where a listed outcome's name and its rule differ, by card key; absent from a board kept before it. */
+  clash?: Record<string, string[]>;
+  /** kpm5: the cards whose stated end is when the event starts. */
+  starts?: string[];
   /** How many open events have matched coverage, as the last bets run counted them; null before its first run. */
   mediaSummary: import("@/lib/bet-media/media.server").MediaSummary | null;
   /** The outside view across the whole board in scope (exchange and subject), before the evidence filters: counts and the header line. */
@@ -421,9 +425,9 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timi
   // The hour-ago price from the site's own path (Kalshi gives no hour move).
   const hourP = time("hour-ago prices", (sql.query(`select distinct on (venue, id) venue, id, price from bet_snaps where at between now() - interval '90 minutes' and now() - interval '50 minutes' and price is not null order by venue, id, at desc`) as Promise<unknown>).catch(() => [])) as Promise<Array<{ venue: string; id: string; price: unknown }>>;
   // The event cards show the most traded bets' newer hot reads (betsnext2 stage E); display only.
-  const [s, rec, keptAll, lead, series] = await Promise.all([time("stored list", visitorBoard(sql, now)), time("record", valueRecord(sql)), time("lock-in sets", keptLocks(sql, now)), time("lead test", leadLine(sql)), time("series sources", import("@/lib/best-bets.server").then((m) => m.seriesSources(sql)).catch(() => null))]);
+  const [s, rec, keptAll, lead, series, pays] = await Promise.all([time("stored list", visitorBoard(sql, now)), time("record", valueRecord(sql)), time("lock-in sets", keptLocks(sql, now)), time("lead test", leadLine(sql)), time("series sources", import("@/lib/best-bets.server").then((m) => m.seriesSources(sql)).catch(() => null)), time("pair rules", import("@/lib/pair-check.server").then((m) => m.pairPays(sql, now)).catch(() => null))]);
   // kpm5: the rule check the Best bets list makes, on the same stored facts, for every gap shown across the exchanges.
-  const checkOf = (await import("@/lib/best-bets")).pairCheckOf(series);
+  const checkOf = (await import("@/lib/best-bets")).pairCheckOf(series, pays);
   // Only sets that lock in money whatever happens, with their times as instants (dataaudit M2, W3).
   // kpm2: a set last checked more than 45 minutes ago, or with a leg its exchange has since said is not trading, is not
   // one to call buyable now.
@@ -495,6 +499,11 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timi
   }
   // The two readings on each card (betsmedia 2026-12-08): stored rows only, never an outside request.
   const sizes = new Map(rows.map((r) => [`${r.venue}|${r.id}`, { bidSize: r.bidSize, askSize: r.askSize }]));
+  const marksP = time("rule marks", import("@/lib/rule-marks.server").then(async (m) => {
+    const marks = await m.ruleMarks(sql, cards.flatMap((c) => c.outcomes.map((o) => ({ venue: c.venue, id: o.id }))));
+    const clash = Object.fromEntries(cards.flatMap((c) => { const w = m.marksOf(marks, c.venue, c.outcomes.map((o) => o.id)); return w.length ? [[c.key, w]] : []; }));
+    return { clash, starts: cards.filter((c) => m.startsOf(marks, c.venue, c.outcomes.map((o) => o.id))).map((c) => c.key) };
+  })).catch(() => ({ clash: {} as Record<string, string[]>, starts: [] as string[] }));
   const { readings, summary: mediaSummary } = await time("card readings", import("@/lib/bet-media/media.server")
     .then((m) => m.cardReadings(sql, cards.map((c) => ({ key: c.key, venue: c.venue, eventId: c.eventId, title: c.title, subject: c.subject, closesAt: c.closesAt, dollarsDay: c.dollarsDay, openInterest: c.openInterest, outcomes: c.outcomes.map((o) => ({ id: o.id, label: o.label, price: o.price, bid: o.bid, ask: o.ask, changeDay: o.changeDay, changeHour: o.changeHour, other: o.other ? { venue: o.other.venue, price: o.other.price } : null })) })), paths, sizes, now))
     .catch(() => ({ readings: {}, summary: null })));
@@ -525,6 +534,7 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timi
     paths,
     anyPick: rules.length > 0,
     readings,
+    ...(await marksP),
     mediaSummary,
     viewSummary,
     viewRows: Object.fromEntries(cards.flatMap((c) => (stored.has(c.key) ? [[c.key, stored.get(c.key)!]] : []))),

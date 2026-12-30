@@ -13,8 +13,9 @@ import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
-import { chancePct, closesText } from "@/components/ui/bet-format";
+import { chancePct } from "@/components/ui/bet-format";
 import { fmtSigned, fmtSignedPct } from "@/components/ui/format";
+import { whenText } from "@/lib/plain/say-b";
 import { trustBadgeOfState } from "@/lib/plain/trust";
 import { notCompared } from "@/lib/quote-age";
 
@@ -50,7 +51,7 @@ function Row({ r, passed }: { r: LiveRef; passed: boolean }) {
         ) : (
           <span className="font-medium">{title}</span>
         )}
-        <span className="text-muted">{VENUE[r.venue] ?? r.venue} · {closesText(r.closesAt)}</span>
+        <span className="text-muted">{VENUE[r.venue] ?? r.venue} · {whenText({ venue: r.venue, key: r.eventId, closesAt: r.closesAt, now: Date.now(), title: r.event })}</span>
       </div>
       <p className="mt-1">
         {side ? <>{passed && f ? "Our pick" : "Our lean"}: <strong>{side === "yes" ? "Yes" : "No"}</strong>{passed && f ? "" : " (untested)"}. </> : null}
@@ -145,12 +146,12 @@ export function BetMismatch({ venue }: { venue: "kalshi" | "polymarket" | "both"
               </Fold>
             ) : null}
             {board.cross.length ? (
-              <Fold inset summary={`The same question priced differently on the two exchanges (${board.cross.length})`} hint="after both fees, at stored quotes">
+              <Fold inset summary={`Matched questions priced differently on the two exchanges (${board.cross.length})`} hint="after both fees, at stored quotes">
                 <ul>
                   {board.cross.map((c) => (
                     <li key={c.kalshiUrl + c.polymarketUrl + c.title} className="border-t border-border py-1.5 first:border-t-0">
                       {c.title}: {notCompared(crossLegs(c), Date.now()) ?? <>{signed(c.afterFees)} a pair after both fees, quotes read Kalshi {ago(c.kalshiSeenAt ?? null)}, Polymarket {ago(c.polymarketSeenAt ?? null)}.</>} <a className="underline-offset-2 hover:underline" href={c.kalshiUrl} target="_blank" rel="noreferrer">Kalshi</a> · <a className="underline-offset-2 hover:underline" href={c.polymarketUrl} target="_blank" rel="noreferrer">Polymarket</a>
-                      <span className="text-muted"> The two exchanges' rules can differ; read both before treating them as the same bet.</span>
+                      {c.unsure === undefined ? <span className="text-muted"> The two rules can differ; read both before treating them as one bet.</span> : c.unsure ? <span className="text-warn" data-pair-unsure=""> {c.unsure}</span> : <span className="text-muted"> The rule check takes them as one bet; read both rules before relying on it.</span>}
                     </li>
                   ))}
                 </ul>

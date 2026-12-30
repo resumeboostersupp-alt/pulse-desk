@@ -1,3 +1,4 @@
+import { stampET } from "@/components/ui/bet-format";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadGapLog } from "@/lib/bets.functions";
@@ -16,11 +17,7 @@ const lasted = (minutes: number) => (minutes < 90 ? `${Math.max(1, Math.round(mi
 
 /** A day's trading in the exchange's own units, or "–" when it is not on record. */
 const vol = (venue: string, x: unknown) => (typeof x === "number" && Number.isFinite(x) ? amount(venue, x) : "–");
-/** A stored time on the visitor's clock. */
-const stamp = (iso: string | null | undefined) => {
-  const t = iso ? Date.parse(iso) : NaN;
-  return Number.isFinite(t) ? new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : iso || "–";
-};
+const stamp = (iso: string | null | undefined) => stampET(iso);
 /** The regular check's own names for the kinds of gap it writes down, in plain words. */
 const KIND: Record<string, string> = { cross: "Across the two exchanges", ladder: "Ladder out of order", field: "Bids over $1" };
 

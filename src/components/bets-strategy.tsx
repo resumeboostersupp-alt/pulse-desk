@@ -137,7 +137,7 @@ function QualityTable({ rows, showVenue }: { rows: BoardRow[]; showVenue: boolea
 
 function H10Block({ board }: { board: StrategyBoard }) {
   const t = board.h10;
-  const KIND: Record<string, string> = { cross: "Same bet on both exchanges", ladder: "Ladder rungs out of order", field: "One-winner field, bids over $1", "field-yes": "One-winner field, asks under $1", deadline: "Nested deadlines", threshold: "Thresholds out of order", "field-no": "One-winner field, against all" };
+  const KIND: Record<string, string> = { cross: "Matched questions on both exchanges, not each confirmed as one bet", ladder: "Ladder rungs out of order", field: "One-winner field, bids over $1", "field-yes": "One-winner field, asks under $1", deadline: "Nested deadlines", threshold: "Thresholds out of order", "field-no": "One-winner field, against all" };
   return (
     <div className="space-y-2">
       <p>
@@ -154,7 +154,7 @@ function H10Block({ board }: { board: StrategyBoard }) {
                 <th className="px-2 py-2 font-medium text-right">Median open</th>
                 <th className="px-2 py-2 font-medium text-right">90th pct</th>
                 <th className="px-2 py-2 font-medium text-right">Longest</th>
-                <th className="px-4 py-2 font-medium text-right">Dollars locked in, median / total</th>
+                <th className="px-4 py-2 font-medium text-right">Dollars left over, median / total</th>
               </tr>
             </thead>
             <tbody className="font-mono text-xs">

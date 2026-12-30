@@ -11,9 +11,9 @@ function kalshiGames(n: number, now: number): CardBet[] {
   const rows: CardBet[] = [];
   for (let e = 0; e < n; e++) {
     const d = new Date(now - (e % 6) * 86400000);
-    const ev = `KXGAME-${String(d.getUTCFullYear()).slice(2)}${MONTHS[d.getUTCMonth()]}${String(d.getUTCDate()).padStart(2, "0")}T${e}`;
+    const ev = `KXGAME-${String(d.getUTCFullYear()).slice(2)}${MONTHS[d.getUTCMonth()]}${String(d.getUTCDate()).padStart(2, "0")}AAA${e}`;
     for (let k = 0; k < 2; k++)
-      rows.push({ venue: "kalshi", id: `${ev}-${k}`, eventId: ev, event: `Game ${e}`, outcome: `Side ${k}`, category: "Sports", price: 0.5, bid: 0.49, ask: 0.51, volumeDay: (e * 7) % 50, openInterest: 5, changeDay: null, changeHour: null, closesAt: new Date(now + 3 * 86400000).toISOString(), url: "", exclusive: true, matchKey: "", feeRate: null, seenAt: new Date(now).toISOString(), otherName: "" } as unknown as CardBet);
+      rows.push({ venue: "kalshi", id: `${ev}-${k}`, eventId: ev, event: `Alpha ${e} vs Beta ${e}`, outcome: `Side ${k}`, category: "Sports", price: 0.5, bid: 0.49, ask: 0.51, volumeDay: (e * 7) % 50, openInterest: 5, changeDay: null, changeHour: null, closesAt: new Date(now + 3 * 86400000).toISOString(), url: "", exclusive: true, matchKey: "", feeRate: null, seenAt: new Date(now).toISOString(), otherName: "" } as unknown as CardBet);
   }
   return rows;
 }
@@ -26,7 +26,7 @@ test("item 0: the Kalshi cards keep the board's order (played games last, then m
   const ms = performance.now() - at;
   assert.equal(cards.length, 8000);
   // The order the board had before bets9 (gameState in the comparator), worked out the slow way on the same cards.
-  const played = (c: (typeof cards)[number]) => { const d = gameDayOf(c.venue, c.eventId, c.closesAt); return d != null && gameState(d, now) === "played" ? 1 : 0; };
+  const played = (c: (typeof cards)[number]) => { const d = gameDayOf(c.venue, c.eventId, c.closesAt, c.title); return d != null && gameState(d, now) === "played" ? 1 : 0; };
   const want = [...cards].sort((a, b) => played(a) - played(b) || (b.money.length ? 1 : 0) - (a.money.length ? 1 : 0) || b.dollarsDay - a.dollarsDay || a.key.localeCompare(b.key));
   assert.deepEqual(cards.map((c) => c.key), want.map((c) => c.key));
   assert.ok(cards.some((c) => played(c) === 1) && cards.some((c) => played(c) === 0), "both played and still-to-play games in the sample");

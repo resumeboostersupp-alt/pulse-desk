@@ -8,6 +8,8 @@
 //   kv related-gaps:*, bet-gaps-last   the sets the regular checks kept at live prices (bet-value.server.ts keptLocks).
 // The picks step builds the list into the page's one stored picture (top-picks.server.ts); a page view reads that.
 import type { Sql } from "./db.ts";
+import { paysApart, storedTerms, type PairSide } from "./bet-terms.ts";
+import { ruleMarks } from "./rule-marks.server.ts";
 import { PAIR_FRESH_SQL } from "./bet-gap-sql.ts";
 import type { BetRow } from "./top-picks.ts";
 import type { OutsideSummary } from "./bet-outside/outside-read.ts";
@@ -30,7 +32,10 @@ const asJson = <T,>(v: unknown): T | null => {
 };
 
 const COLS = (a: string, r: string, p = "") =>
-  `${a}.venue as ${p}venue, ${a}.id as ${p}id, ${a}.event_id as ${p}event_id, ${a}.event as ${p}event, ${a}.outcome as ${p}outcome, ${a}.exclusive as ${p}exclusive, ${a}.price as ${p}price, ${a}.bid as ${p}bid, ${a}.ask as ${p}ask, ${a}.bid_size as ${p}bid_size, ${a}.ask_size as ${p}ask_size, ${a}.fee_rate as ${p}fee_rate, ${a}.settles as ${p}settles, ${a}.closes_at as ${p}closes_at, ${a}.seen_at as ${p}seen_at, ${a}.url as ${p}url, ${a}.change_day as ${p}change_day, ${a}.volume_day as ${p}volume_day, coalesce(${r}.rule, '') as ${p}rule`;
+  `${a}.venue as ${p}venue, ${a}.id as ${p}id, ${a}.event_id as ${p}event_id, ${a}.event as ${p}event, ${a}.outcome as ${p}outcome, ${a}.exclusive as ${p}exclusive, ${a}.price as ${p}price, ${a}.bid as ${p}bid, ${a}.ask as ${p}ask, ${a}.bid_size as ${p}bid_size, ${a}.ask_size as ${p}ask_size, ${a}.fee_rate as ${p}fee_rate, ${a}.settles as ${p}settles, ${a}.closes_at as ${p}closes_at, ${a}.seen_at as ${p}seen_at, ${a}.url as ${p}url, ${a}.change_day as ${p}change_day, ${a}.volume_day as ${p}volume_day, coalesce(${r}.rule, '') as ${p}rule, to_jsonb(${r})->'terms' as ${p}terms`;
+
+/** A listing as the rule comparison reads it (bet-terms.ts pairParts): its kept terms, else the start of its rule. */
+const sideOf = (r: Record<string, unknown>, p = ""): PairSide => ({ terms: storedTerms(String(r[`${p}venue`]), String(r[`${p}rule`] ?? ""), r[`${p}terms`]), closesAt: iso(r[`${p}closes_at`]), event: String(r[`${p}event`] ?? ""), outcome: String(r[`${p}outcome`] ?? "") });
 
 function rawFact(r: Record<string, unknown>, p = ""): Fact {
   const venue: VenueId = r[`${p}venue`] === "polymarket" ? "polymarket" : "kalshi";
@@ -91,11 +96,11 @@ async function safe<T>(p: Promise<T>, d: T): Promise<T> {
 }
 
 /** The stored facts of the listings named, open ones only, by "venue|id", each Kalshi listing with its series' source (kpm5: the one read behind every rule check). */
-export async function storedFacts(sql: Sql, keys: ReadonlyArray<readonly [string, string]>): Promise<Map<string, Fact>> {
+export async function storedFacts(sql: Sql, keys: ReadonlyArray<readonly [string, string]>): Promise<Map<string, Fact & { side: PairSide }>> {
   const list = keys.slice(0, 4000);
   if (!list.length) return new Map();
   const [rows, series] = await Promise.all([sql.query(FACTS_SQL, [list.map((x) => x[0]), list.map((x) => x[1])]) as Promise<Array<Record<string, unknown>>>, seriesSources(sql)]);
-  return new Map(rows.map((r) => withSeriesSource(rawFact(r), series)).map((f) => [`${f.venue}|${f.id}`, f]));
+  return new Map(rows.map((r) => ({ ...withSeriesSource(rawFact(r), series), side: sideOf(r) })).map((f) => [`${f.venue}|${f.id}`, f]));
 }
 /** The settlement sources Kalshi lists for its series; null when none is stored or the read failed. */
 export const seriesSources = (sql: Sql): Promise<SeriesSources | null> =>
@@ -113,7 +118,7 @@ export async function buildBest(sql: Sql, flags: readonly BetRow[], now: number)
   // Kalshi's series sources, where the listing's own rule names none (bets.server.ts readSeriesSources).
   const series = await seriesSources(sql);
   const factOf = (r: Record<string, unknown>, p = "") => withSeriesSource(rawFact(r, p), series);
-  const pairs: PairIn[] = (pairRows ?? []).map((r) => ({ key: String(r.match_key), kalshi: factOf(r, "k_"), polymarket: factOf(r, "p_") }));
+  const pairs: PairIn[] = (pairRows ?? []).map((r) => ({ key: String(r.match_key), kalshi: factOf(r, "k_"), polymarket: factOf(r, "p_"), pays: paysApart(sideOf(r, "k_"), sideOf(r, "p_")) }));
   const outside: OutsideIn[] = [];
   for (const r of outsideRows) {
     const read = asJson<OutsideSummary>(r.read);
@@ -164,7 +169,14 @@ export async function buildBest(sql: Sql, flags: readonly BetRow[], now: number)
   }
   const part = buildBestBets({ pairs, flags, outside, moved, media, locks, facts, paths }, now);
   // The picture keeps the widest set-aside pairs; the header carries the count of all of them.
-  const kept = { ...part, setAside: part.setAside.slice(0, SET_ASIDE_KEPT) };
+  const marks = await ruleMarks(sql, part.rows.flatMap((r) => [r.leg, ...(r.second ? [r.second] : [])]));
+  const rows = part.rows.map((r) => {
+    const legs = [r.leg, ...(r.second ? [r.second] : [])];
+    const clash = [...new Set(legs.flatMap((l) => marks.get(`${l.venue}|${l.id}`)?.clash ?? []))];
+    const starts = legs.filter((l) => marks.get(`${l.venue}|${l.id}`)?.starts).map((l) => l.venue);
+    return clash.length || starts.length ? { ...r, ...(clash.length ? { clash } : {}), ...(starts.length ? { starts } : {}) } : r;
+  });
+  const kept = { ...part, rows, setAside: part.setAside.slice(0, SET_ASIDE_KEPT) };
   return pairRows == null ? { ...kept, note: "The matched questions could not be read just now, so no lock-in or price saving is listed." } : kept;
 }
 

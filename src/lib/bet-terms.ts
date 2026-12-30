@@ -243,27 +243,110 @@ export function clashes(q: { event: string; outcome: string; closesAt?: string |
 
 // ------------------------------------------------------------------ the two exchanges' rules, side by side
 
-export type PairSide = { terms: Terms | null; closesAt: string | null };
+export type PairSide = { terms: Terms | null; closesAt: string | null; /** The listing's own question and outcome name, read where its rule only says "the specified date" or number. */ event?: string; outcome?: string };
 
-/** What the stored rules of two matched listings show to be different. Empty means nothing was seen, never "the same". */
-export function pairDifferences(k: PairSide, p: PairSide, same: (a: string, b: string) => boolean): string[] {
-  const out: string[] = [];
+/**
+ * One difference between two matched listings (kpm5). "pays": they pay on something different, so they are not one bet,
+ * whatever the prices say. "source": decided by someone else. "part": only one names a case that pays part of $1.
+ * "close": only the stated close differs, which ties money up longer but does not change what pays.
+ */
+export type PairDiff = { kind: "pays" | "source" | "part" | "close"; words: string };
+
+const AT_DAY = /* @__PURE__ */ new RegExp(`\\b(on or before|before|by|through|until|on|for|to|and)\\s+(?:(${MON})[a-z]*\\.?\\s+(\\d{1,2}),?\\s+(20\\d\\d)|(\\d{1,2})\\s+(${MON})[a-z]*\\.?\\s+(?:'|20)(\\d\\d))`, "gi");
+const DAY_NAME = /* @__PURE__ */ new RegExp(`^(?:on or before |before |by |on )?(${MON})[a-z]*\\.?\\s+(\\d{1,2})(?:,?\\s+(20\\d\\d))?$`, "i");
+const monthAt = (s: string) => MONTHS.findIndex((x) => x.toLowerCase() === s.slice(0, 3).toLowerCase());
+
+/** The day a listing turns on: the last day of its window ("by"), or the one day it looks at ("on"). Null when unsaid. */
+function dayOf(s: PairSide): { day: number; one: boolean } | null {
+  const must = s.terms?.must ?? "";
+  const got: Array<{ day: number; one: boolean }> = [];
+  for (const m of must.matchAll(/\bbefore (20\d\d)\b(?!-)/gi)) got.push({ day: Date.UTC(Number(m[1]), 0, 1) / 86400000 - 1, one: false });
+  for (const m of must.matchAll(/\b(?:in|by the end of|during) (20\d\d)(?= \(ET\)|,|\.|$)/gi)) got.push({ day: Date.UTC(Number(m[1]), 11, 31) / 86400000, one: false });
+  for (const m of must.matchAll(AT_DAY)) {
+    const at = m.index ?? 0;
+    const word = m[1].toLowerCase();
+    // "scheduled for Dec 31" is when a game starts, not a last day; "to" and "and" end a window only after its start.
+    if (word === "for" && /\bscheduled\s$/i.test(must.slice(0, at))) continue;
+    if ((word === "to" || word === "and") && !/\b(?:between|from)\b[^.]{4,60}$/i.test(must.slice(0, at))) continue;
+    const day = Date.UTC(m[4] ? Number(m[4]) : 2000 + Number(m[7]), monthAt(m[2] ?? m[6]), Number(m[3] ?? m[5])) / 86400000;
+    const late = /^\s*(?:,|at)?\s*11:59/i.test(must.slice(at + m[0].length));
+    got.push({ day: word === "before" && !late ? day - 1 : day, one: word === "on" || word === "for" });
+  }
+  if (got.length) return got.at(-1)!;
+  const name = DAY_NAME.exec((s.outcome ?? "").trim());
+  if (!name) return null;
+  // A name with no year means the one nearest the stated close.
+  const close = s.closesAt ? Date.parse(s.closesAt) / 86400000 : NaN;
+  const on = (y: number) => Date.UTC(y, monthAt(name[1]), Number(name[2])) / 86400000;
+  const y = name[3] ? Number(name[3]) : Number.isFinite(close) ? [-1, 0, 1].map((n) => new Date(close * 86400000).getUTCFullYear() + n).sort((a, b) => Math.abs(on(a) - close) - Math.abs(on(b) - close))[0] : NaN;
+  if (!Number.isFinite(y)) return null;
+  return { day: on(y) - (/^before /i.test(name[0]) ? 1 : 0), one: /^on (?!or)/i.test(name[0]) };
+}
+
+/** The number a listing turns on and whether reaching it is enough; the rule decides, the name speaks where the rule does not. */
+function edgeOf(s: PairSide): { n: number; side: "up" | "down"; enough: boolean } | null {
+  const label = plainNo(s.outcome ?? "");
+  const must = s.terms?.must ?? "";
+  for (const [re, side, enough] of [[LABEL_FROM, "up", true], [LABEL_TO, "down", true], [LABEL_ABOVE, "up", false], [LABEL_BELOW, "down", false]] as const) {
+    const n = pick(re.exec(label));
+    if (n == null) continue;
+    const rule = edgeInRule(must, n, side);
+    return { n, side, enough: rule ? rule === "with" : enough };
+  }
+  return null;
+}
+
+/** The clock time a one-day reading is taken at, in minutes; a day's own end and a game's start are not one. */
+function clockOf(s: PairSide): number | null {
+  const m = /\bat (\d{1,2})(?::(\d\d))? ?(AM|PM) E[SD]?T\b/i.exec(s.terms?.must ?? "");
+  if (!m || /\bscheduled for [^.]{0,40}$/i.test((s.terms?.must ?? "").slice(0, m.index))) return null;
+  const min = ((Number(m[1]) % 12) + (m[3].toUpperCase() === "PM" ? 12 : 0)) * 60 + Number(m[2] ?? 0);
+  return min === 0 || min === 1439 ? null : min;
+}
+const clockText = (n: number) => `${Math.floor(n / 60) % 12 || 12}:${String(n % 60).padStart(2, "0")} ${n >= 720 ? "PM" : "AM"}`;
+
+/** What the stored rules of two matched listings show to be different, and of which kind. Empty means nothing was seen, never "the same". */
+export function pairParts(k: PairSide, p: PairSide, same: (a: string, b: string) => boolean): PairDiff[] {
+  const out: PairDiff[] = [];
+  const put = (kind: PairDiff["kind"], words: string) => out.push({ kind, words });
   const kb = k.terms?.by ?? "";
   const pb = p.terms?.by ?? "";
-  if (kb && pb && !same(kb, pb)) out.push(`Kalshi is decided by ${kb}, Polymarket by ${pb}.`);
-  const kd = lastDays(k.terms?.must ?? "").at(-1);
-  const pd = lastDays(p.terms?.must ?? "").at(-1);
-  if (kd != null && pd != null && Math.abs(kd - pd) > 1) out.push(`The last day that counts is ${dayText(kd)} on Kalshi and ${dayText(pd)} on Polymarket.`);
+  if (kb && pb && !same(kb, pb)) put("source", `Kalshi is decided by ${kb}, Polymarket by ${pb}.`);
+  const kd = dayOf(k);
+  const pd = dayOf(p);
+  if (kd && pd && kd.day !== pd.day) put("pays", kd.one && pd.one ? `Kalshi is about ${dayText(kd.day)}, Polymarket about ${dayText(pd.day)}.` : `The last day that counts is ${dayText(kd.day)} on Kalshi and ${dayText(pd.day)} on Polymarket.`);
+  else if (kd && pd && kd.one !== pd.one) put("pays", `${kd.one ? "Kalshi" : "Polymarket"} looks at ${dayText(kd.day)} alone, ${kd.one ? "Polymarket" : "Kalshi"} at any time up to it.`);
+  const kt = clockOf(k);
+  const pt = clockOf(p);
+  if (kd?.one && pd?.one && kd.day === pd.day && kt != null && pt != null && kt !== pt) put("pays", `Kalshi reads it at ${clockText(kt)} New York time, Polymarket at ${clockText(pt)}.`);
+  const ke = edgeOf(k);
+  const pe = edgeOf(p);
+  if (ke && pe && ke.n === pe.n && ke.side === pe.side && ke.enough !== pe.enough) {
+    const n = ke.n.toLocaleString("en-US", { maximumFractionDigits: 8 });
+    put("pays", `Exactly ${n} is Yes on ${ke.enough ? "Kalshi" : "Polymarket"} and No on ${ke.enough ? "Polymarket" : "Kalshi"}.`);
+  }
   // Inaugurated, elected and nominated are different facts, weeks or months apart.
   const deed = (t: Terms | null) => TAKES_OFFICE.test(t?.must ?? "") ? "taking office" : /\b(?:is|be) elected\b|\bwins? the\b.*\belection\b/i.test(t?.must ?? "") ? "winning the election" : "";
   const kf = deed(k.terms);
   const pf = deed(p.terms);
-  if (kf && pf && kf !== pf) out.push(`Kalshi pays on ${kf}, Polymarket on ${pf}.`);
-  if (k.terms && p.terms && !k.terms.cut && !p.terms.cut && !!k.terms.part !== !!p.terms.part) out.push(`Only ${k.terms.part ? "Kalshi" : "Polymarket"}'s rules we hold name a case that pays a part of $1.`);
+  if (kf && pf && kf !== pf) put("pays", `Kalshi pays on ${kf}, Polymarket on ${pf}.`);
+  // "leaves (or announces they will leave)" against "ceases to be": saying so is enough on one exchange only.
+  const said = (t: Terms | null) => /\(or announces?\b|\bor (?:is |has )?announce[sd]?\b|\bif it is announced that\b/i.test(t?.must ?? "");
+  const word = (t: Terms | null) => /\bannounc/i.test(t?.must ?? "");
+  if (k.terms?.must && p.terms?.must && ((said(k.terms) && !word(p.terms)) || (said(p.terms) && !word(k.terms)))) put("pays", `On ${said(k.terms) ? "Kalshi" : "Polymarket"} an announcement is enough; ${said(k.terms) ? "Polymarket" : "Kalshi"}'s rule we hold does not say so.`);
+  if (k.terms && p.terms && !k.terms.cut && !p.terms.cut && !!k.terms.part !== !!p.terms.part) put("part", `Only ${k.terms.part ? "Kalshi" : "Polymarket"}'s rules we hold name a case that pays a part of $1.`);
   const kc = k.closesAt ? Date.parse(k.closesAt) : NaN;
   const pc = p.closesAt ? Date.parse(p.closesAt) : NaN;
   const days = Math.abs(kc - pc) / 86400000;
-  if (Number.isFinite(days) && days > 1) out.push(`${kc > pc ? "Kalshi" : "Polymarket"}'s stated close is ${Math.round(days)} ${Math.round(days) === 1 ? "day" : "days"} later, so its money can be tied up longer.`);
+  if (Number.isFinite(days) && days > 1) put("close", `${kc > pc ? "Kalshi" : "Polymarket"}'s stated close is ${Math.round(days)} ${Math.round(days) === 1 ? "day" : "days"} later, so its money can be tied up longer.`);
   return out;
 }
 
+/** The strongest kind among a pair's differences; undefined with none. */
+export const pairKind = (d: readonly PairDiff[]): "pays" | "rules" | "close" | undefined => (!d.length ? undefined : d.some((x) => x.kind === "pays") ? "pays" : d.some((x) => x.kind !== "close") ? "rules" : "close");
+
+/** What the two rules pay on differently, in sentences; empty when nothing was seen. Any of it means they are two bets. */
+export const paysApart = (k: PairSide, p: PairSide): string[] => pairParts(k, p, () => true).filter((d) => d.kind === "pays").map((d) => d.words);
+
+/** The same in words alone, in the order found. */
+export const pairDifferences = (k: PairSide, p: PairSide, same: (a: string, b: string) => boolean): string[] => pairParts(k, p, same).map((d) => d.words);

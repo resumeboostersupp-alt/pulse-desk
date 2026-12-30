@@ -163,7 +163,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  quote; status=1 asks nothing. Off until ?mode=pair-quotes-on (-off ends it).
 //   /api/jobs?mode=catch-all-rules               kpm2: which stored Kalshi catch-all rules the lock-in test accepts (a count).
 //   /api/jobs?mode=rule-terms                    kpm4: how many stored rules say who decides, a tie, a called-off event and the rest,
-//                                                  by exchange, and where names or matched rules disagree (counts, a few examples).
+//                                                  by exchange, and where names or matched rules disagree (counts, a few examples). kpm5: &pairs=1 adds every matched pair
+//                                                  with its difference, its kind and both stored rules, and how many rows of each record of pairs hold each kind (ids only, no result).
 //   /api/jobs?mode=reading-plan[-on|-off]          kpm2: the switch of the Kalshi reading plan (reading-plan.ts), off until -on:
 //                                                  the bets-hot re-read passes over markets known to be over. Asks nothing.
 //   /api/jobs?mode=alerts-send                    each family member's alerts written to their private outbox, and the ones
@@ -915,7 +916,7 @@ export const Route = createFileRoute("/api/jobs")({
             const { tickWindowOpen } = await import("@/lib/tick-window");
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { ruleTermsCount }] = await Promise.all([import("@/lib/db"), import("@/lib/bet-terms.server")]);
-            return Response.json(await ruleTermsCount(await getSql()), { headers: { "cache-control": "no-store" } });
+            return Response.json(await ruleTermsCount(await getSql(), { pairs: new URL(request.url).searchParams.get("pairs") === "1" }), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "reading-plan" || modeArg === "reading-plan-on" || modeArg === "reading-plan-off") {
             // kpm2-c (register 2026-12-30-kpm2-reading-plan): the switch of the Kalshi reading plan; with no suffix it only

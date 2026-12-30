@@ -10,7 +10,7 @@ import { parsePolyBook } from "@/lib/kalshi-sources";
 import { candleVolumes } from "@/lib/bet-moves";
 import { loadRefusals, saveRefusals } from "@/lib/bets.server";
 import { DETAIL_TICKERS_SQL, fromBatch, tickerBatches, type KalshiBatch } from "@/lib/audit17/kalshi-batch";
-import { clashes, kalshiTerms, pairDifferences, polymarketTerms, storedTerms, type Terms } from "@/lib/bet-terms";
+import { clashes, kalshiTerms, pairKind, pairParts, polymarketTerms, storedTerms, type Terms } from "@/lib/bet-terms";
 import { sameSource } from "@/lib/best-price";
 import { readSpan } from "@/lib/quote-age";
 import { getJson as fetchJson, isRefusal, liveCloseOf, liveState, openOnExchange, parseKey, refusedSince, hostOf, timeLeft } from "@/lib/bets-guard";
@@ -63,6 +63,8 @@ export type BetDetail = {
   /** Where the question's own words and that rule say different things; and what the other exchange's stored rule for the same bet shows to be different. */
   clash?: string[];
   pairDiff?: string[];
+  /** kpm5: the strongest kind among them (bets-board.server.ts BoardRowOut.pairKind). */
+  pairKind?: "pays" | "rules" | "close";
   /** The leading outcome's price over the last thirty days, oldest first, and whose it is. */
   history: Array<{ t: number; p: number; /** Contracts traded that day (Kalshi daily candles); absent where the exchange gives none (Polymarket's price history). */ v?: number }>;
   historyOf: string;
@@ -182,7 +184,7 @@ export async function readKalshiBatch(sql: Sql, tickers: readonly string[], dead
 async function addTerms(sql: Sql, out: BetDetail, lead: DetailOutcome, event: string, twin?: { venue: string; id: string; closesAt: string | null }): Promise<void> {
   try {
     const ids = [{ venue: out.venue, id: lead.id }, ...(twin ? [twin] : [])];
-    const got = (await sql.query(`select r.venue, r.id, r.rule, to_jsonb(r)->'terms' as terms from bet_rules r join unnest($1::text[], $2::text[]) as x(venue, id) on r.venue = x.venue and r.id = x.id`, [ids.map((x) => x.venue), ids.map((x) => x.id)])) as Array<{ venue: string; id: string; rule: string; terms?: unknown }>;
+    const got = (await sql.query(`select r.venue, r.id, r.rule, to_jsonb(r)->'terms' as terms, b.event, b.outcome from bet_rules r join unnest($1::text[], $2::text[]) as x(venue, id) on r.venue = x.venue and r.id = x.id left join bets b on b.venue = r.venue and b.id = r.id`, [ids.map((x) => x.venue), ids.map((x) => x.id)])) as Array<{ venue: string; id: string; rule: string; terms?: unknown; event?: string | null; outcome?: string | null }>;
     const at = (venue: string) => {
       const g = got.find((x) => x.venue === venue);
       return g ? storedTerms(venue, g.rule, g.terms) : null;
@@ -192,9 +194,14 @@ async function addTerms(sql: Sql, out: BetDetail, lead: DetailOutcome, event: st
     out.clash = clashes({ event, outcome: lead.outcome, closesAt: lead.closesAt }, out.terms).map((c) => c.words);
     const there = twin ? at(twin.venue) : null;
     if (twin && there && out.terms) {
-      const a = { terms: out.terms, closesAt: lead.closesAt ?? null };
-      const b = { terms: there, closesAt: twin.closesAt };
-      out.pairDiff = out.venue === "kalshi" ? pairDifferences(a, b, sameSource) : pairDifferences(b, a, sameSource);
+      const named = got.find((x) => x.venue === twin.venue);
+      const a = { terms: out.terms, closesAt: lead.closesAt ?? null, event, outcome: lead.outcome };
+      const b = { terms: there, closesAt: twin.closesAt, event: named?.event ?? undefined, outcome: named?.outcome ?? undefined };
+      const d = out.venue === "kalshi" ? pairParts(a, b, sameSource) : pairParts(b, a, sameSource);
+      out.pairDiff = d.map((x) => x.words);
+      out.pairKind = pairKind(d);
+      // Its price is no word on this bet, so it is not set beside it (kpm5).
+      if (out.pairKind === "pays") lead.elsewhere = null;
     }
   } catch {
     // Left out: the page says no rule is stored.
@@ -269,9 +276,11 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
   if (keys.length) {
     const others = (await sql.query(`select venue, id, closes_at, match_key, bid, ask, url, seen_at, count(*) over (partition by match_key) as same from bets where venue <> $1 and match_key = any($2::text[]) and (closes_at is null or closes_at > now())`, [venue, keys])) as unknown as Array<{ venue: string; id: string; closes_at: unknown; match_key: string; bid: number | null; ask: number | null; url: string; seen_at: unknown; same: number }>;
     const byKey = new Map(others.filter((o) => Number(o.same) === 1).map((o) => [o.match_key, o]));
+    const apart = byKey.size ? await import("@/lib/pair-check.server").then((m) => m.pairPays(sql)).catch(() => null) : null;
     rows.forEach((row, k) => {
       const hit = row.match_key ? byKey.get(row.match_key) : undefined;
-      if (hit) outcomes[k].elsewhere = { venue: hit.venue, bid: unit(num(hit.bid)), ask: unit(num(hit.ask)), url: hit.url ?? "", seenAt: isoOrNull(hit.seen_at) };
+      // kpm5: a listing whose rule pays on something else says nothing of this bet's chance; the difference itself is still shown.
+      if (hit && !apart?.has(venue === "kalshi" ? String(row.id) : String(hit.id))) outcomes[k].elsewhere = { venue: hit.venue, bid: unit(num(hit.bid)), ask: unit(num(hit.ask)), url: hit.url ?? "", seenAt: isoOrNull(hit.seen_at) };
       if (hit) twins.set(outcomes[k].id, { venue: hit.venue, id: String(hit.id), closesAt: isoOrNull(hit.closes_at) });
     });
   }

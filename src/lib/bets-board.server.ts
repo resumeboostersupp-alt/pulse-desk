@@ -12,7 +12,7 @@
 import type { Sql } from "@/lib/db";
 import { spellCities } from "@/lib/bet-media/teams";
 import { settleSentence } from "@/lib/plain/bet-line";
-import { clashes, kalshiTerms, pairDifferences, polymarketTerms, storedTerms, type Terms } from "./bet-terms.ts";
+import { clashes, kalshiTerms, pairKind, pairParts, polymarketTerms, storedTerms, type Terms } from "./bet-terms.ts";
 import { sameSource } from "./best-price.ts";
 import {
   BOARD_RULE,
@@ -71,6 +71,8 @@ import { ladderEdges, shownVerdict, type ShownVerdict } from "@/lib/bets6";
 import { withOwn } from "@/lib/buys14/own-buy";
 import { gateHistory } from "@/lib/bets7";
 import { pairCheckOf } from "@/lib/best-bets";
+import { marksOf, ruleMarks, startsOf } from "@/lib/rule-marks.server";
+import { closeIsStart } from "@/lib/plain/bet-terms-words";
 import { noBuySentence } from "@/lib/bp13/map";
 import { getJson, hostOf, isRefusal, refusedSince, timeLeft } from "@/lib/bets-guard";
 import { parseKalshiTrades, parsePolyBook, parseSeriesMeta, type SeriesMeta, type Trade } from "@/lib/kalshi-sources";
@@ -325,8 +327,12 @@ export type BoardRowOut = BoardBet & {
   rule?: string | null;
   /** kpm4: where the question's own words and its stored rule say different things (bet-terms.ts clashes), in whole sentences; absent when none was seen. */
   clash?: string[];
+  /** kpm5: its stated end is when the event starts, by its own rules (a Polymarket game); never called a close. */
+  starts?: boolean;
   /** kpm4: what the two exchanges' stored rules show to be different about the same bet; an empty list means none was seen. Only with `other`. */
   pairDiff?: string[];
+  /** kpm5: the strongest kind among them. "pays": two different bets. "rules": another source, or a part payout. "close": only the stated close, which is not another bet. */
+  pairKind?: "pays" | "rules" | "close";
   /** bets4: the event's stored coverage mood toward its first outcome (sentiment4's bet_mood, the last day); null without one. */
   mood?: MoodChipIn | null;
   /** bets5: BUY YES, BUY NO or NO BET with its reason and tested record (bet-verdict.ts); bets6: with the depth behind a
@@ -398,19 +404,22 @@ async function attachRules(sql: Sql, rows: BoardRowOut[]): Promise<void> {
   try {
     // kpm4: the matched listing's rule is read in the same query, so the two can be set side by side.
     const want = new Map(rows.flatMap((r) => [r, ...(r.other ? [r.other] : [])]).map((x) => [`${x.venue}|${x.id}`, x]));
-    const got = (await sql.query(`select r.venue, r.id, r.rule, to_jsonb(r)->'terms' as terms from bet_rules r join unnest($1::text[], $2::text[]) as x(venue, id) on r.venue = x.venue and r.id = x.id`, [[...want.values()].map((r) => r.venue), [...want.values()].map((r) => r.id)])) as Array<{ venue: string; id: string; rule: string; terms?: unknown }>;
-    const by = new Map(got.map((g) => [`${g.venue}|${g.id}`, { rule: g.rule, terms: storedTerms(g.venue, g.rule, g.terms) }]));
+    const got = (await sql.query(`select r.venue, r.id, r.rule, to_jsonb(r)->'terms' as terms, b.event, b.outcome from bet_rules r join unnest($1::text[], $2::text[]) as x(venue, id) on r.venue = x.venue and r.id = x.id left join bets b on b.venue = r.venue and b.id = r.id`, [[...want.values()].map((r) => r.venue), [...want.values()].map((r) => r.id)])) as Array<{ venue: string; id: string; rule: string; terms?: unknown; event?: string | null; outcome?: string | null }>;
+    const by = new Map(got.map((g) => [`${g.venue}|${g.id}`, { event: g.event ?? undefined, outcome: g.outcome ?? undefined, rule: g.rule, terms: storedTerms(g.venue, g.rule, g.terms) }]));
     for (const r of rows) {
       const mine = by.get(`${r.venue}|${r.id}`);
       // The sentence that says what must happen, where one was found: Polymarket's first is often only background, and is not shown as the rule.
       r.rule = settleSentence(mine?.terms?.must);
       const clash = clashes({ event: r.event, outcome: r.outcome, closesAt: r.closesAt }, mine?.terms);
       if (clash.length) r.clash = clash.map((c) => c.words);
+      if (closeIsStart(r.venue, mine?.terms, r.closesAt)) r.starts = true;
       const there = r.other ? by.get(`${r.other.venue}|${r.other.id}`) : undefined;
       if (r.other && mine && there) {
-        const a = { terms: mine.terms, closesAt: r.closesAt };
-        const b = { terms: there.terms, closesAt: r.other.closesAt ?? null };
-        r.pairDiff = r.venue === "kalshi" ? pairDifferences(a, b, sameSource) : pairDifferences(b, a, sameSource);
+        const a = { terms: mine.terms, closesAt: r.closesAt, event: r.event, outcome: r.outcome };
+        const b = { terms: there.terms, closesAt: r.other.closesAt ?? null, event: there.event, outcome: there.outcome };
+        const d = r.venue === "kalshi" ? pairParts(a, b, sameSource) : pairParts(b, a, sameSource);
+        r.pairDiff = d.map((x) => x.words);
+        r.pairKind = pairKind(d);
       }
     }
   } catch {
@@ -481,7 +490,7 @@ function visitorVerdicts(s: Stored, ctx: VerdictContext | null, now: number): Sh
   const board = shownView(s, ctx, now, "board");
   const k = shownKept.get(raw)!;
   if (k.visitor) return k.visitor;
-  const checkOf = pairCheckOf(ctx?.series);
+  const checkOf = pairCheckOf(ctx?.series, ctx?.pays);
   let alone: Map<string, Verdict> | null = null;
   const why = new Map<string, string>();
   for (const r of s.rows) {
@@ -667,7 +676,7 @@ export async function attachQuestionMoods(sql: Sql, rows: Array<{ venue: string;
 /** How long a page of questions waits for its marks when this server already holds the board they are read from. */
 export const MARKS_WAIT_MS = 150;
 
-type MarkedRow = { venue: string; key: string; top: Array<{ id: string }>; mood?: MoodChipIn | null; verdict?: (ShownVerdict & { outcome: string | null }) | null };
+type MarkedRow = { venue: string; key: string; top: Array<{ id: string }>; /** kpm5: where a shown outcome's name and its rule differ. */ clash?: string[]; /** Its stated end is when the event starts. */ starts?: boolean; mood?: MoodChipIn | null; verdict?: (ShownVerdict & { outcome: string | null }) | null };
 
 /**
  * tabs28: puts the verdicts and moods on a page of questions only when they are at hand, and says whether it did. They
@@ -689,10 +698,15 @@ export async function attachMarksAtHand(sql: Sql, rows: MarkedRow[], now = Date.
 }
 
 /** Each question's verdict and coverage mood, by "venue|key". Works on copies: the rows given are left as they are. */
-export async function questionMarks(sql: Sql, rows: ReadonlyArray<Pick<MarkedRow, "venue" | "key" | "top">>, now = Date.now()): Promise<Record<string, Pick<MarkedRow, "mood" | "verdict">>> {
+export async function questionMarks(sql: Sql, rows: ReadonlyArray<Pick<MarkedRow, "venue" | "key" | "top">>, now = Date.now()): Promise<Record<string, Pick<MarkedRow, "mood" | "verdict" | "clash" | "starts">>> {
   const copies: MarkedRow[] = rows.map((r) => ({ venue: r.venue, key: r.key, top: r.top.map((o) => ({ id: o.id })) }));
-  await Promise.all([attachQuestionMoods(sql, copies, now), attachQuestionVerdicts(sql, copies, now)]);
-  return Object.fromEntries(copies.map((r) => [`${r.venue}|${r.key}`, { mood: r.mood ?? null, verdict: r.verdict ?? null }]));
+  const [marks] = await Promise.all([ruleMarks(sql, rows.flatMap((r) => r.top.map((o) => ({ venue: r.venue, id: o.id })))), attachQuestionMoods(sql, copies, now), attachQuestionVerdicts(sql, copies, now)]);
+  for (const r of copies) {
+    const ids = r.top.map((o) => o.id);
+    r.clash = marksOf(marks, r.venue, ids);
+    r.starts = startsOf(marks, r.venue, ids);
+  }
+  return Object.fromEntries(copies.map((r) => [`${r.venue}|${r.key}`, { mood: r.mood ?? null, verdict: r.verdict ?? null, ...(r.clash?.length ? { clash: r.clash } : {}), ...(r.starts ? { starts: true } : {}) }]));
 }
 
 /**

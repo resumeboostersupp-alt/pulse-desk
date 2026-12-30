@@ -29,7 +29,7 @@ test("game today, played, ahead: by New York's date", () => {
 test("the list line names the game day, not a close two days after it (debug2 B3)", () => {
   const close = "2026-12-16T01:20:00.000Z";
   assert.equal(gameWhenText("kalshi", "e:KXNFLGAME-26DEC13BUFGB", close, NOW), "Game today (Dec 13); settles after the result");
-  assert.equal(gameWhenText("kalshi", "e:KXNBAGAME-26DEC12LACSAS", "2026-12-15T00:00:00.000Z", NOW), "Played Dec 12; waiting for the official result");
+  assert.equal(gameWhenText("kalshi", "e:KXNBAGAME-26DEC12LACSAS", "2026-12-15T00:00:00.000Z", NOW), "Game was on Dec 12; no result stored yet");
   assert.equal(gameWhenText("kalshi", "e:KXNBAGAME-26DEC15LACSAS", "2026-12-18T00:00:00.000Z", NOW), "Game on Dec 15; settles after the result");
   assert.equal(gameWhenText("kalshi", "e:KXTRUMPADMINLEAVE-28JAN01", "2028-01-01T04:59:00.000Z", NOW), null);
 });

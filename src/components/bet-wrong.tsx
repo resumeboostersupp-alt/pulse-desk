@@ -1,3 +1,4 @@
+import { stampET } from "@/components/ui/bet-format";
 import { CheapYesLine } from "@/components/cheap-yes-line";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -21,11 +22,7 @@ const cents = (x: number) => `${(x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0)}¢
 const pts = (x: number) => (x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0);
 const money = (x: number) => `$${Math.abs(x) >= 100 ? Math.round(x).toLocaleString("en-US") : x.toFixed(2)}`;
 const pct = (x: number) => fmtSignedPct(x, Math.abs(x) < 0.01 ? 2 : Math.abs(x) < 0.1 ? 1 : 0);
-const when = (iso: string | null) => {
-  if (!iso) return "unknown";
-  const t = Date.parse(iso.includes("T") || iso.endsWith("Z") ? iso : `${iso.replace(" ", "T")}Z`);
-  return Number.isFinite(t) ? new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : iso;
-};
+const when = (iso: string | null) => stampET(iso, "unknown");
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
 const KIND: Record<LockedRow["kind"], { label: string; tone: PillTone; what: string }> = {

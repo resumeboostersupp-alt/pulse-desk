@@ -18,6 +18,8 @@ import { combine, CROWDS, emptyReference, familyOfSource, isCrowd, sourceName } 
 import { insightFor, type Insight, type NewsLine } from "@/lib/bet-models/insight";
 import { keepVerdict } from "@/lib/algo12/kept.server";
 import { PAIR_FRESH_SQL } from "@/lib/bet-gap-sql";
+import { notLockIn } from "@/lib/pair-check";
+import { checkPairs, pairId } from "@/lib/pair-check.server";
 import { crossAfterFees, flagFor, gapOf, MAX_QUOTE_AGE_MS, rank, type Flag, type Gap } from "@/lib/bet-models/mismatch";
 import { applyFamilyRule, familyRecord, type FlagRow, type RefRow } from "@/lib/bet-models/record";
 import { FAMILIES, NO_REFERENCE, SPECS, type Arm, type Family, type FamilyRecord, type Reference, type RefInput } from "@/lib/bet-models/types";
@@ -71,7 +73,7 @@ export type LiveRef = {
   insight: Insight | null;
 };
 export type Crowd = { venue: string; id: string; event: string; outcome: string; url: string; source: string; chance: number; bid: number | null; ask: number | null; at: string | null };
-export type CrossGap = { title: string; afterFees: number; kalshiUrl: string; polymarketUrl: string; /** The older of the two quotes. */ seenAt: string | null; kalshiSeenAt?: string | null; polymarketSeenAt?: string | null };
+export type CrossGap = { title: string; afterFees: number; kalshiUrl: string; polymarketUrl: string; /** The older of the two quotes. */ seenAt: string | null; kalshiSeenAt?: string | null; polymarketSeenAt?: string | null; /** kpm5: why the two are not confirmed as one bet; null when the rule check accepts them, absent on a row written before the check. */ unsure?: string | null };
 export type ModelBoard = {
   at: string | null;
   records: FamilyRecord[];
@@ -102,7 +104,7 @@ export const CRYPTO_SQL = `select b.venue, b.id, b.event_id, b.event, b.outcome,
   order by b.volume_day desc limit ${CRYPTO_PER_RUN}`;
 export const CROSS_SQL = `with one as (select match_key from bets where match_key <> '' and closes_at > now() group by match_key
     having count(*) filter (where venue = 'kalshi') = 1 and count(*) filter (where venue = 'polymarket') = 1 and count(*) = 2)
-  select k.event, k.outcome, k.url as kurl, k.bid as kbid, k.ask as kask, k.fee_rate as kfee, p.url as purl, p.bid as pbid, p.ask as pask, p.fee_rate as pfee, least(k.seen_at, p.seen_at) as seen, k.seen_at as kseen, p.seen_at as pseen
+  select k.id as kid, p.id as pid, k.event, k.outcome, k.url as kurl, k.bid as kbid, k.ask as kask, k.fee_rate as kfee, p.url as purl, p.bid as pbid, p.ask as pask, p.fee_rate as pfee, least(k.seen_at, p.seen_at) as seen, k.seen_at as kseen, p.seen_at as pseen
   from one join bets k on k.match_key = one.match_key and k.venue = 'kalshi' join bets p on p.match_key = one.match_key and p.venue = 'polymarket'
   where ${PAIR_FRESH_SQL}`;
 export const REFS_RECORD_SQL = `select distinct on (r.venue, r.id, r.family) r.family, r.day::text as day, r.p, r.bid, r.ask, r.closes_at, x.yes
@@ -264,16 +266,18 @@ export async function runBetModels(sql: Sql, now = Date.now(), deps: ModelDeps =
     const mid = l.bid != null && l.ask != null ? (l.bid + l.ask) / 2 : null;
     l.insight = insightFor({ title: `${l.event} ${l.outcome}`, family: l.family, changeDay: l.changeDay, changeHour: l.changeHour, p: l.p, prevP: was?.p ?? null, prevDay: was?.day ?? null, price: mid, inputs: l.inputs, news });
   }
-  const cross: CrossGap[] = [];
+  const found: Array<CrossGap & { ids: { kalshi: string; polymarket: string } }> = [];
   for (const r of (await sql.query(CROSS_SQL).catch(() => [])) as unknown as Array<Record<string, unknown>>) {
     const g = crossAfterFees({ venue: "kalshi", bid: num(r.kbid), ask: num(r.kask), feeRate: num(r.kfee) }, { venue: "polymarket", bid: num(r.pbid), ask: num(r.pask), feeRate: num(r.pfee) });
-    if (g != null && g > 0.001) cross.push({ title: r.outcome && r.outcome !== r.event ? `${r.event}: ${r.outcome}` : String(r.event), afterFees: g, kalshiUrl: String(r.kurl ?? ""), polymarketUrl: String(r.purl ?? ""), seenAt: iso(r.seen), kalshiSeenAt: iso(r.kseen), polymarketSeenAt: iso(r.pseen) });
+    if (g != null && g > 0.001) found.push({ ids: { kalshi: String(r.kid), polymarket: String(r.pid) }, title: r.outcome && r.outcome !== r.event ? `${r.event}: ${r.outcome}` : String(r.event), afterFees: g, kalshiUrl: String(r.kurl ?? ""), polymarketUrl: String(r.purl ?? ""), seenAt: iso(r.seen), kalshiSeenAt: iso(r.kseen), polymarketSeenAt: iso(r.pseen) });
   }
-  cross.sort((a, b) => b.afterFees - a.afterFees);
+  found.sort((a, b) => b.afterFees - a.afterFees);
+  const checks = await checkPairs(sql, found.slice(0, 15).map((g) => g.ids)).catch(() => null);
+  const cross: CrossGap[] = found.slice(0, 15).map(({ ids, ...g }) => ({ ...g, unsure: notLockIn({ kind: "cross", check: checks?.get(pairId(ids)) }) }));
   const counts = FAMILIES.map((f) => ({ family: f, label: SPECS[f].label, refs: live.filter((l) => l.family === f).length, flags: flags.filter((l) => l.family === f).length }));
   const chainNote = Object.entries(chains).filter(([, c]) => !c).map(([c]) => c);
   const note = `bet models: ${all.length} references (${counts.filter((c) => c.refs).map((c) => `${c.family} ${c.refs}`).join(", ") || "none"}), ${wrote} new today, ${flags.length} flagged (${flagged} new)${chainNote.length ? `, Deribit did not answer for ${chainNote.join(" and ")}` : ""}`;
-  const value: Live = { at: nowIso, records, flags: flags.slice(0, 40), watch: watch.slice(0, 20), counts, crowds: crowds.slice(0, 60), cross: cross.slice(0, 15), note, refs: kept.map((l) => ({ ...l, insight: null })) };
+  const value: Live = { at: nowIso, records, flags: flags.slice(0, 40), watch: watch.slice(0, 20), counts, crowds: crowds.slice(0, 60), cross, note, refs: kept.map((l) => ({ ...l, insight: null })) };
   await sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [LIVE_KEY, JSON.stringify(value)]);
   return note;
 }

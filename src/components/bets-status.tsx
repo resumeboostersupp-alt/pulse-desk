@@ -1,3 +1,4 @@
+import { stampET } from "@/components/ui/bet-format";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadBetsHealth } from "@/lib/bets-health.functions";
@@ -6,24 +7,13 @@ import { Pill, type PillTone } from "@/components/ui/pill";
 import { Panel } from "@/components/ui/panel";
 import { Fold } from "@/components/ui/fold";
 
-/** The visitor's own clock, e.g. "09:14", with the date in front when it is not today ("Fri Dec 4 09:14"). */
-const localClock = (iso: string): string => {
-  const t = Date.parse(iso);
-  if (!Number.isFinite(t)) return "an unknown time";
-  const at = new Date(t);
-  const clock = at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  return at.toDateString() === new Date().toDateString() ? clock : `${at.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} ${clock}`;
-};
+const localClock = (iso: string): string => stampET(iso, "an unknown time");
 const TONE: Record<Level, PillTone> = { ok: "up", watch: "accent", broken: "down" };
 const WORD: Record<Level, string> = { ok: "Data flowing", watch: "Worth a look", broken: "Not flowing" };
 const n = (x: number) => x.toLocaleString("en-US");
 /** A count that may be missing from an older server's answer: never NaN or undefined on the page. */
 const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x.toLocaleString("en-US") : "–");
-/** The visitor's own date and clock, e.g. "Dec 2, 09:14". */
-const localStamp = (iso: string): string => {
-  const t = Date.parse(iso);
-  return Number.isFinite(t) ? new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : iso || "an unknown time";
-};
+const localStamp = localClock;
 /** A time with how long ago it was, or "never". */
 const stamp = (iso: string | null, ageMin: number | null) => (iso ? `${localStamp(iso)}${ageMin != null && Number.isFinite(ageMin) ? ` (${sinceWords(ageMin)} ago)` : ""}` : "never");
 const share = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : "–");

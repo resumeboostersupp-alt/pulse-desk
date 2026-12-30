@@ -2043,6 +2043,10 @@ export type QuestionRow = {
   mood?: import("@/lib/bet-card").MoodChipIn | null;
   /** bets5: the question's verdict (its best BUY among its outcomes, named; else NO BET), attached by loadQuestions; absent from an older server. */
   verdict?: (import("@/lib/bet-verdict").Verdict & { outcome: string | null }) | null;
+  /** kpm5: where a shown outcome's name and its stored rule say different things (rule-marks.server.ts); absent when none was seen. */
+  clash?: string[];
+  /** kpm5: its stated end is when the event starts, by its own rules. */
+  starts?: boolean;
 };
 export type QuestionPage = { rows: QuestionRow[]; total: number; asOf: string | null; cover: BetCover | null; counts: Array<{ venue: string; bets: number; questions: number }>; categories: Array<{ venue: string; category: string; n: number }> };
 

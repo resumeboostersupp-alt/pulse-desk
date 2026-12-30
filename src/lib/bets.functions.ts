@@ -151,7 +151,7 @@ export const loadQuestions = createServerFn({ method: "POST" })
     return { ...page, unavailable: null, marksPending: !marked, leftOut: { kalshi: off.kalshi.length, polymarket: off.polymarket.length } };
   });
 
-export type QuestionMarks = Record<string, Pick<QuestionRow, "mood" | "verdict">>;
+export type QuestionMarks = Record<string, Pick<QuestionRow, "mood" | "verdict" | "clash" | "starts">>;
 
 /** tabs28: the verdicts and coverage moods of the questions on screen, by "venue|key", when the list came without them. Null when they could not be read. */
 export const loadQuestionMarks = createServerFn({ method: "POST" })

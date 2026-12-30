@@ -23,11 +23,11 @@ import { ProbChart } from "@/components/polymarket-history";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
-import { closesText } from "@/components/ui/bet-format";
+import { whenText } from "@/lib/plain/say-b";
 import { RealCostText } from "@/components/real-cost";
 import { bothCostWords } from "@/lib/real-cost";
 import { fmtSigned } from "@/components/ui/format";
-import { BetTerms, PairRules } from "@/components/bet-terms";
+import { BetTerms, PairRules, RuleMark } from "@/components/bet-terms";
 import { closeIsStart, tidySource } from "@/lib/plain/bet-terms-words";
 import { BetFacts, BetMoodChip, BetMove } from "@/components/ui/bet-card-line";
 import { ReadAt } from "@/components/ui/read-at";
@@ -244,7 +244,7 @@ function MarketDetail({ row }: { row: BoardRowOut }) {
         <Fact name="Depth at best" value={row.bidSize == null && row.askSize == null ? "–" : `${count(row.bidSize)} / ${count(row.askSize)}`} note={row.venue === "polymarket" ? "Polymarket's list gives no sizes" : "contracts at the bid / ask"} />
         <Fact name="Traded, 24h" value={volText(row)} />
         <Fact name="Open interest" value={oiText} />
-        <Fact name="Closes" value={<span suppressHydrationWarning>{closesText(row.closesAt)}</span>} note={x?.eventTime ? <>{et(row.closesAt)}; the event itself is due {et(x.eventTime)} (the market stays listed until it settles)</> : closeIsStart(row.venue, x?.terms, row.closesAt) ? <>{et(row.closesAt)}, when the event starts; it trades past that</> : et(row.closesAt)} />
+        <Fact name="Closes" value={<span suppressHydrationWarning>{whenText({ venue: row.venue, key: row.eventId || row.id, closesAt: row.closesAt, now: Date.now(), title: row.event, starts: row.starts || closeIsStart(row.venue, x?.terms, row.closesAt) })}</span>} note={x?.eventTime ? <>{et(row.closesAt)}; the event itself is due {et(x.eventTime)} (the market stays listed until it settles)</> : closeIsStart(row.venue, x?.terms, row.closesAt) ? <>{et(row.closesAt)}, when the event starts; it trades past that</> : et(row.closesAt)} />
         <Fact name="Settles by" value={x?.terms?.by || tidySource(row.settles) || "not named"} note={<>{x?.sources.map((s) => (s.url ? <a key={s.url} href={s.url} target="_blank" rel="noreferrer" className="mr-2 text-primary underline">{s.name || "source"} ↗</a> : <span key={s.name} className="mr-2">{s.name}</span>))}{row.url ? <a href={row.url} target="_blank" rel="noreferrer" className="text-primary underline">rules on {venue} ↗</a> : null}</>} />
       </dl>
       <div>
@@ -258,7 +258,7 @@ function MarketDetail({ row }: { row: BoardRowOut }) {
       <div className="rounded-lg bg-surface-2/60 px-3 py-2 text-sm">
         {row.other ? (
           <>
-            Same bet on {VENUE[row.other.venue]}: <span className="font-mono">{chanceOf(row.other.price)}</span> ({buyWords(row.other.bid, row.other.ask)}, stored {et(row.other.seenAt)}). <RealCostText quote={row.other} lead="Really costs " />. {notCompared(pairLegs(row, row.other), Date.now()) ?? <>Gap <span className="font-mono">{pts(row.other.gap)}</span>; holding both sides at the asks ({row.other.way ?? "–"}) {row.other.afterFees == null ? "–" : row.other.afterFees > 0 ? <>pays <span className="font-mono text-up">{cents(row.other.afterFees, 1)}</span> a pair after fees</> : <>costs <span className="font-mono">{cents(-row.other.afterFees, 1)}</span> a pair more than it pays, after fees</>}.</>} <PairRules diff={row.pairDiff} />
+            {row.pairKind === "pays" ? "A similar bet, not the same one, on" : row.pairKind === "rules" || !row.pairDiff ? "Matched question on" : "Same bet on"} {VENUE[row.other.venue]}: <span className="font-mono">{chanceOf(row.other.price)}</span> ({buyWords(row.other.bid, row.other.ask)}, stored {et(row.other.seenAt)}). <RealCostText quote={row.other} lead="Really costs " />. {row.pairKind === "pays" ? "The two prices are not set against each other." : notCompared(pairLegs(row, row.other), Date.now()) ?? <>Gap <span className="font-mono">{pts(row.other.gap)}</span>; holding both sides at the asks ({row.other.way ?? "–"}) {row.other.afterFees == null ? "–" : row.other.afterFees > 0 ? <>pays <span className="font-mono text-up">{cents(row.other.afterFees, 1)}</span> a pair after fees</> : <>costs <span className="font-mono">{cents(-row.other.afterFees, 1)}</span> a pair more than it pays, after fees</>}.</>} <PairRules diff={row.pairDiff} kind={row.pairKind} />
             {row.other.url ? <a href={row.other.url} target="_blank" rel="noreferrer" className="ml-1 text-primary underline">Open ↗</a> : null}
           </>
         ) : (
@@ -432,6 +432,8 @@ export function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; o
             className="mt-0.5"
             venue={row.venue}
             eventKey={row.eventId || row.id}
+            title={row.event}
+            starts={row.starts}
             closesAt={row.closesAt}
             volumeDay={row.volumeDay}
             price={row.price}
@@ -442,9 +444,9 @@ export function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; o
               <>
                 <BetMoodChip mood={row.mood} />
                 {row.openInterest != null && row.venue === "kalshi" ? <span>· {count(row.openInterest)} open</span> : null}
-                {row.other ? <PairGap row={row} other={row.other} /> : null}
-                {row.pairDiff?.length ? <span className="text-warn" title={row.pairDiff.join(" ")}>· their rules differ</span> : null}
-                {row.clash?.length ? <span className="text-warn" title={row.clash.join(" ")}>· name and rule differ</span> : null}
+                {row.other && row.pairKind !== "pays" ? <PairGap row={row} other={row.other} /> : null}
+                {row.pairDiff?.length && row.pairKind !== "close" ? <span className="text-warn" title={row.pairDiff.join(" ")}>· {row.pairKind === "pays" ? `not the same bet on ${VENUE[row.other?.venue ?? ""] ?? "the other exchange"}` : "their rules differ"}</span> : null}
+                <RuleMark clash={row.clash} />
               </>
             }
           />

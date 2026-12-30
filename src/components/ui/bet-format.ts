@@ -28,6 +28,24 @@ export function closesText(iso: string | null, now = Date.now()): string {
 const NY_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
 
 /**
+ * A stored time on the bet tabs, always New York time and always saying so (kpm5: eight places showed the visitor's own
+ * clock with no zone, beside cards in New York time). A bare date gets no clock time; text that is not a time is shown
+ * as it is; `none` when there is nothing. The year is given when it is not this one.
+ */
+export function stampET(iso: string | null | undefined, none = "–", now = Date.now()): string {
+  const raw = typeof iso === "string" ? iso.trim() : "";
+  if (!raw) return none;
+  const bare = /^\d{4}-\d{2}-\d{2}$/.test(raw);
+  // A stored stamp without a zone is UTC.
+  const t = Date.parse(bare || /(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw) ? raw : /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(raw) ? `${raw.replace(" ", "T")}Z` : raw);
+  if (!Number.isFinite(t)) return raw.slice(0, 40);
+  const zone = bare ? "UTC" : "America/New_York";
+  const year = (x: number, z: string) => new Date(x).toLocaleDateString("en-US", { timeZone: z, year: "numeric" });
+  const day: Intl.DateTimeFormatOptions = { timeZone: zone, month: "short", day: "numeric", ...(year(t, zone) === year(now, "America/New_York") ? {} : { year: "numeric" }) };
+  return bare ? new Date(t).toLocaleDateString("en-US", day) : `${new Date(t).toLocaleString("en-US", { ...day, hour: "numeric", minute: "2-digit" })} ET`;
+}
+
+/**
  * A chance as a percentage for a list. Whole points in the middle; one decimal near the ends, so an outcome that is
  * still trading never reads as a flat 0% or 100%, and beyond a tenth of a point it says "under" or "over".
  */
