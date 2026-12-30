@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "What the results said, beside the jump",
+    changes: [
+      { kind: "model", text: "We asked what separates results that make a stock jump from results that make it fall. Sales, faster sales, profit, margin, a raised forecast and kinder words each did, in 41,308 past results days. All of it was known only once the results were out, and nothing was left to buy at the next open." },
+      { kind: "feature", text: "A stock's page now says what the results reported on its newest results days that moved it 15% or more, as far as we hold it, and how many of 1,000 such results days rose or fell that much." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Big one-day jumps up to the newest day",
     changes: [
       { kind: "fix", text: "A stock's list of big one-day rises now reaches the newest trading day, so it agrees with the Spikes list. Rises after December 18 are looked up when you open it and are not in the study's counts." },
