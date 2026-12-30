@@ -49,9 +49,9 @@ This is the larger hole. The site's list of US stocks for research has 22,391 na
 
 This matters because the site's notes say Marketstack serves no company that is gone. That rests on one ticker (Lehman Brothers, 2008), which was refused. One old name does not settle it for those that left after 2011.
 
-**The next step is a small test: 20 names, at most 80 requests** (up to four pages of 1,000 days each). Ten that were bought, ten that failed, 2012 to 2023. Nothing was asked: this needs a yes first. It passes if at least 15 come back, with the last price within five days of the day the company left, and no later company's prices under the same ticker.
+**The next step is a small test, now approved and built, not run: 20 names, about 35 requests, never past 80.** Eight bought, eight bankrupt, four taken off for a low price, 2012 to 2025. The names, their last days and the pass line are registered (`2026-12-30-rise2-gone-companies-price-test`): 16 or more of 20 full is a pass, 8 to 15 means a check of each name, 7 or fewer means no.
 
-**If it passes:** about 7,000 names at two to three requests each, so 14,000 to 20,000 requests. The site may spend 97,000 a month (78,624 spent in December so far), about 3,200 a day, so this is about a week of the whole allowance. The other price history reads would wait that long. Room: about 110 MB beside the 338 MB held (measured).
+**If it passes:** about 7,000 names at two to three requests each, so 14,000 to 20,000 requests. That is a rough figure: the test's dry call now counts it from the stored lists, at one request for each 1,000 days. The site may spend 97,000 a month (78,624 spent in December so far), about 3,200 a day, so this is about a week of the whole allowance. The other price history reads would wait that long. Room: about 110 MB beside the 338 MB held (measured).
 
 **If it fails:** the count of companies gone stays as a number beside every result, from the research list, and the years before 2019 are read as "of the companies still here".
 

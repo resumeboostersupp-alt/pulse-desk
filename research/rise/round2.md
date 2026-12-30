@@ -181,6 +181,28 @@ Of the 13,026 main rises since 2019, 533 have days before our filing list for th
 
 The years before 2019: `research/rise/backfill-plan.md`.
 
+## 4. Does Marketstack hold companies that are gone? (rise2-d, built, not run)
+
+The list holds only companies that trade today. A list without the ones that failed or were bought flatters every result.
+
+The site's notes said Marketstack serves none of them. That rested on one name, Lehman Brothers, which left in 2008. The notes now say so.
+
+**The test:** 20 companies that left between 2012 and 2025. Eight were bought, eight went bankrupt, four were taken off for a low price. Five of the tickers were used again later. Their names, last days and the pass line were registered before anything was asked (`2026-12-30-rise2-gone-companies-price-test`).
+
+**A company counts as full when** its daily prices run to its last day (one session either way), 19 of its last 20 sessions are there, no more than 1% of its days are missing, the name given is the right company, and the last price fits the price paid where that is known.
+
+| Full, of 20 | What it means |
+|---|---|
+| 16 or more | Worth planning to read all of them |
+| 8 to 15 | Only with a check of each name |
+| 7 or fewer | Not a source for gone companies |
+
+**Expected:** about 14.
+
+**How it runs:** `/api/jobs?rise=gone-test` asks nothing. It shows the names, what the site already holds on them, and what reading every gone company would cost, as totals. Adding `&go=1` asks about 35 requests. The code stops at 80 over all runs, and at every limit the site already has. It keeps days, counts and names, never a price. It adds nothing to the price history.
+
+**What it cannot say:** 20 well-known names do not show how well small ones are served.
+
 ## Changelog lines
 
 - The list of big stock rises since 2011 no longer mixes in an earlier company that used the same ticker, so you can trust that a rise belongs to the company named.
@@ -195,8 +217,8 @@ The years before 2019: `research/rise/backfill-plan.md`.
 | Can I trust the list? | Mostly. An AI model read 200 at random: 1 was wrong. 6 known wrong ones remain among 16,286. |
 | What came with the big one-day rises? | Company results in 38%. Some other company news in 11% more. Nothing we hold in 46%. |
 | Does this tell me what to buy? | No. It looks back from rises. Whether a rise follows an event is the next question. |
-| What is the biggest hole? | Companies that failed or were bought are not in the price history. |
+| What is the biggest hole? | Companies that failed or were bought are not in the price history. A test of 20 is ready to run. |
 
-**Requests:** none to any outside host and none to Marketstack. On our own site: one filings status read, one refused call to a round 1 route that is not live yet, one database size read and 12 page views, all inside the agreed minutes. **Storage:** nothing written.
+**Requests:** none to Marketstack, and no outside site was opened. Web searches gave the last days of the 20 companies in section 4. On our own site: one filings status read, one refused call to a round 1 route that is not live yet, one database size read and 12 page views, all inside the agreed minutes. **Storage:** nothing written.
 
-**Not verified:** round 1's live routes (`?rise=gone`, `?rise=years`) have not been run. Opens, highs and lows are unchecked. The matching was not worked out by a second program.
+**Not verified:** the 20-company test has not been run, and a last day taken from a notice can be one session off. Round 1's live routes (`?rise=gone`, `?rise=years`) have not been run. Opens, highs and lows are unchecked. The matching was not worked out by a second program.
