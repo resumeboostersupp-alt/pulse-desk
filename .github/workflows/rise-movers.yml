@@ -41,4 +41,4 @@ jobs:
             echo "- HTTP $code: to $(jq -r '.to // "?"' run.json 2>/dev/null), $(jq -r '.withLikeMovers // 0' run.json 2>/dev/null) stocks, $(jq -r '.bytes // 0' run.json 2>/dev/null) bytes $(jq -r '.why // ""' run.json 2>/dev/null)"
           } >> "$GITHUB_STEP_SUMMARY"
           # This run exists to store the list: an answer that stored nothing fails it.
-          if [ "$code" != "200" ] || [ "$(jq -r '.stored' run.json)" != "true" ]; then echo "::error::the list was not stored"; exit 1; fi
+          if [ "$code" != "200" ] || [ "$(jq -r '.ok' run.json)" != "true" ]; then echo "::error::the list was not stored"; exit 1; fi

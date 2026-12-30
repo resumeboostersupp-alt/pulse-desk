@@ -32,12 +32,12 @@ export function listOf(lanes: readonly Lane[], spy: Float64Array, names: Readonl
   return { s: lanes.map((l) => l.s), f: f.join(""), l: may.map((m) => (m ? "1" : "0")).join(""), m: lanes.map((_, i) => nearest(x, i, a)?.ids ?? []) };
 }
 
-/** Works the list out; stores it only with `go`. Says its size either way. */
-export async function buildMovers(sql: Sql, o: { go: boolean; until: number; now?: () => number }): Promise<Record<string, unknown>> {
+/** Works the list out; stores it only with `go`. Says its size either way. `to`: as it stood at an earlier close, for the days before the first weekly run. */
+export async function buildMovers(sql: Sql, o: { go: boolean; until: number; to?: string | null; now?: () => number }): Promise<Record<string, unknown>> {
   const now = o.now ?? Date.now, t0 = now(), spyAll = await closesOf(sql, "SPY");
   if (!spyAll || spyAll.d.length < SESSIONS) return { stored: false, why: "no stored history of SPY" };
-  const { readPacks } = await import("../screener-every.server.ts"), { packParts } = await import("../screener-every.ts"), names = await listed();
-  let days = spyAll.d.slice(-SESSIONS), spy = Float64Array.from(spyAll.c.slice(-SESSIONS));
+  const { readPacks } = await import("../screener-every.server.ts"), { packParts } = await import("../screener-every.ts"), names = await listed(), end = o.to ? spyAll.d.filter((d) => d <= (o.to as string)).length : spyAll.d.length;
+  let days = spyAll.d.slice(Math.max(0, end - SESSIONS), end), spy = Float64Array.from(spyAll.c.slice(Math.max(0, end - SESSIONS), end));
   const at = new Map(days.map((d, i) => [d, i])), lanes: Lane[] = [], have = new Int32Array(days.length);
   const all = (await sql.query<{ symbol: string }>("select symbol from universe_bars order by symbol", [])).map((r) => String(r.symbol)).filter((s) => names.has(dot(s)));
   for (let i = 0; i < all.length; i += 500) {
@@ -52,6 +52,7 @@ export async function buildMovers(sql: Sql, o: { go: boolean; until: number; now
   let a = days.length - 1; while (a > 0 && have[a] < 0.9 * have[Math.max(0, a - 5)]) a--;
   days = days.slice(0, a + 1); spy = spy.slice(0, a + 1);
   const cut = lanes.map((l) => ({ s: l.s, c: l.c.slice(0, a + 1), v: l.v.slice(0, a + 1) })), missing = cut.filter((l) => l.c[a] >= START.price && !Number.isFinite(usualDollars(l.c, l.v)[a]));
+  if (days.length < 150) return { stored: false, why: "fewer than 150 sessions to that day" };
   if (missing.length) { // packs without enough volumes: the end-of-day store
     const { storedDollarVolumes } = await import("../sig1/dollar-volume.server.ts"), dv = await storedDollarVolumes(sql, missing.map((l) => l.s), days.slice(-START.usual));
     for (const l of missing) { const d = dv.get(l.s)?.dv; if (d != null && d > 0) for (let t = Math.max(0, a - START.usual + 1); t <= a; t++) l.v[t] = d / l.c[t]; }
