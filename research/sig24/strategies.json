@@ -11065,6 +11065,7 @@
    "note": "Written before the register began."
   }
  ],
+ "mergedLater": ["2026-12-30-sig22-pages-buy-coins-history", "2026-12-30-sig22-pages-buy-commodities-history", "2026-12-30-sig22-pages-buy-currencies-history", "2026-12-30-sig22-coin-cells-batch", "2026-12-29-algo22-cheap-yes-rows", "2026-12-29-algo22-live-scorecard-rows", "2026-12-29-algo22-catalysts-calendar-rows", "2026-12-29-algo22-explode-next-rows", "2026-12-29-algo22-props-usage-matchup-rows", "2026-12-29-algo22-nfl-role-news-rows", "2026-12-30-kpm1-matched-pair-quotes", "2026-12-30-rise1-held-back-years", "2026-12-30-rise1-bar-fields-against-yahoo", "2026-12-30-rise1-big-rises-list", "2026-12-30-rise1-listings-gone-by-year"],
  "leftOut": {
   "described": 89,
   "rule": 151,
