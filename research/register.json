@@ -17246,6 +17246,75 @@
       "multipleTesting": "MANY counts it six times for later studies.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise7-after-rises-with-no-cause'.",
       "entered": "2026-12-30 by the rise7 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-30-rise8-stocks-that-moved-with-it",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T16:52Z",
+      "family": "rise-2026-12-30",
+      "strategyMap": "described",
+      "planItem": "rise8 (themes, research/rise/round7.md section 11). Entered with 2026-12-30-rise8-papers-beside-rises, alone in their commit with their test-ledger rows. The program had run on made-up markets only; no like movers of any real stock had been worked out.",
+      "claim": "Descriptive, with a line set beforehand. Beside big one-day rises where round 7 found nothing, had the stocks that usually move like that stock, found from prices alone, risen too; and is that rare enough on other days to be worth saying? A list of stocks that moved, never a theme's name and never why.",
+      "expected": "Written before any was worked out. A group beside 15% of the left-over rises of the main list, 1.5% of their ordinary days, 6% of like stocks on the same day, 2% of groups by lot. It clears all four lines. With the stock's own industry left out, 11%. Of 20 like movers a third share its industry. 'Nothing found' falls from 37% to about 32% of the main list, less among cheaper stocks. Of the 54 hand labels 'an industry or theme moving' that can be measured it finds 4 in 10, of the other labels 1 in 10. The likeliest way to fail: the line against like stocks.",
+      "seenBefore": "2026-12-30-rise7-rises-with-no-cause-found: 2,386 left-over rises of 6,435; one reader's labels call 54 of 160 a theme. Those labels chose nothing here (the reader's remark that themes cut across industries is why the round exists). 2026-12-30-rise5 and -earn3 sector waves asked what others of an INDUSTRY do afterwards; nothing after a day is asked here.",
+      "rises": "Round 7's one-session rises since 2019 with a filing list (rows of scripts/rise7-causes.mjs mark, unchanged): 15% or more over SPY, main list and the cheaper and less traded list. LEFT-OVER: no company news on the day or the session before, and none of the four joins that earned their place (industry, raw material, SPY up 2%, 20 other stocks jumping).",
+      "rule": {
+        "code": "src/lib/rise/themes.ts",
+        "move": "A stock's one-session move over SPY, less the middle move over SPY that day of the fifth of main-list stocks that swing as much as it (spread of the last 60 daily moves, at the close before), in units of its own swing and cut at 3 either way.",
+        "window": "The 250 sessions to the close BEFORE the day. The day itself chooses nothing.",
+        "like movers": "The 20 main-list stocks ($5 or more, $1 million or more a day at the close before) whose moves had the highest plain correlation with its own, on at least 100 sessions both have. Other share classes of the same company are left out. Fewer than 20: not measured.",
+        "group": "On the day the middle one of the 20 (15 with prices at least) rose 3% or more over SPY AND 3% or more over the middle stock that swings as much as each of them. 3% is round 7's own line for an industry.",
+        "held-back years": "No move that touches 2023 or 2024 is read, not even to choose like movers (2026-12-30-rise1-held-back-years, rule 3). So the first months of 2025 cannot be measured: a stock needs 40 open sessions for its swing and 100 more. Those rises are counted apart and never called 'no group'."
+      },
+      "threeFalseThemes": {
+        "the market": "Moves are over SPY, for choosing and on the day; left-over days have no SPY gain of 2% or more.",
+        "the same industry": "Left-over rises have no industry move already. How many of the 20 share the industry is shown, and all is asked again with its whole industry left out of the choice.",
+        "wild small stocks on a lively day": "Like swing is taken off, for choosing and on the day. Beside it: 20 stocks drawn by lot (seed 20261231) that swing as much as the stock, of other industries and not among its like movers. Shown by how many stocks jumped that day (0 to 4, 5 to 9, 10 to 19)."
+      },
+      "earnsItsPlace": "On left-over main-list rises, all four: (1) against the same stock's ordinary days of round 7 that were left-over days too: the low end of the range of the difference is 1 point or more AND twice as common; (2) the same against the groups by lot; (3) with its own industry left out, still (1); (4) against round 7's like stocks on the same day with nothing beside them either: the low end is 1 point or more. If all hold, it is added to what round 7 names and the count of 'nothing found' is made again, on both lists. If one fails it is not added, and a page may not say it explains anything.",
+      "range": "95%, whole months drawn again 2,000 times, as in round 7.",
+      "shown": [
+        "both lists, each year, size of rise, price, company value, sector and whether it files quarterly reports",
+        "how alike the like movers were",
+        "the count of 'nothing found' before and after, with ordinary days"
+      ],
+      "handLabels": "Round 7's 160 labels are used once, after the count is written and committed: of the 54 called a theme, how many have a group; of the others, how many. Nothing is changed after it.",
+      "notAsked": "What the stock or its like movers did after the day. Nothing here can feed a BUY.",
+      "limits": "Today's companies only. Three slips are possible and shown, not hidden: like movers of a stock with little in common with any other are close to chance; 20 is a fixed number, so a theme of five stocks is missed; stocks that were never like it before the day are missed.",
+      "kill": "Fixed here. One count. Another number, window or line is a new entry.",
+      "multipleTesting": "Descriptive. One rule, one count; no other number, window or line was tried on real prices.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise8-stocks-that-moved-with-it'.",
+      "entered": "2026-12-30 by the rise8 builder."
+    },
+    {
+      "id": "2026-12-30-rise8-papers-beside-rises",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T16:52Z",
+      "family": "rise-2026-12-30",
+      "strategyMap": "described",
+      "planItem": "rise8 (research/rise/round7.md section 11, item 1). Entered with 2026-12-30-rise8-stocks-that-moved-with-it, before /api/jobs?rise=papers had been read by anyone.",
+      "claim": "Descriptive, with round 7's own line. Seven kinds of stored paper that no study has set beside a rise: which stand beside big one-day rises without company news much more often than beside the same stocks' ordinary days?",
+      "expected": "Written before any paper was read. A foreign company's 6-K beside 6% of the rises without news and 3% of ordinary days: clears the line, narrowly. Takeover papers 1.5% and 0.6%: does not reach 1 point at the low end. The other five: no. 'Nothing found' falls by 1 to 2 points on the main list, by 6 among companies that file no quarterly report.",
+      "kinds": {
+        "foreign-news": "6-K",
+        "takeover-paper": "425, S-4, F-4, DEFM14A, PREM14A, DEFM14C, PREM14C, SC TO-I, SC TO-T, SC TO-C, SC 14D9, SC 13E3",
+        "debt": "8-K 2.03, 2.04",
+        "write-down": "8-K 1.05, 2.05, 2.06",
+        "other-8-K": "every other 8-K subject the route serves",
+        "foreign-year": "20-F, 40-F",
+        "listing-paper": "8-A12B, 10-12B, 15-12B, 15-12G, 25, 25-NSE"
+      },
+      "notAgain": "Quarterly and yearly reports (10-Q, 10-K) and late notices were looked at in round 7 and did not earn a place. Amended papers (/A) are left out.",
+      "days": "The day of the rise and the session before it, on the right clock, as for company news.",
+      "earnsItsPlace": "Round 7's line, word for word: on main-list one-session rises since 2019 WITHOUT company news against their ordinary days without company news, the low end of the range of the difference is 1 point or more AND it is twice as common. Like stocks the same day are shown. All that pass are added together and the count is made again on both lists.",
+      "alsoShown": "The same among companies that file no quarterly report we hold, and how many of them have any 6-K stored: a company with none stored is 'not held', never 'no paper'.",
+      "said": "A 6-K says only that a foreign company filed something. No paper is read.",
+      "heldBack": "As in round 7.",
+      "notAsked": "What followed.",
+      "kill": "Fixed here. If the route is not live when the round ends the entry stays open for the next round, as it is.",
+      "multipleTesting": "Descriptive. Seven kinds, all shown.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise8-papers-beside-rises'.",
+      "entered": "2026-12-30 by the rise8 builder."
     }
   ]
 }
