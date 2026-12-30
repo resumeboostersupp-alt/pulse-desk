@@ -134,3 +134,75 @@ not 931. A larger count only makes a pass harder, and nothing passed.
 - The 16 crosses worked out from majors were not compared with Yahoo's own charts of those pairs.
 - A faulty currency print that lasted two days would not be caught.
 - The page words have not been seen on a page.
+
+---
+
+# sig22, second part: five published rules on coins
+
+None of the five passed. Entry `2026-12-30-sig22-coin-cells-batch`, pushed at 03:52 UTC on 2026-12-30 and scored once after that.
+28 coins together, 1% a round trip, each rule against the same coins (held at the rule's own average share, or the whole group).
+
+| Rule | Months | Ahead of its control after costs, points a month | t | First half, second half | Cost a month | Random controls beaten | Verdict |
+|---|---|---|---|---|---|---|---|
+| Squeeze, then a break upward | 91 | -0.17 | -1.0 | -0.42, +0.07 | 0.07 | 32 in 100 | did not pass |
+| Buy a short dip in a rising coin | 89 | +0.25 | 0.8 | +0.35, +0.16 | 0.40 | 96 in 100 | did not pass |
+| Buy last month's worst third | 108 | -1.40 | -1.7 | -2.58, -0.22 | 0.68 | 17 in 100 | did not pass |
+| Hold less after wild months | 73 | -0.95 | -0.9 | -1.67, -0.25 | 0.12 | 10 in 100 | did not pass |
+| Hold the calmest third | 73 | +1.33 | 1.2 | +2.18, +0.49 | 0.07 | 81 in 100 | did not pass |
+
+- A t of 2 was needed, and about 4 to survive the correction over 917 tests.
+- Dips were ahead before costs (0.65 a month) and trading took 0.40 of it. Dead coins are missing, which flatters this rule most.
+- Expected first: none passes (right); dips behind (wrong, slightly ahead); last month's worst behind (right); squeeze and less-after-wild
+  perhaps ahead (wrong, both behind).
+- No forward test is earned.
+
+## Coin prices: what is held
+
+| Where | Coins | How far back | How often | Dead coins | May it be kept? |
+|---|---|---|---|---|---|
+| Kept Yahoo daily charts (used here) | 28 | eleven from November 2017 or earlier, to 5 December 2026 | daily | none | not settled: Yahoo's terms are recorded in the repo, second hand, as barring automated reading |
+| Kept Coinbase daily candles | about 61 | to 1 December 2026 | daily | none, today's list only | not known: its market data terms showed a bot check to src21 |
+| The site's `price_points` table | the coins on the scored board | only from the day the site began writing | each collection | would stay once stored | as the source of each price |
+| Coin pages (Coinbase, Kraken daily candles) | on request | what one request returns | daily | none | Coinbase as above; Kraken's website terms bar bots |
+
+Read from the code and the kept files; the database was not asked. No host was asked.
+
+**To get dead coins:** no source held has them. The site keeps what it writes, so a coin that dies from now on stays in the store.
+
+## The map
+
+SQ, DIP, REV, VM and LV on coins now have a test. Two coin cells are still empty, each with its true reason: five-year reversal (nine
+years of prices is too short) and a leader for coins (no published rule names one). The two built map files are left for the integrator.
+
+## Found on the way (not changed)
+
+- **SHIB's daily chart is too coarse to read.** Yahoo rounds its closes to 0.000001, about a quarter of the price, so 2,060 closes hold only
+  62 different values and the price stands still for weeks. Its page's reading on daily closes means little. Proposed: show no reading on a
+  coin whose closes are flat for five days or more, or take its closes from a finer source. In the first part SHIB is 1 of 28, and leaving
+  it out would not move the average (+1.29% against +1.30% a year, simple average of the coins' printed figures).
+- AVAX's kept chart has a hole from 14 July to 22 September 2020. No reading was made across it in the first part.
+- Two jumps counted as nothing in the second part, as registered: AAVE's first days (x103, a change of token) and SHIB's in May 2021 (x11.7 over a weekend).
+
+## How the second part was checked
+
+- A second program in Python agreed on three invented sets and caught three planted mistakes before the entry.
+- On the real prices it first stopped with an error: it did not know the two cases above (a month with no movement; a jump over 1,000%). Both were
+  added from the register's words. It then agreed on every figure of four rules.
+- **On the squeeze it differs by one trade in 156** (-0.18 against -0.17 a month, t -1.02 against -0.96). Cause: SHIB stood still for 20 days
+  in July 2026, the band equals the price, and rounding inside the first program decides the tie. The verdict is the same. The printed
+  reading stands, as registered, and the first program was not changed.
+- The register count was mended before this entry: sig21's twenty cells and the sig22 page entries now count once for each cell.
+
+## Changelog lines, second part
+
+- We tested five more published rules on 28 coins together, after costs: buying a squeeze that breaks upward, buying short dips, buying last month's worst, holding less after wild months, and holding the calmest. None passed.
+
+## After the deploy, second part
+
+- The Tests list shows "Five published rules on 28 coins together", did not pass.
+- The strategy map, once rebuilt, shows five more coin cells as tried and failed.
+
+## Skipped as low value
+
+- Trying these rules on the 61 Coinbase coins: also today's list only, so it would repeat the same flattery.
+- Commodity and currency cells still open on the map's work list: a handful of separate markets each.
