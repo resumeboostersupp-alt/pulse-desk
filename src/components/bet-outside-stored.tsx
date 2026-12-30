@@ -87,6 +87,8 @@ export function OutsideStored({ outside: o, compact = false, heading, priceOf }:
       {heading && <p className="text-xs font-semibold uppercase tracking-wider text-muted">{heading}</p>}
       {/* With nothing found, the reason and what was checked are one paragraph; on a card, the reason alone. */}
       <p className={`mt-0.5 text-[13px] ${o.state === "none" ? "text-muted" : ""}`}>{o.state === "none" && !compact && o.whyNone ? o.whyNone : o.line}</p>
+      {/* algo26: a line from before a game's start is said as that, never set beside a price from during it. */}
+      {o.past && <p className="mt-1 text-[13px]" data-past-line="">{o.past}</p>}
       {top.length > 0 && (
         <ul className="mt-1 divide-y divide-border text-[13px]">
           {top.map((r, i) => (

@@ -89,7 +89,7 @@ export async function venueRecord(sql: Sql): Promise<NonNullable<RecordIn["byVen
 async function loadContext(sql: Sql, now: number): Promise<VerdictContext> {
   const [cells, live, own, related, byVenue, ladder, historyGate, v2Line, ownChance, series, pays] = await Promise.all([
     import("@/lib/bet-value.server").then((m) => m.valueRecord(sql)).then((r) => r.cells).catch(() => [] as RecordCell[]),
-    import("@/lib/bet-models/reference.server").then((m) => m.liveKept(sql)).catch(() => null),
+    import("@/lib/bet-models/reference.server").then((m) => m.liveKept(sql, now)).catch(() => null),
     ownRecord(sql).catch(() => undefined),
     relatedVerdicts().catch(() => ({})),
     venueRecord(sql).catch(() => ({})),
@@ -113,6 +113,7 @@ async function loadContext(sql: Sql, now: number): Promise<VerdictContext> {
       at: l.at ?? null,
       asOf: l.asOf ?? null,
       sources: [...new Set((l.arms ?? []).map((a) => a.source).filter(Boolean))],
+      startsAt: l.startsAt ?? null,
       testState: state ? (FAMILY_STATE[state] ?? state) : null,
     });
   }

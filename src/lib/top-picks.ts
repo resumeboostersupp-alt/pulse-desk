@@ -8,6 +8,7 @@
 import { noPrice } from "./bet-format-num.ts";
 import { feePerShare, groupedMean } from "./bet-value.ts";
 import { benjaminiHochberg, neweyWestT, normCdf, reliability, wilson, type ReliabilityBin } from "./harness.ts";
+import type { StartState } from "./game-start.ts";
 import { MAX_SPREAD } from "./bet-models/mismatch.ts";
 import { halves } from "./bet-models/record.ts";
 import type { Arm, Family, FamilyRecord, RefInput } from "./bet-models/types.ts";
@@ -60,6 +61,8 @@ export type RefLite = {
   p: number;
   low: number;
   high: number;
+  /** algo26: when the game starts, on a game's line. */
+  startsAt?: string | null;
   arms: Arm[];
   inputs: RefInput[];
   asOf: string | null;
@@ -110,6 +113,7 @@ export type BetRow = {
   sources: Agreement;
   asOf: string | null;
   quoteAt: string | null;
+  startsAt?: string | null;
   bid: number | null;
   ask: number | null;
   rank: number | null;
@@ -163,7 +167,7 @@ export function agreement(arms: readonly Arm[], side: "yes" | "no", cost: number
  */
 export function betRow(l: RefLite, state: FamilyState, now: number, others: readonly Outside[] = []): BetRow {
   const title = l.outcome && l.outcome !== l.event ? `${l.event}: ${l.outcome}` : l.event;
-  const base = { key: `${l.venue}:${l.id}`, venue: l.venue, id: l.id, eventId: l.eventId, title, url: l.url, closesAt: l.closesAt, family: l.family, familyState: state, asOf: l.asOf, quoteAt: l.quoteAt, bid: l.bid, ask: l.ask, rank: null, reasons: l.inputs.slice(0, 3).map((i) => `${i.name} ${i.value}`.trim()) };
+  const base = { key: `${l.venue}:${l.id}`, venue: l.venue, id: l.id, eventId: l.eventId, title, url: l.url, closesAt: l.closesAt, family: l.family, familyState: state, asOf: l.asOf, quoteAt: l.quoteAt, ...(l.family === "sports" ? { startsAt: l.startsAt ?? null } : {}), bid: l.bid, ask: l.ask, rank: null, reasons: l.inputs.slice(0, 3).map((i) => `${i.name} ${i.value}`.trim()) };
   const none = (unranked: string): BetRow => ({ ...base, side: null, price: null, fee: null, cost: null, chance: null, near: null, far: null, centreEdge: null, nearEdge: null, ev: null, score: null, band: "none", unranked, size: null, sources: { agree: 0, of: 0, names: [], against: [] } });
   if (!twoSided(l.bid, l.ask)) return none("no two-sided quote stored");
   if (!(l.low <= l.p + EPS && l.p <= l.high + EPS)) return none("the reference's range does not hold its centre");
@@ -318,8 +322,16 @@ const empty = (section: Section, judgeOn: string, baseWords: string): SectionRec
 const pctText = (x: number | null) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(0)}%`);
 const centsSigned = (x: number) => `${x < 0 ? "−" : "+"}${Math.abs(x * 100).toFixed(1)}¢`;
 
+/** algo26 (register 2026-12-30-algo26-rows-after-the-start, rule 6): the same reading without the picks on games not shown to be written over an hour before the start. The verdict stays on all picks, as registered. */
+export function withoutLateGames(xs: ReadonlyArray<{ v: number; q: string; r: BetPickRow }>, firsts: readonly BetPickRow[]): string {
+  const late = firsts.filter((r) => r.start != null && r.start !== "ahead").length;
+  if (!late) return "";
+  const kept = xs.filter((x) => x.r.start == null || x.r.start === "ahead");
+  return ` ${late} of the picks ${late === 1 ? "is" : "are"} on games and not shown to be written over an hour before the start.${kept.length ? ` Without ${late === 1 ? "it" : "them"}: ${centsSigned(groupedMean(kept.map((x) => ({ v: x.v, q: x.q }))).mean)} a share on ${kept.length} settled.` : ""}`;
+}
+
 /** One stored bet pick with how its bet settled (null: not settled or voided). */
-export type BetPickRow = { key: string; slot: string; first: boolean; side: "yes" | "no"; cost: number; chance: number; nearEdge: number; centreEdge: number; closesAt: string | null; yes: boolean | null; /** The day it was graded (algo12: a pick graded after the judge date is not in the verdict). */ gradedOn?: string | null };
+export type BetPickRow = { key: string; slot: string; first: boolean; side: "yes" | "no"; cost: number; chance: number; nearEdge: number; centreEdge: number; closesAt: string | null; yes: boolean | null; /** The day it was graded (algo12: a pick graded after the judge date is not in the verdict). */ gradedOn?: string | null; /** algo26, picks on games only: where the pick stood against the game's start when it was written. */ start?: StartState };
 
 export const betResult = (r: Pick<BetPickRow, "side" | "cost">, yes: boolean) => ((r.side === "yes") === yes ? 1 : 0) - r.cost;
 
@@ -351,7 +363,7 @@ export function betsRecord(rows: readonly BetPickRow[], now: number): SectionRec
     ? `No pick written yet. Judged on ${BETS_JUDGE_ON}.`
     : !xs.length
       ? `${firsts.length} ${firsts.length === 1 ? "pick" : "picks"} written, none settled yet. Judged on ${BETS_JUDGE_ON}.`
-      : `${firsts.length} ${firsts.length === 1 ? "pick" : "picks"} written, ${xs.length} settled: the picked side won ${won} of ${xs.length} (${pctText(w.p)}) against an average cost of ${pctText(avg((r) => r.cost))}; ${centsSigned(g.mean)} a share after fees.${state === "collecting" ? ` Too early to judge (${BETS_JUDGE_ON}).` : ""}`;
+      : `${firsts.length} ${firsts.length === 1 ? "pick" : "picks"} written, ${xs.length} settled: the picked side won ${won} of ${xs.length} (${pctText(w.p)}) against an average cost of ${pctText(avg((r) => r.cost))}; ${centsSigned(g.mean)} a share after fees.${state === "collecting" ? ` Too early to judge (${BETS_JUDGE_ON}).` : ""}${withoutLateGames(xs, firsts)}`;
   return {
     ...out,
     state,

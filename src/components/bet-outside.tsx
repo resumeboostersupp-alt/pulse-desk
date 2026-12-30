@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { isFailed, loadBetOutside, type Failed } from "@/lib/bets.functions";
 import type { BetDetail } from "@/lib/bet-detail.server";
 import type { OutsideReads } from "@/lib/outside.server";
+import { lineIsPast, lineWords } from "@/lib/game-start";
 import type { OutsideRead } from "@/lib/outside/types";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Status } from "@/components/ui/status";
@@ -25,7 +26,9 @@ type Quote = { price: number | null; stored: boolean } | null;
 
 /** One read, one shape: the source as a link, the figure large, one plain line, and the method behind "how". */
 function ReadRow({ r, quote }: { r: OutsideRead; quote: Quote }) {
-  const price = quote?.price ?? null;
+  // algo26: the line was read before the start; near the start and during the game the price has moved on without it.
+  const past = lineIsPast(r, Date.now()) ? lineWords({ venue: "", id: "", stated: [r.startsAt] }, Date.now()) : null;
+  const price = past ? null : (quote?.price ?? null);
   const hasChance = typeof r.chance === "number" && !!r.chanceFor;
   const gap = price != null && typeof r.chance === "number" ? r.chance - price : null;
   return (
@@ -50,7 +53,7 @@ function ReadRow({ r, quote }: { r: OutsideRead; quote: Quote }) {
           ) : "."}
         </p>
       )}
-      <p className="mt-1 text-sm text-muted">{r.detail}</p>
+      <p className="mt-1 text-sm text-muted" suppressHydrationWarning data-past-line={past ? "" : undefined}>{past ?? r.detail}</p>
       {r.method && (
         <details className="mt-1">
           <summary className="inline-flex min-h-11 list-none items-center gap-1.5 text-sm text-primary [&::-webkit-details-marker]:hidden">

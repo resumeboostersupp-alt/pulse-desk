@@ -46,6 +46,8 @@ export type FamilyRecord = {
   perDollar: number | null;
   dates: number;
   from: string | null;
+  /** algo26, games only (register 2026-12-30-algo26-rows-after-the-start): flags left out because their stored times do not show they were written over an hour before the start, and the mean result with them in, which decides nothing. */
+  aside?: { inside: number; started: number; unknown: number; withThem: number | null; withThemGraded: number };
   line: string;
 };
 

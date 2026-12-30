@@ -24,6 +24,7 @@
 import { bandOf, bandText, feePerShare, PAIR_GAP_CEILING, type RecordCell } from "./bet-value.ts";
 import { legFee } from "./bets-strategy.ts";
 import { subjectOf, type Subject } from "./bets-board.ts";
+import { refStands } from "./game-start.ts";
 import { flagFor } from "./bet-models/mismatch.ts";
 
 export const VERDICT_ID = "2026-12-14-bets5-verdict-forward";
@@ -98,7 +99,7 @@ export type VerdictMarket = {
 };
 export type VerdictOther = { venue: string; id?: string; bid: number | null; ask: number | null; bidSize?: number | null; askSize?: number | null; feeRate: number | null; seenAt: string | null; closesAt?: string | null; volumeDay?: number | null };
 /** An outside fair value as bet-models keeps it (kv bet-models-live refs). */
-export type FairRef = { family: string; p: number; low: number; high: number; at: string | null; asOf: string | null; sources: string[]; testState?: string | null; testId?: string | null };
+export type FairRef = { family: string; p: number; low: number; high: number; at: string | null; asOf: string | null; sources: string[]; testState?: string | null; testId?: string | null; /** algo26: when the game starts, on a game's line. */ startsAt?: string | null };
 
 export type Edge = {
   kind: AnyEdgeKind;
@@ -276,6 +277,8 @@ export function historyEdge(m: VerdictMarket, cells: readonly RecordCell[]): Edg
 /** Fair value: the registered flag rule (bet-models flagFor) on today's quote, from a reference fresh enough to read. */
 export function fairEdge(m: VerdictMarket, ref: FairRef | null | undefined, now: number): Edge | null {
   if (!ref || !Number.isFinite(ref.p)) return null;
+  // algo26: a bookmaker's line is no fair value once its game is within the hour of its start, has started, or has no known start.
+  if (!refStands({ family: ref.family, venue: m.venue, id: m.id, startsAt: ref.startsAt }, now)) return null;
   const refAge = minutesSince(ref.at, now);
   if (refAge == null || refAge > VERDICT_RULE.refMaxAgeMin) return null;
   const srcAge = minutesSince(ref.asOf, now);

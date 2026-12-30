@@ -2,6 +2,7 @@
 // page that shows it never has to hold every mark at once. The rule itself (entryFor, resultOf, tally, verdictOf)
 // is the registered arithmetic in outside-ledger.ts and is only called here, never changed.
 import { entryFor, NEEDED_BLOCKS, resultOf, tally, THRESHOLD, verdictOf, type Tally } from "./outside-ledger.ts";
+import { beforeStart, isBookSource } from "./game-start.ts";
 
 /** Readers that are the same source under several ids are scored together. */
 export const family = (source: string) => source.replace(/^(cboe)-.*$/, "$1").replace(/^(deribit)-.*$/, "$1").replace(/^(cleveland)-.*$/, "$1").replace(/-(btc|eth)$/, "");
@@ -11,7 +12,7 @@ export type OutsideGap = { venue: string; event: string; outcome: string; url: s
 export type OutsideSource = { source: string; name: string; marks: number; open: number; settled: Tally; verdict: "usable" | "nothing found" | "filling in"; /** Log loss of the source and of the quote's middle on settled marks: lower is better. */ sourceLoss: number | null; priceLoss: number | null; scored: number };
 export type OutsideRecord = { since: string | null; marks: number; needed: number; threshold: number; sources: OutsideSource[]; all: Tally; gaps: OutsideGap[] };
 
-export type Mark = { venue: string; id: string; source: string; at: string; event_id: string; event: string; outcome: string; url: string; chance: number; bid: number | null; ask: number | null; closes_at: string | null; yes: boolean | null; settled: boolean; /** Display only: never read by the rule. */ method?: string | null; source_as_of?: string | null };
+export type Mark = { venue: string; id: string; source: string; at: string; event_id: string; event: string; outcome: string; url: string; chance: number; bid: number | null; ask: number | null; closes_at: string | null; yes: boolean | null; settled: boolean; /** algo26: the game's start as the source stated it, on marks written since migration 0378. */ starts_at?: string | null; /** Display only: never read by the rule. */ method?: string | null; source_as_of?: string | null };
 
 /**
  * Reads marks in the order they were written, a page at a time, and keeps only what the record needs: per source
@@ -59,6 +60,8 @@ export function recordBuilder() {
       const gaps: OutsideGap[] = [];
       for (const m of latest.values()) {
         if (m.settled || (m.closes_at && Date.parse(m.closes_at) <= now)) continue;
+        // algo26: a gap is open only while the bookmaker's line still speaks of a game that has not started.
+        if (isBookSource(m.source) && !beforeStart({ venue: m.venue, id: m.id, stated: [m.starts_at] }, now)) continue;
         const entry = entryFor(m.venue, Number(m.chance), m.bid == null ? null : Number(m.bid), m.ask == null ? null : Number(m.ask));
         if (!entry) continue;
         const source = family(m.source);

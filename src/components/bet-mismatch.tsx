@@ -7,7 +7,7 @@ import { CheapYesLine } from "@/components/cheap-yes-line";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadModelBoard, type Failed } from "@/lib/bet-models/reference.functions";
-import type { LiveRef, ModelBoard } from "@/lib/bet-models/reference.server";
+import type { LiveRef, ModelBoard, PastLine } from "@/lib/bet-models/reference.server";
 import { SPECS, type FamilyRecord } from "@/lib/bet-models/types";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
@@ -15,7 +15,7 @@ import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
 import { chancePct } from "@/components/ui/bet-format";
 import { fmtSigned, fmtSignedPct } from "@/components/ui/format";
-import { whenText } from "@/lib/plain/say-b";
+import { dayTimeET, whenText } from "@/lib/plain/say-b";
 import { trustBadgeOfState } from "@/lib/plain/trust";
 import { notCompared } from "@/lib/quote-age";
 
@@ -77,6 +77,22 @@ function Row({ r, passed }: { r: LiveRef; passed: boolean }) {
           ) : null}
         </div>
       ) : null}
+    </li>
+  );
+}
+
+/** algo26: a game close to its start or past it. The bookmakers' chance and the price are two different moments, so no gap is worked out. */
+function PastRow({ r }: { r: PastLine }) {
+  const start = r.startsAt ? dayTimeET(r.startsAt) : null;
+  return (
+    <li className="border-t border-border py-2 first:border-t-0" data-past-line="">
+      <p>
+        {r.url ? <a className="font-medium underline-offset-2 hover:underline" href={r.url} target="_blank" rel="noreferrer">{r.outcome && r.outcome !== r.event ? `${r.event}: ${r.outcome}` : r.event}</a> : <span className="font-medium">{r.outcome && r.outcome !== r.event ? `${r.event}: ${r.outcome}` : r.event}</span>}{" "}
+        <span className="text-muted">({VENUE[r.venue] ?? r.venue})</span>
+      </p>
+      <p className="text-muted">
+        {r.state === "started" ? `Was due to start ${start ?? "on a day that has passed"}` : `Due to start ${start ?? "within the hour"}`}. Bookmakers' line from before the start: {pct(r.chance)}, read {ago(r.lineAt)}. Price now: {cents(r.bid)} bid, {cents(r.ask)} ask, read {ago(r.quoteAt)}.
+      </p>
     </li>
   );
 }
@@ -143,6 +159,12 @@ export function BetMismatch({ venue }: { venue: "kalshi" | "polymarket" | "both"
             {board.watch.length ? (
               <Fold inset summary={`Widest gaps that did not clear the rule (${board.watch.length})`} hint="inside the fee or the source's range">
                 <ul>{board.watch.map((r) => <Row key={`${r.venue}|${r.id}|${r.family}`} r={r} passed={false} />)}</ul>
+              </Fold>
+            ) : null}
+            {board.past?.length ? (
+              <Fold inset summary={`Games whose bookmakers' line is from before the start (${board.past.length})`} hint="not compared with the price">
+                <p className="text-muted">These games are due to start within the hour, or were due to have started. The line was read before the start and the price moves with the game, so the two are not compared.</p>
+                <ul>{board.past.map((r) => <PastRow key={`${r.venue}|${r.id}`} r={r} />)}</ul>
               </Fold>
             ) : null}
             {board.cross.length ? (

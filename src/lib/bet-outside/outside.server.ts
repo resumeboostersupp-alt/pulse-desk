@@ -18,6 +18,7 @@
 //
 // IMPORTS: relative ".ts" paths and a type-only Sql, so the node test can run this file.
 import type { Sql } from "../db.ts";
+import { lineWords } from "../game-start.ts";
 import type { CrowdMarket } from "./crowd-match.ts";
 import { MANIFOLD_LISTS, PREDICTIT_FEED, manifoldListUrl, manifoldMarketUrl, parseManifoldAnswers, parseManifoldList, parsePredictIt } from "./crowd-sources.ts";
 import { OUTSIDE_FAMILIES, outsideFamilyOf, type OutsideFamilyId } from "./families.ts";
@@ -189,9 +190,9 @@ export async function openEventsWide(sql: Sql, now: number): Promise<OutsideEven
 }
 
 /** The references written in the last two days for these bets, newest per bet and family. */
-async function storedRefs(sql: Sql, events: readonly OutsideEvent[]): Promise<Map<string, RefIn[]>> {
+async function storedRefs(sql: Sql, events: readonly OutsideEvent[], now: number): Promise<Map<string, RefIn[]>> {
   const out = new Map<string, RefIn[]>();
-  const rows = (await sql.query(`select distinct on (r.venue, r.id, r.family) r.venue, r.id, r.event_id, r.family, r.outcome, r.p, r.inputs, r.source_as_of, r.test_id from bet_refs r where r.at > now() - interval '2 days' order by r.venue, r.id, r.family, r.at desc limit 20000`).catch(() => [])) as Array<Record<string, unknown>>;
+  const rows = (await sql.query(`select distinct on (r.venue, r.id, r.family) r.venue, r.id, r.event_id, r.family, r.outcome, r.p, r.inputs, r.source_as_of, r.test_id, to_jsonb(r)->>'starts_at' as starts_at from bet_refs r where r.at > now() - interval '2 days' order by r.venue, r.id, r.family, r.at desc limit 20000`).catch(() => [])) as Array<Record<string, unknown>>;
   if (!rows.length) return out;
   const { SPECS } = await import("../bet-models/types.ts");
   const known = new Map<string, OutsideEvent>();
@@ -200,15 +201,24 @@ async function storedRefs(sql: Sql, events: readonly OutsideEvent[]): Promise<Ma
     const e = known.get(`${r.venue}|${r.id}`);
     if (!e) continue;
     const spec = (SPECS as Record<string, { method: string; testId: string } | undefined>)[String(r.family)];
+    const past = r.family === "sports" ? lineWords({ venue: String(r.venue), id: String(r.id), stated: [r.starts_at == null ? null : String(r.starts_at)] }, now) : null;
     const label = e.outcomes.find((o) => o.id === r.id)?.label ?? String(r.outcome ?? "");
     const k = `${e.venue}|${e.eventId}`;
-    out.set(k, [...(out.get(k) ?? []), { family: String(r.family), outcomeId: String(r.id), label, p: Number(r.p), method: spec?.method ?? "a reference from an outside source", asOf: String(r.source_as_of || "") || null, status: "untested", testId: spec?.testId ?? (String(r.test_id || "") || null) }]);
+    out.set(k, [...(out.get(k) ?? []), { family: String(r.family), outcomeId: String(r.id), label, p: Number(r.p), method: spec?.method ?? "a reference from an outside source", asOf: String(r.source_as_of || "") || null, status: "untested", testId: spec?.testId ?? (String(r.test_id || "") || null), ...(past ? { past } : {}) }]);
   }
   return out;
 }
 
 export type OutsideCounts = { events: number; same: number; proxy: number; none: number };
 export type OutsideBoardSummary = { at: string; events: number; done: number; same: number; proxy: number; none: number; consensus: number; crowdMarkets: number; crowdSources: string[]; crowdAt: string | null; byFamily: Record<string, OutsideCounts>; bySource: Record<string, number>; version: number };
+
+/** "Bookmakers' line read Dec 30, 14:05 UTC: Rangers 62%, Celtic 38%." with why it is not compared; undefined with none. */
+export function pastLine(refs: readonly RefIn[]): string | undefined {
+  if (!refs.length) return undefined;
+  const at = Date.parse(refs[0].asOf ?? "");
+  const when = Number.isFinite(at) ? ` read ${new Date(at).toLocaleString("en-US", { timeZone: "UTC", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })} UTC` : "";
+  return `${refs[0].past} Bookmakers' line${when}: ${refs.slice(0, 3).map((r) => `${r.label} ${Math.round(r.p * 100)}%`).join(", ")}.`;
+}
 
 /** Step 2 and 3. Pure but for the clock: every event's reading from the stored markets. */
 export function readAllOutside(events: readonly OutsideEvent[], markets: readonly CrowdMarket[], refs: ReadonlyMap<string, RefIn[]>, checked: OutsideSummary["checked"], now: number, deadline = Infinity): { reads: Array<{ venue: string; eventId: string; read: OutsideSummary }>; need: string[]; done: number } {
@@ -222,7 +232,9 @@ export function readAllOutside(events: readonly OutsideEvent[], markets: readonl
     const { rows, needAnswers } = crowdRows(e, markets, sigs, index);
     // Most traded events first, so their markets' answers are read first.
     for (const id of needAnswers) if (!need.has(id)) need.set(id, need.size);
-    reads.push({ venue: e.venue, eventId: e.eventId, read: buildOutside(e, { crowd: rows, exchange: e.exchange, refs: refs.get(`${e.venue}|${e.eventId}`) ?? [], lead: e.lead, checked }, now) });
+    // algo26: a line from before a game's start is said, not compared: no same-question row, no consensus, no gap.
+    const mine = refs.get(`${e.venue}|${e.eventId}`) ?? [];
+    reads.push({ venue: e.venue, eventId: e.eventId, read: buildOutside(e, { crowd: rows, exchange: e.exchange, refs: mine.filter((r) => !r.past), lead: e.lead, checked, past: pastLine(mine.filter((r) => r.past)) }, now) });
   }
   return { reads, need: [...need.keys()], done };
 }
@@ -234,7 +246,7 @@ export async function matchBetOutside(sql: Sql, deps: CrowdDeps & { deadline?: n
     const turn = (await sql.query(`insert into kv (key, value, at) values ('bet-outside-turn', 'true'::jsonb, now()) on conflict (key) do update set at = excluded.at where $1::boolean or kv.at < now() - interval '${MATCH_EVERY_MIN} minutes' returning key`, [deps.force === true])) as unknown[];
     if (!turn.length) return "bet outside: matched recently";
     const [events, crowds] = await Promise.all([(deps.open ?? openEventsWide)(sql, now), storedCrowds(sql, now)]);
-    const refs = await storedRefs(sql, events).catch(() => new Map<string, RefIn[]>());
+    const refs = await storedRefs(sql, events, now).catch(() => new Map<string, RefIn[]>());
     const sources = [...new Set(crowds.markets.map((m) => m.source))].map((s) => (s === "manifold" ? "Manifold" : s === "predictit" ? "PredictIt" : s)).sort();
     const checked = { crowdMarkets: crowds.markets.length, crowdSources: sources, crowdAt: crowds.newest };
     const { reads, need, done } = readAllOutside(events, crowds.markets, refs, checked, now, deps.deadline ?? Date.now() + 10_000);
@@ -261,7 +273,7 @@ export async function matchBetOutside(sql: Sql, deps: CrowdDeps & { deadline?: n
         }
       }
     }
-    const keep = reads.filter((r) => r.read.state !== "none");
+    const keep = reads.filter((r) => r.read.state !== "none" || r.read.past);
     for (let i = 0; i < keep.length; i += 300) {
       await sql.query(
         `insert into bet_outside (venue, event_id, at, read)

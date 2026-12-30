@@ -20,6 +20,8 @@ import { E4_DAY_KIND, E4_TALLY_KEY, E4_VIEW_KEY, type E4Day, type E4Outcome, typ
 import { explosive4Assets, explosive4Stocks } from "./explosive4-results.ts";
 import { picksEngineResults } from "./picks-engine-results.ts";
 import { yearlyBasisHeadline } from "./model-portfolio.ts";
+import { beforeStart, refStands, startState } from "./game-start.ts";
+import { newestLines } from "./game-start.server.ts";
 import { PAIR_FRESH_SQL } from "./bet-gap-sql.ts";
 import { priceRow, sortPriceRows, type PriceRow, type VenueQuote } from "./best-price.ts";
 import { betRisk, stockRisk, type StockFacts } from "./risk-strip.ts";
@@ -130,7 +132,8 @@ const VENUE_NAME: Record<string, string> = { kalshi: "Kalshi", polymarket: "Poly
 
 export async function buildBets(sql: Sql, now: number): Promise<{ part: BetsPart; ranked: BetRow[]; pictureAt: string | null; families: FamilyRecord[] }> {
   const kept = await kvGet<LiveStored>(sql, "bet-models-live");
-  const live = kept?.value && Array.isArray(kept.value.refs) ? kept.value : null;
+  // algo26: the kept picture can be hours old; a game that has come within the hour of its start since is no longer ranked.
+  const live = kept?.value && Array.isArray(kept.value.refs) ? { ...kept.value, refs: kept.value.refs.filter((r) => refStands(r, now)) } : null;
   const records = live?.records ?? [];
   const familiesOf = (refs: readonly RefLite[]) => FAMILIES.map((f) => ({ family: f, label: SPECS[f].label, refs: refs.filter((r) => r.family === f).length, state: familyState(records.find((r) => r.family === f)), testId: SPECS[f].testId }));
   const emptyPart = (note: string): BetsPart => ({ at: live?.at ?? null, rows: [], ranked: 0, candidates: 0, unranked: 0, families: familiesOf([]), writtenToday: [], note });
@@ -167,7 +170,7 @@ const PAIRS_SQL = `with one as (select match_key from bets where match_key <> ''
 const BOOK_SOURCES = ["the-odds-api", "football-data-pinnacle", "football-data-average", "bovada-moneyline"];
 const BOOK_NAME: Record<string, string> = { "the-odds-api": "bookmakers' average", "football-data-pinnacle": "Pinnacle's line", "football-data-average": "bookmakers' average line", "bovada-moneyline": "Bovada's line" };
 
-export async function buildPrices(sql: Sql): Promise<PricesPart> {
+export async function buildPrices(sql: Sql, now = Date.now()): Promise<PricesPart> {
   const rows = (await sql.query(PAIRS_SQL).catch(() => null)) as Array<Record<string, unknown>> | null;
   if (!rows) return { rows: [], pairs: 0, gaps: 0, note: "The matched questions could not be read just now." };
   if (!rows.length) return { rows: [], pairs: 0, gaps: 0, note: "No question is listed on both exchanges with quotes read in the last 12 hours and within 2 hours of each other." };
@@ -175,11 +178,12 @@ export async function buildPrices(sql: Sql): Promise<PricesPart> {
   const pids = rows.map((r) => String(r.pid));
   const books = new Map<string, { chance: number; source: string; asOf: string | null }>();
   const marks = (await sql
-    .query(`select distinct on (venue, id) venue, id, source, chance, at from outside_marks where at > now() - interval '26 hours' and source = any($1::text[]) and ((venue = 'kalshi' and id = any($2::text[])) or (venue = 'polymarket' and id = any($3::text[]))) order by venue, id, at desc`, [BOOK_SOURCES, kids, pids])
+    .query(`select distinct on (venue, id) venue, id, source, chance, at, to_jsonb(outside_marks)->>'starts_at' as starts_at from outside_marks where at > now() - interval '26 hours' and source = any($1::text[]) and ((venue = 'kalshi' and id = any($2::text[])) or (venue = 'polymarket' and id = any($3::text[]))) order by venue, id, at desc`, [BOOK_SOURCES, kids, pids])
     .catch(() => [])) as Array<Record<string, unknown>>;
   for (const m of marks) {
     const c = num(m.chance);
-    if (c != null) books.set(`${m.venue}:${m.id}`, { chance: c, source: BOOK_NAME[String(m.source)] ?? String(m.source), asOf: iso(m.at) });
+    // algo26: never beside a price from within the hour of the start or from during the game.
+    if (c != null && beforeStart({ venue: String(m.venue), id: String(m.id), stated: [iso(m.starts_at)] }, now)) books.set(`${m.venue}:${m.id}`, { chance: c, source: BOOK_NAME[String(m.source)] ?? String(m.source), asOf: iso(m.at) });
   }
   const sightings = new Map<string, { spells: number; lastSeen: string | null; best: number | null }>();
   const seen = (await sql.query(`select key, count(*)::int as spells, max(last_seen) as last, max(best_profit) as best from arb_sightings where key = any($1::text[]) group by key`, [rows.map((r) => `cross|${r.kid}|${r.pid}`)]).catch(() => [])) as Array<Record<string, unknown>>;
@@ -343,7 +347,7 @@ export async function writeBetPicks(sql: Sql, ranked: readonly BetRow[], picture
     slot: day,
     due: r.closesAt ?? new Date(now + 30 * DAY_MS).toISOString(),
     quoted: r.price,
-    detail: { section: "bets", model: MODEL.bets, version: SPECS[r.family].testId, testId: TEST_ID.bets, rank: i + 1, listRank: r.rank, title: r.title, url: r.url, venue: r.venue, id: r.id, eventId: r.eventId, family: r.family, familyState: r.familyState, side: r.side, price: r.price, fee: r.fee, cost: r.cost, chance: r.chance, near: r.near, far: r.far, nearEdge: r.nearEdge, centreEdge: r.centreEdge, ev: r.ev, score: r.score, bid: r.bid, ask: r.ask, quoteAt: r.quoteAt, refAsOf: r.asOf, closesAt: r.closesAt, sources: { agree: r.sources.agree, of: r.sources.of }, pictureAt, writtenAt: new Date(now).toISOString() },
+    detail: { section: "bets", model: MODEL.bets, version: SPECS[r.family].testId, testId: TEST_ID.bets, rank: i + 1, listRank: r.rank, title: r.title, url: r.url, venue: r.venue, id: r.id, eventId: r.eventId, family: r.family, familyState: r.familyState, side: r.side, price: r.price, fee: r.fee, cost: r.cost, chance: r.chance, near: r.near, far: r.far, nearEdge: r.nearEdge, centreEdge: r.centreEdge, ev: r.ev, score: r.score, bid: r.bid, ask: r.ask, quoteAt: r.quoteAt, refAsOf: r.asOf, closesAt: r.closesAt, ...(r.family === "sports" ? { startsAt: r.startsAt ?? null } : {}), sources: { agree: r.sources.agree, of: r.sources.of }, pictureAt, writtenAt: new Date(now).toISOString() },
   }));
   const wrote = await insertPicks(sql, rows);
   // The day is marked done even with no candidate: the snapshot is the list as it stood, empty or not.
@@ -436,10 +440,12 @@ export async function gradeTopPicks(sql: Sql): Promise<{ bets: number; lists: nu
 // ------------------------------------------------------------------ the records
 
 export async function sectionRecords(sql: Sql, now: number): Promise<SectionRecord[]> {
-  const betRows = ((await sql.query(`select subject, slot, detail, outcome, to_char(graded_at at time zone 'UTC', 'YYYY-MM-DD') as graded_on from estimates where kind = $1 and subject like 'bets:%' order by slot`, [PICK_KIND])) as Array<Record<string, unknown>>).map((r): BetPickRow => {
+  // algo26: where each pick on a game stood against its start, from stored times only.
+  const lines = await newestLines(sql).catch(() => new Map<string, string>());
+  const betRows = ((await sql.query(`select subject, slot, made_at, detail, outcome, to_char(graded_at at time zone 'UTC', 'YYYY-MM-DD') as graded_on from estimates where kind = $1 and subject like 'bets:%' order by slot`, [PICK_KIND])) as Array<Record<string, unknown>>).map((r): BetPickRow => {
     const d = asJson<Record<string, unknown>>(r.detail);
     const o = r.outcome == null ? null : asJson<{ yes?: boolean; void?: boolean }>(r.outcome);
-    return { key: String(r.subject), slot: String(r.slot), first: d.first === true, side: d.side === "no" ? "no" : "yes", cost: Number(d.cost), chance: Number(d.chance), nearEdge: Number(d.nearEdge), centreEdge: Number(d.centreEdge), closesAt: (d.closesAt as string) ?? null, yes: o && !o.void && typeof o.yes === "boolean" ? o.yes : null, gradedOn: r.graded_on == null ? null : String(r.graded_on) };
+    return { key: String(r.subject), slot: String(r.slot), first: d.first === true, side: d.side === "no" ? "no" : "yes", cost: Number(d.cost), chance: Number(d.chance), nearEdge: Number(d.nearEdge), centreEdge: Number(d.centreEdge), closesAt: (d.closesAt as string) ?? null, yes: o && !o.void && typeof o.yes === "boolean" ? o.yes : null, gradedOn: r.graded_on == null ? null : String(r.graded_on), ...(d.family === "sports" ? { start: startState({ venue: String(d.venue), id: String(d.id), stated: [iso(d.startsAt)], line: lines.get(`${d.venue}|${d.id}`) ?? null }, Date.parse(iso(r.made_at) ?? "")) } : {}) };
   });
   const list = async (section: "movers" | "coins"): Promise<ListSession[]> => {
     const rows = (await sql.query(
@@ -479,7 +485,7 @@ export async function buildView(sql: Sql, now: number): Promise<{ view: TopPicks
   const e4 = (await kvGet<E4View>(sql, E4_VIEW_KEY).catch(() => null))?.value ?? null;
   const [bets, prices, movers, stocks, records, tally] = await Promise.all([
     buildBets(sql, now),
-    buildPrices(sql),
+    buildPrices(sql, now),
     buildMovers(sql, e4, now),
     buildStocks(sql, now),
     sectionRecords(sql, now).catch(() => [] as SectionRecord[]),

@@ -252,4 +252,4 @@ export function whenText(o: { venue: string; key: string; closesAt: string | nul
     return Date.parse(o.closesAt) <= o.now ? "Past its stated end; the game may still be on" : `${closesText(o.closesAt, o.now).replace(/^Closes/, "Stated end")} (may be the game's start)`;
   return stateWords(o.venue, o.closesAt, o.now) ?? gameWhenText(o.venue, o.key, o.closesAt, o.now, o.title) ?? closesText(o.closesAt, o.now);
 }
-const dayTimeET = (iso: string) => `${new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ET`;
+export const dayTimeET = (iso: string) => `${new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ET`;

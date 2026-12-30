@@ -52,10 +52,12 @@ export type OutsideSummary = {
   /** What was searched, for the empty state. */
   checked: { crowdMarkets: number; crowdSources: string[]; crowdAt: string | null };
   line: string;
+  /** algo26: a bookmakers' line that is not compared because the game is due within the hour, was due to have started, or has no known start: one sentence with the line. Absent when there is none. */
+  past?: string;
 };
 
 export type ExchangePair = { venue: string; outcomeId: string; label: string; price: number; url: string | null; at: string | null };
-export type RefIn = { family: string; outcomeId: string; label: string; p: number; method: string; asOf: string | null; status: string; testId: string | null };
+export type RefIn = { family: string; outcomeId: string; label: string; p: number; method: string; asOf: string | null; status: string; testId: string | null; /** algo26: why this line is not compared with the price (game-start.ts lineWords); such a line is no same-question row. */ past?: string };
 export type EventForOutside = EventIn & { venue: string; eventId: string };
 
 const pct = (x: number) => (x < 0.01 ? "under 1%" : x > 0.99 ? "over 99%" : `${Math.round(x * 100)}%`);
@@ -118,7 +120,7 @@ const REF_NAME: Record<string, string> = { fed: "Fed funds futures", econ: "Clev
  * The whole reading. `lead` is the event's leading outcomes in the card's order (the consensus is about the first of
  * them that at least two sources price).
  */
-export function buildOutside(e: EventForOutside, parts: { crowd: OutsideRow[]; exchange: ExchangePair[]; refs: RefIn[]; lead: ReadonlyArray<{ id: string; label: string }>; checked: OutsideSummary["checked"] }, now: number): OutsideSummary {
+export function buildOutside(e: EventForOutside, parts: { crowd: OutsideRow[]; exchange: ExchangePair[]; refs: RefIn[]; lead: ReadonlyArray<{ id: string; label: string }>; checked: OutsideSummary["checked"]; /** algo26: see OutsideSummary.past. */ past?: string }, now: number): OutsideSummary {
   const fam = outsideFamilyOf(e);
   const rows: OutsideRow[] = [];
   // The other exchange: one row for all paired outcomes.
@@ -172,7 +174,7 @@ export function buildOutside(e: EventForOutside, parts: { crowd: OutsideRow[]; e
     whyNone = fam.whyNone;
     line = fam.whyNone;
   }
-  return { v: 1, at: new Date(now).toISOString(), family: fam.id, familyLabel: fam.label, where: fam.where, state, rows: shown, consensus, whyNone: whyNone ? `${whyNone} ${checkedText}` : null, checked: parts.checked, line };
+  return { v: 1, at: new Date(now).toISOString(), family: fam.id, familyLabel: fam.label, where: fam.where, state, rows: shown, consensus, whyNone: whyNone ? `${whyNone} ${checkedText}` : null, checked: parts.checked, line, ...(parts.past ? { past: parts.past } : {}) };
 }
 
 /** The reading for an event with nothing stored: its family's own "why nothing" line. */

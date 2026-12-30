@@ -8,6 +8,7 @@
 // it never switches to another host.
 import type { Sql } from "./db.ts";
 import { strictPairsSql } from "./bet-gap-sql.ts";
+import { beforeStart, isBookSource } from "./game-start.ts";
 import { closedSql } from "./e2e8/spell-rule.ts";
 import { closeCutOf, markRuleStart } from "./e2e8/spell-rule.server.ts";
 import { getJson as guardedGet, type Got } from "./bets-guard.ts";
@@ -425,8 +426,8 @@ export async function strategyBoard(sql: Sql, q: BoardQuery = {}, now = Date.now
   )) as unknown as Array<Record<string, unknown>>;
   const inTab = raw.filter((r) => !tab || topicTab(String(r.category ?? ""), String(r.event ?? "")) === tab);
   const marks = (await sql.query(
-    `select distinct on (venue, id, source) venue, id, source, chance from outside_marks where rev >= 2 and at > now() - interval '2 days' order by venue, id, source, at desc`,
-  ).catch(() => [])) as unknown as Array<{ venue: string; id: string; source: string; chance: number }>;
+    `select distinct on (venue, id, source) venue, id, source, chance, to_jsonb(outside_marks)->>'starts_at' as starts_at from outside_marks where rev >= 2 and at > now() - interval '2 days' order by venue, id, source, at desc`,
+  ).catch(() => [])) as unknown as Array<{ venue: string; id: string; source: string; chance: number; starts_at: string | null }>;
   let usable = new Set<string>();
   let names = new Map<string, { name: string; verdict: string }>();
   try {
@@ -438,7 +439,8 @@ export async function strategyBoard(sql: Sql, q: BoardQuery = {}, now = Date.now
     // No record: every source reads as untested.
   }
   const byBet = new Map<string, Array<{ source: string; chance: number }>>();
-  for (const m of marks) byBet.set(`${m.venue}|${m.id}`, [...(byBet.get(`${m.venue}|${m.id}`) ?? []), { source: m.source, chance: Number(m.chance) }]);
+  // algo26: a bookmaker's line is left out once its game is within the hour of its start, has started, or has no known start.
+  for (const m of marks) if (!isBookSource(m.source) || beforeStart({ venue: m.venue, id: m.id, stated: [m.starts_at] }, now)) byBet.set(`${m.venue}|${m.id}`, [...(byBet.get(`${m.venue}|${m.id}`) ?? []), { source: m.source, chance: Number(m.chance) }]);
   const num = (x: unknown) => (x == null ? null : Number.isFinite(Number(x)) ? Number(x) : null);
   const all: BoardRow[] = inTab.map((r) => {
     const v = String(r.venue);
