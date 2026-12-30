@@ -6,7 +6,7 @@
 // and its licence is internal use only, so whether Tiingo-derived aggregates may be shown is an owner decision. Shape: src/lib/catalysts5/study.ts StudySymbol, with days as day numbers (days since 1970-01-01).
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Sql } from "../db.ts";
-import { trueAcceptedSql } from "../filings/clock.ts";
+import { lateAcceptedSql, trueAcceptedSql } from "../filings/clock.ts";
 import { reactionSession } from "../history/digest.ts";
 import { insiderEventSession } from "./event-session.ts";
 import { FOMC_MEETINGS } from "../outside/release-calendar.ts";
@@ -179,18 +179,13 @@ export const foreignListing = (s: string): boolean => {
   return m != null && m[1] in WORLD_SUFFIX;
 };
 
-/** One part of the export, gzipped JSON. */
-export async function exportPart(sql: Sql, part: number): Promise<Buffer | null> {
-  const plan = await exportPlan(sql);
-  const parts = partsOf(plan);
-  const items = parts[part];
-  if (!items) return null;
-  const symbols = items.map((x) => x.s);
-  const { fillsOn, readFills } = await import("../sig24/history-fills.server.ts");
-  const fills = (await fillsOn(sql)) ? await readFills(sql, items.filter((x) => x.src === "ms").map((x) => x.s)) : null;
-  const series = await seriesOf(sql, items, fills);
-  const { listedStocks } = await import("../catalysts.server.ts");
-  const { sectors } = await listedStocks();
+/**
+ * Every stored event of these symbols by the session it could first move the price (`ev`), and the days of their Form 4s
+ * (`f4`). `late` gives the days of the reading kept until earn3 (the SEC's times 4 to 5 hours late), for measuring what
+ * that changed; no study's input otherwise.
+ */
+async function eventDays(sql: Sql, symbols: readonly string[], late = false): Promise<{ ev: Map<string, Array<[number, EventType]>>; f4: Map<string, number[]> }> {
+  const at = late ? lateAcceptedSql : trueAcceptedSql;
   // the scan's symbol for each SEC number (today's spelling)
   const cikRows = await sql<{ cik: string; s: string }>`select s.cik, i.value as s from securities s join security_ids i on i.security_id = s.security_id and i.scheme = 'yahoo' and i.valid_to is null where s.cik is not null and s.kind in ('s', 'a') and upper(i.value) = any(${symbols}::text[])`.catch(() => []);
   const symOfCik = new Map(cikRows.map((r) => [r.cik, r.s.toUpperCase()]));
@@ -207,7 +202,7 @@ export async function exportPart(sql: Sql, part: number): Promise<Buffer | null>
     return Number.isFinite(ms) ? reactionSession(ms) : String(filed instanceof Date ? filed.toISOString() : filed).slice(0, 10);
   };
   if (ciks.length) {
-    const rows = await sql.query<{ cik: string; form: string; items: string; filed: unknown; accepted_at: unknown }>(`select cik, form, items, filed, ${trueAcceptedSql("f")} as accepted_at from sec_filings f where cik = any($1::text[])`, [ciks]).catch(() => []);
+    const rows = await sql.query<{ cik: string; form: string; items: string; filed: unknown; accepted_at: unknown }>(`select cik, form, items, filed, ${at("f")} as accepted_at from sec_filings f where cik = any($1::text[])`, [ciks]).catch(() => []);
     for (const r of rows) {
       const s = symOfCik.get(r.cik);
       if (!s) continue;
@@ -222,12 +217,39 @@ export async function exportPart(sql: Sql, part: number): Promise<Buffer | null>
   // dataaudit10 F2: an insider buy is dated by the session its Form 4 reached the market (acceptance time, as every other
   // filing event here), not its filing date: a Form 4 accepted at 18:30 ET carries that day's date but was not public at
   // that day's close. Without an acceptance time, the session after the filing day (never earlier than it was known).
-  const ins = await sql.query<{ symbol: string; filed: unknown; accepted_at: unknown }>(`select t.symbol, t.filed, ${trueAcceptedSql("f")} as accepted_at from insider_trades t left join sec_filings f on f.accession = t.accession where t.code = 'P' and upper(t.symbol) = any($1::text[]) and t.filed is not null`, [symbols]).catch(() => []);
+  const ins = await sql.query<{ symbol: string; filed: unknown; accepted_at: unknown }>(`select t.symbol, t.filed, ${at("f")} as accepted_at from insider_trades t left join sec_filings f on f.accession = t.accession where t.code = 'P' and upper(t.symbol) = any($1::text[]) and t.filed is not null`, [symbols]).catch(() => []);
   for (const r of ins) push(r.symbol.toUpperCase(), insiderEventSession(r.accepted_at, r.filed), "insider-buy");
-  const deals = await sql.query<{ symbol: string; cls: string; filed: unknown; accepted_at: unknown }>(`select symbol, cls, filed, ${trueAcceptedSql("d")} as accepted_at from small_deals d where cls in ('strategic', 'financing') and upper(symbol) = any($1::text[])`, [symbols]).catch(() => []);
+  const deals = await sql.query<{ symbol: string; cls: string; filed: unknown; accepted_at: unknown }>(`select symbol, cls, filed, ${at("d")} as accepted_at from small_deals d where cls in ('strategic', 'financing') and upper(symbol) = any($1::text[])`, [symbols]).catch(() => []);
   for (const r of deals) push(r.symbol.toUpperCase(), sessionOf(r.accepted_at, r.filed), r.cls === "strategic" ? "deal-strategic" : "deal-financing");
   const halts = await sql<{ symbol: string; halt_at: string }>`select symbol, halt_at from halts where upper(symbol) = any(${symbols}::text[])`.catch(() => []);
   for (const r of halts) push(r.symbol.toUpperCase(), r.halt_at.slice(0, 10), "halt");
+  return { ev, f4 };
+}
+
+/** Listings a page of the days route. */
+export const DAYS_PER_PART = 400;
+/** earn3: the events alone, by day, without a price: what a study needs to run again on the right clock over the price history it kept. US listings only. */
+export async function daysPart(sql: Sql, part: number, late = false): Promise<Buffer | null> {
+  const all = (await exportPlan(sql)).map((x) => x.s).filter((s) => !foreignListing(s)), parts = Math.ceil(all.length / DAYS_PER_PART);
+  const symbols = all.slice(part * DAYS_PER_PART, (part + 1) * DAYS_PER_PART);
+  if (!symbols.length) return null;
+  const { ev, f4 } = await eventDays(sql, symbols, late);
+  return gzipSync(Buffer.from(JSON.stringify({ v: EXPORT_VERSION, clock: late ? "late" : "right", part, parts, symbols: symbols.map((s) => ({ s, ev: ev.get(s) ?? [], f4: f4.get(s) ?? [] })) }), "utf8"));
+}
+
+/** One part of the export, gzipped JSON. */
+export async function exportPart(sql: Sql, part: number): Promise<Buffer | null> {
+  const plan = await exportPlan(sql);
+  const parts = partsOf(plan);
+  const items = parts[part];
+  if (!items) return null;
+  const symbols = items.map((x) => x.s);
+  const { fillsOn, readFills } = await import("../sig24/history-fills.server.ts");
+  const fills = (await fillsOn(sql)) ? await readFills(sql, items.filter((x) => x.src === "ms").map((x) => x.s)) : null;
+  const series = await seriesOf(sql, items, fills);
+  const { listedStocks } = await import("../catalysts.server.ts");
+  const { sectors } = await listedStocks();
+  const { ev, f4 } = await eventDays(sql, symbols);
   const si = await sql<{ symbol: string; settle_date: string; dtc: number | null }>`select symbol, settle_date::text as settle_date, days_to_cover as dtc from short_interest_reports where upper(symbol) = any(${symbols}::text[])`.catch(() => []);
   const siBy = new Map<string, Array<[number, number | null]>>();
   for (const r of si) {
@@ -239,6 +261,6 @@ export async function exportPart(sql: Sql, part: number): Promise<Buffer | null>
     // dataaudit11 M3: a listing on a foreign exchange (prices in its own currency) is marked, so a US-stock study can leave it out.
     return srs && srs.d.length ? { s: x.s, src: x.src, ...(foreignListing(x.s) ? { foreign: true } : {}), ind: sectors.get(x.s)?.ind || null, d: srs.d, c: srs.c, v: srs.v, sf: srs.sf, ...(srs.rp ? { rp: srs.rp } : {}), ...(srs.fl ? { fl: srs.fl } : {}), ev: ev.get(x.s) ?? [], f4: f4.get(x.s) ?? [], si: siBy.get(x.s) ?? [] } : null;
   }).filter(Boolean);
-  const body = { v: fills ? FILLED_VERSION : EXPORT_VERSION, eodNewer: true, repair: REPAIR_VERSION, part, parts: parts.length, symbols: out, fomc: FOMC_MEETINGS.map((m) => dayNo(m.decision)) };
+  const body = { v: fills ? FILLED_VERSION : EXPORT_VERSION, eodNewer: true, clock: "right", repair: REPAIR_VERSION, part, parts: parts.length, symbols: out, fomc: FOMC_MEETINGS.map((m) => dayNo(m.decision)) };
   return gzipSync(Buffer.from(JSON.stringify(body), "utf8"));
 }
