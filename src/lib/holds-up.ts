@@ -19,6 +19,7 @@
 // Untested readings are not retired: they keep their untested badge (owner decision "Rank all, label honestly").
 //
 // Pure: no server, no clock, no bundler imports, so node tests check it against the register and the ledger.
+import { testedOn } from "./sig24/tested-on.ts";
 import { SIGNALS_REGISTRY, signalVerdict, type SiteSignal } from "./signals/registry.ts";
 import type { EdgeLedger } from "./edge-ledger.ts";
 import type { VerdictState } from "./test-ledger.ts";
@@ -48,7 +49,7 @@ export const HOLDS_UP: readonly HoldsUpEntry[] = [
   { id: "price-12m", group: "size", point: 1, claim: "A 12-month price range for each stock (the range, not its middle as a target)", registerId: "2026-12-02-price-target-12m", live: { board: "price-12m" }, caveat: "Held far less often for ranges set just before the last financial crash (models6 audit)." },
   { id: "vol-panel", group: "size", point: 1, claim: "The expected size of a stock's next move, either way", registerId: "2026-12-13-m5-vol-panel-history", live: { board: "vol-panel" }, caveat: "Its gain comes mostly from daily high-low ranges and earnings dates." },
   { id: "regime", group: "size", point: 1, claim: "Ranges that widen by themselves when markets are stressed", registerId: "2026-12-13-m5-regime-history", live: { board: "regime" }, caveat: "Few stressed days in the years tested." },
-  { id: "explosive4", group: "size", point: 2, claim: "The chance of a 25% move either way within 10 sessions: how big, not which way", registerId: "2026-12-08-explosive4-stocks-history", live: { board: "explosive4" }, caveat: "Much of its skill is plain volatility, and part rests on earnings dates whose known-since time history cannot check (models9)." },
+  { id: "explosive4", group: "size", point: 2, claim: "The chance of a 25% move either way within 10 sessions: how big, not which way", registerId: "2026-12-08-explosive4-stocks-history", live: { board: "explosive4" }, caveat: `${testedOn("big-move").short} Much of its skill is plain volatility, and part rests on earnings dates whose known-since time history cannot check (models9).` },
   { id: "catalyst-size", group: "size", point: 3, claim: "How big a stock's move on an earnings report is likely to be", registerId: "2026-12-07-catalyst-size-history", live: { board: "catalyst-size" }, caveat: null },
   { id: "catalysts4-events", group: "size", point: 3, claim: "Earnings reports come before 25% two-session moves, either way, more often than ordinary days", registerId: "2026-12-13-catalysts4-event-study", live: { kind: "c4-explode", what: "the 'explode next' record of stocks with a report due" }, caveat: "Size, not direction." },
   { id: "earnings-week-ranges", group: "size", point: 3, claim: "Weekly stock ranges break more often in earnings weeks", registerId: "2026-12-07-catalyst-range-coverage", live: null, caveat: "The widening it tried did not repair the range." },

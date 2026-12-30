@@ -1,6 +1,7 @@
 // The evidence lines behind buying windows, read from the generated results files (never typed in), and the
 // context-only lines (tests that passed but do not measure a price rise, or did not pass). Pure: imports data only.
 // Server-side only, so the results files stay out of the page's bundle.
+import { testedOn } from "./sig24/tested-on.ts";
 import { under10History } from "./tests2/under10-traded.ts";
 import { breakoutResults } from "./breakout-results.ts";
 import { optionsLeanResults } from "./options-lean-results.ts";
@@ -230,14 +231,14 @@ export function contextLines(verdicts: Readonly<Record<string, VerdictLite | und
       registerId: "2026-12-07-squeeze-setup-history",
       verdict: String(verdicts["2026-12-07-squeeze-setup-history"]?.verdict ?? "–"),
       why: "It gives calibrated chances of big moves both up and down; it is not a buy signal, so it is not used here.",
-      line: "See the Short squeeze watch for its chances.",
+      line: `See the Short squeeze watch for its chances. ${testedOn("squeeze").short}`,
     },
     {
       name: "Short squeeze score, version 2",
       registerId: "2026-12-07-squeeze-v2-history",
       verdict: String(verdicts["2026-12-07-squeeze-v2-history"]?.verdict ?? "–"),
       why: "Like version 1, it gives chances of big moves, not a direction, so it is not used here.",
-      line: "See the Short squeeze watch, where both versions are shown side by side.",
+      line: `See the Short squeeze watch, where both versions are shown side by side. ${testedOn("squeeze").short}`,
     },
     {
       name: "Catalysts ranked by expected move size",

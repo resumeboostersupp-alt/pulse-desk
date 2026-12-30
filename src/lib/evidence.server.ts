@@ -12,6 +12,7 @@
 // Each run the step (1) writes the last closed session's record once (estimates kind "confluence-day", subject
 // "stocks", slot = the session; on conflict do nothing: a row is never edited except to record its outcome),
 // (2) grades records whose outcome close is stored, (3) keeps the running tally in kv "confluence-tally".
+import { testedOn } from "./sig24/tested-on.ts";
 import { fundWords, CONFLUENCE_ID, CONFLUENCE_KIND, CONFLUENCE_TALLY_KEY, EVIDENCE_RULE, FAMILIES, FAMILY_IDS, catalystFamily, confluenceOf, gradeDay, growthBeside, growthFamily, type GrowthCardSays, headline, insidersFamily, newsFamily, ownSigma, packLeans, positioningFamily, priceFamily, tallyOf, unpackLeans, whatWouldChange, type Confluence, type ConfluenceTally, type DayDetail, type DayOutcome, type FamilyMeta, type FamilyReading, type GrowthIn, type InsidersIn, type NewsIn, type PositioningIn, type PriceIn, type RecRow, type StockOutcome } from "./evidence.ts";
 import { neweyWestT, normCdf } from "./harness.ts";
 import { keepVerdict } from "./algo12/kept.server.ts";
@@ -205,7 +206,7 @@ async function besideFor(sql: Sql, symbol: string): Promise<BesideLine[]> {
     safe(sql<{ market: unknown; day: string | null; context: string | null }>`select value->'market' as market, value->>'day' as day, value->'asOf'->>'context' as context from kv where key = 'swing2-today'`, []),
   ]);
   const row = e4[0]?.row == null ? null : asJson<{ p?: number; barDay?: string }>(e4[0].row);
-  if (row && typeof row.p === "number") out.push({ label: "Big-move model", text: `${Math.round(row.p * 100)} in 100 for a 25% move either way within 10 sessions.`, note: "Passed on history for size, not direction. Built from price bars, short data and the earnings date, so it is not counted as a separate family.", asOf: row.barDay ?? e4[0]?.day ?? null, tab: "exploder" });
+  if (row && typeof row.p === "number") out.push({ label: "Big-move model", text: `${Math.round(row.p * 100)} in 100 for a 25% move either way within 10 sessions.`, note: `Passed on history for size, not direction. ${testedOn("big-move").short} Built from price bars, short data and the earnings date, so it is not counted as a separate family.`, asOf: row.barDay ?? e4[0]?.day ?? null, tab: "exploder" });
   const market = sw[0]?.market == null ? null : asJson<Record<string, unknown>>(sw[0].market);
   if (market) {
     const { regimeWords } = await import("./swing2-live.ts");

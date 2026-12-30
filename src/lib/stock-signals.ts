@@ -11,6 +11,7 @@
 // - estimates kind "explosive-board-day": one row per session; detail.arm = [symbol, band, price] (all three parts).
 // - small_deals: the stored 8-K deal filings (filed day, form, class).
 
+import { testedOn } from "./sig24/tested-on.ts";
 import { FAMILIES } from "./swing-rules.ts";
 import { BAND_WORDS, type Band } from "./explosive-board.ts";
 
@@ -107,7 +108,7 @@ export function signalStatus(x: { picksBuy: string | null; picksAvoid: string | 
   const said = (v: string | null | undefined) => (v ? v.toLowerCase() : "not yet run");
   return {
     picks: `Tested on history (register ${SIGNAL_REGISTER.picksHistory}): buy list ${said(x.picksBuy)}, avoid list ${said(x.picksAvoid)}. Its forward record keeps running.`,
-    swing: `Tested on history (register ${SIGNAL_REGISTER.swingHistory}): ${said(x.swing)}. Its forward record keeps running.`,
+    swing: `Tested on history (register ${SIGNAL_REGISTER.swingHistory}): ${said(x.swing)}. ${testedOn("swing").short} Its forward record keeps running.`,
     exploder: `Being tested forward (register ${SIGNAL_REGISTER.exploderForward}); its running record is on the Explosive tab.`,
     board: `Being tested forward (register ${SIGNAL_REGISTER.boardForward})${x.boardVerdict ? `: ${x.boardVerdict.toLowerCase()} so far` : ""}; its running record is on the Explosive tab.`,
     deals: "Untested: the deal reader's class is a description, not a signal.",
