@@ -1,0 +1,2259 @@
+{
+ "registerId": "2026-12-30-rise5-sector-waves",
+ "family": {
+  "own": 84,
+  "others": 1193
+ },
+ "leftOut": {
+  "fewer than three like stocks": 8949,
+  "5: doubt: step without trading": 85,
+  "20: doubt: step without trading": 165,
+  "1: doubt: step without trading": 64,
+  "20: doubt: split-size step": 37,
+  "5: doubt: split-size step": 15,
+  "1: doubt: split-size step": 8,
+  "20: fewer than three like stocks": 161,
+  "1: fewer than three like stocks": 23,
+  "5: fewer than three like stocks": 53,
+  "20: doubt: hole": 492,
+  "20: held-back years": 4628,
+  "5: held-back years": 129,
+  "5: doubt: hole": 55,
+  "1: could not be bought": 13,
+  "5: could not be bought": 13,
+  "20: could not be bought": 13,
+  "20: no SPY price": 33,
+  "5: no SPY price": 32,
+  "1: no SPY price": 20,
+  "20: no price yet": 39,
+  "20: not over": 2354,
+  "5: no price yet": 23,
+  "5: not over": 1057,
+  "1: not started": 1,
+  "5: not started": 1
+ },
+ "before": {
+  "up": {
+   "waves": 6143,
+   "followers": 172366,
+   "onTheDay": {
+    "mean": 0.003647689358881157,
+    "error": 0.00024194582280495465,
+    "calls": 172366,
+    "days": 1945,
+    "sameWay": 0.5424039543761531
+   },
+   "overnight": {
+    "mean": 0.00005683280482696154,
+    "error": 0.00008428549873929915,
+    "calls": 171395,
+    "days": 1945,
+    "sameWay": 0.4937075177222206
+   }
+  },
+  "down": {
+   "waves": 5636,
+   "followers": 159925,
+   "onTheDay": {
+    "mean": -0.0030504302227347805,
+    "error": 0.00022564224108926923,
+    "calls": 159923,
+    "days": 1842,
+    "sameWay": 0.5407414818381346
+   },
+   "overnight": {
+    "mean": 0.0001512329395901103,
+    "error": 0.00010540444939176204,
+    "calls": 158898,
+    "days": 1842,
+    "sameWay": 0.5047577691349168
+   }
+  }
+ },
+ "cells": [
+  {
+   "way": "up",
+   "group": "all",
+   "what": "All others of the industry",
+   "h": 1,
+   "calls": 172308,
+   "days": 1944,
+   "rose": 0.5070629338161896,
+   "fell": 0.4842839566357917,
+   "aheadOfLike": 0.49919330501195536,
+   "aheadOfSpy": 0.5012999976785756,
+   "overLike": 0.00004898007877787015,
+   "error": 0.0001577834657719754,
+   "overLikeAfterCosts": -0.006558820661375077,
+   "overSpyAfterCosts": -0.006343204838414027,
+   "cost": 0.006541364083061289,
+   "tBuy": -41.84411533125045,
+   "pBuy": 1,
+   "tStay": 0.3104259279527736,
+   "pStay": 0.6218648132049441,
+   "halvesBuy": [
+    {
+     "calls": 39584,
+     "days": 785,
+     "overLike": -0.006821305282997014,
+     "overSpy": -0.0066642277947155165
+    },
+    {
+     "calls": 132724,
+     "days": 1159,
+     "overLike": -0.006381037720932276,
+     "overSpy": -0.00612577341417185
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 39584,
+     "days": 785,
+     "overLike": -0.0000347908803328572,
+     "overSpy": 0.0001222866079486435
+    },
+    {
+     "calls": 132724,
+     "days": 1159,
+     "overLike": 0.00010571882157504101,
+     "overSpy": 0.00036098312833547316
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "up",
+   "group": "big",
+   "what": "After a move of 20% or more",
+   "h": 1,
+   "calls": 46585,
+   "days": 870,
+   "rose": 0.5144359772458946,
+   "fell": 0.47712783084683913,
+   "aheadOfLike": 0.5016636256305678,
+   "aheadOfSpy": 0.5151014274981217,
+   "overLike": -0.00012126584904863142,
+   "error": 0.00031669145668624743,
+   "overLikeAfterCosts": -0.0066590364488033705,
+   "overSpyAfterCosts": -0.00605263249266446,
+   "cost": 0.006461533244326051,
+   "tBuy": -21.203649379952342,
+   "pBuy": 1,
+   "tStay": -0.38291481026206503,
+   "pStay": 0.3509382862472833,
+   "halvesBuy": [
+    {
+     "calls": 5958,
+     "days": 254,
+     "overLike": -0.006655417782795942,
+     "overSpy": -0.005773253067861739
+    },
+    {
+     "calls": 40627,
+     "days": 616,
+     "overLike": -0.0066605285610856725,
+     "overSpy": -0.006167831151592846
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 5958,
+     "days": 254,
+     "overLike": 0.00011046409896867874,
+     "overSpy": 0.0009926288139028806
+    },
+    {
+     "calls": 40627,
+     "days": 616,
+     "overLike": -0.00021681683410771686,
+     "overSpy": 0.0002758805753851091
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "up",
+   "group": "heavier",
+   "what": "The first stock trades three times as much or more",
+   "h": 1,
+   "calls": 48452,
+   "days": 1691,
+   "rose": 0.5009700321968134,
+   "fell": 0.4870387187319409,
+   "aheadOfLike": 0.4942210847849418,
+   "aheadOfSpy": 0.4990712457690085,
+   "overLike": -0.0008482136850684833,
+   "error": 0.0002950882610435115,
+   "overLikeAfterCosts": -0.00941158718109654,
+   "overSpyAfterCosts": -0.009010620579328898,
+   "cost": 0.008004207767674814,
+   "tBuy": -31.861635858300605,
+   "pBuy": 1,
+   "tStay": -2.8744406235238618,
+   "pStay": 0.002049037420812083,
+   "halvesBuy": [
+    {
+     "calls": 8867,
+     "days": 629,
+     "overLike": -0.009789691659278722,
+     "overSpy": -0.009466004299071972
+    },
+    {
+     "calls": 39585,
+     "days": 1062,
+     "overLike": -0.009187643944960362,
+     "overSpy": -0.008740906492965071
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 8867,
+     "days": 629,
+     "overLike": -0.0008326221844625007,
+     "overSpy": -0.000508934824255762
+    },
+    {
+     "calls": 39585,
+     "days": 1062,
+     "overLike": -0.000857448199080878,
+     "overSpy": -0.0004107107470855651
+    }
+   ],
+   "buy": 1,
+   "stay": 0.3738029694824329,
+   "word": "did not hold up"
+  },
+  {
+   "way": "up",
+   "group": "still",
+   "what": "Had not moved with it (less than 1%)",
+   "h": 1,
+   "calls": 64580,
+   "days": 1920,
+   "rose": 0.512914214927222,
+   "fell": 0.4779807990089811,
+   "aheadOfLike": 0.5020594611334779,
+   "aheadOfSpy": 0.5032672654072469,
+   "overLike": 0.00022345646288894242,
+   "error": 0.00017410113312893257,
+   "overLikeAfterCosts": -0.00621397807758482,
+   "overSpyAfterCosts": -0.005992192361661281,
+   "cost": 0.006419029921692279,
+   "tBuy": -35.838398835766384,
+   "pBuy": 1,
+   "tStay": 1.2834865510235318,
+   "pStay": 0.9002616837771606,
+   "halvesBuy": [
+    {
+     "calls": 16966,
+     "days": 773,
+     "overLike": -0.006302547794264365,
+     "overSpy": -0.006175586969808072
+    },
+    {
+     "calls": 47614,
+     "days": 1147,
+     "overLike": -0.006154288111592408,
+     "overSpy": -0.005868596867243243
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 16966,
+     "days": 773,
+     "overLike": 0.0002463873419183929,
+     "overSpy": 0.0003733481663746884
+    },
+    {
+     "calls": 47614,
+     "days": 1147,
+     "overLike": 0.00020800260980283477,
+     "overSpy": 0.0004936938541520092
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "up",
+   "group": "moved",
+   "what": "Had already moved 3% or more the same way",
+   "h": 1,
+   "calls": 27163,
+   "days": 1653,
+   "rose": 0.4935758200493318,
+   "fell": 0.4991716673416044,
+   "aheadOfLike": 0.4959687810624747,
+   "aheadOfSpy": 0.4935390052645142,
+   "overLike": -0.000722231281843826,
+   "error": 0.0004413134079258194,
+   "overLikeAfterCosts": -0.007599382270262335,
+   "overSpyAfterCosts": -0.007466111914881389,
+   "cost": 0.006679013220057648,
+   "tBuy": -17.27519513844826,
+   "pBuy": 1,
+   "tStay": -1.6365496014234542,
+   "pStay": 0.050957543562577645,
+   "halvesBuy": [
+    {
+     "calls": 4505,
+     "days": 614,
+     "overLike": -0.007902156126482382,
+     "overSpy": -0.007724327487766855
+    },
+    {
+     "calls": 22658,
+     "days": 1039,
+     "overLike": -0.007420457200272787,
+     "overSpy": -0.007313518688941357
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 4505,
+     "days": 614,
+     "overLike": -0.0007794145007248734,
+     "overSpy": -0.0006015858620093465
+    },
+    {
+     "calls": 22658,
+     "days": 1039,
+     "overLike": -0.0006884386962875532,
+     "overSpy": -0.0005815001849561303
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "up",
+   "group": "few",
+   "what": "Small industry (15 stocks or fewer)",
+   "h": 1,
+   "calls": 16097,
+   "days": 1263,
+   "rose": 0.49468845126421074,
+   "fell": 0.49568242529663914,
+   "aheadOfLike": 0.4958066720506927,
+   "aheadOfSpy": 0.49021556811828293,
+   "overLike": 0.00006411519411784843,
+   "error": 0.0002942308011710568,
+   "overLikeAfterCosts": -0.006489202366267495,
+   "overSpyAfterCosts": -0.006477688785903994,
+   "cost": 0.0065312653943036016,
+   "tBuy": -22.158370411897536,
+   "pBuy": 1,
+   "tStay": 0.21790782563438632,
+   "pStay": 0.5862319212658434,
+   "halvesBuy": [
+    {
+     "calls": 6326,
+     "days": 552,
+     "overLike": -0.00694661901012463,
+     "overSpy": -0.006930293210353453
+    },
+    {
+     "calls": 9771,
+     "days": 711,
+     "overLike": -0.006134077208167425,
+     "overSpy": -0.006126299696879935
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 6326,
+     "days": 552,
+     "overLike": -0.00023367295177814472,
+     "overSpy": -0.00021734715200695984
+    },
+    {
+     "calls": 9771,
+     "days": 711,
+     "overLike": 0.0002953093664590415,
+     "overSpy": 0.00030308687774653224
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "up",
+   "group": "again",
+   "what": "A second stock moved the same way within five sessions",
+   "h": 1,
+   "calls": 79224,
+   "days": 936,
+   "rose": 0.5150207007977381,
+   "fell": 0.4772291224881349,
+   "aheadOfLike": 0.5035469049782894,
+   "aheadOfSpy": 0.5064626880743209,
+   "overLike": 0.000011420278424388412,
+   "error": 0.00031453319433244356,
+   "overLikeAfterCosts": -0.00654809800002491,
+   "overSpyAfterCosts": -0.0061408841622420315,
+   "cost": 0.006494715350759159,
+   "tBuy": -20.98696493896001,
+   "pBuy": 1,
+   "tStay": 0.03630865876851724,
+   "pStay": 0.514478002061308,
+   "halvesBuy": [
+    {
+     "calls": 13026,
+     "days": 302,
+     "overLike": -0.0070492291808427,
+     "overSpy": -0.006745785871337991
+    },
+    {
+     "calls": 66198,
+     "days": 634,
+     "overLike": -0.006309388825565965,
+     "overSpy": -0.005852744862325659
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 13026,
+     "days": 302,
+     "overLike": -0.00027727514753628793,
+     "overSpy": 0.00002616816196841845
+    },
+    {
+     "calls": 66198,
+     "days": 634,
+     "overLike": 0.00014893765798294374,
+     "overSpy": 0.0006055816212232538
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "up",
+   "group": "all",
+   "what": "All others of the industry",
+   "h": 5,
+   "calls": 171505,
+   "days": 1939,
+   "rose": 0.5082942188274394,
+   "fell": 0.48856301565552024,
+   "aheadOfLike": 0.49277280545756685,
+   "aheadOfSpy": 0.489227719308475,
+   "overLike": -0.000031839325893118716,
+   "error": 0.00045553304548001314,
+   "overLikeAfterCosts": -0.006652380897351615,
+   "overSpyAfterCosts": -0.006375812475921678,
+   "cost": 0.00655258214103819,
+   "tBuy": -14.659537442119559,
+   "pBuy": 1,
+   "tStay": -0.06989465684002873,
+   "pStay": 0.4721633830423999,
+   "halvesBuy": [
+    {
+     "calls": 39584,
+     "days": 785,
+     "overLike": -0.006657797316293858,
+     "overSpy": -0.005758421745259691
+    },
+    {
+     "calls": 131921,
+     "days": 1154,
+     "overLike": -0.006648696418261801,
+     "overSpy": -0.006795787972949096
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 39584,
+     "days": 785,
+     "overLike": 0.00014651743499029382,
+     "overSpy": 0.0010458930060244674
+    },
+    {
+     "calls": 131921,
+     "days": 1154,
+     "overLike": -0.00015316519876441723,
+     "overSpy": -0.00030025675345172093
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "up",
+   "group": "big",
+   "what": "After a move of 20% or more",
+   "h": 5,
+   "calls": 46213,
+   "days": 867,
+   "rose": 0.5064375824984312,
+   "fell": 0.4907060783762145,
+   "aheadOfLike": 0.4925670265942484,
+   "aheadOfSpy": 0.4932378335100513,
+   "overLike": 0.00017799575600280476,
+   "error": 0.0008976770297558456,
+   "overLikeAfterCosts": -0.0063645907062439095,
+   "overSpyAfterCosts": -0.00627980113236652,
+   "cost": 0.006472308371521156,
+   "tBuy": -7.146527695652422,
+   "pBuy": 0.9999999999906649,
+   "tStay": 0.1982848509014616,
+   "pStay": 0.578482643638111,
+   "halvesBuy": [
+    {
+     "calls": 5958,
+     "days": 254,
+     "overLike": -0.006164709995906024,
+     "overSpy": -0.005002397733505141
+    },
+    {
+     "calls": 40255,
+     "days": 613,
+     "overLike": -0.006447412403512793,
+     "overSpy": -0.006809100419986079
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 5958,
+     "days": 254,
+     "overLike": 0.0006189503232405065,
+     "overSpy": 0.0017812625856413933
+    },
+    {
+     "calls": 40255,
+     "days": 613,
+     "overLike": -0.000004716250650337678,
+     "overSpy": -0.0003664042671236338
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "up",
+   "group": "heavier",
+   "what": "The first stock trades three times as much or more",
+   "h": 5,
+   "calls": 48173,
+   "days": 1686,
+   "rose": 0.49897245344902746,
+   "fell": 0.4968966018309011,
+   "aheadOfLike": 0.4851887987046686,
+   "aheadOfSpy": 0.47925186307682727,
+   "overLike": -0.0003604041301335256,
+   "error": 0.0008198108253862758,
+   "overLikeAfterCosts": -0.008948169373101915,
+   "overSpyAfterCosts": -0.007950042294207938,
+   "cost": 0.008017352580738173,
+   "tBuy": -10.973854931136868,
+   "pBuy": 1,
+   "tStay": -0.4396186522222508,
+   "pStay": 0.3302875863408403,
+   "halvesBuy": [
+    {
+     "calls": 8867,
+     "days": 629,
+     "overLike": -0.008994762941115243,
+     "overSpy": -0.007113172639325447
+    },
+    {
+     "calls": 39306,
+     "days": 1057,
+     "overLike": -0.00892044245325289,
+     "overSpy": -0.008448047036801206
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 8867,
+     "days": 629,
+     "overLike": -0.0000029040454102067945,
+     "overSpy": 0.001878686256379596
+    },
+    {
+     "calls": 39306,
+     "days": 1057,
+     "overLike": -0.000573145429368121,
+     "overSpy": -0.00010075001291644117
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "up",
+   "group": "still",
+   "what": "Had not moved with it (less than 1%)",
+   "h": 5,
+   "calls": 64331,
+   "days": 1916,
+   "rose": 0.5129408838662542,
+   "fell": 0.4836548475851456,
+   "aheadOfLike": 0.49952588954003513,
+   "aheadOfSpy": 0.49525112309772895,
+   "overLike": -0.0001111054309852288,
+   "error": 0.0005361730414295214,
+   "overLikeAfterCosts": -0.006558144038010455,
+   "overSpyAfterCosts": -0.006351439732266055,
+   "cost": 0.006423979809046582,
+   "tBuy": -12.275726787939648,
+   "pBuy": 1,
+   "tStay": -0.20721935345537756,
+   "pStay": 0.41799385733591143,
+   "halvesBuy": [
+    {
+     "calls": 16966,
+     "days": 773,
+     "overLike": -0.0066983301341023115,
+     "overSpy": -0.0061904141916704946
+    },
+    {
+     "calls": 47365,
+     "days": 1143,
+     "overLike": -0.006463337518081336,
+     "overSpy": -0.0064603397697816775
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 16966,
+     "days": 773,
+     "overLike": -0.00013812656713810625,
+     "overSpy": 0.00036978937529371503
+    },
+    {
+     "calls": 47365,
+     "days": 1143,
+     "overLike": -0.00009283129428691426,
+     "overSpy": -0.0000898335459872669
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "up",
+   "group": "moved",
+   "what": "Had already moved 3% or more the same way",
+   "h": 5,
+   "calls": 26985,
+   "days": 1648,
+   "rose": 0.4989438576987215,
+   "fell": 0.4982768204558088,
+   "aheadOfLike": 0.4730776357235501,
+   "aheadOfSpy": 0.4712988697424495,
+   "overLike": 0.0005685352343005034,
+   "error": 0.0013034237234083171,
+   "overLikeAfterCosts": -0.0063307619571669705,
+   "overSpyAfterCosts": -0.006059449733044632,
+   "cost": 0.006700783832738119,
+   "tBuy": -4.889858402500944,
+   "pBuy": 0.999999110962955,
+   "tStay": 0.4361860414922041,
+   "pStay": 0.6684664287255009,
+   "halvesBuy": [
+    {
+     "calls": 4505,
+     "days": 614,
+     "overLike": -0.0045044538898452585,
+     "overSpy": -0.0029850266969232995
+    },
+    {
+     "calls": 22480,
+     "days": 1034,
+     "overLike": -0.007415242763100767,
+     "overSpy": -0.007885074243855554
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 4505,
+     "days": 614,
+     "overLike": 0.0026617420578530894,
+     "overSpy": 0.004181169250775052
+    },
+    {
+     "calls": 22480,
+     "days": 1034,
+     "overLike": -0.0006744328408071261,
+     "overSpy": -0.0011442643215619074
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "up",
+   "group": "few",
+   "what": "Small industry (15 stocks or fewer)",
+   "h": 5,
+   "calls": 16039,
+   "days": 1259,
+   "rose": 0.5252197767940645,
+   "fell": 0.47122638568489306,
+   "aheadOfLike": 0.49653968451898495,
+   "aheadOfSpy": 0.49641498846561505,
+   "overLike": 0.0008246506370046688,
+   "error": 0.0008789649254821664,
+   "overLikeAfterCosts": -0.005751475349061756,
+   "overSpyAfterCosts": -0.0053394631364080385,
+   "cost": 0.00656376863604433,
+   "tBuy": -6.567354040948936,
+   "pBuy": 0.9999999998487025,
+   "tStay": 0.9382065348651962,
+   "pStay": 0.8254703409875465,
+   "halvesBuy": [
+    {
+     "calls": 6326,
+     "days": 552,
+     "overLike": -0.006796129813872969,
+     "overSpy": -0.0059368392267973285
+    },
+    {
+     "calls": 9713,
+     "days": 707,
+     "overLike": -0.0049358469691808595,
+     "overSpy": -0.004873053515623192
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 6326,
+     "days": 552,
+     "overLike": -0.00006323862795140219,
+     "overSpy": 0.0007960519591242373
+    },
+    {
+     "calls": 9713,
+     "days": 707,
+     "overLike": 0.0015178824252023364,
+     "overSpy": 0.001580675878760003
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "up",
+   "group": "again",
+   "what": "A second stock moved the same way within five sessions",
+   "h": 5,
+   "calls": 78795,
+   "days": 933,
+   "rose": 0.5002094041500095,
+   "fell": 0.49690970239228377,
+   "aheadOfLike": 0.49189669395266195,
+   "aheadOfSpy": 0.4841550859826131,
+   "overLike": 0.0004290384601436318,
+   "error": 0.0008584185640626869,
+   "overLikeAfterCosts": -0.0061444545003253226,
+   "overSpyAfterCosts": -0.006109429197067393,
+   "cost": 0.006496834838543667,
+   "tBuy": -7.2161905749297635,
+   "pBuy": 0.9999999999916213,
+   "tStay": 0.4998010039683868,
+   "pStay": 0.6910705014898174,
+   "halvesBuy": [
+    {
+     "calls": 13026,
+     "days": 302,
+     "overLike": -0.005060625716619561,
+     "overSpy": -0.002704538676208962
+    },
+    {
+     "calls": 65769,
+     "days": 631,
+     "overLike": -0.00666318079617183,
+     "overSpy": -0.007739028146828489
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 13026,
+     "days": 302,
+     "overLike": 0.0017494828379264072,
+     "overSpy": 0.004105569878337004
+    },
+    {
+     "calls": 65769,
+     "days": 631,
+     "overLike": -0.00020293333397744238,
+     "overSpy": -0.0012787806846340992
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "up",
+   "group": "all",
+   "what": "All others of the industry",
+   "h": 20,
+   "calls": 167884,
+   "days": 1913,
+   "rose": 0.5156953610826523,
+   "fell": 0.4832086440637583,
+   "aheadOfLike": 0.48657406304353007,
+   "aheadOfSpy": 0.4788663601057873,
+   "overLike": 0.0005045530467828837,
+   "error": 0.0009264278886385461,
+   "overLikeAfterCosts": -0.006166523716230337,
+   "overSpyAfterCosts": -0.00575103663732825,
+   "cost": 0.006596716947517007,
+   "tBuy": -6.678819603611381,
+   "pBuy": 0.9999999976834903,
+   "tStay": 0.5446220401723457,
+   "pStay": 0.7061350561567378,
+   "halvesBuy": [
+    {
+     "calls": 39583,
+     "days": 785,
+     "overLike": -0.00487596689994638,
+     "overSpy": -0.001837987725311863
+    },
+    {
+     "calls": 128301,
+     "days": 1128,
+     "overLike": -0.007064650578626506,
+     "overSpy": -0.00847421340677228
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 39583,
+     "days": 785,
+     "overLike": 0.0019970826569789494,
+     "overSpy": 0.005035061831613462
+    },
+    {
+     "calls": 128301,
+     "days": 1128,
+     "overLike": -0.0005341311234333524,
+     "overSpy": -0.0019436939515791092
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "up",
+   "group": "big",
+   "what": "After a move of 20% or more",
+   "h": 20,
+   "calls": 44911,
+   "days": 856,
+   "rose": 0.49854155997417116,
+   "fell": 0.5005009908485671,
+   "aheadOfLike": 0.4809289483645432,
+   "aheadOfSpy": 0.4793480439090646,
+   "overLike": 0.0002965998432405499,
+   "error": 0.0016422270864884716,
+   "overLikeAfterCosts": -0.006282918477234896,
+   "overSpyAfterCosts": -0.005231907306991706,
+   "cost": 0.006489437801703629,
+   "tBuy": -3.86432588042958,
+   "pBuy": 0.9998473671136908,
+   "tStay": 0.1806083005699054,
+   "pStay": 0.5713186004034109,
+   "halvesBuy": [
+    {
+     "calls": 5958,
+     "days": 254,
+     "overLike": -0.00569121088526328,
+     "overSpy": 0.0014977369028289307
+    },
+    {
+     "calls": 38953,
+     "days": 602,
+     "overLike": -0.006532575833315953,
+     "overSpy": -0.0080713252958529
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 5958,
+     "days": 254,
+     "overLike": 0.0011787714611804496,
+     "overSpy": 0.008367719249272662
+    },
+    {
+     "calls": 38953,
+     "days": 602,
+     "overLike": -0.00007561210187030473,
+     "overSpy": -0.0016143615644072602
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "up",
+   "group": "heavier",
+   "what": "The first stock trades three times as much or more",
+   "h": 20,
+   "calls": 46951,
+   "days": 1662,
+   "rose": 0.495474004813529,
+   "fell": 0.5032054695320654,
+   "aheadOfLike": 0.47613469361674937,
+   "aheadOfSpy": 0.46742348405784756,
+   "overLike": -0.0009973476108438523,
+   "error": 0.0018914144857275948,
+   "overLikeAfterCosts": -0.00964657265440784,
+   "overSpyAfterCosts": -0.00813102510066254,
+   "cost": 0.008067985946753155,
+   "tBuy": -5.123890657575856,
+   "pBuy": 0.9999986236903837,
+   "tStay": -0.5273025126801806,
+   "pStay": 0.2998654065111076,
+   "halvesBuy": [
+    {
+     "calls": 8866,
+     "days": 629,
+     "overLike": -0.006942529543996152,
+     "overSpy": -0.001814062139683999
+    },
+    {
+     "calls": 38085,
+     "days": 1033,
+     "overLike": -0.011293080995597539,
+     "overSpy": -0.011977462373126715
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 8866,
+     "days": 629,
+     "overLike": 0.0021506522262886934,
+     "overSpy": 0.0072791196306008525
+    },
+    {
+     "calls": 38085,
+     "days": 1033,
+     "overLike": -0.002914183910511202,
+     "overSpy": -0.0035985652880403756
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "up",
+   "group": "still",
+   "what": "Had not moved with it (less than 1%)",
+   "h": 20,
+   "calls": 63209,
+   "days": 1890,
+   "rose": 0.52316916894746,
+   "fell": 0.4757550348842728,
+   "aheadOfLike": 0.49627426474078057,
+   "aheadOfSpy": 0.4839500704013669,
+   "overLike": -0.0001230512181328372,
+   "error": 0.0010062365522552224,
+   "overLikeAfterCosts": -0.006610380699493958,
+   "overSpyAfterCosts": -0.006839328325074618,
+   "cost": 0.006461900267482218,
+   "tBuy": -6.597881893168219,
+   "pBuy": 0.9999999967499321,
+   "tStay": -0.12228855914352277,
+   "pStay": 0.4515090196650964,
+   "halvesBuy": [
+    {
+     "calls": 16966,
+     "days": 773,
+     "overLike": -0.006213984926908714,
+     "overSpy": -0.0038357679434309305
+    },
+    {
+     "calls": 46243,
+     "days": 1117,
+     "overLike": -0.006884699349635771,
+     "overSpy": -0.008917888911476187
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 16966,
+     "days": 773,
+     "overLike": 0.00040000799786212954,
+     "overSpy": 0.0027782249813399127
+    },
+    {
+     "calls": 46243,
+     "days": 1117,
+     "overLike": -0.00048502505337375825,
+     "overSpy": -0.0025182146152141825
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "up",
+   "group": "moved",
+   "what": "Had already moved 3% or more the same way",
+   "h": 20,
+   "calls": 26319,
+   "days": 1622,
+   "rose": 0.5002469698696759,
+   "fell": 0.498803146016186,
+   "aheadOfLike": 0.46905277556138153,
+   "aheadOfSpy": 0.46331547551198754,
+   "overLike": 0.002428283918307703,
+   "error": 0.0027470176386772474,
+   "overLikeAfterCosts": -0.004524747699916329,
+   "overSpyAfterCosts": -0.004275487749774447,
+   "cost": 0.0067416270325648085,
+   "tBuy": -1.6608713200989362,
+   "pBuy": 0.9492542255628615,
+   "tStay": 0.8839709960788523,
+   "pStay": 0.8100367923796943,
+   "halvesBuy": [
+    {
+     "calls": 4505,
+     "days": 614,
+     "overLike": -0.0017666221105182719,
+     "overSpy": 0.0015821530126338807
+    },
+    {
+     "calls": 21814,
+     "days": 1008,
+     "overLike": -0.006204796422029827,
+     "overSpy": -0.007843534801479502
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 4505,
+     "days": 614,
+     "overLike": 0.005481821755713097,
+     "overSpy": 0.008830596878865246
+    },
+    {
+     "calls": 21814,
+     "days": 1008,
+     "overLike": 0.0005682916244913266,
+     "overSpy": -0.0010704467549583715
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "up",
+   "group": "few",
+   "what": "Small industry (15 stocks or fewer)",
+   "h": 20,
+   "calls": 15863,
+   "days": 1243,
+   "rose": 0.5360902729622392,
+   "fell": 0.4623967723633613,
+   "aheadOfLike": 0.48609972892895414,
+   "aheadOfSpy": 0.4889995587215533,
+   "overLike": 0.0005928495999129859,
+   "error": 0.0016421429982019138,
+   "overLikeAfterCosts": -0.0060313947128497435,
+   "overSpyAfterCosts": -0.0038946164237444046,
+   "cost": 0.006613593355685593,
+   "tBuy": -3.6946348163467464,
+   "pBuy": 0.9997792728201573,
+   "tStay": 0.3610219089093547,
+   "pStay": 0.640397875812815,
+   "halvesBuy": [
+    {
+     "calls": 6326,
+     "days": 552,
+     "overLike": -0.005003180429365318,
+     "overSpy": -0.00040697047997550995
+    },
+    {
+     "calls": 9537,
+     "days": 691,
+     "overLike": -0.00685277573236262,
+     "overSpy": -0.006680695383166159
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 6326,
+     "days": 552,
+     "overLike": 0.0018167135396282234,
+     "overSpy": 0.006412923489018035
+    },
+    {
+     "calls": 9537,
+     "days": 691,
+     "overLike": -0.00038482463268153577,
+     "overSpy": -0.00021274428348509904
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "up",
+   "group": "again",
+   "what": "A second stock moved the same way within five sessions",
+   "h": 20,
+   "calls": 76662,
+   "days": 915,
+   "rose": 0.5081265816180115,
+   "fell": 0.49088205369022464,
+   "aheadOfLike": 0.48582087605332497,
+   "aheadOfSpy": 0.47914220865617907,
+   "overLike": 0.0023925242877544457,
+   "error": 0.0018874127441216063,
+   "overLikeAfterCosts": -0.004244933918049553,
+   "overSpyAfterCosts": -0.0025808201483012824,
+   "cost": 0.006533934917448693,
+   "tBuy": -2.25726218011263,
+   "pBuy": 0.985924261644394,
+   "tStay": 1.2676211365034076,
+   "pStay": 0.894753621318878,
+   "halvesBuy": [
+    {
+     "calls": 13026,
+     "days": 302,
+     "overLike": -0.000979679705503914,
+     "overSpy": 0.008015986597037136
+    },
+    {
+     "calls": 63636,
+     "days": 613,
+     "overLike": -0.005853590968928486,
+     "overSpy": -0.00780143293311727
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 13026,
+     "days": 302,
+     "overLike": 0.005962293806736959,
+     "overSpy": 0.014957960109278017
+    },
+    {
+     "calls": 63636,
+     "days": 613,
+     "overLike": 0.0006338450141284783,
+     "overSpy": -0.0013139969500603063
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "down",
+   "group": "all",
+   "what": "All others of the industry",
+   "h": 1,
+   "calls": 159854,
+   "days": 1842,
+   "rose": 0.49397575287449796,
+   "fell": 0.4971348855830946,
+   "aheadOfLike": 0.4971286298747607,
+   "aheadOfSpy": 0.4903974877075331,
+   "overLike": 0.00001916089596543664,
+   "error": 0.00016021464553110846,
+   "overLikeAfterCosts": -0.006559769820776465,
+   "overSpyAfterCosts": -0.006747180166653187,
+   "cost": 0.006483030324561005,
+   "tBuy": -41.17611150437769,
+   "pBuy": 1,
+   "tStay": 0.11959515874418747,
+   "pStay": 0.5475915480991982,
+   "halvesBuy": [
+    {
+     "calls": 31078,
+     "days": 727,
+     "overLike": -0.006577441565089739,
+     "overSpy": -0.006383750636719509
+    },
+    {
+     "calls": 128776,
+     "days": 1115,
+     "overLike": -0.006548247526502237,
+     "overSpy": -0.006984142739085304
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 31078,
+     "days": 727,
+     "overLike": 0.00018565972909404945,
+     "overSpy": 0.00037935065746427994
+    },
+    {
+     "calls": 128776,
+     "days": 1115,
+     "overLike": -0.0000893993297605741,
+     "overSpy": -0.0005252945423436192
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "down",
+   "group": "big",
+   "what": "After a move of 20% or more",
+   "h": 1,
+   "calls": 38245,
+   "days": 739,
+   "rose": 0.49773826644005753,
+   "fell": 0.49441757092430383,
+   "aheadOfLike": 0.4911753170349065,
+   "aheadOfSpy": 0.4904954896064845,
+   "overLike": -0.00023436012696064732,
+   "error": 0.00031144529267919423,
+   "overLikeAfterCosts": -0.006801782991982435,
+   "overSpyAfterCosts": -0.0066947436919218934,
+   "cost": 0.006470994411513032,
+   "tBuy": -21.950109773886805,
+   "pBuy": 1,
+   "tStay": -0.7524921148898247,
+   "pStay": 0.2259975566799426,
+   "halvesBuy": [
+    {
+     "calls": 4700,
+     "days": 204,
+     "overLike": -0.006419837807854025,
+     "overSpy": -0.0060867751360479
+    },
+    {
+     "calls": 33545,
+     "days": 535,
+     "overLike": -0.006947421903313651,
+     "overSpy": -0.0069265672160308475
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 4700,
+     "days": 204,
+     "overLike": 0.0003990255810330908,
+     "overSpy": 0.0007320882528392137
+    },
+    {
+     "calls": 33545,
+     "days": 535,
+     "overLike": -0.00047587542496199854,
+     "overSpy": -0.0004550207376791961
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "down",
+   "group": "heavier",
+   "what": "The first stock trades three times as much or more",
+   "h": 1,
+   "calls": 44967,
+   "days": 1622,
+   "rose": 0.47550425867858653,
+   "fell": 0.511130384504192,
+   "aheadOfLike": 0.4962528076144728,
+   "aheadOfSpy": 0.4796628638779549,
+   "overLike": 0.0000702138009854788,
+   "error": 0.0003200532848523517,
+   "overLikeAfterCosts": -0.00849714900080162,
+   "overSpyAfterCosts": -0.008884981818650377,
+   "cost": 0.007962733136221605,
+   "tBuy": -26.6715838137909,
+   "pBuy": 1,
+   "tStay": 0.2193815977169868,
+   "pStay": 0.5868097880328986,
+   "halvesBuy": [
+    {
+     "calls": 7570,
+     "days": 610,
+     "overLike": -0.008678623048015638,
+     "overSpy": -0.008439796983857656
+    },
+    {
+     "calls": 37397,
+     "days": 1012,
+     "overLike": -0.008387762470366279,
+     "overSpy": -0.009153324456223088
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 7570,
+     "days": 610,
+     "overLike": 0.00019350425369008882,
+     "overSpy": 0.000432330317848068
+    },
+    {
+     "calls": 37397,
+     "days": 1012,
+     "overLike": -0.0000041015904669043565,
+     "overSpy": -0.0007696635763237177
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "down",
+   "group": "still",
+   "what": "Had not moved with it (less than 1%)",
+   "h": 1,
+   "calls": 59074,
+   "days": 1811,
+   "rose": 0.5016589362494498,
+   "fell": 0.48840437417476384,
+   "aheadOfLike": 0.5021329180350069,
+   "aheadOfSpy": 0.495057047093476,
+   "overLike": 0.0002623669442484191,
+   "error": 0.00018166398933185134,
+   "overLikeAfterCosts": -0.006159544665603302,
+   "overSpyAfterCosts": -0.006268261734012582,
+   "cost": 0.006374763225164476,
+   "tBuy": -33.72695443128645,
+   "pBuy": 1,
+   "tStay": 1.4442429961677496,
+   "pStay": 0.9255781468381099,
+   "halvesBuy": [
+    {
+     "calls": 12903,
+     "days": 702,
+     "overLike": -0.006065905764553503,
+     "overSpy": -0.005846719110378445
+    },
+    {
+     "calls": 46171,
+     "days": 1109,
+     "overLike": -0.0062188183432741245,
+     "overSpy": -0.006535099355104729
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 12903,
+     "days": 702,
+     "overLike": 0.0004969434032977713,
+     "overSpy": 0.0007161300574728293
+    },
+    {
+     "calls": 46171,
+     "days": 1109,
+     "overLike": 0.00011387941110807179,
+     "overSpy": -0.00020240160072252934
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "down",
+   "group": "moved",
+   "what": "Had already moved 3% or more the same way",
+   "h": 1,
+   "calls": 25035,
+   "days": 1558,
+   "rose": 0.4744957060115838,
+   "fell": 0.5174755342520472,
+   "aheadOfLike": 0.48184541641701617,
+   "aheadOfSpy": 0.477052127022169,
+   "overLike": -0.0002560141893099232,
+   "error": 0.00045963851112406387,
+   "overLikeAfterCosts": -0.007073478295069318,
+   "overSpyAfterCosts": -0.007411640403038042,
+   "cost": 0.006574662445733132,
+   "tBuy": -15.442232473043948,
+   "pBuy": 1,
+   "tStay": -0.5569902937067448,
+   "pStay": 0.28880705683346664,
+   "halvesBuy": [
+    {
+     "calls": 3732,
+     "days": 547,
+     "overLike": -0.007155458387368452,
+     "overSpy": -0.0066586689557801655
+    },
+    {
+     "calls": 21303,
+     "days": 1011,
+     "overLike": -0.007029123091817463,
+     "overSpy": -0.007819034450169645
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 3732,
+     "days": 547,
+     "overLike": -0.000013485860412503959,
+     "overSpy": 0.00048330357117577907
+    },
+    {
+     "calls": 21303,
+     "days": 1011,
+     "overLike": -0.00038723376983107867,
+     "overSpy": -0.0011771451281832514
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "down",
+   "group": "few",
+   "what": "Small industry (15 stocks or fewer)",
+   "h": 1,
+   "calls": 15378,
+   "days": 1181,
+   "rose": 0.4838080374561061,
+   "fell": 0.5055924047340357,
+   "aheadOfLike": 0.487579659253479,
+   "aheadOfSpy": 0.4902458056964495,
+   "overLike": -0.00014689296026316952,
+   "error": 0.00027268837608000903,
+   "overLikeAfterCosts": -0.0066843372167035234,
+   "overSpyAfterCosts": -0.007003075415632492,
+   "cost": 0.006495336076729306,
+   "tBuy": -24.65871649472545,
+   "pBuy": 1,
+   "tStay": -0.5386843486869786,
+   "pStay": 0.29510313966583357,
+   "halvesBuy": [
+    {
+     "calls": 5933,
+     "days": 534,
+     "overLike": -0.006622471196866677,
+     "overSpy": -0.006650133982354645
+    },
+    {
+     "calls": 9445,
+     "days": 647,
+     "overLike": -0.006735398197527131,
+     "overSpy": -0.00729437483660677
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 5933,
+     "days": 534,
+     "overLike": 0.00007623776546555483,
+     "overSpy": 0.000048574979977582115
+    },
+    {
+     "calls": 9445,
+     "days": 647,
+     "overLike": -0.0003310534046822404,
+     "overSpy": -0.0008900300437618796
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "down",
+   "group": "again",
+   "what": "A second stock moved the same way within five sessions",
+   "h": 1,
+   "calls": 72844,
+   "days": 814,
+   "rose": 0.4872467190159794,
+   "fell": 0.5048597001812092,
+   "aheadOfLike": 0.49179067596507603,
+   "aheadOfSpy": 0.47964142551205313,
+   "overLike": -0.0003276943983504213,
+   "error": 0.00028805773887834337,
+   "overLikeAfterCosts": -0.0068261919399539095,
+   "overSpyAfterCosts": -0.007214929529940572,
+   "cost": 0.006397910482189655,
+   "tBuy": -23.883047385359095,
+   "pBuy": 1,
+   "tStay": -1.1375997035400525,
+   "pStay": 0.1278114096124855,
+   "halvesBuy": [
+    {
+     "calls": 8379,
+     "days": 218,
+     "overLike": -0.006096484870434571,
+     "overSpy": -0.005925065668301801
+    },
+    {
+     "calls": 64465,
+     "days": 596,
+     "overLike": -0.007093098217059988,
+     "overSpy": -0.007686725371949368
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 8379,
+     "days": 218,
+     "overLike": 0.0006415021947002922,
+     "overSpy": 0.0008129213968330606
+    },
+    {
+     "calls": 64465,
+     "days": 596,
+     "overLike": -0.0006821991924528632,
+     "overSpy": -0.0012758263473422573
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "down",
+   "group": "all",
+   "what": "All others of the industry",
+   "h": 5,
+   "calls": 159323,
+   "days": 1836,
+   "rose": 0.5084137255763449,
+   "fell": 0.48878692969627735,
+   "aheadOfLike": 0.4996955869522919,
+   "aheadOfSpy": 0.4910276607897165,
+   "overLike": 0.0003353058213136241,
+   "error": 0.000456729522002874,
+   "overLikeAfterCosts": -0.006249531551302846,
+   "overSpyAfterCosts": -0.007009217360852069,
+   "cost": 0.006494353873957087,
+   "tBuy": -13.724249111140596,
+   "pBuy": 1,
+   "tStay": 0.7341452767126233,
+   "pStay": 0.7682605340360447,
+   "halvesBuy": [
+    {
+     "calls": 31077,
+     "days": 727,
+     "overLike": -0.006930456803423865,
+     "overSpy": -0.006863475338662371
+    },
+    {
+     "calls": 128246,
+     "days": 1109,
+     "overLike": -0.005803154041571569,
+     "overSpy": -0.007104757892981836
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 31077,
+     "days": 727,
+     "overLike": -0.00016214813577721026,
+     "overSpy": -0.00009516667101571342
+    },
+    {
+     "calls": 128246,
+     "days": 1109,
+     "overLike": 0.0006614095425084277,
+     "overSpy": -0.0006401943089018242
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "down",
+   "group": "big",
+   "what": "After a move of 20% or more",
+   "h": 5,
+   "calls": 37900,
+   "days": 735,
+   "rose": 0.48881266490765174,
+   "fell": 0.508179419525066,
+   "aheadOfLike": 0.48952506596306067,
+   "aheadOfSpy": 0.47052770448548814,
+   "overLike": -0.0004229524442501648,
+   "error": 0.0008478665879804667,
+   "overLikeAfterCosts": -0.0069946660728796165,
+   "overSpyAfterCosts": -0.006832954267831289,
+   "cost": 0.006463654695165174,
+   "tBuy": -8.299867849113301,
+   "pBuy": 0.9999999999999842,
+   "tStay": -0.49884315556955156,
+   "pStay": 0.3092683793337553,
+   "halvesBuy": [
+    {
+     "calls": 4700,
+     "days": 204,
+     "overLike": -0.005577648038904451,
+     "overSpy": -0.005437335402812422
+    },
+    {
+     "calls": 33200,
+     "days": 531,
+     "overLike": -0.007539057181977414,
+     "overSpy": -0.007369124227273549
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 4700,
+     "days": 204,
+     "overLike": 0.001248857926530932,
+     "overSpy": 0.0013891705626229605
+    },
+    {
+     "calls": 33200,
+     "days": 531,
+     "overLike": -0.001065229874832733,
+     "overSpy": -0.0008952969201288756
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "down",
+   "group": "heavier",
+   "what": "The first stock trades three times as much or more",
+   "h": 5,
+   "calls": 44804,
+   "days": 1617,
+   "rose": 0.5053566645835194,
+   "fell": 0.4909159896437818,
+   "aheadOfLike": 0.4929247388626016,
+   "aheadOfSpy": 0.4804928131416838,
+   "overLike": 0.00021639543887408205,
+   "error": 0.0008608238878262727,
+   "overLikeAfterCosts": -0.008358492773033997,
+   "overSpyAfterCosts": -0.009488027230824104,
+   "cost": 0.007983740211854223,
+   "tBuy": -9.815482354618979,
+   "pBuy": 1,
+   "tStay": 0.2513817773116374,
+   "pStay": 0.5991416057473044,
+   "halvesBuy": [
+    {
+     "calls": 7569,
+     "days": 610,
+     "overLike": -0.0076371779447609285,
+     "overSpy": -0.007194573921692216
+    },
+    {
+     "calls": 37235,
+     "days": 1007,
+     "overLike": -0.00879543621419247,
+     "overSpy": -0.010877308778560394
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 7569,
+     "days": 610,
+     "overLike": 0.0012561349682196565,
+     "overSpy": 0.0016987389912883756
+    },
+    {
+     "calls": 37235,
+     "days": 1007,
+     "overLike": -0.00041343684801847086,
+     "overSpy": -0.002495309412386392
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "down",
+   "group": "still",
+   "what": "Had not moved with it (less than 1%)",
+   "h": 5,
+   "calls": 58939,
+   "days": 1805,
+   "rose": 0.5151258080388198,
+   "fell": 0.48188805375048777,
+   "aheadOfLike": 0.504504657357607,
+   "aheadOfSpy": 0.4925261711260795,
+   "overLike": 0.0007373828287351621,
+   "error": 0.0005350975683845714,
+   "overLikeAfterCosts": -0.005692173812276357,
+   "overSpyAfterCosts": -0.006472756606535311,
+   "cost": 0.006382208076491,
+   "tBuy": -10.71075538314048,
+   "pBuy": 1,
+   "tStay": 1.3780343479438304,
+   "pStay": 0.9153423792807691,
+   "halvesBuy": [
+    {
+     "calls": 12903,
+     "days": 702,
+     "overLike": -0.005805191502939792,
+     "overSpy": -0.005868552826216987
+    },
+    {
+     "calls": 46036,
+     "days": 1103,
+     "overLike": -0.0056202441487716364,
+     "overSpy": -0.00685729971966629
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 12903,
+     "days": 702,
+     "overLike": 0.0007671566233424884,
+     "overSpy": 0.0007037953000652921
+    },
+    {
+     "calls": 46036,
+     "days": 1103,
+     "overLike": 0.0007184334145789133,
+     "overSpy": -0.0005186221563157482
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "down",
+   "group": "moved",
+   "what": "Had already moved 3% or more the same way",
+   "h": 5,
+   "calls": 24882,
+   "days": 1555,
+   "rose": 0.5046620046620046,
+   "fell": 0.492645285748734,
+   "aheadOfLike": 0.4998794309139137,
+   "aheadOfSpy": 0.4945743911261153,
+   "overLike": 0.0007679374271145277,
+   "error": 0.0011912151572814693,
+   "overLikeAfterCosts": -0.006064304501833317,
+   "overSpyAfterCosts": -0.006735981175650693,
+   "cost": 0.006614191278642013,
+   "tBuy": -5.111590494602017,
+   "pBuy": 0.9999996833742247,
+   "tStay": 0.6446672730953789,
+   "pStay": 0.7401345322218115,
+   "halvesBuy": [
+    {
+     "calls": 3732,
+     "days": 547,
+     "overLike": -0.005392633462123139,
+     "overSpy": -0.004729403930809487
+    },
+    {
+     "calls": 21150,
+     "days": 1008,
+     "overLike": -0.006428792655326838,
+     "overSpy": -0.00782486783530162
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 3732,
+     "days": 547,
+     "overLike": 0.0017672569416536266,
+     "overSpy": 0.002430486472967281
+    },
+    {
+     "calls": 21150,
+     "days": 1008,
+     "overLike": 0.00022564796833190036,
+     "overSpy": -0.0011704272116428828
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "down",
+   "group": "few",
+   "what": "Small industry (15 stocks or fewer)",
+   "h": 5,
+   "calls": 15330,
+   "days": 1176,
+   "rose": 0.5001956947162427,
+   "fell": 0.4964774951076321,
+   "aheadOfLike": 0.5024135681669928,
+   "aheadOfSpy": 0.48643183300717546,
+   "overLike": 0.00038981224331160753,
+   "error": 0.0007688688776832166,
+   "overLikeAfterCosts": -0.006154913494070928,
+   "overSpyAfterCosts": -0.006687177507705396,
+   "cost": 0.006498953059144248,
+   "tBuy": -8.081922026315715,
+   "pBuy": 0.9999999999999838,
+   "tStay": 0.5069944364066391,
+   "pStay": 0.693685383234699,
+   "halvesBuy": [
+    {
+     "calls": 5933,
+     "days": 534,
+     "overLike": -0.0062258479830488616,
+     "overSpy": -0.007015498031235798
+    },
+    {
+     "calls": 9397,
+     "days": 642,
+     "overLike": -0.0060959119097808556,
+     "overSpy": -0.006414088474114704
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 5933,
+     "days": 534,
+     "overLike": 0.00047784582670992796,
+     "overSpy": -0.0003118042214770089
+    },
+    {
+     "calls": 9397,
+     "days": 642,
+     "overLike": 0.0003165880477746872,
+     "overSpy": -0.0000015885165591623128
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "down",
+   "group": "again",
+   "what": "A second stock moved the same way within five sessions",
+   "h": 5,
+   "calls": 72469,
+   "days": 810,
+   "rose": 0.4917826932895445,
+   "fell": 0.5058162800645793,
+   "aheadOfLike": 0.49508065517669625,
+   "aheadOfSpy": 0.4864700768604507,
+   "overLike": 0.0007588028817051733,
+   "error": 0.0007544856289691382,
+   "overLikeAfterCosts": -0.005751458579772588,
+   "overSpyAfterCosts": -0.006182140254822749,
+   "cost": 0.006404648564943131,
+   "tBuy": -7.681523641306316,
+   "pBuy": 0.9999999999990455,
+   "tStay": 1.0057221139413004,
+   "pStay": 0.8419131274595184,
+   "halvesBuy": [
+    {
+     "calls": 8379,
+     "days": 218,
+     "overLike": -0.0033356112169587457,
+     "overSpy": -0.0015591871059644166
+    },
+    {
+     "calls": 64090,
+     "days": 592,
+     "overLike": -0.006641078047835795,
+     "overSpy": -0.007884511515719905
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 8379,
+     "days": 218,
+     "overLike": 0.003440149566076368,
+     "overSpy": 0.0052165736770706985
+    },
+    {
+     "calls": 64090,
+     "days": 592,
+     "overLike": -0.0002285849176071927,
+     "overSpy": -0.0014720183854912982
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "down",
+   "group": "all",
+   "what": "All others of the industry",
+   "h": 20,
+   "calls": 156485,
+   "days": 1813,
+   "rose": 0.5128031440713168,
+   "fell": 0.48594433971307155,
+   "aheadOfLike": 0.4881618046458127,
+   "aheadOfSpy": 0.4781672364763396,
+   "overLike": 0.00024439647680567423,
+   "error": 0.0011054390702530544,
+   "overLikeAfterCosts": -0.00638124069568059,
+   "overSpyAfterCosts": -0.007015232741971752,
+   "cost": 0.006531882436969316,
+   "tBuy": -5.7878373752745045,
+   "pBuy": 0.9999999068399305,
+   "tStay": 0.22108543417931445,
+   "pStay": 0.5871641622388069,
+   "halvesBuy": [
+    {
+     "calls": 31076,
+     "days": 727,
+     "overLike": -0.007667372793790362,
+     "overSpy": -0.0039074751691975
+    },
+    {
+     "calls": 125409,
+     "days": 1086,
+     "overLike": -0.0055202664458409954,
+     "overSpy": -0.009095656089491885
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 31076,
+     "days": 727,
+     "overLike": -0.0008376414993053102,
+     "overSpy": 0.0029222561252875458
+    },
+    {
+     "calls": 125409,
+     "days": 1086,
+     "overLike": 0.0009687441827289561,
+     "overSpy": -0.0026066454609219246
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "down",
+   "group": "big",
+   "what": "After a move of 20% or more",
+   "h": 20,
+   "calls": 37198,
+   "days": 724,
+   "rose": 0.48975751384483035,
+   "fell": 0.5090865100274208,
+   "aheadOfLike": 0.48343996989085436,
+   "aheadOfSpy": 0.4691112425399215,
+   "overLike": -0.002233723920791803,
+   "error": 0.0019907968328463943,
+   "overLikeAfterCosts": -0.008810371845211587,
+   "overSpyAfterCosts": -0.009547398683897432,
+   "cost": 0.00647879918964223,
+   "tBuy": -4.4519990887041025,
+   "pBuy": 0.9999765211544337,
+   "tStay": -1.1220250524500168,
+   "pStay": 0.13357179820745269,
+   "halvesBuy": [
+    {
+     "calls": 4700,
+     "days": 204,
+     "overLike": -0.008268446403449706,
+     "overSpy": -0.0023848436716034658
+    },
+    {
+     "calls": 32498,
+     "days": 520,
+     "overLike": -0.009022973364672005,
+     "overSpy": -0.012357324111797368
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 4700,
+     "days": 204,
+     "overLike": -0.0013771903675868483,
+     "overSpy": 0.004506412364259391
+    },
+    {
+     "calls": 32498,
+     "days": 520,
+     "overLike": -0.002569748622433748,
+     "overSpy": -0.005904099369559139
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "down",
+   "group": "heavier",
+   "what": "The first stock trades three times as much or more",
+   "h": 20,
+   "calls": 44060,
+   "days": 1600,
+   "rose": 0.4990694507489787,
+   "fell": 0.49900136177939175,
+   "aheadOfLike": 0.4809577848388561,
+   "aheadOfSpy": 0.4623241034952338,
+   "overLike": -0.0003077090362949633,
+   "error": 0.0017922111251024106,
+   "overLikeAfterCosts": -0.008944021352143476,
+   "overSpyAfterCosts": -0.009343366130525731,
+   "cost": 0.008022243629835142,
+   "tBuy": -5.062379318955977,
+   "pBuy": 0.9999982519543353,
+   "tStay": -0.17169240386083431,
+   "pStay": 0.43210009020737516,
+   "halvesBuy": [
+    {
+     "calls": 7569,
+     "days": 610,
+     "overLike": -0.007589768418254159,
+     "overSpy": -0.0009138986430553918
+    },
+    {
+     "calls": 36491,
+     "days": 990,
+     "overLike": -0.009778460028580316,
+     "overSpy": -0.01453728044098725
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 7569,
+     "days": 610,
+     "overLike": 0.0014164222105206568,
+     "overSpy": 0.008092291985719433
+    },
+    {
+     "calls": 36491,
+     "days": 990,
+     "overLike": -0.0013700525318076184,
+     "overSpy": -0.00612887294421456
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "down",
+   "group": "still",
+   "what": "Had not moved with it (less than 1%)",
+   "h": 20,
+   "calls": 58081,
+   "days": 1782,
+   "rose": 0.5251803515779687,
+   "fell": 0.473476696337873,
+   "aheadOfLike": 0.4942580189735025,
+   "aheadOfSpy": 0.48544274375441193,
+   "overLike": 0.001404868727244913,
+   "error": 0.0010283254306019357,
+   "overLikeAfterCosts": -0.005077423158114415,
+   "overSpyAfterCosts": -0.004817637673997088,
+   "cost": 0.006417319119376907,
+   "tBuy": -4.965262694864592,
+   "pBuy": 0.9999976259727759,
+   "tStay": 1.3661713358800878,
+   "pStay": 0.9118431283763229,
+   "halvesBuy": [
+    {
+     "calls": 12903,
+     "days": 702,
+     "overLike": -0.005603569729104712,
+     "overSpy": -0.0021035703057460985
+    },
+    {
+     "calls": 45178,
+     "days": 1080,
+     "overLike": -0.004735427886970739,
+     "overSpy": -0.006581781463360218
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 12903,
+     "days": 702,
+     "overLike": 0.0010387886316482395,
+     "overSpy": 0.004538788055006841
+    },
+    {
+     "calls": 45178,
+     "days": 1080,
+     "overLike": 0.0016428207893827485,
+     "overSpy": -0.0002035327870067378
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "down",
+   "group": "moved",
+   "what": "Had already moved 3% or more the same way",
+   "h": 20,
+   "calls": 24290,
+   "days": 1537,
+   "rose": 0.5090572251955537,
+   "fell": 0.48987237546315354,
+   "aheadOfLike": 0.48645533141210373,
+   "aheadOfSpy": 0.47583367641004526,
+   "overLike": 0.001974086189582723,
+   "error": 0.0025831753501036787,
+   "overLikeAfterCosts": -0.004910393925738202,
+   "overSpyAfterCosts": -0.00483591202441229,
+   "cost": 0.006685306148882729,
+   "tBuy": -1.9128258079155103,
+   "pBuy": 0.9698829098453319,
+   "tStay": 0.7642091310229834,
+   "pStay": 0.7762284172867394,
+   "halvesBuy": [
+    {
+     "calls": 3732,
+     "days": 547,
+     "overLike": -0.006492596054153506,
+     "overSpy": 0.000020993719843602864
+    },
+    {
+     "calls": 20558,
+     "days": 990,
+     "overLike": -0.004036187295189551,
+     "overSpy": -0.007519475097248625
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 3732,
+     "days": 547,
+     "overLike": 0.000750800133698321,
+     "overSpy": 0.007264389907695439
+    },
+    {
+     "calls": 20558,
+     "days": 990,
+     "overLike": 0.0026499826265208746,
+     "overSpy": -0.0008333051755381973
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "down",
+   "group": "few",
+   "what": "Small industry (15 stocks or fewer)",
+   "h": 20,
+   "calls": 15157,
+   "days": 1163,
+   "rose": 0.5129643069208947,
+   "fell": 0.4857161707461899,
+   "aheadOfLike": 0.480701985881111,
+   "aheadOfSpy": 0.4774031800488223,
+   "overLike": -0.0018348378592536543,
+   "error": 0.0016759816150502388,
+   "overLikeAfterCosts": -0.008404255603928793,
+   "overSpyAfterCosts": -0.007704096488619389,
+   "cost": 0.006522293879931412,
+   "tBuy": -5.025865423596597,
+   "pBuy": 0.9999980517294477,
+   "tStay": -1.0947840016721506,
+   "pStay": 0.13874380068490222,
+   "halvesBuy": [
+    {
+     "calls": 5933,
+     "days": 534,
+     "overLike": -0.007636051574459523,
+     "overSpy": -0.004161449359246588
+    },
+    {
+     "calls": 9224,
+     "days": 629,
+     "overLike": -0.009056435177436909,
+     "overSpy": -0.010711685625479604
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 5933,
+     "days": 534,
+     "overLike": -0.0008798012534999623,
+     "overSpy": 0.002594800961712965
+    },
+    {
+     "calls": 9224,
+     "days": 629,
+     "overLike": -0.0026456320523736455,
+     "overSpy": -0.004300882500416335
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  },
+  {
+   "way": "down",
+   "group": "again",
+   "what": "A second stock moved the same way within five sessions",
+   "h": 20,
+   "calls": 70901,
+   "days": 801,
+   "rose": 0.49062777675914304,
+   "fell": 0.508201576846589,
+   "aheadOfLike": 0.4783289375326159,
+   "aheadOfSpy": 0.46893555803162157,
+   "overLike": -0.0001428102265365771,
+   "error": 0.0018462518132870219,
+   "overLikeAfterCosts": -0.0066814151051256074,
+   "overSpyAfterCosts": -0.007030635700754361,
+   "cost": 0.006420148737502168,
+   "tBuy": -3.6463887430391453,
+   "pBuy": 0.9996693285986804,
+   "tStay": -0.07735143467906538,
+   "pStay": 0.4693353206727947,
+   "halvesBuy": [
+    {
+     "calls": 8379,
+     "days": 218,
+     "overLike": -0.0031076901708053713,
+     "overSpy": 0.0062686047340981925
+    },
+    {
+     "calls": 62522,
+     "days": 583,
+     "overLike": -0.00801773077524879,
+     "overSpy": -0.01200359353059631
+    }
+   ],
+   "halvesStay": [
+    {
+     "calls": 8379,
+     "days": 218,
+     "overLike": 0.003759918838360231,
+     "overSpy": 0.013136213743263793
+    },
+    {
+     "calls": 62522,
+     "days": 583,
+     "overLike": -0.0016021497396540836,
+     "overSpy": -0.0055880124950016125
+    }
+   ],
+   "buy": 1,
+   "stay": 1,
+   "word": "did not hold up"
+  }
+ ]
+}
