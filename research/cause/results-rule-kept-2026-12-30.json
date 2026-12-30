@@ -1,0 +1,129 @@
+{
+ "table": {
+  "missed": {
+   "missed": 30,
+   "not told": 2
+  },
+  "mixed": {
+   "not told": 4,
+   "mixed": 15,
+   "met": 4
+  },
+  "met": {
+   "not told": 5,
+   "met": 82,
+   "mixed": 2
+  },
+  "not told": {
+   "missed": 2,
+   "met": 1,
+   "not told": 3
+  }
+ },
+ "metRight": 0.9213483146067416,
+ "missedRight": 0.9375,
+ "called": 0.9411764705882353,
+ "passes": true,
+ "wrong": [
+  [
+   "NCT02757950",
+   "mixed",
+   "not told"
+  ],
+  [
+   "NCT00823134",
+   "met",
+   "not told"
+  ],
+  [
+   "NCT03558997",
+   "not told",
+   "missed"
+  ],
+  [
+   "NCT05936151",
+   "not told",
+   "missed"
+  ],
+  [
+   "NCT03855189",
+   "mixed",
+   "met"
+  ],
+  [
+   "NCT03103906",
+   "missed",
+   "not told"
+  ],
+  [
+   "NCT01901146",
+   "met",
+   "not told"
+  ],
+  [
+   "NCT03066778",
+   "met",
+   "mixed"
+  ],
+  [
+   "NCT01412021",
+   "met",
+   "not told"
+  ],
+  [
+   "NCT05755906",
+   "not told",
+   "met"
+  ],
+  [
+   "NCT03917472",
+   "mixed",
+   "met"
+  ],
+  [
+   "NCT02819518",
+   "mixed",
+   "met"
+  ],
+  [
+   "NCT03950856",
+   "met",
+   "not told"
+  ],
+  [
+   "NCT04507763",
+   "met",
+   "not told"
+  ],
+  [
+   "NCT03227471",
+   "mixed",
+   "met"
+  ],
+  [
+   "NCT06680206",
+   "mixed",
+   "not told"
+  ],
+  [
+   "NCT03570047",
+   "mixed",
+   "not told"
+  ],
+  [
+   "NCT04143594",
+   "missed",
+   "not told"
+  ],
+  [
+   "NCT04569786",
+   "mixed",
+   "not told"
+  ],
+  [
+   "NCT02250651",
+   "met",
+   "mixed"
+  ]
+ ]
+}
