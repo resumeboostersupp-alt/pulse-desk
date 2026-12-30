@@ -17205,6 +17205,47 @@
       "multipleTesting": "Descriptive. 14 joins looked at, all shown.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise7-rises-with-no-cause-found'.",
       "entered": "2026-12-30 by the rise7 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-30-rise7-after-rises-with-no-cause",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T16:08Z",
+      "family": "rise-2026-12-30",
+      "strategyMap": [
+        [
+          "REV",
+          "L M S",
+          "after"
+        ]
+      ],
+      "planItem": "rise7 (program round 30). Entered alone in its commit with its test-ledger row. Before it, the rises were counted and labelled (2026-12-30-rise7-rises-with-no-cause-found) and the spread was measured on ordinary days of the same stocks (research/rise/round7-after-power.json). No price after a rise with no cause was read.",
+      "claim": "Question B, one small question: after a US main-list stock rose 15% or more over SPY in one session with nothing we could name beside it by that evening, did it go on ahead of like stocks, or fall behind them, over the next 5, 21 and 63 sessions from the next open one could buy at?",
+      "expected": "Written before any price after such a rise was read. Nothing holds up as a rise (95%). Behind like stocks by 0.5 points at 5 sessions, 1 at 21 and 1 at 63, before costs. Something holds up as a fall 15%. General reading says jumps without news tend to be given back within a month and jumps on news less so; here the stocks are today's survivors, which hides part of any fall.",
+      "seenBefore": "No entry asks this. Near it: 2026-12-06-explosive-h6-max-effect (the largest day of a month, whatever the reason, judged there); 2026-12-30-rise3-after-results, 2026-12-30-rise4-after-company-news and 2026-12-30-earn3-company-news-right-clock (after NEWS, the other half); one-month losers and winners (REV). None splits a jump by whether a cause was found.",
+      "group": "Every one-session rise of the main list since 2019 with a filing list held, no company news on the day or the session before (right clock), and none of the joins that earned their place and could be seen that evening: its industry, its raw material or coin, SPY up 2%, 20 other stocks jumping. 2,386 rises on 896 days. A paper filed in the four sessions after was not known that evening, so it changes nothing here.",
+      "trade": "The shared bench (2026-12-30-buytest2-bench-check-v2), src/lib/buytest/bench.ts unchanged: seen seven hours after the close of the day of the rise, bought at the next open, sold at the close of the 5th, 21st and 63rd session, costs by price and dollars traded; like stocks (same sector, dollars and swing, chosen by the bench at the close of the day of the rise) and SPY pay nothing. No dividends on either side: 63 sessions is the longest hold the bench takes without them.",
+      "test": {
+        "judged": "One group, three holds, two one-sided questions: 6.",
+        "buy": "Result after costs less the like stocks' mean.",
+        "stayAway": "Result before costs less the like stocks' mean, below zero.",
+        "error": "The bench's: one decision day is one case, days whose holds overlap move together, Student's t.",
+        "correction": "Benjamini-Hochberg over the 6, the edge ledger's own cells and p = 1 for every other entry tried on the register, once for each cell where it had many (registerPs)."
+      },
+      "passRule": {
+        "halves": "Rises of 2019 to 2022; of 2025 and 2026.",
+        "holds up as a rise": "corrected p at most 0.05, and in BOTH halves the mean after costs is above like stocks' and above SPY's",
+        "holds up as a fall": "corrected p at most 0.05, and in both halves the mean before costs is below like stocks' and below SPY's",
+        "too few to tell": "fewer than 500 trades or 200 days in either half",
+        "else": "did not hold up"
+      },
+      "power": "The error of the mean lead on ordinary days of the same stocks (5,900 trades, 1,271 days) was 0.14 points at 5 sessions, 0.35 at 21 and 1.25 at 63. The rises stand on 896 days and prices swing more after them, so take one and a half times that: a lead or lag of about 1.0, 2.5 and 9 points would be seen 8 times in 10 at the strict line of 0.05 in 1,000. At 63 sessions only something very large can hold up. The ordinary days' own mean (behind like stocks) means nothing: they were drawn away from the stock's rises, so its good stretches are missing from them. Only their spread is used.",
+      "alsoShown": "How many rose and how many fell, the middle result beside the like stocks', and how many went 20% either way.",
+      "heldBack": "A hold that touches 2023 or 2024 is left out, and one that ends after 2026-12-14.",
+      "limits": "Today's companies only: those that went under after a jump are missing, which flatters what followed. 'No cause' means none that we hold: the hand check names a likely one for 99 of 160.",
+      "kill": "One scoring. No group, line or hold is added after it; not tried again on these dates.",
+      "multipleTesting": "MANY counts it six times for later studies.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise7-after-rises-with-no-cause'.",
+      "entered": "2026-12-30 by the rise7 builder, alone in its commit."
     }
   ]
 }
