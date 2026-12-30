@@ -47,3 +47,6 @@ export function strictPairsSql(limit: number): string {
  * this the widest "gaps" are the stalest pairs (graderfix 2026-12-09).
  */
 export const PAIR_FRESH_SQL = `k.seen_at > now() - interval '12 hours' and p.seen_at > now() - interval '12 hours' and abs(extract(epoch from (k.seen_at - p.seen_at))) < 7200`;
+/** The same rule's figures, for prices that are not in the table (kpm156). */
+export const PAIR_HOURS = 12;
+export const PAIR_APART_SEC = 7200;

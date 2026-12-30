@@ -114,6 +114,9 @@ export async function runPairQuotes(sql: Sql, opts: { dry?: boolean; status?: bo
     let sent = sentInDay(kept.state.sent, Date.now());
     const before = pairAges(legs, kept.quotes, Date.now());
     if (!batches.length) return done(legs.length ? "every matched question was read in the last few minutes: nothing asked" : "no matched questions stored: nothing asked", { before, after: before });
+    // kpm156: the places left in the last request, for listings with an outside chance; none while its switch is off.
+    const extra = opts.dry ? [] : await import("@/lib/kpm156/reading.server").then((m) => m.fillFor(sql, new Set(legs.map((l) => l.ticker)), PAIR_LIMITS.perRequest - batches[batches.length - 1].length, Date.now())).catch(() => [] as string[]);
+    let added = 0;
     let fresh: PairQuotes = {};
     const shut: string[] = [];
     let [asked, answered, requests, failed, refused] = [0, 0, 0, 0, false];
@@ -123,7 +126,8 @@ export async function runPairQuotes(sql: Sql, opts: { dry?: boolean; status?: bo
       sent = [...sent, Date.now()];
       await keep(sql, PAIR_STATE_KEY, { sent, last: kept.state.last });
       asked += batch.length;
-      const got = await getJson(`${KALSHI}/markets?limit=${PAIR_LIMITS.perRequest}&tickers=${batch.map(encodeURIComponent).join(",")}`, { timeoutMs: Math.min(6000, timeLeft(deadline)), share: "live", caller: "matched pairs" });
+      const more = batch === batches[batches.length - 1] ? extra : [];
+      const got = await getJson(`${KALSHI}/markets?limit=${PAIR_LIMITS.perRequest}&tickers=${[...batch, ...more].map(encodeURIComponent).join(",")}`, { timeoutMs: Math.min(6000, timeLeft(deadline)), share: "live", caller: "matched pairs" });
       if (got.skipped) {
         // Not sent (the queue was long, or a pause began): it does not count against the day.
         sent = sent.slice(0, -1);
@@ -144,6 +148,10 @@ export async function runPairQuotes(sql: Sql, opts: { dry?: boolean; status?: bo
       fresh = { ...fresh, ...a.quotes };
       shut.push(...a.shut);
       answered += a.answered;
+      if (more.length) {
+        const b = readPairAnswer(more, got.body, Date.now());
+        added = await import("@/lib/reading-plan.server").then((m) => m.keepPlanQuotes(sql, b.quotes, b.shut)).catch(() => 0);
+      }
     }
     await saveRefusals(sql);
     const priced = Object.keys(fresh).length;
@@ -153,7 +161,7 @@ export async function runPairQuotes(sql: Sql, opts: { dry?: boolean; status?: bo
     const merged = mergeQuotes(kept.quotes, newer, shut, Date.now());
     const after = pairAges(legs, merged, Date.now());
     if (!opts.dry && (priced || shut.length)) await keep(sql, PAIR_QUOTES_KEY, merged);
-    const note = `${opts.dry ? "dry run, nothing kept: " : ""}${priced} of ${asked} matched Kalshi markets priced in ${requests} request${requests === 1 ? "" : "s"}${shut.length ? `; ${shut.length} not trading` : ""}${failed ? `; ${failed} request${failed === 1 ? "" : "s"} not answered` : ""}${refused ? "; stopped by a refusal" : ""}; comparable ${before.comparable} before, ${after.comparable} after, of ${after.pairs}; ${sent.length} of ${PAIR_LIMITS.perDay} requests used in 24 hours`;
+    const note = `${opts.dry ? "dry run, nothing kept: " : ""}${priced} of ${asked} matched Kalshi markets priced in ${requests} request${requests === 1 ? "" : "s"}${extra.length ? `; ${added} of ${extra.length} others with an outside chance priced in the places left` : ""}${shut.length ? `; ${shut.length} not trading` : ""}${failed ? `; ${failed} request${failed === 1 ? "" : "s"} not answered` : ""}${refused ? "; stopped by a refusal" : ""}; comparable ${before.comparable} before, ${after.comparable} after, of ${after.pairs}; ${sent.length} of ${PAIR_LIMITS.perDay} requests used in 24 hours`;
     await keep(sql, PAIR_STATE_KEY, { sent, last: { at: new Date().toISOString(), dry: opts.dry === true, note } });
     return done(note, { ok: !refused, ran: true, asked, answered, priced, shut: shut.length, requests, requestsDay: sent.length, refused, before, after });
   } finally {

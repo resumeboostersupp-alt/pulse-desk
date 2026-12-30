@@ -11,13 +11,14 @@ import type { Sql } from "./db.ts";
 import { paysApart, storedTerms, type PairSide } from "./bet-terms.ts";
 import { feePerShare } from "./bet-value.ts";
 import { ruleMarks } from "./rule-marks.server.ts";
-import { PAIR_FRESH_SQL } from "./bet-gap-sql.ts";
+import { PAIR_APART_SEC, PAIR_FRESH_SQL, PAIR_HOURS } from "./bet-gap-sql.ts";
+import { withHot, type HotQuote } from "./bets-board.ts";
 import { rowStart } from "./game-start.ts";
 import type { BetRow } from "./top-picks.ts";
 import type { OutsideSummary } from "./bet-outside/outside-read.ts";
 import type { MediaRead } from "./bet-media/read.ts";
 import { BEST_DONE_KEY, BEST_KIND, badgeOf, bestPickRows, bestSnapshotDue, gradeBestPick, legsToGrade, reasonRecords, type BestOutcome, type BestPickDetail, type BestRecordRow, type ReasonRecord } from "./best-bets-record.ts";
-import { BEST_BETS_RULE, SERIES_SOURCES_KEY, buildBestBets, newerLine, withSeriesSource, type SeriesSources, type BestBetsPart, type Fact, type LockIn, type MediaIn, type OutsideIn, type PairIn, type VenueId } from "./best-bets.ts";
+import { BEST_BETS_RULE, SERIES_SOURCES_KEY, buildBestBets, newerLine, withSeriesSource, type SeriesSources, type BestBetsInput, type BestBetsPart, type Fact, type LockIn, type MediaIn, type OutsideIn, type PairIn, type VenueId } from "./best-bets.ts";
 
 const num = (x: unknown): number | null => (x == null || x === "" || !Number.isFinite(Number(x)) ? null : Number(x));
 const iso = (x: unknown): string | null => {
@@ -77,6 +78,9 @@ export const BEST_PAIRS_SQL = `with one as (select match_key from bets where mat
   where ${PAIR_FRESH_SQL}
   order by (k.volume_day + p.volume_day) desc limit 600`;
 
+/** kpm156: the same without the freshness rule, which version 2 applies to the newest prices held instead. */
+const ANY_PAIRS_SQL = BEST_PAIRS_SQL.replace(PAIR_FRESH_SQL, "k.seen_at > now() - interval '2 days' and p.seen_at > now() - interval '2 days'");
+
 const FACTS_SQL = `select ${COLS("b", "r")} from unnest($1::text[], $2::text[]) as x(venue, id) join bets b on b.venue = x.venue and b.id = x.id left join bet_rules r on r.venue = b.venue and r.id = b.id where b.closes_at is null or b.closes_at > now()`;
 
 /** Listings that moved 5 points or more in a day, or whose event has a stored stance, read in the last two hours. */
@@ -108,19 +112,30 @@ export async function storedFacts(sql: Sql, keys: ReadonlyArray<readonly [string
 export const seriesSources = (sql: Sql): Promise<SeriesSources | null> =>
   safe((sql.query(`select value from kv where key = $1`, [SERIES_SOURCES_KEY]) as Promise<Array<Record<string, unknown>>>).then((r) => asJson<SeriesSources>(r[0]?.value) ?? null), null as SeriesSources | null);
 
+/** kpm156: what version 2 of the outside view lays over the same stored rows. Absent: version 1, as it always was. */
+export type NewestIn = { reads: ReadonlyMap<string, HotQuote>; pick: NonNullable<BestBetsInput["newest"]>["pick"]; /** `oldPair`: whether version 1's own reader sets this listing beside the other exchange's. */ seen?: (x: Parameters<NonNullable<NonNullable<BestBetsInput["newest"]>["seen"]>>[0] & { oldPair: boolean }) => void };
+const together = (a: string | null, b: string | null, now: number): boolean => {
+  const [x, y] = [Date.parse(a ?? ""), Date.parse(b ?? "")];
+  return now - x < PAIR_HOURS * 3600_000 && now - y < PAIR_HOURS * 3600_000 && Math.abs(x - y) < PAIR_APART_SEC * 1000;
+};
 /** The list from stored rows only. `flags` are the ranked reference rows the picks step has just built. Never throws for a missing table. */
-export async function buildBest(sql: Sql, flags: readonly BetRow[], now: number): Promise<BestBetsPart> {
+export async function buildBest(sql: Sql, flags: readonly BetRow[], now: number, two?: NewestIn): Promise<BestBetsPart> {
   type Row = Record<string, unknown>;
   const [pairRows, outsideRows, movedRows, locks] = await Promise.all([
-    safe(sql.query(BEST_PAIRS_SQL) as Promise<Row[]>, null as Row[] | null),
+    safe(sql.query(two ? ANY_PAIRS_SQL : BEST_PAIRS_SQL) as Promise<Row[]>, null as Row[] | null),
     safe(sql.query(`select venue, event_id, read from bet_outside where read->>'state' = 'same' limit 2000`) as Promise<Row[]>, [] as Row[]),
     safe(sql.query(MOVED_SQL) as Promise<Row[]>, [] as Row[]),
     safe(import("./bet-value.server.ts").then(async (m) => (await import("./bet-value.ts")).provenLocks(await m.keptLocks(sql, now))), [] as LockIn[]),
   ]);
   // Kalshi's series sources, where the listing's own rule names none (bets.server.ts readSeriesSources).
   const series = await seriesSources(sql);
-  const factOf = (r: Record<string, unknown>, p = "") => withSeriesSource(rawFact(r, p), series);
-  const pairs: PairIn[] = (pairRows ?? []).map((r) => ({ key: String(r.match_key), kalshi: factOf(r, "k_"), polymarket: factOf(r, "p_"), pays: paysApart(sideOf(r, "k_"), sideOf(r, "p_")) }));
+  const factOf = (r: Record<string, unknown>, p = "") => {
+    const f = withSeriesSource(rawFact(r, p), series);
+    return two ? withHot([f], two.reads)[0] : f;
+  };
+  // Version 2 keeps the same rule for two prices set side by side (12 hours, and 2 of each other), on the newest ones held.
+  const oldPairs = new Set(two ? (pairRows ?? []).filter((r) => together(iso(r.k_seen_at), iso(r.p_seen_at), now)).flatMap((r) => [`kalshi|${r.k_id}`, `polymarket|${r.p_id}`]) : []);
+  const pairs: PairIn[] = (pairRows ?? []).filter((r) => !two || together(factOf(r, "k_").seenAt, factOf(r, "p_").seenAt, now)).map((r) => ({ key: String(r.match_key), kalshi: factOf(r, "k_"), polymarket: factOf(r, "p_"), pays: paysApart(sideOf(r, "k_"), sideOf(r, "p_")) }));
   const outside: OutsideIn[] = [];
   for (const r of outsideRows) {
     const read = asJson<OutsideSummary>(r.read);
@@ -169,12 +184,12 @@ export async function buildBest(sql: Sql, flags: readonly BetRow[], now: number)
       else paths.set(k, [[t, v]]);
     }
   }
-  const part = buildBestBets({ pairs, flags, outside, moved, media, locks, facts, paths }, now);
+  const part = buildBestBets({ pairs, flags, outside, moved, media, locks, facts, paths, ...(two ? { newest: { pick: two.pick, ...(two.seen ? { seen: (x) => two.seen!({ ...x, oldPair: oldPairs.has(`${x.f.venue}|${x.f.id}`) }) } : {}) } } : {}) }, now);
   // The picture keeps the widest set-aside pairs; the header carries the count of all of them.
   const marks = await ruleMarks(sql, part.rows.flatMap((r) => [r.leg, ...(r.second ? [r.second] : [])]));
   // kpm151: the outside view reads the day's first chance and the list's own price; where the site already held newer ones
   // the row says what they leave of its gap. Nothing here moves, adds or drops a row, or enters its record.
-  const hot = part.rows.some((r) => r.reason.type === "outside-view") ? await import("./bets-board.server.ts").then((m) => m.newestReads(sql)).catch(() => null) : null;
+  const hot = !two && part.rows.some((r) => r.reason.type === "outside-view") ? await import("./bets-board.server.ts").then((m) => m.newestReads(sql)).catch(() => null) : null;
   const refOnly = (venue: string, id: string) => {
     const same = outside.flatMap((o) => (o.venue === venue ? o.read.rows.filter((x) => x.relation === "same" && x.pairs.some((p) => p.outcomeId === id)) : []));
     return same.length > 0 && same.every((x) => x.kind === "reference");

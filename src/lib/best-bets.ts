@@ -31,7 +31,8 @@ import { DEADLINE_WORDS, UNCHECKED, notLockIn, type PairCheck } from "./pair-che
 import type { RealCost } from "./real-cost.ts";
 import { cheapRead, isCheapYes } from "./algo23/cheap-line.ts";
 import { outsideView, type OutsideView } from "./bet-outside/outside-view.ts";
-import type { OutsideSummary } from "./bet-outside/outside-read.ts";
+import type { OutsideRow, OutsideSummary } from "./bet-outside/outside-read.ts";
+import { sameContract, type Picked } from "./kpm156/newest.ts";
 import type { StanceBalance } from "./bet-media/stance.ts";
 import type { BetRow } from "./top-picks.ts";
 import { SPECS } from "./bet-models/types.ts";
@@ -340,6 +341,12 @@ export type BestBet = {
   sourceLine?: string;
   /** kpm151: what newer readings, already stored when the list was made, leave of the row's gap. Shown only, as above. */
   newerLine?: string;
+  /** kpm156, version 2 of the outside view only: no outside figure was read within an hour of the price; listed under the gaps that have one. */
+  noFresh?: string;
+  /** kpm156, version 2 only: what was done to a figure, or left out. */
+  said?: string[];
+  /** kpm156, version 2 only: other listings set against the very same outside contract, same side, named here instead of in rows of their own. */
+  twins?: Array<{ venue: VenueId; id: string; cost: number; quoteAt: string | null; url: string }>;
   lead: string;
   reason: { type: ReasonType; label: string; sentence: string };
   /** Weaker reasons that also hold for this outcome and side. */
@@ -382,6 +389,8 @@ export type BestBetsHeader = {
   modelLeans: number;
   savings: number;
   divergences: number;
+  /** kpm156, version 2 only: gaps with no outside figure within an hour of the price; not in outsideGaps. */
+  noFresh?: number;
   /** Matched questions read, and how many of them were set aside, by why. */
   pairs: number;
   setAside: number;
@@ -397,9 +406,9 @@ export type BestBetsHeader = {
 
 /** One reason's forward record as the page shows it (best-bets-record.ts ReasonRecord, kept loose here so this file imports nothing from it). */
 export type ReasonRecordView = { type: ReasonType; testId: string; state: "collecting" | "passed" | "no edge" | "too few"; judgeOn: string; written: number; first: number; graded: number; voided: number; hits: number; hitRate: number | null; mean: number | null; se: number | null; line: string };
-export type BestBetsPart = { v: 1; /** kpm5: BEST_ORDER; absent on a list made under the first order. */ order?: number; at: string; rows: BestBet[]; total: number; setAside: SetAside[]; header: BestBetsHeader; note: string | null; records?: ReasonRecordView[]; /** kpm5: kept pairs under $1 that are not lock-ins. Absent on a list kept before it. */ notLockIns?: NotLockIn[]; /** kpm2-b: keys of rows with a leg its exchange has said is not trading, worked out when the page is read; never stored. */ notTrading?: string[] };
+export type BestBetsPart = { v: 1; /** kpm156: 2 on a list made on the newest chance and price; absent on version 1's. */ view?: 2; /** kpm156: outcomes whose only outside figure is not counted, and why. */ notCounted?: Array<{ name: string; why: string }>; /** kpm5: BEST_ORDER; absent on a list made under the first order. */ order?: number; at: string; rows: BestBet[]; total: number; setAside: SetAside[]; header: BestBetsHeader; note: string | null; records?: ReasonRecordView[]; /** kpm5: kept pairs under $1 that are not lock-ins. Absent on a list kept before it. */ notLockIns?: NotLockIn[]; /** kpm2-b: keys of rows with a leg its exchange has said is not trading, worked out when the page is read; never stored. */ notTrading?: string[] };
 
-type Cand = Omit<BestBet, "rank" | "also" | "tested" | "lead"> & { merge: string };
+type Cand = Omit<BestBet, "rank" | "also" | "tested" | "lead"> & { merge: string; contract?: string };
 
 const untested = (type: ReasonType, testId: string | null, extra = ""): Tested => ({
   badge: "Untested",
@@ -481,6 +490,12 @@ export type BestBetsInput = {
   /** Every listing a candidate may name, by `${venue}|${id}`. */
   facts: ReadonlyMap<string, Fact>;
   paths: Paths;
+  /** kpm156 (register 2026-12-30-kpm156-outside-view-v2-forward): the rows version 2 counts for an outcome. Absent: version 1, unchanged. */
+  newest?: {
+    pick: (rows: ReadonlyArray<OutsideRow>, f: Fact, other: Fact | undefined) => Picked;
+    /** Every outcome looked at, with version 1's rows for it: what the forward record is written from. */
+    seen?: (x: { f: Fact; rowsOne: ReadonlyArray<OutsideRow>; picked: Picked; view: OutsideView }) => void;
+  };
 };
 
 const fk = (venue: string, id: string) => `${venue}|${id}`;
@@ -711,6 +726,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
 
   // ---- the outside view differs by more than its spread, the cost to act and the quote's age
   let viewsRead = 0;
+  const notCounted: Array<{ name: string; why: string }> = [];
   for (const o of input.outside) {
     if (o.read.state !== "same") continue;
     const ids = new Set(o.read.rows.filter((r) => r.relation === "same").flatMap((r) => r.pairs.map((x) => x.outcomeId)));
@@ -719,8 +735,13 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
       if (!f || f.price == null || !twoSided(f)) continue;
       // The other exchange's price counts only when the two listings are the same bet.
       const rows = badPair.has(fk(f.venue, f.id)) || !sameBet.has(fk(f.venue, f.id)) ? o.read.rows.filter((r) => r.kind !== "exchange") : o.read.rows;
-      const view: OutsideView = outsideView(f.venue, { id: f.id, label: outcomeLabel(f.event, f.outcome) || f.event, price: f.price, bid: f.bid, ask: f.ask, feeRate: f.feeRate }, { rows, state: o.read.state }, null, now);
+      const picked = input.newest?.pick(rows, f, sameBet.get(fk(f.venue, f.id)));
+      const view: OutsideView = outsideView(f.venue, { id: f.id, label: outcomeLabel(f.event, f.outcome) || f.event, price: f.price, bid: f.bid, ask: f.ask, feeRate: f.feeRate }, { rows: picked?.rows ?? rows, state: o.read.state }, null, now);
       viewsRead += 1;
+      if (picked) {
+        input.newest!.seen?.({ f, rowsOne: rows, picked, view });
+        if (!picked.rows.length && picked.said.length) notCounted.push({ name: fullName(f.event, f.outcome), why: picked.said.join(" ") });
+      }
       if (!view.beyond || view.gap == null || view.cost == null || view.chance == null) continue;
       const side = view.gap > 0 ? "yes" : "no";
       const here = legOf(f, side, now);
@@ -751,7 +772,10 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
         scoreLine: `gap ${cents(Math.abs(view.gap))} less cost ${cents(view.cost)}, spread ${cents(view.spread ?? 0)} and age ${cents(allow)} = ${cents(left)} × ${srcW} for ${view.n} ${view.n === 1 ? "source" : "sources"} × freshness ${fr}`,
         stale: leg.ageMin == null || leg.ageMin > R.staleMinutes,
         staleLine: staleLine(leg.ageMin),
-        ...((l) => (l ? { sourceLine: l } : {}))(sourceLine(view.sources, leg.quoteAt)),
+        ...((l) => (l ? { sourceLine: l } : {}))(picked?.noFresh ? null : sourceLine(view.sources, leg.quoteAt)),
+        ...(picked?.noFresh ? { noFresh: picked.noFresh } : {}),
+        ...(picked?.said.length ? { said: picked.said } : {}),
+        ...((k) => (k ? { contract: `${k}|${side}` } : {}))(picked ? sameContract(rows, f.id) : null),
         reason: {
           type: "outside-view",
           label: REASON_LABEL["outside-view"],
@@ -856,27 +880,38 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
 
   // ---- one row per outcome and side: the strongest reason stands, the others are listed under it
   const tier = (t: ReasonType) => R.order.indexOf(t);
-  const sorted = [...cands].sort((a, b) => tier(a.reason.type) - tier(b.reason.type) || Number(!!a.lean) - Number(!!b.lean) || b.score - a.score || (a.key < b.key ? -1 : 1));
+  const sorted = [...cands].sort((a, b) => tier(a.reason.type) - tier(b.reason.type) || Number(!!a.lean) - Number(!!b.lean) || Number(!!a.noFresh) - Number(!!b.noFresh) || b.score - a.score || (a.key < b.key ? -1 : 1));
   const seen = new Map<string, BestBet>();
   const kept: BestBet[] = [];
   const perEvent = new Map<string, number>();
   const counts: Record<ReasonType, number> = { "lock-in": 0, "outside-view": 0, "model-flag": 0, "price-saving": 0, divergence: 0 };
   let leans = 0;
+  let noFresh = 0;
+  const byContract = new Map<string, BestBet>();
   for (const c of sorted) {
     const had = seen.get(c.merge);
     if (had) {
       had.also.push(c.reason);
       continue;
     }
+    // kpm156, version 2 only: two listings of one outside contract and side are one opinion, so the second is named in the first's row.
+    const twin = c.contract ? byContract.get(c.contract) : undefined;
+    if (twin) {
+      (twin.twins ??= []).push({ venue: c.leg.venue, id: c.leg.id, cost: c.leg.cost, quoteAt: c.leg.quoteAt, url: c.leg.url });
+      seen.set(c.merge, twin);
+      continue;
+    }
     if (c.lean) leans += 1;
+    else if (c.noFresh) noFresh += 1;
     else counts[c.reason.type] += 1;
-    const { merge: _merge, ...rest } = c;
+    const { merge: _merge, contract, ...rest } = c;
     const row: BestBet = { ...rest, rank: 0, also: [], tested: testedOf(c), lead: leadOf(c) };
     seen.set(c.merge, row);
     const n = perEvent.get(c.eventKey) ?? 0;
     if (n >= R.perEvent) continue;
     perEvent.set(c.eventKey, n + 1);
     kept.push(row);
+    if (contract) byContract.set(contract, row);
   }
   const rows = orderCheapYes(kept.slice(0, R.top)).map((r, i) => ({ ...r, rank: i + 1 }));
 
@@ -891,6 +926,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
     modelLeans: leans,
     savings: counts["price-saving"],
     divergences: counts.divergence,
+    ...(input.newest ? { noFresh } : {}),
     pairs: input.pairs.length,
     setAside: setAside.length,
     setAsideWhy: [...whyN].map(([why, n]) => ({ why, n })).sort((a, b) => b.n - a.n),
@@ -898,9 +934,9 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
     belowNoise,
     quotesFrom: times[0] ?? null,
     quotesTo: times[times.length - 1] ?? null,
-    line: `${counts["lock-in"] === 0 ? "No true lock-in right now" : plural(counts["lock-in"], "true lock-in", "true lock-ins")}; ${plural(counts["outside-view"], "outside-view gap", "outside-view gaps")} beyond cost (${viewsRead} outcomes had an outside source); ${plural(counts["model-flag"], "model flag", "model flags")}${leans ? ` and ${plural(leans, "weaker model lean", "weaker model leans")}` : ""}; ${plural(counts["price-saving"], "price saving", "price savings")}; ${plural(counts.divergence, "news-and-price divergence", "news-and-price divergences")}. ${setAside.length} of ${input.pairs.length} matched questions set aside as not the same bet.`,
+    line: `${counts["lock-in"] === 0 ? "No true lock-in right now" : plural(counts["lock-in"], "true lock-in", "true lock-ins")}; ${plural(counts["outside-view"], "outside-view gap", "outside-view gaps")} beyond cost${noFresh ? ` and ${noFresh} with no fresh chance` : ""} (${viewsRead} outcomes had an outside source); ${plural(counts["model-flag"], "model flag", "model flags")}${leans ? ` and ${plural(leans, "weaker model lean", "weaker model leans")}` : ""}; ${plural(counts["price-saving"], "price saving", "price savings")}; ${plural(counts.divergence, "news-and-price divergence", "news-and-price divergences")}. ${setAside.length} of ${input.pairs.length} matched questions set aside as not the same bet.`,
   };
-  return { v: 1, order: BEST_ORDER, at: new Date(now).toISOString(), rows, total: kept.length, setAside: [...setAside].sort((a, b) => (b.pairAfterFees ?? -1) - (a.pairAfterFees ?? -1) || (a.key < b.key ? -1 : 1)), header, note: null, ...(notLockIns.length ? { notLockIns } : {}) };
+  return { v: 1, ...(input.newest ? { view: 2 as const, ...(notCounted.length ? { notCounted } : {}) } : {}), order: BEST_ORDER, at: new Date(now).toISOString(), rows, total: kept.length, setAside: [...setAside].sort((a, b) => (b.pairAfterFees ?? -1) - (a.pairAfterFees ?? -1) || (a.key < b.key ? -1 : 1)), header, note: null, ...(notLockIns.length ? { notLockIns } : {}) };
 }
 
 /** The part with nothing in it and a line saying why, for a picture built when the stored rows could not be read. */
@@ -948,8 +984,8 @@ export const cheapYesRow = (r: Pick<BestBet, "leg" | "second" | "setLegs">): boo
  * flags, cheap Yes bets after the others, each part in the order it had. Nothing is added or removed. Used once, when the
  * list is built; the page and the daily record both read that list.
  */
-export function orderCheapYes<T extends Pick<BestBet, "leg" | "second" | "setLegs" | "reason" | "lean">>(rows: readonly T[]): T[] {
-  const part = (r: T) => `${r.reason.type}|${!!r.lean}`;
+export function orderCheapYes<T extends Pick<BestBet, "leg" | "second" | "setLegs" | "reason" | "lean" | "noFresh">>(rows: readonly T[]): T[] {
+  const part = (r: T) => `${r.reason.type}|${!!r.lean}|${!!r.noFresh}`;
   return [...new Set(rows.map(part))].flatMap((p) => {
     const mine = rows.filter((r) => part(r) === p);
     return [...mine.filter((r) => !cheapYesRow(r)), ...mine.filter(cheapYesRow)];

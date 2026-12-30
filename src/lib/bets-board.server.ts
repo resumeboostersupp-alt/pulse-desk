@@ -76,6 +76,7 @@ import { pairCheckOf } from "@/lib/best-bets";
 import { marksOf, ruleMarks, startsOf } from "@/lib/rule-marks.server";
 import { closeIsStart } from "@/lib/plain/bet-terms-words";
 import { noBuySentence } from "@/lib/bp13/map";
+import { emptyLine, funnelOf, type Board, type BoardFunnel } from "@/lib/kpm156/funnel";
 import { getJson, hostOf, isRefusal, refusedSince, timeLeft } from "@/lib/bets-guard";
 import { parseKalshiTrades, parsePolyBook, parseSeriesMeta, type SeriesMeta, type Trade } from "@/lib/kalshi-sources";
 
@@ -240,7 +241,30 @@ export type VisitorBoard = Stored & { shut: NotTrading[] };
 /** The reading plan's added quotes (kpm2-c; none while its switch is off), without sizes: like the most traded re-read, they leave the stored ones. */
 const planReadsOf = async (sql: Sql): Promise<ReadonlyMap<string, HotQuote>> =>
   new Map(Object.entries(await import("@/lib/reading-plan.server").then((m) => m.readPlanQuotes(sql))).map(([id, q]) => [`kalshi|${id}`, { at: q.at, price: q.price, bid: q.bid, ask: q.ask }]));
+/** kpm156: the newest price held for a listing from any stored read, the reading plan's among them. For what visitors see; the recorders of registered tests read newestReads. */
+export const newestAll = async (sql: Sql): Promise<ReadonlyMap<string, HotQuote>> => {
+  const [read, plan] = await Promise.all([newestReads(sql), planReadsOf(sql)]);
+  return laterReads(read, plan);
+};
 const visitorKept = new WeakMap<Stored, { at: number; p: Promise<VisitorBoard> }>();
+
+/** kpm156 (register 2026-12-30-kpm156-outside-matching-resumes): both listings of the questions stored once on each exchange. */
+export const PAIRS_LEFT_OUT_SQL = `with one as (
+    select match_key from bets where match_key <> '' and seen_at > now() - interval '12 hours'
+     group by match_key having count(*) filter (where venue = 'kalshi') = 1 and count(*) filter (where venue = 'polymarket') = 1)
+  select b.venue, b.id, b.event_id, b.event, b.outcome, b.category, b.price, b.bid, b.ask, b.bid_size, b.ask_size, b.volume_day, b.open_interest, b.change_day, b.change_hour,
+    b.closes_at, b.listed_at, b.url, b.settles, b.fee_rate, b.match_key, b.exclusive, b.seen_at, b.other
+  from one join bets b on b.match_key = one.match_key
+  where b.seen_at > now() - interval '12 hours' and (b.closes_at is null or b.closes_at > now()) limit 2000`;
+/** The ones the board's cut by money traded left out; none when they cannot be read. */
+async function leftOut(sql: Sql, s: Stored): Promise<BoardBet[]> {
+  try {
+    const have = new Set(s.rows.map((r) => `${r.venue}|${r.id}`));
+    return ((await sql.query(PAIRS_LEFT_OUT_SQL)) as unknown as Array<Record<string, unknown>>).map(boardRow).filter((r) => !have.has(`${r.venue}|${r.id}`));
+  } catch {
+    return [];
+  }
+}
 
 /**
  * The board a VISITOR sees (kpm2-b): displayBoard without the markets their exchange has said are not trading since they
@@ -252,10 +276,11 @@ export async function visitorBoard(sql: Sql, now = Date.now()): Promise<VisitorB
   const s = await displayBoard(sql, now);
   const k = visitorKept.get(s);
   if (k && now - k.at < HOT_KEPT_MS) return k.p;
-  const p = Promise.all([readShut(sql), planReadsOf(sql)]).then(([store, added]): VisitorBoard => {
-    const rows = withHot(s.rows, added);
+  const p = Promise.all([readShut(sql), planReadsOf(sql), leftOut(sql, s)]).then(async ([store, added, more]): Promise<VisitorBoard> => {
+    const all = more.length ? [...s.rows, ...withHot(more, await newestReads(sql))] : s.rows;
+    const rows = withHot(all, added);
     const { open, shut } = partShut(rows, store);
-    if (!shut.length) return { ...s, rows, shut: [] };
+    if (!shut.length) return { ...s, rows, ...(more.length ? { matched: matchedKeys(rows) } : {}), shut: [] };
     return { ...s, rows: open, matched: matchedKeys(open), shut: shut.map(({ r, e }) => ({ venue: r.venue, id: r.id, eventId: r.eventId, url: r.url, event: r.event, outcome: r.outcome, price: r.price, seenAt: r.seenAt, volumeDay: r.volumeDay, why: e.why, saidAt: e.at })) };
   });
   visitorKept.set(s, { at: now, p });
@@ -367,7 +392,7 @@ export type MarketBoard = {
   capped: boolean;
   rule: typeof BOARD_RULE;
   /** bets5: markets whose verdict is a buy, per subject and in all, and whether the rows are "Bets only" (absent from an older server). */
-  bets?: { on: boolean; total: number; bySubject: Record<string, number>; /** bp13: with no BUY here, one sentence: why, and when the first answer is due (bp13/map.ts). */ why?: string };
+  bets?: { on: boolean; total: number; bySubject: Record<string, number>; /** bp13: with no BUY here, one sentence: why, and when the first answer is due (bp13/map.ts). */ why?: string; /** kpm156: the whole board has no BUY: what stopped it, with the counts (kpm156/funnel.ts); shown in place of `why`. */ now?: string };
   /** bets6: this exchange's written BUYs so far per edge kind (kv bets5-verdict-record), worst first; absent from an older server. */
   record?: BoardRecord;
   /** kpm151: "How good are these BUYs so far", by kind (kpm151/so-far.ts); absent on the Both tab and from an older server. */
@@ -546,6 +571,24 @@ export function boardVerdicts(s: Stored, ctx: VerdictContext | null, now: number
   return out;
 }
 const ownKept = new WeakMap<Shown, Shown>();
+/** kpm156: the way from every stored question to this board's BUYs, with a count at each gate, over what a visitor sees. */
+export function boardFunnel(s: Stored, ctx: VerdictContext | null, board: Board, now: number): BoardFunnel {
+  const checkOf = pairCheckOf(ctx?.series, ctx?.pays);
+  const own = ctx?.own ? new Set([...ctx.own.rows].filter(([, r]) => ctx.own!.groups[r.group]).map(([id]) => id)) : null;
+  const shown = boardVerdicts(s, ctx, now);
+  return funnelOf(board, s.rows, {
+    other: (r) => otherSide(r, s),
+    oneBet: (r) => {
+      const there = twinOf(r, s);
+      return !!there && (r.venue === "kalshi" ? checkOf(r, there) : checkOf(there, r)).same;
+    },
+    ref: (key) => ctx?.refs.get(key) ?? null,
+    cells: ctx?.cells ?? [],
+    ladders: shownKept.get(rawVerdicts(s, ctx, now))!.ladders,
+    shown,
+    own,
+  }, now);
+}
 /** buys14: the same verdicts without our own forecasts, for the record writers, which keep the rules they registered. */
 export function recordVerdicts(s: Stored, ctx: VerdictContext | null, now: number): Map<string, ShownVerdict> {
   return shownView(s, ctx, now, "board");
@@ -824,7 +867,7 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
     read: s.rows.length,
     capped: s.rows.length >= BOARD_ROW_LIMIT,
     rule: BOARD_RULE,
-    bets: { on: betsOnly, total: betsTotal, bySubject, ...((q.subject ? bySubject[q.subject] ?? 0 : betsTotal) === 0 ? { why: noBuySentence(q.subject, new Date(now).toISOString().slice(0, 10)) } : {}) },
+    bets: { on: betsOnly, total: betsTotal, bySubject, ...((q.subject ? bySubject[q.subject] ?? 0 : betsTotal) === 0 ? { why: noBuySentence(q.subject, new Date(now).toISOString().slice(0, 10)) } : {}), ...(!q.subject && betsTotal === 0 ? emptyNow(s, ctx, both ? "both" : venue, now) : {}) },
     record,
     ...(soFarPart ? { soFar: soFarPart } : {}),
     ...(venue === "kalshi" && ctx?.own ? { own: Object.entries(ctx.own.groups).map(([g, x]) => `${g === "Props" ? "Player props" : g}: ${x.record}.`) } : {}),
@@ -832,6 +875,23 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
     ...(!both && shutMine.length ? { notTrading: { n: shutMine.length, counts: shutCounts(shutMine), rows: shutMine.slice(0, 20) } } : {}),
   };
 }
+
+/** kpm156: a board with no BUY says what stopped it. A count that fails leaves the older sentence. */
+function emptyNow(s: Stored, ctx: VerdictContext | null, board: Board, now: number): { now?: string } {
+  const kept = emptyKept.get(s)?.[board];
+  if (kept && now >= kept.at && now - kept.at < 60_000) return kept.said;
+  let said: { now?: string } = {};
+  try {
+    const line = emptyLine(boardFunnel(s, ctx, board, now), now);
+    if (line) said = { now: line };
+  } catch {
+    /* the older sentence stands */
+  }
+  emptyKept.set(s, { ...emptyKept.get(s), [board]: { at: now, said } });
+  return said;
+}
+/** Worked out once a minute for a board, since it walks every stored row. */
+const emptyKept = new WeakMap<Stored, Partial<Record<Board, { at: number; said: { now?: string } }>>>();
 
 /** kpm151: the counts behind "How good are these BUYs so far" on one exchange's tab. */
 async function boardSoFar(sql: Sql, ctx: VerdictContext | null, venue: "kalshi" | "polymarket", said: ReadonlyArray<ShownVerdict | undefined>, now: number): Promise<SoFar> {

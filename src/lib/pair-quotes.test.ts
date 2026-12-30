@@ -150,6 +150,26 @@ test("job: off asks nothing; dry asks and reports but keeps nothing; on lays new
   });
 });
 
+test("kpm156: listings with an outside chance take the places left in the same request, and their quotes go only to the visitors' store", async () => {
+  const { sql, job } = await db();
+  const [{ setSwitch }, { setPlanSwitch, readPlanQuotes }, { CHANCE_SWITCH_KEY }] = await Promise.all([import("./kpm156/reading.server.ts"), import("./reading-plan.server.ts"), import("./kpm156/reading.ts")]);
+  await sql.query(`insert into bet_outside (venue, event_id, read) values ('kalshi', 'K-ALONE', $1::jsonb)`, [JSON.stringify({ state: "same", rows: [{ relation: "same", pairs: [{ outcomeId: "K-ALONE" }] }] })]);
+  await job.setPairSwitch(sql, true);
+  await setPlanSwitch(sql, true);
+  await setSwitch(sql, CHANCE_SWITCH_KEY, true);
+  const all = () => Response.json({ markets: ["K-1", "K-2", "K-ALONE"].map((ticker) => ({ ticker, status: "active", yes_bid_dollars: "0.60", yes_ask_dollars: "0.62" })) });
+  await withKalshi(all, async (asked) => {
+    const run = await job.runPairQuotes(sql, { now: open() });
+    assert.equal(asked.length, 1, "no request more");
+    assert.match(asked[0], /tickers=K-1,K-2,K-ALONE$/);
+    assert.deepEqual([run.asked, run.answered, run.priced], [2, 2, 2], "the matched questions are counted as before");
+    assert.match(run.note, /1 of 1 others with an outside chance priced/);
+  });
+  assert.deepEqual(Object.keys(await job.readPairQuotes(sql)).sort(), ["K-1", "K-2"]);
+  assert.deepEqual(Object.keys(await readPlanQuotes(sql)), ["K-ALONE"]);
+  assert.equal((await sql`select 1 from bet_snaps`).length, 0);
+});
+
 test("job: a refusal stops it at once, and the next run asks nothing", async () => {
   const { sql, job } = await db();
   await job.setPairSwitch(sql, true);

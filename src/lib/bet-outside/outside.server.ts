@@ -123,6 +123,8 @@ export async function collectCrowds(sql: Sql, deps: CrowdDeps = {}): Promise<str
       } else {
         const markets = due.parse(r.json, now);
         const n = await storeMarkets(sql, markets, now);
+        // kpm156: beside it, how each PredictIt figure was made, for version 2 of the outside view. Version 1 does not read it.
+        if (due.id === "predictit" && n) await Promise.all([import("../kpm156/predictit-fields.ts"), import("../kpm156/newest.ts")]).then(([m, k]) => kvSet(sql, k.PREDICTIT_KEY, m.fieldsOfFeed(r.json, now))).catch(() => undefined);
         delete held[due.host];
         lists[due.id] = { ...lists[due.id], lastOk: new Date(now).toISOString(), note: `${n} markets`, n };
         note = `${due.id} ${n} markets`;
@@ -239,14 +241,28 @@ export function readAllOutside(events: readonly OutsideEvent[], markets: readonl
   return { reads, need: [...need.keys()], done };
 }
 
+/** kv: the last event the matching pass reached. */
+export const OUTSIDE_TURN_KEY = "bet-outside-reached";
+const evKey = (e: { venue: string; eventId: string }) => `${e.venue}|${e.eventId}`;
+/** The events in the order a run takes them: those with a figure as they come, then the others by name, going on after `after` and round again. */
+export function inTurn<E extends { venue: string; eventId: string }>(events: readonly E[], has: (e: E) => boolean, after: string): E[] {
+  const rest = events.filter((e) => !has(e)).sort((a, b) => (evKey(a) < evKey(b) ? -1 : evKey(a) > evKey(b) ? 1 : 0));
+  const at = rest.findIndex((e) => evKey(e) > after);
+  return [...events.filter(has), ...(at < 0 ? rest : [...rest.slice(at), ...rest.slice(0, at)])];
+}
+
 export async function matchBetOutside(sql: Sql, deps: CrowdDeps & { deadline?: number; force?: boolean; open?: typeof openEventsWide } = {}): Promise<string> {
   const now = deps.now ?? Date.now();
   const f = deps.fetch ?? fetch;
   try {
     const turn = (await sql.query(`insert into kv (key, value, at) values ('bet-outside-turn', 'true'::jsonb, now()) on conflict (key) do update set at = excluded.at where $1::boolean or kv.at < now() - interval '${MATCH_EVERY_MIN} minutes' returning key`, [deps.force === true])) as unknown[];
     if (!turn.length) return "bet outside: matched recently";
-    const [events, crowds] = await Promise.all([(deps.open ?? openEventsWide)(sql, now), storedCrowds(sql, now)]);
-    const refs = await storedRefs(sql, events, now).catch(() => new Map<string, RefIn[]>());
+    const [open, crowds] = await Promise.all([(deps.open ?? openEventsWide)(sql, now), storedCrowds(sql, now)]);
+    const refs = await storedRefs(sql, open, now).catch(() => new Map<string, RefIn[]>());
+    // kpm156 (register 2026-12-30-kpm156-outside-matching-resumes): the time given does not reach every event, so the ones
+    // with a figure come first and the rest go on from where the last run stopped.
+    const have = new Set(((await sql.query(`select venue, event_id from bet_outside`)) as Array<{ venue: string; event_id: string }>).map((r) => `${r.venue}|${r.event_id}`));
+    const events = inTurn(open, (e) => have.has(evKey(e)) || refs.has(evKey(e)), (await kvGet<{ after?: string }>(sql, OUTSIDE_TURN_KEY))?.after ?? "");
     const sources = [...new Set(crowds.markets.map((m) => m.source))].map((s) => (s === "manifold" ? "Manifold" : s === "predictit" ? "PredictIt" : s)).sort();
     const checked = { crowdMarkets: crowds.markets.length, crowdSources: sources, crowdAt: crowds.newest };
     const { reads, need, done } = readAllOutside(events, crowds.markets, refs, checked, now, deps.deadline ?? Date.now() + 10_000);
@@ -282,7 +298,10 @@ export async function matchBetOutside(sql: Sql, deps: CrowdDeps & { deadline?: n
         [JSON.stringify(keep.slice(i, i + 300).map((r) => ({ venue: r.venue, event_id: r.eventId, read: r.read }))), new Date(now).toISOString()],
       );
     }
-    if (done === events.length) await sql.query(`delete from bet_outside where at < $1::timestamptz`, [new Date(now).toISOString()]);
+    // A row goes when its event is no longer open, or was reached now and has nothing. Events not reached keep theirs.
+    const waiting = events.slice(done);
+    await sql.query(`delete from bet_outside b where b.at < $1::timestamptz and not exists (select 1 from unnest($2::text[], $3::text[]) as w(venue, event_id) where w.venue = b.venue and w.event_id = b.event_id)`, [new Date(now).toISOString(), waiting.map((e) => e.venue), waiting.map((e) => e.eventId)]);
+    if (done) await kvSet(sql, OUTSIDE_TURN_KEY, { after: waiting.length ? evKey(events[done - 1]) : "" });
     const byFamily: OutsideBoardSummary["byFamily"] = {};
     const bySource: Record<string, number> = {};
     let consensus = 0;

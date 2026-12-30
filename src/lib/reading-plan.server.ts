@@ -75,6 +75,16 @@ export async function planHot(sql: Sql, picks: string[], now = Date.now()): Prom
       if (!store[`kalshi|${id}`]) place += 1;
       return { id, seenAt: q && !(stored && Date.parse(stored) >= Date.parse(q)) ? q : stored, closesAt: iso(r.closes_at), place: Math.max(1, place), change: r.change_day == null ? null : Number(r.change_day), matched: r.matched === true };
     });
+    // kpm156: listings with an outside chance weigh more, wherever they stand by money traded; none while its switch is off.
+    const chances = await import("@/lib/kpm156/reading.server").then((m) => m.chanceListings(sql, now)).catch(() => []);
+    if (chances.length) {
+      const by = new Map(rows.map((r) => [r.id, r]));
+      const more = chances.filter((c) => !by.has(c.id)).map((c) => c.id);
+      for (const c of chances) { const r = by.get(c.id); if (r) r.chance = true; }
+      const facts = more.length ? ((await sql.query(`select id, seen_at, closes_at, change_day from bets where venue = 'kalshi' and id = any($1::text[]) and price is not null and seen_at > now() - interval '12 hours'`, [more])) as Array<Record<string, unknown>>) : [];
+      const seenOf = new Map(chances.map((c) => [c.id, c.seenAt]));
+      for (const f of facts) rows.push({ id: String(f.id), seenAt: seenOf.get(String(f.id)) ?? iso(f.seen_at), closesAt: iso(f.closes_at), place: place + 1, change: f.change_day == null ? null : Number(f.change_day), matched: false, chance: true });
+    }
     const plan = planReads(picks.map((id) => ({ id, seenAt: at.get(id) ?? null })), rows, store, now);
     return { ids: [...plan.keep, ...plan.fill], fill: new Set(plan.fill), note: `; reading plan: ${plan.skipped} known to be over not asked, ${plan.fill.length} others asked in their place` };
   } catch {
