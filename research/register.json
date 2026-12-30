@@ -15448,6 +15448,35 @@
      "multipleTesting": "No test, no cell.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise2-big-rises-list-v3'.",
      "entered": "2026-12-30 by the rise2 builder, alone in its commit."
+    },
+    {
+     "id": "2026-12-30-rise2-matched-controls-and-power",
+     "registered": "2026-12-30",
+     "registeredAt": "2026-12-30T06:50Z",
+     "family": "rise-2026-12-30",
+     "strategyMap": "rule",
+     "planItem": "rise2 item b (program round 4). Entered alone in its commit with its test-ledger row, before any control was drawn or any spread measured.",
+     "claim": "A method, with no pass or fail: how a stock like another one is chosen, for looking back from a rise (question A) and forward from an event (question B), how alike they are, and how many events each kind needs before an edge of 1, 2, 3 or 5 points could be seen.",
+     "likeStocks": {
+      "facts": "Only what was known at the close the comparison starts from (day a): today's company, tradeable by the list's main rule ($5 or more then, $1M or more a day), today's sector on the site's lists, the middle dollar volume of 20 sessions, and the spread of the daily log moves of the 60 sessions to a (at least 40).",
+      "same": "Same sector; dollar volume within three times; spread within one and a half times. Of those the five nearest, by the sum of the two log distances, each divided by its limit; ties by ticker. At least three, else the limits are doubled once; at least three then, else none and the case is counted apart.",
+      "A": "For a rise from a to t: also a price on a and t with 90% of the days between, and not itself rising: no rise of its own on any window's list, main or smaller, taken out or not, whose window shares a day with a to t, and a gain over SPY from a to t under half the line. A control stock may serve several rises.",
+      "B": "For an event of day e: day a is the session before e. A like stock had no event of the same kind from 20 sessions before to 20 after. Its later gain is never looked at when choosing. Entry is the first open after the event was public: the stored day of a filing is the first session it could move, and the hour is not kept, so the open of the session after that day. Opens have not passed a check and are not in the kept export, so no gain is worked out for any event in this round."
+     },
+     "balance": "Shown beside each other, stock and its controls: price then, dollar volume, spread, the gain over SPY of the 21, 63 and 252 sessions to a, and filings of any kind in the 60 sessions to a. Difference of means over the pooled spread; 0.1 or less is called even. What is not even is named and nothing is changed for it.",
+     "power": {
+      "spread": "Measured on stock-days drawn by lot, never on days of events: 20,000 main-list stock-days of the open years from 2019 (sampleKey, seed 'rise2 power 2026-12-30'), each with its like stocks by rule B without the event line. The figure is the stock's gain less the mean gain of its like stocks, close to close, over 5, 20 and 63 sessions, cut at the 0.5% and 99.5% points. Windows that touch 2023 or 2024 are left out.",
+      "together": "How much cases of one month move together: the share of the spread that lies between months (one-way layout).",
+      "need": "Events needed for a mean difference of 1, 2, 3 and 5 points to be seen 8 times in 10, two-sided, at p 0.05 and at p 0.05 shared over 30 kinds of event; raised for cases of one month moving together, at the mean number of events a month of that kind.",
+      "held": "Events held by kind: main-list stocks on the day before, from 2019-01, one per stock and kind in 20 sessions; the open years, and the held-back years as a number.",
+      "caveat": "A stock moves more after an event than on a day drawn by lot, so the true need is higher. It is given again for the third of stock-days with the widest spread."
+     },
+     "expected": "Written before any figure: at least three like stocks for about 85% of the main rises; dollar volume and spread even, the earlier gains not (stocks that jump had moved more before); a 20-session difference with a spread of about 13 points; about 1,400 events for a 2-point edge at p 0.05 and 2,800 shared over 30 kinds, before months are allowed for; results, other news and offerings have enough, bankruptcies, halts and deals do not.",
+     "limits": "Sector is today's. Stocks that have gone are missing on both sides. Balance on six figures says nothing about what was not measured.",
+     "kill": "The rules are fixed here. Later rounds use them by name; a change is a new entry.",
+     "multipleTesting": "No test, no cell.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise2-matched-controls-and-power'.",
+     "entered": "2026-12-30 by the rise2 builder, alone in its commit."
     }
   ]
 }
