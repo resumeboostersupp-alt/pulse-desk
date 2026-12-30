@@ -1,0 +1,125 @@
+{
+ "about": "Invented prices only: no real price is read. Yearly points of all the money, after costs.",
+ "worlds": 60,
+ "run": "GitHub Actions 52664458375",
+ "coins": {
+  "averageT": {
+   "right": -2.1529,
+   "sameClose": -2.2226,
+   "ahead": 4.4582,
+   "noCost": -0.291,
+   "trends": 7.4847
+  },
+  "spreadOfRightT": 0.9744,
+  "share": 0.0822,
+  "costAYear": 0.0706,
+  "changesAYear": {
+   "shown": 14.1443,
+   "two": 6.4497,
+   "weekly": 5.4074,
+   "band": 4.1495
+  },
+  "standardErrorAYear": {
+   "cash": 0.0376,
+   "days": 0.0335,
+   "hold": 0.2364
+  },
+  "clearsWithNoEdge": 0,
+  "clearsByEdgeAYearOnDaysIn": {
+   "1": 0,
+   "2": 0.4667,
+   "4": 1,
+   "0.5": 0
+  },
+  "edgeOnDaysInForAnEvenChance": 1.7731,
+  "edgeOnDaysInForFourInFive": 2.1572,
+  "secondProgram": [
+   "w-none.json: same",
+   "w-trends.json: same",
+   "w-gaps.json: same",
+   "w-none.json with the mistake 'ahead': 48 figures differ",
+   "w-none.json with the mistake 'same': 48 figures differ",
+   "w-none.json with the mistake 'nocost': 32 figures differ"
+  ]
+ },
+ "commodities": {
+  "averageT": {
+   "right": -0.7338,
+   "sameClose": -0.8106,
+   "ahead": 7.1372,
+   "noCost": -0.167,
+   "trends": 7.2343
+  },
+  "spreadOfRightT": 0.9059,
+  "share": 0.0893,
+  "costAYear": 0.0054,
+  "changesAYear": {
+   "shown": 10.7923,
+   "two": 5.081,
+   "weekly": 5.1307,
+   "band": 3.0766
+  },
+  "standardErrorAYear": {
+   "cash": 0.0096,
+   "days": 0.0088,
+   "hold": 0.0417
+  },
+  "clearsWithNoEdge": 0,
+  "clearsByEdgeAYearOnDaysIn": {
+   "0.1": 0.0167,
+   "0.2": 0.15,
+   "0.4": 0.8333,
+   "0.8": 1
+  },
+  "edgeOnDaysInForAnEvenChance": 0.2741,
+  "edgeOnDaysInForFourInFive": 0.364,
+  "secondProgram": [
+   "w-none.json: same",
+   "w-trends.json: same",
+   "w-gaps.json: same",
+   "w-none.json with the mistake 'ahead': 48 figures differ",
+   "w-none.json with the mistake 'same': 48 figures differ",
+   "w-none.json with the mistake 'nocost': 32 figures differ"
+  ]
+ },
+ "currencies": {
+  "averageT": {
+   "right": -1.2936,
+   "sameClose": -1.3289,
+   "ahead": 9.7611,
+   "noCost": 0.1282,
+   "trends": 9.7897
+  },
+  "spreadOfRightT": 0.9975,
+  "share": 0.0819,
+  "costAYear": 0.0026,
+  "changesAYear": {
+   "shown": 10.3816,
+   "two": 5.1751,
+   "weekly": 4.871,
+   "band": 3.1282
+  },
+  "standardErrorAYear": {
+   "cash": 0.0018,
+   "days": 0.0018,
+   "hold": 0.0048
+  },
+  "clearsWithNoEdge": 0,
+  "clearsByEdgeAYearOnDaysIn": {
+   "0.02": 0.0167,
+   "0.04": 0.0167,
+   "0.08": 0.5167,
+   "0.16": 1
+  },
+  "edgeOnDaysInForAnEvenChance": 0.0763,
+  "edgeOnDaysInForFourInFive": 0.0951,
+  "secondProgram": [
+   "w-none.json: same",
+   "w-trends.json: same",
+   "w-gaps.json: same",
+   "w-none.json with the mistake 'ahead': 48 figures differ",
+   "w-none.json with the mistake 'same': 47 figures differ",
+   "w-none.json with the mistake 'nocost': 32 figures differ"
+  ]
+ }
+}
