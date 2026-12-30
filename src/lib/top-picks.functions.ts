@@ -28,7 +28,11 @@ export const loadTopPicks = createServerFn({ method: "GET" }).handler(async (): 
     // kpm2: a set kept by an older rule or checked too long ago, and a bet whose exchange has said it is not trading, are
     // not listed; the kept picture is not changed.
     const [{ readShut }, { openPicks }] = await Promise.all([import("@/lib/shut-markets.server"), import("@/lib/shut-markets")]);
-    return { view: openPicks(read.view.best ? { ...read.view, best: heldSets(read.view.best, Date.now()) } : read.view, await readShut(sql)), unavailable: null };
+    // kpm156: version 2 of the outside view, in version 1's place, only while its switch is on. The kept picture, and the
+    // record written from it, stay version 1's.
+    const two = await import("@/lib/kpm156/view2.server").then((m) => m.shownView2(sql)).catch(() => null);
+    const best = two ? { ...two, records: read.view.best?.records } : read.view.best;
+    return { view: openPicks(best ? { ...read.view, best: heldSets(best, Date.now()) } : read.view, await readShut(sql)), unavailable: null };
   } catch (error) {
     return { view: null, unavailable: plainUnavailable(error, "The database did not answer.", "top-picks.functions.ts") };
   }

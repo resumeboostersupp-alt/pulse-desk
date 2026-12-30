@@ -9,6 +9,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadBestBetDrawer, type BestBetDrawer } from "@/lib/best-bets.functions";
 import { BEST_BETS_RULE, BEST_SHOWN_FIRST, REASON_LABEL, REASON_WHAT, glanceCost, groupByEvent, priceLine, cheapOrderLine, rankingText, shownBestRows, type BestBet, type BestBetsPart, type Leg, type ReasonType, type RuleSide, type SetAside } from "@/lib/best-bets";
 import { useMinute } from "@/lib/use-minute";
+import { V2_ID } from "@/lib/kpm156/newest";
 import { shownBest } from "@/lib/best-bets-shown";
 import { MAX_COMPARE_AGE_MIN, quoteMinutes } from "@/lib/quote-age";
 import { RealCostText } from "@/components/real-cost";
@@ -94,6 +95,7 @@ function Drawer({ row }: { row: BestBet }) {
       ) : (
         <>
           {d.field ? <p className="text-[13px] text-warn">{d.field}</p> : null}
+          {row.tested.testId === V2_ID ? <p className="text-xs text-muted">The outside view below is worked out from the day&apos;s first figures; the row above uses the newest ones.</p> : null}
           <OutsideViewSection view={d.view} voices={d.voices} />
           <MediaSection media={d.media} focusId={row.drawer.id} />
         </>
@@ -112,6 +114,9 @@ function RowBody({ r }: { r: BestBet }) {
         {r.staleLine ? <span className="block text-warn">{r.staleLine}</span> : null}
         {r.sourceLine ? <span className="block text-warn">{r.sourceLine}</span> : null}
         {r.newerLine ? <span className="block text-warn">{r.newerLine}</span> : null}
+        {r.noFresh ? <span className="block text-warn" data-no-fresh="">{r.noFresh}</span> : null}
+        {r.said?.map((s) => <span key={s} className="block text-muted">{s}</span>)}
+        {r.twins?.map((t) => <span key={t.id} className="block text-muted">Also listed on {VENUE[t.venue]}, set against the same outside figure: the same side costs <span className="num">{cents(t.cost)}</span> with its fee, quote {agoMin(quoteMinutes(t.quoteAt, Date.now()))}. The two rules may differ.</span>)}
       </p>
       <p className="text-[13px]"><span className="font-semibold">Why:</span> {r.reason.sentence}</p>
       {r.setLegs.length > 0 && <p className="text-xs text-muted">The legs: {r.setLegs.join(" · ")}</p>}
@@ -232,6 +237,8 @@ export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
     >
       <div className="px-4 pt-3">
         <p className="text-sm font-medium">{h.line}</p>
+        {part.view === 2 ? <p className="mt-1 text-xs text-muted" data-view-two="">Untested. Each outside figure here is the newest one held, set against a price read within the hour; a row without one says so and comes lower. The record below is of the older version, which reads the day&apos;s first figure and is still kept each day.</p> : null}
+        {part.notCounted?.length ? <p className="mt-1 text-xs text-muted" data-not-counted="">{part.notCounted.length} more {part.notCounted.length === 1 ? "outcome has" : "outcomes have"} only an outside figure we do not count, mostly last trades that can be days old.</p> : null}
         <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
           {tiles.map(([k, n, title]) => (
             <div key={k} title={title} className="rounded-lg border border-border px-2 py-1.5">

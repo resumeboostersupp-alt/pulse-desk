@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { migratedDb } from "../test-pglite.ts";
-import { CROWD_STATE_KEY, OUTSIDE_SUMMARY_KEY, collectCrowds, matchBetOutside, outsideForEvents, outsideHealth, storedCrowds, type OutsideEvent } from "./outside.server.ts";
+import { CROWD_STATE_KEY, OUTSIDE_SUMMARY_KEY, collectCrowds, inTurn, matchBetOutside, outsideForEvents, outsideHealth, storedCrowds, type OutsideEvent } from "./outside.server.ts";
 
 const NOW = Date.parse("2026-12-09T13:00:00Z");
 const MANIFOLD = [
@@ -110,4 +110,23 @@ test("a stored reference for one of the event's bets is a same-question row with
   assert.deepEqual(read.rows.map((r) => [r.kind, r.sourceName, r.pairs[0].chance]), [["reference", "Fed funds futures", 0.08]]);
   assert.match(read.rows[0].note, /untested reference \(test 2026-12-08-bm-flags-fed-forward\)/);
   assert.match(read.line, /One outside source, so no consensus is stated/);
+});
+
+test("kpm156: a run takes events with a figure first and goes on through the others from where the last one stopped", () => {
+  const e = (id: string) => ({ venue: "kalshi", eventId: id });
+  const all = ["d", "a", "c", "b", "x"].map(e), has = (v: { eventId: string }) => v.eventId === "x";
+  const ids = (after: string) => inTurn(all, has, after).map((v) => v.eventId).join("");
+  assert.deepEqual([ids(""), ids("kalshi|b"), ids("kalshi|d"), ids("kalshi|x")], ["xabcd", "xcdab", "xabcd", "xabcd"]);
+});
+
+test("kpm156: a run cut short keeps the rows it did not reach, and drops a closed event's", async () => {
+  const sql = await migratedDb();
+  const e = (id: string): OutsideEvent => ({ venue: "kalshi", eventId: id, title: id, subject: "Other", closesAt: null, outcomes: [{ id, label: id }], lead: [], exchange: [], dollarsDay: 1 }) as unknown as OutsideEvent;
+  for (const id of ["open", "closed"]) await sql.query(`insert into bet_outside (venue, event_id, at, read) values ('kalshi', $1, now() - interval '2 days', '{}'::jsonb)`, [id]);
+  const none = (async () => new Response("[]")) as unknown as typeof fetch;
+  const left = async () => ((await sql.query(`select event_id from bet_outside order by 1`)) as Array<{ event_id: string }>).map((r) => r.event_id);
+  await matchBetOutside(sql, { fetch: none, force: true, deadline: 1, open: async () => [e("open"), e("other")] });
+  assert.deepEqual(await left(), ["open"], "no event was reached: only the closed one goes");
+  await matchBetOutside(sql, { fetch: none, force: true, open: async () => [e("open"), e("other")] });
+  assert.deepEqual(await left(), [], "reached, and nothing found");
 });

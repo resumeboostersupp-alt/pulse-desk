@@ -54,7 +54,7 @@ export function shownBest(part: BestBetsPart, now: number): ShownBest {
   const gone: Record<string, number> = {};
   const off = new Set(part.notTrading ?? []);
   const drop = (r: BestBet) => {
-    const k = r.lean ? "lean" : r.reason.type;
+    const k = r.lean ? "lean" : r.noFresh ? "no fresh" : r.reason.type;
     gone[k] = (gone[k] ?? 0) + 1;
   };
   const rows: BestBet[] = [];

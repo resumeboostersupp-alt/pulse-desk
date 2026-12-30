@@ -1254,6 +1254,21 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, { buys6Check }] = await Promise.all([import("@/lib/db"), import("@/lib/buys6/check.server")]);
             return Response.json(await buys6Check(await getSql()), { headers: { "cache-control": "no-store" } });
           }
+          if (modeArg === "bets-funnel" || ["", "-on", "-off"].some((x) => modeArg === `chance-reading${x}` || modeArg === `outside-view-2${x}`) || modeArg === "outside-view-2-make") {
+            // kpm156: why a board has no BUY (bets-funnel, read only); the switch of the re-reads' free places
+            // (chance-reading); version 2 of the outside view: its switch and counts, and -make, the half-hourly step of
+            // bets-grade.yml (dry=1 keeps nothing). Stored rows only: no exchange is asked, no ending of a bet is read.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, reading, view2] = await Promise.all([import("@/lib/db"), import("@/lib/kpm156/reading.server"), import("@/lib/kpm156/view2.server")]);
+            const sql = await getSql(), noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg === "bets-funnel") return Response.json(await (await import("@/lib/kpm156/funnel.server")).funnelNow(sql), noStore);
+            if (modeArg === "outside-view-2-make") return Response.json(await view2.makeView2(sql, Date.now(), { dry: params.get("dry") === "1" }), noStore);
+            const { CHANCE_SWITCH_KEY } = await import("@/lib/kpm156/reading");
+            const key = modeArg.startsWith("chance-reading") ? CHANCE_SWITCH_KEY : view2.VIEW2_SWITCH_KEY;
+            if (modeArg.endsWith("-on") || modeArg.endsWith("-off")) return Response.json({ ok: true, ...(await reading.setSwitch(sql, key, modeArg.endsWith("-on"))) }, noStore);
+            return Response.json(key === CHANCE_SWITCH_KEY ? { ok: true, ...(await reading.readSwitch(sql, key)) } : await view2.view2Status(sql), noStore);
+          }
           if (modeArg === "kpm151-buys") {
             // kpm151 (2026-12-30-kpm151-where-buys-go-wrong, item 3): counts over the BUYs on the boards. Read-only, store
             // only, database window only; it reads no ending of any bet.

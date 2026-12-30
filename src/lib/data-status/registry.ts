@@ -756,6 +756,7 @@ export const OPS_TABLES: Readonly<Record<string, string>> = {
   // Tables that landed in the same release as this registry (2026-12-13); dataaudit2 may promote each to a dataset row.
   bet_outside_view: "the outside view per bet event, rewritten by each bets run: judged by the bets step's collector note",
   bet_view_marks: "a forward record (2026-12-12-bet-outside-view-forward): judged on Track record",
+  outside_view2_marks: "a forward record (2026-12-30-kpm156-outside-view-v2-forward): the outside view on the newest chance and price beside the older version, once a day, judged once on 2027-06-30",
   bet_ladder_marks: "a forward record (2026-12-22-outside1-ladder-forward): the outside-view ladder beside the market once a day, judged on Track record",
   bet_rules: "the start of the settlement rule of each paired bet and each bet traded in the last day, refreshed by the bets run: shown beside the pair and as the one-sentence \"how it settles\" on a board card; its terms column (kpm4) holds the rules' own sentences on who decides, ties, called-off events, early close and the wait for the money",
   game_states: "the score of running NFL and NHL games as the site read it, with the time of the read (algo29, off until switched on): what a BUY could have known; counts in /api/jobs?mode=algo29-status",

@@ -28,7 +28,7 @@ export const PLAN = {
 const OVER: ReadonlySet<ShutWhy> = new Set<ShutWhy>(["waiting", "settled", "ended"]);
 
 /** One open stored Kalshi market. `place` is its position in the board's order, from 1. */
-export type PlanRow = { id: string; seenAt: string | null; closesAt: string | null; place: number; change: number | null; matched: boolean };
+export type PlanRow = { id: string; seenAt: string | null; closesAt: string | null; place: number; change: number | null; matched: boolean; /** kpm156: an outside source gives a chance for it; set only while that switch is on. */ chance?: boolean };
 
 /** How much a fresh read of this market is worth now; 0 = do not ask. A product, so a market that is closing soon AND near the top comes first. */
 export function planWeight(r: PlanRow, now: number): number {
@@ -41,7 +41,7 @@ export function planWeight(r: PlanRow, now: number): number {
   const close = hours <= 3 ? 4 : hours <= 24 ? 3 : hours <= 168 ? 1.5 : 1;
   const moved = Math.abs(r.change ?? 0);
   const move = moved >= 0.05 ? 2 : moved >= 0.02 ? 1.5 : 1;
-  return Math.min(age, PLAN.ageCapMin) * place * close * move * (r.matched ? 2 : 1);
+  return Math.min(age, PLAN.ageCapMin) * place * close * move * (r.matched ? 2 : 1) * (r.chance ? 3 : 1);
 }
 
 /** The usual picks less the markets known to be over, and what fills their places, never past the hundreds the usual picks would have used. */
