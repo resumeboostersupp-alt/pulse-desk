@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "What we know about cheap Yes bets, beside each one",
+    changes: [
+      { kind: "fix", text: "Bets that lean to a cheap Yes (2 to 20 cents) now say what our test found: 300 such bets on each exchange were asked about 12 cents and came true 6 or 7 times in 100. The test's limits stand beside it. No call changed." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Whether prices of gone companies can be had",
     changes: [
       { kind: "fix", text: "A small, capped check is ready that asks our price source whether it still holds daily prices for 20 companies that failed, were bought or were taken off an exchange. It stops at 80 requests." },
