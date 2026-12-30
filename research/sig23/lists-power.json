@@ -1,0 +1,326 @@
+{
+ "about": "Planning only: spreads, never a result.",
+ "upTo": "2026-12-01",
+ "files": 3870,
+ "lists": {
+  "underTen": {
+   "blocks": 62,
+   "namesADay": 865,
+   "blockSpread": 0.0359,
+   "longRunSpread": 0.0378
+  },
+  "explosiveTen": {
+   "blocks": 61,
+   "namesADay": 10,
+   "blockSpread": 0.1137,
+   "longRunSpread": 0.1236
+  }
+ },
+ "seen": {
+  "underTen": [
+   {
+    "edgePer20SessionsAfterCosts": 0.005,
+    "chanceBy2027End": 0.062,
+    "yearsForEvenChance": 18.1
+   },
+   {
+    "edgePer20SessionsAfterCosts": 0.01,
+    "chanceBy2027End": 0.139,
+    "yearsForEvenChance": 4.5
+   },
+   {
+    "edgePer20SessionsAfterCosts": 0.02,
+    "chanceBy2027End": 0.434,
+    "yearsForEvenChance": 1.1
+   },
+   {
+    "edgePer20SessionsAfterCosts": 0.04,
+    "chanceBy2027End": 0.952,
+    "yearsForEvenChance": 0.3
+   }
+  ],
+  "explosiveTen": [
+   {
+    "edgePer20SessionsAfterCosts": 0.005,
+    "chanceBy2027End": 0.031,
+    "yearsForEvenChance": 194
+   },
+   {
+    "edgePer20SessionsAfterCosts": 0.01,
+    "chanceBy2027End": 0.043,
+    "yearsForEvenChance": 48.5
+   },
+   {
+    "edgePer20SessionsAfterCosts": 0.02,
+    "chanceBy2027End": 0.075,
+    "yearsForEvenChance": 12.1
+   },
+   {
+    "edgePer20SessionsAfterCosts": 0.04,
+    "chanceBy2027End": 0.19,
+    "yearsForEvenChance": 3
+   }
+  ]
+ },
+ "shownBuy": {
+  "spreads": {
+   "spy": 0.033,
+   "base": 0.026,
+   "link": 0.5,
+   "planned": 35
+  },
+  "worlds": 4000,
+  "designs": {
+   "as registered: 2028-01-31, 2029-01-31, 2030-01-31": {
+    "blocksAtEachLook": [
+     12,
+     24,
+     35
+    ],
+    "bars": [
+     3.65,
+     2.47,
+     2
+    ],
+    "edges": [
+     {
+      "edgePer20SessionsAfterCosts": 0,
+      "passedAtEachLook": [
+       0,
+       0.001,
+       0.006
+      ],
+      "passedInAll": 0.007
+     },
+     {
+      "edgePer20SessionsAfterCosts": 0.005,
+      "passedAtEachLook": [
+       0,
+       0.016,
+       0.057
+      ],
+      "passedInAll": 0.073
+     },
+     {
+      "edgePer20SessionsAfterCosts": 0.01,
+      "passedAtEachLook": [
+       0.001,
+       0.111,
+       0.244
+      ],
+      "passedInAll": 0.356
+     },
+     {
+      "edgePer20SessionsAfterCosts": 0.02,
+      "passedAtEachLook": [
+       0.016,
+       0.601,
+       0.312
+      ],
+      "passedInAll": 0.928
+     },
+     {
+      "edgePer20SessionsAfterCosts": 0.03,
+      "passedAtEachLook": [
+       0.109,
+       0.844,
+       0.045
+      ],
+      "passedInAll": 0.998
+     }
+    ]
+   },
+   "with a look on 2027-07-30 added": {
+    "blocksAtEachLook": [
+     6,
+     12,
+     24,
+     35
+    ],
+    "bars": [
+     5.29,
+     3.65,
+     2.47,
+     2
+    ],
+    "edges": [
+     {
+      "edgePer20SessionsAfterCosts": 0,
+      "passedAtEachLook": [
+       0,
+       0,
+       0.001,
+       0.005
+      ],
+      "passedInAll": 0.006
+     },
+     {
+      "edgePer20SessionsAfterCosts": 0.005,
+      "passedAtEachLook": [
+       0,
+       0,
+       0.016,
+       0.068
+      ],
+      "passedInAll": 0.083
+     },
+     {
+      "edgePer20SessionsAfterCosts": 0.01,
+      "passedAtEachLook": [
+       0,
+       0.001,
+       0.097,
+       0.24
+      ],
+      "passedInAll": 0.338
+     },
+     {
+      "edgePer20SessionsAfterCosts": 0.02,
+      "passedAtEachLook": [
+       0,
+       0.019,
+       0.605,
+       0.304
+      ],
+      "passedInAll": 0.928
+     },
+     {
+      "edgePer20SessionsAfterCosts": 0.03,
+      "passedAtEachLook": [
+       0,
+       0.117,
+       0.83,
+       0.052
+      ],
+      "passedInAll": 0.999
+     }
+    ]
+   },
+   "with a look on 2027-12-31 added": {
+    "blocksAtEachLook": [
+     11,
+     12,
+     24,
+     35
+    ],
+    "bars": [
+     3.83,
+     3.69,
+     2.47,
+     2
+    ],
+    "edges": [
+     {
+      "edgePer20SessionsAfterCosts": 0,
+      "passedAtEachLook": [
+       0,
+       0,
+       0.001,
+       0.004
+      ],
+      "passedInAll": 0.005
+     },
+     {
+      "edgePer20SessionsAfterCosts": 0.005,
+      "passedAtEachLook": [
+       0,
+       0,
+       0.016,
+       0.062
+      ],
+      "passedInAll": 0.078
+     },
+     {
+      "edgePer20SessionsAfterCosts": 0.01,
+      "passedAtEachLook": [
+       0,
+       0,
+       0.111,
+       0.247
+      ],
+      "passedInAll": 0.358
+     },
+     {
+      "edgePer20SessionsAfterCosts": 0.02,
+      "passedAtEachLook": [
+       0.006,
+       0.011,
+       0.608,
+       0.306
+      ],
+      "passedInAll": 0.931
+     },
+     {
+      "edgePer20SessionsAfterCosts": 0.03,
+      "passedAtEachLook": [
+       0.045,
+       0.063,
+       0.844,
+       0.045
+      ],
+      "passedInAll": 0.997
+     }
+    ]
+   },
+   "with a look on 2027-12-31 and an easier early bar (pocock)": {
+    "blocksAtEachLook": [
+     11,
+     24,
+     35
+    ],
+    "bars": [
+     2.3,
+     2.27,
+     2.3
+    ],
+    "edges": [
+     {
+      "edgePer20SessionsAfterCosts": 0,
+      "passedAtEachLook": [
+       0.003,
+       0.002,
+       0.001
+      ],
+      "passedInAll": 0.006
+     },
+     {
+      "edgePer20SessionsAfterCosts": 0.005,
+      "passedAtEachLook": [
+       0.015,
+       0.026,
+       0.026
+      ],
+      "passedInAll": 0.066
+     },
+     {
+      "edgePer20SessionsAfterCosts": 0.01,
+      "passedAtEachLook": [
+       0.057,
+       0.119,
+       0.11
+      ],
+      "passedInAll": 0.286
+     },
+     {
+      "edgePer20SessionsAfterCosts": 0.02,
+      "passedAtEachLook": [
+       0.316,
+       0.415,
+       0.159
+      ],
+      "passedInAll": 0.89
+     },
+     {
+      "edgePer20SessionsAfterCosts": 0.03,
+      "passedAtEachLook": [
+       0.67,
+       0.298,
+       0.028
+      ],
+      "passedInAll": 0.997
+     }
+    ]
+   }
+  }
+ }
+}
