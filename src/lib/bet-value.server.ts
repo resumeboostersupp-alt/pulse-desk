@@ -201,7 +201,7 @@ export async function keptLocks(sql: Sql): Promise<KeptLock[]> {
       const profit = num(r.profit);
       const outlay = num(r.outlay);
       if (profit == null || outlay == null) continue;
-      out.push({ kind: String(r.kind ?? ""), venue: String(r.venue ?? ""), title: String(r.title ?? ""), legs, labels: Array.isArray(r.legs) ? (r.legs as Array<Record<string, unknown>>).map((g) => String(g.label ?? "")) : [], profit, outlay, checkedAt: String(r.checkedAt ?? ""), url: String(r.url ?? ""), days: num(r.days), cash: num(r.cash), rule: num(r.rule) });
+      out.push({ kind: String(r.kind ?? ""), venue: String(r.venue ?? ""), title: String(r.title ?? ""), legs, labels: Array.isArray(r.legs) ? (r.legs as Array<Record<string, unknown>>).map((g) => String(g.label ?? "")) : [], profit, outlay, checkedAt: String(r.checkedAt ?? ""), url: String(r.url ?? ""), rule: num(r.rule), days: num(r.days), cash: num(r.cash) });
     }
   }
   const gapsKept = gaps as { cross?: unknown; liveAt?: unknown } | null;
