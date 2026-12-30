@@ -1,0 +1,125 @@
+{
+ "leftOver": 2386,
+ "withLikeStocks": 2077,
+ "facts": {
+  "price": {
+   "what": "Price, dollars",
+   "n": 2077,
+   "mean": 31.209,
+   "middle": 14.69,
+   "likeMean": 41.75,
+   "likeMiddle": 18.26,
+   "apart": -0.28171
+  },
+  "dollars": {
+   "what": "Dollars traded a day, millions",
+   "n": 2077,
+   "mean": 111.73,
+   "middle": 17.674,
+   "likeMean": 95.61,
+   "likeMiddle": 17.566,
+   "apart": -0.0014805
+  },
+  "swing": {
+   "what": "Usual daily swing",
+   "n": 2077,
+   "mean": 0.063846,
+   "middle": 0.059197,
+   "likeMean": 0.053131,
+   "likeMiddle": 0.050091,
+   "apart": 0.40792
+  },
+  "g21": {
+   "what": "Gain over SPY, 21 sessions before",
+   "n": 2074,
+   "mean": 0.19031,
+   "middle": 0.072237,
+   "likeMean": 0.0011723,
+   "likeMiddle": -0.015377,
+   "apart": 0.48607
+  },
+  "g63": {
+   "what": "Gain over SPY, 63 sessions before",
+   "n": 2017,
+   "mean": 0.40452,
+   "middle": 0.13306,
+   "likeMean": 0.050168,
+   "likeMiddle": -0.03889,
+   "apart": 0.47609
+  },
+  "g252": {
+   "what": "Gain over SPY, 252 sessions before",
+   "n": 1771,
+   "mean": 22.012,
+   "middle": 0.24344,
+   "likeMean": 0.38633,
+   "likeMiddle": -0.096245,
+   "apart": 0.089233
+  },
+  "under": {
+   "what": "Distance under the year's highest close",
+   "n": 2077,
+   "mean": -0.34215,
+   "middle": -0.30807,
+   "likeMean": -0.36483,
+   "likeMiddle": -0.35953,
+   "apart": 0.10781
+  },
+  "results": {
+   "what": "Sessions since the last results",
+   "n": 1939,
+   "mean": 29.694,
+   "middle": 28,
+   "likeMean": 29.103,
+   "likeMiddle": 28,
+   "apart": 0.035345
+  },
+  "fresh": {
+   "what": "New to the market (60 sessions)",
+   "n": 2077,
+   "mean": 0.021666,
+   "middle": 0,
+   "likeMean": 0.010924,
+   "likeMiddle": 0,
+   "apart": 0.094984
+  },
+  "home": {
+   "what": "Files no quarterly report we hold",
+   "n": 2077,
+   "mean": 0.2287,
+   "middle": 0,
+   "likeMean": 0.12823,
+   "likeMiddle": 0,
+   "apart": 0.30975
+  },
+  "value": {
+   "what": "Company value then, millions",
+   "n": 1523,
+   "mean": 3227.8,
+   "middle": 923.86,
+   "likeMean": 8762.3,
+   "likeMiddle": 1318.1,
+   "apart": -0.26856
+  }
+ },
+ "thereAtTheOpen": {
+  "leftOver": {
+   "n": 2384,
+   "middle": 0.16287,
+   "underQuarter": 0.6057,
+   "overThreeQuarters": 0.098993
+  },
+  "withNews": {
+   "n": 3027,
+   "middle": 0.52499,
+   "underQuarter": 0.24281,
+   "overThreeQuarters": 0.27783
+  }
+ },
+ "stocks": {
+  "different": 876,
+  "once": 416,
+  "fiveOrMore": 138,
+  "risesOfThose": 1130
+ }
+}

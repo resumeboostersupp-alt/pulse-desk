@@ -1,0 +1,51 @@
+{
+ "registerId": "2026-12-30-rise7-after-rises-with-no-cause",
+ "joinedCausesKnownThatEvening": [
+  "group",
+  "goods",
+  "market",
+  "crowd"
+ ],
+ "note": "The first ordinary day drawn for each rise, with nothing named beside it. No price after a rise was read.",
+ "rises": 2386,
+ "days": 896,
+ "halves": [
+  {
+   "rises": 1118,
+   "days": 521
+  },
+  {
+   "rises": 1268,
+   "days": 375
+  }
+ ],
+ "h": {
+  "5": {
+   "calls": 5904,
+   "days": 1271,
+   "meanOverLike": -0.00741533,
+   "error": 0.00144183,
+   "cost": 0.00660784,
+   "smallestLeadAlone": 0.00358508,
+   "smallestLeadStrict": 0.00682305
+  },
+  "21": {
+   "calls": 5736,
+   "days": 1241,
+   "meanOverLike": -0.035051,
+   "error": 0.0034941,
+   "cost": 0.00642658,
+   "smallestLeadAlone": 0.00868798,
+   "smallestLeadStrict": 0.0165348
+  },
+  "63": {
+   "calls": 5183,
+   "days": 1169,
+   "meanOverLike": -0.00739079,
+   "error": 0.0125142,
+   "cost": 0.00690986,
+   "smallestLeadAlone": 0.0311163,
+   "smallestLeadStrict": 0.0592199
+  }
+ }
+}
