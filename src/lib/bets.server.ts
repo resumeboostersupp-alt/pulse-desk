@@ -855,10 +855,18 @@ export async function runBetsHotJob(sql: Sql, nowMs = Date.now()): Promise<HotJo
     });
   const ids = { kalshi: await pick("kalshi"), polymarket: await pick("polymarket") };
   if (!ids.kalshi.length && !ids.polymarket.length) return done(true, "no open traded bets stored: nothing asked");
-  const got = await liveQuotes(ids, Date.now() + 25_000);
+  // kpm2-c: with the reading plan's switch on, the places of markets known to be over go to others (reading-plan.ts).
+  const plan = await import("@/lib/reading-plan.server").then((m) => m.planHot(sql, ids.kalshi));
+  const got = await liveQuotes({ ...ids, kalshi: plan.ids }, Date.now() + 25_000);
   await saveRefusals(sql);
   await flushCounts(sql).catch(() => undefined);
-  const rows = hotSnapRows(got.quotes);
+  // The plan's added quotes are for the lists visitors see: they never enter bet_snaps, which registered tests read.
+  const added = (key: string) => key.startsWith("kalshi|") && plan.fill.has(key.slice(7));
+  const rows = hotSnapRows(Object.fromEntries(Object.entries(got.quotes).filter(([k]) => !added(k))));
+  if (plan.note) {
+    const extra = Object.fromEntries(Object.entries(got.quotes).filter(([k]) => added(k)).map(([k, q]) => [k.slice(7), { ...q, at: q.at ?? got.at }]));
+    await import("@/lib/reading-plan.server").then((m) => m.keepPlanQuotes(sql, extra, got.shut.filter((k) => k.startsWith("kalshi|")).map((k) => k.slice(7)))).catch(() => undefined);
+  }
   if (rows.length) {
     await sql.query(
       `insert into bet_snaps (venue, id, at, price, bid, ask, src)
@@ -872,7 +880,7 @@ export async function runBetsHotJob(sql: Sql, nowMs = Date.now()): Promise<HotJo
   const by = (venue: string) => rows.filter((r) => r.venue === venue).length;
   const closing = rows.filter((r) => why.get(`${r.venue}|${r.id}`) === "closing").length;
   const asked = [...why.values()].filter((w) => w === "closing").length;
-  const note = `hot quotes: Kalshi ${by("kalshi")} of ${ids.kalshi.length}, Polymarket ${by("polymarket")} of ${ids.polymarket.length}${asked ? `; closing within a day ${closing} of ${asked}` : ""}${got.shut.length ? `; ${got.shut.length} answered as not trading (${shutCounts(Object.values(got.why).map((w) => ({ why: w })))})` : ""}${got.refused ? "; an exchange refused a request" : ""}`;
+  const note = `hot quotes: Kalshi ${by("kalshi")} of ${ids.kalshi.length}, Polymarket ${by("polymarket")} of ${ids.polymarket.length}${asked ? `; closing within a day ${closing} of ${asked}` : ""}${got.shut.length ? `; ${got.shut.length} answered as not trading (${shutCounts(Object.values(got.why).map((w) => ({ why: w })))})` : ""}${got.refused ? "; an exchange refused a request" : ""}${plan.note}`;
   await sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [HOT_JOB_KEY, JSON.stringify({ note, written: rows.length, asked: ids.kalshi.length + ids.polymarket.length, closing: { written: closing, asked }, shut: got.shut.slice(0, 200), refused: got.refused })]);
   return done(true, note, !got.refused, { written: rows.length, shut: got.shut.length });
 }
