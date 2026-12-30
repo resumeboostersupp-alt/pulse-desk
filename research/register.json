@@ -15483,6 +15483,32 @@
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-algo22-cheap-yes-rows'.",
       "entered": "2026-12-29 (New York) by the algo22 builder, alone in its commit with its test-ledger line, before its judge exists and before any count or result under it.",
       "strategyMap": "rule"
+    },
+    {
+      "id": "2026-12-29-algo22-live-scorecard-rows",
+      "registered": "2026-12-29",
+      "registeredAt": "2026-12-30T02:17Z",
+      "family": "algo22-2026-12-29",
+      "planItem": "algo22 brief item 1; research/algo21/audit.md section 4 (tests read at a count with no judge).",
+      "describes": "A CLARIFICATION with no pass or fail of its own: which stored rows the judge of 2026-12-02-live-scorecard-tier-test reads. It changes no claim, bar, floor or date.",
+      "expected": "EXPECTED ANSWER, written first: DID NOT PASS. Thin quotes may well be less accurate, but the bar asks for it at two standard errors in both halves, with bets that share a closing day counted together.",
+      "words": "The entry: 'unit = one event's first mark at least 24 hours before its scheduled close'; 'THIN = spread over 10 cents'; 'the stratum-weighted mean difference THIN minus active'; 'events split at the median scheduled close'; 'Decided once, at 1,500 events with at least 300 THIN, or on 2027-06-30, whichever comes first'.",
+      "rows": [
+        "1. Marks from 2026-12-02 on that carry a write time. A bet's scheduled close is the close on its first stored mark. A mark qualifies when it was written 24 hours or more before that close.",
+        "2. A bet's event is the stored link (bet_mark_events); without one, on Kalshi the ticker less its last part; otherwise the bet itself.",
+        "3. An event's unit is its earliest qualifying mark over all its bets. Marks of one run share one write time, so equal times go to the lowest md5 of '<exchange>|<bet id>'. Another bet never replaces the unit.",
+        "4. A unit counts once its own bet has a stored yes or no. A void unit is left out and counted; an unanswered one waits.",
+        "5. ORDER: the time the site stored the result (bet_results.checked_at), equal times by the same md5. The judge reads the shortest run from the start that holds 1,500 events and 300 THIN ones, once. On 2027-06-30 it reads what there is.",
+        "6. THIN: ask less bid above 0.10, with 0.10 itself not thin (compared after rounding to a millionth). First half: scheduled close at or before the median; second half: after it."
+      ],
+      "gap": "THE ENTRY DOES NOT SAY WHICH WEIGHTS 'stratum-weighted' means, and neither does its design note. No weight is chosen here. The judge works the test out with each of the three usual ones: a stratum's thin events, all its events, and n1 x n0 / (n1 + n0). Strata without both kinds cannot be compared and are counted. If all three give the same word, that is the verdict. If they differ, the entry cannot be judged as written and stays open, with that reason.",
+      "arithmetic": "Standard error clustered by event and by UTC day of the scheduled close; with one unit an event this is the closing-day cluster (G / (G - 1)). The placebo: 500 shuffles of the label within stratum, seed 20261202; the pass rule may fire in at most 25 of them, or the test does not pass.",
+      "alsoReported": "As the entry lists: counts by exchange and category, the share of thin marks, bets that ended early in their own row, the 6-cent contrast (report only), and the power, worked out before the difference. The descriptive record by days to close is not built here.",
+      "seenBefore": "The entry, its design note, the code and table definitions, and the site's list of overdue looks. No mark, result or count under these rows.",
+      "kill": "These rows never change under this entry.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-algo22-live-scorecard-rows'.",
+      "entered": "2026-12-29 (New York) by the algo22 builder, alone in its commit with its test-ledger line, before its judge exists and before any count or result under it.",
+      "strategyMap": "rule"
     }
   ]
 }
