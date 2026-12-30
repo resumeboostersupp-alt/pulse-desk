@@ -20,8 +20,11 @@ import { isSession } from "../nyse-calendar.ts";
 export const READER_VERSION = 1;
 export type Field = "open" | "high" | "low" | "volume";
 export type FieldState = "passed" | "failed" | "not checked";
-/** The registered check's answer for each field. Changed only from its results. */
-export const FIELD_CHECK: Readonly<Record<Field, FieldState>> = { open: "not checked", high: "not checked", low: "not checked", volume: "not checked" };
+/**
+ * The registered check's answer for each field. Changed only from its results. Volume failed on 2026-12-30: 4.58% of
+ * days apart (line 5%), but 44 of 300 listings had over a tenth of their days apart (line 30); research/rise/round1.md.
+ */
+export const FIELD_CHECK: Readonly<Record<Field, FieldState>> = { open: "not checked", high: "not checked", low: "not checked", volume: "failed" };
 
 /** Why a stored day is not in the series at all. */
 export type Refused = { from: string; to: string; sessions: number; why: "not a trading day" | "another listing's prices" | "placeholder close" | "step onto no volume" | "before a change of share basis" };
