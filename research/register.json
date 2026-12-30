@@ -18983,6 +18983,48 @@
       "display": "A question's page may say more often whether a stored price is from before or after the start. No stake, order or advice.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-algo28-starts-still-not-known' (a rule; no verdict of its own).",
       "entered": "2026-12-30 by the algo28 builder."
+    },
+    {
+      "id": "2026-12-30-kpm151-where-buys-go-wrong",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T21:51Z",
+      "family": "kpm151-2026-12-30",
+      "strategyMap": "described",
+      "planItem": "kpm151 brief, items 1 and 2: one map of where the BUYs on Kalshi and Polymarket go wrong, with every measure, cut, size and correction fixed before a result is read. Alone in its commit with its test-ledger line, before the programs that read it.",
+      "describes": "A MAP, with no pass or fail for any BUY. It can name a place where BUYs were wrong too often. It cannot say that any BUY works, and it changes no BUY, bar, date or verdict of another entry.",
+      "mayRead": "Only outcomes that 2026-12-29-algo20-open-test-contracts-rule leaves free. The table of research/kpm/round151.md, committed first, finds none free on 2026-12-30 for any kind. So the first run reads no row. Each kind is read once, after the last look of every open test that holds its contracts is written down: own chance on player props not before 2027-02-17, own chance on weather not before 2027-03-31, every other kind not before 2027-06-30. A contract another open test still holds on that day is left out whole and counted.",
+      "kinds": [
+        "cross",
+        "history",
+        "fair",
+        "ladder",
+        "own",
+        "best-lock-in",
+        "best-outside-view",
+        "best-model-flag",
+        "best-price-saving",
+        "best-divergence",
+        "picks"
+      ],
+      "row": "A BUY is one row: kind, exchange, contract, side, time first written, the chance the rule gave the side where it gives one, the cost with the fee as written, the cost with the fee at the first quote stored one minute or more after the BUY and no more than 60 minutes after it (the price one could get), close time, age of the price when written, start of the game and whether it is known, subject, and how it ended. History rows are read as what the rule said, and labelled as never shown as a BUY since 2026-12-21.",
+      "togetherAsOne": "BUYs on one game or one question's event, on either exchange and of any side, are one unit within a kind. The unit's value is the plain mean of its BUYs. A pair or a ladder is one BUY. Standard errors are grouped by the UTC day of the close (sandwich, G/(G-1)).",
+      "measures": {
+        "result": "PRIMARY. 1 if the side won, else 0 (a pair or a ladder: what both legs paid), less the cost one could get. Rows without such a price are left out of it and counted. Beside it, the same with the cost as written.",
+        "againstPrice": "The share right less the mean cost before the fee, with the mean cost and the share said apart.",
+        "calibration": "For kinds that give a chance: rows in tenths of the chance given, each with its count, mean chance and share right; and one figure, the mean of (right less chance). Description; no tenth can go on the list by itself."
+      },
+      "cuts": "One at a time, never crossed. The whole kind; exchange (2); subject (7, bets-board.ts subjectOf); cost of the side before the fee: under 10, 10-25, 25-50, 50-75, 75-90, 90 cents and over; time to close when written: under 6 hours, 6-24 hours, 1-3 days, 3-7 days, 7 days and over; age of the price: under 10, 10-30, 30-45, 45 minutes and over, not known; start of the game: more than an hour before, within the hour before, after the start, start not known, not a game. A bound belongs to the group above it. At most 31 cells a kind.",
+      "stretch": "The UTC close days of a kind are put in order. The first two thirds (rounded down) are for finding. The last third is kept aside and opened once, only for cells found in the first part.",
+      "onTheList": "A cell is a FAULT when all of this holds. In the first part: at least 60 units on at least 20 close days; a mean result of minus 2 cents a share or worse; and a one-sided normal p from its grouped t that survives Benjamini-Hochberg at q = 0.05 across every cell of every kind read on that day that has enough units. In the part kept aside: at least 30 units on at least 8 close days, a mean at or below half of the first part's mean, and t of minus 1.645 or lower. And it must hold at least 1 in 100 of its kind's units. Fewer units: too few to tell. Found but not confirmed: said so, not listed.",
+      "rank": "Units a day in the cell times the mean loss in cents a share. If a kind's whole and one of its cells are both on the list, the cell is ranked by how much worse it is than the rest of the kind.",
+      "trial": "Two programs written apart from these words (src/lib/kpm151/map-a.ts and map-b.ts) must agree on every count and to 1e-9 on every figure, find a fault put into made-up BUYs, and list nothing in made-up BUYs with none (at most 1 of 20 such sets may list anything).",
+      "expected": "Written before any run. Today: an empty map, because nothing is free. On the judges' days: history at this price loses 1 to 3 cents a share nearly everywhere, as its finished studies did, and most of it is what the fee and the spread cost; outside fair value has too few BUYs to tell; pairs under a dollar earn a little or show a pair that was not one bet; cheap sides do worse than dear ones; BUYs on old prices do worse than fresh ones. Few cells will reach 60 units except in history.",
+      "seenBefore": "The code of every rule; how many rows are written and graded by kind; the finished studies named in the table. While reading the code the builder saw two running figures of open tests: a comment in src/lib/bets7.ts on the first graded history BUYs of 2026-12-14-bets5-verdict-forward, and the note in entry 2026-12-30-kpm5-cheap-yes-below on 2026-12-12-bestbets-outside-forward. Neither set a number here: the bars are round figures, the same for every kind.",
+      "after": "A listed fault leads only to a new entry with its own forward test, on BUYs first written after the commit that names the fault (rule 7 of the algo20 entry).",
+      "multipleTesting": "Benjamini-Hochberg inside each reading day as stated. As a described record it adds no pass to the whole-register correction.",
+      "kill": "No cut, bar, unit or date changes after a row is read; a change is a new entry.",
+      "display": "Until a kind's judge has spoken, the boards say how many BUYs are written and settled, that right and wrong are not read yet, and the day. No stake, order or advice.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-kpm151-where-buys-go-wrong': descriptive record."
     }
   ]
 }
