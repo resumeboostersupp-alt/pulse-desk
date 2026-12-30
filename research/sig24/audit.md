@@ -248,7 +248,7 @@ The truth table's row also sets the BUY's hit rate beside that of stocks as easy
 ### What the repair touches, and what reads it
 
 - **`history-fills`** writes to a table of its own. The stored history is not changed. Only the study export reads that table, and only after `history-fills-on`. No page, live rule, daily job or running test reads it. A study run after that reads the repaired prices.
-- **`history-fills-screener`** changes closes inside the Screener's packs, for listings whose pack took closes from Marketstack, and only for days up to 2026-12-10. The running tests label names from these packs, but every recorded session is on or after 2026-12-15, so no grade can move. A corrected close can change a later day's reading of such a stock. The wide forward record leaves these listings out; whether the strict BUY's record does was not traced.
+- **`history-fills-screener`** changes closes inside the Screener's packs, for listings whose pack took closes from Marketstack, and only for days up to 2026-12-10. The running tests label names from these packs, but every recorded session is on or after 2026-12-15, so no grade can move. A corrected close can change a later day's reading of such a stock. The Screener's older-rule record leaves these listings out. The strict BUY's forward record does not: it reads the 52-week high from these packs (`nearHighs`, `src/lib/buys1/strict.server.ts`), so a corrected close can change who is on a list written afterwards. That record writes its first session in January 2027, so a run before then changes no recorded list. The Opportunities, Best buys and formula records may hold such names too; lists already written stay as written.
 
 ### What stops it happening again
 
