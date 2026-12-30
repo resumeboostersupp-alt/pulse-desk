@@ -51,9 +51,70 @@ Built, off at deploy. Register entry 2026-12-30-kpm1-matched-pair-quotes, entere
 - Cost to a page: one kv row more, read beside the most-traded re-reads, at most once every two minutes per server.
 - Not measured yet: the real request count and how many questions become comparable. Both need the dry run on the live site.
 
+## Part c: the inventory and four visible fixes (kpm1-c, 2026-12-30)
+
+inventory.json lists 27 items over the seven sub-tabs of Kalshi, Polymarket and Both exchanges, with controls, source, the
+age shown, and what is right, wrong or not checked; and the size and speed of each page on a phone and a wide screen.
+
+| Before | After |
+|---|---|
+| Every sub-tab's first line said the exchange "is asked for live ones…", though only Questions asks. It never finished. | Says the prices are stored, when the newest was read, and that Questions asks for live ones. |
+| A set earning less than Treasury bills showed green "Money on the table", led the page and moved its event to the top. | Grey "Pays, but less than Treasury bills". It moves nothing, and the first sentence says so when no set beats bills. |
+| "−6.4¢ a share … about even with the price" | "too close to the price to tell apart" |
+| "The owner's research doc" named to visitors as the source of grades and two base rates | "What the grades mean"; "From outside reading, not measured by this site" |
+
+Requests, queries and page reads added: none.
+
+## What was already good
+
+Verdicts refuse old, one-sided and nearly closed quotes. Of 160 markets checked against the exchanges, no label or link was
+wrong; 44 prices had moved since they were stored and 8 markets had closed. Fees are each exchange's own. A failed part
+says so and leaves the others standing. No sideways scroll and no page error in live check 52677100490 (42 loads).
+
+## The rounds that remain, by benefit to a visitor
+
+Several belong in one round; the order matters more than the number.
+
+1. Turn on the matched-question re-read after its dry run, so the two exchanges can be compared again (part b).
+2. Questions: each row shows its own price's age. It shows the newest time in the whole list now. Needs seen_at in
+   pageOutcomes (bets.server.ts), after algo22 merges.
+3. One question's page in one order: what it costs, what it pays, our verdict and why, then the rest.
+4. Search across both exchanges from every sub-tab, not only Questions.
+5. Filter by when a question closes: today, this week, this month.
+6. Markets on a phone: 10,651 to 11,282 px tall on one exchange. Show ten rows and the detail in a drawer.
+7. Record: about 10,000 words and 3 to 5 seconds. Lead with three figures and load each fold when it is opened.
+8. Re-read the Kalshi prices oldest among the rows visitors see first, inside the same request cap.
+9. New York time everywhere: the page header and Questions use UTC, the cards New York time.
+10. The day's move on a card whose pick is "No" or a named line: it shows a dash now, because it is matched by label.
+11. Watched questions: what moved and what settled since the last visit.
+12. Compare the two exchanges' rules in plain words beside every matched question, before the prices.
+13. "Closing near even" rows show the price's age, not only the closing time.
+14. Best bets says "stale" at 60 minutes where the verdicts use 45. A shown word only; the record keeps its rule.
+15. Matched questions the strict key misses (77 of 182 pairs close on different dates): say why they are not compared.
+16. The two base rates on the strategy view (about -20% a contract, 3 in 100 accounts) need a named source or should go.
+17. An error on one part of Questions names what still works and when it will be tried again.
+18. Charts: one scale and one time axis for both exchanges on a matched question.
+19. Phone links too small to tap: 20 event titles on Both exchanges, Events and 6 on Polymarket, Record are 16 to 34 px tall.
+    Then a keyboard and screen-reader pass over every table and fold.
+20. Phone and wide screenshots of every sub-tab read by eye after each release; this round read text and sizes only.
+
+Rounds 21 to 50: repeat the inventory on the new pages, take the items above that did not hold, and stop a line of work
+when a round finds nothing a visitor would notice.
+
+Skipped as low value: smaller type, more colours, more chips on a row, a second summary above the first sentence.
+
+## Not verified
+
+- None of the new screens has been seen in a browser; they are covered by tests and need the live check after release.
+- Live parts (depth, charts, the stake calculator) were not opened: that asks the exchanges.
+- Big moves, likeliest winners and the resolved list were read in code, not compared with stored rows.
+
 ## Changelog lines
 
 - fix: On Kalshi, Polymarket and Both exchanges, a price now shows its own age. Before, an event's row could say "1 min ago" for a price read over an hour earlier, because another outcome of the same event had just been read.
 - fix: One exchange is called cheaper, and a gap between the two is listed, only while both prices are under 45 minutes old. When a price is older the page says so and gives both ages. Most of these marks rested on older Kalshi prices, so far fewer show now.
 - feature: The event card shows both exchanges' price, fee and the time each was read, and gives the chance needed to break even on each.
+- fix: On Kalshi, Polymarket and Both exchanges, the first line no longer says live prices are being asked for on pages that never ask. It says when the newest stored price was read, and that Questions asks for live ones.
+- improvement: A set of bets that locks in less than Treasury bills would earn is no longer marked green or moved to the top. When no set beats Treasury bills, the page says so first.
+- fix: "Our record at this price" now says a result is too close to the price to tell apart, where it said "about even" beside a loss.
 - (only once the switch is on) improvement: Kalshi's prices for questions both exchanges list are read again each half hour, so the two can be compared far more often.

@@ -108,3 +108,31 @@ test("the pages use the rule, and the registered records do not", () => {
   assert.match(read("./bets-board.server.ts"), /const seenAt = oldestRead\(/);
   for (const f of ["./bet-verdict.ts", "./bet-verdict-job.server.ts", "./best-bets.ts", "./best-bets-record.ts", "./bets-strategy.ts", "./bets6.ts"]) assert.doesNotMatch(read(f), /quote-age/, `${f} keeps its own registered rule`);
 });
+
+test("a set that earns less than Treasury bills is not money on the table: it does not lead, is not first, and the page's first sentence says so", async () => {
+  const { buildCards, lockWorth, moneyFor, opportunities, worthMore } = await import("./bet-value.ts");
+  const { betsLead } = await import("./tab-leads.ts");
+  const now = Date.UTC(2026, 11, 30, 5, 30);
+  const lock = (title: string, profit: number, outlay: number, days: number | null, cash: number | null) => ({ kind: "field-yes", venue: "kalshi", title, legs: [{ event: title, url: "" }], profit, outlay, days, cash, checkedAt: "2026-12-30T05:20:00Z", url: "" });
+  const slow = lock("Slow", 452, 87_638, 740, 7_000);
+  const quick = lock("Quick", 30, 1_000, 10, 1.1);
+  const unknown = lock("Unknown", 5, 100, null, null);
+  assert.deepEqual([slow, quick, unknown].map((l) => lockWorth(l).beatsBills), [false, true, null]);
+  const bet = (event: string, volumeDay: number) => ({ venue: "kalshi" as const, id: event, eventId: event, event, outcome: "Yes", category: "Politics", price: 0.5, bid: 0.49, ask: 0.51, bidSize: 100, askSize: 100, volumeDay, openInterest: 0, changeDay: null, changeHour: null, closesAt: "2027-03-01T00:00:00Z", listedAt: null, url: "", settles: "", feeRate: null, matchKey: "", exclusive: false, seenAt: "2026-12-30T05:20:00Z", otherName: "" });
+  const rows = [bet("Slow", 100), bet("Quick", 50), bet("Busy", 90_000)];
+  const cards = buildCards(rows as never, { venue: "kalshi", matched: new Set(), cells: [], rules: [], locks: [slow, quick], now });
+  assert.deepEqual(cards.map((c) => c.eventId), ["Quick", "Busy", "Slow"], "only the set worth taking moves its event up");
+  assert.equal(moneyFor({ venue: "kalshi", title: "Slow", url: "", seenAt: null }, [], [], [slow]).some(worthMore), false);
+  const list = (locks: unknown[]) => opportunities({ rows: [], matched: new Set(), cells: [], locks: locks as never, hourAgo: new Map(), venue: "kalshi", now });
+  assert.deepEqual(list([slow, unknown, quick]).map((o) => o.title), ["Quick", "Unknown", "Slow"]);
+  assert.match(betsLead(list([slow])), /^No set of prices beat Treasury bills at the last check: 1 set would lock in money after fees, but the same dollars earn more in bills by the time it pays\./);
+  assert.match(betsLead(list([slow, quick])), /locked in money after fees at the last check: Quick\./);
+});
+
+test("the page's first line says live prices are being asked for only on the sub-tab that asks for them", () => {
+  const page = readFileSync(new URL("../components/bets.tsx", import.meta.url), "utf8");
+  assert.match(page, /if \(!questionsLive\) return;\s+const now = await fetchLive/, "nothing is asked until Questions has been open");
+  const line = page.slice(page.indexOf("const liveLine"), page.indexOf("const allLive"));
+  assert.equal(line.split("questionsLive").length - 1, 2, "both waiting lines depend on it");
+  assert.match(line, /Live ones are asked for in Questions\./);
+});

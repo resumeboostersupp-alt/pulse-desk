@@ -14,7 +14,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadValueBoard, type Failed } from "@/lib/bet-value.functions";
 import type { ValueBoard } from "@/lib/bet-value.server";
-import { MIN_RECORD, bandText, compareVenues, currentCard, gapCurrent, fmtCents, luckyBeats, pathTone, subjectGrid, utcStamp, VALUE_BANDS, type EventCard, type Opportunity, type RecordCell } from "@/lib/bet-value";
+import { MIN_RECORD, bandText, compareVenues, currentCard, gapCurrent, fmtCents, luckyBeats, pathTone, subjectGrid, utcStamp, worthMore, VALUE_BANDS, type EventCard, type Opportunity, type RecordCell } from "@/lib/bet-value";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
@@ -94,7 +94,7 @@ function recordSentence(venue: string, r: { cell: RecordCell; pooled: boolean },
   if (c.verdict === "too few") return `Too few settled to read: ${c.n} sides priced ${bandText(c.band)} on ${where} so far.`;
   const head = `Sides priced ${bandText(c.band)} on ${where}${r.pooled ? " (every subject: too few in this one)" : ""} won ${pct(c.won)} (95%: ${pct(c.wonLo)} to ${pct(c.wonHi)}) of ${c.n.toLocaleString("en-US")} settled from ${c.questions.toLocaleString("en-US")} questions, against ${cents1(c.paid)} paid with the fee.`;
   const res = `${fmtCents(c.result)} a share after fees (95%: ${fmtCents(c.resultLo)} to ${fmtCents(c.resultHi)})`;
-  return c.verdict === "beat" ? `${head} ${res}: beat the price after fees in our record. Not a tested edge${luck && luck.read ? `: ${luck.beat} of the ${luck.read} price bands read here beat the price, where about ${luck.byLuck.toFixed(1)} would by luck alone, with no correction for checking so many` : ""}.` : c.verdict === "short" ? `${head} ${res}: fell short of the price after fees.` : `${head} ${res}: about even with the price after fees.`;
+  return c.verdict === "beat" ? `${head} ${res}: beat the price after fees in our record. Not a tested edge${luck && luck.read ? `: ${luck.beat} of the ${luck.read} price bands read here beat the price, where about ${luck.byLuck.toFixed(1)} would by luck alone, with no correction for checking so many` : ""}.` : c.verdict === "short" ? `${head} ${res}: fell short of the price after fees.` : `${head} ${res}: too close to the price after fees to tell apart.`;
 }
 
 /**
@@ -111,7 +111,7 @@ export const moneyShown = (m: { kind: string; profit: number }) => m.kind === "l
 function recordShort(r: { cell: RecordCell; pooled: boolean }): string {
   const c = r.cell;
   if (c.verdict === "too few") return `Too few settled to read (${c.n})`;
-  const word = c.verdict === "beat" ? "beat the price" : c.verdict === "short" ? "fell short of the price" : "about even with the price";
+  const word = c.verdict === "beat" ? "beat the price" : c.verdict === "short" ? "fell short of the price" : "too close to the price to tell apart";
   return `${fmtCents(c.result)} a share after fees on ${c.n.toLocaleString("en-US")} settled: ${word}${r.pooled ? " (every subject)" : ""}`;
 }
 
@@ -229,8 +229,9 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }
         ) : null}
       </header>
       {money.length > 0 && (
-        <div className="border-b border-border bg-up/10 px-4 py-2 text-sm">
-          <p className="text-xs font-semibold uppercase tracking-wider text-up">Money on the table</p>
+        <div className={`border-b border-border px-4 py-2 text-sm ${money.some(worthMore) ? "bg-up/10" : "bg-surface-2"}`}>
+          {/* kpm1: green only when something here earns more than the same money in Treasury bills (or that is not known). */}
+          <p className={`text-xs font-semibold uppercase tracking-wider ${money.some(worthMore) ? "text-up" : "text-muted"}`}>{money.some(worthMore) ? "Money on the table" : "Pays, but less than Treasury bills"}</p>
           <ul className="mt-1 space-y-1">
             {money.slice(0, 3).map((m, i) => (
               <li key={`${m.kind}-${i}`} suppressHydrationWarning>
@@ -540,7 +541,8 @@ function EventLine({ card, reading, row, showVenue, verdict, ladder }: { card: S
           lead={card.subject}
           extra={
             <>
-              {card.money.length > 0 && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A set of bets on this event paid more than it cost at the last check; open the card for the figures."><span aria-hidden="true">● </span>money on the table</span>}
+              {card.money.length > 0 && !card.money.some(worthMore) && <span className="shrink-0 rounded-full border border-border px-1.5 text-[11px] font-medium text-muted" data-under-bills="" title="A set of bets on this event pays more than it costs, but the same money would earn more in Treasury bills by the time it pays.">pays less than Treasury bills</span>}
+              {card.money.some(worthMore) && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A set of bets on this event paid more than it cost at the last check; open the card for the figures."><span aria-hidden="true">● </span>money on the table</span>}
               {/* kpm1: a gap left out for its quotes' age says so, with both ages, so it does not read as "no difference". */}
               {card.money.length === 0 && card.aged[0]?.legs ? <span data-not-compared="" title="A gap between the two exchanges showed at the stored prices, but one of them is too old to act on.">{notCompared(card.aged[0].legs, Date.now())}</span> : null}
               {card.site.state === "pick" && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A registered test passed for this kind of question; open the card for the pick and its test.">site pick</span>}
@@ -868,7 +870,7 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
                 <p>Market's pick: for a question where one outcome must win, the highest-priced outcome; for a single yes-or-no question, the likelier side (named when the exchange names both sides); for a question made of separate lines (a ladder of prices or dates), the likelier side of its most traded line. The chance is the stored price. "Pays only if its true chance is above" is the asking price plus the taker fee (Kalshi's on a 100-contract order, rounded up as Kalshi rounds it; Polymarket's at the market's listed rate, the highest listed rate, 5%, where none was read). Where the same question is listed word for word on the other exchange, its price after its own fee is set beside; the two exchanges' rules are not compared, so read both.</p>
                 <p>Our record at this price: every bet the site wrote down on a UTC day before the day it closed (its last such mark, which can be only hours before the close) and has since graded, both sides of each (Yes at its ask, No at one dollar less the bid), grouped by the exchange, the subject and the band of the side's price ({["2 to 10¢", "10 to 25¢", "25 to 50¢", "50 to 75¢", "75 to 90¢", "90 to 98¢"].join(", ")}). Under {30} sides in the subject, every subject on the exchange is used and the card says so. The interval is 95%, with one question's outcomes counted as one draw (a Wilson interval, so a band where every side won or every side lost still shows how unsure 30 sides are); bets settling the same day can still move together, so read it as a guide. It is descriptive: from settled results only, never a forecast, and not a tested edge. {board.record.settled ? `It holds ${board.record.settled.toLocaleString("en-US")} settled bets marked ${board.record.from} to ${board.record.to}, worked out ${et(board.record.at)}.` : "Nothing has settled in it yet."}</p>
                 <p>Site's pick: named only where a registered test for that kind of question passed after fees, with the outcome and the edge in cents from that test. The tests that can switch it on are listed under "Tests this page waits on" above; none has passed, so every card says "No pick". Buying the favourite has never beaten the price after costs here (edge audit 2026-12-08), which is why the market's pick is labelled "the market's own favourite, not an edge".</p>
-                <p>Money on the table: a set of bets that pays more than it costs whatever happens, as the regular check last found it at live prices after fees; the same question cheaper across the two exchanges after both fees, at the stored quotes; and a Yes plus a No on one question costing under $1 after fees at the stored quote. Each can be gone by the time you look, and the sizes on offer can be small.</p>
+                <p>Money on the table: a set of bets that pays more than it costs whatever happens, as the regular check last found it at live prices after fees; the same question cheaper across the two exchanges after both fees, at the stored quotes; and a Yes plus a No on one question costing under $1 after fees at the stored quote. A set that would earn less than Treasury bills by the time it pays is not marked green and does not move its event up. Each can be gone by the time you look, and the sizes on offer can be small.</p>
                 <p>The last-day line is the site's own record of the stored price (one point each time the list is re-read, up to every half hour); the 24h figure is the exchange's own day move. Nothing on this page is read from the exchanges when you open it.</p>
               </div>
             </Fold>

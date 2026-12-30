@@ -42,7 +42,7 @@ export function optionsLead(clusters: readonly ClusterLike[], rows: ReadonlyArra
 
 // ------------------------------------------------------------------ Kalshi, Polymarket, Bets
 
-type OppLike = { kind: string; title: string; value: number };
+type OppLike = { kind: string; title: string; value: number; beatsBills?: boolean | null };
 /** What the opportunity lists hold, the ones that would lock in money first. `per` is the most each list keeps. */
 export function betsLead(opps: readonly OppLike[], per = 5): string {
   const of = (kind: string) => opps.filter((o) => o.kind === kind);
@@ -50,7 +50,12 @@ export function betsLead(opps: readonly OppLike[], per = 5): string {
   const gaps = of("cross gap");
   const moves = of("moved in the hour");
   const count = (n: number, one: string) => `${n >= per ? "At least " : ""}${s(n, one)}`;
-  const head = locks.length
+  // kpm1: the sets listed are the best of their kind (bet-value.ts opportunities), so when none of them earns more than
+  // Treasury bills, none on the board does: the first sentence says that, not that there is money to take.
+  const slow = locks.length > 0 && locks.every((o) => o.beatsBills === false);
+  const head = slow
+    ? `No set of prices beat Treasury bills at the last check: ${count(locks.length, "set")} would lock in money after fees, but the same dollars earn more in bills by the time ${locks.length === 1 ? "it pays" : "they pay"}.`
+    : locks.length
     ? `${count(locks.length, "set")} of prices locked in money after fees at the last check: ${locks[0].title}.`
     : gaps.length
       ? `No set of prices locked in money at the last check. ${count(gaps.length, "question")} priced on both exchanges would pay something after fees at the stored prices, if the two sets of rules match; the widest is ${gaps[0].title} (${(gaps[0].value * 100).toFixed(1)}¢ a pair).`

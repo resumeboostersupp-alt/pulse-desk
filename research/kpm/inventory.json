@@ -1,0 +1,627 @@
+{
+ "about": "Every sub-tab of Kalshi, Polymarket and Both exchanges, 2026-12-30 (kpm1). The three pages share their parts, so each item is listed once; differences are said in the item. \"status\" says what is right, wrong or not checked. \"loads\" is GitHub live check run 52677100490 (before this round's changes).",
+ "pages": [
+  "Kalshi",
+  "Polymarket",
+  "Both exchanges"
+ ],
+ "subTabs": [
+  "opportunities",
+  "events",
+  "markets",
+  "questions",
+  "mismatches",
+  "record",
+  "all"
+ ],
+ "items": [
+  {
+   "view": "every sub-tab",
+   "item": "Page header: count of open questions, price line, How these prices are read",
+   "controls": "link to the proof, a button",
+   "source": "bets",
+   "ageShown": "newest read in the list",
+   "status": "was wrong: said live prices were being asked for on sub-tabs that never ask; fixed in part c. Its times are UTC while the cards use New York time",
+   "checkedHow": "code and live check text",
+   "emptyOrError": "reading line"
+  },
+  {
+   "view": "opportunities",
+   "item": "Lead sentence",
+   "controls": "none",
+   "source": "/api value board (kv value-board:<exchange>, else a full read of bets)",
+   "ageShown": "stored-list time above it",
+   "status": "changed in part c: says when no set beats Treasury bills",
+   "checkedHow": "code and tests",
+   "emptyOrError": "says nothing locks in money"
+  },
+  {
+   "view": "opportunities",
+   "item": "Sets that lock in money",
+   "controls": "link to the exchange",
+   "source": "kv of the regular gap check",
+   "ageShown": "checked time on each row",
+   "status": "changed in part c: sets that beat Treasury bills listed first",
+   "checkedHow": "code and tests",
+   "emptyOrError": "\"None at the last check.\""
+  },
+  {
+   "view": "opportunities",
+   "item": "Same question cheaper on one exchange",
+   "controls": "link",
+   "source": "bets, both listings, fees",
+   "ageShown": "changed in part a: both ages on each row",
+   "status": "was wrong: rested on quotes up to 141 min old; fixed in part a",
+   "checkedHow": "56 stored pairs, 05:30Z",
+   "emptyOrError": "says why, with ages"
+  },
+  {
+   "view": "opportunities",
+   "item": "Price bands where our record beat the price",
+   "controls": "link to tests",
+   "source": "kv bet-value-record",
+   "ageShown": "record dates on the card fold",
+   "status": "right by its own rule; descriptive, said so",
+   "checkedHow": "code",
+   "emptyOrError": "says none beat"
+  },
+  {
+   "view": "opportunities",
+   "item": "Big moves in the last hour",
+   "controls": "link",
+   "source": "bets change_hour, bet_snaps an hour back",
+   "ageShown": "stored time",
+   "status": "not compared row by row with stored rows",
+   "checkedHow": "code",
+   "emptyOrError": "says nothing moved"
+  },
+  {
+   "view": "opportunities",
+   "item": "Closing within a day, split near 50/50",
+   "controls": "link",
+   "source": "bets",
+   "ageShown": "closing time, not the price's age",
+   "status": "the price's own age is missing",
+   "checkedHow": "code",
+   "emptyOrError": "says none"
+  },
+  {
+   "view": "events",
+   "item": "Event rows",
+   "controls": "sort, subject, has outside view, has media, bets only, coverage; pages",
+   "source": "value board",
+   "ageShown": "changed in part a: the shown price's own read time",
+   "status": "was wrong: newest outcome's time; fixed in part a",
+   "checkedHow": "stored rows and the accuracy check",
+   "emptyOrError": "loading, failed and none"
+  },
+  {
+   "view": "events",
+   "item": "Verdict BUY YES / BUY NO / NO BET and record line",
+   "controls": "link to test",
+   "source": "bet-verdict.ts on the board",
+   "ageShown": "quote age inside the reason",
+   "status": "right: refuses quotes over 45 min",
+   "checkedHow": "code; no result of an open test read",
+   "emptyOrError": "no verdict shown"
+  },
+  {
+   "view": "events",
+   "item": "Card: two-exchange price table",
+   "controls": "links",
+   "source": "bets, fees",
+   "ageShown": "changed in part a: \"Price read\" per exchange",
+   "status": "was incomplete: the other price was blank and the break-even unnamed; fixed",
+   "checkedHow": "tests",
+   "emptyOrError": "one exchange only"
+  },
+  {
+   "view": "events",
+   "item": "Card: money block and pill",
+   "controls": "link",
+   "source": "gap check, stored quotes",
+   "ageShown": "checked or stored time",
+   "status": "changed in part c: green only when it beats Treasury bills",
+   "checkedHow": "tests",
+   "emptyOrError": "not drawn"
+  },
+  {
+   "view": "events",
+   "item": "Card: our record at this price",
+   "controls": "fold",
+   "source": "kv bet-value-record",
+   "ageShown": "worked-out time in the fold",
+   "status": "wording fixed in part c (\"about even\" beside a loss)",
+   "checkedHow": "code",
+   "emptyOrError": "too few settled"
+  },
+  {
+   "view": "events",
+   "item": "Card: outcomes, day path, 24 h move",
+   "controls": "none",
+   "source": "bets, bet_snaps",
+   "ageShown": "last point's time",
+   "status": "a \"No\" or named-line pick shows \"–\" for the day move: matched by label",
+   "checkedHow": "code",
+   "emptyOrError": "–"
+  },
+  {
+   "view": "events",
+   "item": "Card: what the media says; market sentiment",
+   "controls": "links to stories, folds",
+   "source": "bet media readings",
+   "ageShown": "reading time",
+   "status": "not re-checked story by story",
+   "checkedHow": "code",
+   "emptyOrError": "says what was searched"
+  },
+  {
+   "view": "events",
+   "item": "Card: outside view and ladder",
+   "controls": "fold",
+   "source": "outside marks",
+   "ageShown": "source time",
+   "status": "not re-checked against sources (no outside request this round)",
+   "checkedHow": "code",
+   "emptyOrError": "no source prices it"
+  },
+  {
+   "view": "markets",
+   "item": "Market rows",
+   "controls": "subject, filter, sort, pages, show more",
+   "source": "bets with re-reads",
+   "ageShown": "price time per row",
+   "status": "prices agree with the exchanges within normal movement",
+   "checkedHow": "collect audit: Kalshi 80 (27 same, 17 within 2 points, 28 moved, 8 closed), Polymarket 80 (42, 22, 16, 0); no wrong label or link",
+   "emptyOrError": "none, failed, loading"
+  },
+  {
+   "view": "markets",
+   "item": "Gap after fees between exchanges",
+   "controls": "sort by gap",
+   "source": "both listings, fees",
+   "ageShown": "changed in part a: both ages",
+   "status": "was wrong: 56 shown, 4 on recent quotes; fixed",
+   "checkedHow": "56 stored pairs",
+   "emptyOrError": "not compared, with ages"
+  },
+  {
+   "view": "markets",
+   "item": "Market detail: depth, fill at $25, trades, rules, series history",
+   "controls": "open row, folds",
+   "source": "one live read of the exchange when opened",
+   "ageShown": "read time",
+   "status": "not loaded this round (would ask an exchange)",
+   "checkedHow": "code",
+   "emptyOrError": "says what did not answer"
+  },
+  {
+   "view": "markets",
+   "item": "Resolved in the last 7 days; largest trades; Kalshi announcements",
+   "controls": "folds",
+   "source": "bet_results; exchange feeds",
+   "ageShown": "yes",
+   "status": "not compared with stored rows",
+   "checkedHow": "code",
+   "emptyOrError": "yes"
+  },
+  {
+   "view": "questions",
+   "item": "Question list",
+   "controls": "search, exchange, subject, six orders, volume floor, settled, watch, pages",
+   "source": "bets, then a live ask of the questions on screen",
+   "ageShown": "WRONG in part: a stored row shows the newest time in the whole list",
+   "status": "to fix: needs seen_at in pageOutcomes (bets.server.ts)",
+   "checkedHow": "code",
+   "emptyOrError": "yes, with retry"
+  },
+  {
+   "view": "questions",
+   "item": "Question panel: chart, costs, daily record, rules, outside sources",
+   "controls": "open row, folds",
+   "source": "one live read, bet_marks",
+   "ageShown": "read time",
+   "status": "not loaded this round",
+   "checkedHow": "code",
+   "emptyOrError": "yes"
+  },
+  {
+   "view": "record",
+   "item": "Prices that are provably wrong, with stake calculator",
+   "controls": "open fold, stake",
+   "source": "live check of both exchanges on opening",
+   "ageShown": "live time",
+   "status": "not loaded this round",
+   "checkedHow": "code",
+   "emptyOrError": "yes, reload"
+  },
+  {
+   "view": "mismatches",
+   "item": "Mismatches and cross-exchange fold",
+   "controls": "folds",
+   "source": "bet models, bets",
+   "ageShown": "changed in part a: both ages",
+   "status": "fixed in part a",
+   "checkedHow": "tests",
+   "emptyOrError": "says none"
+  },
+  {
+   "view": "markets",
+   "item": "Likeliest winners by the price",
+   "controls": "spread, thin quotes, open row",
+   "source": "picks board",
+   "ageShown": "yes",
+   "status": "not compared with stored rows",
+   "checkedHow": "code",
+   "emptyOrError": "retry"
+  },
+  {
+   "view": "markets",
+   "item": "Provably wrong; another market disagrees; how often wrong",
+   "controls": "folds, retry",
+   "source": "live check on opening, outside record, accuracy results",
+   "ageShown": "yes",
+   "status": "opening it waits on the exchange (\"can take twenty seconds\")",
+   "checkedHow": "code",
+   "emptyOrError": "each part fails alone"
+  },
+  {
+   "view": "record",
+   "item": "Settled record, bands, forward tests, status, strategy view",
+   "controls": "folds",
+   "source": "bet_results, kv, results files",
+   "ageShown": "dates",
+   "status": "figures of open tests not read; \"owner's research doc\" was on the page, reworded in part c",
+   "checkedHow": "code",
+   "emptyOrError": "yes"
+  },
+  {
+   "view": "all",
+   "item": "Everything: the opportunities, then the other sub-tabs, each drawn when opened",
+   "controls": "none",
+   "source": "as above",
+   "ageShown": "as above",
+   "status": "right",
+   "checkedHow": "live check",
+   "emptyOrError": "as above"
+  }
+ ],
+ "loads": [
+  {
+   "page": "bets/all",
+   "screen": "phone",
+   "heightPx": 5707,
+   "words": 1386,
+   "firstContentMs": 1156,
+   "dataMs": 1658
+  },
+  {
+   "page": "bets/all",
+   "screen": "wide",
+   "heightPx": 2731,
+   "words": 1386,
+   "firstContentMs": 1284,
+   "dataMs": 1788
+  },
+  {
+   "page": "bets/events",
+   "screen": "phone",
+   "heightPx": 7591,
+   "words": 3467,
+   "firstContentMs": 1617,
+   "dataMs": 2126
+  },
+  {
+   "page": "bets/events",
+   "screen": "wide",
+   "heightPx": 4096,
+   "words": 3467,
+   "firstContentMs": 1970,
+   "dataMs": 2980
+  },
+  {
+   "page": "bets/markets",
+   "screen": "phone",
+   "heightPx": 8691,
+   "words": 8337,
+   "firstContentMs": 1272,
+   "dataMs": 2310
+  },
+  {
+   "page": "bets/markets",
+   "screen": "wide",
+   "heightPx": 8898,
+   "words": 8337,
+   "firstContentMs": 1730,
+   "dataMs": 3769
+  },
+  {
+   "page": "bets/mismatches",
+   "screen": "phone",
+   "heightPx": 1242,
+   "words": 188,
+   "firstContentMs": 1288,
+   "dataMs": 2298
+  },
+  {
+   "page": "bets/mismatches",
+   "screen": "wide",
+   "heightPx": 1058,
+   "words": 188,
+   "firstContentMs": 1239,
+   "dataMs": 1742
+  },
+  {
+   "page": "bets/opportunities",
+   "screen": "phone",
+   "heightPx": 5213,
+   "words": 1317,
+   "firstContentMs": 1415,
+   "dataMs": 2943
+  },
+  {
+   "page": "bets/opportunities",
+   "screen": "wide",
+   "heightPx": 2377,
+   "words": 1317,
+   "firstContentMs": 1289,
+   "dataMs": 2297
+  },
+  {
+   "page": "bets/questions",
+   "screen": "phone",
+   "heightPx": 7553,
+   "words": 1290,
+   "firstContentMs": 1212,
+   "dataMs": 2229
+  },
+  {
+   "page": "bets/questions",
+   "screen": "wide",
+   "heightPx": 3914,
+   "words": 1290,
+   "firstContentMs": 1316,
+   "dataMs": 2337
+  },
+  {
+   "page": "bets/record",
+   "screen": "phone",
+   "heightPx": 7303,
+   "words": 11382,
+   "firstContentMs": 1251,
+   "dataMs": 4306
+  },
+  {
+   "page": "bets/record",
+   "screen": "wide",
+   "heightPx": 3599,
+   "words": 11382,
+   "firstContentMs": 1294,
+   "dataMs": 4882
+  },
+  {
+   "page": "kalshi/all",
+   "screen": "phone",
+   "heightPx": 5275,
+   "words": 1292,
+   "firstContentMs": 1194,
+   "dataMs": 1699
+  },
+  {
+   "page": "kalshi/all",
+   "screen": "wide",
+   "heightPx": 2723,
+   "words": 1292,
+   "firstContentMs": 1467,
+   "dataMs": 2481
+  },
+  {
+   "page": "kalshi/events",
+   "screen": "phone",
+   "heightPx": 4753,
+   "words": 2346,
+   "firstContentMs": 1212,
+   "dataMs": 1716
+  },
+  {
+   "page": "kalshi/events",
+   "screen": "wide",
+   "heightPx": 2803,
+   "words": 2346,
+   "firstContentMs": 1480,
+   "dataMs": 2499
+  },
+  {
+   "page": "kalshi/markets",
+   "screen": "phone",
+   "heightPx": 11282,
+   "words": 9885,
+   "firstContentMs": 1502,
+   "dataMs": 3034
+  },
+  {
+   "page": "kalshi/markets",
+   "screen": "wide",
+   "heightPx": 10544,
+   "words": 9885,
+   "firstContentMs": 1251,
+   "dataMs": 2834
+  },
+  {
+   "page": "kalshi/mismatches",
+   "screen": "phone",
+   "heightPx": 1242,
+   "words": 188,
+   "firstContentMs": 1395,
+   "dataMs": 2404
+  },
+  {
+   "page": "kalshi/mismatches",
+   "screen": "wide",
+   "heightPx": 1058,
+   "words": 188,
+   "firstContentMs": 1430,
+   "dataMs": 1932
+  },
+  {
+   "page": "kalshi/opportunities",
+   "screen": "phone",
+   "heightPx": 4782,
+   "words": 1223,
+   "firstContentMs": 1704,
+   "dataMs": 3228
+  },
+  {
+   "page": "kalshi/opportunities",
+   "screen": "wide",
+   "heightPx": 2369,
+   "words": 1223,
+   "firstContentMs": 1219,
+   "dataMs": 2224
+  },
+  {
+   "page": "kalshi/questions",
+   "screen": "phone",
+   "heightPx": 7767,
+   "words": 1374,
+   "firstContentMs": 1271,
+   "dataMs": 1777
+  },
+  {
+   "page": "kalshi/questions",
+   "screen": "wide",
+   "heightPx": 3887,
+   "words": 1374,
+   "firstContentMs": 1299,
+   "dataMs": 2311
+  },
+  {
+   "page": "kalshi/record",
+   "screen": "phone",
+   "heightPx": 6706,
+   "words": 10401,
+   "firstContentMs": 1586,
+   "dataMs": 3607
+  },
+  {
+   "page": "kalshi/record",
+   "screen": "wide",
+   "heightPx": 3165,
+   "words": 10401,
+   "firstContentMs": 1345,
+   "dataMs": 3448
+  },
+  {
+   "page": "polymarket/all",
+   "screen": "phone",
+   "heightPx": 4943,
+   "words": 1162,
+   "firstContentMs": 1282,
+   "dataMs": 1784
+  },
+  {
+   "page": "polymarket/all",
+   "screen": "wide",
+   "heightPx": 2588,
+   "words": 1162,
+   "firstContentMs": 1372,
+   "dataMs": 2376
+  },
+  {
+   "page": "polymarket/events",
+   "screen": "phone",
+   "heightPx": 4185,
+   "words": 2214,
+   "firstContentMs": 1232,
+   "dataMs": 1737
+  },
+  {
+   "page": "polymarket/events",
+   "screen": "wide",
+   "heightPx": 2602,
+   "words": 2214,
+   "firstContentMs": 1390,
+   "dataMs": 1893
+  },
+  {
+   "page": "polymarket/markets",
+   "screen": "phone",
+   "heightPx": 10651,
+   "words": 9565,
+   "firstContentMs": 1230,
+   "dataMs": 1738
+  },
+  {
+   "page": "polymarket/markets",
+   "screen": "wide",
+   "heightPx": 13051,
+   "words": 9565,
+   "firstContentMs": 1522,
+   "dataMs": 3075
+  },
+  {
+   "page": "polymarket/mismatches",
+   "screen": "phone",
+   "heightPx": 1242,
+   "words": 188,
+   "firstContentMs": 1496,
+   "dataMs": 1999
+  },
+  {
+   "page": "polymarket/mismatches",
+   "screen": "wide",
+   "heightPx": 1058,
+   "words": 188,
+   "firstContentMs": 1440,
+   "dataMs": 2443
+  },
+  {
+   "page": "polymarket/opportunities",
+   "screen": "phone",
+   "heightPx": 4450,
+   "words": 1093,
+   "firstContentMs": 1537,
+   "dataMs": 2040
+  },
+  {
+   "page": "polymarket/opportunities",
+   "screen": "wide",
+   "heightPx": 2234,
+   "words": 1093,
+   "firstContentMs": 1345,
+   "dataMs": 2354
+  },
+  {
+   "page": "polymarket/questions",
+   "screen": "phone",
+   "heightPx": 7286,
+   "words": 1106,
+   "firstContentMs": 1264,
+   "dataMs": 2297
+  },
+  {
+   "page": "polymarket/questions",
+   "screen": "wide",
+   "heightPx": 3839,
+   "words": 1106,
+   "firstContentMs": 1180,
+   "dataMs": 2708
+  },
+  {
+   "page": "polymarket/record",
+   "screen": "phone",
+   "heightPx": 7821,
+   "words": 10153,
+   "firstContentMs": 1428,
+   "dataMs": 2965
+  },
+  {
+   "page": "polymarket/record",
+   "screen": "wide",
+   "heightPx": 4035,
+   "words": 10153,
+   "firstContentMs": 1390,
+   "dataMs": 2946
+  }
+ ]
+}
