@@ -203,6 +203,12 @@ test("a strategy is handed nothing from after the close, and one that holds the 
   assert.notEqual(looksAhead(m.world, peeks, m.sessions), null);
 });
 
+test("where sizes are not held the cost goes by price alone, no like names are chosen, and it says so", () => {
+  const w = world(40, { A: made(flat(40), flat(40), { shares: Number.NaN }), B: made(flat(40, 3), flat(40, 3), { shares: Number.NaN }) }, { sizesHeld: false }), r = runBench(w, [call(w, "A", 25, 5), call(w, "B", 25, 5)]);
+  assert.deepEqual(r.calls.map((x) => [x.k, x.thin, x.sizeKnown, x.likeIds]), [[0.005, false, false, null], [0.01, false, false, null]]);
+  assert.equal(r.whole.sizeNotKnown, 2);
+});
+
 test("every call is counted once, and the parts add up", () => {
   const { world: w, calls } = roughWorld(11), r = runBench(w, calls), sum = (o: Record<string, number>) => Object.values(o).reduce((p, q) => p + q, 0);
   assert.equal(sum(r.whole.counts), calls.length); assert.equal(sum(r.whole.refused), r.whole.counts.refused); assert.equal(sum(r.whole.open), r.whole.counts.open);

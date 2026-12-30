@@ -14,8 +14,10 @@ export type Name = {
   kind: Kind; basis: "price" | "dividends in"; sector: string | null;
   o: Float64Array; h: Float64Array; l: Float64Array; c: Float64Array; traded: Float64Array; vol: Float64Array;
   doubts: ReadonlyArray<readonly [number, string]>; divs: ReadonlyArray<readonly [number, number]> | null; ended: boolean; takeover: number | null;
+  /** The usual dollars a day at each close, where a history holds them ready made; else worked out from `vol`. */
+  dollars?: ArrayLike<number>;
 };
-export type World = { days: string[]; open: Float64Array; close: Float64Array; asOf: number; spy: string; cash: number | null; names: Map<string, Name> };
+export type World = { days: string[]; open: Float64Array; close: Float64Array; asOf: number; spy: string; cash: number | null; names: Map<string, Name>; /** False where shares traded are not held or not relied on: costs go by price alone, and every call says "size not known". */ sizesHeld?: boolean };
 export type Call = {
   id: string; name: string; seenAt: number; hold: number; stop?: number | null; target?: number | null;
   writtenAt?: number | null; asks?: { t: number; at: "open" | "close" } | null; likeAsOf?: number | null;
@@ -24,7 +26,7 @@ export type State = "bought" | "could not be bought" | "refused" | "open";
 export type Exit = "time" | "stop at the open" | "target at the open" | "stop" | "target" | "sold late" | "ended";
 export type Priced = {
   id: string; state: State; why: string | null; a: number | null; e: number | null; entryKind: "open" | "close" | null; last: number | null; exit: Exit | null;
-  p: number | null; q: number | null; k: number | null; thin: boolean; before: number | null; after: number | null; afterNothing: number | null; afterTakeover: number | null;
+  p: number | null; q: number | null; k: number | null; thin: boolean; sizeKnown: boolean | null; before: number | null; after: number | null; afterNothing: number | null; afterTakeover: number | null;
   spy: number | null; like: number | null; likeIds: string[] | null; cash: number | null;
   /** The dividends counted on one share: for the cost at which the lead is gone. */
   v: number;
@@ -45,7 +47,7 @@ export function boardOf(w: World): L.Board & { at: Map<string, number> } {
   let b = boards.get(w);
   if (!b) {
     const syms = [...w.names.keys()], N = syms.map((s) => w.names.get(s) as Name);
-    b = { days: w.days, syms, sector: N.map((n) => n.sector), C: N.map((n) => n.c), P: N.map((n) => n.traded), D: N.map((n) => usualDollars(n.c, n.vol)), have: [], at: new Map(syms.map((s, i) => [s, i])) };
+    b = { days: w.days, syms, sector: N.map((n) => n.sector), C: N.map((n) => n.c), P: N.map((n) => n.traded), D: N.map((n) => n.dollars ?? usualDollars(n.c, n.vol)), have: [], at: new Map(syms.map((s, i) => [s, i])) };
     boards.set(w, b);
   }
   return b;
@@ -56,7 +58,7 @@ export const costFor = (price: number, dollars: number): number => Math.max(cost
 const net = (p: number, q: number, v: number, k: number, sale = 1): number => (q * (1 - (sale * k) / 2) + v) / (p * (1 + k / 2)) - 1;
 
 export function priceCall(w: World, x: Call): Priced {
-  const r: Priced = { id: x.id, state: "refused", why: null, a: null, e: null, entryKind: null, last: null, exit: null, p: null, q: null, k: null, thin: false, before: null, after: null, afterNothing: null, afterTakeover: null, spy: null, like: null, likeIds: null, cash: null, v: 0 };
+  const r: Priced = { id: x.id, state: "refused", why: null, a: null, e: null, entryKind: null, last: null, exit: null, p: null, q: null, k: null, thin: false, sizeKnown: null, before: null, after: null, afterNothing: null, afterTakeover: null, spy: null, like: null, likeIds: null, cash: null, v: 0 };
   const end = (state: State, why: string | null): Priced => { r.state = state; r.why = why; return r; };
   // 1 and 2: what was known, and what may not be asked
   const a = atOrBefore(w.close, x.seenAt);
@@ -119,8 +121,8 @@ export function priceCall(w: World, x: Call): Priced {
   if (bad) return end("refused", `doubt: ${bad}`);
   if (badSpy) return end("refused", `SPY doubt: ${badSpy}`);
   // 10 and 11: the cost by size, from what was known
-  const b = boardOf(w), D = b.D[b.at.get(x.name) as number][a], k = costFor(n.traded[known], D);
-  r.k = k; r.thin = !(BENCH.order <= BENCH.orderShare * D);
+  const b = boardOf(w), D = b.D[b.at.get(x.name) as number][a], sizes = w.sizesHeld !== false, k = sizes ? costFor(n.traded[known], D) : costRT(n.traded[known], Infinity);
+  r.k = k; r.sizeKnown = sizes; r.thin = sizes && !(BENCH.order <= BENCH.orderShare * D);
   // 13: SPY over the same prices
   const from = (z: Name) => (atOpen ? z.o[e] : z.c[e]), s0 = from(spy), s1 = soldAtOpen ? spy.o[last] : spy.c[last];
   if (!has(s0) || !has(s1)) return end("refused", "no SPY price");
@@ -130,7 +132,7 @@ export function priceCall(w: World, x: Call): Priced {
   r.v = v; r.before = (q + v) / p - 1; r.after = net(p, q, v, k); r.afterNothing = exit === "ended" ? -1 : r.after;
   r.afterTakeover = exit === "ended" && n.takeover != null ? net(p, n.takeover, v, k) : null;
   // 13: like names chosen by the bench itself, and cash
-  const m = L.likeAt(b, b.at.get(x.name) as number, a, (j) => (w.names.get(b.syms[j]) as Name).basis === n.basis);
+  const m = !sizes ? null : L.likeAt(b, b.at.get(x.name) as number, a, (j) => (w.names.get(b.syms[j]) as Name).basis === n.basis);
   if (m) {
     r.likeIds = m.ids.map((j) => b.syms[j]);
     const g: number[] = [];
@@ -181,13 +183,13 @@ export function statOf(rows: ReadonlyArray<{ a: number; x: number }>, H: number)
   return { days: n, mean, error, degrees, t, p: t == null ? null : studentTail(t, degrees), calls: c, middle: c % 2 ? s[c >> 1] : (s[c / 2 - 1] + s[c / 2]) / 2, shareAhead: s.filter((z) => z > 0).length / c, worstTenth: s[Math.floor(c / 10)] };
 }
 export type Against = { before: Stat | null; after: Stat | null };
-export type Whole = { counts: Record<State, number>; refused: Record<string, number>; open: Record<string, number>; exits: Record<string, number>; thin: number; spy: Against; like: Against; cash: Against; spyIfEndedAreWorthNothing: Stat | null; goneCost: number | null };
+export type Whole = { counts: Record<State, number>; refused: Record<string, number>; open: Record<string, number>; exits: Record<string, number>; thin: number; sizeNotKnown: number; spy: Against; like: Against; cash: Against; spyIfEndedAreWorthNothing: Stat | null; goneCost: number | null };
 
 export function wholeOf(calls: readonly Call[], priced: readonly Priced[]): Whole {
   const counts: Record<State, number> = { bought: 0, "could not be bought": 0, refused: 0, open: 0 }, refused: Record<string, number> = {}, open: Record<string, number> = {}, exits: Record<string, number> = {};
-  let thin = 0;
+  let thin = 0, sizeNotKnown = 0;
   const add = (o: Record<string, number>, k: string) => { o[k] = (o[k] ?? 0) + 1; };
-  for (const r of priced) { counts[r.state]++; if (r.state === "refused") add(refused, r.why as string); if (r.state === "open") add(open, r.why as string); if (r.exit && r.state === "bought") add(exits, r.exit); if (r.thin && r.state === "bought") thin++; }
+  for (const r of priced) { counts[r.state]++; if (r.state === "refused") add(refused, r.why as string); if (r.state === "open") add(open, r.why as string); if (r.exit && r.state === "bought") add(exits, r.exit); if (r.thin && r.state === "bought") thin++; if (r.sizeKnown === false && r.state === "bought") sizeNotKnown++; }
   const scored = priced.flatMap((r, i) => (r.state === "bought" || r.state === "could not be bought" ? [{ r, hold: calls[i].hold }] : []));
   const lead = (of: (r: Priced) => number | null, over: (r: Priced) => number | null): Stat | null => {
     const rows: Array<{ a: number; x: number }> = [];
@@ -204,7 +206,7 @@ export function wholeOf(calls: readonly Call[], priced: readonly Priced[]): Whol
     for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (at(m) > 0) lo = m; else hi = m; }
     goneCost = (lo + hi) / 2;
   }
-  return { counts, refused, open, exits, thin, spy, like: against((r) => r.like), cash: against((r) => r.cash), spyIfEndedAreWorthNothing: lead((r) => r.afterNothing, (r) => r.spy), goneCost };
+  return { counts, refused, open, exits, thin, sizeNotKnown, spy, like: against((r) => r.like), cash: against((r) => r.cash), spyIfEndedAreWorthNothing: lead((r) => r.afterNothing, (r) => r.spy), goneCost };
 }
 export function runBench(w: World, calls: readonly Call[]): { calls: Priced[]; whole: Whole } {
   const priced = calls.map((c) => priceCall(w, c));
