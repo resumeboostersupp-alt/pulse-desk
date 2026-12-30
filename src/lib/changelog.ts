@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Big one-day jumps up to the newest day",
+    changes: [
+      { kind: "fix", text: "A stock's list of big one-day rises now reaches the newest trading day, so it agrees with the Spikes list. Rises after December 18 are looked up when you open it and are not in the study's counts." },
+      { kind: "feature", text: "Under a newer rise, the page says what we have not looked up for that day yet, such as filings or FDA decisions." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "The companies' own announcements beside big moves",
     changes: [
       { kind: "data", text: "We counted the news papers companies file with the SEC beside every big one-day move since 2019, leaving out 2023 and 2024. One that is not about results stands beside about 1 in 10 jumps, and about half the jumps have no paper at all." },
