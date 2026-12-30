@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Kalshi and Polymarket prices show their own age",
+    changes: [
+      { kind: "fix", text: "On Kalshi, Polymarket and Both exchanges, a price now shows its own age. Before, an event's row could say \"1 min ago\" for a price read over an hour earlier, because another outcome of the same event had just been read." },
+      { kind: "fix", text: "One exchange is called cheaper, and a gap between the two is listed, only while both prices are under 45 minutes old. When a price is older the page says so and gives both ages. Most of these marks rested on older Kalshi prices, so far fewer show now." },
+      { kind: "feature", text: "The event card shows both exchanges' price, fee and the time each was read, and gives the chance needed to break even on each." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Two more free sources: who holds futures, and a second weather forecast",
     changes: [
       { kind: "data", text: "We now keep the German weather service's forecasts for six US airports, with the time each came out. They are stored so we can test whether they improve the temperature bets. No chance uses them yet." },
