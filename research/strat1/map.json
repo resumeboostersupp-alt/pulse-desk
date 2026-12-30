@@ -1,6 +1,6 @@
 {
- "upTo": "2026-12-30-cause5-what-the-results-said",
- "onTheMap": 361,
+ "upTo": "2026-12-30-cause2-what-was-left",
+ "onTheMap": 362,
  "markets": [
   {
    "id": "large",
@@ -24,7 +24,7 @@
     "fragile": 5,
     "unfair": 21,
     "live": 25,
-    "notrun": 5
+    "notrun": 6
    },
    "strategies": [
     {
@@ -450,6 +450,11 @@
      "After an extreme move, a gap or an after-hours move"
     ],
     [
+     "2026-12-30-cause2-what-was-left",
+     "notrun",
+     "After an extreme move, a gap or an after-hours move"
+    ],
+    [
      "2026-12-08-sig-16-implied-borrow",
      "notrun",
      "Heavy short selling or crowded positions"
@@ -692,7 +697,7 @@
     "fragile": 5,
     "unfair": 19,
     "live": 18,
-    "notrun": 4
+    "notrun": 5
    },
    "strategies": [
     {
@@ -905,6 +910,11 @@
     [
      "2026-12-07-after-hours-forward",
      "live",
+     "After an extreme move, a gap or an after-hours move"
+    ],
+    [
+     "2026-12-30-cause2-what-was-left",
+     "notrun",
      "After an extreme move, a gap or an after-hours move"
     ],
     [
@@ -1162,7 +1172,7 @@
     "fragile": 0,
     "unfair": 5,
     "live": 10,
-    "notrun": 7
+    "notrun": 8
    },
    "strategies": [
     {
@@ -1413,6 +1423,11 @@
      "Earnings, sales growth and report dates"
     ],
     [
+     "2026-12-30-cause2-what-was-left",
+     "notrun",
+     "Earnings, sales growth and report dates"
+    ],
+    [
      "2026-12-02-cheap-growth-forward",
      "live",
      "Earnings, sales growth and report dates"
@@ -1447,7 +1462,7 @@
     "fragile": 0,
     "unfair": 5,
     "live": 21,
-    "notrun": 4
+    "notrun": 5
    },
    "strategies": [
     {
@@ -1697,6 +1712,11 @@
     [
      "2026-12-30-cause6-drug-and-device-news",
      "fair",
+     "Splits, share sales, spin-offs, dividends and deals"
+    ],
+    [
+     "2026-12-30-cause2-what-was-left",
+     "notrun",
      "Splits, share sales, spin-offs, dividends and deals"
     ],
     [

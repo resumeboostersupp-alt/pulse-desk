@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "When a big move begins: the minute reader",
+    changes: [
+      { kind: "feature", text: "A reader of past minute prices was built for our own research into what makes a stock jump. It is off, and no price is kept." },
+      { kind: "data", text: "Data status has a line for it." },
+      { kind: "data", text: "Past headlines come with the time of a half-hourly batch, not of the story. We no longer plan to time any of them to the minute." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "What the results said, beside the jump",
     changes: [
       { kind: "model", text: "We asked what separates results that make a stock jump from results that make it fall. Sales, faster sales, profit, margin, a raised forecast and kinder words each did, in 41,308 past results days. All of it was known only once the results were out, and nothing was left to buy at the next open." },

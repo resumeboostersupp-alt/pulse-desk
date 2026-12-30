@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-cause5-what-the-results-said",
- "entries": 765,
- "strategies": 361,
+ "upTo": "2026-12-30-cause2-what-was-left",
+ "entries": 767,
+ "strategies": 362,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 102,
-  "rule": 186
+  "rule": 187
  },
  "counts": {
   "passed": 22,
@@ -2219,6 +2219,11 @@
      "2026-12-30-sig25-faulty-ones-again",
      "before",
      "too few to tell"
+    ],
+    [
+     "2026-12-30-cause2-what-was-left",
+     "after",
+     "not yet run"
     ]
    ]
   },
@@ -2265,6 +2270,11 @@
      "2026-12-30-sig25-faulty-ones-again",
      "before",
      "too few to tell"
+    ],
+    [
+     "2026-12-30-cause2-what-was-left",
+     "after",
+     "not yet run"
     ]
    ]
   },
@@ -2311,6 +2321,11 @@
      "2026-12-30-sig25-faulty-ones-again",
      "before",
      "too few to tell"
+    ],
+    [
+     "2026-12-30-cause2-what-was-left",
+     "after",
+     "not yet run"
     ]
    ]
   },
@@ -3531,6 +3546,11 @@
      "2026-12-30-earn-filings-readings-forward-right-clock",
      "after",
      "running"
+    ],
+    [
+     "2026-12-30-cause2-what-was-left",
+     "after",
+     "not yet run"
     ]
    ]
   },
@@ -3627,6 +3647,11 @@
      "2026-12-30-earn-filings-readings-forward-right-clock",
      "after",
      "running"
+    ],
+    [
+     "2026-12-30-cause2-what-was-left",
+     "after",
+     "not yet run"
     ]
    ]
   },
@@ -3733,6 +3758,11 @@
      "2026-12-30-earn-filings-readings-forward-right-clock",
      "after",
      "running"
+    ],
+    [
+     "2026-12-30-cause2-what-was-left",
+     "after",
+     "not yet run"
     ]
    ]
   },
@@ -3874,6 +3904,11 @@
      "2026-12-30-cause6-drug-and-device-news",
      "after",
      "did not pass"
+    ],
+    [
+     "2026-12-30-cause2-what-was-left",
+     "after",
+     "not yet run"
     ]
    ]
   },
@@ -3935,6 +3970,11 @@
      "2026-12-30-cause6-drug-and-device-news",
      "after",
      "did not pass"
+    ],
+    [
+     "2026-12-30-cause2-what-was-left",
+     "after",
+     "not yet run"
     ]
    ]
   },
@@ -4006,6 +4046,11 @@
      "2026-12-30-cause6-drug-and-device-news",
      "after",
      "did not pass"
+    ],
+    [
+     "2026-12-30-cause2-what-was-left",
+     "after",
+     "not yet run"
     ]
    ]
   },
