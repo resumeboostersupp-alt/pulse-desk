@@ -15793,6 +15793,24 @@
       "passRule": "None: a correction.",
       "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-kpm2-lockin-set-rule': descriptive record."
+    },
+    {
+      "id": "2026-12-30-kpm2-reading-plan",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T07:42Z",
+      "family": "kpm2-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "kpm2 (Kalshi and Polymarket tabs, round 2), part c: the half-hourly re-read of the most traded Kalshi markets stops asking about ones known to be over, and spends the same requests where a fresh price matters more. Entered before its code and before its switch is on. No rule, threshold, pass bar, cost, cell, judge date or grade changes.",
+      "amends": "Which Kalshi markets the most-traded re-read asks about (src/lib/bets.server.ts runBetsHotJob; its reads are bet_snaps rows with src 'hot'). They reach 2026-12-14-bets5-verdict-forward, 2026-12-19-bets6-ladder-forward, 2026-12-20-bets8-history-v2-forward and 2026-12-20-bets8-time-decay-forward through the board as shown, and 2026-12-21-bets11-nfl-exchange-closing-line through bet_snaps.",
+      "defect": "At 06:33Z on 2026-12-30, 75 of the 200 Kalshi markets asked answered that they were not trading. Such an answer gives no price, so more than a third of the re-read bought nothing.",
+      "rule": "While the switch is on, a market Kalshi last said is closed, waiting for its result or settled is asked again only six hours after that answer. One it said is paused, not open yet or not trading for another reason is asked every time, as now. The places freed go to other open Kalshi markets, those with the highest product of: minutes since the price was read, place in the board's order, nearness of the close, the day's move, and being matched with Polymarket. No request is added: the places filled never pass the hundreds the old list would have used. The added quotes are kept in a kv row of their own and laid only over the lists visitors see. They are not written to bets or bet_snaps and do not enter the board the records above read.",
+      "termsRead": "No entry forbids it. The records above register the board as shown, and they keep that input: none of the added quotes reaches it.",
+      "rowsGainedOrLost": "Gained: none, because the added quotes stay out of what the records read. Lost: a re-read only if a market Kalshi called closed or settled trades again within six hours of that answer; the stored list still brings its price when it next comes round.",
+      "splitting": "The switch keeps the time it was last turned on.",
+      "effective": "Runs while the switch is on. It is off when the code is deployed. Rows already written stay as written.",
+      "lookahead": "None: each quote carries the moment it was read.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-kpm2-reading-plan' (amendment, descriptive).",
+      "entered": "2026-12-30 by the kpm2 builder, before its code. No covered record's result was read for this entry."
     }
   ]
 }
