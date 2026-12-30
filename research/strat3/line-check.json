@@ -1,0 +1,171 @@
+{
+ "registerId": "2026-12-30-strat3-currency-line-check",
+ "days": 6993,
+ "from": "1999-01-04",
+ "to": "2026-11-20",
+ "programs": {
+  "linesApart": 0,
+  "figuresApart": 0,
+  "first": []
+ },
+ "check": {
+  "fund": {
+   "months": 235,
+   "corr": 0.9934261,
+   "gap": -0.5309595,
+   "corrHalves": [
+    0.9943124,
+    0.9920956
+   ],
+   "slope": 0.9980345,
+   "slopeHalves": [
+    1.006734,
+    0.9821714
+   ]
+  },
+  "interest": {
+   "years": 18,
+   "corr": 0.9439994,
+   "slope": 1.278984,
+   "rms": 0.008048222,
+   "rmsWithout": 0.01428903
+  },
+  "index": {
+   "months": 333,
+   "corr": 0.9940123,
+   "gap": -0.004345582
+  },
+  "yahoo": {
+   "EUR": {
+    "months": 238,
+    "corr": 0.9762747,
+    "gap": 0.009655819
+   },
+   "JPY": {
+    "months": 238,
+    "corr": 0.9589292,
+    "gap": -0.04332828
+   },
+   "GBP": {
+    "months": 238,
+    "corr": 0.9727919,
+    "gap": -0.01755446
+   },
+   "CHF": {
+    "months": 238,
+    "corr": 0.9719667,
+    "gap": -0.01889954
+   },
+   "CAD": {
+    "months": 238,
+    "corr": 0.9755885,
+    "gap": -0.02162541
+   },
+   "AUD": {
+    "months": 238,
+    "corr": 0.980512,
+    "gap": -0.006966262
+   },
+   "NZD": {
+    "months": 238,
+    "corr": 0.9789041,
+    "gap": -0.05048818
+   }
+  },
+  "rates": {
+   "EUR": -0.07068667,
+   "JPY": 0.1244176,
+   "GBP": 0.1327083,
+   "CHF": 0.1360417,
+   "CAD": 0.02020833,
+   "AUD": 0.02368031
+  }
+ },
+ "bars": [
+  {
+   "point": 1,
+   "what": "the fund by month",
+   "ok": true
+  },
+  {
+   "point": 2,
+   "what": "the fund's yearly gap",
+   "ok": true
+  },
+  {
+   "point": 3,
+   "what": "the interest by year",
+   "ok": false
+  },
+  {
+   "point": 4,
+   "what": "the dollar index",
+   "ok": true
+  },
+  {
+   "point": 5,
+   "what": "EUR prices",
+   "ok": true
+  },
+  {
+   "point": 5,
+   "what": "JPY prices",
+   "ok": false
+  },
+  {
+   "point": 5,
+   "what": "GBP prices",
+   "ok": true
+  },
+  {
+   "point": 5,
+   "what": "CHF prices",
+   "ok": true
+  },
+  {
+   "point": 5,
+   "what": "CAD prices",
+   "ok": true
+  },
+  {
+   "point": 5,
+   "what": "AUD prices",
+   "ok": true
+  },
+  {
+   "point": 5,
+   "what": "NZD prices",
+   "ok": true
+  },
+  {
+   "point": 6,
+   "what": "EUR rates before the fund",
+   "ok": true
+  },
+  {
+   "point": 6,
+   "what": "JPY rates before the fund",
+   "ok": true
+  },
+  {
+   "point": 6,
+   "what": "GBP rates before the fund",
+   "ok": true
+  },
+  {
+   "point": 6,
+   "what": "CHF rates before the fund",
+   "ok": true
+  },
+  {
+   "point": 6,
+   "what": "CAD rates before the fund",
+   "ok": true
+  },
+  {
+   "point": 6,
+   "what": "AUD rates before the fund",
+   "ok": true
+  }
+ ]
+}
