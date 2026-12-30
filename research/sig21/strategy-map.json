@@ -1,7 +1,7 @@
 {
- "upTo": "2026-12-30-rise6-long-slow-winners",
- "entries": 743,
- "strategies": 356,
+ "upTo": "2026-12-30-earn3-sector-waves-right-clock",
+ "entries": 744,
+ "strategies": 357,
  "notStrategies": {
   "size": 98,
   "business": 11,
@@ -2495,6 +2495,11 @@
      "2026-12-30-rise5-sector-waves",
      "after",
      "did not pass"
+    ],
+    [
+     "2026-12-30-earn3-sector-waves-right-clock",
+     "after",
+     "did not pass"
     ]
    ]
   },
@@ -2516,6 +2521,11 @@
      "2026-12-30-rise5-sector-waves",
      "after",
      "did not pass"
+    ],
+    [
+     "2026-12-30-earn3-sector-waves-right-clock",
+     "after",
+     "did not pass"
     ]
    ]
   },
@@ -2530,6 +2540,11 @@
     ],
     [
      "2026-12-30-rise5-sector-waves",
+     "after",
+     "did not pass"
+    ],
+    [
+     "2026-12-30-earn3-sector-waves-right-clock",
      "after",
      "did not pass"
     ]
@@ -3458,7 +3473,12 @@
     [
      "2026-12-30-earn3-company-news-right-clock",
      "after",
-     "not yet run"
+     "did not pass"
+    ],
+    [
+     "2026-12-30-earn3-sector-waves-right-clock",
+     "after",
+     "did not pass"
     ]
    ]
   },
@@ -3544,7 +3564,12 @@
     [
      "2026-12-30-earn3-company-news-right-clock",
      "after",
-     "not yet run"
+     "did not pass"
+    ],
+    [
+     "2026-12-30-earn3-sector-waves-right-clock",
+     "after",
+     "did not pass"
     ]
    ]
   },
@@ -3640,7 +3665,12 @@
     [
      "2026-12-30-earn3-company-news-right-clock",
      "after",
-     "not yet run"
+     "did not pass"
+    ],
+    [
+     "2026-12-30-earn3-sector-waves-right-clock",
+     "after",
+     "did not pass"
     ]
    ]
   },
@@ -3771,7 +3801,7 @@
     [
      "2026-12-30-earn3-company-news-right-clock",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
@@ -3822,7 +3852,7 @@
     [
      "2026-12-30-earn3-company-news-right-clock",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
@@ -3883,7 +3913,7 @@
     [
      "2026-12-30-earn3-company-news-right-clock",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
@@ -4039,7 +4069,7 @@
     [
      "2026-12-30-earn3-company-news-right-clock",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
@@ -4115,7 +4145,7 @@
     [
      "2026-12-30-earn3-company-news-right-clock",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
@@ -4146,7 +4176,7 @@
     [
      "2026-12-30-earn3-company-news-right-clock",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
