@@ -19,6 +19,8 @@ export const ID = "2026-12-30-rise6-long-slow-winners";
 export const GATE = { 252: 0.05, 756: 0.15 };
 /** The figures of 43 in 100 main-list stocks are loaded so far, so two stocks are drawn for each purchase: the spread is that of the whole list. */
 const DRAWS = 2;
+/** The first start the register entry names: in 2012 the year before is held for a third of companies only. */
+const FIRST = 2013;
 const mean = (a) => (a.length ? a.reduce((p, q) => p + q, 0) / a.length : null), mid = (a) => { const s = a.filter((x) => x != null).sort((p, q) => p - q), n = s.length; return n ? (n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; };
 const nextDay = (d) => new Date(Date.parse(d) + 86_400_000).toISOString().slice(0, 10);
 const FIGURES = ["sales", "salesGrowth", "profit", "profitBefore", "cash", "margin", "marginBefore", "shareChange", "debt", "grossOnAssets", "assetGrowth", "interestCover"];
@@ -98,7 +100,7 @@ function power(dir, figures, out) {
 function look(dir, figures, goneFile, out) {
   if (!JSON.parse(readFileSync(new URL("../research/register.json", import.meta.url), "utf8")).entries.some((e) => e.id === ID)) throw new Error("not registered");
   const x = setting(dir, figures), { m } = x, bad = doubter(m), all = [], pairs = [], left = { "no figures": 0, "three years not readable": 0, "a doubtful price": 0 }, noFigures = { read: 0, slow: 0 };
-  const years = starts(m).filter((s) => s.looked);
+  const years = starts(m).filter((s) => s.looked && s.y >= FIRST);
   for (const { y, t } of years) {
     const here = new Map();
     for (let i = 0; i < m.syms.length; i++) if (L.tradeable(m, i, t)) {

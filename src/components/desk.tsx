@@ -331,6 +331,8 @@ const TopPicksTab = lazy(() => import("@/components/top-picks").then((m) => ({ d
 const TopPicksToday = lazy(() => import("@/components/top-picks").then((m) => ({ default: m.TopPicksToday })));
 // rise5: what the stock did in each past market fall, read only when opened.
 const PastFallsTable = lazy(() => import("@/components/past-falls").then((m) => ({ default: m.PastFallsTable })));
+// rise6: its filed accounts beside those of past long, slow winners, read only when opened.
+const OwnAccountsTable = lazy(() => import("@/components/own-accounts").then((m) => ({ default: m.OwnAccountsTable })));
 const RiskStripFor = lazy(() => import("@/components/risk-strip").then((m) => ({ default: m.RiskStripFor })));
 const EvidenceBlock = lazy(() => import("@/components/evidence-block").then((m) => ({ default: m.EvidenceBlock })));
 const SayingBlock = lazy(() => import("@/components/saying-block").then((m) => ({ default: m.SayingBlock })));
@@ -2752,6 +2754,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
                           <div className="mb-4 empty:hidden"><Suspense fallback={null}><BigMoveLine id={selected.id} /></Suspense></div>
                           {selected.kind === "equity" && (<div className="mb-4 empty:hidden"><Suspense fallback={null}><RiskStripFor symbol={selected.symbol} /></Suspense></div>)}
                           {selected.kind === "equity" && selected.symbol !== "SPY" && (<Fold inset lazy key={`falls-${selected.symbol}`} summary="What it did in past market falls" hint="against SPY, and how long it took to come back" className="mb-4"><Suspense fallback={<p className="text-muted">Loading…</p>}><PastFallsTable symbol={selected.symbol} /></Suspense></Fold>)}
+                          {selected.kind === "equity" && selected.symbol !== "SPY" && (<Fold inset lazy key={`accounts-${selected.symbol}`} summary="Its accounts beside past long winners" hint="and how often the same accounts led nowhere" className="mb-4"><Suspense fallback={<p className="text-muted">Loading…</p>}><OwnAccountsTable symbol={selected.symbol} /></Suspense></Fold>)}
                           {selected.kind === "equity" && (<div className="mb-4 empty:hidden"><Suspense fallback={null}><EvidenceBlock symbol={selected.symbol} /></Suspense></div>)}
                           {selected.kind === "equity" && <StockCatalystIds symbol={selected.symbol} />}
                           {selected.kind === "equity" && (<div className="mb-4 empty:hidden"><Suspense fallback={null}><SmallDealsBlock symbol={selected.symbol} /></Suspense></div>)}
