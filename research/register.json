@@ -17931,6 +17931,404 @@
       "display": "Nothing on a page but a line on Data status with counts.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-cause1-news-archive-and-its-clock'.",
       "entered": "2026-12-30 by the cause1 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-30-cause9-state-when-news-lands",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T19:53Z",
+      "family": "cause-2026-12-30",
+      "strategyMap": "described",
+      "planItem": "cause9 (the state of a stock when its news lands), brought forward because it needs no headlines. Entered alone in its commit with its test-ledger row. Both programs had been tried on made-up markets only: with nothing hidden, seven markets gave no finding; with news after a quiet spell made to jump up more often, or with heavily shorted stocks made to move more both ways, they found that (and what goes with it). On real stocks the events and states had been counted (research/cause/round9-counts.json); rises and falls had been counted once over all events of a group together, never by a state.",
+      "claim": "Of all results filings and all company papers of rise4's seven kinds in the open years: is there a state of the stock at the close before in which the news brings clearly more rises than falls of 15%, or more of both, beyond what swing, past gain, price and dollars traded already say? Told as: of 1,000 such news days, x rose and y fell by 15%.",
+      "expected": "Written before any event was split by a state. The base carries most: its highest fifth has five times the big moves of the middle one, both ways. Moved much on its last results days: more of both, 1.3 to 1.6 times like events, no tilt. Small and heavily shorted: a little more of both, under the line. Near the year's high: falls a little more than rises after results; near the low the other way; neither clear. Quiet, new shares, up in the week before, a weak market: nothing. After other papers nearly all is too few to tell. Fewer than one state in the whole table tilts (75%: none). From the next open nothing is left that pays (95%). About three quarters of the big moves after results stand at that day's open.",
+      "seenBefore": "Read, not scored again: 2026-12-30-rise9-before-the-rise (ordinary days; swing and past gain bring more of both, new shares more of both, none a direction), 2026-12-30-rise3-after-results and 2026-12-30-rise4-after-company-news with 2026-12-30-earn3-company-news-right-clock (what followed from the next open, by first move, size, price and past gain: nothing held), 2026-12-07-catalyst-size-history (a stock's own past report moves rank the SIZE of the next one: passed; the state 'jumpy' asks its two directions here), 2026-12-06-explosive-h1-days-to-cover and the squeeze family (fuel for moves both ways, no buy). 2026-12-14-catalysts5-setup-lift-history asks a near question, moves of 25% over two sessions by five readings before an event; it has not been run and is not scored here. New here: the state at the close before, both directions, on the right filing clock, against a base and the stock's own ordinary days.",
+      "events": {
+        "results": "A results 8-K (item 2.02), one a stock in 20 sessions. Left out: the results calendar has them two to ten sessions earlier and not within one session of the paper, so the paper came after the news.",
+        "papers": "Any of the seven kinds of rise4 (agreement, closed deal, private share sale, chiefs, other news, passive stake, run of insider forms), one a session whatever the number of papers, no results filing or calendar day within one session, and none within five sessions of one already counted. Stakes and insider forms are three in five of them and hardly news; the same line without them is shown, not judged.",
+        "session": "The first session the paper could move the price, by the SEC's acceptance on the right clock (2026-12-30-earn3). A press release can be out before its paper; such a day is missed.",
+        "which": "The stock-days of today's companies held outside the repository (list v3): price then at least $5 and usual dollars traded at least $1 million at the close before; from 2019, 2023 and 2024 closed also as the past of a 2025 day (63 sessions back); no price in doubt; nothing past 2026-12-01, because open forward records cover practically every stock from 2026-12-02.",
+        "counted": {
+          "results": {
+            "events": 41308,
+            "stocks": 2728,
+            "by year": {
+              "2019": 5331,
+              "2020": 5873,
+              "2021": 6971,
+              "2022": 7383,
+              "2025": 6553,
+              "2026": 9197
+            },
+            "rises and falls in 1,000": [
+              41.9,
+              41.6
+            ]
+          },
+          "papers": {
+            "events": 119820,
+            "stocks": 3235,
+            "by year": {
+              "2019": 15233,
+              "2020": 18110,
+              "2021": 21162,
+              "2022": 20077,
+              "2025": 18683,
+              "2026": 26555
+            },
+            "rises and falls in 1,000": [
+              4.0,
+              2.8
+            ]
+          },
+          "ordinary days": {
+            "events": 1141888,
+            "stocks": 3365,
+            "by year": {
+              "2019": 116360,
+              "2020": 171043,
+              "2021": 204408,
+              "2022": 216761,
+              "2025": 196126,
+              "2026": 237190
+            },
+            "rises and falls in 1,000": [
+              1.2,
+              0.7
+            ]
+          }
+        },
+        "code": "src/lib/cause/state.ts, scripts/cause9-state.mjs"
+      },
+      "move": "Close of the session over the close before, over SPY's: 15% or more is a rise, -15% or less a fall. The line of the stock pages' big one-day moves.",
+      "states": {
+        "small": "Worth less than $500 million: the newest filed share count public for 130 sessions at most, on today's share basis, times the close. A count is used from the day it was accepted.",
+        "upweek": "Up 10% or more over five sessions.",
+        "high": "Within 5% of the highest close of the last 250 sessions (225 of them held).",
+        "low": "Within 10% above the lowest close of the last 250 sessions.",
+        "quiet": "None of the eight kinds of paper in the last 42 sessions.",
+        "jumpy": "On its last two to four results sessions, at most 260 sessions back, it moved 10% or more over SPY on average, either way.",
+        "sold": "5% or more new shares since the quarter before, as in rise9.",
+        "shorted": "Shares sold short are a tenth or more of all its shares: FINRA's newest report whose settlement day is eight sessions back or more (the wait of every history test here), 23 at most. Reports are held since June 2021.",
+        "mood": "SPY down 5% or more over 63 sessions.",
+        "lean": "The fifth of events, in each quarter, whose base says most rises per fall. This is where swing, past gain, price and dollars traded are asked for a tilt of their own."
+      },
+      "notStates": {
+        "price, dollars traded, swing, gains over 21 and 63 sessions": "They are the base. Shown by fifths, no line; their tilt is asked once, by 'lean'.",
+        "days to cover": "One reading of the same reports is enough; five earlier tests used it.",
+        "industry mood": "We hold today's industry label only, so its clock cannot be shown; rise9 asked the same from like movers' prices and found nothing.",
+        "shares free to trade": "Not held for any past day."
+      },
+      "pairs": "After results only (after other papers none could be settled): shorted and jumpy; small and jumpy; up in the week and jumpy; near its low in a weak market; near its high after a quiet spell; small and shorted. No other pair.",
+      "behindEach": {
+        "results": {
+          "small": {
+            "known": 39276,
+            "there": 3539,
+            "stocks": 905,
+            "months": 69,
+            "rises and falls at the rate of all": [
+              148,
+              147
+            ],
+            "smallest tilt it could show": 1.78
+          },
+          "upweek": {
+            "known": 41287,
+            "there": 2306,
+            "stocks": 1298,
+            "months": 68,
+            "rises and falls at the rate of all": [
+              97,
+              96
+            ],
+            "smallest tilt it could show": 2.04
+          },
+          "high": {
+            "known": 33737,
+            "there": 7795,
+            "stocks": 2015,
+            "months": 59,
+            "rises and falls at the rate of all": [
+              327,
+              324
+            ],
+            "smallest tilt it could show": 1.48
+          },
+          "low": {
+            "known": 33737,
+            "there": 4451,
+            "stocks": 1801,
+            "months": 57,
+            "rises and falls at the rate of all": [
+              187,
+              185
+            ],
+            "smallest tilt it could show": 1.67
+          },
+          "quiet": {
+            "known": 39926,
+            "there": 5504,
+            "stocks": 1690,
+            "months": 64,
+            "rises and falls at the rate of all": [
+              231,
+              229
+            ],
+            "smallest tilt it could show": 1.59
+          },
+          "jumpy": {
+            "known": 36010,
+            "there": 4951,
+            "stocks": 1200,
+            "months": 66,
+            "rises and falls at the rate of all": [
+              207,
+              206
+            ],
+            "smallest tilt it could show": 1.63
+          },
+          "sold": {
+            "known": 24486,
+            "there": 1173,
+            "stocks": 692,
+            "months": 64,
+            "rises and falls at the rate of all": [
+              49,
+              49
+            ],
+            "smallest tilt it could show": 2.72
+          },
+          "shorted": {
+            "known": 25098,
+            "there": 3521,
+            "stocks": 922,
+            "months": 39,
+            "rises and falls at the rate of all": [
+              148,
+              146
+            ],
+            "smallest tilt it could show": 1.78
+          },
+          "mood": {
+            "known": 41308,
+            "there": 7339,
+            "stocks": 2281,
+            "months": 20,
+            "rises and falls at the rate of all": [
+              308,
+              305
+            ],
+            "smallest tilt it could show": 1.49
+          },
+          "lean": {
+            "known": 41308,
+            "there": 8262,
+            "rises and falls at the rate of all": [
+              346,
+              344
+            ],
+            "smallest tilt it could show": 1.46
+          },
+          "shorted+jumpy": {
+            "known": 23140,
+            "there": 1054,
+            "stocks": 404,
+            "months": 37,
+            "rises and falls at the rate of all": [
+              44,
+              44
+            ],
+            "smallest tilt it could show": 2.88
+          },
+          "small+jumpy": {
+            "known": 34529,
+            "there": 920,
+            "stocks": 359,
+            "months": 61,
+            "rises and falls at the rate of all": [
+              39,
+              38
+            ],
+            "smallest tilt it could show": 3.1
+          },
+          "upweek+jumpy": {
+            "known": 35990,
+            "there": 574,
+            "stocks": 401,
+            "months": 58,
+            "rises and falls at the rate of all": [
+              24,
+              24
+            ],
+            "smallest tilt it could show": 4.19
+          },
+          "low+mood": {
+            "known": 33737,
+            "there": 1424,
+            "stocks": 1035,
+            "months": 18,
+            "rises and falls at the rate of all": [
+              60,
+              59
+            ],
+            "smallest tilt it could show": 2.48
+          },
+          "high+quiet": {
+            "known": 32385,
+            "there": 964,
+            "stocks": 632,
+            "months": 50,
+            "rises and falls at the rate of all": [
+              40,
+              40
+            ],
+            "smallest tilt it could show": 3.02
+          },
+          "small+shorted": {
+            "known": 25098,
+            "there": 606,
+            "stocks": 313,
+            "months": 39,
+            "rises and falls at the rate of all": [
+              25,
+              25
+            ],
+            "smallest tilt it could show": 4.03
+          }
+        },
+        "papers": {
+          "small": {
+            "known": 111064,
+            "there": 9487,
+            "stocks": 1036,
+            "months": 69,
+            "rises and falls at the rate of all": [
+              38,
+              26
+            ],
+            "smallest tilt it could show": 3.53
+          },
+          "upweek": {
+            "known": 119495,
+            "there": 8371,
+            "stocks": 2288,
+            "months": 69,
+            "rises and falls at the rate of all": [
+              33,
+              23
+            ],
+            "smallest tilt it could show": 3.83
+          },
+          "high": {
+            "known": 98173,
+            "there": 22572,
+            "stocks": 2509,
+            "months": 60,
+            "rises and falls at the rate of all": [
+              90,
+              62
+            ],
+            "smallest tilt it could show": 2.26
+          },
+          "low": {
+            "known": 98173,
+            "there": 14364,
+            "stocks": 2309,
+            "months": 60,
+            "rises and falls at the rate of all": [
+              57,
+              40
+            ],
+            "smallest tilt it could show": 2.79
+          },
+          "quiet": {
+            "known": 114273,
+            "there": 4994,
+            "stocks": 1915,
+            "months": 65,
+            "rises and falls at the rate of all": [
+              20,
+              14
+            ],
+            "smallest tilt it could show": 5.69
+          },
+          "jumpy": {
+            "known": 105265,
+            "there": 14854,
+            "stocks": 1260,
+            "months": 68,
+            "rises and falls at the rate of all": [
+              59,
+              41
+            ],
+            "smallest tilt it could show": 2.74
+          },
+          "sold": {
+            "known": 95257,
+            "there": 5371,
+            "stocks": 964,
+            "months": 69,
+            "rises and falls at the rate of all": [
+              21,
+              15
+            ],
+            "smallest tilt it could show": 5.34
+          },
+          "shorted": {
+            "known": 67723,
+            "there": 10385,
+            "stocks": 979,
+            "months": 40,
+            "rises and falls at the rate of all": [
+              41,
+              29
+            ],
+            "smallest tilt it could show": 3.34
+          },
+          "mood": {
+            "known": 119820,
+            "there": 17765,
+            "stocks": 2689,
+            "months": 20,
+            "rises and falls at the rate of all": [
+              71,
+              49
+            ],
+            "smallest tilt it could show": 2.51
+          },
+          "lean": {
+            "known": 119820,
+            "there": 23964,
+            "rises and falls at the rate of all": [
+              95,
+              66
+            ],
+            "smallest tilt it could show": 2.21
+          }
+        },
+        "note": "At the rate of all events together. Wild states have more. The last number is the smallest tilt that many could show 8 times in 10 at the strict line."
+      },
+      "base": "Plain logistic fits of a rise and of a fall on rise9's five readings and their squares, for papers with their kinds; fitted on 2019 to 2022 and used on 2025 and 2026, and the other way round. An event is never judged by a fit that saw it.",
+      "likeEvents": "Events of the same group not in the state, of the same quarter and the same tenth of the base's chance (for 'lean' the chance of a big move either way; for 'mood', which holds a whole quarter at once, the same half of the years instead of the same quarter). LIFT is rises seen over rises on like events, the same for falls; TILT is the one over the other.",
+      "ordinaryDays": "One session in every two by lot, seed 20261230, without a paper or results a session either side: 1,141,888. The same stocks in the same state, each counted as often as it had news in it (at least 20 such days).",
+      "error": "One month is one case, and in a second reckoning one company is one case; the larger p counts. Ranges: whole months (for the ordinary days whole companies) drawn again 2,000 times.",
+      "lines": {
+        "tilts to rises": "tilt 1.25 or more, corrected p 0.05 or less, 1.1 or more in both 2019 to 2022 and 2025 to 2026, and the tilt on news days over that on the same stocks' ordinary days in the same state above 1 with its whole 95% range",
+        "tilts to falls": "the mirror: 0.8 or less, 1/1.1 or less in both, range below 1",
+        "more of both, more rises, more falls": "lift 1.25 or more, corrected p 0.05 or less, 1.1 or more in both stretches of years; 'more rises' alone does not mean a tilt",
+        "fewer of both": "both lifts 0.8 or less, corrected p's 0.05 or less, both under 1/1.1 in both stretches",
+        "adds nothing we can measure": "everything else with 100 expected each way",
+        "too few to tell": "fewer than 30 expected on like events either way, or fewer than 100 and no other line met"
+      },
+      "multipleTesting": "16 states and pairs after results and 10 states after papers, three p's each: 78, corrected (Benjamini-Hochberg) together with a p for every other test on the register, as rise4 did. All shown.",
+      "afterTheSession": "For every state, as a description: the mean gain over SPY and over up to five like stocks (rise2's rule at the close before, none with a paper that day or the day before) from the open of the next session to the close 5 and 21 sessions after the news session, and the part of the big moves already there at the news session's own open. Judged only for a state that tilts: bought (or, for falls, sold) at that next open, after a round trip at the site's costs, over like stocks, months together, p corrected as above. 'Something was left' needs a mean above zero after costs in both stretches and a corrected p of 0.05 or less.",
+      "checkedTwice": "A second program in another language, written from these rules, makes every event, reading, state, move and ordinary day again, a share of the gains from the next open, shows that the base's weights are the best ones, and makes all lifts, p's, corrections and words again.",
+      "limits": "Companies that have gone are missing, so falls are too few and any tilt to rises is flattered; said beside every figure. Results come in seasons: months are counted, not events. A paper's time is not always the news's time. The kinds say nothing of what a paper says. Share counts of companies with several classes can be those of one class.",
+      "heldBack": "2023 and 2024 stay closed. If a state tilts, one statement goes to cause14, which opens them once.",
+      "onTheSite": "One plain paragraph in the part on big one-day moves: of 1,000 such news days, how many jumped and fell, beside all stocks. No score, arrow or advice. A forward record only for a state that tilts and pays: off, with its judge.",
+      "kill": "Fixed here. One scoring. Another number, state, pair, window or line is a new entry.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-cause9-state-when-news-lands'.",
+      "entered": "2026-12-30 by the cause9 builder."
     }
   ]
 }
