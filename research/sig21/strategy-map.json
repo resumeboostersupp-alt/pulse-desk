@@ -1,29 +1,29 @@
 {
- "upTo": "2026-12-30-src22-futures-positions-history-feed",
- "entries": 701,
- "strategies": 346,
+ "upTo": "2026-12-29-algo22-nfl-role-news-rows",
+ "entries": 711,
+ "strategies": 350,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 89,
-  "rule": 150
+  "rule": 156
  },
  "counts": {
   "passed": 22,
-  "failed": 138,
+  "failed": 145,
   "before": 3,
   "score": 17,
   "saving": 2,
-  "undecided": 9,
+  "undecided": 8,
   "running": 38,
   "notrun": 2,
-  "open": 16,
-  "nodata": 30,
+  "open": 17,
+  "nodata": 23,
   "nosense": 331,
   "cells": 608,
-  "tested": 191,
-  "empty": 377
+  "tested": 197,
+  "empty": 371
  },
  "samples": {
   "2026-11-30-fund-entry-exit": "216 months",
@@ -135,7 +135,11 @@
   "2026-12-27-buys4-laggard-veto-history": "312 dates",
   "2026-12-27-buys4-no-call-history": "332 dates",
   "2026-12-28-buys5-filing-day-shift": "1852 events",
-  "2026-12-29-sig21-empty-cells-batch": "159 months"
+  "2026-12-29-sig21-empty-cells-batch": "159 months",
+  "2026-12-30-sig22-coin-cells-batch": "91 months",
+  "2026-12-30-sig22-pages-buy-coins-history": "3099 days",
+  "2026-12-30-sig22-pages-buy-commodities-history": "4937 days",
+  "2026-12-30-sig22-pages-buy-currencies-history": "4989 days"
  },
  "cells": [
   {
@@ -980,8 +984,14 @@
   },
   {
    "cell": "SQ K",
-   "state": "nodata",
-   "why": "no coin price history is kept where a study can read it"
+   "state": "failed",
+   "tests": [
+    [
+     "2026-12-30-sig22-coin-cells-batch",
+     "after",
+     "did not pass"
+    ]
+   ]
   },
   {
    "cell": "SQ B",
@@ -1157,8 +1167,14 @@
   },
   {
    "cell": "DIP K",
-   "state": "nodata",
-   "why": "no coin price history is kept where a study can read it"
+   "state": "failed",
+   "tests": [
+    [
+     "2026-12-30-sig22-coin-cells-batch",
+     "after",
+     "did not pass"
+    ]
+   ]
   },
   {
    "cell": "DIP B",
@@ -1386,8 +1402,14 @@
   },
   {
    "cell": "REV K",
-   "state": "nodata",
-   "why": "no coin price history is kept where a study can read it"
+   "state": "failed",
+   "tests": [
+    [
+     "2026-12-30-sig22-coin-cells-batch",
+     "after",
+     "did not pass"
+    ]
+   ]
   },
   {
    "cell": "REV B",
@@ -1528,7 +1550,7 @@
   {
    "cell": "LTR K",
    "state": "nodata",
-   "why": "no coin price history is kept where a study can read it"
+   "why": "the coin prices kept go back nine years at most: one five-year look and little after it"
   },
   {
    "cell": "LTR B",
@@ -1683,8 +1705,14 @@
   },
   {
    "cell": "LV K",
-   "state": "nodata",
-   "why": "no coin price history is kept where a study can read it"
+   "state": "failed",
+   "tests": [
+    [
+     "2026-12-30-sig22-coin-cells-batch",
+     "after",
+     "did not pass"
+    ]
+   ]
   },
   {
    "cell": "LV B",
@@ -1801,8 +1829,14 @@
   },
   {
    "cell": "VM K",
-   "state": "nodata",
-   "why": "no coin price history is kept where a study can read it"
+   "state": "failed",
+   "tests": [
+    [
+     "2026-12-30-sig22-coin-cells-batch",
+     "after",
+     "did not pass"
+    ]
+   ]
   },
   {
    "cell": "VM B",
@@ -2401,8 +2435,8 @@
   },
   {
    "cell": "LEAD K",
-   "state": "nodata",
-   "why": "no coin price history is kept where a study can read it"
+   "state": "open",
+   "why": "daily closes are kept, but no published rule with fixed settings names what leads coins"
   },
   {
    "cell": "LEAD B",
@@ -6458,24 +6492,40 @@
      "2026-12-29-sig21-empty-cells-batch",
      "after",
      "did not pass"
+    ],
+    [
+     "2026-12-30-sig22-pages-buy-commodities-history",
+     "after",
+     "did not pass"
     ]
    ]
   },
   {
    "cell": "BUY X",
-   "state": "undecided",
+   "state": "failed",
    "tests": [
     [
      "2026-12-29-sig21-empty-cells-batch",
      "after",
      "too few to tell"
+    ],
+    [
+     "2026-12-30-sig22-pages-buy-currencies-history",
+     "after",
+     "did not pass"
     ]
    ]
   },
   {
    "cell": "BUY K",
-   "state": "nodata",
-   "why": "no coin price history is kept where a study can read it"
+   "state": "failed",
+   "tests": [
+    [
+     "2026-12-30-sig22-pages-buy-coins-history",
+     "after",
+     "did not pass"
+    ]
+   ]
   },
   {
    "cell": "BUY B",

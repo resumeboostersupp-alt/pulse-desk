@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Two more free sources: who holds futures, and a second weather forecast",
+    changes: [
+      { kind: "data", text: "We now keep the German weather service's forecasts for six US airports, with the time each came out. They are stored so we can test whether they improve the temperature bets. No chance uses them yet." },
+      { kind: "data", text: "We now keep every weekly count since 2006 of who holds currency, coin and interest-rate futures, from the US futures regulator. It lets us test whether crowded positions say anything about prices. Nothing on the site uses it yet." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Six more tests can be graded once, and only once",
     changes: [
       { kind: "model", text: "Six of our tests that end at a set number of results now have a judge ready. Each reads its results once and keeps the answer, so a verdict can no longer drift as more results come in." },
