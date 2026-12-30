@@ -2,6 +2,7 @@
 // own line, and the count of "nothing found" made again with the like movers and the papers that earned a place.
 //   SITE=... CRON_SECRET=... node scripts/rise1-fetch.mjs papers <papers dir>                     (first; database window)
 //   node --max-old-space-size=2000 --experimental-strip-types scripts/rise8-papers.mjs <list dir> <papers dir> <counts7.json> <rows7 main> <rows7 small> <out.json> <rise8 main and small parts ...>
+//   node ... scripts/rise8-papers.mjs page <list dir> <papers dir> <rows7 main> <rows7 small>      writes src/lib/rise/foreign-days.ts
 // No request; no price is read.
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -44,4 +45,17 @@ function main([dir, papersDir, counts7, main7, small7, out, ...parts]) {
   writeFileSync(out, `${JSON.stringify(res, (k, v) => (typeof v === "number" && !Number.isInteger(v) ? Number(v.toFixed(5)) : v), 1)}\n`);
   for (const l of ["main", "small"]) { console.log(l, res[l].risesWithoutNews, res[l].joined, JSON.stringify(res[l].asShown), JSON.stringify(res[l].byHome)); for (const [n, t] of [["all", res[l].kinds], ["no quarterly report", res[l].filesNoQuarterlyReport.kinds]]) for (const [k, v] of Object.entries(t)) console.log("  ", n, k, v.n, v.x, v.y, v.from, v.earns, "like", v.like?.y); }
 }
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main(process.argv.slice(2));
+/** For the stock pages: the big one-day rises since 2019 with a foreign company's 6-K beside them, as tickers and days. */
+function page([dir, papersDir, ...rows7]) {
+  const { days } = JSON.parse(readFileSync(`${dir}/board.json`, "utf8")), at = new Map(days.map((d, i) => [d, i])), papers = papersIn(papersDir, days), by = new Map(), zero = Date.parse("2019-01-01");
+  for (const r of rows7.flatMap((f) => withPapers(jsonl(f), papers, at))) if (r.me.p.includes("foreign-news")) by.set(r.s, [...(by.get(r.s) ?? []), Math.round((Date.parse(r.to) - zero) / 86_400_000)]);
+  const lines = [...by].sort((p, q) => (p[0] < q[0] ? -1 : 1)).map(([s, v]) => `${s}:${v.sort((p, q) => p - q).map((n) => n.toString(36)).join(",")}`);
+  writeFileSync(new URL("../src/lib/rise/foreign-days.ts", import.meta.url), `// rise8: made by scripts/rise8-papers.mjs page from the study of ${days.at(-1)} (${ID}). A ticker, then its big one-day rises
+// with a foreign company's 6-K on the day or the session before (days since 2019-01-01, base 36). Read on the server only.
+export const FOREIGN_DAYS = \`
+${lines.join("\n")}
+\`;
+`);
+  console.log(lines.length, "stocks,", [...by.values()].flat().length, "rises");
+}
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) { const a = process.argv.slice(2); if (a[0] === "page") page(a.slice(1)); else main(a); }

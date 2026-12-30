@@ -1,0 +1,524 @@
+{
+ "registerId": "2026-12-30-rise8-papers-beside-rises",
+ "stocksWithPapers": 3594,
+ "stored": {
+  "debt": {
+   "2019": 1445,
+   "2020": 2103,
+   "2021": 2046,
+   "2022": 1649,
+   "2023": 1546,
+   "2024": 1881,
+   "2025": 2073,
+   "2026": 1990
+  },
+  "other-8-K": {
+   "2019": 2402,
+   "2020": 2694,
+   "2021": 3171,
+   "2022": 3183,
+   "2023": 3305,
+   "2024": 3423,
+   "2025": 3545,
+   "2026": 3669
+  },
+  "write-down": {
+   "2019": 145,
+   "2020": 181,
+   "2021": 83,
+   "2022": 121,
+   "2023": 233,
+   "2024": 213,
+   "2025": 211,
+   "2026": 193
+  },
+  "foreign-news": {
+   "2019": 9678,
+   "2020": 10986,
+   "2021": 11874,
+   "2022": 14182,
+   "2023": 15079,
+   "2024": 16861,
+   "2025": 16640,
+   "2026": 17149
+  },
+  "foreign-year": {
+   "2019": 281,
+   "2020": 310,
+   "2021": 356,
+   "2022": 401,
+   "2023": 424,
+   "2024": 457,
+   "2025": 464,
+   "2026": 486
+  }
+ },
+ "main": {
+  "risesWithoutNews": 3386,
+  "kinds": {
+   "foreign-news": {
+    "what": "A foreign company's 6-K",
+    "n": 3204,
+    "x": 0.05462,
+    "y": 0.02385,
+    "diff": 0.03077,
+    "from": 0.02207,
+    "to": 0.03983,
+    "like": {
+     "n": 3037,
+     "x": 0.05762,
+     "y": 0.019,
+     "diff": 0.03862,
+     "from": 0.02817,
+     "to": 0.04964
+    },
+    "earns": true
+   },
+   "takeover-paper": {
+    "what": "A takeover or merger paper",
+    "n": 3204,
+    "x": 0,
+    "y": 0,
+    "diff": 0,
+    "from": 0,
+    "to": 0,
+    "like": {
+     "n": 3037,
+     "x": 0,
+     "y": 0,
+     "diff": 0,
+     "from": 0,
+     "to": 0
+    },
+    "earns": false
+   },
+   "debt": {
+    "what": "New debt, or debt called early (8-K 2.03, 2.04)",
+    "n": 3204,
+    "x": 0.00094,
+    "y": 0.00033,
+    "diff": 0.00061,
+    "from": -0.0005,
+    "to": 0.00216,
+    "like": {
+     "n": 3037,
+     "x": 0.00099,
+     "y": 0.00061,
+     "diff": 0.00037,
+     "from": 0,
+     "to": 0.00102
+    },
+    "earns": false
+   },
+   "write-down": {
+    "what": "Costs of closing, a write-down or a cyber incident (8-K 1.05, 2.05, 2.06)",
+    "n": 3204,
+    "x": 0,
+    "y": 0,
+    "diff": 0,
+    "from": 0,
+    "to": 0,
+    "like": {
+     "n": 3037,
+     "x": 0,
+     "y": 0.00066,
+     "diff": -0.00066,
+     "from": -0.00159,
+     "to": -0.00012
+    },
+    "earns": false
+   },
+   "other-8-K": {
+    "what": "Another 8-K subject",
+    "n": 3204,
+    "x": 0.00468,
+    "y": 0.00465,
+    "diff": 0.00004,
+    "from": -0.00295,
+    "to": 0.00426,
+    "like": {
+     "n": 3037,
+     "x": 0.00461,
+     "y": 0.00789,
+     "diff": -0.00328,
+     "from": -0.0065,
+     "to": -0.00043
+    },
+    "earns": false
+   },
+   "foreign-year": {
+    "what": "A foreign company's yearly report",
+    "n": 3204,
+    "x": 0.00343,
+    "y": 0.00142,
+    "diff": 0.00201,
+    "from": -0.00013,
+    "to": 0.00433,
+    "like": {
+     "n": 3037,
+     "x": 0.00395,
+     "y": 0.00063,
+     "diff": 0.00333,
+     "from": 0.00098,
+     "to": 0.00609
+    },
+    "earns": false
+   },
+   "listing-paper": {
+    "what": "A listing or delisting paper",
+    "n": 3204,
+    "x": 0,
+    "y": 0,
+    "diff": 0,
+    "from": 0,
+    "to": 0,
+    "like": {
+     "n": 3037,
+     "x": 0,
+     "y": 0,
+     "diff": 0,
+     "from": 0,
+     "to": 0
+    },
+    "earns": false
+   }
+  },
+  "filesNoQuarterlyReport": {
+   "rises": 741,
+   "withA6KStored": 735,
+   "kinds": {
+    "foreign-news": {
+     "what": "A foreign company's 6-K",
+     "n": 685,
+     "x": 0.24526,
+     "y": 0.10411,
+     "diff": 0.14114,
+     "from": 0.09662,
+     "to": 0.18355,
+     "like": {
+      "n": 668,
+      "x": 0.25299,
+      "y": 0.02178,
+      "diff": 0.23121,
+      "from": 0.18404,
+      "to": 0.27382
+     },
+     "earns": true
+    },
+    "takeover-paper": {
+     "what": "A takeover or merger paper",
+     "n": 685,
+     "x": 0,
+     "y": 0,
+     "diff": 0,
+     "from": 0,
+     "to": 0,
+     "like": {
+      "n": 668,
+      "x": 0,
+      "y": 0,
+      "diff": 0,
+      "from": 0,
+      "to": 0
+     },
+     "earns": false
+    },
+    "debt": {
+     "what": "New debt, or debt called early (8-K 2.03, 2.04)",
+     "n": 685,
+     "x": 0,
+     "y": 0,
+     "diff": 0,
+     "from": 0,
+     "to": 0,
+     "like": {
+      "n": 668,
+      "x": 0,
+      "y": 0,
+      "diff": 0,
+      "from": 0,
+      "to": 0
+     },
+     "earns": false
+    },
+    "write-down": {
+     "what": "Costs of closing, a write-down or a cyber incident (8-K 1.05, 2.05, 2.06)",
+     "n": 685,
+     "x": 0,
+     "y": 0,
+     "diff": 0,
+     "from": 0,
+     "to": 0,
+     "like": {
+      "n": 668,
+      "x": 0,
+      "y": 0.0009,
+      "diff": -0.0009,
+      "from": -0.00241,
+      "to": 0
+     },
+     "earns": false
+    },
+    "other-8-K": {
+     "what": "Another 8-K subject",
+     "n": 685,
+     "x": 0,
+     "y": 0,
+     "diff": 0,
+     "from": 0,
+     "to": 0,
+     "like": {
+      "n": 668,
+      "x": 0,
+      "y": 0.00511,
+      "diff": -0.00511,
+      "from": -0.0085,
+      "to": -0.00253
+     },
+     "earns": false
+    },
+    "foreign-year": {
+     "what": "A foreign company's yearly report",
+     "n": 685,
+     "x": 0.01606,
+     "y": 0.00664,
+     "diff": 0.00942,
+     "from": -0.00077,
+     "to": 0.01987,
+     "like": {
+      "n": 668,
+      "x": 0.01796,
+      "y": 0.0012,
+      "diff": 0.01677,
+      "from": 0.00694,
+      "to": 0.0276
+     },
+     "earns": false
+    },
+    "listing-paper": {
+     "what": "A listing or delisting paper",
+     "n": 685,
+     "x": 0,
+     "y": 0,
+     "diff": 0,
+     "from": 0,
+     "to": 0,
+     "like": {
+      "n": 668,
+      "x": 0,
+      "y": 0,
+      "diff": 0,
+      "from": 0,
+      "to": 0
+     },
+     "earns": false
+    }
+   }
+  },
+  "joined": [
+   "foreign-news"
+  ],
+  "asShown": {
+   "rises": 6435,
+   "none": 2052,
+   "usual": 0.82975
+  },
+  "byHome": {
+   "files": {
+    "rises": 5502,
+    "none": 1698,
+    "usual": 0.83607
+   },
+   "filesNone": {
+    "rises": 933,
+    "none": 354,
+    "usual": 0.79125
+   }
+  }
+ },
+ "small": {
+  "risesWithoutNews": 5626,
+  "kinds": {
+   "foreign-news": {
+    "what": "A foreign company's 6-K",
+    "n": 5168,
+    "x": 0.06753,
+    "y": 0.03378,
+    "diff": 0.03375,
+    "from": 0.02582,
+    "to": 0.04229,
+    "like": null,
+    "earns": false
+   },
+   "takeover-paper": {
+    "what": "A takeover or merger paper",
+    "n": 5168,
+    "x": 0,
+    "y": 0,
+    "diff": 0,
+    "from": 0,
+    "to": 0,
+    "like": null,
+    "earns": false
+   },
+   "debt": {
+    "what": "New debt, or debt called early (8-K 2.03, 2.04)",
+    "n": 5168,
+    "x": 0.00058,
+    "y": 0.00016,
+    "diff": 0.00042,
+    "from": -0.00018,
+    "to": 0.00111,
+    "like": null,
+    "earns": false
+   },
+   "write-down": {
+    "what": "Costs of closing, a write-down or a cyber incident (8-K 1.05, 2.05, 2.06)",
+    "n": 5168,
+    "x": 0.00019,
+    "y": 0.00008,
+    "diff": 0.00012,
+    "from": -0.00017,
+    "to": 0.00057,
+    "like": null,
+    "earns": false
+   },
+   "other-8-K": {
+    "what": "Another 8-K subject",
+    "n": 5168,
+    "x": 0.00677,
+    "y": 0.00345,
+    "diff": 0.00332,
+    "from": 0.00074,
+    "to": 0.00609,
+    "like": null,
+    "earns": false
+   },
+   "foreign-year": {
+    "what": "A foreign company's yearly report",
+    "n": 5168,
+    "x": 0.00329,
+    "y": 0.00202,
+    "diff": 0.00127,
+    "from": -0.00091,
+    "to": 0.00368,
+    "like": null,
+    "earns": false
+   },
+   "listing-paper": {
+    "what": "A listing or delisting paper",
+    "n": 5168,
+    "x": 0,
+    "y": 0,
+    "diff": 0,
+    "from": 0,
+    "to": 0,
+    "like": null,
+    "earns": false
+   }
+  },
+  "filesNoQuarterlyReport": {
+   "rises": 1696,
+   "withA6KStored": 1641,
+   "kinds": {
+    "foreign-news": {
+     "what": "A foreign company's 6-K",
+     "n": 1582,
+     "x": 0.20417,
+     "y": 0.09704,
+     "diff": 0.10713,
+     "from": 0.08672,
+     "to": 0.12923,
+     "like": null,
+     "earns": true
+    },
+    "takeover-paper": {
+     "what": "A takeover or merger paper",
+     "n": 1582,
+     "x": 0,
+     "y": 0,
+     "diff": 0,
+     "from": 0,
+     "to": 0,
+     "like": null,
+     "earns": false
+    },
+    "debt": {
+     "what": "New debt, or debt called early (8-K 2.03, 2.04)",
+     "n": 1582,
+     "x": 0,
+     "y": 0,
+     "diff": 0,
+     "from": 0,
+     "to": 0,
+     "like": null,
+     "earns": false
+    },
+    "write-down": {
+     "what": "Costs of closing, a write-down or a cyber incident (8-K 1.05, 2.05, 2.06)",
+     "n": 1582,
+     "x": 0,
+     "y": 0,
+     "diff": 0,
+     "from": 0,
+     "to": 0,
+     "like": null,
+     "earns": false
+    },
+    "other-8-K": {
+     "what": "Another 8-K subject",
+     "n": 1582,
+     "x": 0.00063,
+     "y": 0,
+     "diff": 0.00063,
+     "from": 0,
+     "to": 0.00209,
+     "like": null,
+     "earns": false
+    },
+    "foreign-year": {
+     "what": "A foreign company's yearly report",
+     "n": 1582,
+     "x": 0.01075,
+     "y": 0.00632,
+     "diff": 0.00442,
+     "from": -0.0026,
+     "to": 0.01252,
+     "like": null,
+     "earns": false
+    },
+    "listing-paper": {
+     "what": "A listing or delisting paper",
+     "n": 1582,
+     "x": 0,
+     "y": 0,
+     "diff": 0,
+     "from": 0,
+     "to": 0,
+     "like": null,
+     "earns": false
+    }
+   }
+  },
+  "joined": [
+   "foreign-news"
+  ],
+  "asShown": {
+   "rises": 7422,
+   "none": 4233,
+   "usual": 0.81604
+  },
+  "byHome": {
+   "files": {
+    "rises": 5597,
+    "none": 3131,
+    "usual": 0.82217
+   },
+   "filesNone": {
+    "rises": 1825,
+    "none": 1102,
+    "usual": 0.79754
+   }
+  }
+ }
+}
