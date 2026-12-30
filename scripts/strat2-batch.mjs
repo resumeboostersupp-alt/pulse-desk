@@ -1,6 +1,7 @@
 // strat2: the bond batch (2026-12-30-strat2-bond-batch).
 //   PULSE_CACHE=<cache folder> node --experimental-strip-types scripts/strat2-batch.mjs power <file>    before the entry: counts, costs, and errors with the decisions moved by lot; no lead, sign or t of a rule
 //   PULSE_CACHE=<cache folder> node --experimental-strip-types scripts/strat2-batch.mjs score <file>    the registered run, once
+//   PULSE_CACHE=<cache folder> node --experimental-strip-types scripts/strat2-batch.mjs fund4 <file>    question 4 on its fund once more, interest spread over the month (audit.md, the slip found after scoring)
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as B from "../src/lib/strat2/batch.ts";
@@ -8,7 +9,7 @@ import { runCloses } from "../src/lib/buytest/closes.ts";
 import { lots } from "../src/lib/buytest/worlds.ts";
 import { bhAdjust, normCdf } from "../src/lib/multiple-testing.ts";
 import { closesDifferences, secondCloses } from "./strat1-lib.mjs";
-import { apart, chart, readLines, second } from "./strat2-lib.mjs";
+import { apart, chart, spreadInterest, readLines, second } from "./strat2-lib.mjs";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url)), tidy = (_k, v) => (typeof v === "number" && !Number.isInteger(v) ? Number(v.toPrecision(6)) : v);
 export function bonds() { const r = readLines(); return { ...r, bills: chart("history-us-yahoo-IRX-from1927.json", false) }; }
@@ -25,9 +26,14 @@ function moved(b, q, s, r) {
 }
 const middle = (x) => x.slice().sort((a, b) => a - b)[x.length >> 1];
 async function main([what, file]) {
-  if (!["power", "score"].includes(what) || !file) throw new Error("power or score, and a file");
+  if (!["power", "score", "fund4"].includes(what) || !file) throw new Error("power, score or fund4, and a file");
   if (existsSync(file)) throw new Error("run once already");
   const b = bonds(), real = funds(b), stages = Object.fromEntries(B.QUESTIONS.map((q) => [q, B.stage(b, q)])), realStages = Object.fromEntries(B.QUESTIONS.map((q) => [q, B.stage(b, q, real[q])]));
+  if (what === "fund4") {
+    const at = new Map(b.lines.days.map((d, i) => [d, i])), rows = spreadInterest("xasset-yahoo-VUSTX.json").flatMap(([d, v]) => (at.has(d) ? [[at.get(d), v]] : [])), r = B.readOf(b, "Q4", B.stage(b, "Q4", { long: rows }));
+    writeFileSync(file, `${JSON.stringify({ registerId: B.BATCH_ID, what: "question 4 on VUSTX, interest spread over the days it was earned", ...r }, tidy, 1)}\n`);
+    console.log(r.parts.map((p) => `${p.over} before ${(100 * p.before.mean).toFixed(3)} after ${(100 * p.after.mean).toFixed(3)} t ${p.after.t?.toFixed(2)} halves ${p.halves.map((h) => (100 * h).toFixed(3))}`).join("; ")); return;
+  }
   if (what === "power") {
     const out = {};
     for (const q of B.QUESTIONS) {

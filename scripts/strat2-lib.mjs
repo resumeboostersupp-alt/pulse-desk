@@ -16,6 +16,21 @@ export function chart(p, adjusted = true) {
   const r = j.chart ? j.chart.result[0] : j, v = adjusted ? r.indicators.adjclose[0].adjclose : r.indicators.quote[0].close;
   return [...new Map(r.timestamp.flatMap((t, i) => (v[i] == null ? [] : [[dayIn(t, r.meta.exchangeTimezoneName), v[i]]])))].filter((x) => x[0] <= LAST).sort((a, b) => (a[0] < b[0] ? -1 : 1));
 }
+/** A fund's worth with each payment spread evenly over the days since the last one; one of 1% of the price or more stays on its day. */
+export function spreadInterest(p) {
+  const j = JSON.parse(text(p)), r = j.chart ? j.chart.result[0] : j, zone = r.meta.exchangeTimezoneName, close = chart(p, false), n = (d) => Date.parse(d) / 86_400_000;
+  return spread(close, Object.values(r.events.dividends).map((x) => [dayIn(x.date, zone), x.amount]).sort((a, b) => (a[0] < b[0] ? -1 : 1)), n);
+}
+export function spread(close, paid, n = (d) => Date.parse(d) / 86_400_000) {
+  const out = [[close[0][0], 100]]; let last = close[0][0];
+  const parts = paid.filter((x) => x[0] > close[0][0]).map(([d, amount]) => { const x = { from: last, to: d, amount }; last = d; return x; });
+  for (let i = 1; i < close.length; i++) {
+    const [d, c] = close[i], [e, q] = close[i - 1]; let got = 0;
+    for (const x of parts) { if (x.amount >= 0.01 * q) { if (x.to > e && x.to <= d) got += x.amount; continue; } const days = Math.min(n(d), n(x.to)) - Math.max(n(e), n(x.from)); if (days > 0) got += (x.amount * days) / (n(x.to) - n(x.from)); }
+    out.push([d, (out[i - 1][1] * (c + got)) / q]);
+  }
+  return out;
+}
 export function readLines() {
   const rows = parseH15(text("strat2/h15-tcm-2026-12-30.csv")), lines = linesOf(rows);
   return { rows, lines, cash: cashOf(lines.days, chart("history-us-yahoo-IRX-from1927.json", false)) };
