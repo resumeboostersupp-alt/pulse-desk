@@ -14,6 +14,7 @@
 //     registered forward record (2026-12-20-screener2-wide-indicator-forward reads one year of Yahoo closes) and says so.
 import { keptDays, type Pack } from "./screener-every.ts";
 import { screenSeries } from "./learn/price-screen.ts";
+import { mayCopy } from "./sig24/trusted.ts";
 
 export const MIN_CLOSES = 210;
 /** A pack whose closes span this many calendar days or more holds a year: fewer than 210 closes then means sparse trading. */
@@ -189,8 +190,9 @@ export const MS_AGREE = 0.02;
  * agree within MS_AGREE that day; closes onto days the pack lacks only when the pack holds fewer than 210 closes (so a
  * listing Yahoo already reads is read on exactly its Yahoo closes). Nothing is merged when the two series disagree
  * (median gap over MS_AGREE on 20 or more shared days, or fewer than 20 shared days: not the same listing or share basis).
+ * sig24: each added close is judged on its own day (mayCopy), against `third` (closes_daily) where that holds the day.
  */
-export function marketstackFill(pack: Pack, ms: readonly MsDay[]): { pack: Pack; volumes: number; closes: number; why: string | null } {
+export function marketstackFill(pack: Pack, ms: readonly MsDay[], third: ReadonlyMap<string, number> | null = null): { pack: Pack; volumes: number; closes: number; why: string | null } {
   const at = new Map(ms.map((r) => [r.day, r]));
   const gaps: number[] = [];
   pack.d.forEach((d, i) => {
@@ -214,9 +216,10 @@ export function marketstackFill(pack: Pack, ms: readonly MsDay[]): { pack: Pack;
   if (pack.d.length < MIN_CLOSES) {
     const lastDay = pack.d[pack.d.length - 1];
     const floor = new Date(dayMs(lastDay) - 800 * 86_400_000).toISOString().slice(0, 10);
+    const ok = mayCopy(c, ms.filter((r) => r.day <= lastDay), third);
     // Never past the pack's newest close, never older than 800 days before it.
     for (const r of ms) {
-      if (r.day > lastDay || r.day < floor || c.has(r.day)) continue;
+      if (r.day > lastDay || r.day < floor || c.has(r.day) || !ok.has(r.day)) continue;
       c.set(r.day, r.close);
       v.set(r.day, r.volume == null ? null : Math.round(r.volume));
       closes++;

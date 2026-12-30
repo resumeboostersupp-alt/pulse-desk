@@ -123,6 +123,14 @@ export async function fillFromMarketstack(sql: Sql, opts: { until: number; shown
       if (!eod.has(k)) eod.set(k, []);
       eod.get(k)!.push({ day: String(e.day).slice(0, 10), close: Number(e.close), volume: e.volume == null ? null : Number(e.volume), splitFactor: Number(e.sf) || 1 });
     }
+    // sig24: the site's own daily closes, for the short packs that may take older closes: every added day is checked.
+    const third = new Map<string, Map<string, number>>();
+    const short = [...packs].filter(([, p]) => p.pack.d.length < MIN_CLOSES).map(([k]) => k);
+    if (short.length) for (const e of await sql<{ symbol: string; day: string; c: number }>`select symbol, day::text as day, close * adj_factor as c from closes_daily where symbol = any(${short}::text[]) and source not like 'marketstack%'`.catch(() => [])) {
+      const k = String(e.symbol);
+      if (!third.has(k)) third.set(k, new Map());
+      third.get(k)!.set(String(e.day).slice(0, 10), Number(e.c));
+    }
     const out: Array<{ symbol: string; pack: import("./screener-every.ts").Pack; longRead: string | null; reseed: boolean }> = [];
     for (const r of list) {
       s.seen++;
@@ -140,7 +148,7 @@ export async function fillFromMarketstack(sql: Sql, opts: { until: number; shown
         s.skipped.unreadable = (s.skipped.unreadable ?? 0) + 1;
         continue;
       }
-      const m = marketstackFill(have.pack, rows);
+      const m = marketstackFill(have.pack, rows, third.get(String(r.symbol)) ?? null);
       if (m.why) {
         const k = m.why.startsWith("only") ? "few shared days" : m.why;
         s.skipped[k] = (s.skipped[k] ?? 0) + 1;

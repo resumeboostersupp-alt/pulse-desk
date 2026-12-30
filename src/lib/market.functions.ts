@@ -20,7 +20,6 @@ import { bigMoveHolds, cleanBars, parseYahooDaily, quoteCheck, sourceTime, still
 import { keptPoint, type PointProps } from "@/lib/nws-points";
 import type { GtempFields, GtempYear } from "@/lib/models9/gtemp-ytd";
 import type { Gtemp2Fields } from "@/lib/models10/gtemp-rule";
-import { CHART_OLDER_BARS } from "@/lib/marketstack";
 
 export type Quote = {
   id: string;
@@ -65,6 +64,8 @@ export type Series = Quote & {
   bars: Bar[];
   /** When the oldest bars come from a second source (Marketstack's stored history, before Yahoo's first day): its label. */
   olderFrom?: string;
+  /** Set when older stored closes were left out of the chart: how many, before which day and why (sig24/trusted.ts). */
+  olderNote?: string;
   /** When every bar comes from a second source because Yahoo does not carry the listing: its label. */
   onlySource?: string;
   /** Where the daily closes came from, named on the page beside the figures worked from them (stocks6). */
@@ -1002,11 +1003,13 @@ export const loadSeries = createServerFn({ method: "POST" })
     // A stock's chart reaches back past Yahoo's ten years with Marketstack's stored 15-year history, once Marketstack's
     // closes have passed their comparison with Yahoo (marketstack3). No outside request: the store only.
     let olderFrom: string | null = null;
-    // Held back since 2026-12-30 (CHART_OLDER_BARS): sig24 found this older part on a wrong share basis for some stocks.
-    if (CHART_OLDER_BARS && data.kind === "equity" && !onlyMarketstack && !data.id.startsWith("^") && parsed.bars.length) {
+    // sig24: only where the two agree at the join and no unexplained step lies between; otherwise the chart says from when.
+    let olderNote = "";
+    if (data.kind === "equity" && !onlyMarketstack && !data.id.startsWith("^") && parsed.bars.length) {
       try {
         const { getSql } = await import("@/lib/db");
-        const older = await (await import("@/lib/marketstack.server")).marketstackOlderBars(await getSql(), data.id, parsed.bars[0].t);
+        const older = await (await import("@/lib/marketstack.server")).marketstackOlderBars(await getSql(), data.id, parsed.bars);
+        olderNote = older.note;
         if (older.bars.length) {
           parsed.bars = [...(older.bars as Bar[]), ...parsed.bars];
           olderFrom = older.source;
@@ -1019,7 +1022,7 @@ export const loadSeries = createServerFn({ method: "POST" })
     // census, GLTR 151.70 against 15.17): the page says so beside the price, as the directory and listing pages do.
     const uncertain = data.kind === "equity" ? await uncertainCopy(data.id) : null;
     // asOf is the newest bar's own time (the session's open for a stock's running day), never the time of this read.
-    return { ...(uncertain ? { uncertain } : {}), id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: parsed.price, change: parsed.change, asOf: parsed.asOf, bars: parsed.bars, badPrints: parsed.badPrints ?? 0, timezone: "timezone" in parsed && typeof parsed.timezone === "string" ? parsed.timezone : null, events: "events" in parsed ? ((parsed.events as BarEvents | undefined) ?? null) : null, unconfirmed, meta: "meta" in parsed ? ((parsed.meta as SeriesMeta | null | undefined) ?? null) : null, ...(olderFrom ? { olderFrom } : {}), ...(onlyMarketstack ? { onlySource: onlyLabel } : {}), source: onlyMarketstack ? onlyLabel : kraken ? "Kraken daily candles" : unchecked ? "Coinbase daily candles" : "Yahoo daily chart" };
+    return { ...(uncertain ? { uncertain } : {}), id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: parsed.price, change: parsed.change, asOf: parsed.asOf, bars: parsed.bars, badPrints: parsed.badPrints ?? 0, timezone: "timezone" in parsed && typeof parsed.timezone === "string" ? parsed.timezone : null, events: "events" in parsed ? ((parsed.events as BarEvents | undefined) ?? null) : null, unconfirmed, meta: "meta" in parsed ? ((parsed.meta as SeriesMeta | null | undefined) ?? null) : null, ...(olderFrom ? { olderFrom } : {}), ...(olderNote ? { olderNote } : {}), ...(onlyMarketstack ? { onlySource: onlyLabel } : {}), source: onlyMarketstack ? onlyLabel : kraken ? "Kraken daily candles" : unchecked ? "Coinbase daily candles" : "Yahoo daily chart" };
   });
 
 /** The kept census's sentence for a stock whose two Yahoo copies disagree unsettled, or null. Never throws. */
