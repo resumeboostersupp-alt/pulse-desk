@@ -9,6 +9,20 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Kalshi and Polymarket prices, each with its own time, and only what a share costs",
+    changes: [
+      { kind: "fix", text: "In Questions on Kalshi and Polymarket, each row now shows when its own price was read. Before, every row showed the newest time in the whole list, so a price hours old could say it was minutes old." },
+      { kind: "fix", text: "In an opened Kalshi or Polymarket question, each stored outcome shows its own time, and the other exchange's price shows its age instead of saying \"now\". The two are not compared when either is over 45 minutes old." },
+      { kind: "fix", text: "Best bets works out how old each quote is while you look, not when the list was made. A row that only compares two exchanges is left out of the ranking once either price is over 45 minutes old, and the page names it with both ages." },
+      { kind: "fix", text: "On the Kalshi and Polymarket market lists, a day's move is no longer shown beside a newer price it was not measured to." },
+      { kind: "data", text: "The strategy view no longer quotes two average results that had no source. It now gives the published figure for Kalshi buyers and sellers, with a link to the study." },
+      { kind: "fix", text: "Kalshi and Polymarket markets that have closed, settled or paused no longer sit in the lists with an old price and a verdict once the exchange says they are not trading. They are named apart with the reason, and return when they trade again." },
+      { kind: "feature", text: "On the Kalshi and Polymarket tabs a chance is now always a percentage, and a price in cents is always what a share costs to buy: Yes at the asking price, No at one dollar less the bid. Where nobody is selling a side, the page says so." },
+      { kind: "fix", text: "A Polymarket question whose bids add to more than $1 no longer shows a dollar gain, because the number of shares on offer is not read. The page says the size is not known." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Older chart prices checked stock by stock, and plainer words on three chances",
     changes: [
       { kind: "fix", text: "Stock charts reach back past ten years again, only for stocks where the older prices agree with the newer ones; the line under the chart says when older prices were left out and why." },
