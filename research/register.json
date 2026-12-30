@@ -18475,6 +18475,33 @@
       "display": "Nothing on a page but a line on Data status with counts.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-cause3-companies-own-words'.",
       "entered": "2026-12-30 by the cause3 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-30-algo28-starts-still-not-known",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T20:59Z",
+      "family": "algo28-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "algo28 brief, items 1, 2, 3 and 5: more places a game's start may be read from, one name for one game, what replaces a start that was put off, a bound from the exchange's expected result time, and the age of each price behind a BUY. Alone in its commit with its test-ledger line, before the code, before any of the new counts and before any result.",
+      "describes": "RULES FOR TIMES, with no pass or fail of their own. They change no claim, bar, floor, cost, date, row or verdict of any entry. They hold back no BUY and make no BUY fewer: the owner decided on 2026-12-30 that BUYs on games stay, also close to the start and after it.",
+      "widens": "2026-12-30-algo27-prices-during-games, rule 3, for the count and for the words beside a stored price on a question's page. That entry's rules 1, 2, 4, 5, 6 and 7 stand as written. Which flags count in 2026-12-08-bm-flags-sports-forward is still settled by rule 3 of 2026-12-30-algo26-rows-after-the-start.",
+      "rules": [
+        "1. ONE GAME, ONE NAME. Two Kalshi series are read as one league only when they differ by an ending seen in stored ids (game, spread, total, points, touchdown and the like). What is left before the ending must be the same letter for letter, so a women's league (UCLW), a second division (LALIGA2), a youth or an e-sports league keeps its own name. The day and the teams in the ticker must be the same too.",
+        "2. NEW PLACES A START MAY COME FROM, all already read by the site for another purpose: (a) every game in a bookmaker or rating list the site has just read (The Odds API, Bovada, Football-Data's fixtures, DRatings), not only the one question it was read for; (b) CollegeBasketballData's kept lists of men's games; (c) CollegeFootballData's kept week; (d) the season file of NFL games in the site's own code. No new request to anyone. The raw lists of (b) are not shown.",
+        "3. WHEN A LISTED GAME IS THE BET'S GAME: each of the two sides on the bet names exactly one team in that league's list, the two teams meet exactly once in it on the New York day in the ticker, and the bet names nobody else. A ticker whose sides are not stored is read by its team letters only when they split in exactly one way into two codes seen on stored sides of the same league. Anything else gives no start. A list's start at exactly midnight in New York, or one the list marks as not set, is no start.",
+        "4. A GAME PUT OFF. Of two starts from the same source for the same game, the later statement replaces the earlier one only if it was first made before the earlier start had come. Otherwise both stand. What a source says of one ticker never replaces what it says of another ticker with its own time (two games on one day). Between sources nothing is replaced: up to three hours apart the earlier one is used, further apart the start is not known. A game moved to another day than its ticker's is not known.",
+        "5. THE EXPECTED RESULT TIME IS NEVER A START. It may give a bound. For each Kalshi series take the games with a start known by the rules above and one expected result time, and measure the time between them. If there are at least 100 such games and the longest and the shortest differ by less than 30 minutes, a game of that series whose start is not known is taken to have started no later than its expected result time less the shortest gap seen. It is worked out anew at every count. A game with two different expected result times is left out. The bound is said apart, as a bound, and is never added to the known starts.",
+        "6. KEPT AND NOT USED: Kalshi's occurrence time and Polymarket's game start time, from answers already read. They are compared with known starts. Using either needs a new entry.",
+        "7. THE AGE OF EACH PRICE. Every new BUY row and every new best-bets row keeps when each of its prices was read. How old they were and how far apart is counted from times only. No row is refused for it. A limit would be a new entry, from a stated day.",
+        "8. FOOTBALL-DATA STATES THE KICK-OFF beside its odds, and algo26's code did not pass it on, so those lines could be left out on the day of the match as 'start not known'. From this round's code the kick-off is stored with the line, as rule 3(a) of algo26's entry asks. New rows only."
+      ],
+      "count": "BUY rows made after a known start, by league and by how long after it. Times and ids only.",
+      "expected": "Written before any new count. The names alone should settle most of the NFL rows that stand under a name of their own (about 7,900 of 109,919) and most of the NHL ones (about 900). Men's college basketball from about 23 December and college bowls should be settled in good part. Past NBA games, women's college basketball and tennis should stay unknown, because no start for them was kept. Whether any series passes rule 5 is not known.",
+      "seenBefore": "The added-up counts of 2026-12-30 20:30 UTC by series, week and test: 180,585 daily prices on games, 47,926 before, 3,486 within the hour, 19,254 after, 109,919 not known, all because only the day is known; and 55,940 BUY rows on games since 2026-12-14: 17,185 before, 996 within the hour, 5,140 after, 32,619 not known. The code. Not seen: any expected result time beside a start, any price age, any price, side, result or running total.",
+      "kill": "These rules never change under this entry.",
+      "display": "A question's page may say more often whether a stored price is from before or after the start. No stake, order or advice.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-algo28-starts-still-not-known' (a rule; no verdict of its own).",
+      "entered": "2026-12-30 by the algo28 builder."
     }
   ]
 }
