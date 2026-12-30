@@ -2,6 +2,8 @@
 // a plain guide to the strategy families with what this site has tested and found, the market-quality board with
 // the brief's filter, the H10 gap log, the groups that move together and the forward tests registered 2026-12-06.
 // Nothing here places an order, sizes a stake or advises anyone.
+import { CheapYesLine } from "@/components/cheap-yes-line";
+import { cheapLimits, cheapRead } from "@/lib/algo23/cheap-line";
 import { fmtSigned } from "@/components/ui/format";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -113,6 +115,7 @@ function QualityTable({ rows, showVenue }: { rows: BoardRow[]; showVenue: boolea
                 {r.edge.state === "tested" ? (
                   <span>
                     {r.edge.source}: {Math.round((r.edge.side === "yes" ? r.edge.chance : 1 - r.edge.chance) * 100)} in 100 for "{r.edge.side}" at {cents(r.edge.price)}; after the fee {signed(r.edge.edge)}
+                    <CheapYesLine venue={r.venue} side={r.edge.side} price={r.edge.price} />
                   </span>
                 ) : (
                   <span className="text-muted">untested: {r.edge.note}</span>
@@ -207,7 +210,7 @@ export function BetsStrategy({ venue, tab, onOpenTests }: { venue?: "kalshi" | "
   const fw = board?.forward ?? null;
   const tested: Record<string, string> = {
     make: `Resting orders on Kalshi (2 Dec, fills since May 2025): ${said("2026-12-02-kalshi-longshot-fills") || "–"} H9, a new dated split of the same fills (6 Dec): ${said("2026-12-06-h9-maker-taker-split") || "–"} It reads the same archive, so it is not independent, and the 2 December verdict stands. Paper market making on live tapes: ${fw ? stateWord(fw.mm.state).toLowerCase() : "starting"}.`,
-    longshots: `Same 2 December test: the lean was there before April 2025 and gone or reversed after. How often bets at each price came true: ${said("2026-12-02-archive-calibration-atlas") || "–"}`,
+    longshots: `Cheap Yes bought at the asking price, read once on 30 December: ${cheapRead.bets} bets on each exchange, asked about ${Math.round(cheapRead.kalshi.asked)}¢ on Kalshi and ${Math.round(cheapRead.polymarket.asked)}¢ on Polymarket, came true ${Math.round(cheapRead.kalshi.came)}% and ${Math.round(cheapRead.polymarket.came)}% of the time. ${cheapLimits} The 2 December test: the lean was there before April 2025 and gone or reversed after. How often bets at each price came true: ${said("2026-12-02-archive-calibration-atlas") || "–"}`,
     arbitrage: "Display only, below and in the price-gap fold. How often such gaps appear and how long they last is being logged from 6 December (H10, no pass or fail).",
     model: `A model edge is shown only where an outside source has passed the site's forward record${board?.usableSources.length ? ` (${board.usableSources.join(", ")})` : "; none has yet, so every edge reads 'untested'"}. Buying the likelier side a day out: ${said("2026-11-30-likelier-side") || "–"} Kinds of bet that looked mispriced early: ${said("2026-12-02-archive-discover-confirm") || "–"}`,
     flow: `Not tested on history: no trade tape was stored. A forward test of large one-sided trades started 6 December: ${fw ? stateWord(fw.flow.state).toLowerCase() : "starting"}.`,

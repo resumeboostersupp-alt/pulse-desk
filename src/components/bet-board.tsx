@@ -30,7 +30,7 @@ import { ReadAt } from "@/components/ui/read-at";
 import { legAges, moveBesideLive, notCompared } from "@/lib/quote-age";
 import { KpiRow } from "@/components/ui/kpi-row";
 import { betKpis, liquidityWords } from "@/lib/bet-card";
-import { VerdictBadge, VerdictLines } from "@/components/bet-verdict";
+import { CalledCheapLine, VerdictBadge, VerdictLines } from "@/components/bet-verdict";
 import { EDGE_NAMES, picksTrust, recordSentence, VERDICT_ID, VERDICT_RULE } from "@/lib/bet-verdict";
 import { bookFill, FILL_DOLLARS, fillSentence } from "@/lib/bets7";
 import { pairFill, pairFillSentence } from "@/lib/bets8";
@@ -220,6 +220,7 @@ function MarketDetail({ row }: { row: BoardRowOut }) {
         // bets5: the verdict with every edge it found, each after fees, and the flags.
         <div className="rounded-lg border border-border px-3 py-2">
           <p className="flex flex-wrap items-center gap-2"><VerdictBadge verdict={row.verdict} /> <span className="text-sm">{row.verdict.reason}</span></p>
+          <CalledCheapLine verdict={row.verdict} venue={row.venue} className="mt-1" />
           {row.verdict.edges.length > 1 ? (
             <ul className="mt-1 list-disc pl-5 text-xs text-muted">
               {row.verdict.edges.map((e) => <li key={e.kind}>{e.reason}</li>)}
@@ -453,7 +454,7 @@ function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; open: bo
           />
           <FairLine row={row} />
           {/* bets5: the verdict's reason, and for a buy its tested record (the badge is on the right). */}
-          <VerdictLines verdict={row.verdict} className="mt-0.5" />
+          <VerdictLines verdict={row.verdict} venue={row.venue} className="mt-0.5" />
         </span>
         <span className="shrink-0 max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-3 sm:text-right">
           <VerdictBadge verdict={row.verdict} className="mb-0.5" />

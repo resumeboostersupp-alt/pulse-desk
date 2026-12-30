@@ -5,6 +5,8 @@ import { VERDICT_ID } from "@/lib/bet-verdict";
 import { minutesPastCadence, SHOW_RULE, type ShownVerdict } from "@/lib/bets6";
 import { ReadAt, useAgeClock } from "@/components/ui/read-at";
 import { ratingWords } from "@/lib/rating-words";
+import { calledPrice } from "@/lib/algo23/cheap-line";
+import { CheapYesLine } from "@/components/cheap-yes-line";
 
 const TONE = {
   buy: "border-up/60 bg-up/15 text-up",
@@ -39,14 +41,21 @@ export function VerdictBadge({ verdict, className = "", venue = "kalshi" }: { ve
   );
 }
 
+/** algo23: the cheap-Yes test's result under a call that pays 2 to 20 in 100 for Yes; nothing under any other call. */
+export function CalledCheapLine({ verdict, venue, className = "" }: { verdict: ShownVerdict | null | undefined; venue: string; className?: string }) {
+  const paid = calledPrice(verdict);
+  return paid ? <CheapYesLine venue={venue} side={paid.side} price={paid.price} pair={paid.pair} className={className} /> : null;
+}
+
 /** The reason line, and for a buy the record line and any liquidity or time flags. */
-export function VerdictLines({ verdict, outcome, className = "" }: { verdict: ShownVerdict | null | undefined; /** The outcome a question's verdict names (question cards). */ outcome?: string | null; className?: string }) {
+export function VerdictLines({ verdict, venue, outcome, className = "" }: { verdict: ShownVerdict | null | undefined; venue: string; /** The outcome a question's verdict names (question cards). */ outcome?: string | null; className?: string }) {
   if (!verdict) return null;
   const buy = verdict.call !== "NO BET";
   return (
     <span className={`block text-xs ${className}`}>
       <span className={buy ? "text-fg" : "text-muted"}>{buy ? (outcome ? <span className="font-medium">{outcome}: </span> : "") : "No bet: "}{verdict.reason}</span>
       {buy && verdict.flags.length ? <span className="text-muted"> · {verdict.flags.join(" · ")}</span> : null}
+      <CalledCheapLine verdict={verdict} venue={venue} className="text-[11px]" />
       {/* bets6: the depth behind the BUY, and when its quote was read (amber past the half-hour re-read). */}
       {buy && verdict.fill ? <span className="block text-[11px] text-muted">Depth: {verdict.fill.words}</span> : null}
       {buy && verdict.quoteAt ? <span className="block text-[11px]"><ReadAt at={verdict.quoteAt} every={`${SHOW_RULE.cadenceMin} min`} prefix="Quote read " className="text-[11px]" /></span> : null}

@@ -109,7 +109,7 @@ export function BetForecastTests({ record }: { record: BetRecord | null }) {
           </p>
           <div className="mt-2 rounded-lg border border-border px-3 py-2">
             <p className="text-xs uppercase tracking-wider text-muted">Forward tally: buying cheap "yes" at the asking price{record ? `, ${record.venue === "polymarket" ? "Polymarket" : "Kalshi"}` : ""}</p>
-            {leanGone && <p className="mt-1 text-xs text-muted">Kept running because it was written down before it started, but no longer a live question: the lean it tracks was shown above to come from how bets were chosen, and this tally has faults of its own, recorded when the outside-sources record replaced it (it picks each bet's mark after the result can be guessed, which over-counts "yes", takes no fee off, and does not group bets on one question).</p>}
+            <p className="mt-1 text-xs text-muted">Read once on 30 December and closed: not usable on either exchange. The lean above was a property of quotes nobody could trade at.</p>
             {!record ? (
               <p className="mt-1 text-sm text-muted">Shown on the Kalshi and Polymarket tabs, one exchange at a time.</p>
             ) : (

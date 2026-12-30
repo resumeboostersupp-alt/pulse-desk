@@ -159,7 +159,7 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }
           // beside it, one word a line down a whole screen (live key shot kalshi-bet-panel@phone); the reason goes under it there.
           <div className="mt-1.5 flex flex-col items-start gap-1 sm:flex-row sm:gap-2">
             <VerdictBadge verdict={verdict} className="text-base" />
-            <VerdictLines verdict={verdict} outcome={verdict.outcome} className="min-w-0 sm:flex-1 sm:pt-0.5" />
+            <VerdictLines verdict={verdict} venue={card.venue} outcome={verdict.outcome} className="min-w-0 sm:flex-1 sm:pt-0.5" />
           </div>
         ) : null}
         {/* uiux3: the summary. The question's answer in four cells, then one "no edge" line; sentences live in the fold below. */}
@@ -287,7 +287,7 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }
           </div>
         )}
         <MediaSection media={reading?.media} focusId={reading?.view?.outcomeId} />
-        <SentimentSection reading={reading} />
+        <SentimentSection reading={reading} venue={card.venue} />
         <div className="-mx-4 overflow-x-auto">
           <table className="w-full min-w-[22rem] text-left text-[13px] tabular-nums">
             <caption className="sr-only">Outcomes of {card.title}</caption>
@@ -553,7 +553,7 @@ function EventLine({ card, reading, row, showVenue, verdict, ladder }: { card: S
             </>
           }
         />
-        <VerdictLines verdict={verdict} outcome={verdict?.outcome} />
+        <VerdictLines verdict={verdict} venue={card.venue} outcome={verdict?.outcome} />
       </span>
       <span className="hidden min-w-0 text-right text-[13px] lg:block"><OutsideCell row={row} ladder={ladder} /></span>
       <span className="hidden min-w-0 text-right lg:block"><MediaCell row={row} /></span>

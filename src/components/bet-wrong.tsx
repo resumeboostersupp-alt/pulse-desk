@@ -1,3 +1,4 @@
+import { CheapYesLine } from "@/components/cheap-yes-line";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { isBoardFailed, loadWrongBoard } from "@/lib/mispriced.functions";
@@ -245,6 +246,7 @@ function DisagreePanel({ part, only }: { part: DisagreePart; only?: string }) {
                 <span className="mt-1 block text-[13px]" suppressHydrationWarning>
                   {g.source} gave "{g.side}" {pts(g.sourceChance)} in 100; {only ? "the exchange" : VENUE[g.venue]} asked <span className="font-mono">{cents(g.price)}</span> plus a fee of <span className="font-mono">{cents(g.fee)}</span>. Both read together {when(g.readAt)}; either may have moved since. {g.closesAt ? `The bet closes ${when(g.closesAt)}.` : "The exchange gave no closing time for the bet."}
                 </span>
+                <CheapYesLine venue={g.venue} side={g.side} price={g.price} className="mt-1" />
                 <StoredReading stored={stored} row={stored instanceof Map ? stored.get(gapKey(g)) : undefined} />
                 <span className="mt-1 block text-[13px] text-muted">
                   If {g.source} is right, a dollar returns {pct(g.ifSourceRight)} on average. {g.ifExchangeRight != null ? `If the exchange's price is right, it returns ${pct(g.ifExchangeRight)} on average.` : "The exchange's middle price was not quoted, so what it loses if the exchange is right is not known."} If the side wins, a dollar returns {pct(g.ifWins)}; if it loses, the dollar is gone.

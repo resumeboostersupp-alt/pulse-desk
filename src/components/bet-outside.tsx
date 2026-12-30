@@ -140,7 +140,7 @@ export function BetOutside({ detail, venue, questionKey }: { detail: BetDetail; 
       )}
       {view && (
         <div className="border-t border-border px-4 py-3 text-sm sm:px-5">
-          <OutsideViewSection view={view.view} voices={view.voices} />
+          <OutsideViewSection view={view.view} voices={view.voices} venue={venue} />
         </div>
       )}
     </>

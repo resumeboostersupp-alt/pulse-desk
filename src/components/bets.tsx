@@ -114,7 +114,7 @@ export function Question({ row, pending = false, rank, open, onToggle, watched, 
             )}
             {!shut && next.length > 0 && <span className="mt-0.5 block truncate text-[13px] text-muted">then {next.map((o) => `${o.outcome} ${chancePct(o.price)}`).join(", ")}{reads.nextUnknown ? <span data-next-read=""> · read at a time not stored</span> : reads.nextAt ? <span data-next-read=""> · <ReadAt at={reads.nextAt} every="30 min" /></span> : null}</span>}
             {/* bets5: the question's verdict reason and tested record (the badge leads the right-hand column). */}
-            {!shut && <VerdictLines verdict={row.verdict} outcome={row.verdict?.outcome} className="mt-0.5" />}
+            {!shut && <VerdictLines verdict={row.verdict} venue={row.venue} outcome={row.verdict?.outcome} className="mt-0.5" />}
             {pending && !shut && !row.verdict && <span className="mt-0.5 block min-h-8 text-xs text-muted sm:min-h-4" data-verdict-pending>Reading the verdict…</span>}
           </span>
           {!shut && <VerdictBadge verdict={row.verdict} className="shrink-0" />}

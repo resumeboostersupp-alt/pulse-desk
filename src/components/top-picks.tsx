@@ -16,6 +16,7 @@ import type { BetsPart, ListPart, StocksPart, TopPicksView } from "@/lib/top-pic
 import { COMING, SECTION_LABEL, TEST_ID, TOP_N, wording, type Agreement, type BetRow, type MoverRow, type RiskItem, type Section as PickSection, type SectionRecord, type StockRow } from "@/lib/top-picks";
 import { SPECS, type FamilyRecord } from "@/lib/bet-models/types";
 import { BestBets, BestBetsToday } from "@/components/best-bets";
+import { CheapYesLine } from "@/components/cheap-yes-line";
 import { RiskStrip } from "@/components/risk-strip";
 import { EvidenceCountLine } from "@/components/evidence-block";
 import { Section } from "@/components/ui/section";
@@ -104,6 +105,7 @@ function BetLine({ r, record, recorded }: { r: BetRow & { risk: RiskItem[] }; re
       ) : (
         <p className="mt-1 text-sm text-muted">Not ranked: {r.unranked}.</p>
       )}
+      <CheapYesLine venue={r.venue} side={r.side} price={r.price} className="mt-1" />
       {r.reasons.length > 0 && <p className="mt-1 text-xs text-muted">Why: {r.reasons.join(" · ")}</p>}
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
         <Badge section="bets" record={record} />

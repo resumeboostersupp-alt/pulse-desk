@@ -20,6 +20,7 @@ import { TestLink } from "@/components/ui/site-link";
 import { MediaSection } from "@/components/bet-media-sections";
 import { OutsideViewSection } from "@/components/bet-outside-view";
 import { stepRow } from "@/lib/row-step";
+import { CheapYesLine } from "@/components/cheap-yes-line";
 import { Plain } from "@/components/plain/plain";
 import { Terms } from "@/components/plain/term";
 import { plainBestBet } from "@/lib/plain/say-b";
@@ -80,6 +81,7 @@ function Drawer({ row }: { row: BestBet }) {
   return (
     <div className="space-y-3 px-4 py-3 text-sm">
       <RowBody r={row} />
+      <CheapLeg r={row} />
       {d === undefined ? (
         <Status kind="loading">Reading the stored outside sources and coverage of this outcome…</Status>
       ) : !d ? (
@@ -122,6 +124,9 @@ function RowBody({ r }: { r: BestBet }) {
   );
 }
 
+/** algo23: the cheap-Yes test's result, on a row whose side is a Yes at 2 to 20 in 100. A kept set of bets is not one Yes, so it has none. */
+const CheapLeg = ({ r }: { r: BestBet }) => (r.setLegs.length ? null : <CheapYesLine venue={r.leg.venue} side={r.leg.side} price={r.leg.price} pair={r.second != null} className="mt-1" />);
+
 /** Plain reading (stage B): the row's three-part line, from the figures the row already holds. */
 const plainOf = (r: BestBet) =>
   plainBestBet({ name: r.name, side: r.leg.side, venue: VENUE[r.leg.venue], cost: r.cost, second: r.second ? { venue: VENUE[r.second.venue], side: r.second.side } : null, implied: r.implied ?? null, reasonLabel: r.reason.label, reasonSentence: r.reason.sentence, reasonWhat: REASON_WHAT[r.reason.type], badge: r.tested.badge, record: r.tested.record, testId: r.tested.testId, stale: r.stale, set: r.setLegs.length ? { outlay: r.cost, pays: r.cost + (r.payoff.perShare ?? 0) } : null });
@@ -145,6 +150,7 @@ function Row({ r, onOpen }: { r: BestBet; onOpen: () => void }) {
       <div className="detail-only mt-1 space-y-1">
         <RowBody r={r} />
       </div>
+      <CheapLeg r={r} />
       <button type="button" data-best={r.key} aria-haspopup="dialog" onClick={onOpen} className="mt-1 min-h-11 text-xs text-primary hover:underline sm:min-h-8">
         Media, experts against the public, and the outside view of this outcome →
       </button>
@@ -312,6 +318,7 @@ export function BestBetsToday({ part: kept }: { part: BestBetsPart | undefined }
           {top.map((r) => (
             <li key={r.key} className="py-0.5" title={r.reason.sentence}>
               <span className="num text-muted">#{r.rank}</span> <strong>{r.reason.label}</strong> · {r.name} · <span className="num">{glanceCost(r, (v) => VENUE[v] ?? v)}</span> <span className="text-muted">({r.tested.badge.toLowerCase()})</span>
+              <CheapLeg r={r} />
             </li>
           ))}
         </ul>

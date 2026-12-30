@@ -1,3 +1,4 @@
+import { CheapYesLine } from "@/components/cheap-yes-line";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { isFailed, loadOutsideRecord, type Failed } from "@/lib/bets.functions";
@@ -91,6 +92,7 @@ export function OutsideLedger({ only }: { only?: string }) {
                       <span className="block text-muted">
                         {g.side === "yes" ? "Yes" : "No"} on "{g.outcome}" · {VENUE[g.venue] ?? g.venue}
                       </span>
+                      <CheapYesLine venue={g.venue} side={g.side} price={g.price} className="max-w-sm" />
                       <span className="block text-muted" suppressHydrationWarning>
                         Read {when(g.at)} · closes {when(g.closesAt)}
                       </span>

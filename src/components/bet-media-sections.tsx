@@ -250,7 +250,7 @@ export function MediaSection({ media: m, heading = true, focusId }: { media: Med
  * volume against usual, the top of the book, price and news) are a small table, not one paragraph; each "not known
  * yet" keeps its reason in a line under the table.
  */
-export function SentimentSection({ reading }: { reading: CardReading | undefined }) {
+export function SentimentSection({ reading, venue }: { reading: CardReading | undefined; venue?: string }) {
   const s = reading?.market;
   if (!s) return null;
   const ratio = (r: number) => (r >= 10 ? String(Math.round(r)) : r.toFixed(1));
@@ -306,7 +306,7 @@ export function SentimentSection({ reading }: { reading: CardReading | undefined
       )}
       {reading?.view && (
         <div className="mt-2 rounded-md border border-border px-2 py-1.5">
-          <OutsideViewSection view={reading.view} voices={reading.voices} compact />
+          <OutsideViewSection view={reading.view} voices={reading.voices} venue={venue} compact />
         </div>
       )}
       {reading && <p className="mt-1.5 rounded-md bg-surface-2 px-2 py-1 text-[13px]">{reading.beside}</p>}
