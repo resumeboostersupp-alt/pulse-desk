@@ -902,7 +902,7 @@ export function buildCards(rows: CardBet[], opts: { venue: "kalshi" | "polymarke
 
 // ------------------------------------------------------------------ today's opportunities
 
-export type Opportunity = { kind: "lock-in set" | "cross gap" | "beat the price" | "moved in the hour" | "closing near even"; title: string; detail: string; venue: string; url: string | null; at: string | null; value: number; /** cross gap: when each exchange's price was read (kpm1). */ legs?: QuoteLeg[]; /** lock-in set: as MoneyItem's. */ beatsBills?: boolean | null };
+export type Opportunity = { kind: "lock-in set" | "cross gap" | "beat the price" | "moved in the hour" | "closing near even"; title: string; detail: string; venue: string; url: string | null; /** When the row's own price was read, where `at` is another time (its close). */ readAt?: string | null; at: string | null; value: number; /** cross gap: when each exchange's price was read (kpm1). */ legs?: QuoteLeg[]; /** lock-in set: as MoneyItem's. */ beatsBills?: boolean | null };
 
 /**
  * The top board: lock-in sets (kept by the regular check), cross-exchange gaps after fees at the stored quotes, price
@@ -961,7 +961,7 @@ export function opportunities(input: {
     const p = r.price as number;
     if (p < 0.4 || p > 0.6 || seenEvent.has(`${r.venue}|${r.eventId}`)) continue;
     seenEvent.add(`${r.venue}|${r.eventId}`);
-    even.push({ kind: "closing near even", title: r.outcome && r.outcome !== r.event ? `${r.event}: ${r.outcome}` : r.event, detail: `Yes ${(p * 100).toFixed(0)}¢, closing within a day, ${usd(dollarsDay(r))} traded today. The market cannot call it`, venue: r.venue, url: r.url || null, at: r.closesAt, value: dollarsDay(r) });
+    even.push({ kind: "closing near even", title: r.outcome && r.outcome !== r.event ? `${r.event}: ${r.outcome}` : r.event, detail: `Yes ${(p * 100).toFixed(0)}¢, closing within a day, ${usd(dollarsDay(r))} traded today. The market cannot call it`, venue: r.venue, url: r.url || null, at: r.closesAt, readAt: r.seenAt, value: dollarsDay(r) });
     if (even.length >= per) break;
   }
   out.push(...even);

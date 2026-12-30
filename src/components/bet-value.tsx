@@ -34,7 +34,7 @@ import { RowList } from "@/components/ui/detail-drawer";
 import { View, requestView, usePageView } from "@/components/ui/page-views";
 import { BetFacts, BetMoodChip, BetMove } from "@/components/ui/bet-card-line";
 import { ReadAt } from "@/components/ui/read-at";
-import { MAX_COMPARE_AGE_MIN, legAges, notCompared } from "@/lib/quote-age";
+import { MAX_COMPARE_AGE_MIN, legAges, notCompared, sameRead } from "@/lib/quote-age";
 import { VerdictBadge, VerdictLines } from "@/components/bet-verdict";
 import type { CardVerdict } from "@/lib/bet-value.server";
 import { useCollectorTick } from "@/lib/use-visible-poll";
@@ -303,8 +303,8 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }
               {card.outcomes.map((o) => (
                 <tr key={o.id} className="border-t border-border align-middle">
                   <td className="max-w-[12rem] truncate px-4 py-1" title={o.label}>{o.label}</td>
-                  <td className="px-2 py-1 text-right font-mono" title={`bid ${cents(o.bid)} · ask ${cents(o.ask)}`}>{cents(o.price)}</td>
-                  {anyOther && <td className="px-2 py-1 text-right font-mono" title={o.other ? `bid ${cents(o.other.bid)} · ask ${cents(o.other.ask)}; both sides after fees ${o.other.afterFees == null ? "–" : fmtCents(o.other.afterFees)} a pair` : "Not on the other exchange"}>{o.other ? cents(o.other.price) : "–"}</td>}
+                  <td className="px-2 py-1 text-right font-mono" title={`bid ${cents(o.bid)} · ask ${cents(o.ask)}`}>{cents(o.price)}{sameRead(o.seenAt, card.seenAt) ? null : <ReadAt at={o.seenAt ?? null} every="30 min" className="block font-sans" />}</td>
+                  {anyOther && <td className="px-2 py-1 text-right font-mono" title={o.other ? `bid ${cents(o.other.bid)} · ask ${cents(o.other.ask)}; both sides after fees ${o.other.afterFees == null ? "–" : fmtCents(o.other.afterFees)} a pair` : "Not on the other exchange"}>{o.other ? cents(o.other.price) : "–"}{o.other && !sameRead(o.other.seenAt, card.seenAt) ? <ReadAt at={o.other.seenAt} every="30 min" className="block font-sans" /> : null}</td>}
                   <td className="px-2 py-1">{o.id ? <Path points={paths[`${card.venue}|${o.id}`]} /> : null}</td>
                   <td className="px-4 py-1 text-right"><BetMove venue={card.venue} change={o.changeDay} /></td>
                 </tr>
@@ -337,7 +337,7 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }
             )}
           </div>
         </Fold>
-        <p className="text-[11px] text-muted" suppressHydrationWarning>{p ? `${p.label}'s stored quote` : "Oldest stored quote listed here"}: {et(card.seenAt)}. Prices are the chance in cents; 24h is the day's move in points.</p>
+        <p className="text-[11px] text-muted" suppressHydrationWarning>{p ? `${p.label}'s stored quote` : "Oldest stored quote listed here"}: {et(card.seenAt)}; a price read at another time says so under it. Prices are the chance in cents; 24h is the day's move in points.</p>
       </div>
     </article>
   );
@@ -622,6 +622,7 @@ function OpportunityList({ kind, items, aged }: { kind: Opportunity["kind"]; ite
                 <Terms text={o.detail} only={["lock-in", "points", "cents-price"]} />
                 {o.legs?.length ? ` · ${legAges(o.legs, Date.now())}` : ""}
                 {o.at && !o.legs && kind !== "beat the price" ? ` · ${kind === "closing near even" ? "closes" : kind === "lock-in set" ? "checked" : "stored"} ${et(o.at)}` : ""}
+                {o.readAt ? ` · price read ${agoWords(Date.parse(o.readAt), Date.now())}` : ""}
               </span>
             </li>
           ))}
@@ -707,7 +708,7 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
     <div className="space-y-4">
       <View k="opportunities" lazy>
       <Panel tone="accent" label="Today's opportunities">
-        <PanelHeader tone="accent" eyebrow={`${name} · stored list ${board ? et(board.asOf) : "…"}`} title="Today's opportunities" lineage="bet-price" readAt={board ? et(board.asOf) : null}>
+        <PanelHeader tone="accent" eyebrow={`${name} · newest price read ${board ? et(board.asOf) : "…"}`} title="Today's opportunities" lineage="bet-price" readAt={board ? et(board.asOf) : null}>
           From the stored list and the site's own record. Nothing here is a tested edge unless it says so, and nothing here places an order.
         </PanelHeader>
         {failed && <Status kind="error" onRetry={() => setAttempt((n) => n + 1)}>{failed}</Status>}
