@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "The companies' own announcements beside big moves",
+    changes: [
+      { kind: "data", text: "We counted the news papers companies file with the SEC beside every big one-day move since 2019, leaving out 2023 and 2024. One that is not about results stands beside about 1 in 10 jumps, and about half the jumps have no paper at all." },
+      { kind: "data", text: "A reader for those papers is built and off. It will read only after the day's new filings are done, for our own study, and its words are never shown." },
+      { kind: "model", text: "How a rule must sort those papers, and how often it must be right, is fixed before one was read. A kind it gets wrong too often will not be used." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "What a stock usually does when results come out",
     changes: [
       { kind: "model", text: "We asked whether the state a stock is in decides how it takes its news. On 41,308 past results days, none of ten states and six pairs brought clearly more rises than falls of 15%." },
