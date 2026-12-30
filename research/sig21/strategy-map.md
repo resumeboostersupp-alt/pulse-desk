@@ -2,15 +2,15 @@
 
 Written by scripts/sig21-map.mjs from the register, the test ledger and the results files. Do not edit by hand.
 
-The register up to 2026-12-29-algo22-nfl-role-news-rows. Run the script again after new results; the test only fails when a new entry has no place.
+The register up to 2026-12-30-sig24-price-history-missing-sessions. Run the script again after new results; the test only fails when a new entry has no place.
 
-711 register entries. 350 test a strategy and are on the map; 361 do not:
+717 register entries. 350 test a strategy and are on the map; 367 do not:
 
 - 98: how big a move, how often one comes, or a price range: no side to take
 - 11: a company, a player or a fantasy score, not a price
 - 7: how well a reader or matcher of words works
-- 89: a reading with no pass or fail, or a check of an alarm or an older result
-- 156: a data rule, a change to how an entry is read, or how a page shows something
+- 91: a reading with no pass or fail, or a check of an alarm or an older result
+- 160: a data rule, a change to how an entry is read, or how a page shows something
 
 ## Counts
 

@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-29-algo22-nfl-role-news-rows",
- "entries": 711,
+ "upTo": "2026-12-30-sig24-price-history-missing-sessions",
+ "entries": 717,
  "strategies": 350,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
-  "described": 89,
-  "rule": 156
+  "described": 91,
+  "rule": 160
  },
  "counts": {
   "passed": 22,
