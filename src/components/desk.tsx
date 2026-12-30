@@ -2673,7 +2673,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
                           </dl>
                           {stats ? (
                             <p className="text-[11px] text-muted" data-range-source>
-                              From {stats.sessions < statYear ? `${stats.sessions} ${statUnit}s (less than a year of history)` : `the last ${statYear} daily closes`} to {stats.day}{livePrice != null ? ", measured from the live price" : ""}. {rangeSourceText({ source: seriesHere?.source, olderFrom: seriesHere?.olderFrom, loading: false, hasStats: true })} Descriptions only; none of these is a tested signal.
+                              From {stats.sessions < statYear ? `${stats.sessions} ${statUnit}s (less than a year of history)` : `the last ${statYear} daily closes`} to {stats.day}{livePrice != null ? ", measured from the live price" : ""}. {rangeSourceText({ source: seriesHere?.source, olderFrom: seriesHere?.olderFrom, loading: false, hasStats: true })} {selected.kind === "fx" ? "A currency's daily close is its price at the start of that day, not the end." : "Descriptions only; none of these is a tested signal."}
                             </p>
                           ) : (
                             <p className="text-[11px] text-muted" data-range-source>{rangeSourceText({ loading: loadingSeries, error: seriesError, hasStats: false })}</p>

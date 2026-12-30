@@ -391,6 +391,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  series for models: only rows known at or before `before`.
 //   /api/jobs?clock=dry|moves|status              earn3: the stored SEC times: how many rows are right, late or without the
 //                                                  SEC's text; how many papers of each kind change session. Reads only.
+//   /api/jobs?clock=closes                         audit32: at which hour the site's own stored prices stood nearest to each
+//                                                  stored daily close of currencies, coins and futures. Reads only.
 //   /api/jobs?catalysts5=days&part=N[&late=1]     the events of 400 US listings by day, without a price, on the right
 //                                                  clock (late=1: as read before), for a study run again (earn3).
 //   /api/jobs?clock=mend|undo[&again=1]           rewrites those times from the SEC's text, a chunk at a time, on from where
@@ -2073,8 +2075,9 @@ export const Route = createFileRoute("/api/jobs")({
             if (clock === "dry") return Response.json({ ok: true, dry: true, ...(await c.clockDry(sql)) }, noStore);
             if (clock === "moves") return Response.json({ ok: true, dry: true, ...(await c.clockMoves(sql)) }, noStore);
             if (clock === "status") return Response.json({ ok: true, state: await c.clockState(sql) }, noStore);
+            if (clock === "closes") return Response.json(await (await import("@/lib/audit32/clocks.server")).closesAgainstStored(sql), noStore);
             if (clock === "mend" || clock === "undo") return Response.json({ ok: true, ...(await c.runClock(sql, clock, Date.now() + 150_000, { open: () => tickWindowOpen(new Date()), again: params.get("again") === "1" })) }, noStore);
-            return Response.json({ ok: false, error: "clock is one of dry, moves, mend, undo, status" }, { status: 400 });
+            return Response.json({ ok: false, error: "clock is one of dry, moves, closes, mend, undo, status" }, { status: 400 });
           }
           const rise = params.get("rise");
           if (rise) {

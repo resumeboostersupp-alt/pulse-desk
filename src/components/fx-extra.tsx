@@ -97,7 +97,7 @@ export function FxExtra({ board, onOpen }: { board: Quote[] | null | undefined; 
           />
           <MorePages shown={paged.shown} total={paged.total} noun="pairs" loading={paged.loading} more={paged.more} all={paged.all} />
           <SourcesLine pricesAt={data.pricesAt} cotAt={data.cotAt} missing={data.missing}>
-            {" "}Every figure on a row is from Yahoo&apos;s daily closes: the last close, and the day, week, month and year changes measured from it, so the 1-day figure here can differ a little from the list above, which measures the price now. A pair whose newest daily close is more than 2% from the live price is marked and shows no change. A pair&apos;s price is the second currency per one of the first (USD/JPY is yen per dollar), so a rise is the first currency gaining. Positioning in this table is the legacy report&apos;s large speculators for the euro and the yen; the section below has leveraged funds for eight currency futures and the dollar index.
+            {" "}Every figure on a row is from Yahoo&apos;s daily closes. A currency&apos;s daily close is its price at the start of that day, not the end, so the 1-day figure can differ from the list above, which measures the price now. A pair whose newest daily close is more than 2% from the live price is marked and shows no change. A pair&apos;s price is the second currency per one of the first (USD/JPY is yen per dollar), so a rise is the first currency gaining. Positioning in this table is the legacy report&apos;s large speculators for the euro and the yen; the section below has leveraged funds for eight currency futures and the dollar index.
           </SourcesLine>
           <FxMacro rates={data.rates} />
         </>

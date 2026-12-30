@@ -1,0 +1,241 @@
+{
+ "rule": "2026-12-30-audit32-price-clock-rule",
+ "bars": {
+  "window": 60,
+  "least": 20,
+  "near": 0.05,
+  "atOpen": 0.5,
+  "withIt": 0.7,
+  "yesterday": 0.9,
+  "lead": 0.5
+ },
+ "kinds": {
+  "EQUITY": {
+   "series": 3887,
+   "tooFew": 21,
+   "saysStart": 0,
+   "which": [],
+   "middleAtOpen": 0.05,
+   "mostAtOpen": 0.41,
+   "middleWithYesterday": 0.2,
+   "middleWithToday": 0.69,
+   "stretchesOf60": 76986,
+   "stretchesSayingStart": 2,
+   "thoseStretches": [
+    [
+     "PKX",
+     "2023-08-08",
+     0.07,
+     0.9,
+     0.2
+    ],
+    [
+     "TM",
+     "2016-09-02",
+     0.07,
+     0.91,
+     0.17
+    ]
+   ]
+  },
+  "CRYPTOCURRENCY": {
+   "series": 29,
+   "tooFew": 1,
+   "saysStart": 0,
+   "which": [],
+   "middleAtOpen": 0.05,
+   "mostAtOpen": 0.12,
+   "middleWithYesterday": -0.19,
+   "middleWithToday": 1,
+   "stretchesOf60": 1311,
+   "stretchesSayingStart": 0
+  },
+  "ETF": {
+   "series": 61,
+   "tooFew": 0,
+   "saysStart": 0,
+   "which": [],
+   "middleAtOpen": 0.03,
+   "mostAtOpen": 0.13,
+   "middleWithYesterday": 0.47,
+   "middleWithToday": 0.41,
+   "stretchesOf60": 2962,
+   "stretchesSayingStart": 0
+  },
+  "CURRENCY": {
+   "series": 8,
+   "tooFew": 0,
+   "saysStart": 8,
+   "which": [
+    [
+     "AUDUSD=X",
+     0.87,
+     0.99,
+     0.01,
+     60
+    ],
+    [
+     "EURUSD=X",
+     0.95,
+     1,
+     -0.08,
+     60
+    ],
+    [
+     "GBPUSD=X",
+     0.92,
+     1,
+     -0.09,
+     60
+    ],
+    [
+     "JPY=X",
+     0.83,
+     0.99,
+     0.01,
+     60
+    ],
+    [
+     "NZDUSD=X",
+     0.87,
+     1,
+     -0.15,
+     60
+    ],
+    [
+     "USDCAD=X",
+     0.92,
+     1,
+     0.14,
+     60
+    ],
+    [
+     "USDCHF=X",
+     0.88,
+     1,
+     0.24,
+     60
+    ],
+    [
+     "USDJPY=X",
+     0.83,
+     0.99,
+     -0.01,
+     60
+    ]
+   ],
+   "middleAtOpen": 0.88,
+   "mostAtOpen": 0.95,
+   "middleWithYesterday": 1,
+   "middleWithToday": 0.01,
+   "stretchesOf60": 408,
+   "stretchesSayingStart": 408
+  },
+  "FUTURE": {
+   "series": 46,
+   "tooFew": 2,
+   "saysStart": 0,
+   "which": [],
+   "middleAtOpen": 0.05,
+   "mostAtOpen": 0.38,
+   "middleWithYesterday": 0.11,
+   "middleWithToday": 0.85,
+   "stretchesOf60": 1950,
+   "stretchesSayingStart": 0
+  },
+  "INDEX": {
+   "series": 49,
+   "tooFew": 0,
+   "saysStart": 0,
+   "which": [],
+   "middleAtOpen": 0.05,
+   "mostAtOpen": 0.12,
+   "middleWithYesterday": 0.3,
+   "middleWithToday": 0.73,
+   "stretchesOf60": 2336,
+   "stretchesSayingStart": 0
+  },
+  "MUTUALFUND": {
+   "series": 4,
+   "tooFew": 4,
+   "saysStart": 0,
+   "which": [],
+   "middleAtOpen": null,
+   "mostAtOpen": null,
+   "middleWithYesterday": null,
+   "middleWithToday": null,
+   "stretchesOf60": 0,
+   "stretchesSayingStart": 0
+  },
+  "ALTSYMBOL": {
+   "series": 1,
+   "tooFew": 0,
+   "saysStart": 0,
+   "which": [],
+   "middleAtOpen": 0.06,
+   "mostAtOpen": 0.06,
+   "middleWithYesterday": 0.15,
+   "middleWithToday": 0.79,
+   "stretchesOf60": 49,
+   "stretchesSayingStart": 0
+  }
+ },
+ "coinsAgainstCoinbase": {
+  "coins": 25,
+  "days": 25990,
+  "middleGapToItsClose": 6.05,
+  "middleGapToItsOpen": 232.63,
+  "unit": "hundredths of a percent; the middle coin's middle day"
+ },
+ "currenciesAgainstTheFedsNoonRate": {
+  "EURUSD=X": {
+   "days": 4216,
+   "closeWithSameDay": 0.25,
+   "closeWithDayBefore": 0.73,
+   "nextOpenWithSameDay": 0.79,
+   "nextOpenWithDayBefore": 0.01
+  },
+  "GBPUSD=X": {
+   "days": 4216,
+   "closeWithSameDay": 0.24,
+   "closeWithDayBefore": 0.77,
+   "nextOpenWithSameDay": 0.83,
+   "nextOpenWithDayBefore": 0
+  },
+  "AUDUSD=X": {
+   "days": 4215,
+   "closeWithSameDay": 0.22,
+   "closeWithDayBefore": 0.73,
+   "nextOpenWithSameDay": 0.71,
+   "nextOpenWithDayBefore": 0
+  },
+  "NZDUSD=X": {
+   "days": 4216,
+   "closeWithSameDay": 0.25,
+   "closeWithDayBefore": 0.69,
+   "nextOpenWithSameDay": 0.74,
+   "nextOpenWithDayBefore": 0.01
+  },
+  "JPY=X": {
+   "days": 4216,
+   "closeWithSameDay": 0.23,
+   "closeWithDayBefore": 0.76,
+   "nextOpenWithSameDay": 0.81,
+   "nextOpenWithDayBefore": -0.01
+  },
+  "USDCAD=X": {
+   "days": 4215,
+   "closeWithSameDay": 0.28,
+   "closeWithDayBefore": 0.69,
+   "nextOpenWithSameDay": 0.75,
+   "nextOpenWithDayBefore": -0.02
+  },
+  "USDCHF=X": {
+   "days": 4213,
+   "closeWithSameDay": 0.25,
+   "closeWithDayBefore": 0.79,
+   "nextOpenWithSameDay": 0.84,
+   "nextOpenWithDayBefore": 0.02
+  }
+ }
+}
