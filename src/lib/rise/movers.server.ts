@@ -33,7 +33,7 @@ export function listOf(lanes: readonly Lane[], spy: Float64Array, names: Readonl
 }
 
 /** Works the list out; stores it only with `go`. Says its size either way. `to`: as it stood at an earlier close, for the days before the first weekly run. */
-export async function buildMovers(sql: Sql, o: { go: boolean; until: number; to?: string | null; now?: () => number }): Promise<Record<string, unknown>> {
+export async function buildMovers(sql: Sql, o: { go: boolean; until: number; to?: string | null; /** Stocks a list must cover to be kept; tests only. */ least?: number; now?: () => number }): Promise<Record<string, unknown>> {
   const now = o.now ?? Date.now, t0 = now(), spyAll = await closesOf(sql, "SPY");
   if (!spyAll || spyAll.d.length < SESSIONS) return { stored: false, why: "no stored history of SPY" };
   const { readPacks } = await import("../screener-every.server.ts"), { packParts } = await import("../screener-every.ts"), names = await listed(), end = o.to ? spyAll.d.filter((d) => d <= (o.to as string)).length : spyAll.d.length;
@@ -60,7 +60,7 @@ export async function buildMovers(sql: Sql, o: { go: boolean; until: number; to?
   const body = listOf(cut, spy, names), buf = gzipSync(Buffer.from(JSON.stringify(body), "utf8")), whole = body.m.filter((m) => m.length).length, day = days[a];
   const said = { to: day, stocks: body.s.length, withLikeMovers: whole, mayStand: [...body.l].filter((x) => x === "1").length, volumesFromTheOtherStore: missing.length, bytes: buf.length, seconds: Math.round((now() - t0) / 1000), example: Object.fromEntries(["NVDA", "OKLO", "XOM"].map((s) => [s, (body.m[body.s.indexOf(s)] ?? []).slice(0, 8).map((j) => body.s[j])])) };
   // a list far shorter than the site's own would silently answer "not known" for the rest
-  if (whole < 2_000) return { stored: false, why: "fewer than 2,000 stocks could be measured", ...said };
+  if (whole < (o.least ?? 2_000)) return { stored: false, why: "too few stocks could be measured", ...said };
   if (!o.go) return { stored: false, dry: true, ...said };
   await sql.query("insert into like_movers (to_day, stocks, body) values ($1::date, $2, decode($3, 'base64')) on conflict (to_day) do update set stocks = excluded.stocks, body = excluded.body, made_at = now()", [day, body.s.length, buf.toString("base64")]);
   await sql.query("delete from like_movers where to_day not in (select to_day from like_movers order by to_day desc limit $1)", [KEEP]);

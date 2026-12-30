@@ -226,6 +226,13 @@ export const DATASETS: readonly Dataset[] = [
     usedBy: "nothing yet: the accuracy check that would allow display waits for 200 tickers", source: "Marketstack (owner's paid plan)",
   },
   {
+    // rise8 (2026-12-30): which 20 stocks move most like each stock, worked out once a week from stored closes.
+    id: "like-movers", name: "Stocks that move alike", what: "For each US stock the site lists, the 20 stocks whose daily moves were most like its own over the last year.",
+    tables: ["like_movers"], newest: "select max(made_at) as newest from like_movers", rule: { kind: "hours", hours: 400 },
+    validity: [{ id: "short", text: "weekly lists that cover fewer than 2,000 stocks", sql: "select count(*)::int as bad from like_movers where stocks < 2000" }],
+    usedBy: "the stocks that moved with it, on stock pages and the Spikes list", source: "worked out from the site's own stored closes (rise-movers.yml, Saturdays; no request)",
+  },
+  {
     // sig24 (2026-12-30): which exchange sessions the stored histories lack, and the closes added for them from other stores.
     id: "history-gaps", name: "Missing sessions of the long price history", what: "The exchange sessions a stored 15-year history lacks, and the closes added for them from prices the site already held.",
     tables: ["history_gaps", "history_fills", "universe_fixes"], newest: "select max(checked_at) as newest from history_gaps", rule: { kind: "none", why: "written when a history is stored or filled" },
