@@ -90,6 +90,9 @@ export function healthItems(body: unknown, httpStatus: number | null = null): He
   // The clock (rt2, rt-clock-health.ts): red when neither chain has reported for over an hour.
   const clock = obj(b.clock);
   if (clock) out.push({ id: "job:clock", group: "jobs", level: asLevel(clock.level) ?? "amber", text: text(clock.text), todo: "The Clock workflow (rt-clock.yml) keeps the collector and the half-hourly jobs on time: open it in GitHub Actions and run it by hand with no chain (it starts whichever chain is missing); if it is disabled, press Enable workflow. docs/OWNER-RUNBOOK.md, 'The clock'." });
+  // earn2: new company filings: hours from the SEC taking a paper in to the site showing it, and papers that never came.
+  const filings = obj(b.newFilings);
+  if (filings) out.push({ id: "filings:late", group: "jobs", level: asLevel(filings.level) ?? "amber", text: text(filings.text), todo: "New company filings are late or missing. Open the last run of the Filings features workflow in GitHub Actions: its first lines say what the SEC's feed, the day's index and the companies' lists gave. /api/jobs?filings=new-dry (it asks nothing outside) lists what is still looked for and the room left. If the SEC refused a request, leave it: reading starts again by itself after a day." });
   // cicd2: GitHub Actions' dead-man's switch (actions-silence.ts), carried in the clock block: red when GitHub has been
   // silent for 3 hours or the Health alert has not started for 6. Read by the header's pill, which needs no GitHub job.
   const quiet = obj(clock?.actions);

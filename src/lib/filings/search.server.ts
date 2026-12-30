@@ -1,5 +1,6 @@
 // The filings search's reads (earn1). The store only: no outside host is asked. With words it reads the kept sentences
 // (filing_changes, filing_events); without, the list of filings (sec_filings). Newest first, a page of rows.
+import { trueAcceptedSql } from "./clock.ts";
 import { FORMS, FROM_WORDS, sqlPattern, terms, whatWords, type SearchAnswer, type SearchCoverage, type SearchInput, type SearchRow } from "./search.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
@@ -35,18 +36,18 @@ export async function searchFilings(sql: Sql, input: SearchInput, now = Date.now
   const from = new Date(now - input.days * 86_400_000).toISOString().slice(0, 10);
   // 2.02 is the SEC's item for results: the one thing that splits the 8-Ks between "results" and "news".
   const where = `f.filed >= $1::date and f.form = any($2::text[]) and ($3::text[] is null or f.cik = any($3::text[]))${input.kind === "results" ? " and f.items ~ '(^|[, ])2\\.02'" : input.kind === "news" ? " and f.items !~ '(^|[, ])2\\.02'" : ""}`;
-  const newest = `order by f.filed desc, f.accepted_at desc nulls last, f.accession desc`;
+  const newest = `order by f.filed desc, f.accepted_at desc nulls last, f.accession desc`, at = `${trueAcceptedSql("f.accepted_at")} as accepted_at`;
   // With words: the filings of the days asked are put in order first (offset 0 keeps that step whole), then each one's kept
   // sentences are looked at until the page is full, so a year of filings is not searched to show the newest forty.
   const found = ts.length
     ? await sql.query<Found>(
-        `select f.accession, f.cik, f.form, f.items, f.filed, f.accepted_at from (select f.* from filing_queue f where ${where} ${newest} offset 0) f
+        `select f.accession, f.cik, f.form, f.items, f.filed, ${at} from (select f.* from filing_queue f where ${where} ${newest} offset 0) f
          where exists (select 1 from filing_changes c, jsonb_array_elements_text(c.added) s where c.accession = f.accession and s ~* all($4::text[]))
             or exists (select 1 from filing_events e where e.accession = f.accession and e.quote ~* all($4::text[]))
          ${newest} limit ${ROWS + 1}`,
         [from, forms, ciks, ts.map(sqlPattern)],
       )
-    : await sql.query<Found>(`select f.accession, f.cik, f.form, f.items, f.filed, f.accepted_at from sec_filings f where ${where} ${newest} limit ${ROWS + 1}`, [from, forms, ciks]);
+    : await sql.query<Found>(`select f.accession, f.cik, f.form, f.items, f.filed, ${at} from sec_filings f where ${where} ${newest} limit ${ROWS + 1}`, [from, forms, ciks]);
   const rows = found.slice(0, ROWS), accs = rows.map((r) => r.accession), of = [...new Set(rows.map((r) => r.cik))];
   const [names, changes, events, queue] = await Promise.all([
     sql<{ cik: string; name: string; symbol: string | null }>`
@@ -80,12 +81,16 @@ let kept: { at: number; v: SearchCoverage } | null = null;
 /** How much there is to search, read at most every ten minutes. */
 export async function coverage(sql: Sql, now = Date.now()): Promise<SearchCoverage | null> {
   if (kept && now - kept.at < 600_000 && now >= kept.at) return kept.v;
+  const { keptLateness } = await import("./new.server.ts");
+  const { LIMITS } = await import("./new.ts");
+  const l = await keptLateness(sql, now).catch(() => null);
+  const late = l?.on && l.listed.n >= LIMITS.least && l.listed.median != null && l.listed.worst != null ? { n: l.listed.n, median: l.listed.median, worst: l.listed.worst } : null;
   const [r] = await sql<{ companies: number; read: number; sentences: number; newest: unknown; oldest: unknown }>`
     select (select count(*) from filing_companies)::int as companies, (select count(*) from filing_companies where pass1_done)::int as read,
       (select count(distinct accession) from filing_changes where added <> '[]'::jsonb)::int as sentences,
-      (select max(accepted_at) from sec_filings where form = '8-K' and filed >= (now() - interval '20 days')::date) as newest, (select min(lists1_at) from filing_companies where facts_status = 'ok') as oldest`;
+      (select (max(accepted_at) at time zone 'America/New_York') at time zone 'UTC' from sec_filings where form = '8-K' and filed >= (now() - interval '20 days')::date) as newest, (select min(lists1_at) from filing_companies where facts_status = 'ok') as oldest`;
   if (!r) return null;
-  const v = { companies: Number(r.companies), companiesRead: Number(r.read), withSentences: Number(r.sentences), newestAccepted: iso(r.newest), oldestListRead: iso(r.oldest) };
+  const v = { companies: Number(r.companies), companiesRead: Number(r.read), withSentences: Number(r.sentences), newestAccepted: iso(r.newest), oldestListRead: iso(r.oldest), late };
   kept = { at: now, v };
   return v;
 }

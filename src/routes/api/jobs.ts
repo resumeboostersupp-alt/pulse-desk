@@ -814,6 +814,10 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]);
             return Response.json({ ok: true, filings: await setSwitch(await getSql(), "filings", modeArg === "filings-on") });
           }
+          if (modeArg === "filings-new-on" || modeArg === "filings-new-off") {
+            const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]);
+            return Response.json({ ok: true, "filings-new": await setSwitch(await getSql(), "filings-new", modeArg === "filings-new-on") });
+          }
           if (modeArg === "filings-history-on" || modeArg === "filings-history-off") {
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]);
             return Response.json({ ok: true, "filings-history": await setSwitch(await getSql(), "filings-history", modeArg === "filings-history-on") });
@@ -840,6 +844,7 @@ export const Route = createFileRoute("/api/jobs")({
               return new Response(new Uint8Array(body), { headers: { "content-type": "application/gzip", "cache-control": "no-store" } });
             }
             if (fl === "inventory") return Response.json({ ok: true, ...(await (await import("@/lib/filings/inventory.server")).filingsInventory(sql, Date.now())) }, { headers: { "cache-control": "no-store" } });
+            if (fl === "new-dry") return Response.json({ ok: true, ...(await (await import("@/lib/filings/new.server")).newDry(sql, Date.now())) }, { headers: { "cache-control": "no-store" } });
             if (fl === "history-dry") return Response.json({ ok: true, ...(await f.historyDry(sql)) }, { headers: { "cache-control": "no-store" } });
             if (fl === "history") {
               const part = Number(params.get("part"));
@@ -847,14 +852,14 @@ export const Route = createFileRoute("/api/jobs")({
               if (!body) return Response.json({ ok: false, error: "no such part" }, { status: 404 });
               return new Response(new Uint8Array(body), { headers: { "content-type": "application/gzip", "cache-control": "no-store" } });
             }
-            if (fl === "docs" || fl === "facts") {
+            if (fl === "docs" || fl === "facts" || fl === "new") {
               const acc = (params.get("acc") ?? "").split(",").filter((a) => /^\d{10}-\d{2}-\d{6}$/.test(a)).slice(0, 6);
-              const run = fl === "facts" ? await f.serveFacts(sql) : await f.serveDocs(sql, {}, acc.length ? acc : undefined);
+              const run = fl === "new" ? await (await import("@/lib/filings/new.server")).serveNew(sql) : fl === "facts" ? await f.serveFacts(sql) : await f.serveDocs(sql, {}, acc.length ? acc : undefined);
               await (await import("@/lib/net-meter")).flushNetMeter(sql).catch(() => 0);
               if (!run.body) return Response.json({ ok: true, ran: false, why: run.why, stop: run.stop, refused: run.refused }, { headers: { "cache-control": "no-store" } });
               return new Response(new Uint8Array(run.body), { headers: { "content-type": "application/gzip", "cache-control": "no-store", "x-filings-served": String(run.served), "x-filings-stop": encodeURIComponent(run.stop), "x-filings-refused": run.refused ? "1" : "0" } });
             }
-            return Response.json({ ok: false, error: "filings is one of docs, facts, status, inventory, export, forward, history-dry, history" }, { status: 400 });
+            return Response.json({ ok: false, error: "filings is one of new, docs, facts, status, inventory, new-dry, export, forward, history-dry, history" }, { status: 400 });
           }
           if (modeArg === "save-snapshot") {
             const part = params.get("part");

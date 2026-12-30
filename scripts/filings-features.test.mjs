@@ -23,8 +23,14 @@ const DOCS = [
 ];
 const FACTS = { cik: "1234", symbol: "ACME", history: true, compact: { assets: { Assets: [["", "2023-12-31", 1000, "0000001234-24-000005", "2024-02-21"], ["", "2024-12-31", 1200, "0000001234-25-000010", "2025-02-20"]] } }, filings: [{ accession: "0000001234-25-000010", form: "10-K", filed: "2025-02-20", accepted_at: "2025-02-20T21:31:00.000Z", report_date: "2024-12-31" }] };
 
-test("the job: facts, documents, the year-earlier match, events and changes are posted back", async () => {
-  const posted = [];
+// earn2: a new yearly report of a company whose back years are unread, with last year's paper sent beside it.
+const NEW = [
+  { ...DOCS[0], accession: "0000009999-25-000001", cik: "9999", symbol: "BOLT", filed: "2025-02-21", compareOnly: true },
+  { ...DOCS[1], accession: "0000009999-26-000001", cik: "9999", symbol: "BOLT", filed: "2026-02-20", accepted_at: "2026-02-20T21:31:00.000Z", early: true },
+];
+
+test("the job: new papers first, then facts, documents, the year-earlier match, events and changes are posted back", async () => {
+  const posted = [], order = [];
   let docsCalls = 0;
   const gz = (head, rows) => gzipSync(Buffer.from([JSON.stringify(head), ...rows.map((r) => JSON.stringify(r))].join("\n") + "\n"));
   const server = createServer((req, res) => {
@@ -41,6 +47,12 @@ test("the job: facts, documents, the year-earlier match, events and changes are 
       return;
     }
     res.setHeader("content-type", "application/gzip");
+    if (url.searchParams.get("filings") === "new") {
+      order.push("new");
+      if (order.length > 1) return res.end(gz({ summary: true, served: 0, left: 0, requests: 0, stop: "no new paper waiting" }, []));
+      return res.end(gz({ summary: true, served: 1, left: 1, requests: 4, stop: "out of time" }, NEW));
+    }
+    order.push(url.searchParams.get("filings"));
     if (url.searchParams.get("filings") === "facts") return res.end(gz({ summary: true, served: 2, stop: "done" }, [{ ...FACTS, sales: { OperatingLeaseLeaseIncome: [["2024-01-01", "2024-12-31", 77, "", "2025-02-20"]] } }, { ...FACTS, cik: "5", compact: {}, filings: [] }]));
     docsCalls++;
     res.end(gz({ summary: true, served: docsCalls === 1 ? DOCS.length : 0, stop: "x" }, docsCalls === 1 ? DOCS : []));
@@ -57,6 +69,14 @@ test("the job: facts, documents, the year-earlier match, events and changes are 
   server.close();
   assert.equal(code, 0);
   const all = (k) => posted.flatMap((b) => b[k]);
+  // earn2: new papers are asked for until none waits, then the rest. Last year's paper gives the new one its changed
+  // sentences and is not stored again; no warning is made ahead of the company's own order, and its state stays empty.
+  assert.deepEqual(order.slice(0, 4), ["new", "new", "facts", "docs"]);
+  const bolt = (k) => all(k).filter((x) => String(x.accession).startsWith("0000009999"));
+  assert.deepEqual(bolt("docs"), [{ accession: "0000009999-26-000001", status: "done", note: "read ahead of its turn" }]);
+  assert.deepEqual(bolt("changes").find((c) => c.section === "1A").added, ["New tariffs on imported components could raise our costs sharply in the coming year."]);
+  assert.equal(bolt("events").length, 0);
+  assert.deepEqual([...new Set(bolt("features").map((f) => f.accession))], ["0000009999-26-000001"]);
   assert.ok(posted.every((b) => b.version === "fl1"));
   // buys2: the figures day by day, in the fh1 shape, because the site asked for them
   assert.deepEqual(all("history").map((h) => [h.cik, h.v, h.rows.map((r) => r[0])]), [["1234", "fh1", ["2025-02-20"]], ["5", "fh1", []]], "a company with nothing to keep is sent as empty, so it is not asked for ever");
@@ -73,9 +93,9 @@ test("the job: facts, documents, the year-earlier match, events and changes are 
   assert.equal(k24.f.sim_doc_yoy, undefined, "the first paper has no year-earlier match");
   assert.equal(feats.find((f) => f.accession === "0000001234-25-000011").f.guidance, "RAISED");
   assert.deepEqual(all("events").map((e) => e.arm).sort(), ["GC_NEW", "LATE"]);
-  const ch = all("changes").find((c) => c.section === "1A");
+  const ch = all("changes").find((c) => c.section === "1A" && c.accession.startsWith("0000001234"));
   assert.deepEqual(ch.added, ["New tariffs on imported components could raise our costs sharply in the coming year."]);
-  assert.equal(all("docs").filter((d) => d.status === "done").length, 4);
+  assert.equal(all("docs").filter((d) => d.status === "done" && !d.note).length, 4);
 });
 
 // owneryes (2026-12-14; register 2026-12-14-filings-f1-tone): the word lists come from the authors' page at run time (a

@@ -10,6 +10,8 @@ export const SWITCHES = {
   smalldeals: { key: "smalldeals-mode", name: "Small-company deals", step: "small deals", why: "about 80 to 120 SEC requests a weekday: the day's filing index, band companies' filing lists and deal papers" },
   // filings (src/lib/filings/reader.server.ts; integrator go 2026-12-14 under the owner's "analyze all existing company documents").
   filings: { key: "filings-mode", name: "Company filings reader", step: "filings", why: "about 40,000 SEC requests a day at 2 a second inside the database window until the 2001-onward backfill is done, then about 400 a day" },
+  // earn2 (src/lib/filings/new.server.ts; research/earn/round2.md): needs the filings switch on as well.
+  "filings-new": { key: "filings-new-mode", name: "New filings the same day", step: "new filings", why: "the SEC's feed of the newest papers about 33 times a weekday, each day's index once, then one list for each company that filed and the papers themselves, at the filings reader's own pace and ahead of its back years" },
   // buys2 (src/lib/filings/history.ts, migration 0365): needs the filings switch on as well.
   "filings-history": { key: "filings-history-mode", name: "Company figures back to 2009", step: "filings history", why: "about 4,300 SEC reads once, one a company, at the filings reader's own pace and in its place in the queue; none after that beyond what the reader already asks" },
   // buys10 (src/lib/buys10/fails-trial.server.ts; register 2026-12-28-buys8-fails-file-prices-dry): one file, counts only.

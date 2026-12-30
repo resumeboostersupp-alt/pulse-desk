@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Today's filings first, with the right time",
+    changes: [
+      { kind: "fix", text: "Filing times on the site were four to five hours late, because we read the SEC's clock as New York time. The filings search and each stock's filings panel now show the right time." },
+      { kind: "feature", text: "The filings search now puts today's papers first, under their own heading with the New York time. Each stock's filings panel opens with its newest papers and links to them." },
+      { kind: "data", text: "The Data health page can now measure how many hours a new filing takes to reach the site, and name any the SEC listed that we miss. Until the faster reader is switched on and measured, the search still says about a week." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "What to know before trusting a bet",
     changes: [
       { kind: "feature", text: "Opening a Kalshi or Polymarket bet now shows what to know before trusting it: what must happen, who decides, what a tie or a called-off event does, and whether it can close early. It uses the exchange's own sentences and names what the rules we hold do not say." },

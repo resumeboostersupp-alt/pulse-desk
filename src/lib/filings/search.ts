@@ -86,7 +86,7 @@ export const FROM_WORDS: Readonly<Record<string, string>> = {
 };
 
 export type SearchRow = { cik: string; symbol: string | null; name: string; form: string; what: string; filed: string; acceptedAt: string | null; url: string | null; read: "yes" | "waiting" | "not read here"; sentences: Array<{ from: string; text: string }> };
-export type SearchCoverage = { companies: number; companiesRead: number; withSentences: number; newestAccepted: string | null; oldestListRead: string | null };
+export type SearchCoverage = { companies: number; companiesRead: number; withSentences: number; newestAccepted: string | null; oldestListRead: string | null; /** earn2: measured hours from the SEC to here, once the same-day reader is on and has seen enough papers. */ late: { n: number; median: number; worst: number } | null };
 export type SearchAnswer = { rows: SearchRow[]; more: boolean; note: string | null; terms: string[]; coverage: SearchCoverage | null };
 
 /** "Dec 29, 2026, 4:05 PM" in New York: the moment the SEC took the paper in, which is when it became public. */
@@ -95,3 +95,13 @@ export const acceptedWords = (iso: string | null, filed: string): string => {
   if (Number.isFinite(ms)) return `${new Date(ms).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} New York`;
   return `${new Date(`${filed}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}, hour not given`;
 };
+
+/** The New York day of a moment (or of now), for "today's papers". */
+export const newYorkDay = (ms: number): string => new Date(ms).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+/** Whether the SEC took the paper in today, New York time. */
+export const isToday = (r: { acceptedAt: string | null; filed: string }, now: number): boolean => (r.acceptedAt ? newYorkDay(Date.parse(r.acceptedAt)) : r.filed) === newYorkDay(now);
+/** "4:05 PM New York" for a paper of today; its day is said by the heading. */
+export const clockWords = (iso: string): string => `${new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} New York`;
+const lateWord = (h: number) => (h < 1 ? `${Math.max(1, Math.round(h * 60))} minutes` : h < 48 ? `${Math.round(h)} hour${Math.round(h) === 1 ? "" : "s"}` : `${Math.round(h / 24)} days`);
+/** How soon a new filing is here: as measured, or the old weekly round while there is no measurement. */
+export const lateWords = (l: SearchCoverage["late"]): string => (l ? `Half of the last ${l.n.toLocaleString("en-US")} new filings were here within ${lateWord(l.median)} of reaching the SEC; the slowest took ${lateWord(l.worst)}` : "A company's list is read again about once a week, so a new filing can take that long to appear");
