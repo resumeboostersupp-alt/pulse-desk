@@ -15315,6 +15315,70 @@
       "unchanged": "No rule, word, page or other record changes. The three sig23 records run on as registered.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-sig22-pages-buy-currencies-history'.",
       "entered": "2026-12-30 by the sig22 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-30-sig22-coin-cells-batch",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T03:52Z",
+      "family": "sig22-2026-12-30",
+      "planItem": "sig22 brief, original part (owner 2026-12-29: \"We need tests on coin commodities and currencies\"). The strategy map shows these five rules never tried on coins, for the reason that no coin price history was kept where a study can read it. A history is held, and this is the one batch of the cells it can answer.",
+      "claim": "EXPLORATORY FAMILY, five cells: at least one published rule, with its published settings, earns more than its control after costs on the 28 coins together, in both halves of the history, and survives one correction over the batch and the whole register.",
+      "expected": "EXPECTED ANSWER, written first: none passes (95%). REV and DIP lose, because a round trip on coins costs 1% (80% that each is behind its control). SQ and VM may be ahead of their control but not clearly, and more in the first half than in the second. LV is within noise. Too few separate coins or months is an answer.",
+      "why": "The owner asked for tests on coins. They are on the whole group, never on one coin: thousands of tries on single names always make lucky winners.",
+      "data": "The project's kept Yahoo daily charts of the 28 coins of the frozen breakout list (data/cache/breakout, saved 2026-12-05), closes, UTC days; no outside host is asked. Eleven of them begin on 2017-11-09 or earlier. SPY gives the calendar and BIL the return of cash. All end 2026-12-01, before the first day of any open forward record on these coins.",
+      "survivors": "EVERY COIN HERE IS STILL LISTED. No dead coin is held anywhere in the project and no list of the coins as they stood then is kept, so the number missing is not known. That flatters buying what fell (REV, DIP) most, because a coin that fell and never came back is not here. Each rule is set against the same coins, which takes out part of the flattery, not all.",
+      "candidates": {
+        "SQ": "Bollinger's squeeze: 20-day average, 2 standard deviations; the bands at their tightest of 125 sessions within the last 5, then the first close above the upper band; out on a close below the 20-day average.",
+        "DIP": "Connors' RSI(2): above the 200-day average and two-day RSI under 10, buy; out on a close above the 5-day average.",
+        "REV": "One-month reversal (Jegadeesh 1990): each month end, the third of the coins with the lowest 21-session return, for a month.",
+        "VM": "Volatility-managed (Moreira and Muir 2017): each month a coin's weight is its average past monthly variance over last month's variance, at most 1.5, from the 24th month on.",
+        "LV": "Low volatility (Blitz and van Vliet 2007): each month end, the third with the lowest 756-session volatility, for a month, against the group times that third's own past 756-session beta."
+      },
+      "leftOut": "LEAD and LTR on coins. No published rule names one asset whose past year should lead coins, with fixed settings, and choosing one now would be a search. Five-year reversal has at most two separate periods for the oldest eleven coins. Funding (CARRY) has no kept history.",
+      "settings": "Those of 2026-12-29-sig21-empty-cells-batch, unchanged, by the same code (src/lib/sig21/study.ts). One setting each; none is tuned and none is tried again. Three values are new for coins: the cost, at least 8 coins ready before a cell starts, and the bad-print limit.",
+      "rule": "Coins are read on New York stock market days, as sig21's groups are, so a month is the same month for every market and a weekend's move falls in Monday's return. A weight decided at one close is held from the NEXT close. SQ, DIP and VM hold an equal share of every coin that can be read. All returns are over cash (BIL). A faulty print (a one-day move of more than double that is three quarters undone by the next close) is dropped; a one-day move above 1,000% counts as nothing.",
+      "costs": "1.0% round trip on what is traded, as in the sig22 and sig23 coin entries. The control pays nothing.",
+      "control": "SQ, DIP, VM: the same coins held all the time at the rule's own average weight up to the day before (252 sessions are used only to build that average). REV, LV: the equal-weighted group (LV: times beta).",
+      "randomEntry": "1,000 draws, seeds 20261329 plus the cell's number from 0. SQ, DIP, VM: the rule's own path of weights moved by one random number of days, each coin within its own days. REV, LV: the same number of coins picked at random each month. Before costs on both sides.",
+      "split": "Months cut in the middle: an early and a late half.",
+      "test": "Return above the control by calendar month, after costs; mean and Newey-West t, lag 2.",
+      "passRule": "A cell PASSES when all hold: 60 or more months (and, for SQ and DIP, 40 or more entries in each half), else TOO FEW TO TELL; mean above 0 with t at least 2; above 0 in both halves; ahead of at least 95 in 100 random controls; and its one-sided p (normal, from t) survives Benjamini-Hochberg at 5% over the five cells and every other test in the register. The entry is passed in part when any cell passes, too few to tell when none could be read, else did not pass.",
+      "multipleTesting": "One family: the 5 cells, the edge ledger's own cells at their p, and p = 1 for every other tried entry, counted once for each cell where it had many (src/lib/sig21/study.ts MANY, to which sig21's twenty cells and the four versions of each sig22 pages entry are added here, before any figure).",
+      "calibration": "Made-up coins with no pattern (60 sets of 28): t after costs averaged SQ -0.56, DIP -1.32, REV -1.13, VM -0.16, LV -0.33; before costs every rule was within 0.15 points a month of zero; 2 of 300 readings were above 2. With drifts planted for months at a time, SQ averaged t 9.51 and REV -27.21, as they should. A second program in Python (research/sig22/check_coins.py) agreed on every figure of three made-up sets and caught a day's lookahead, trading at the signal's own close, and a skipped cost.",
+      "power": "Standard error on those made-up coins, points a month of all the money: SQ 0.14 (cost 0.07); DIP 0.25 (cost 0.29); REV 0.58 (cost 0.65); VM 0.95 (cost 0.19); LV 0.57 (cost 0.04). A rule must be ahead by about twice that after costs to reach t 2, and about four times that to survive the register correction. Coins move together, so 28 of them are far fewer separate cases. A fail means not shown, not shown false.",
+      "priorUse": "The same charts were used for the trend, new-high and strongest-coin rules, and today for the pages' BUY rule (2026-12-30-sig22-pages-buy-coins-history), whose figures were read before this entry: holding the 28 coins rose about 34% a year, most of it before September 2022, and following trends did better in the first half than in the second. The five rules, their settings, the cost and the bar were drafted before that reading and are unchanged by it. These five cells were not read.",
+      "order": "1. this entry, pushed alone; 2. one scoring, which stops unless this entry is present; 3. the second program on the same charts' prices; 4. results as they come.",
+      "afterwards": "A pass on past data is not a BUY and changes no page: it starts a forward shadow entry, judged on days after its own registration only. A cell that fails keeps its verdict and is not tried again with other settings.",
+      "kill": "No second scoring. If the run stops before a result it may be started again unchanged; if any cell was printed, that print is the result.",
+      "strategyMap": [
+        [
+          "SQ",
+          "K",
+          "after"
+        ],
+        [
+          "DIP",
+          "K",
+          "after"
+        ],
+        [
+          "REV",
+          "K",
+          "after"
+        ],
+        [
+          "VM",
+          "K",
+          "after"
+        ],
+        [
+          "LV",
+          "K",
+          "after"
+        ]
+      ],
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-sig22-coin-cells-batch'.",
+      "entered": "2026-12-30 by the sig22 builder, alone in its commit, before any return of these cells was read."
     }
   ]
 }
