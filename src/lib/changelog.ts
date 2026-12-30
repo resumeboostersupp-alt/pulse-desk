@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Sources that only asked us to slow down",
+    changes: [
+      { kind: "fix", text: "When a site asks us to slow down, we now wait as long as it asks, or an hour if it does not say. Several of our readers used to stop for a day or longer." },
+      { kind: "fix", text: "Live stock prices and news searches now take turns, so two parts of the site no longer ask the same provider at once." },
+      { kind: "fix", text: "Google News will be asked at most 12 times a day once its current pause ends on 5 January. If it ever shows a bot check, it stays off." },
+      { kind: "fix", text: "The forward weather log now asks the Weather Service again after a short wait instead of stopping until someone clears it. Days it missed stay missing." },
+      { kind: "fix", text: "Cboe and OCC figures stay on the site. If either turns us down again, we stop asking." },
+      { kind: "fix", text: "The four options tests held since 8 December now say when their own rules end them." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "A record of the coin, commodity and currency pages",
     changes: [
       { kind: "feature", text: "We are starting a daily record of what our coin, commodity and currency pages say. It counts what following the BUY word would have made after costs, against holding the same thing and against holding cash." },
