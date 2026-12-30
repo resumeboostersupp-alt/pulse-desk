@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Bets compared by what they pay on",
+    changes: [
+      { kind: "feature", text: "Two listings that look alike on Kalshi and Polymarket but pay on different things, such as another last day or another edge, are no longer set side by side as one bet or called cheaper. The difference is named." },
+      { kind: "fix", text: "\"Their rules differ\" was shown for matched bets whose rules agree and only the stated closing date differs. The mark now says which of the two it is." },
+      { kind: "feature", text: "Best bets, the event cards and the Questions list now warn when a bet's name and its rule disagree, with the sentence that says how." },
+      { kind: "fix", text: "Many Kalshi questions that are not games, such as canal traffic and monthly sales, were shown as \"Game on\" a date, and some as already played. They now show when they close." },
+      { kind: "fix", text: "A game's start is no longer called its close. Where we cannot tell whether a listed end is the start, the page says so, and a Kalshi game with a known start time now shows it." },
+      { kind: "feature", text: "In Best bets, \"yes\" bets priced 2¢ to 20¢ now come after the other bets listed for the same reason. In our test of 300 on each exchange, asked about 12¢, 6% came true on Kalshi and 7% on Polymarket. Nothing is removed, and the test record marks which order each bet was listed under." },
+      { kind: "fix", text: "Every time on the Kalshi and Polymarket tabs is now New York time and says so. Some were on your own clock with no zone." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Lock-ins only where both sides are the same bet",
     changes: [
       { kind: "fix", text: "Best bets was wrong to list pairs across Kalshi and Polymarket as \"true lock-ins\". On 30 December all 21 were pairs our own rule check had not accepted as the same bet, so both sides could have lost. They are off the ranked list and named apart, each with its reason." },
