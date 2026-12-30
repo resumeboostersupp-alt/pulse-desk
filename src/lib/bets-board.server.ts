@@ -52,6 +52,7 @@ import {
   type SubjectCount,
   type SumCheck,
   HOT_READ_SQL,
+  laterReads,
   withHot,
   type HotQuote,
   settleSummary,
@@ -59,6 +60,7 @@ import {
 } from "@/lib/bets-board";
 import type { MoodChipIn } from "@/lib/bet-card";
 import { oldestRead, tooOldToCompare } from "@/lib/quote-age";
+import { readPairQuotes } from "@/lib/pair-quotes.server";
 import { byEdge, EDGE_KINDS, EDGE_NAMES, countWords, hitWords, openState, recordLine, VERDICT_ID, verdictFor, type AnyEdgeKind, type Verdict } from "@/lib/bet-verdict";
 import { verdictContext, type VerdictContext } from "@/lib/bet-verdict.server";
 import { ladderEdges, shownVerdict, type ShownVerdict } from "@/lib/bets6";
@@ -181,6 +183,23 @@ export function storedBoard(sql: Sql, now = Date.now()): Promise<Stored> {
   return p;
 }
 
+/**
+ * The re-reads laid over the stored list: the most traded (bet_snaps src 'hot') and, kpm1, the Kalshi side of the
+ * questions both exchanges list (kv, pair-quotes.server.ts; none while its switch is off), the later read of the two.
+ */
+async function newestReads(sql: Sql): Promise<ReadonlyMap<string, HotQuote>> {
+  const [raw, pair] = await Promise.all([
+    (sql.query(HOT_READ_SQL) as unknown as Promise<Array<Record<string, unknown>>>).catch(() => [] as Array<Record<string, unknown>>),
+    readPairQuotes(sql),
+  ]);
+  const hot = new Map<string, HotQuote>();
+  for (const r of raw) {
+    const at = iso(r.at);
+    if (at) hot.set(`${String(r.venue)}|${String(r.id)}`, { at, price: unit(r.price), bid: unit(r.bid), ask: unit(r.ask) });
+  }
+  return laterReads(hot, new Map(Object.entries(pair).map(([t, q]) => [`kalshi|${t}`, q])));
+}
+
 /** How long the board keeps one read of the hot quotes per server instance (they change twice an hour at most). */
 export const HOT_KEPT_MS = 2 * 60_000;
 const hotKept = new WeakMap<object, { at: number; base: Stored; p: Promise<Stored> }>();
@@ -196,12 +215,7 @@ export async function displayBoard(sql: Sql, now = Date.now()): Promise<Stored> 
   const k = hotKept.get(sql as object);
   if (k && k.base === base && now - k.at < HOT_KEPT_MS) return k.p;
   const p = (async () => {
-    const raw = (await sql.query(HOT_READ_SQL).catch(() => [])) as unknown as Array<Record<string, unknown>>;
-    const hot = new Map<string, HotQuote>();
-    for (const r of raw) {
-      const at = iso(r.at);
-      if (at) hot.set(`${String(r.venue)}|${String(r.id)}`, { at, price: unit(r.price), bid: unit(r.bid), ask: unit(r.ask) });
-    }
+    const hot = await newestReads(sql);
     if (!hot.size) return base;
     const rows = withHot(base.rows, hot);
     return rows === base.rows ? base : { ...base, rows };
@@ -247,16 +261,11 @@ export async function todayMovers(sql: Sql, now = Date.now()): Promise<TodayMove
     rows = s.rows;
     asOf = s.asOf;
   } else {
-    const [raw, hotRaw, stamps] = await Promise.all([
+    const [raw, hot, stamps] = await Promise.all([
       sql.query(MOVER_SQL) as unknown as Promise<Array<Record<string, unknown>>>,
-      (sql.query(HOT_READ_SQL) as unknown as Promise<Array<Record<string, unknown>>>).catch(() => [] as Array<Record<string, unknown>>),
+      newestReads(sql),
       (sql.query(MOVER_AS_OF_SQL) as unknown as Promise<Array<{ venue: string; at: unknown }>>).catch(() => [] as Array<{ venue: string; at: unknown }>),
     ]);
-    const hot = new Map<string, HotQuote>();
-    for (const r of hotRaw) {
-      const at = iso(r.at);
-      if (at) hot.set(`${String(r.venue)}|${String(r.id)}`, { at, price: unit(r.price), bid: unit(r.bid), ask: unit(r.ask) });
-    }
     const base = raw.map(boardRow);
     rows = hot.size ? withHot(base, hot) : base;
     asOf = { kalshi: null, polymarket: null };

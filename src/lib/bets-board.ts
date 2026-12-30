@@ -729,7 +729,19 @@ export const HOT_PICK_SQL = `with top as (select id from bets where ${HOT_OPEN} 
 /** The newest hot read of each bet in the last 40 minutes (bet_snaps_at index); the board lays it over the stored quote. */
 export const HOT_READ_SQL = `select distinct on (venue, id) venue, id, at, price, bid, ask from bet_snaps where src = 'hot' and at > now() - interval '40 minutes' and price is not null order by venue, id, at desc`;
 
-export type HotQuote = { at: string; price: number | null; bid: number | null; ask: number | null };
+/** A re-read. kpm1: a matched question's (pair-quotes.ts) also carries the sizes resting at its bid and ask; the most-traded one has none and leaves the stored sizes. */
+export type HotQuote = { at: string; price: number | null; bid: number | null; ask: number | null; bidSize?: number | null; askSize?: number | null };
+
+/** Two sets of re-reads as one: for each market the one read later. Neither input is edited. Pure. */
+export function laterReads(hot: ReadonlyMap<string, HotQuote>, pair: ReadonlyMap<string, HotQuote>): ReadonlyMap<string, HotQuote> {
+  if (!pair.size) return hot;
+  const out = new Map(hot);
+  for (const [key, q] of pair) {
+    const h = out.get(key);
+    if (!h || !(Date.parse(h.at) >= Date.parse(q.at))) out.set(key, q);
+  }
+  return out;
+}
 
 /** The live reader's answer as bet_snaps rows: priced quotes only, keyed venue|id with a known exchange. Pure. */
 export function hotSnapRows(quotes: Record<string, { price: number | null; bid: number | null; ask: number | null }>): Array<{ venue: string; id: string; price: number; bid: number | null; ask: number | null }> {
@@ -757,7 +769,7 @@ export function withHot<T extends { venue: string; id: string; price: number | n
     const at = Date.parse(h.at);
     const seen = r.seenAt ? Date.parse(r.seenAt) : NaN;
     if (!Number.isFinite(at) || (Number.isFinite(seen) && at <= seen)) return r;
-    return { ...r, price: h.price, bid: h.bid, ask: h.ask, seenAt: new Date(at).toISOString() };
+    return { ...r, price: h.price, bid: h.bid, ask: h.ask, ...(h.bidSize !== undefined ? { bidSize: h.bidSize, askSize: h.askSize ?? null } : {}), seenAt: new Date(at).toISOString() };
   });
 }
 

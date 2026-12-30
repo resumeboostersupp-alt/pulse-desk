@@ -208,7 +208,7 @@ test("only the listed callers are counted by caller, and the day and hour lists 
   assert.equal(k.day, 15, "caller and refusal keys add nothing to the day");
   assert.equal(k.dayPathed, 15);
   // count() takes only a listed caller.
-  assert.deepEqual([...CALLERS], ["weather board", "props book", "props gate", "grade crowd", "btc quote"]); // audit28: the collector's grader and btc quote
+  assert.deepEqual([...CALLERS], ["weather board", "props book", "props gate", "grade crowd", "btc quote", "matched pairs"]); // audit28: the collector's grader and btc quote
   const pacer = read("src/lib/exchange-pacer.ts");
   assert.match(pacer, /if \(caller && \(CALLERS as readonly string\[\]\)\.includes\(caller\)\)/);
 });

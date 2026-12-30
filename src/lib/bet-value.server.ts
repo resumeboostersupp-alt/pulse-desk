@@ -535,8 +535,8 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timi
  */
 export const VALUE_KEPT_MS = 30 * 60_000;
 export const valueKeptKey = (venue: string): string => `value-board:${venue === "kalshi" || venue === "polymarket" ? venue : "both"}`;
-/** The kv rows whose newer time makes a kept board stale: the bets run's note (the stored list) and the hot quotes job. */
-export const VALUE_BASIS_KEYS = ["bets-notes", "bets-hot-job"] as const;
+/** The kv rows whose newer time makes a kept board stale: the bets run's note (the stored list), the hot quotes job and, kpm1, the matched questions' quotes. */
+export const VALUE_BASIS_KEYS = ["bets-notes", "bets-hot-job", "bets-pair-quotes"] as const;
 
 /** True for the query a page opens with (the only one kept): first page, no subject, board order, no filter, all bets. */
 export function isPlainQuery(q: ValueQuery): boolean {
