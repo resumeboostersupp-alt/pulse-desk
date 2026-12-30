@@ -15901,6 +15901,32 @@
      "multipleTesting": "No test, no cell.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise2-matched-controls-and-power'.",
      "entered": "2026-12-30 by the rise2 builder, alone in its commit."
+    },
+    {
+     "id": "2026-12-30-rise2-events-at-rises-first-look",
+     "registered": "2026-12-30",
+     "registeredAt": "2026-12-30T07:23Z",
+     "family": "rise-2026-12-30",
+     "strategyMap": "described",
+     "planItem": "rise2 item c. Entered alone in its commit with its test-ledger row, before any event was set beside a rise.",
+     "claim": "Question A only, descriptive, with no pass or fail. For each big rise of the main list (today's company, version 3) that starts in 2019 or later, in the open years: what stored events fell on the days around its start, and how often the same is so for its like stocks on the same days.",
+     "notAsked": "How often a rise follows an event (question B). Nothing here can feed a BUY.",
+     "days": {
+      "one session": "The day of the rise and the session before it.",
+      "longer": "Two places: the day of the biggest one-day gain over SPY in the window and the session before it; and from one session before to five after the lowest close of the window. An event in either counts.",
+      "controls": "The very same calendar days as their rise. Controls by 2026-12-30-rise2-matched-controls-and-power, rule A."
+     },
+     "kinds": "Filings as the site types them: results (8-K 2.02), agreement (1.01), agreement ended (1.02), deal closed or change of control (2.01, 5.01), bankruptcy (1.03), listing notice (3.01), unregistered share sale (3.02), change of chiefs (5.02), charter (5.03), other news (7.01, 8.01), offering papers, activist stake (13D), passive stake (13G); insider purchase, small-company deal and financing where read; three or more insider forms in 10 sessions; results dates of the kept Nasdaq calendar, a second source of results; stored splits; a halt; the Fed's decision days held (2026 on). Offering papers of 2026 are counted apart: banks' daily notes fill them.",
+     "words": "Every event is 'happened with'. 'Caused' is not written in this round: no document is read. Routine papers (passive stake, insider forms, offering papers, charter) are given as their own group, not as an explanation.",
+     "explained": "A rise is 'with news' when a results, agreement, agreement ended, deal closed, bankruptcy, listing notice, change of chiefs, other news, activist stake, insider purchase, or small-company deal or financing event falls on its days. Otherwise 'only routine papers', or 'no event found in what we hold'. A company's filing list counts as held from its first stored filing on (430 or so older companies have a list that starts after June 2019); rises whose days come before that are apart, and such like stocks are left out. The share is given for rises and for their controls, and the difference with a 95% range from drawing whole months again 2,000 times.",
+     "also": "By window, year, size and sector; by kind; and how much of a longer rise's gain came on the days with news and the session after, against the same for the like stocks.",
+     "market": "The market's own days (the Fed, the economy) are the same for a rise and its like stocks, and SPY and like stocks are already taken off, so they cannot set the two apart. They are counted, not compared. Economic figures and headlines are not in the kept export and are named as missing.",
+     "heldBack": "Rises that touch 2023 or 2024 stay closed: not looked at, not matched.",
+     "expected": "Written before any event was set beside a rise: about 60% of one-day rises with news, against 12% of their like stocks; results alone 40% against 5%; about a quarter with no event found; for longer rises the gap is smaller, about 75% against 45%.",
+     "kill": "Fixed here. A changed rule is a new entry.",
+     "multipleTesting": "Descriptive. The kinds looked at are counted (20) and stated, and none is picked for a test because of its size here without a test of its own on question B.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise2-events-at-rises-first-look'.",
+     "entered": "2026-12-30 by the rise2 builder, alone in its commit."
     }
   ]
 }
