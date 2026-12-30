@@ -2,7 +2,7 @@
 
 Written by scripts/strat1-table.mjs. Verdicts come from the test ledger and the fairness audit, never by hand.
 
-Register up to 2026-12-30-cause2-days-drawn-again. 18 markets, 189 strategies, 362 register entries placed.
+Register up to 2026-12-30-fund1-what-funds-hold. 18 markets, 189 strategies, 362 register entries placed.
 
 A study here is one whose record we opened. 42 were read as far as their summary; for the rest we saw little more than the title and authors, and the list at the end says which. We did not read the full papers, and a study is no proof that a strategy pays today.
 

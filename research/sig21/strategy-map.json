@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-cause2-days-drawn-again",
- "entries": 769,
+ "upTo": "2026-12-30-fund1-what-funds-hold",
+ "entries": 770,
  "strategies": 362,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 102,
-  "rule": 189
+  "rule": 190
  },
  "counts": {
   "passed": 22,
