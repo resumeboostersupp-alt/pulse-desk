@@ -8,13 +8,15 @@ export const LETTER: Partial<Record<Kind | Join, string>> = {
   results: "r", "results-calendar": "r", agreement: "g", "agreement-ended": "e", "deal-closed": "d", bankruptcy: "b", "listing-notice": "l", chiefs: "c", "other-news": "o", activist: "a", "insider-buy": "i", "small-deal": "s", financing: "f",
   group: "G", goods: "W", market: "M", crowd: "C",
 };
+/** rise8: the stocks that usually move like it rose as a group (themes.ts); moved-with.tsx shows which. */
+export const ALIKE = "T";
 const WORDS: Record<string, string> = {
   r: "Company results", g: "A new agreement filed", e: "An agreement ended", d: "A deal closed", b: "A bankruptcy paper", l: "A notice from the exchange", c: "A change among directors or top managers", o: "A company news filing", a: "An activist holder's filing", i: "An insider's purchase filed", s: "A deal with another company", f: "New financing",
-  G: "Its whole industry rose", W: "Its raw material, or bitcoin, rose", M: "The whole market rose 2% or more", C: "Many stocks jumped that day",
+  G: "Its whole industry rose", W: "Its raw material, or bitcoin, rose", M: "The whole market rose 2% or more", C: "Many stocks jumped that day", T: "The stocks that usually move like it rose too",
 };
 export type BigRise = { day: string; gain: number; /** Letters of what was found; "Q": this company's filings are not held for that day. */ found: string };
-/** The study's own counts, and the share of ordinary days with nothing (research/rise/round7-causes.json; a test holds them to it). */
-export const SEEN = { main: { rises: 6435, none: 2386, usual: 0.85308 }, small: { rises: 7422, none: 4642, usual: 0.84771 } } as const;
+/** The study's own counts, and the share of ordinary days with nothing, the like movers of rise8 counted in (research/rise/round8-moved-with.json, asShown; a test holds them to it). */
+export const SEEN = { main: { rises: 6435, none: 2176, usual: 0.84309 }, small: { rises: 7422, none: 4524, usual: 0.84083 } } as const;
 
 export const NONE = "We found no filing, news or market move that explains this.";
 export const foundWords = (found: string): string => (found === "Q" ? "Not looked up: we hold no filings of this company for that day." : found === "" ? NONE : `${[...found].map((k, i) => (i ? WORDS[k].charAt(0).toLowerCase() + WORDS[k].slice(1) : WORDS[k])).join("; ")}.`);

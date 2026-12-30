@@ -1,9 +1,10 @@
 // rise7 (2026-12-30): a stock's big one-day rises and what was found beside each, or plainly that nothing was. Reads only
 // when opened. The past, described: no score, no arrow, no advice.
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
+import { MovedWithIt } from "@/components/moved-with";
 import { loadBesideRises, type BesideLoad } from "@/lib/rise-beside.functions";
-import { foundWords, howOften, saidOf } from "@/lib/rise/beside-words";
+import { ALIKE, foundWords, howOften, saidOf } from "@/lib/rise/beside-words";
 
 const FIRST = 8;
 const dayWords = (d: string): string => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", year: "numeric", month: "short", day: "numeric" });
@@ -12,10 +13,12 @@ export function BesideRisesTable({ symbol }: { symbol: string }) {
   const read = useServerFn(loadBesideRises);
   const [got, setGot] = useState<BesideLoad | null>(null);
   const [all, setAll] = useState(false);
+  const [shown, setShown] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
     setGot(null);
     setAll(false);
+    setShown(null);
     read({ data: { symbol } }).then((r) => live && setGot(r)).catch(() => live && setGot({ rises: null, unavailable: "This part could not be read just now." }));
     return () => { live = false; };
   }, [symbol, read]);
@@ -33,11 +36,17 @@ export function BesideRisesTable({ symbol }: { symbol: string }) {
           </thead>
           <tbody>
             {(all ? rows : rows.slice(0, FIRST)).map((r) => (
-              <tr key={r.day} className="border-t border-border align-top">
+              <Fragment key={r.day}>
+              <tr className="border-t border-border align-top">
                 <td className="whitespace-nowrap py-1.5 pr-3">{dayWords(r.day)}</td>
                 <td className="py-1.5 pr-3">{(100 * r.gain).toFixed(0)}%</td>
-                <td className={`py-1.5${r.found === "" || r.found === "Q" ? " text-muted" : ""}`}>{foundWords(r.found)}</td>
+                <td className={`py-1.5${r.found === "" || r.found === "Q" ? " text-muted" : ""}`}>
+                  {foundWords(r.found)}
+                  {r.found.includes(ALIKE) && <button type="button" aria-expanded={shown === r.day} onClick={() => setShown(shown === r.day ? null : r.day)} className="ml-2 text-xs text-primary hover:underline">{shown === r.day ? "Hide them" : "Which stocks?"}</button>}
+                </td>
               </tr>
+              {shown === r.day && <tr><td colSpan={3} className="pb-2"><MovedWithIt symbol={symbol} day={r.day} /></td></tr>}
+              </Fragment>
             ))}
           </tbody>
         </table>
@@ -45,7 +54,7 @@ export function BesideRisesTable({ symbol }: { symbol: string }) {
       {rows.length > FIRST && !all ? <button type="button" onClick={() => setAll(true)} className="mt-2 text-xs text-primary hover:underline">Show all {rows.length}</button> : null}
       <p className="mt-2 text-xs text-muted">{howOften}</p>
       <p className="mt-1 text-xs text-muted">
-        Days on which {symbol} closed 15% or more above the day before, over and above SPY, since 2019 and to {dayWords(to)}. 2023 and 2024 are left out: those years are kept closed for later tests. We look at filings, results, the stock&apos;s industry, its raw material, SPY and how many stocks jumped. We do not hold past headlines, drug trial results or most foreign companies&apos; papers, so &quot;found nothing&quot; does not mean there was no reason. Something found beside a rise happened at the same time; we do not say it caused it.
+        Days on which {symbol} closed 15% or more above the day before, over and above SPY, since 2019 and to {dayWords(to)}. 2023 and 2024 are left out: those years are kept closed for later tests. We look at filings, results, the stock&apos;s industry, its raw material, SPY, how many stocks jumped, and whether the 20 stocks that usually move like it rose too (not for most of January to July 2025, when too few open days came before). We do not hold past headlines, drug trial results or most foreign companies&apos; papers, so &quot;found nothing&quot; does not mean there was no reason. Something found beside a rise happened at the same time; we do not say it caused it.
       </p>
     </div>
   );

@@ -1110,6 +1110,11 @@
    }
   },
   "nothingFound": {
+   "asShown": {
+    "rises": 6435,
+    "none": 2176,
+    "usual": 0.84309
+   },
    "noneBefore": 2386,
    "noneAfter": 2176,
    "all": {
@@ -2277,6 +2282,11 @@
    }
   },
   "nothingFound": {
+   "asShown": {
+    "rises": 7422,
+    "none": 4524,
+    "usual": 0.84083
+   },
    "noneBefore": 4642,
    "noneAfter": 4524,
    "all": {

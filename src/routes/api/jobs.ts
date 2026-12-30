@@ -400,6 +400,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?rise=years                          rows and names a year in each dated store since 2011 (rise/held.server.ts).
 //   /api/jobs?rise=papers&part=N                  rise7: stored papers no study has used (6-K, takeover papers, reports, other 8-K
 //                                                  subjects) by the session each could first move the price. Reads only.
+//   /api/jobs?rise=movers[&go=1]                  rise8: the 20 stocks that move most like each stock, from stored closes, for
+//                                                  "these stocks moved with it" (rise-movers.yml, Saturdays). Dry unless go=1.
 //   /api/jobs?rise=gone                           of the US stocks trading each year, how many stopped since and how many the
 //                                                  history holds: totals only (2026-12-30-rise1-listings-gone-by-year).
 //   /api/jobs?rise=gone-test[&go=1]               rise2-d: does Marketstack serve US companies that are gone? Dry: the twenty
@@ -2086,6 +2088,11 @@ export const Route = createFileRoute("/api/jobs")({
               const part = Number(params.get("part")), body = Number.isInteger(part) && part >= 0 ? await (await import("@/lib/rise/papers.server")).papersPart(sql, part) : null;
               if (!body) return Response.json({ ok: false, error: "no such part" }, { status: 404 });
               return new Response(new Uint8Array(body), { headers: { "content-type": "application/gzip", "cache-control": "no-store" } });
+            }
+            if (rise === "movers") {
+              // rise8: which 20 stocks move most like each stock, from the stored closes. Dry unless go=1; one small row kept.
+              const r = await (await import("@/lib/rise/movers.server")).buildMovers(sql, { go: params.get("go") === "1", until: Date.now() + 150_000 });
+              return Response.json({ ok: r.stored === true || r.dry === true, ...r }, { headers: { "cache-control": "no-store" } });
             }
             if (rise === "years") return Response.json({ ok: true, stores: await (await import("@/lib/rise/held.server")).yearsHeld(sql) }, { headers: { "cache-control": "no-store" } });
             if (rise === "gone") return Response.json({ ok: true, years: await (await import("@/lib/rise/held.server")).goneByYear(sql) }, { headers: { "cache-control": "no-store" } });

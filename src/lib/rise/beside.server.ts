@@ -5,10 +5,11 @@ import { eventDays } from "../catalysts5/export.server.ts";
 import type { Sql } from "../db.ts";
 import { sessionNumber, windowDoubt } from "./bars.ts";
 import { LIST, TO } from "./beside-days.ts";
-import { DAY0, LETTER, type BigRise } from "./beside-words.ts";
+import { ALIKE, DAY0, LETTER, type BigRise } from "./beside-words.ts";
 import { CAUSE, COIN_FUND, COIN_STOCKS, GOODS } from "./causes.ts";
 import { FROM_EXPORT, NEWS } from "./events.ts";
 import { closesOf } from "./in-falls.server.ts";
+import { type DayMove, listBefore, movesBetween, studiedMoved, together } from "./movers.server.ts";
 import type { Closes } from "./in-falls.ts";
 import { LINE, middle, touchesHeldBack } from "./rises.ts";
 
@@ -24,21 +25,21 @@ const dayNo = (d: string) => Math.round(Date.parse(`${d}T00:00:00Z`) / 86_400_00
 /** One-day gains, only between two sessions in a row and with no doubt about either price. */
 const gainAt = (x: Closes, day: string): { a: string; g: number } | null => { const t = x.d.indexOf(day); return t > 0 && sessionNumber(day) - sessionNumber(x.d[t - 1]) === 1 ? { a: x.d[t - 1], g: x.c[t] / x.c[t - 1] - 1 } : null; };
 
-type Moved = { symbol: string; g: number };
 /** What stood beside a rise on a day after the study's last, by the study's rule. */
 async function beside(sql: Sql, s: string, a: string, t: string, spyGain: number, news: ReadonlyArray<readonly [number, string]>): Promise<string> {
   const out = new Set<string>(), from = dayNo(a), to = dayNo(t);
   for (const [n, k] of news) { const kind = FROM_EXPORT[k]; if (n > from - 1 && n <= to && kind && (NEWS as readonly string[]).includes(kind)) out.add(LETTER[kind] as string); }
   const [{ universe }, { cheapUniverse }] = await Promise.all([import("../universe-data.ts"), import("../cheap-universe-data.ts")]), dot = (x: string) => x.toUpperCase().replace(/[-/]/g, ".");
   const all = new Map([...cheapUniverse.markets, ...universe.markets].map((m) => [dot(m.s), m.ind?.trim() || null])), ind = all.get(s) ?? null;
-  // both days' stored closes, a split of the second day taken out; $1M or more traded the day before
-  const moved = await sql<{ symbol: string; g: number; p: number; usd: number }>`select y.symbol, (y.close * coalesce(nullif(y.split_factor, 0), 1) / x.close - 1)::float8 as g, x.close::float8 as p, (x.close * coalesce(x.volume, 0))::float8 as usd from marketstack_eod x join marketstack_eod y on y.symbol = x.symbol and y.day = ${t}::date where x.day = ${a}::date and x.close > 0 and y.close > 0`;
-  const over = (g: number) => (1 + g) / (1 + spyGain) - 1, others: Moved[] = moved.filter((m) => m.symbol !== s && all.has(m.symbol));
+  const moved = await movesBetween(sql, a, t);
+  const over = (g: number) => (1 + g) / (1 + spyGain) - 1, others: DayMove[] = moved.filter((m) => m.symbol !== s && all.has(m.symbol));
   const peers = ind ? others.filter((m) => all.get(m.symbol) === ind).map((m) => over(m.g)).sort((p, q) => p - q) : [];
   if (peers.length >= CAUSE.peers && middle(peers) >= CAUSE.group) out.add(LETTER.group as string);
   if (moved.filter((m) => m.symbol !== s && all.has(m.symbol) && m.p >= 5 && m.usd >= 1e6 && over(m.g) >= CAUSE.crowdMove).length >= CAUSE.crowd) out.add(LETTER.crowd as string);
   if (spyGain >= CAUSE.market) out.add(LETTER.market as string);
   for (const f of [...(ind ? GOODS[ind] ?? [] : []), ...(COIN_STOCKS.has(s) ? [COIN_FUND] : [])]) { const m = moved.find((z) => z.symbol === f); if (m && m.g >= CAUSE.goods) out.add(LETTER.goods as string); }
+  const list = await listBefore(sql, t);
+  if (list && together(list.body, s, moved, spyGain)?.up) out.add(ALIKE);
   return [...out].join("");
 }
 
@@ -50,7 +51,7 @@ export async function besideRises(sql: Sql, symbol: string, now = Date.now()): P
   const spy = spyKept.x, x = await closesOf(sql, s);
   if (!x || !x.d.length) return null;
   const rows: BigRise[] = [], spyAt = new Map(spy.d.map((d, i) => [d, i]));
-  for (const [day, found] of studied().get(s) ?? []) { const g = gainAt(x, day); if (g) rows.push({ day, gain: g.g, found }); }
+  for (const [day, found] of studied().get(s) ?? []) { const g = gainAt(x, day); if (g) rows.push({ day, gain: g.g, found: found !== "Q" && studiedMoved(s, day) ? found + ALIKE : found }); }
   const newer: Array<{ a: string; t: string; g: number; spy: number }> = [];
   for (let t = x.d.length - 1; t > 0 && x.d[t] > TO; t--) {
     const g = gainAt(x, x.d[t]), j = spyAt.get(x.d[t]), k = g ? spyAt.get(g.a) : undefined;

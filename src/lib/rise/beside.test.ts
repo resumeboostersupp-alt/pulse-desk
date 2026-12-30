@@ -6,6 +6,7 @@ import { gzipSync } from "node:zlib";
 import type { Sql } from "../db.ts";
 import { sessionNumber } from "./bars.ts";
 import { TO } from "./beside-days.ts";
+import { forgetMovers, studiedMoved } from "./movers.server.ts";
 import { besideRises, forgetKept, studied } from "./beside.server.ts";
 import * as W from "./beside-words.ts";
 import { closesOf } from "./in-falls.server.ts";
@@ -23,10 +24,10 @@ test("the words: nothing found is said plainly, several things are joined, filin
 });
 
 test("the shares on the page are the study's own", () => {
-  const c = JSON.parse(readFileSync(new URL("../../../research/rise/round7-causes.json", import.meta.url), "utf8"));
-  for (const l of ["main", "small"] as const) { const z = c[l].windows["1"]; assert.deepEqual(W.SEEN[l], { rises: z.rises, none: z.noneCount, usual: z.none.y }); }
+  const c = JSON.parse(readFileSync(new URL("../../../research/rise/round8-moved-with.json", import.meta.url), "utf8"));
+  for (const l of ["main", "small"] as const) { assert.deepEqual(W.SEEN[l], c[l].nothingFound.asShown); }
   let known = 0, none = 0;
-  for (const x of studied().values()) for (const [day, found] of x) { assert.match(day, /^20(19|2[0-256])-\d\d-\d\d$/); assert.ok(day <= TO); if (found !== "Q") known++; if (found === "") none++; }
+  for (const [s, x] of studied()) for (const [day, found] of x) { assert.match(day, /^20(19|2[0-256])-\d\d-\d\d$/); assert.ok(day <= TO); if (found !== "Q") known++; if (found === "" && !studiedMoved(s, day)) none++; }
   assert.equal(known, W.SEEN.main.rises + W.SEEN.small.rises); assert.equal(none, W.SEEN.main.none + W.SEEN.small.none);
 });
 
@@ -59,6 +60,6 @@ test("a rise after the study's last day is looked up from the stores", async () 
 test("a market full of jumps is named; a quiet one is not", async () => {
   forgetKept();
   const { universe } = await import("../universe-data.ts"), some = universe.markets.slice(0, 40).map((m) => m.s.toUpperCase().replace(/[-/]/g, "."));
-  const at = async (g: number) => (await besideRises(store({ market: some.map((symbol) => ({ symbol, g })) }), "ZZTEST"))?.rows[0].found;
+  const at = async (g: number) => (forgetMovers(), await besideRises(store({ market: some.map((symbol) => ({ symbol, g })) }), "ZZTEST"))?.rows[0].found;
   assert.equal(await at(0.2), "C"); assert.equal(await at(0.01), "");
 });

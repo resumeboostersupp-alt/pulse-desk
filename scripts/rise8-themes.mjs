@@ -2,6 +2,8 @@
 // stocks that usually move like it risen too; and the same on its ordinary days, for like stocks, and for 20 stocks by lot.
 //   node --max-old-space-size=2600 --experimental-strip-types scripts/rise8-themes.mjs mark <list dir> <counts7.json> <rows.jsonl of rise7> <part> <parts> <out.jsonl>
 //   node --experimental-strip-types scripts/rise8-themes.mjs count <counts7.json> <out.json> <main parts ...> -- <small parts ...>
+//   node --max-old-space-size=2600 --experimental-strip-types scripts/rise8-themes.mjs page <list dir> <main and small parts ...>      writes src/lib/rise/moved-days.ts
+//   node --max-old-space-size=2600 --experimental-strip-types scripts/rise8-themes.mjs weekly <list dir> <from> <to> <out.json> <main parts ...>
 //   node --experimental-strip-types scripts/rise8-themes.mjs labels <labels.json> <out.json> <main parts ...>
 // Rows stay outside the repository. Prices choose and measure; nothing after the day is read. No request.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -77,11 +79,43 @@ function count([counts7, out, ...files]) {
     // round 7's count made again, before and after, for rises and ordinary days that can be measured
     if (Object.values(res.main.earns).every(Boolean)) {
       const again = (v) => { const p = (f) => E.monthRange(v.filter((r) => r.me && r.ordinary.some((o) => !o.bare || o.look)).map((r) => ({ month: r.to.slice(0, 7), x: f(r.bare, r.me), y: mean(r.ordinary.filter((o) => !o.bare || o.look).map((o) => f(o.bare, o.look))) }))); return { rises: v.length, measured: v.filter((r) => r.me).length, before: p((b0) => (b0 ? 1 : 0)), after: p((b0, l) => (b0 && !l.theme ? 1 : 0)) }; };
-      z.nothingFound = { noneBefore: all.length, noneAfter: all.length - z.group, all: again(every), byYear: Object.fromEntries(Object.entries(Object.groupBy(every, (r) => r.to.slice(0, 4))).filter(([, v]) => v.some((r) => r.me)).map(([y, v]) => [y, again(v)])), byHome: Object.fromEntries(Object.entries(Object.groupBy(every, (r) => (r.home ? "files quarterly and yearly reports" : "files none we hold"))).map(([y, v]) => [y, again(v)])) };
+      // as a page says it: a rise or a day that could not be looked at counts as nothing found
+      const said = every.filter((r) => r.ordinary.length);
+      z.nothingFound = { asShown: { rises: every.length, none: every.filter((r) => r.bare && !r.me?.theme).length, usual: mean(said.map((r) => mean(r.ordinary.map((o) => (o.bare && !o.look?.theme ? 1 : 0))))) }, noneBefore: all.length, noneAfter: all.length - z.group, all: again(every), byYear: Object.fromEntries(Object.entries(Object.groupBy(every, (r) => r.to.slice(0, 4))).filter(([, v]) => v.some((r) => r.me)).map(([y, v]) => [y, again(v)])), byHome: Object.fromEntries(Object.entries(Object.groupBy(every, (r) => (r.home ? "files quarterly and yearly reports" : "files none we hold"))).map(([y, v]) => [y, again(v)])) };
     }
   }
   writeFileSync(out, `${JSON.stringify(res, round, 1)}\n`);
   for (const l of ["main", "small"]) console.log(l, JSON.stringify({ n: res[l].measured, group: res[l].group, lines: res[l].lines, earns: res[l].earns, alone: res[l].overSpyAlone, kin: res[l].kin, now: res[l].nothingFound?.all }, round));
+}
+
+/** For the stock pages: each rise with a group, how many of the 20 rose and the six most alike of those. No price, no size of a move. */
+function page([dir, ...files]) {
+  const { b, x } = market(dir), at = new Map(b.days.map((d, i) => [d, i])), row = new Map(b.syms.map((s, i) => [s, i])), by = new Map(), zero = Date.parse("2019-01-01");
+  for (const r of files.flatMap(jsonl)) {
+    if (!r.me?.theme) continue;
+    const t = at.get(r.to), up = r.me.ids.filter((s) => { const c = x.C[row.get(s)]; return c[t] > 0 && c[t - 1] > 0 && c[t] / c[t - 1] / (x.spy[t] / x.spy[t - 1]) - 1 >= M.THEME.line; });
+    by.set(r.s, [...(by.get(r.s) ?? []), `${Math.round((Date.parse(r.to) - zero) / 86_400_000).toString(36).padStart(3, "0")}${up.length.toString(36)}+${up.slice(0, M.THEME.shown).join("+")}`]);
+  }
+  const lines = [...by].sort((p, q) => (p[0] < q[0] ? -1 : 1)).map(([s, v]) => `${s}:${v.sort().join(",")}`);
+  writeFileSync(new URL("../src/lib/rise/moved-days.ts", import.meta.url), `// rise8: made by scripts/rise8-themes.mjs page from the study of ${b.days.at(-1)} (${ID}). A ticker, then its big one-day
+// rises on which the 20 stocks that usually move like it rose as a group: the day (days since 2019-01-01, base 36), how many of
+// the 20 rose 3% or more over SPY (base 36), and the six most alike of those. Read on the server only. No price is here.
+export const MOVED = \`
+${lines.join("\n")}
+\`;
+`);
+  console.log(lines.length, "stocks,", [...by.values()].flat().length, "rises");
+}
+
+/** The site makes its list once a week and tells the wildness fifths once a list: how often does that say the same as the study? */
+async function weekly([dir, from, to, out, ...files]) {
+  const { listOf, listed, together } = await import("../src/lib/rise/movers.server.ts"), { b } = market(dir), names = await listed(), at = new Map(b.days.map((d, i) => [d, i])), n = 312, weeks = new Map(), c = { bothGroup: 0, neither: 0, onlyStudy: 0, onlyWeekly: 0, notKnown: 0 };
+  for (const r of files.flatMap(jsonl)) if (r.me && r.to >= from && r.to <= to) { const t = at.get(r.to), e = Math.floor((t - 1) / 5) * 5; weeks.set(e, [...(weeks.get(e) ?? []), [r, t]]); }
+  for (const [e, l] of weeks) {
+    const T = e + 1, body = listOf(b.syms.map((s, i) => { const p = b.C[i].slice(T - n, T); return { s, c: p, v: Float64Array.from(p, (q, k) => b.D[i][T - n + k] / q) }; }), b.spy.slice(T - n, T), names);
+    for (const [r, t] of l) { const q = together(body, r.s, b.syms.map((s, i) => ({ symbol: s, g: b.C[i][t] / b.C[i][t - 1] - 1 })).filter((m) => Number.isFinite(m.g)), b.spy[t] / b.spy[t - 1] - 1); c[!q ? "notKnown" : q.up ? (r.me.theme ? "bothGroup" : "onlyWeekly") : r.me.theme ? "onlyStudy" : "neither"]++; }
+  }
+  writeFileSync(out, `${JSON.stringify({ registerId: ID, what: "one-day rises of the main list; the study's daily answer beside the site's, whose list is made every five sessions", from, to, lists: weeks.size, rises: Object.values(c).reduce((p, q) => p + q, 0), ...c }, null, 1)}\n`); console.log(c, weeks.size);
 }
 
 /** The 160 labels of round 7, once, after the count is committed. */
@@ -92,6 +126,6 @@ function labels([labelsFile, out, ...files]) {
   writeFileSync(out, `${JSON.stringify(res, round, 1)}\n`); console.log(JSON.stringify(res, null, 1));
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const [mode, ...rest] = process.argv.slice(2), run = { mark, count, labels }[mode];
-  if (run) run(rest); else { console.error("usage: rise8-themes.mjs mark|count|labels"); process.exit(2); }
+  const [mode, ...rest] = process.argv.slice(2), run = { mark, count, page, weekly, labels }[mode];
+  if (run) run(rest); else { console.error("usage: rise8-themes.mjs mark|count|page|weekly|labels"); process.exit(2); }
 }
