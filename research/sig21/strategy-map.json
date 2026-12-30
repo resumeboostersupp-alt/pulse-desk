@@ -1,7 +1,7 @@
 {
- "upTo": "2026-12-30-buytest2-bench-check-v2",
- "entries": 734,
- "strategies": 352,
+ "upTo": "2026-12-30-sig25-faulty-ones-again",
+ "entries": 735,
+ "strategies": 353,
  "notStrategies": {
   "size": 98,
   "business": 11,
@@ -11,19 +11,19 @@
  },
  "counts": {
   "passed": 22,
-  "failed": 145,
+  "failed": 148,
   "before": 3,
   "score": 17,
   "saving": 2,
   "undecided": 8,
   "running": 38,
   "notrun": 2,
-  "open": 17,
+  "open": 14,
   "nodata": 23,
   "nosense": 331,
   "cells": 608,
-  "tested": 197,
-  "empty": 371
+  "tested": 200,
+  "empty": 368
  },
  "samples": {
   "2026-11-30-fund-entry-exit": "216 months",
@@ -166,6 +166,11 @@
      "2026-12-21-signals1-indicator-forward",
      "after",
      "running"
+    ],
+    [
+     "2026-12-30-sig25-faulty-ones-again",
+     "before",
+     "did not pass"
     ]
    ]
   },
@@ -188,6 +193,11 @@
      "2026-12-21-signals1-indicator-forward",
      "after",
      "running"
+    ],
+    [
+     "2026-12-30-sig25-faulty-ones-again",
+     "before",
+     "did not pass"
     ]
    ]
   },
@@ -198,6 +208,11 @@
     [
      "2026-12-01-short-horizon-signals",
      "after",
+     "did not pass"
+    ],
+    [
+     "2026-12-30-sig25-faulty-ones-again",
+     "before",
      "did not pass"
     ]
    ]
@@ -381,6 +396,11 @@
      "2026-12-09-tiingo-rule-sweep-sample",
      "after",
      "not yet run"
+    ],
+    [
+     "2026-12-30-sig25-faulty-ones-again",
+     "after",
+     "did not pass"
     ]
    ]
   },
@@ -428,6 +448,11 @@
      "2026-12-09-tiingo-rule-sweep-sample",
      "after",
      "not yet run"
+    ],
+    [
+     "2026-12-30-sig25-faulty-ones-again",
+     "after",
+     "did not pass"
     ]
    ]
   },
@@ -470,6 +495,11 @@
      "2026-12-14-m7-cheap-arms-survivor-free",
      "after",
      "not yet run"
+    ],
+    [
+     "2026-12-30-sig25-faulty-ones-again",
+     "after",
+     "did not pass"
     ]
    ]
   },
@@ -1291,6 +1321,11 @@
      "2026-12-09-tiingo-rule-sweep-sample",
      "after",
      "not yet run"
+    ],
+    [
+     "2026-12-30-sig25-faulty-ones-again",
+     "after",
+     "did not pass"
     ]
    ]
   },
@@ -1333,6 +1368,11 @@
      "2026-12-09-tiingo-rule-sweep-sample",
      "after",
      "not yet run"
+    ],
+    [
+     "2026-12-30-sig25-faulty-ones-again",
+     "after",
+     "did not pass"
     ]
    ]
   },
@@ -1364,6 +1404,11 @@
      "2026-12-09-tiingo-rule-sweep-sample",
      "after",
      "not yet run"
+    ],
+    [
+     "2026-12-30-sig25-faulty-ones-again",
+     "after",
+     "did not pass"
     ]
    ]
   },
@@ -1776,18 +1821,36 @@
   },
   {
    "cell": "VM L",
-   "state": "open",
-   "why": "daily closes are stored"
+   "state": "failed",
+   "tests": [
+    [
+     "2026-12-30-sig25-faulty-ones-again",
+     "after",
+     "did not pass"
+    ]
+   ]
   },
   {
    "cell": "VM M",
-   "state": "open",
-   "why": "daily closes are stored"
+   "state": "failed",
+   "tests": [
+    [
+     "2026-12-30-sig25-faulty-ones-again",
+     "after",
+     "did not pass"
+    ]
+   ]
   },
   {
    "cell": "VM S",
-   "state": "open",
-   "why": "daily closes are stored"
+   "state": "failed",
+   "tests": [
+    [
+     "2026-12-30-sig25-faulty-ones-again",
+     "after",
+     "did not pass"
+    ]
+   ]
   },
   {
    "cell": "VM F",
@@ -2095,6 +2158,11 @@
      "2026-12-08-swing-setups-forward",
      "after",
      "running"
+    ],
+    [
+     "2026-12-30-sig25-faulty-ones-again",
+     "before",
+     "too few to tell"
     ]
    ]
   },
@@ -2136,6 +2204,11 @@
      "2026-12-08-swing-setups-forward",
      "after",
      "running"
+    ],
+    [
+     "2026-12-30-sig25-faulty-ones-again",
+     "before",
+     "too few to tell"
     ]
    ]
   },
@@ -2177,6 +2250,11 @@
      "2026-12-08-swing-setups-forward",
      "after",
      "running"
+    ],
+    [
+     "2026-12-30-sig25-faulty-ones-again",
+     "before",
+     "too few to tell"
     ]
    ]
   },
@@ -6656,6 +6734,11 @@
      "2026-12-02-exploder-exit-rules",
      "after",
      "did not pass"
+    ],
+    [
+     "2026-12-30-sig25-faulty-ones-again",
+     "after",
+     "did not pass"
     ]
    ]
   },
@@ -6667,6 +6750,11 @@
      "2026-12-02-exploder-exit-rules",
      "after",
      "did not pass"
+    ],
+    [
+     "2026-12-30-sig25-faulty-ones-again",
+     "after",
+     "did not pass"
     ]
    ]
   },
@@ -6676,6 +6764,11 @@
    "tests": [
     [
      "2026-12-02-exploder-exit-rules",
+     "after",
+     "did not pass"
+    ],
+    [
+     "2026-12-30-sig25-faulty-ones-again",
      "after",
      "did not pass"
     ]
