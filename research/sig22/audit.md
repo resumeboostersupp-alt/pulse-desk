@@ -180,7 +180,7 @@ years of prices is too short) and a leader for coins (no published rule names on
   62 different values and the price stands still for weeks. Its page's reading on daily closes means little. Proposed: show no reading on a
   coin whose closes are flat for five days or more, or take its closes from a finer source. In the first part SHIB is 1 of 28, and leaving
   it out would not move the average (+1.29% against +1.30% a year, simple average of the coins' printed figures).
-- AVAX's kept chart has a hole from 14 July to 22 September 2020. No reading was made across it in the first part.
+- AVAX's kept chart has a hole from 14 July to 22 September 2020. The first part made no reading on those days.
 - Two jumps counted as nothing in the second part, as registered: AAVE's first days (x103, a change of token) and SHIB's in May 2021 (x11.7 over a weekend).
 
 ## How the second part was checked
