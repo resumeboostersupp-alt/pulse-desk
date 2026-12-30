@@ -1,0 +1,1202 @@
+{
+ "registerId": "2026-12-30-rise7-rises-with-no-cause-found",
+ "reader": "One reader: the AI model that built this round, not a person. It read the stored sheet and its own memory; nothing was looked up. Its memory thins out late in 2026, and a remembered event was not checked against a source.",
+ "labels": [
+  {
+   "rise": "BYND 2026-12-09",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "ECC 2020-04-09",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "the market turning",
+   "basis": "remembered"
+  },
+  {
+   "rise": "PTGX 2021-10-11",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "drug or trial",
+   "basis": "remembered",
+   "note": "US drug agency lifts its hold on a trial"
+  },
+  {
+   "rise": "RGC 2025-07-03",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "a crowd of small buyers or a squeeze",
+   "basis": "inferred"
+  },
+  {
+   "rise": "AEHL 2026-09-17",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "a crowd of small buyers or a squeeze",
+   "basis": "inferred"
+  },
+  {
+   "rise": "BEAM 2021-06-28",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "first gene editing inside the body, a rival's data"
+  },
+  {
+   "rise": "TMC 2025-10-07",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "US stakes in metals companies"
+  },
+  {
+   "rise": "SUPV 2025-09-22",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "US help for Argentina"
+  },
+  {
+   "rise": "BAK 2022-10-11",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "takeover",
+   "basis": "remembered",
+   "note": "reported offer"
+  },
+  {
+   "rise": "QS 2025-10-01",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "contract, product or partner",
+   "basis": "remembered",
+   "note": "partner named"
+  },
+  {
+   "rise": "SLDB 2021-01-07",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "BHVN 2025-07-30",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "change at the US drug agency"
+  },
+  {
+   "rise": "SEDG 2025-05-15",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "solar tax credits"
+  },
+  {
+   "rise": "OKLO 2025-09-19",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "nuclear power"
+  },
+  {
+   "rise": "BB 2020-12-01",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "contract, product or partner",
+   "basis": "remembered",
+   "note": "partner named"
+  },
+  {
+   "rise": "SLGL 2026-03-24",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "HSAI 2025-04-29",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "AVAV 2025-06-26",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "results or outlook not in our lists",
+   "basis": "remembered",
+   "note": "second day after results"
+  },
+  {
+   "rise": "DDD 2021-01-14",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "a fund for space companies"
+  },
+  {
+   "rise": "RGC 2026-01-22",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "a crowd of small buyers or a squeeze",
+   "basis": "inferred"
+  },
+  {
+   "rise": "VIR 2022-03-30",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "NUTX 2025-12-04",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "USDE 2026-09-03",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "coins",
+   "basis": "inferred"
+  },
+  {
+   "rise": "HUT 2025-10-24",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "miners and data centers"
+  },
+  {
+   "rise": "AMLX 2022-09-08",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "drug or trial",
+   "basis": "remembered",
+   "note": "advisers to the US drug agency vote for it"
+  },
+  {
+   "rise": "VSAT 2025-08-04",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "EH 2022-12-08",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "NNE 2025-01-21",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "power for data centers"
+  },
+  {
+   "rise": "KPLT 2026-12-03",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "SIG 2020-05-08",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "the market turning",
+   "basis": "inferred",
+   "note": "shops opening again"
+  },
+  {
+   "rise": "LUNR 2026-04-02",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "space"
+  },
+  {
+   "rise": "TG 2020-12-02",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "other",
+   "basis": "remembered",
+   "note": "special dividend"
+  },
+  {
+   "rise": "AEHR 2026-04-06",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "ARDX 2019-11-26",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "MOD 2026-12-07",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "SLGL 2026-12-01",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "drug or trial",
+   "basis": "inferred",
+   "note": "second day of a jump"
+  },
+  {
+   "rise": "NEO 2022-04-07",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "TLRY 2020-11-06",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "US election and cannabis"
+  },
+  {
+   "rise": "LCUT 2026-06-29",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "ORMP 2022-02-01",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "UMAC 2025-07-11",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "US orders for drones"
+  },
+  {
+   "rise": "ABSI 2025-02-14",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "BILI 2022-12-02",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "China opening again"
+  },
+  {
+   "rise": "DQ 2020-09-11",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "SUPX 2025-08-21",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "a crowd of small buyers or a squeeze",
+   "basis": "inferred"
+  },
+  {
+   "rise": "QURE 2019-02-25",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "a rival bought"
+  },
+  {
+   "rise": "SG 2022-01-24",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "the market turning",
+   "basis": "remembered",
+   "note": "market turned within the day"
+  },
+  {
+   "rise": "ASMB 2019-10-17",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "drug or trial",
+   "basis": "inferred"
+  },
+  {
+   "rise": "SMR 2026-04-22",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "nuclear power"
+  },
+  {
+   "rise": "AURA 2026-07-02",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "UWMC 2021-11-19",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "money raised or debt",
+   "basis": "remembered",
+   "note": "share sale called off"
+  },
+  {
+   "rise": "KYMR 2021-04-14",
+   "move": "not to be told",
+   "moveBy": "one source and no unusual trading",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "HTH 2020-09-23",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "other",
+   "basis": "remembered",
+   "note": "buying back its shares"
+  },
+  {
+   "rise": "TROX 2019-02-12",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "takeover",
+   "basis": "remembered",
+   "note": "its purchase nearer approval"
+  },
+  {
+   "rise": "NVAX 2020-02-27",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "coronavirus"
+  },
+  {
+   "rise": "JMIA 2020-07-08",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "a crowd of small buyers or a squeeze",
+   "basis": "inferred"
+  },
+  {
+   "rise": "OKLO 2025-01-30",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "nuclear power"
+  },
+  {
+   "rise": "TLRY 2021-01-14",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "cannabis"
+  },
+  {
+   "rise": "AAOI 2025-10-15",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "parts for data centers"
+  },
+  {
+   "rise": "OUST 2025-01-03",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "inferred"
+  },
+  {
+   "rise": "MXL 2026-04-20",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "parts for data centers"
+  },
+  {
+   "rise": "KXIN 2026-02-09",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "a crowd of small buyers or a squeeze",
+   "basis": "inferred"
+  },
+  {
+   "rise": "AMC 2021-02-23",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "New York cinemas open again"
+  },
+  {
+   "rise": "ENGN 2025-11-11",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "drug or trial",
+   "basis": "remembered",
+   "note": "trial result"
+  },
+  {
+   "rise": "CNX 2020-04-20",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "oil price collapse lifts gas companies"
+  },
+  {
+   "rise": "ZBIO 2025-02-20",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "DJT 2025-01-13",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "a crowd of small buyers or a squeeze",
+   "basis": "remembered",
+   "note": "before the US president took office"
+  },
+  {
+   "rise": "SAIQ 2026-10-23",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "POET 2026-05-05",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "parts for data centers"
+  },
+  {
+   "rise": "BEAM 2020-10-06",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "POET 2025-07-09",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "AGCC 2026-04-17",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "a crowd of small buyers or a squeeze",
+   "basis": "inferred"
+  },
+  {
+   "rise": "IBRX 2022-01-03",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "AEHL 2026-09-16",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "a crowd of small buyers or a squeeze",
+   "basis": "inferred"
+  },
+  {
+   "rise": "JMIA 2022-04-04",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "FLY 2026-01-27",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "space"
+  },
+  {
+   "rise": "SY 2021-02-26",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "VKTX 2021-02-05",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "SBS 2026-10-05",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "Brazil's election"
+  },
+  {
+   "rise": "IMMX 2022-01-12",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "drug or trial",
+   "basis": "inferred"
+  },
+  {
+   "rise": "TIGR 2020-07-08",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "Chinese shares"
+  },
+  {
+   "rise": "ALT 2020-07-30",
+   "move": "not to be told",
+   "moveBy": "one source and no unusual trading",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "coronavirus"
+  },
+  {
+   "rise": "RGC 2025-05-09",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "a crowd of small buyers or a squeeze",
+   "basis": "inferred"
+  },
+  {
+   "rise": "ASTS 2021-06-08",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "a crowd of small buyers or a squeeze",
+   "basis": "remembered"
+  },
+  {
+   "rise": "NNE 2025-09-19",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "nuclear power"
+  },
+  {
+   "rise": "EDIT 2020-12-10",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "gene editing"
+  },
+  {
+   "rise": "CRML 2026-01-07",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "Greenland's metals"
+  },
+  {
+   "rise": "SMR 2025-06-24",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "nuclear power"
+  },
+  {
+   "rise": "ONDS 2021-02-16",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "KMDA 2020-08-24",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "coronavirus plasma"
+  },
+  {
+   "rise": "SMMT 2021-02-08",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "SPCE 2022-02-15",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "contract, product or partner",
+   "basis": "remembered",
+   "note": "ticket sales open"
+  },
+  {
+   "rise": "ARLO 2020-12-01",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "JLHL 2026-07-15",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "a crowd of small buyers or a squeeze",
+   "basis": "inferred"
+  },
+  {
+   "rise": "LTBR 2025-01-03",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "nuclear power"
+  },
+  {
+   "rise": "BLDP 2021-01-12",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "hydrogen"
+  },
+  {
+   "rise": "OSS 2021-02-16",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "UPWK 2020-05-12",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "work from home"
+  },
+  {
+   "rise": "IREN 2021-12-17",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "WULF 2026-02-09",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "analyst or short report",
+   "basis": "remembered",
+   "note": "bank starts covering it"
+  },
+  {
+   "rise": "VIR 2021-03-11",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "drug or trial",
+   "basis": "remembered",
+   "note": "trial stopped early for success"
+  },
+  {
+   "rise": "GRRR 2025-03-31",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "SDGR 2026-10-28",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "CABA 2020-01-06",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "CODI 2026-03-30",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "NEGG 2025-10-30",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "a crowd of small buyers or a squeeze",
+   "basis": "inferred"
+  },
+  {
+   "rise": "PLSE 2026-05-12",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "BNC 2025-10-06",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "coins",
+   "basis": "remembered"
+  },
+  {
+   "rise": "ARQQ 2025-05-19",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "quantum computing"
+  },
+  {
+   "rise": "CIFR 2026-07-20",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "miners and data centers"
+  },
+  {
+   "rise": "TLRY 2021-02-09",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "a crowd of small buyers or a squeeze",
+   "basis": "remembered",
+   "note": "cannabis"
+  },
+  {
+   "rise": "EH 2021-01-25",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "a crowd of small buyers or a squeeze",
+   "basis": "inferred"
+  },
+  {
+   "rise": "LOVE 2020-05-11",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "SHAZ 2026-03-13",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "RGC 2026-01-06",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "a crowd of small buyers or a squeeze",
+   "basis": "inferred"
+  },
+  {
+   "rise": "HOV 2019-07-25",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "DAO 2021-07-28",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "Chinese shares"
+  },
+  {
+   "rise": "OMER 2025-12-24",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "drug or trial",
+   "basis": "remembered",
+   "note": "approval"
+  },
+  {
+   "rise": "PTC 2025-07-09",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "takeover",
+   "basis": "remembered",
+   "note": "reported interest"
+  },
+  {
+   "rise": "ATRO 2025-07-11",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "RUN 2025-07-03",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "solar tax credits"
+  },
+  {
+   "rise": "ARRY 2025-05-13",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "solar tax credits"
+  },
+  {
+   "rise": "XNET 2025-08-18",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "other",
+   "basis": "remembered",
+   "note": "stake in another company"
+  },
+  {
+   "rise": "VLN 2021-10-26",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "ARQT 2025-02-12",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "LAC 2025-10-03",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "contract, product or partner",
+   "basis": "remembered",
+   "note": "US government stake"
+  },
+  {
+   "rise": "EPRX 2026-09-02",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "SEDG 2026-05-14",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "solar"
+  },
+  {
+   "rise": "CBIO 2026-12-02",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "drug or trial",
+   "basis": "inferred"
+  },
+  {
+   "rise": "COCO 2022-08-15",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "BTDR 2026-05-28",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "miners and data centers"
+  },
+  {
+   "rise": "LTBR 2021-11-01",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "nuclear power"
+  },
+  {
+   "rise": "SUPX 2026-02-09",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "a crowd of small buyers or a squeeze",
+   "basis": "inferred"
+  },
+  {
+   "rise": "SPCE 2020-07-09",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "GRAL 2025-01-22",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "talk of AI and cancer tests"
+  },
+  {
+   "rise": "EH 2025-02-12",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "BEAM 2020-10-15",
+   "move": "not to be told",
+   "moveBy": "one source and no unusual trading",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "GSM 2021-09-23",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "an industry or theme moving",
+   "basis": "remembered",
+   "note": "silicon price"
+  },
+  {
+   "rise": "GILT 2021-01-25",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "space"
+  },
+  {
+   "rise": "JKS 2019-02-19",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "CLPT 2025-01-21",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "OKLO 2025-12-04",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "nuclear power"
+  },
+  {
+   "rise": "POWW 2021-02-11",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "SPRY 2026-01-09",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "AAOI 2025-06-18",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "BBTX 2026-12-03",
+   "move": "not to be told",
+   "moveBy": "one source and no unusual trading",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "CDNA 2026-07-16",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "ORGO 2025-03-05",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "PAGS 2026-10-05",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "Brazil's election"
+  },
+  {
+   "rise": "ACMR 2020-05-11",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "ATOM 2026-02-19",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "CIFR 2025-10-24",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "miners and data centers"
+  },
+  {
+   "rise": "QUBT 2025-06-16",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "quantum computing"
+  },
+  {
+   "rise": "FVRR 2020-04-20",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "work from home"
+  },
+  {
+   "rise": "RAIL 2021-04-06",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "ARCT 2020-04-27",
+   "move": "real",
+   "moveBy": "trading 1.5 times usual or more, or the event is remembered",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "coronavirus"
+  },
+  {
+   "rise": "AVTX 2026-06-22",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "MEI 2026-06-18",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "cannot say",
+   "basis": "neither"
+  },
+  {
+   "rise": "BUUU 2026-11-03",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "a crowd of small buyers or a squeeze",
+   "basis": "inferred"
+  },
+  {
+   "rise": "PICS 2026-10-05",
+   "move": "real",
+   "moveBy": "a second price source agrees",
+   "likely": "an industry or theme moving",
+   "basis": "inferred",
+   "note": "Brazil's election"
+  }
+ ]
+}
