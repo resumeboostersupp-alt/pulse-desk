@@ -16814,6 +16814,53 @@
       "multipleTesting": "See test.correction.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise5-crash-rebounds'.",
       "entered": "2026-12-30 by the rise5 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-30-earn3-company-news-right-clock",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T13:29Z",
+      "family": "rise-2026-12-30",
+      "strategyMap": [
+        [
+          "EARN",
+          "L M S",
+          "after"
+        ],
+        [
+          "EVT",
+          "L M S",
+          "after"
+        ],
+        [
+          "INS",
+          "L M S",
+          "after"
+        ]
+      ],
+      "planItem": "earn3 item 5: 2026-12-30-rise3-after-results and 2026-12-30-rise4-after-company-news run once more, as ONE batch, with the filing days worked out on the right clock. Entered alone in its commit with its test-ledger row, before any filing day on the right clock was fetched and before any price after one was read.",
+      "claim": "The two studies' own questions, unchanged: after company results (14 groups) and after seven kinds of company news (7 groups each), does any group go on rising, or falling, by more than like stocks, from the first open at which the news was surely public?",
+      "why": "The SEC's acceptance times are UTC and the site read them as New York time, 4 hours late in summer and 5 in winter (research/earn/round3.md). A filing from 11:00 or 12:00 to the close was taken to move the price a session later than it could, so both studies bought it a session later than they meant to, and measured 'the move by that open' from a close that already held the news. Never early, so neither study used anything before it was public. Both entries say 'run once'; their verdicts, figures and files stay as they are, and this is a new entry with its own cost in tries.",
+      "expected": "Written before any figure: nothing holds up as a rise (90%) and no word changes for any group with enough events (80%). About 3% of results filings and 5 to 15% of the other papers change their session, all to one session earlier. The mean lead over like stocks of all results after 21 sessions moves by less than 0.05 points from the 0.14 measured, and that of each news kind by less than 0.2 points. Private share sales, closed deals and agreements came closest to holding up as a fall (corrected p 0.08 against 0.05): one of their groups crossing the line is the likeliest surprise (15%), because one more early session is counted and because chance moves p that much by itself.",
+      "seenBefore": "Every figure of both studies on the late clock. So this is not a fresh look at these years: a group that holds up here and did not there is a lead that depends on one session, to be tried forward, never a BUY.",
+      "changedFromTheTwo": {
+        "only this": "The day of each filing in the stored lists: the first session the paper could move by its true acceptance time. Taken from /api/jobs?catalysts5=days (events by day, no price).",
+        "unchanged": "Everything else in both entries and their addenda: the kept board and opens (days to 2026-12-24), the main list, Nasdaq's results calendar, the merge of calendar and filing, entry at the open of the session after, like stocks by rule B with the same exclusions, horizons, groups, costs, clip, t, halves, held-back years 2023 and 2024 (not opened), the last day 2026-12-14, the missing-company bound, the last check on a group that holds up. The same programs (scripts/rise2-events.mjs, rise3-after.mjs, rise4-kinds.mjs), told only which entry they run for."
+      },
+      "control": "The store has taken in filings since the first runs. So the same route is also asked for the days as they were read before (late=1), and both studies' EVENT COUNTS and leads are worked out from those by the same programs. The change reported for the clock is right against late on the same store. The late side is a check of the method: it is in no test and changes no verdict. If its count of events with like stocks is more than 2% from the first run's for results or for any kind, the reason is found and said before the right side is read.",
+      "test": {
+        "judged": "rise3's 56 cells and rise4's 196: 252 in one family.",
+        "correction": "Benjamini-Hochberg over the 252, the edge ledger's own cells and p = 1 for every other entry tried on the register, once for each cell where it had many (scripts/sig21.mjs registerPs); the two first runs count there as 56 and 196 tries."
+      },
+      "passRule": "Word for word those of the two entries: holds up as a rise, holds up as a fall, too few to tell, did not hold up.",
+      "alsoShown": [
+        "How many events of each kind changed their session, and how many of those are in the test",
+        "For the moved events alone: the mean move over SPY of the session the late clock left out (from the true last close before the news to the close of the session it first moved), as the size of what was missed. A description, in no test"
+      ],
+      "secondImplementation": "scripts/rise3-second.py on both, as before.",
+      "kill": "Run once. No other clock, line, group, horizon or entry is tried on these dates by this study.",
+      "multipleTesting": "252 cells, corrected over the whole register as above.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-earn3-company-news-right-clock'.",
+      "entered": "2026-12-30 by the earn3 builder. The builder knew the results of both first runs; no filing day on the right clock had been joined to any price."
     }
   ]
 }
