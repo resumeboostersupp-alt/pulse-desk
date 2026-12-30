@@ -9,7 +9,11 @@ Shown at 07:02 UTC on Kalshi's money lists: "#1 Netflix movie in Mexico, Dec 21 
 
 Why: the check needs an outcome that covers everyone not named, and it took the film "Nobody" for one. Nothing on the list pays if another film is first. A second fault would let the same happen elsewhere: a Kalshi outcome closed and waiting for its result was taken as one that cannot win.
 
-The rule now: only a stored final No means an outcome cannot win; one that has won ends the set; everything else that could win must be in the set and trading, with an ask and a size; the list must hold "Other" or its like. Neither exchange states that one of the listed outcomes must win (Kalshi's flag says at most one does), so a list without such an outcome is never a lock-in.
+The rule now: only a stored final No means an outcome cannot win; one that has won ends the set; everything else that could win must be in the set and trading, with an ask and a size; and the exchange itself must say that one of the listed outcomes wins when no named one does. A label is never enough: "Nobody", "Other", "None", "Field", "Draw" and "Tie" can all be names. Polymarket flags such an outcome (`negRiskOther`); on Kalshi a sentence of that outcome's own rules has to say it and resolve to Yes. Sets worded another way are lost on purpose.
+
+Live at 07:30 UTC, all exchanges: 399 one-winner lists looked at, 271 of them under $1 with no catch-all label and already set aside. Sets of this kind shown before: 1, the film chart. After: 0. Pairs across the two exchanges: 21 before and 21 after; each names the same person on both. None of the 57 matched questions is matched on a word such as "Other".
+
+The same claim elsewhere: the sum check on an opened event said "one of these must win, so one Yes of each pays exactly $1" and turned green under $1. It now says at most one wins, and has no green. Bets against every outcome do not use the word list. The base-rate line "one of n listed outcomes must win" does not read it either; it belongs to a registered record and is left as it is.
 
 Kept copies, so that none is served after the deploy:
 - `related-gaps:all`, `related-gaps:kalshi`, `related-gaps:polymarket`: a set of this kind without the new rule's number is dropped when read.

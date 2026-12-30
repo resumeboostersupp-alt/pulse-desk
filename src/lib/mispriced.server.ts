@@ -51,7 +51,7 @@ async function lockedPart(sql: Sql, venue: string | undefined, deadline: number)
     const found = (await sql.query(`select venue, id, to_char(closes_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as closes from bets where id = any($1::text[])`, [ids])) as unknown as Array<{ venue: string; id: string; closes: string | null }>;
     for (const r of found) closes[`${r.venue}|${r.id}`] = r.closes;
   }
-  const rows = withCash(sortLocked([...related.rows.filter((r) => setProven({ ...r, labels: r.legs.map((g) => g.label) })), ...fromGapLog(logRows, log?.lastAt ?? null, closes, venue, now)].filter((r) => setFresh(r.checkedAt, now))), cash?.rate ?? null);
+  const rows = withCash(sortLocked([...related.rows.filter((r) => setProven(r)), ...fromGapLog(logRows, log?.lastAt ?? null, closes, venue, now)].filter((r) => setFresh(r.checkedAt, now))), cash?.rate ?? null);
   return {
     rows: rows.slice(0, 25),
     headline: lockedHeadline(rows),

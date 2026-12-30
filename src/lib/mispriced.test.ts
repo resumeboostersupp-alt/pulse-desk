@@ -306,7 +306,7 @@ describe("review: a field is only money when every outcome that can win is in th
     const live = [
       { id: "a", state: "open" as const },
       { id: "b", state: "open" as const },
-      { id: "other", state: "open" as const },
+      { id: "other", state: "open" as const, rest: true },
       { id: "gone", state: "no" as const },
     ];
     assert.equal(fieldComplete(["a", "b", "other"], live, false), "complete");
@@ -323,17 +323,17 @@ describe("review: a field is only money when every outcome that can win is in th
 import { fieldMayEndWithNoWinner } from "./mispriced.ts";
 import { test as plainTest } from "node:test";
 plainTest("a one-winner field that can end with no winner is not a locked set", () => {
-  assert.equal(fieldMayEndWithNoWinner("Which AI will be the first to hit 1550 on Text Arena? (Before 2027)", ["Gemini", "Claude", "GPT", "Other"]), true);
-  assert.equal(fieldMayEndWithNoWinner("Which company reaches a $6T value by December 31?", ["Nvidia", "Apple", "Another company"]), true);
-  assert.equal(fieldMayEndWithNoWinner("Which company reaches a $6T value by December 31?", ["Nvidia", "Apple", "None of the above"]), false, "an outcome says nobody does");
-  assert.equal(fieldMayEndWithNoWinner("Who will win the 2028 presidential election?", ["A", "B", "Other"]), false);
-  assert.equal(fieldMayEndWithNoWinner("Which party wins the House in 2026?", ["Democrats", "Republicans"]), false);
+  assert.equal(fieldMayEndWithNoWinner("Which AI will be the first to hit 1550 on Text Arena? (Before 2027)"), true);
+  assert.equal(fieldMayEndWithNoWinner("Which company reaches a $6T value by December 31?"), true);
+  assert.equal(fieldMayEndWithNoWinner("Which company reaches a $6T value by December 31?"), true, "a label such as None of the above can be a name");
+  assert.equal(fieldMayEndWithNoWinner("Who will win the 2028 presidential election?"), false);
+  assert.equal(fieldMayEndWithNoWinner("Which party wins the House in 2026?"), false);
   const f = { venue: "kalshi", eventId: "KXARENA", event: "Which AI will be the first to hit 1550 on Text Arena? (Before 2027)", url: "u", closesAt: "2027-01-01T00:00:00Z", outcomes: [{ label: "Gemini", ask: 0.25 }, { label: "Other", ask: 0.2 }] } as unknown as Parameters<typeof fieldLocked>[0];
   assert.equal(fieldLocked(f, [{ ask: 0.25, size: 1000, rate: 0, roundUp: false }, { ask: 0.2, size: 1000, rate: 0, roundUp: false }], "2026-12-12T20:32:00Z", Date.parse("2026-12-12T20:32:00Z")), null, "read: locks in $1,106 on $777");
 });
 
 // kpm2 (2026-12-30): "locks in $54.36 on $16.64 after fees: 327%" was shown for a film chart, ten titles with no bid.
-import { coversUnnamed, FIELD_RULE, outcomeState, setFresh, setProven, type OutcomeState } from "./mispriced.ts";
+import { FIELD_RULE, outcomeState, restStated, setFresh, setProven, type OutcomeState } from "./mispriced.ts";
 // The field as stored at 07:03 UTC on 2026-12-30, row for row: [ticker's last part, title, ask]; no title had a bid.
 const FILMS: Array<[string, string, number]> = [["DRS", "Dr. Seuss' The Grinch", 0.13], ["BAD", "Bad Day", 0.01], ["DAD", "Daddy's Home 2", 0.01], ["EVE", "Ever After: A Cinderella Story", 0.01], ["KRA", "Krampus", 0.01], ["NOB", "Nobody", 0.01], ["REA", "Real Steel", 0.01], ["RIO", "Rio", 0.01], ["RIO2", "Rio 2", 0.01], ["STE", "Steps", 0.01]];
 const CHART = "#1 Netflix movie in Mexico · Dec 21 to 27, 2026? (Week of Dec 21 to 27, 2026)";
@@ -343,18 +343,23 @@ plainTest("the film chart whose list has a film called Nobody is not a set that 
   const got = findFieldYes([field(CHART, FILMS)]);
   assert.equal(got.found.length, 0);
   assert.equal(got.setAside, 1, "counted, not shown");
-  assert.equal(lock(field(CHART, FILMS)), null);
-  // The same prices with an outcome for every other film would be a set, and it says which rule made it.
-  const whole = field(CHART, [...FILMS, ["OTH", "Other", 0.3]]);
-  assert.equal(findFieldYes([whole]).found.length, 1);
-  assert.equal(lock(whole)?.rule, FIELD_RULE);
+  // Whatever a title says, its rules only name the film: the set is not whole even with every title trading.
+  const rules = (title: string) => ({ rules_primary: `If ${title} is the #1 film on Netflix in Mexico for the week of Dec 21 to 27, 2026, then the market resolves to Yes.` });
+  assert.equal(fieldComplete(FILMS.map((f) => f[0]), FILMS.map(([id, title]) => ({ id, state: "open", rest: restStated("kalshi", rules(title)) })), false), "no catch-all");
+  assert.equal(lock(field(CHART, [...FILMS, ["OTH", "Other", 0.3]]))?.rule, FIELD_RULE, "a set that is shown says which rule made it");
 });
-plainTest("a list without an outcome for everyone else is never whole, and a title is not read as one", () => {
-  assert.equal(coversUnnamed("Who will win?", ["Alice", "Bob"]), false);
-  assert.equal(coversUnnamed("Who will win?", ["Alice", "Nobody"]), false, "nobody winning does not cover an unlisted winner");
-  assert.equal(coversUnnamed("Who will win?", ["Alice", "Someone else"]), true);
-  assert.equal(coversUnnamed("Top song this week?", ["Alice", "Someone else"]), false, "a song can be called that");
-  assert.equal(coversUnnamed("Top song this week?", ["Alice", "Other"]), true);
+plainTest("an outcome covers everyone not named only when the exchange says so, not by its label", () => {
+  const k = (rules_primary: string) => restStated("kalshi", { yes_sub_title: "Other", rules_primary });
+  assert.equal(k("If a candidate not listed wins the election, then the market resolves to Yes."), true);
+  assert.equal(k("If someone other than those named above wins, then the market resolves to Yes."), true);
+  assert.equal(k("If none of the listed teams wins, then the market resolves to Yes."), true);
+  assert.equal(k("If Other is the #1 film, then the market resolves to Yes."), false, "a film can be called Other");
+  assert.equal(k("If a person not listed wins, then the market resolves to No."), false);
+  assert.equal(k("If Alice wins, the market resolves to Yes. Candidates not listed may be added later."), false);
+  assert.equal(k("If anyone other than Alice wins, then the market resolves to Yes."), false, "leaves out only Alice");
+  assert.equal(restStated("polymarket", { groupItemTitle: "Other" }), false);
+  assert.equal(restStated("polymarket", { groupItemTitle: "Other", negRiskOther: true }), true);
+  for (const label of ["Nobody", "None", "Draw", "Tie", "No one"]) assert.equal(findFieldYes([field("Who?", [["A", "A", 0.2], ["X", label, 0.2]])]).found.length, 0, label);
 });
 plainTest("only a stored final No means an outcome cannot win", () => {
   const k = (status: string, result = "") => outcomeState("kalshi", { status, result });
@@ -362,7 +367,7 @@ plainTest("only a stored final No means an outcome cannot win", () => {
   assert.deepEqual([k("determined", "no"), k("finalized", "no"), k("finalized", "yes"), k("finalized", "")], ["no", "no", "yes", "could"]);
   const p = (m: Record<string, unknown>) => outcomeState("polymarket", m);
   assert.deepEqual([p({}), p({ active: false }), p({ closed: true }), p({ closed: true, outcomePrices: '["0", "1"]' }), p({ closed: true, outcomePrices: '["1", "0"]' }), p({ closed: true, outcomePrices: '["0.5", "0.5"]' })], ["open", "could", "could", "no", "yes", "could"]);
-  const rest: Array<{ id: string; state: OutcomeState }> = [{ id: "a", state: "open" }, { id: "other", state: "open" }];
+  const rest: Array<{ id: string; state: OutcomeState; rest?: boolean }> = [{ id: "a", state: "open" }, { id: "other", state: "open", rest: true }];
   const whole = (state: OutcomeState) => fieldComplete(["a", "other"], [...rest, { id: "x", state }], false);
   assert.equal(whole("yes"), "decided", "one has already won: no set at all");
   assert.equal(whole("could"), "missing", "closed and waiting, or paused");
@@ -370,10 +375,9 @@ plainTest("only a stored final No means an outcome cannot win", () => {
   assert.equal(fieldComplete(["a", "x"], [{ id: "a", state: "open" }, { id: "x", state: "could" }], false), "missing", "a leg that is not trading cannot be bought");
 });
 plainTest("a kept set is judged again when it is read: by the rule that made it, and by its age", () => {
-  const labels = ["A", "Other"];
-  assert.equal(setProven({ kind: "field-yes", title: "Who wins?", labels }), false, "kept before the rule");
-  assert.equal(setProven({ kind: "field-yes", title: "Who wins?", labels, rule: FIELD_RULE }), true);
-  assert.equal(setProven({ kind: "field-yes", title: CHART, labels: FILMS.map((f) => f[1]), rule: FIELD_RULE }), false);
+  assert.equal(setProven({ kind: "field-yes", title: "Who wins?" }), false, "kept before the rule");
+  assert.equal(setProven({ kind: "field-yes", title: "Who wins?", rule: FIELD_RULE }), true);
+  assert.equal(setProven({ kind: "field-yes", title: "Who will be first before 2027?", rule: FIELD_RULE }), false);
   assert.equal(setProven({ kind: "ladder", title: "CPI" }), true);
   const now = Date.parse("2026-12-30T07:02:00Z");
   assert.equal(setFresh("2026-12-30T05:09:47.418Z", now), false, "it was served 112 minutes after its check");

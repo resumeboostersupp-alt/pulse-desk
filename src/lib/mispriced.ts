@@ -238,17 +238,23 @@ export function findThresholdPairs(rows: StoredBet[]): { pairs: PairCandidate[];
 // ------------------------------------------------------------------ (c) one-winner fields priced under a dollar
 
 /**
- * An outcome that stands for everyone not named, so that some listed outcome must win. Strict on purpose. "Nobody" and
- * "no one" are not here (kpm2, 2026-12-30): they say nobody wins, not that somebody unlisted does, and "Nobody" is also
- * a film. On a weekly film chart it was read as the catch-all, and ten titles nobody expected to win were shown as a
- * set that "locks in $54.36 on $16.64".
+ * Labels that MAY stand for everyone not named. A label proves nothing: any of them can also be a name. On 2026-12-30 a
+ * film called "Nobody" was read as one, and ten titles nobody expected to win were shown as a set that "locks in $54.36
+ * on $16.64". So this only picks which fields are worth asking the exchange about; restStated below decides.
  */
 export const CATCH_ALL = /^(other|others|any other\b.*|another (candidate|person|team|player|country|company|party)|someone else|anyone else|the field|field|none of the above|none of these|not listed)$/i;
-/** Questions whose outcomes are names of works, where a short everyday phrase can be a title: only the plain forms count there. */
-const TITLED_WORKS = /\b(movies?|films?|songs?|albums?|shows?|series|books?|tracks?|singles?|video games?|artists?|netflix|spotify|billboard|box office)\b/i;
-const PLAIN_CATCH_ALL = /^(other|others|none of the above|none of these|not listed)$/i;
-/** True when the list itself holds an outcome that wins if none of the named ones does. */
-export const coversUnnamed = (title: string, labels: readonly string[]): boolean => labels.some((l) => (TITLED_WORKS.test(String(title)) ? PLAIN_CATCH_ALL : CATCH_ALL).test(String(l).trim()));
+
+const REST_RULE = /\bnot (?:explicitly |individually |separately |otherwise )?(?:listed|named)\b|\bother than (?:those|any of (?:those|the)|the)\b[^.;]{0,60}\b(?:listed|named|above)\b|\bnone of the\b[^.;]{0,40}\b(?:listed|named|above)\b/i;
+/**
+ * Whether the exchange itself says this outcome wins when none of the named ones does (kpm2). Polymarket flags it
+ * (negRiskOther). Kalshi has no such flag, so its rules must say so in one sentence that resolves to Yes. Real sets
+ * whose rules word it another way are lost on purpose.
+ */
+export function restStated(venue: string, m: Record<string, unknown>): boolean {
+  if (venue === "polymarket") return m.negRiskOther === true;
+  const text = [m.rules_primary, m.rules_secondary].filter((x): x is string => typeof x === "string").join(". ");
+  return text.split(/[.;]\s/).some((line) => REST_RULE.test(line) && /\bresolves? (?:to )?["“]?yes\b/i.test(line) && !/\bresolves? (?:to )?["“]?no\b/i.test(line));
+}
 
 /** `feeRate`: a Kalshi outcome's series rate when stored (dataaudit3 item 5); 0.07 when null. */
 export type FieldRow = { venue: string; eventId: string; event: string; url: string; closesAt: string | null; outcomes: Array<{ id: string; label: string; ask: number | null; feeRate?: number | null }> };
@@ -257,8 +263,8 @@ export type FieldCandidate = FieldRow & { asks: number; fees: number; net: numbe
 /**
  * One-winner questions whose "yes" asks add to less than a dollar after the fees: buying one "yes" of every outcome
  * costs under a dollar and pays a dollar when one of them wins. That is only certain when one of them must win, so a
- * field counts as exhaustive only when it lists a catch-all ("Other", "Someone else"); without one, a winner nobody
- * listed loses every leg, and the field is set aside, counted but not shown as money. The stored fee rates are
+ * field is asked about only when it lists a catch-all ("Other", "Someone else"), and shown only when the exchange says
+ * that outcome covers every winner not named (restStated); without one, a winner nobody listed loses every leg, and the field is set aside, counted but not shown as money. The stored fee rates are
  * Kalshi's standard seven cents and Polymarket's none; the live check uses each market's own.
  * (The reverse, betting against every outcome when the bids add to more than a dollar, is the existing field check.)
  */
@@ -274,7 +280,7 @@ export function findFieldYes(fields: FieldRow[]): { found: FieldCandidate[]; set
     const fees = f.venue === "kalshi" ? f.outcomes.reduce((s, o) => s + kalshiRateOf(o.feeRate) * (o.ask as number) * (1 - (o.ask as number)), 0) : 0;
     const net = 1 - asks - fees;
     if (!(net > MIN_GAP)) continue;
-    const exhaustive = coversUnnamed(f.event, f.outcomes.map((o) => o.label));
+    const exhaustive = f.outcomes.some((o) => CATCH_ALL.test(o.label.trim()));
     if (!exhaustive) {
       setAside += 1;
       continue;
@@ -318,14 +324,15 @@ export function outcomeState(venue: string, m: Record<string, unknown>): Outcome
  * are added) is never certain either. Only "complete" fields are shown as money. Until kpm2 a Kalshi outcome that was
  * closed and waiting for its result counted as one that could not win.
  */
-export function fieldComplete(ours: string[], live: Array<{ id: string; state: OutcomeState }> | null, openEnded: boolean): "complete" | "missing" | "open-ended" | "decided" | "unknown" {
+export function fieldComplete(ours: string[], live: Array<{ id: string; state: OutcomeState; /** restStated: the exchange says it wins when no named one does. */ rest?: boolean }> | null, openEnded: boolean): "complete" | "missing" | "open-ended" | "decided" | "no catch-all" | "unknown" {
   if (!live || !live.length) return "unknown";
   if (openEnded) return "open-ended";
   if (live.some((m) => m.state === "yes")) return "decided";
   const have = new Set(ours);
   if (live.some((m) => m.state !== "no" && !have.has(m.id))) return "missing";
   const open = new Set(live.filter((m) => m.state === "open").map((m) => m.id));
-  return ours.every((id) => open.has(id)) ? "complete" : "missing";
+  if (!ours.every((id) => open.has(id))) return "missing";
+  return live.some((m) => m.rest === true && have.has(m.id)) ? "complete" : "no catch-all";
 }
 
 /** The rule a kept "one Yes of every outcome" set was made by. A copy kept before it carries no number and is not shown. */
@@ -333,8 +340,8 @@ export const FIELD_RULE = 2;
 /** The age past which a kept set is not shown as one that can be bought: the verdicts' own limit (VERDICT_RULE.maxQuoteAgeMin). */
 export const SET_SHOWN_MIN = 45;
 /** Whether a kept set still proves what it says: every kind but the field one is arithmetic on two nested or opposite bets. */
-export const setProven = (s: { kind: string; title: string; rule?: number | null; labels?: readonly string[] }): boolean =>
-  s.kind !== "field-yes" || (s.rule === FIELD_RULE && coversUnnamed(s.title, s.labels ?? []) && !fieldMayEndWithNoWinner(s.title, s.labels ?? []));
+export const setProven = (s: { kind: string; title: string; rule?: number | null }): boolean =>
+  s.kind !== "field-yes" || (s.rule === FIELD_RULE && !fieldMayEndWithNoWinner(s.title));
 /** Whether its check is recent enough to act on; a time that cannot be read is not. */
 export const setFresh = (checkedAt: string | null | undefined, now: number): boolean => {
   const text = String(checkedAt ?? "").trim();
@@ -439,17 +446,15 @@ export function pairLocked(c: PairCandidate, yesLevels: Level[], noLevels: Level
   };
 }
 
-const NO_WINNER_OUTCOME = /^(none of the above|none of these|none|no one|nobody|no winner|neither|no)\b/i;
 const RACE_TO_A_DATE = /\b(first to|before|until|by (?:the )?(?:end of |year[- ]end|eoy|q[1-4]|\d{4}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*))/i;
 
 /**
- * True when a one-winner question can end with NO listed outcome winning: a race to something by a date ("which will
- * be first to … before 2027") with no outcome that says nobody does. A catch-all such as "Other" covers a winner who
- * is not named; it does not cover nobody winning, so a "yes" on every outcome is not a lock there (dataaudit M2:
- * a Text Arena field read "locks in $1,106 on $777").
+ * True when a one-winner question can end with NO outcome winning: a race to something by a date ("which will be first
+ * to … before 2027"). Its "Other" covers a winner who is not named, not nobody winning, so a "yes" on every outcome is
+ * not a lock there (dataaudit M2: a Text Arena field read "locks in $1,106 on $777"). kpm2: a label such as "Nobody" no
+ * longer changes the answer, since a label can be a name.
  */
-export function fieldMayEndWithNoWinner(title: string, labels: readonly string[]): boolean {
-  if (labels.some((l) => NO_WINNER_OUTCOME.test(String(l).trim()))) return false;
+export function fieldMayEndWithNoWinner(title: string): boolean {
   return RACE_TO_A_DATE.test(String(title));
 }
 
@@ -458,8 +463,7 @@ export function fieldMayEndWithNoWinner(title: string, labels: readonly string[]
  * when the question can end with no listed outcome winning (the set then pays nothing, so it locks in nothing).
  */
 export function fieldLocked(f: FieldCandidate, legs: FieldLeg[], checkedAt: string, now: number): LockedRow | null {
-  const labels = f.outcomes.map((o) => o.label);
-  if (fieldMayEndWithNoWinner(f.event, labels) || !coversUnnamed(f.event, labels)) return null;
+  if (fieldMayEndWithNoWinner(f.event)) return null;
   const set = fieldYesSet(legs);
   if (!set || !(set.profit > 0)) return null;
   return {

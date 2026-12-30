@@ -429,13 +429,14 @@ export type SumCheck = {
   asksAfterFees1?: number | null;
   /** The prices added up (they should come to about $1 in a one-winner field). */
   prices: number;
-  /** Buying one Yes of every outcome costs less than the $1 one of them must pay, after fees. */
+  /** Buying one Yes of every outcome costs less than the $1 it pays if one of them wins, after fees. */
   under: boolean;
 };
 
 /**
- * The sum check for a one-winner field: one of the outcomes must win, so a Yes of every outcome pays exactly $1. If
- * the asks, fees in, add up to less, the prices disagree with each other. Only stored or just-read quotes are used,
+ * The sum check for a one-winner field: at most one of the outcomes wins, so a Yes of every outcome pays $1 if one
+ * does and nothing if none does (kpm2: it said one must; the exchanges do not say so). If the asks, fees in, add up to
+ * less than $1, either the prices disagree with each other or the market expects a winner who is not listed. Only stored or just-read quotes are used,
  * so a flag is "seen at <time>, may be gone"; a field with any outcome unquoted is never flagged.
  */
 export function sumCheck(venue: string, outcomes: EventOutcome[]): SumCheck {
