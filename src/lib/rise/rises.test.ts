@@ -61,3 +61,10 @@ test("too many missing sessions between is no window; the middle of an even coun
   assert.equal(R.findRises(spy, [...crowd(70), cut]).rises.main.filter((x) => x.w === 21 && x.to === d[40]).length, 0);
   assert.deepEqual([R.middle([1, 2, 3, 10]), R.middle([1, 2, 9])], [2.5, 2]);
 });
+
+test("a day without a SPY close starts and ends no window; the others are untouched", () => {
+  const up = stock("UP", (i) => (i < 40 ? 30 : 60)), hole = { d, c: d.map((_, i) => (i === 40 ? Number.NaN : 200)) };
+  const one = R.findRises(hole, [...crowd(70), up]).rises.main.filter((x) => x.w === 1);
+  assert.deepEqual(one, []);
+  assert.ok(R.findRises(hole, [...crowd(70), up]).rises.main.some((x) => x.w === 21 && x.to === d[41]));
+});

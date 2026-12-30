@@ -35,15 +35,26 @@ export function usualDollars(c: Float64Array, v: Float64Array): Float64Array {
   return out;
 }
 
+/** Stocks laid on one calendar, a row of numbers each, so the days' own text need not stay in memory. */
+export type Laid = { days: string[]; C: Float64Array[]; P: Float64Array[]; D: Float64Array[]; have: Int32Array[]; who: Array<Pick<Stock, "s" | "sector" | "doubts">> };
+export const laid = (days: string[]): Laid => ({ days, C: [], P: [], D: [], have: [], who: [] });
+export function lay(x: Laid, at: ReadonlyMap<string, number>, s: Stock): void {
+  const T = x.days.length;
+  const c = new Float64Array(T).fill(Number.NaN), p = new Float64Array(T).fill(Number.NaN), v = new Float64Array(T).fill(Number.NaN), h = new Int32Array(T + 1);
+  s.d.forEach((d, i) => { const t = at.get(d); if (t !== undefined) { c[t] = s.c[i]; p[t] = s.traded[i]; v[t] = s.vol[i] ?? Number.NaN; } });
+  for (let t = 0; t < T; t++) h[t + 1] = h[t] + (c[t] > 0 ? 1 : 0);
+  x.C.push(c); x.P.push(p); x.D.push(usualDollars(c, v)); x.have.push(h); x.who.push({ s: s.s, sector: s.sector, doubts: s.doubts });
+}
+
 export function findRises(spy: { d: string[]; c: number[] }, stocks: readonly Stock[], log: (m: string) => void = () => {}): Result {
-  const T = spy.d.length, N = stocks.length, at = new Map(spy.d.map((d, i) => [d, i]));
-  const C: Float64Array[] = [], P: Float64Array[] = [], D: Float64Array[] = [], have: Int32Array[] = [];
-  for (const s of stocks) {
-    const c = new Float64Array(T).fill(Number.NaN), p = new Float64Array(T).fill(Number.NaN), v = new Float64Array(T).fill(Number.NaN), h = new Int32Array(T + 1);
-    s.d.forEach((d, i) => { const t = at.get(d); if (t !== undefined) { c[t] = s.c[i]; p[t] = s.traded[i]; v[t] = s.vol[i] ?? Number.NaN; } });
-    for (let t = 0; t < T; t++) h[t + 1] = h[t] + (c[t] > 0 ? 1 : 0);
-    C.push(c); P.push(p); D.push(usualDollars(c, v)); have.push(h);
-  }
+  const at = new Map(spy.d.map((d, i) => [d, i])), x = laid(spy.d);
+  for (const s of stocks) lay(x, at, s);
+  return risesIn(spy, x, log);
+}
+
+/** The registered search. A day without a SPY close (NaN) starts and ends no window. */
+export function risesIn(spy: { d: string[]; c: ArrayLike<number> }, x: Laid, log: (m: string) => void = () => {}): Result {
+  const { C, P, D, have, who: stocks } = x, T = spy.d.length, N = stocks.length;
   const blank = (): Counts => ({ rises: 0, overSpyLine: 0, noMatch: 0, suspect: {}, heldBack: 0 });
   const per = () => Object.fromEntries(WINDOWS.map((w) => [w, blank()])) as Record<string, Counts>;
   const out: Result = { rises: { main: [], small: [] }, counts: { main: per(), small: per() }, suspects: { main: [], small: [] } };
@@ -51,7 +62,9 @@ export function findRises(spy: { d: string[]; c: number[] }, stocks: readonly St
   for (const w of WINDOWS) {
     const line = LINE[w], next = { main: new Int32Array(N), small: new Int32Array(N) }, nextSpy = { main: new Int32Array(N), small: new Int32Array(N) };
     for (let t = w; t < T; t++) {
-      const a = t - w, sp = spy.c[t] / spy.c[a], who: Record<List, number[]> = { main: [], small: [] };
+      const a = t - w, sp = spy.c[t] / spy.c[a];
+      if (!(sp > 0)) continue;
+      const who: Record<List, number[]> = { main: [], small: [] };
       for (let i = 0; i < N; i++) {
         const c0 = C[i][a], c1 = C[i][t];
         if (!(c0 > 0) || !(c1 > 0)) continue;
