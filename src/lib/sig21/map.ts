@@ -115,6 +115,7 @@ export const CELL_VERDICTS: Record<string, () => Promise<Record<string, Verdict>
   "2026-12-29-sig21-empty-cells-batch": async () => (await import("./ledger.ts")).sig21CellVerdicts(),
   "2026-12-30-sig22-coin-cells-batch": async () => (await import("../sig22/ledger.ts")).coinCellVerdicts(),
   "2026-12-30-sig25-faulty-ones-again": async () => (await import("../sig25/said.ts")).sig25CellVerdicts(),
+  "2026-12-30-strat2-bond-batch": async () => (await import("../strat2/said.ts")).bondCellVerdicts(),
 };
 
 type Entry = RegisterEntry & { strategyMap?: unknown };

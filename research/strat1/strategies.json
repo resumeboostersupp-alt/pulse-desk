@@ -840,17 +840,20 @@
    "when": "Nearly round the clock on weekdays, most in New York hours. The large moves come with jobs, prices and Fed days.",
    "costs": "Very low for Treasuries themselves; the bench takes 0.5% for a bond fund.",
    "hold": "A bond fund, or a Treasury bought from the government.",
-   "held": "Bond funds from about 2002 to 2006 on, daily Treasury yields by length, joined futures for ten years, policy rates of many countries by month.",
+   "held": "Daily Treasury yields by length from 1962, and what a bond of 2, 5, 10 and 20 to 30 years earned, worked out from them and checked against real funds. Bond funds from 2002 to 2006 on, joined futures for ten years, policy rates of many countries by month.",
    "missing": "Prices of single bonds. Futures by contract. How sure each company bond's rating was on past days.",
-   "unused": "Yields by length over several decades are public. Only trend rules on long Treasuries from 1951 to 1999 have used such years here; the curve questions have not been asked.",
-   "next": "Good. Returns of a bond of fixed length can be worked out from yields alone, fairly, over decades, with no failed company to miss.",
+   "unused": "Little. The curve questions of strat2 have used 1972 to 2026, trend rules 1951 to 1999. Forward rates and the measure of company credit have not been asked.",
+   "next": "Nothing more on these years. A new question needs data not yet stored: auctions, inflation bonds, forward rates or company credit.",
    "strategies": [
     {
      "name": "Own longer bonds when the curve is steep",
-     "family": null,
+     "family": "CARRY",
      "source": "campbellshiller",
-     "tests": [],
-     "note": "Tried on funds only"
+     "tests": [
+      "2026-12-30-strat2-bond-batch"
+     ],
+     "note": "Ten-year bond, 1972 to 2026: ahead of cash, not clearly ahead of always holding it",
+     "part": "Q1"
     },
     {
      "name": "Own longer bonds when forward rates are high",
@@ -861,10 +864,13 @@
     },
     {
      "name": "Roll down the curve",
-     "family": null,
+     "family": "CARRY",
      "source": "ilmanen",
-     "tests": [],
-     "note": "Yields by length are public and stored in part"
+     "tests": [
+      "2026-12-30-strat2-bond-batch"
+     ],
+     "note": "Four lengths, 1976 to 2026: no better than always holding the length it chose",
+     "part": "Q2"
     },
     {
      "name": "Follow the trend in bonds",
@@ -876,10 +882,13 @@
     },
     {
      "name": "Own short bonds with borrowed money instead of long ones",
-     "family": null,
+     "family": "LV",
      "source": "fp",
-     "tests": [],
-     "note": "Borrowing costs are stored as bill yields"
+     "tests": [
+      "2026-12-30-strat2-bond-batch"
+     ],
+     "note": "Two-year against ten-year, 1977 to 2026, half a point a year paid on what is borrowed",
+     "part": "Q3"
     },
     {
      "name": "Own company bonds for the extra yield",
@@ -894,6 +903,16 @@
      "source": "gz",
      "tests": [],
      "note": "Company bond funds are stored; the measure of mood is public and not stored"
+    },
+    {
+     "name": "Own long bonds over the last days of the month",
+     "family": "CAL",
+     "source": null,
+     "tests": [
+      "2026-12-30-strat2-bond-batch"
+     ],
+     "part": "Q4",
+     "note": "1962 to June 2002. The study (Hartley and Schwarz 2019) was not opened here. The same days on a long bond fund from 2007 did not pass either (2026-12-21-learn8-edge-scan)"
     },
     {
      "name": "Buy bonds before a Fed day",

@@ -3,10 +3,12 @@ import { test } from "node:test";
 import { found } from "./found.ts";
 import { foundBlock, foundPageOf, STATE_SAID } from "./words.ts";
 
-test("coins, currencies and commodities have a block; stocks, funds, indexes and rates have none", () => {
+test("coins, currencies, commodities, Treasury yields and bond funds have a block; stocks, other funds, indexes and rate futures have none", () => {
   assert.equal(foundPageOf("crypto", "BTC-USD"), "coins"); assert.equal(foundPageOf("fx", "EURUSD"), "currencies");
   assert.equal(foundPageOf("futures", "CL=F"), "energy"); assert.equal(foundPageOf("futures", "MCL=F"), "energy", "a small contract reads as its full-size one");
   assert.equal(foundPageOf("futures", "GC=F"), "metals"); assert.equal(foundPageOf("futures", "ES=F"), null); assert.equal(foundPageOf("equity", "AAPL"), null);
+  for (const id of ["^IRX", "^FVX", "^TNX", "^TYX", "TLT", "ief", "AGG", "HYG"]) assert.equal(foundPageOf("equity", id), "bonds", id);
+  for (const id of ["SPY", "^VIX", "^GSPC", "GLD"]) assert.equal(foundPageOf("equity", id), null, id);
 });
 test("the counts add up, no strategy points anywhere, and the word BUY is never used", () => {
   for (const page of Object.keys(found) as Array<keyof typeof found>) {
@@ -15,6 +17,11 @@ test("the counts add up, no strategy points anywhere, and the word BUY is never 
     assert.equal(n, found[page].length, b.summary); assert.equal(b.rows.length, found[page].length);
     assert.doesNotMatch(all, /\bBUY\b|bullish|bearish|will (rise|fall)|score/); assert.ok(b.rows.every((r) => Object.values(STATE_SAID).includes(r.said)));
   }
+});
+test("a bond page says what a rise in yields does, longer bonds losing more, and no other page does", () => {
+  const more = foundBlock("bonds").more ?? "", took = [...more.matchAll(/([\d.]+)% off a (\d+)-year/g)].map((x) => [Number(x[2]), Number(x[1])]);
+  assert.deepEqual(took.map((x) => x[0]), [2, 5, 10, 30]); assert.deepEqual(took.map((x) => x[1]), took.map((x) => x[1]).sort((a, b) => a - b));
+  assert.doesNotMatch(more, /\bBUY\b|should|bullish|bearish/); for (const p of ["coins", "energy", "metals", "currencies"] as const) assert.equal(foundBlock(p).more, undefined);
 });
 test("every state has its words, and the summary reads as written", () => {
   for (const rows of Object.values(found)) for (const [, state] of rows) assert.ok(state in STATE_SAID);

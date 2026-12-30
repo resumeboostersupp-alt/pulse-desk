@@ -4,8 +4,8 @@ The rounds were numbered market by market. We put them in the order of what can 
 
 | New order | Market | Fair tests | Days still unused | What to do |
 |---|---|---|---|---|
-| strat2 | Bonds and interest rates (was 8) | {bonds} | Decades of public yields by length. Trend rules on long Treasuries have used 1951 to 1999; the curve questions have used nothing | Work out what a bond of fixed length earned from the yields alone, then ask the curve questions once. No name can go missing, and costs are small. Draft batch below. |
-| strat3 | Currencies (was 11) | {fx} | Twenty years for interest gaps by month, the dollar's average interest and large traders' positions | Join the stored policy rates to the pairs first. All pairs rest on the same seven prices, so three or four questions at most. |
+| strat2 | Bonds and interest rates (was 8) | {bonds} | Done 2026-12-30. The curve questions have used 1972 to 2026, the month end 1962 to 2002, trend rules 1951 to 1999 | None of four passed; three were too close to call. Ask nothing more on these years. See research/strat2/audit.md. |
+| strat3 | Currencies (was 11) | {fx} | Twenty years for interest gaps by month, the dollar's average interest and large traders' positions | Join the stored policy rates to the pairs first, check that line against funds that pay the interest, then three questions at most. Brief: research/strat2/strat3-brief.md. |
 | strat4 | Energy (was 9) | {energy} | Daily prices of the first few contracts over decades, public as far as we know, not stored here | A data round first. We have not opened that record, so check that it is there and may be used. The curve questions wait for it. |
 | strat5 | Metals and farm goods (was 10) | {metals} | Gold and silver through funds that hold the metal; positions since 2006 have been used | Metals through the funds. Farm goods only inside one contract, up to about three weeks. |
 | strat6 | Foreign markets (was 6) | {foreign} | Monthly returns by region with failed companies in them, public, not stored here | A data round first. If the source refuses, drop it. |
@@ -23,7 +23,7 @@ Dropped, because they would only repeat:
 - Kalshi and Polymarket on the economy and prices, and on politics and the rest (were 16 and 17). Past days hold no price a buyer could have paid. Live records only.
 - Sports and props (was 18), and weather (was 19). Live records run on every part. Weather fills fastest. Read each when its own rules say so.
 
-## A first batch for strat2, not registered
+## The first batch for strat2, as drafted. It was amended, registered and run: research/strat2/audit.md
 
 Bonds of fixed length, 2, 5, 10 and 20 to 30 years, from public daily yields. Monthly decisions, one published setting each. The builder of strat2 must fix the bars, the power and the start dates before looking, and must first check that a bond worked out from yields follows the real bond funds since 2002.
 
