@@ -13,6 +13,7 @@ import { gatedHost, REFUSED_HOSTS } from "../ingest/refused-hosts.ts";
 import { hostsOf, LANES } from "../jobs/lanes.ts";
 import { GATE_HEADER, meteredFetch, NetMeter } from "../net-meter.ts";
 import { fromStopped, STOPPED_SOURCES, stoppedNotes } from "./stopped.ts";
+import { COLLEGE_VIEW } from "../algo25/college-view.ts";
 import type { OutsideQuestion, OutsideRead } from "./types.ts";
 
 aliasImports({ "@/lib/db": DB_STUB });
@@ -114,7 +115,7 @@ test("a figure stored before the stop is dropped, and the page's sentence stands
   assert.deepEqual(asked, [], "stored within the hour: nothing is asked");
   assert.deepEqual(got[0].reads.map((r) => r.id), ["polymarket-book"]);
   assert.deepEqual(got[1].reads, []);
-  assert.deepEqual(got[0].stopped, stoppedNotes(game));
-  assert.match(got[1].stopped?.[0] ?? "", /^T-Rank, a college basketball rating, is no longer read here/);
+  assert.deepEqual(got[0].stopped, [COLLEGE_VIEW.text, ...stoppedNotes(game)]);
+  assert.match(got[1].stopped?.[1] ?? "", /^T-Rank, a college basketball rating, is no longer read here/);
   assert.equal(got[2].stopped, undefined);
 });

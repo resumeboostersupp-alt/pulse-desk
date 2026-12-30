@@ -6,7 +6,8 @@
 //   late      empty before tip-off, filled in only after the game (then it can never be an input)
 // Answers hold counts, dates, status words and school names; never a rating.
 import { parseElo, parseGames } from "./cbb.ts";
-import { normSchool, schoolOf } from "../outside/college-hoops.ts";
+import { normSchool } from "../outside/college-hoops.ts";
+import { schoolNamed } from "./names.ts";
 
 type Row = Record<string, unknown>;
 const rowsOf = (json: unknown): Row[] => (Array.isArray(json) ? json.filter((r): r is Row => r != null && typeof r === "object" && !Array.isArray(r)) : []);
@@ -99,10 +100,10 @@ export function ratingChecks(elo: Readonly<Record<string, number>>, list: readon
   };
 }
 
-/** Names: what no school answers to, the schools no name reached, and every match made by another form (to be read by eye). */
+/** Names, by the whole-name rule a stored chance would use (algo25: the page's looser one gave USC Upstate to USC): what no school answers to, the schools no name reached, and every match made by another form (to be read by eye). */
 export function namesSeen(names: readonly string[], teams: readonly string[], list: readonly KeptGame[]) {
   const all = [...teams];
-  const hit = [...new Set(names)].sort().map((n) => [n, schoolOf(n, all)] as const);
+  const hit = [...new Set(names)].sort().map((n) => [n, schoolNamed(n, all)] as const);
   const reached = new Set(hit.map(([, t]) => t));
   const inGames = [...new Set(list.flatMap((g) => sidesOf(g).map((s) => s.team)))];
   return {
