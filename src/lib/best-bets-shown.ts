@@ -5,7 +5,8 @@
 // past the limit kpm1 set for every such mark (quote-age.ts). SHOWN rows only: the stored list, the daily record
 // written from it and its tests do not read this file. Pure.
 import { MAX_COMPARE_AGE_MIN, notCompared, quoteMinutes, tooOldToCompare, type QuoteLeg } from "./quote-age.ts";
-import { agoWords, staleLine, type BestBet, type BestBetsPart, type Leg } from "./best-bets.ts";
+import { agoWords, payoff, staleLine, type BestBet, type BestBetsPart, type Leg } from "./best-bets.ts";
+import { ORDER_SHARES, realCost, realCostWords } from "./real-cost.ts";
 
 export type AgedRow = { key: string; name: string; label: string; why: string; /** Its exchange said a leg is not trading. */ closed?: boolean };
 export type ShownBest = { part: BestBetsPart; aged: AgedRow[] };
@@ -18,6 +19,30 @@ export function comparedLegs(r: BestBet): QuoteLeg[] {
 }
 
 const aged = (l: Leg, now: number): Leg => ({ ...l, ageMin: quoteMinutes(l.quoteAt, now) });
+/**
+ * kpm3-c: what the row really costs for the shares that can be had (real-cost.ts), the figure every other surface shows.
+ * The list is worked out for 100 shares; where fewer stand at the price, Kalshi's rounding makes each dearer. Both legs
+ * of a pair are bought in the same number. A leg kept without its fee rate keeps the figure it was stored with.
+ */
+function atItsSize(r: BestBet, builtAt: string | null | undefined, now: number): BestBet {
+  if (r.setLegs.length) return r;
+  const known = [r.leg, ...(r.second ? [r.second] : [])].map((l) => l.size).filter((x): x is number => x != null && x > 0);
+  const order = r.second ? Math.min(ORDER_SHARES, ...known) : ORDER_SHARES;
+  const real = (l: Leg): Leg => {
+    const c = l.feeRate === undefined ? null : realCost(l.venue, l.price, l.size, l.feeRate, order);
+    return c ? { ...l, fee: c.fee, cost: c.cost, real: c } : l;
+  };
+  const leg = real(r.leg);
+  const second = r.second ? real(r.second) : null;
+  const cost = leg.cost + (second?.cost ?? 0);
+  if (Math.abs(cost - r.cost) < 1e-9) return { ...r, leg, second };
+  const built = Date.parse(builtAt ?? "");
+  const closes = r.payoff.days == null ? null : new Date((Number.isFinite(built) ? built : now) + r.payoff.days * 86400_000).toISOString();
+  // The sentence keeps the stored figures; it says so only when the tenth of a cent a reader sees is another.
+  const tenth = (x: number) => (x * 100).toFixed(1);
+  const sentence = tenth(cost) === tenth(r.cost) ? r.reason.sentence : `${r.reason.sentence} That was worked out for 100 shares; for what is on offer ${second ? "the two together cost" : "it costs"} ${second || !leg.real ? `${tenth(cost)}¢ with the fees` : realCostWords(leg.real)}.`;
+  return { ...r, leg, second, cost, payoff: payoff(cost, closes, now), reason: { ...r.reason, sentence } };
+}
 const oldest = (r: BestBet): number | null => {
   const ages = [r.leg.ageMin, ...(r.second ? [r.second.ageMin] : [])];
   return ages.some((a) => a == null) ? null : Math.max(...(ages as number[]));
@@ -33,7 +58,8 @@ export function shownBest(part: BestBetsPart, now: number): ShownBest {
     gone[k] = (gone[k] ?? 0) + 1;
   };
   const rows: BestBet[] = [];
-  for (const r of part.rows) {
+  for (const stored of part.rows) {
+    const r = atItsSize(stored, part.at, now);
     if (off.has(r.key)) {
       left.push({ key: r.key, name: r.name, label: r.reason.label, why: "", closed: true });
       drop(r);

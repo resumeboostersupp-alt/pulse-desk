@@ -10,6 +10,8 @@ import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Status } from "@/components/ui/status";
 import { Fold } from "@/components/ui/fold";
 import { breakEven, chancePct, closesText, money, orderFee, stakeFeeRate, storedWhen } from "@/components/ui/bet-format";
+import { RealCostText } from "@/components/real-cost";
+import { realCosts } from "@/lib/real-cost";
 import { leaderOf } from "@/lib/bets";
 import { nearSentence } from "@/lib/bets-board";
 import { whatMoved } from "@/lib/bet-moves";
@@ -175,7 +177,7 @@ function Cost({ detail }: { detail: BetDetail }) {
       )}
       {cost != null && (
         <p className="mt-3 text-sm text-muted">
-          Breaks even if right {breakEven(cost, shares > 0 ? fee / shares : rate * cost * (1 - cost))} times in 100.{" "}
+          <RealCostText cost={realCosts({ venue: detail.venue, ...o, feeRate: detail.feeRate })[side]} lead={`${side === "yes" ? "Yes" : "No"} really costs `} />. For your amount it breaks even if right {breakEven(cost, shares > 0 ? fee / shares : rate * cost * (1 - cost))} times in 100.{" "}
           {rate > 0 ? `Includes ${detail.venue === "kalshi" ? (rate === 0.07 ? "Kalshi's standard fee" : "this Kalshi series' fee") : unknownFee ? "Polymarket's highest listed taker fee (5%), because its listing gave no fee this page can work out," : `Polymarket's listed ${(rate * 100).toFixed(1)}% taker fee`} of about ${money(fee)}${detail.venue === "kalshi" ? "" : ", worked as the rate times the price times one less the price, a share; check the exchange's own figure before trading"}. ` : detail.venue === "kalshi" ? "This Kalshi series charges no taker fee. " : ""}
           {stored ? `This is the stored quote from ${storedWhen(ownStored(o, detail))}, not one asked of the exchange just now, so it may no longer be on offer. ` : ""}
           {available == null ? "The exchange did not give the size on offer at this price." : shares > available ? `Only ${count(available)} shares stand at this price, so an order this size would fill part of the way at worse prices.` : `${count(available)} shares stand at this price, enough for this order.`}

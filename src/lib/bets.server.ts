@@ -1181,7 +1181,7 @@ async function checkFields(fields: FieldGap[], deadline = Date.now() + 15000): P
   }
 }
 
-export type LiveQuote = { price: number | null; bid: number | null; ask: number | null; /** When the exchange gave it (ISO): up to a minute before the answer it is served in (LIVE_KEPT_MS; kpm2). */ at?: string };
+export type LiveQuote = { price: number | null; bid: number | null; ask: number | null; /** Shares standing at each, where the exchange gives them (kpm3-c). */ bidSize?: number | null; askSize?: number | null; /** When the exchange gave it (ISO): up to a minute before the answer it is served in (LIVE_KEPT_MS; kpm2). */ at?: string };
 
 /**
  * The quotes for the bets on screen, asked of the exchanges now. The stored list decides what is shown and in
@@ -1223,11 +1223,12 @@ export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }
     return Number.isFinite(v) && v >= 0 && v <= 1 ? v : null;
   };
   // A closed market keeps its stored quote; a bid above the ask is a book caught mid-change and is not a quote.
-  const quote = (bidIn: number | null, askIn: number | null, last: number | null): LiveQuote => {
+  const quote = (bidIn: number | null, askIn: number | null, last: number | null, sizes: { bid?: unknown; ask?: unknown } = {}): LiveQuote => {
     let bid = bidIn != null && bidIn > 0 ? bidIn : null;
     let ask = askIn != null && askIn < 1 ? askIn : null;
     if (bid != null && ask != null && bid > ask) bid = ask = null;
-    return { price: quoteOf(bid, ask, last), bid, ask };
+    const size = (x: unknown) => (x != null && Number(x) > 0 && Number.isFinite(Number(x)) ? Number(x) : null);
+    return { price: quoteOf(bid, ask, last), bid, ask, bidSize: bid == null ? null : size(sizes.bid), askSize: ask == null ? null : size(sizes.ask) };
   };
   const clean = (list: string[]) => [...new Set(list.filter((id) => typeof id === "string" && /^[A-Za-z0-9._-]{1,80}$/.test(id)))].slice(0, 200);
   const kalshi = fromKept("kalshi", clean(ids.kalshi));
@@ -1242,7 +1243,7 @@ export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }
     const now = Date.now();
     for (const m of (body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? []) {
       if (!m || typeof m.ticker !== "string") continue;
-      const q = openOnExchange("kalshi", m) ? quote(unit(m.yes_bid_dollars), unit(m.yes_ask_dollars), unit(m.last_price_dollars)) : null;
+      const q = openOnExchange("kalshi", m) ? quote(unit(m.yes_bid_dollars), unit(m.yes_ask_dollars), unit(m.last_price_dollars), { bid: m.yes_bid_size_fp, ask: m.yes_ask_size_fp }) : null;
       liveKept.set(`kalshi|${m.ticker}`, { at: now, quote: q, ...(q ? {} : { why: whyShut("kalshi", m) }) });
       if (q) quotes[`kalshi|${m.ticker}`] = { ...q, at: new Date(now).toISOString() };
       else notTrading(`kalshi|${m.ticker}`, whyShut("kalshi", m));
@@ -2028,7 +2029,7 @@ export type QuestionRow = {
   outcomes: number;
   exclusive: boolean;
   /** The highest-priced outcomes, best first, at most five. */
-  top: Array<{ id: string; outcome: string; other: string; price: number | null; bid: number | null; ask: number | null; /** The move over the last day. */ change: number | null; /** When THIS outcome's price was read (kpm2; ISO). Absent from an older server. */ at?: string | null; /** Its exchange said it is not trading, and why (kpm2-b); attached by loadQuestions. */ shut?: ShutWhy }>;
+  top: Array<{ id: string; outcome: string; other: string; price: number | null; bid: number | null; ask: number | null; /** The move over the last day. */ change: number | null; /** When THIS outcome's price was read (kpm2; ISO). Absent from an older server. */ at?: string | null; /** Its exchange said it is not trading, and why (kpm2-b); attached by loadQuestions. */ shut?: ShutWhy; /** Shares at the best bid and ask, and the fee rate (kpm3-c). Absent from an older server. */ bidSize?: number | null; askSize?: number | null; feeRate?: number | null }>;
   /** The largest move over the last day of any outcome in the question. */
   move: number | null;
   /** How sure the crowd is of the most likely outcome. */
@@ -2134,7 +2135,7 @@ async function pageOutcomes(sql: Sql, rows: Array<Record<string, unknown>>, cate
     params.push(category);
     extra += ` and b.category = $${params.length}`;
   }
-  const cols = `b.id, b.outcome, b.other, b.price, b.bid, b.ask, b.change_day as change, to_char(b.seen_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at`; // kpm2: each outcome's own read time
+  const cols = `b.id, b.outcome, b.other, b.price, b.bid, b.ask, b.bid_size, b.ask_size, b.fee_rate, b.change_day as change, to_char(b.seen_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at`; // kpm2: each outcome's own read time
   const found = (await sql.query(
     `select b.venue, 'e:' || b.event_id as key, ${cols} from bets b join unnest($1::text[], $2::text[]) as k(venue, ref) on b.venue = k.venue and b.event_id = k.ref where ${extra}
      union all
@@ -2310,7 +2311,7 @@ export async function searchQuestions(sql: Sql, query: BetQuery, opts: { pageSiz
         volume: Number.isFinite(Number(row.volume_all)) ? Number(row.volume_all) : 0,
         outcomes: Number(row.outcomes),
         exclusive,
-        top: (top ?? []).map((o) => ({ id: String(o.id), outcome: String(o.outcome), other: String(o.other ?? ""), price: n(o.price), bid: n(o.bid), ask: n(o.ask), change: n(o.change), at: typeof o.at === "string" ? o.at : null })),
+        top: (top ?? []).map((o) => ({ id: String(o.id), outcome: String(o.outcome), other: String(o.other ?? ""), price: n(o.price), bid: n(o.bid), ask: n(o.ask), change: n(o.change), at: typeof o.at === "string" ? o.at : null, bidSize: n(o.bid_size), askSize: n(o.ask_size), feeRate: n(o.fee_rate) })),
         sure: n(row.sure),
         move: n(row.move),
       };

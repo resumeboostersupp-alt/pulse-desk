@@ -88,8 +88,61 @@ the first" stays refused: that is a name.
 
 Requests to an exchange added: none. The live check reads the list it already read. The diagnostic makes one query more.
 
+## Part c: what a bet really costs (kpm3-c, 2026-12-30)
+
+One function, `src/lib/real-cost.ts`: the price of a share with the exchange's own fee on it, for 100 shares or for as
+many as stand at the best price when that is fewer. The words are the same everywhere: "47.8¢ with the fee, for the 12 on
+offer". Where no size was read it says "size not known".
+
+| Where | Before | Now |
+|---|---|---|
+| A board line | The cost above the middle price, and two break-even chances, for ONE share | The real cost of Yes and of No |
+| An opened market | Fees for a few order sizes; the note gave 7¢ as the rate even on series that charge half | The real cost, the other exchange's too, and the series' own rate |
+| Event card | The fee on 100 shares, whatever was on offer | The fee for what is on offer |
+| Questions | No cost | The shown side's real cost, from the live quote where there is one |
+| An opened question | Your own amount only | The same figure, then your own amount |
+| Best bets, a single row | The fee on 100 shares | The fee for what is on offer; the row says so when that changes the figure |
+| Best bets, a pair | Each leg on 100 shares | Both legs in the same number: the smaller of the two on offer |
+
+**The fees, as the site holds them.** Kalshi: 7% (or the series' own rate, stored) of price × (1 − price), rounded up to
+the cent once an order. That rounding is from Kalshi's schedule as noted in the code; it was not read again today.
+Polymarket: the rate its listing gives, or 5%, the highest it lists, when it gives none (its fee page, read 2026-12-14).
+
+**Depth.** The site stores the shares at the best price for Kalshi and none for Polymarket's list. No order book is stored
+past the best price, so there is no average through depth on the lists. The function can walk a book, and does so in the
+test, but no page uses that part yet. An opened market still shows what $25 and $100 pay through the book it just read.
+
+Ten made-up bets, worked by hand and held by the test:
+
+| # | Exchange | Price | On offer | Rate | Fee on the order | Cost of a share |
+|---|---|---|---|---|---|---|
+| 1 | Kalshi | 46¢ | 500 | 7% | 0.07 × 100 × 0.46 × 0.54 = $1.7388, up to $1.74 | 47.74¢ |
+| 2 | Kalshi | 46¢ | 12 | 7% | $0.208656, up to $0.21 | 47.75¢ |
+| 3 | Kalshi | 46¢ | 1 | 7% | $0.0174, up to $0.02 | 48.00¢ |
+| 4 | Kalshi, an index series | 50¢ | 100 | 3.5% | $0.875, up to $0.88 | 50.88¢ |
+| 5 | Kalshi, a series with no fee | 30¢ | 250 | 0 | 0 | 30.00¢ |
+| 6 | Kalshi | 5¢ | not known | 7% | $0.3325, up to $0.34 | 5.34¢ |
+| 7 | Kalshi | 5¢ | 3 | 7% | $0.009975, up to $0.01 | 5.33¢ |
+| 8 | Polymarket | 40¢ | not known | 4% | $0.96 | 40.96¢ |
+| 9 | Polymarket | 72¢ | not known | 0 | 0 | 72.00¢ |
+| 10 | Polymarket | 20¢ | 40 | none given: 5% | $0.32 | 20.80¢ |
+
+`src/lib/real-cost.test.ts` draws the board line and the Questions row, works out the card's and Best bets' figures from
+the same quote, and fails when one differs.
+
+Left as it is:
+
+- Best bets is still ordered, and its daily record still written, on the fee for 100 shares. The test compares the
+  record's rows before and after.
+- "Gap after fees" between the exchanges, the verdicts and "Spread after fees" keep their registered sizes.
+- The favourites list keeps its own two columns, for 100 shares and for one.
+
+Requests to an exchange added: none. Queries added: none; one existing query returns three columns more.
+
 ## Changelog lines
 
 - fix: Kalshi turns the site away a few times a day, and each time its prices stop for 15 minutes. All parts of the site now ask Kalshi one at a time in one line, and a refusal to one part stops the others at once.
 - data: Each time an exchange turns the site away, the health record now keeps the reason it gave and how much the site had asked just before, so the cause can be told.
 - fix: The check for "buy every outcome for under a dollar" now knows three more ways Kalshi says an outcome covers everyone not named. It accepts one only when every group it names is in the set and settles on the same words.
+- feature: Bets on Kalshi and Polymarket now show what a share really costs: the price with the exchange's fee, for the number of shares on offer. The board, event cards, Questions and Best bets all use the same figure, and say when the size is not known.
+- fix: An opened Kalshi market now names that series' own fee rate. The note said 7¢ even where the series charges half of that.

@@ -11,6 +11,7 @@ import { BEST_BETS_RULE, BEST_SHOWN_FIRST, REASON_LABEL, REASON_WHAT, glanceCost
 import { useMinute } from "@/lib/use-minute";
 import { shownBest } from "@/lib/best-bets-shown";
 import { MAX_COMPARE_AGE_MIN, quoteMinutes } from "@/lib/quote-age";
+import { RealCostText } from "@/components/real-cost";
 import { Section } from "@/components/ui/section";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
@@ -40,7 +41,7 @@ function LegLine({ l, lead }: { l: Leg; lead?: string }) {
   return (
     <span>
       {lead}
-      <strong>{VENUE[l.venue]}</strong>: {l.side === "yes" ? "Yes" : "No"} at <span className="num">{cents(l.price)}</span> + <span className="num">{cents(l.fee)}</span> fee = <span className="num font-semibold">{cents(l.cost)}</span>
+      <strong>{VENUE[l.venue]}</strong>: {l.side === "yes" ? "Yes" : "No"} at <span className="num">{cents(l.price)}</span> + <span className="num">{cents(l.fee)}</span> fee: <span className="num font-semibold">{l.real ? <RealCostText cost={l.real} /> : cents(l.cost)}</span>
       <span className="text-muted"> · {l.size != null ? `about ${Math.round(l.size).toLocaleString("en-US")} shares at that price` : "size at that price not stored"} · quote {agoMin(l.ageMin)}</span>
     </span>
   );
@@ -270,7 +271,7 @@ export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
           ))}
         </ol>
         <p className="px-4 pb-3 text-xs text-muted">
-          The five reasons: {BEST_BETS_RULE.order.map((t) => `${REASON_LABEL[t]}: ${REASON_WHAT[t]}`).join(" ")} Costs are per share, price plus fee (Kalshi&apos;s fee on a 100-contract order; Polymarket&apos;s listed rate, 5% where none is stored). The order and the weights were written down before any outcome was read and are not tuned to results.
+          The five reasons: {BEST_BETS_RULE.order.map((t) => `${REASON_LABEL[t]}: ${REASON_WHAT[t]}`).join(" ")} Costs are per share, price plus fee. The list is worked out for 100 shares; where fewer stand at the price, the row shows what those cost (Kalshi&apos;s fee rounds up to the cent on each order; Polymarket&apos;s listed rate, 5% where none is stored). The order and the weights were written down before any outcome was read and are not tuned to results.
         </p>
       </Fold>
       {part.records && part.records.length > 0 && (

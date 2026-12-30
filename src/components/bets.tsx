@@ -30,6 +30,8 @@ import { Fold } from "@/components/ui/fold";
 import { View, ViewBar, openPanel, useViewLive } from "@/components/ui/page-views";
 import { BET_SEARCH_EVENT, betQueryOf, takeBetSearch, withBetQuery } from "@/lib/bet-search-request";
 import { chancePct, moveBesideLive, storedWhen } from "@/components/ui/bet-format";
+import { RealCostText } from "@/components/real-cost";
+import { realCosts } from "@/lib/real-cost";
 import { WrongRecord } from "@/components/bet-accuracy";
 import { LiveQuote } from "@/components/ui/live-quote";
 import { betUnderlying } from "@/lib/bet-underlying";
@@ -72,6 +74,9 @@ export function Question({ row, pending = false, rank, open, onToggle, watched, 
   const pick = line?.pick ?? null;
   // kpm2: the age beside a row is the shown price's own, not the newest read in the whole list.
   const reads = lineReads(line?.lead.id, next.map((o) => o.id), row.top);
+  // kpm3-c: what the shown side really costs, from its own outcome's quote.
+  const own = row.top.find((o) => o.id === line?.lead.id);
+  const pays = own && line ? realCosts({ venue: row.venue, ...own })[line.lead.yesSide ? "yes" : "no"] : null;
   const under = betUnderlying(row.title);
   return (
     <li ref={self} className={`scroll-mt-20 ${open ? "bg-surface-2/40" : ""}`}>
@@ -112,6 +117,7 @@ export function Question({ row, pending = false, rank, open, onToggle, watched, 
                 <LiveQuote id={under.id} kind={under.kind} fallback={null} staleAge={false} />
               </span>
             )}
+            {!shut && pays && <span className="mt-0.5 block text-[13px] text-muted"><RealCostText cost={pays} lead={`${line?.lead.yesSide ? "Yes" : "No"} really costs `} /></span>}
             {!shut && next.length > 0 && <span className="mt-0.5 block truncate text-[13px] text-muted">then {next.map((o) => `${o.outcome} ${chancePct(o.price)}`).join(", ")}{reads.nextUnknown ? <span data-next-read=""> · read at a time not stored</span> : reads.nextAt ? <span data-next-read=""> · <ReadAt at={reads.nextAt} every="30 min" /></span> : null}</span>}
             {/* bets5: the question's verdict reason and tested record (the badge leads the right-hand column). */}
             {!shut && <VerdictLines verdict={row.verdict} venue={row.venue} outcome={row.verdict?.outcome} className="mt-0.5" />}
@@ -272,7 +278,7 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra, frame }:
   // A ranking order already keeps out what is settled, and a search or the starred list shows exactly what was asked for.
   const keepSettled = decided || watching || !!q || sort === "movers" || sort === "sure" || sort === "open" || sort === "payout";
   /** The last live read that answered, kept so the timed re-read of the stored list does not drop it (audit M10). */
-  const lastLive = useRef<{ at: string; quotes: Record<string, { price: number | null; bid: number | null; ask: number | null; at?: string }>; refused: boolean; shut: string[]; why?: Record<string, ShutWhy> } | null>(null);
+  const lastLive = useRef<{ at: string; quotes: Record<string, { price: number | null; bid: number | null; ask: number | null; bidSize?: number | null; askSize?: number | null; at?: string }>; refused: boolean; shut: string[]; why?: Record<string, ShutWhy> } | null>(null);
   /** Questions on screen whose shown outcome the exchange said is not trading just now (moved to the end, labelled). */
   const [shutRows, setShutRows] = useState<Set<string>>(new Set());
   const [liveWhy, setLiveWhy] = useState<Record<string, ShutWhy>>({});
@@ -298,7 +304,7 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra, frame }:
           quoted.add(String(o.id));
           // The day's move comes from the stored list. Once the live price has left the stored one by a point or
           // more, that move is out of date (an in-play game can swing tens of points in minutes), so it is not shown.
-          return { ...o, price: quote.price, bid: quote.bid, ask: quote.ask, at: quote.at ?? read.at, change: moveBesideLive(o.price, quote.price, o.change) };
+          return { ...o, price: quote.price, bid: quote.bid, ask: quote.ask, bidSize: quote.bidSize ?? null, askSize: quote.askSize ?? null, at: quote.at ?? read.at, change: moveBesideLive(o.price, quote.price, o.change) };
         });
         if (row.exclusive && top.length > 1) top.sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
         // A question counts as live only when the outcome shown as its leader has a live quote: a batch cut short
