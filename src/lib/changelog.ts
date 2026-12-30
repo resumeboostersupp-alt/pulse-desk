@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Seven more tests can be read when their day comes",
+    changes: [
+      { kind: "model", text: "Seven older tests now have a judge, each switched off: big-move chances (two tests), the drivers model and its readings, the Under $10 count, the top-ten lists, and reports as a trigger. None has been read. The first is due around 10 February 2027." },
+      { kind: "data", text: "How those judges pick their sessions was written into the Tests list before any count was made. No pass mark changed." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "What stocks did after company results",
     changes: [
       { kind: "model", text: "We followed 96,609 company results since 2012 to see whether stocks rise after them. They did not do better than similar stocks by enough to pay for the trade, whatever the first reaction was. So results alone do not make a BUY here, and companies that failed since are missing, which flatters the figures." },
