@@ -2,6 +2,7 @@
 // stores them so the site can search them. Read-only against both exchanges:
 // nothing here can place an order.
 import type { Terms } from "@/lib/bet-terms";
+import { polyRaw, type PolyRaw } from "@/lib/algo29/state";
 import { shutCounts, whyShut, type ShutWhy } from "@/lib/shut-markets";
 import { playedSql } from "@/lib/game-day";
 import { spellCities } from "@/lib/bet-media/teams";
@@ -115,18 +116,25 @@ async function kalshiBets(deadline: number, from: string): Promise<{ bets: Bet[]
   return { bets, pages, whole: false, refused: false, next: cursor, failed: false, ended: false };
 }
 
-async function polymarketBets(deadline: number): Promise<{ bets: Bet[]; pages: number; refused: boolean }> {
+async function polymarketBets(deadline: number): Promise<{ bets: Bet[]; pages: number; refused: boolean; scores: PolyRaw[] }> {
   const bets: Bet[] = [];
+  // algo29: what these same answers say of the score of a running NFL or NHL game; no request of its own.
+  const scores: PolyRaw[] = [];
   let pages = 0;
   // The feed is very large, so it is read most-traded first, fifty events at a time, until the time runs out.
   for (; pages < 12 && timeLeft(deadline) > 1000; pages++) {
     const { status, body } = await getJson(`${POLYMARKET}/events?closed=false&active=true&limit=50&offset=${pages * 50}&order=volume24hr&ascending=false`, timeLeft(deadline), "lists");
-    if (isRefusal(status)) return { bets, pages, refused: true };
+    if (isRefusal(status)) return { bets, pages, refused: true, scores };
     if (!Array.isArray(body) || !body.length) break;
-    for (const event of body) bets.push(...fromPolymarket(event as Parameters<typeof fromPolymarket>[0]));
+    const readAt = new Date().toISOString();
+    for (const event of body) {
+      bets.push(...fromPolymarket(event as Parameters<typeof fromPolymarket>[0]));
+      const score = polyRaw(event, readAt);
+      if (score) scores.push(score);
+    }
     await sleep(250);
   }
-  return { bets, pages, refused: false };
+  return { bets, pages, refused: false, scores };
 }
 
 /** Stored Polymarket bets asked about per refresh by sweepClosedListed, a hundred to a request. */
@@ -314,6 +322,8 @@ export async function refreshBets(sql: Sql, force = false, deadline = Date.now()
   if (!from) await sql`insert into kv (key, value, at) values ('bets-pass', ${JSON.stringify(startedAt?.at ?? "")}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   const kalshi = await kalshiBets(started + budget / 2, from);
   const poly = await polymarketBets(Date.now() + budget / 2);
+  // algo29: kept only while its switch is on (/api/jobs?mode=algo29-on&what=record); never fails the refresh.
+  if (poly.scores.length) await import("@/lib/algo29/live.server").then((m) => m.keepPolyScores(sql, poly.scores)).catch(() => 0);
   const saveCursor = () => sql`insert into kv (key, value, at) values ('bets-cursor', ${JSON.stringify(kalshi.next)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   // A market can appear under two events, or on two pages if the list shifts while it is read. Keep one, and only
   // what can be shown: a price from 0 to 1, a bid below the ask, an outcome with a name.
@@ -875,7 +885,10 @@ export async function runBetsHotJob(sql: Sql, nowMs = Date.now()): Promise<HotJo
   if (!ids.kalshi.length && !ids.polymarket.length) return done(true, "no open traded bets stored: nothing asked");
   // kpm2-c: with the reading plan's switch on, the places of markets known to be over go to others (reading-plan.ts).
   const plan = await import("@/lib/reading-plan.server").then((m) => m.planHot(sql, ids.kalshi));
-  const got = await liveQuotes({ ...ids, kalshi: plan.ids }, Date.now() + 25_000);
+  const scores = new Map<string, PolyRaw>();
+  const got = await liveQuotes({ ...ids, kalshi: plan.ids }, Date.now() + 25_000, scores);
+  // algo29: a score minutes old when the BUY job runs; off until switched on, and it never fails the re-read.
+  if (scores.size) await import("@/lib/algo29/live.server").then((m) => m.keepPolyScores(sql, [...scores.values()])).catch(() => 0);
   await saveRefusals(sql);
   await flushCounts(sql).catch(() => undefined);
   // The plan's added quotes are for the lists visitors see: they never enter bet_snaps, which registered tests read.
@@ -1199,7 +1212,8 @@ const liveKept = new Map<string, { at: number; quote: LiveQuote | null; why?: Sh
 /** For tests: forget the kept live quotes. */
 export const forgetLiveQuotes = () => liveKept.clear();
 
-export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }, deadline = Date.now() + 12000): Promise<{ at: string; quotes: Record<string, LiveQuote>; refused: boolean; shut: string[]; /** Why each is not trading, in the exchange's terms (kpm2-b). */ why: Record<string, ShutWhy> }> {
+/** `scores` (algo29): takes what a market's own event says of a running NFL or NHL game, where the answer carries it. */
+export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }, deadline = Date.now() + 12000, scores?: Map<string, PolyRaw>): Promise<{ at: string; quotes: Record<string, LiveQuote>; refused: boolean; shut: string[]; /** Why each is not trading, in the exchange's terms (kpm2-b). */ why: Record<string, ShutWhy> }> {
   const quotes: Record<string, LiveQuote> = {};
   // betsnext2 (debug2 B3): the markets the exchange answered for and said are not trading (halted in play, closed),
   // as venue|id. They used to be thrown away, so a halted game could lead "Most traded" until the next list read.
@@ -1266,6 +1280,8 @@ export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }
     const now = Date.now();
     for (const m of Array.isArray(body) ? (body as Array<Record<string, unknown>>) : []) {
       if (!m || m.id == null) continue;
+      const score = scores && Array.isArray(m.events) ? polyRaw(m.events[0], new Date(now).toISOString()) : null;
+      if (score) scores!.set(score.eventId, score);
       const q = openOnExchange("polymarket", m) ? quote(unit(m.bestBid), unit(m.bestAsk), unit(m.lastTradePrice)) : null;
       liveKept.set(`polymarket|${String(m.id)}`, { at: now, quote: q, ...(q ? {} : { why: whyShut("polymarket", m) }) });
       if (q) quotes[`polymarket|${String(m.id)}`] = { ...q, at: new Date(now).toISOString() };

@@ -11,7 +11,7 @@ export const VERDICT_CTX_KEPT_MS = 5 * 60_000;
 /** kv key of this rule's graded record (written by the bets5-verdicts job). */
 export const RECORD_KEY = "bets5-verdict-record";
 
-export type VerdictContext = { /** kpm5: the sources Kalshi lists for its series, for the rule check of a matched pair. */ series?: import("@/lib/best-bets").SeriesSources | null; /** kpm5: matched pairs whose rules pay on different things, by the Kalshi listing (pair-check.server.ts pairPays). */ pays?: ReadonlyMap<string, readonly string[]>; at: number; cells: RecordCell[]; refs: Map<string, FairRef>; record: RecordIn; /** bets6: the ladder edge's record line and its few words (kv bets6-ladder-record); absent before its job ran. */ ladderLine?: string | null; ladderWords?: string | null; /** bets7: the history v2 backtest's judgement and cells (kv bets7-history-v2); null before its first judged run. */ historyGate?: import("@/lib/bets7").HistoryGate | null; /** bets8: the v2 history BUYs' own forward record line (kv bets8-forward-record); absent before its job ran. */ v2Line?: string | null; /** buys14: our own forecasts as BUYs; null until one of their after-fee tests has passed. */ own?: import("@/lib/buys14/own-buy").OwnBuys | null };
+export type VerdictContext = { /** kpm5: the sources Kalshi lists for its series, for the rule check of a matched pair. */ series?: import("@/lib/best-bets").SeriesSources | null; /** kpm5: matched pairs whose rules pay on different things, by the Kalshi listing (pair-check.server.ts pairPays). */ pays?: ReadonlyMap<string, readonly string[]>; at: number; cells: RecordCell[]; refs: Map<string, FairRef>; record: RecordIn; /** bets6: the ladder edge's record line and its few words (kv bets6-ladder-record); absent before its job ran. */ ladderLine?: string | null; ladderWords?: string | null; /** bets7: the history v2 backtest's judgement and cells (kv bets7-history-v2); null before its first judged run. */ historyGate?: import("@/lib/bets7").HistoryGate | null; /** bets8: the v2 history BUYs' own forward record line (kv bets8-forward-record); absent before its job ran. */ v2Line?: string | null; /** buys14: our own forecasts as BUYs; null until one of their after-fee tests has passed. */ own?: import("@/lib/buys14/own-buy").OwnBuys | null; /** algo29: what the line under a BUY on a running game is made from; null while its switch is off. */ scores?: import("@/lib/algo29/show").KeptLines | null };
 /** kv key of the ladder edge's record (written by the bets5-verdicts job since bets6). */
 export const LADDER_RECORD_KEY = "bets6-ladder-record";
 
@@ -87,7 +87,7 @@ export async function venueRecord(sql: Sql): Promise<NonNullable<RecordIn["byVen
 }
 
 async function loadContext(sql: Sql, now: number): Promise<VerdictContext> {
-  const [cells, live, own, related, byVenue, ladder, historyGate, v2Line, ownChance, series, pays] = await Promise.all([
+  const [cells, live, own, related, byVenue, ladder, historyGate, v2Line, ownChance, series, pays, scores] = await Promise.all([
     import("@/lib/bet-value.server").then((m) => m.valueRecord(sql)).then((r) => r.cells).catch(() => [] as RecordCell[]),
     import("@/lib/bet-models/reference.server").then((m) => m.liveKept(sql, now)).catch(() => null),
     ownRecord(sql).catch(() => undefined),
@@ -99,6 +99,7 @@ async function loadContext(sql: Sql, now: number): Promise<VerdictContext> {
     import("@/lib/buys14/own-buy.server").then((m) => m.ownBuys(sql, now)).catch(() => null),
     import("@/lib/best-bets.server").then((m) => m.seriesSources(sql)).catch(() => null),
     import("@/lib/pair-check.server").then((m) => m.pairPays(sql, now)).catch(() => undefined),
+    import("@/lib/algo29/live.server").then((m) => m.shownLines(sql, now)).catch(() => null),
   ]);
   const refs = new Map<string, FairRef>();
   const states = new Map((live?.records ?? []).map((r) => [r.family as string, r.state as string]));
@@ -117,7 +118,7 @@ async function loadContext(sql: Sql, now: number): Promise<VerdictContext> {
       testState: state ? (FAMILY_STATE[state] ?? state) : null,
     });
   }
-  return { at: now, cells, refs, record: { own, related, byVenue }, ladderLine: ladder?.line ?? null, ladderWords: ladder?.words ?? null, historyGate, v2Line, own: ownChance, series, pays };
+  return { at: now, cells, refs, record: { own, related, byVenue }, ladderLine: ladder?.line ?? null, ladderWords: ladder?.words ?? null, historyGate, v2Line, own: ownChance, series, pays, scores };
 }
 
 const kept = new WeakMap<object, { at: number; p: Promise<VerdictContext> }>();

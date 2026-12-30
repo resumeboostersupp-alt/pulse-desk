@@ -5,7 +5,8 @@ name: Bets verdicts (bets5)
 # an hour, inside the database's write window (the first ten minutes of each half hour): it writes each BUY verdict the
 # board shows once (table bet_verdicts), grades the written ones whose markets have settled (bet_results, the site's own
 # grading) and keeps the record in kv. Store only: no exchange or other host is asked. It is not a collector step and
-# takes nothing from the grade lane. :05 and :35, after the bets grading job (:02 and :32) has re-read the most traded
+# takes nothing from the grade lane. algo29 (2026-12-30, off until switched on): at most one request to the NHL's own score
+# answer a run, only while an NHL game with an open bet is on. :05 and :35, after the bets grading job (:02 and :32) has re-read the most traded
 # quotes, and still inside the window.
 # bets6 (2026-12-19): GitHub started this job inside the window in 5 of 38 runs (12-15 to 12-19), so most BUY verdicts
 # were never written to the record. It now waits for minute 5 to 8 of the next half hour (scripts/wait-db-window.sh).

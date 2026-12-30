@@ -81,6 +81,8 @@ export type ShownVerdict = Verdict & {
   wasCall?: Verdict["call"];
   /** buys14: the call is our own forecast's, whose forward test passed: the plain word, and the entry its rule is in. */
   proven?: true;
+  /** algo29: what a chance that knows the score says beside this BUY, on a running NFL or NHL game; it never changes the call. */
+  score?: import("./algo29/buy.ts").ScoreLine;
   ruleId?: string;
 };
 

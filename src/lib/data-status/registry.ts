@@ -726,6 +726,8 @@ export const OPS_TABLES: Readonly<Record<string, string>> = {
   bet_view_marks: "a forward record (2026-12-12-bet-outside-view-forward): judged on Track record",
   bet_ladder_marks: "a forward record (2026-12-22-outside1-ladder-forward): the outside-view ladder beside the market once a day, judged on Track record",
   bet_rules: "the start of the settlement rule of each paired bet and each bet traded in the last day, refreshed by the bets run: shown beside the pair and as the one-sentence \"how it settles\" on a board card; its terms column (kpm4) holds the rules' own sentences on who decides, ties, called-off events, early close and the wait for the money",
+  game_states: "the score of running NFL and NHL games as the site read it, with the time of the read (algo29, off until switched on): what a BUY could have known; counts in /api/jobs?mode=algo29-status",
+  score_chances: "a forward record (2026-12-30-algo29-score-buys-nhl-forward and -nfl-forward): beside each open bet on a running game the chance worked out from the score, off until switched on; read once on 2027-05-01 (NHL) and 2028-02-20 (NFL)",
   game_start_facts: "every start of a game the site has been told (algo27), kept hourly by the bets run from its own stores: says whether a stored daily price was taken before or after the start; decides no test",
   bet_grade_checks: "when the grading job last asked each closed bet's exchange and what it answered (bookkeeping): judged by /api/health's bets grading finding",
   catalyst_filings: "the catalyst identifier's filing history; its filings step is off by default: judged by that step's collector note",
