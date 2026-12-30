@@ -139,6 +139,31 @@ Left as it is:
 
 Requests to an exchange added: none. Queries added: none; one existing query returns three columns more.
 
+## Part d: cheap Yes in Best bets (kpm3-d, 2026-12-30)
+
+**What puts them there.** All 10 of the 37 single bets counted at 08:30Z on 2026-12-30 were "Outside view differs": 5 on
+Kalshi, 5 on Polymarket (research/algo23/audit.md). The rule lists an outcome when outside sources that price the same
+question differ from its price by more than their own spread, the cost to act and what the price's age can move. It does
+not look at how cheap the side is.
+
+**Is that rule's test open?** Yes: 2026-12-12-bestbets-outside-forward, judged once on 2027-06-30. No result was read.
+
+**May the page's order put them last?** No, not by a builder. The entries say so in three places:
+
+1. The record is "the top 20 rows of the 'Best bets right now' list exactly as shown", with each row's rank. Another order
+   on the page would make the record describe a list nobody saw.
+2. Even after a reason fails its test, "demoting or removing the rows is then the owner's decision, recorded as an
+   amendment". Before it is judged there is less ground, not more.
+3. "A changed rule is a NEW entry with a new start date."
+
+The cheap-Yes test also asked something else: every actively traded bet at 2 to 20 cents, with no outside view behind it. It
+lost clearly, and is a good reason to doubt these rows, but it did not test them. Each such row already carries that result.
+
+**What the owner could decide.** An amendment from a named date: rows that lean to a Yes at 2 to 20 cents go after the
+others of the same reason, on the page and in the record alike, with rows before and after that date reported apart.
+
+No code changed for this part.
+
 ## Changelog lines
 
 - fix: Kalshi turns the site away a few times a day, and each time its prices stop for 15 minutes. All parts of the site now ask Kalshi one at a time in one line, and a refusal to one part stops the others at once.
