@@ -1,12 +1,12 @@
 {
- "upTo": "2026-12-30-algo27-prices-during-games",
- "entries": 756,
+ "upTo": "2026-12-30-rise9-before-the-rise",
+ "entries": 757,
  "strategies": 360,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
-  "described": 99,
+  "described": 100,
   "rule": 181
  },
  "counts": {

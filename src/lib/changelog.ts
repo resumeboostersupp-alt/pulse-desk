@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "What was there the day before a big rise",
+    changes: [
+      { kind: "model", text: "We asked what could be seen the day before a stock rose 15%. Of seven things tested on 488,416 past stock-days, none pointed to a rise rather than a fall. Results due soon bring bigger moves in both directions." },
+      { kind: "feature", text: "A stock's page now says what was there the day before its past big one-day rises, how often the same things were there on ordinary days, and that most of it cannot be seen before." },
+      { kind: "data", text: "The site now keeps takeover and merger papers from the company filing lists it already reads, so they can later be checked beside big rises." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Bet prices taken during games",
     changes: [
       { kind: "fix", text: "On a question's page, the site's daily prices now say when one was taken after the game had started, so it is not mistaken for a price from before it." },
