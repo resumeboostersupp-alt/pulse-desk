@@ -27,7 +27,6 @@ export type CellTest = { id: string; measure: Measure; verdict: Verdict; why: st
 export type Cell = { family: FamilyId; market: MarketId; state: State; tests: CellTest[]; why: string | null };
 
 type Why = readonly [families: string, markets: string, state: "open" | "nodata" | "nosense", why: string];
-const COIN = "no coin price history is kept where a study can read it";
 const FOUR = "only four bond funds are kept with their interest added back, too few to rank against each other";
 /** Why a cell has no test. The first line that fits a cell is its reason; a line for a cell that has a test is not used. */
 export const EMPTY: readonly Why[] = [
@@ -49,7 +48,8 @@ export const EMPTY: readonly Why[] = [
   ["NEWS", "B", "nodata", "stored news is tagged by company, not by bond"],
   ["LTR LV", "B", "nodata", FOUR],
   ["XM REV", "B", "nodata", FOUR],
-  ["SQ DIP REV LTR LV VM LEAD CARRY BUY XM", "K", "nodata", COIN],
+  ["LTR", "K", "nodata", "the coin prices kept go back nine years at most: one five-year look and little after it"],
+  ["LEAD", "K", "open", "daily closes are kept, but no published rule with fixed settings names what leads coins"],
   ["SQ DIP REV LTR LV VM LEAD CAL FLOW MODEL BUY XM", "L M S F C X B", "open", "daily closes are stored"],
 ];
 
@@ -92,6 +92,7 @@ export const WORK: readonly Work[] = [
   { cell: "VM L", looks: 100, cost: 0.5, fresh: 1, note: "large stocks move together: close to the void test on stock funds" },
   { cell: "VM M", looks: 100, cost: 0.5, fresh: 1, note: "as large stocks" },
   { cell: "VM S", looks: 100, cost: 1, fresh: 1, note: "as large stocks, dearer to trade" },
+  { cell: "LEAD K", looks: 100, cost: 1, fresh: 2, note: "no published rule to copy; choosing a leader now would be a search" },
   { cell: "LV C", looks: 100, cost: 0.2, fresh: 1, note: "calm and wild commodities differ by kind, not by chance" },
   { cell: "LV X", looks: 60, cost: 0.1, fresh: 1, note: "six currencies" },
   { cell: "LTR C", looks: 25, cost: 0.2, fresh: 2, note: "about two separate five-year periods" },
@@ -115,6 +116,7 @@ export const SINCE: Record<string, string> = {
 /** Entries whose cells have a verdict each: read from the entry's own results. */
 export const CELL_VERDICTS: Record<string, () => Promise<Record<string, Verdict> | null>> = {
   "2026-12-29-sig21-empty-cells-batch": async () => (await import("./ledger.ts")).sig21CellVerdicts(),
+  "2026-12-30-sig22-coin-cells-batch": async () => (await import("../sig22/ledger.ts")).coinCellVerdicts(),
 };
 
 type Entry = RegisterEntry & { strategyMap?: unknown };

@@ -115,4 +115,5 @@ export const SAMPLES: Record<string, readonly string[]> = {
   "2026-12-30-sig22-pages-buy-coins-history": ["cells.0.cash.whole.days"],
   "2026-12-30-sig22-pages-buy-commodities-history": ["cells.0.cash.whole.days"],
   "2026-12-30-sig22-pages-buy-currencies-history": ["cells.0.cash.whole.days"],
+  "2026-12-30-sig22-coin-cells-batch": ["cells.0.whole.months"],
 };

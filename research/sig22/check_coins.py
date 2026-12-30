@@ -14,6 +14,13 @@ def lay(days, pairs):
         if at.get(d): last = at[d]
         out.append(last)
     return out
+def tame(v, id=""):
+    """A one-day move above 1,000% counts as nothing: later prices are scaled so that day stands still."""
+    out, k = list(v), 1.0
+    for i in range(1, len(v)):
+        if ok(v[i - 1]) and abs(v[i] / v[i - 1] - 1) > 10: k *= v[i - 1] / v[i]; print(f"  counts as nothing: {id}, session {i}, x{v[i] / v[i - 1]:.1f}")
+        out[i] = v[i] * k
+    return out
 def squeeze(c):
     n = len(c); mid, up, wide = [nan] * n, [nan] * n, [nan] * n
     for t in range(19, n):
@@ -49,7 +56,7 @@ def score(ms):
 
 def study(w, plant=None):
     spy = [b["day"] for b in w["spy"]]; days = [d for d in spy if w["cash"]["d"][0] <= d <= END]; T = len(days)
-    cash = lay(days, zip(w["cash"]["d"], w["cash"]["v"])); C = [lay(days, zip(n["td"], n["tc"])) for n in sorted(w["names"], key=lambda n: n["id"])]
+    cash = lay(days, zip(w["cash"]["d"], w["cash"]["v"])); C = [tame(lay(days, zip(n["td"], n["tc"])), n["id"]) for n in sorted(w["names"], key=lambda n: n["id"])]
     N = len(C); ends = [t for t in range(T - 1) if days[t][:7] != days[t + 1][:7]]
     lag = {"ahead": 0, "same": 0}.get(plant, 1)
     x = [[(c[t + lag + 1] / c[t + lag] - cash[t + lag + 1] / cash[t + lag]) if t + 2 < T and ok(c[t + lag]) else nan for t in range(T)] for c in C]
@@ -66,7 +73,7 @@ def study(w, plant=None):
                     for i, c in enumerate(C):
                         if not e or not ok(c[ends[e - 1]]): continue
                         v = dev(moves(c, ends[e - 1], t)) ** 2; seen[i].append(v)
-                        if len(seen[i]) >= 24:
+                        if len(seen[i]) >= 24 and v > 0:  # a month with no movement (a hole in the chart) gives no weight
                             for u in span: W[i][u] = min(1.5, mean(seen[i]) / v)
                     continue
                 back = 21 if rule == "REV" else 756
