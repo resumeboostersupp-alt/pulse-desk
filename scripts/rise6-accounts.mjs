@@ -17,13 +17,15 @@ import { doubter, readMarket } from "./rise3-after.mjs";
 export const ID = "2026-12-30-rise6-long-slow-winners";
 /** Written before the spread was measured: looking forward is run only if the smallest lead that would be found 8 times in 10 at the register's own line is no more than this. */
 export const GATE = { 252: 0.05, 756: 0.15 };
+/** The figures of 43 in 100 main-list stocks are loaded so far, so two stocks are drawn for each purchase: the spread is that of the whole list. */
+const DRAWS = 2;
 const mean = (a) => (a.length ? a.reduce((p, q) => p + q, 0) / a.length : null), mid = (a) => { const s = a.filter((x) => x != null).sort((p, q) => p - q), n = s.length; return n ? (n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; };
 const nextDay = (d) => new Date(Date.parse(d) + 86_400_000).toISOString().slice(0, 10);
 const FIGURES = ["sales", "salesGrowth", "profit", "profitBefore", "cash", "margin", "marginBefore", "shareChange", "debt", "grossOnAssets", "assetGrowth", "interestCover"];
 
 /** The market with each stock's filed figures. */
 export function setting(dir, figures) {
-  const m = readMarket(dir), by = new Map(), at = new Map(m.days.map((d, i) => [d, i]));
+  const m = readMarket(dir), by = new Map();
   let companies = 0, bad = 0;
   for (const f of readdirSync(figures).filter((x) => /^fh-\d+\.jsonl\.gz$/.test(x)).sort()) for (const line of gunzipSync(readFileSync(`${figures}/${f}`)).toString("utf8").split("\n")) {
     if (!line) continue;
@@ -33,12 +35,8 @@ export function setting(dir, figures) {
     companies++; by.set(String(j.symbol).toUpperCase().replace(/[-/]/g, "."), rows);
   }
   const rows = m.syms.map((s) => by.get(s) ?? null);
-  // the last session at or before a day; the price then over today's price is the splits still to come
   const last = (d) => { let lo = 0, hi = m.days.length; while (lo < hi) { const k = (lo + hi) >> 1; if (m.days[k] <= d) lo = k + 1; else hi = k; } return lo - 1; };
-  const share = (i, d) => { for (let t = Math.max(0, last(d)); t < m.days.length; t++) if (m.C[i][t] > 0) return m.P[i][t] / m.C[i][t]; return 1; };
-  /** New shares for each old one between two days; closes to the cent make tiny differences, so under 4% is none. */
-  const split = (i) => (from, to) => { const x = share(i, from) / share(i, to); return Math.abs(Math.log(x)) < 0.04 ? 1 : x; };
-  return { m, rows, all: by, companies, bad, at, last, figuresAt: (i, day) => (rows[i] ? Q.figuresAt(rows[i], day, split(i)) : null) };
+  return { m, rows, all: by, companies, bad, last, figuresAt: (i, day) => (rows[i] ? Q.figuresAt(rows[i], day, Q.splitsOf(m.days, m.C[i], m.P[i])) : null) };
 }
 /** The last session of June, 2012 to the last year whose three years end before the closed ones. */
 export function starts(m) {
@@ -73,7 +71,7 @@ function counts(dir, figures, out) {
 const inverse = (p, df) => { let lo = 0, hi = 1e4; for (let k = 0; k < 100; k++) { const q = (lo + hi) / 2; if (B.studentTail(q, df) > p) lo = q; else hi = q; } return (lo + hi) / 2; };
 /** Every first filing with all four marks, bought once a company until its hold is over; then a stock drawn by lot in its place. */
 function power(dir, figures, out) {
-  const x = setting(dir, figures), { m } = x, r = lots(20261230), bad = doubter(m), j = { note: "The days are those on which companies showed all four marks. The stocks priced are others, drawn by lot, seed 20261230: no price of a company with the marks after its filing was read. Before costs, closes, without dividends. Only the spread is kept, not the mean.", gate: GATE, h: {} };
+  const x = setting(dir, figures), { m } = x, r = lots(20261230), bad = doubter(m), j = { note: "The days are those on which companies showed all four marks. The stocks priced are others, drawn by lot, seed 20261230: no price of a company with the marks after its filing was read. Two for each purchase, since the figures of fewer than half of the stocks are loaded so far. Before costs, closes, without dividends. Only the spread is kept, not the mean.", gate: GATE, h: {} };
   const seen = [];
   for (let i = 0; i < m.syms.length; i++) { const rows = x.rows[i]; if (!rows) continue; const ends = new Set(); for (const q of rows) { if (ends.has(q[1])) continue; ends.add(q[1]); const a = x.last(q[0]); if (a < 0 || a + 1 >= m.days.length || !L.tradeable(m, i, a)) continue; const f = x.figuresAt(i, nextDay(q[0])); if (f && f.end === q[1] && Q.allFour(f)) seen.push([a, i]); } }
   seen.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
@@ -81,10 +79,10 @@ function power(dir, figures, out) {
   for (const h of [252, 756]) {
     const until = new Map(), calls = seen.filter(([a, i]) => { const t = a + h; if (t >= m.days.length || touchesHeldBack(m.days[a], m.days[t]) || (until.get(i) ?? -1) > a) return false; until.set(i, t); return true; });
     const rows = [], who = new Set(calls.map(([a, i]) => a * 8192 + i));
-    for (const [a] of calls) for (let k = 0; k < 30; k++) {
+    for (const [a] of calls) for (let k = 0, got = 0; k < 60 && got < DRAWS; k++) {
       const i = r.int(m.syms.length); if (!L.tradeable(m, i, a) || who.has(a * 8192 + i) || !(m.C[i][a + h] > 0) || bad(i, a, a + h)) continue;
       const g = (L.likeAt(m, i, a, (q) => m.C[q][a + h] > 0 && !bad(q, a, a + h))?.ids ?? []).map((q) => m.C[q][a + h] / m.C[q][a] - 1); if (g.length < L.LIKE.least) continue;
-      rows.push({ a, x: m.C[i][a + h] / m.C[i][a] - 1 - mean(g) }); break;
+      rows.push({ a, x: m.C[i][a + h] / m.C[i][a] - 1 - mean(g) }); got++;
     }
     const s = B.statOf(rows, h), days = [...new Set(calls.map((c) => c[0]))].sort((p, q) => p - q), n = tried.own + tried.others + 1;
     let apart = 0, end = -1; for (const a of days) if (a >= end) { apart++; end = a + h; }

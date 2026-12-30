@@ -1,0 +1,1132 @@
+{
+ "note": "Counts only: no price after a start was read. Figures as first filed, by the year they became public; marks are [yes, known].",
+ "companiesWithFigures": 1955,
+ "unreadable": 0,
+ "onTheBoard": 1466,
+ "years": {
+  "2009": {
+   "companies": 89,
+   "sales": 5,
+   "salesGrowth": 0,
+   "profit": 5,
+   "profitBefore": 0,
+   "cash": 5,
+   "margin": 5,
+   "marginBefore": 0,
+   "shareChange": 62,
+   "debt": 42,
+   "grossOnAssets": 4,
+   "assetGrowth": 9,
+   "interestCover": 3,
+   "daysFromPeriodToPublic": {
+    "middle": 36,
+    "nineInTen": 41
+   }
+  },
+  "2010": {
+   "companies": 249,
+   "sales": 83,
+   "salesGrowth": 5,
+   "profit": 97,
+   "profitBefore": 5,
+   "cash": 97,
+   "margin": 83,
+   "marginBefore": 5,
+   "shareChange": 194,
+   "debt": 123,
+   "grossOnAssets": 53,
+   "assetGrowth": 98,
+   "interestCover": 44,
+   "daysFromPeriodToPublic": {
+    "middle": 36,
+    "nineInTen": 55
+   }
+  },
+  "2011": {
+   "companies": 793,
+   "sales": 220,
+   "salesGrowth": 79,
+   "profit": 280,
+   "profitBefore": 93,
+   "cash": 276,
+   "margin": 220,
+   "marginBefore": 80,
+   "shareChange": 538,
+   "debt": 319,
+   "grossOnAssets": 156,
+   "assetGrowth": 270,
+   "interestCover": 150,
+   "daysFromPeriodToPublic": {
+    "middle": 39,
+    "nineInTen": 56
+   }
+  },
+  "2012": {
+   "companies": 862,
+   "sales": 608,
+   "salesGrowth": 210,
+   "profit": 810,
+   "profitBefore": 274,
+   "cash": 801,
+   "margin": 608,
+   "marginBefore": 215,
+   "shareChange": 815,
+   "debt": 406,
+   "grossOnAssets": 438,
+   "assetGrowth": 803,
+   "interestCover": 417,
+   "daysFromPeriodToPublic": {
+    "middle": 40,
+    "nineInTen": 73
+   }
+  },
+  "2013": {
+   "companies": 954,
+   "sales": 669,
+   "salesGrowth": 579,
+   "profit": 874,
+   "profitBefore": 787,
+   "cash": 865,
+   "margin": 667,
+   "marginBefore": 593,
+   "shareChange": 882,
+   "debt": 468,
+   "grossOnAssets": 482,
+   "assetGrowth": 851,
+   "interestCover": 463,
+   "daysFromPeriodToPublic": {
+    "middle": 40,
+    "nineInTen": 71
+   }
+  },
+  "2014": {
+   "companies": 1084,
+   "sales": 759,
+   "salesGrowth": 639,
+   "profit": 968,
+   "profitBefore": 850,
+   "cash": 970,
+   "margin": 753,
+   "marginBefore": 650,
+   "shareChange": 990,
+   "debt": 544,
+   "grossOnAssets": 532,
+   "assetGrowth": 949,
+   "interestCover": 511,
+   "daysFromPeriodToPublic": {
+    "middle": 40,
+    "nineInTen": 71
+   }
+  },
+  "2015": {
+   "companies": 1188,
+   "sales": 865,
+   "salesGrowth": 719,
+   "profit": 1094,
+   "profitBefore": 933,
+   "cash": 1091,
+   "margin": 858,
+   "marginBefore": 730,
+   "shareChange": 1099,
+   "debt": 611,
+   "grossOnAssets": 604,
+   "assetGrowth": 1075,
+   "interestCover": 571,
+   "daysFromPeriodToPublic": {
+    "middle": 40,
+    "nineInTen": 69
+   }
+  },
+  "2016": {
+   "companies": 1266,
+   "sales": 946,
+   "salesGrowth": 820,
+   "profit": 1189,
+   "profitBefore": 1058,
+   "cash": 1181,
+   "margin": 943,
+   "marginBefore": 833,
+   "shareChange": 1177,
+   "debt": 663,
+   "grossOnAssets": 650,
+   "assetGrowth": 1180,
+   "interestCover": 626,
+   "daysFromPeriodToPublic": {
+    "middle": 40,
+    "nineInTen": 68
+   }
+  },
+  "2017": {
+   "companies": 1377,
+   "sales": 1001,
+   "salesGrowth": 904,
+   "profit": 1278,
+   "profitBefore": 1177,
+   "cash": 1274,
+   "margin": 999,
+   "marginBefore": 936,
+   "shareChange": 1260,
+   "debt": 719,
+   "grossOnAssets": 709,
+   "assetGrowth": 1269,
+   "interestCover": 663,
+   "daysFromPeriodToPublic": {
+    "middle": 40,
+    "nineInTen": 68
+   }
+  },
+  "2018": {
+   "companies": 1499,
+   "sales": 1097,
+   "salesGrowth": 949,
+   "profit": 1397,
+   "profitBefore": 1248,
+   "cash": 1390,
+   "margin": 1097,
+   "marginBefore": 979,
+   "shareChange": 1351,
+   "debt": 783,
+   "grossOnAssets": 775,
+   "assetGrowth": 1368,
+   "interestCover": 731,
+   "daysFromPeriodToPublic": {
+    "middle": 40,
+    "nineInTen": 67
+   }
+  },
+  "2019": {
+   "companies": 1608,
+   "sales": 1354,
+   "salesGrowth": 1053,
+   "profit": 1516,
+   "profitBefore": 1365,
+   "cash": 1509,
+   "margin": 1353,
+   "marginBefore": 1073,
+   "shareChange": 1460,
+   "debt": 861,
+   "grossOnAssets": 840,
+   "assetGrowth": 1488,
+   "interestCover": 749,
+   "daysFromPeriodToPublic": {
+    "middle": 39,
+    "nineInTen": 66
+   }
+  },
+  "2020": {
+   "companies": 1674,
+   "sales": 1457,
+   "salesGrowth": 1296,
+   "profit": 1623,
+   "profitBefore": 1476,
+   "cash": 1617,
+   "margin": 1457,
+   "marginBefore": 1316,
+   "shareChange": 1564,
+   "debt": 936,
+   "grossOnAssets": 910,
+   "assetGrowth": 1607,
+   "interestCover": 782,
+   "daysFromPeriodToPublic": {
+    "middle": 40,
+    "nineInTen": 70
+   }
+  },
+  "2021": {
+   "companies": 1782,
+   "sales": 1503,
+   "salesGrowth": 1383,
+   "profit": 1681,
+   "profitBefore": 1580,
+   "cash": 1677,
+   "margin": 1503,
+   "marginBefore": 1416,
+   "shareChange": 1701,
+   "debt": 974,
+   "grossOnAssets": 909,
+   "assetGrowth": 1643,
+   "interestCover": 843,
+   "daysFromPeriodToPublic": {
+    "middle": 40,
+    "nineInTen": 64
+   }
+  },
+  "2022": {
+   "companies": 1832,
+   "sales": 1608,
+   "salesGrowth": 1410,
+   "profit": 1791,
+   "profitBefore": 1636,
+   "cash": 1789,
+   "margin": 1607,
+   "marginBefore": 1460,
+   "shareChange": 1791,
+   "debt": 996,
+   "grossOnAssets": 981,
+   "assetGrowth": 1755,
+   "interestCover": 879,
+   "daysFromPeriodToPublic": {
+    "middle": 40,
+    "nineInTen": 62
+   }
+  },
+  "2023": {
+   "companies": 1858,
+   "sales": 1656,
+   "salesGrowth": 1547,
+   "profit": 1838,
+   "profitBefore": 1770,
+   "cash": 1842,
+   "margin": 1651,
+   "marginBefore": 1587,
+   "shareChange": 1826,
+   "debt": 970,
+   "grossOnAssets": 999,
+   "assetGrowth": 1822,
+   "interestCover": 876,
+   "daysFromPeriodToPublic": {
+    "middle": 40,
+    "nineInTen": 65
+   }
+  },
+  "2024": {
+   "companies": 1881,
+   "sales": 1668,
+   "salesGrowth": 1570,
+   "profit": 1863,
+   "profitBefore": 1804,
+   "cash": 1863,
+   "margin": 1667,
+   "marginBefore": 1620,
+   "shareChange": 1849,
+   "debt": 966,
+   "grossOnAssets": 1005,
+   "assetGrowth": 1834,
+   "interestCover": 887,
+   "daysFromPeriodToPublic": {
+    "middle": 39,
+    "nineInTen": 66
+   }
+  },
+  "2025": {
+   "companies": 1915,
+   "sales": 1702,
+   "salesGrowth": 1582,
+   "profit": 1893,
+   "profitBefore": 1826,
+   "cash": 1894,
+   "margin": 1699,
+   "marginBefore": 1631,
+   "shareChange": 1882,
+   "debt": 986,
+   "grossOnAssets": 1025,
+   "assetGrowth": 1862,
+   "interestCover": 927,
+   "daysFromPeriodToPublic": {
+    "middle": 39,
+    "nineInTen": 63
+   }
+  },
+  "2026": {
+   "companies": 1944,
+   "sales": 1726,
+   "salesGrowth": 1619,
+   "profit": 1928,
+   "profitBefore": 1858,
+   "cash": 1926,
+   "margin": 1726,
+   "marginBefore": 1663,
+   "shareChange": 1914,
+   "debt": 1027,
+   "grossOnAssets": 1055,
+   "assetGrowth": 1897,
+   "interestCover": 952,
+   "daysFromPeriodToPublic": {
+    "middle": 38,
+    "nineInTen": 63
+   }
+  }
+ },
+ "starts": {
+  "2012": {
+   "day": "2012-06-29",
+   "threeYearsOpen": true,
+   "mainList": 1293,
+   "withFigures": 398,
+   "sales": 280,
+   "salesGrowth": 139,
+   "profit": 352,
+   "profitBefore": 174,
+   "cash": 343,
+   "margin": 280,
+   "marginBefore": 145,
+   "shareChange": 350,
+   "debt": 200,
+   "grossOnAssets": 184,
+   "assetGrowth": 239,
+   "interestCover": 176,
+   "marks": {
+    "sales10": [
+     70,
+     139
+    ],
+    "profit": [
+     314,
+     352
+    ],
+    "cash": [
+     314,
+     343
+    ],
+    "shares": [
+     258,
+     350
+    ],
+    "four": [
+     51,
+     230
+    ],
+    "sales25": [
+     21,
+     139
+    ],
+    "turned": [
+     9,
+     174
+    ],
+    "margin10": [
+     111,
+     280
+    ],
+    "marginUp": [
+     84,
+     139
+    ],
+    "debt30": [
+     124,
+     200
+    ]
+   }
+  },
+  "2013": {
+   "day": "2013-06-28",
+   "threeYearsOpen": true,
+   "mainList": 1399,
+   "withFigures": 447,
+   "sales": 326,
+   "salesGrowth": 280,
+   "profit": 402,
+   "profitBefore": 358,
+   "cash": 388,
+   "margin": 323,
+   "marginBefore": 283,
+   "shareChange": 421,
+   "debt": 230,
+   "grossOnAssets": 210,
+   "assetGrowth": 395,
+   "interestCover": 198,
+   "marks": {
+    "sales10": [
+     122,
+     280
+    ],
+    "profit": [
+     350,
+     402
+    ],
+    "cash": [
+     354,
+     388
+    ],
+    "shares": [
+     289,
+     421
+    ],
+    "four": [
+     58,
+     336
+    ],
+    "sales25": [
+     50,
+     280
+    ],
+    "turned": [
+     20,
+     357
+    ],
+    "margin10": [
+     118,
+     323
+    ],
+    "marginUp": [
+     152,
+     278
+    ],
+    "debt30": [
+     140,
+     230
+    ]
+   }
+  },
+  "2014": {
+   "day": "2014-06-30",
+   "threeYearsOpen": true,
+   "mainList": 1532,
+   "withFigures": 526,
+   "sales": 378,
+   "salesGrowth": 337,
+   "profit": 463,
+   "profitBefore": 416,
+   "cash": 442,
+   "margin": 375,
+   "marginBefore": 337,
+   "shareChange": 478,
+   "debt": 278,
+   "grossOnAssets": 241,
+   "assetGrowth": 447,
+   "interestCover": 230,
+   "marks": {
+    "sales10": [
+     154,
+     337
+    ],
+    "profit": [
+     387,
+     463
+    ],
+    "cash": [
+     407,
+     442
+    ],
+    "shares": [
+     324,
+     478
+    ],
+    "four": [
+     71,
+     399
+    ],
+    "sales25": [
+     55,
+     337
+    ],
+    "turned": [
+     17,
+     416
+    ],
+    "margin10": [
+     154,
+     375
+    ],
+    "marginUp": [
+     189,
+     335
+    ],
+    "debt30": [
+     156,
+     278
+    ]
+   }
+  },
+  "2015": {
+   "day": "2015-06-30",
+   "threeYearsOpen": true,
+   "mainList": 1605,
+   "withFigures": 582,
+   "sales": 432,
+   "salesGrowth": 376,
+   "profit": 518,
+   "profitBefore": 462,
+   "cash": 513,
+   "margin": 430,
+   "marginBefore": 375,
+   "shareChange": 537,
+   "debt": 313,
+   "grossOnAssets": 276,
+   "assetGrowth": 507,
+   "interestCover": 257,
+   "marks": {
+    "sales10": [
+     167,
+     376
+    ],
+    "profit": [
+     414,
+     518
+    ],
+    "cash": [
+     455,
+     513
+    ],
+    "shares": [
+     370,
+     537
+    ],
+    "four": [
+     76,
+     464
+    ],
+    "sales25": [
+     76,
+     376
+    ],
+    "turned": [
+     23,
+     462
+    ],
+    "margin10": [
+     167,
+     430
+    ],
+    "marginUp": [
+     203,
+     372
+    ],
+    "debt30": [
+     177,
+     313
+    ]
+   }
+  },
+  "2016": {
+   "day": "2016-06-30",
+   "threeYearsOpen": true,
+   "mainList": 1633,
+   "withFigures": 622,
+   "sales": 454,
+   "salesGrowth": 402,
+   "profit": 563,
+   "profitBefore": 496,
+   "cash": 548,
+   "margin": 452,
+   "marginBefore": 412,
+   "shareChange": 575,
+   "debt": 340,
+   "grossOnAssets": 295,
+   "assetGrowth": 540,
+   "interestCover": 270,
+   "marks": {
+    "sales10": [
+     154,
+     402
+    ],
+    "profit": [
+     432,
+     563
+    ],
+    "cash": [
+     491,
+     548
+    ],
+    "shares": [
+     436,
+     575
+    ],
+    "four": [
+     68,
+     489
+    ],
+    "sales25": [
+     76,
+     402
+    ],
+    "turned": [
+     24,
+     496
+    ],
+    "margin10": [
+     173,
+     452
+    ],
+    "marginUp": [
+     213,
+     400
+    ],
+    "debt30": [
+     185,
+     340
+    ]
+   }
+  },
+  "2017": {
+   "day": "2017-06-30",
+   "threeYearsOpen": true,
+   "mainList": 1754,
+   "withFigures": 695,
+   "sales": 503,
+   "salesGrowth": 444,
+   "profit": 621,
+   "profitBefore": 563,
+   "cash": 610,
+   "margin": 502,
+   "marginBefore": 453,
+   "shareChange": 640,
+   "debt": 378,
+   "grossOnAssets": 336,
+   "assetGrowth": 602,
+   "interestCover": 292,
+   "marks": {
+    "sales10": [
+     188,
+     444
+    ],
+    "profit": [
+     501,
+     621
+    ],
+    "cash": [
+     545,
+     610
+    ],
+    "shares": [
+     445,
+     640
+    ],
+    "four": [
+     83,
+     529
+    ],
+    "sales25": [
+     89,
+     444
+    ],
+    "turned": [
+     59,
+     560
+    ],
+    "margin10": [
+     191,
+     502
+    ],
+    "marginUp": [
+     261,
+     441
+    ],
+    "debt30": [
+     196,
+     378
+    ]
+   }
+  },
+  "2018": {
+   "day": "2018-06-29",
+   "threeYearsOpen": true,
+   "mainList": 1882,
+   "withFigures": 786,
+   "sales": 579,
+   "salesGrowth": 495,
+   "profit": 715,
+   "profitBefore": 629,
+   "cash": 701,
+   "margin": 577,
+   "marginBefore": 504,
+   "shareChange": 708,
+   "debt": 432,
+   "grossOnAssets": 384,
+   "assetGrowth": 702,
+   "interestCover": 336,
+   "marks": {
+    "sales10": [
+     269,
+     495
+    ],
+    "profit": [
+     552,
+     715
+    ],
+    "cash": [
+     608,
+     701
+    ],
+    "shares": [
+     466,
+     708
+    ],
+    "four": [
+     120,
+     610
+    ],
+    "sales25": [
+     116,
+     495
+    ],
+    "turned": [
+     35,
+     628
+    ],
+    "margin10": [
+     233,
+     577
+    ],
+    "marginUp": [
+     284,
+     494
+    ],
+    "debt30": [
+     220,
+     432
+    ]
+   }
+  },
+  "2019": {
+   "day": "2019-06-28",
+   "threeYearsOpen": true,
+   "mainList": 1914,
+   "withFigures": 822,
+   "sales": 719,
+   "salesGrowth": 551,
+   "profit": 764,
+   "profitBefore": 687,
+   "cash": 746,
+   "margin": 718,
+   "marginBefore": 558,
+   "shareChange": 730,
+   "debt": 449,
+   "grossOnAssets": 424,
+   "assetGrowth": 738,
+   "interestCover": 333,
+   "marks": {
+    "sales10": [
+     249,
+     551
+    ],
+    "profit": [
+     592,
+     764
+    ],
+    "cash": [
+     651,
+     746
+    ],
+    "shares": [
+     514,
+     730
+    ],
+    "four": [
+     130,
+     668
+    ],
+    "sales25": [
+     103,
+     551
+    ],
+    "turned": [
+     48,
+     686
+    ],
+    "margin10": [
+     275,
+     718
+    ],
+    "marginUp": [
+     308,
+     549
+    ],
+    "debt30": [
+     247,
+     449
+    ]
+   }
+  },
+  "2020": {
+   "day": "2020-06-30",
+   "threeYearsOpen": false,
+   "mainList": 2007,
+   "withFigures": 873,
+   "sales": 766,
+   "salesGrowth": 699,
+   "profit": 818,
+   "profitBefore": 761,
+   "cash": 806,
+   "margin": 766,
+   "marginBefore": 706,
+   "shareChange": 791,
+   "debt": 464,
+   "grossOnAssets": 458,
+   "assetGrowth": 794,
+   "interestCover": 349,
+   "marks": {
+    "sales10": [
+     261,
+     699
+    ],
+    "profit": [
+     554,
+     818
+    ],
+    "cash": [
+     658,
+     806
+    ],
+    "shares": [
+     542,
+     791
+    ],
+    "four": [
+     103,
+     797
+    ],
+    "sales25": [
+     117,
+     699
+    ],
+    "turned": [
+     32,
+     760
+    ],
+    "margin10": [
+     246,
+     766
+    ],
+    "marginUp": [
+     304,
+     698
+    ],
+    "debt30": [
+     233,
+     464
+    ]
+   }
+  },
+  "2021": {
+   "day": "2021-06-30",
+   "threeYearsOpen": false,
+   "mainList": 2321,
+   "withFigures": 1021,
+   "sales": 831,
+   "salesGrowth": 787,
+   "profit": 910,
+   "profitBefore": 872,
+   "cash": 898,
+   "margin": 831,
+   "marginBefore": 812,
+   "shareChange": 949,
+   "debt": 536,
+   "grossOnAssets": 492,
+   "assetGrowth": 892,
+   "interestCover": 392,
+   "marks": {
+    "sales10": [
+     286,
+     787
+    ],
+    "profit": [
+     557,
+     910
+    ],
+    "cash": [
+     696,
+     898
+    ],
+    "shares": [
+     535,
+     949
+    ],
+    "four": [
+     85,
+     906
+    ],
+    "sales25": [
+     162,
+     787
+    ],
+    "turned": [
+     83,
+     871
+    ],
+    "margin10": [
+     278,
+     831
+    ],
+    "marginUp": [
+     443,
+     787
+    ],
+    "debt30": [
+     294,
+     536
+    ]
+   }
+  },
+  "2022": {
+   "day": "2022-06-30",
+   "threeYearsOpen": false,
+   "mainList": 2310,
+   "withFigures": 992,
+   "sales": 845,
+   "salesGrowth": 772,
+   "profit": 913,
+   "profitBefore": 858,
+   "cash": 908,
+   "margin": 845,
+   "marginBefore": 792,
+   "shareChange": 954,
+   "debt": 524,
+   "grossOnAssets": 486,
+   "assetGrowth": 897,
+   "interestCover": 393,
+   "marks": {
+    "sales10": [
+     544,
+     772
+    ],
+    "profit": [
+     659,
+     913
+    ],
+    "cash": [
+     737,
+     908
+    ],
+    "shares": [
+     637,
+     954
+    ],
+    "four": [
+     276,
+     876
+    ],
+    "sales25": [
+     321,
+     772
+    ],
+    "turned": [
+     112,
+     858
+    ],
+    "margin10": [
+     354,
+     845
+    ],
+    "marginUp": [
+     492,
+     772
+    ],
+    "debt30": [
+     290,
+     524
+    ]
+   }
+  },
+  "2025": {
+   "day": "2025-06-30",
+   "threeYearsOpen": false,
+   "mainList": 2701,
+   "withFigures": 1109,
+   "sales": 992,
+   "salesGrowth": 954,
+   "profit": 1060,
+   "profitBefore": 1046,
+   "cash": 1058,
+   "margin": 990,
+   "marginBefore": 971,
+   "shareChange": 1078,
+   "debt": 602,
+   "grossOnAssets": 585,
+   "assetGrowth": 1055,
+   "interestCover": 487,
+   "marks": {
+    "sales10": [
+     366,
+     954
+    ],
+    "profit": [
+     761,
+     1060
+    ],
+    "cash": [
+     906,
+     1058
+    ],
+    "shares": [
+     752,
+     1078
+    ],
+    "four": [
+     166,
+     1030
+    ],
+    "sales25": [
+     136,
+     954
+    ],
+    "turned": [
+     85,
+     1046
+    ],
+    "margin10": [
+     386,
+     990
+    ],
+    "marginUp": [
+     507,
+     953
+    ],
+    "debt30": [
+     334,
+     602
+    ]
+   }
+  },
+  "2026": {
+   "day": "2026-06-30",
+   "threeYearsOpen": false,
+   "mainList": 3005,
+   "withFigures": 1226,
+   "sales": 1050,
+   "salesGrowth": 1018,
+   "profit": 1152,
+   "profitBefore": 1136,
+   "cash": 1151,
+   "margin": 1049,
+   "marginBefore": 1036,
+   "shareChange": 1186,
+   "debt": 653,
+   "grossOnAssets": 606,
+   "assetGrowth": 1147,
+   "interestCover": 521,
+   "marks": {
+    "sales10": [
+     413,
+     1018
+    ],
+    "profit": [
+     806,
+     1152
+    ],
+    "cash": [
+     939,
+     1151
+    ],
+    "shares": [
+     824,
+     1186
+    ],
+    "four": [
+     209,
+     1121
+    ],
+    "sales25": [
+     148,
+     1018
+    ],
+    "turned": [
+     93,
+     1133
+    ],
+    "margin10": [
+     415,
+     1049
+    ],
+    "marginUp": [
+     554,
+     1017
+    ],
+    "debt30": [
+     356,
+     653
+    ]
+   }
+  }
+ }
+}

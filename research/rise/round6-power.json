@@ -1,0 +1,42 @@
+{
+ "note": "The days are those on which companies showed all four marks. The stocks priced are others, drawn by lot, seed 20261230: no price of a company with the marks after its filing was read. Two for each purchase, since the figures of fewer than half of the stocks are loaded so far. Before costs, closes, without dividends. Only the spread is kept, not the mean.",
+ "gate": {
+  "252": 0.05,
+  "756": 0.15
+ },
+ "h": {
+  "252": {
+   "purchases": 1635,
+   "companies": 692,
+   "days": 664,
+   "first": "2012-01-27",
+   "last": "2025-12-08",
+   "stretchesThatDoNotOverlap": 11,
+   "shareOfDaysThatMoveTogether": 0.16405682972855276,
+   "benchGivesAnError": true,
+   "error": 0.00965447906539687,
+   "degrees": 4.972185763355581,
+   "triedOnTheRegister": 1278,
+   "smallestLeadAskedAlone": 0.028360567313324873,
+   "smallestLeadAtTheRegistersLine": 0.1232473031847451,
+   "go": false
+  },
+  "756": {
+   "purchases": 611,
+   "companies": 431,
+   "days": 352,
+   "first": "2012-01-27",
+   "last": "2019-12-13",
+   "stretchesThatDoNotOverlap": 3,
+   "shareOfDaysThatMoveTogether": 0.6076478564049587,
+   "benchGivesAnError": false,
+   "error": null,
+   "degrees": 1,
+   "triedOnTheRegister": 1278,
+   "smallestLeadAskedAlone": null,
+   "smallestLeadAtTheRegistersLine": null,
+   "go": false
+  }
+ },
+ "dividends": "The shared bench refuses a hold of over 63 sessions without dividends on both sides, and these prices hold none."
+}
