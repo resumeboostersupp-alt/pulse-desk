@@ -49,6 +49,17 @@ export function figuresAt(rows: readonly HistoryRow[], day: string, split: (from
   };
 }
 
+/** New shares for each old one between two days, from the price as traded over the price on today's shares. The prices are kept to the cent, so under 4% is read as none. */
+export function splitsOf(d: readonly string[], c: ArrayLike<number>, traded: ArrayLike<number>): (from: string, to: string) => number {
+  const later = (day: string): number => {
+    let lo = 0, hi = d.length;
+    while (lo < hi) { const k = (lo + hi) >> 1; if (d[k] <= day) lo = k + 1; else hi = k; }
+    for (let t = Math.max(0, lo - 1); t < d.length; t++) if (c[t] > 0) return traded[t] / c[t];
+    return 1;
+  };
+  return (from, to) => { const x = later(from) / later(to); return Math.abs(Math.log(x)) < 0.04 ? 1 : x; };
+}
+
 /** Yes, no, or null where the figure is not held. */
 export type Mark = { id: string; what: string; of: (f: Figures) => boolean | null };
 const ask = (x: number | null, f: (x: number) => boolean): boolean | null => (x == null ? null : f(x));

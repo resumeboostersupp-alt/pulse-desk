@@ -34,6 +34,11 @@ test("a split is not an issue of shares", () => {
   assert.ok(Math.abs(A.figuresAt(rows, "2015-06-01", () => 2)!.shareChange! - 0.01) < 1e-12);
   assert.ok(Math.abs(A.figuresAt(rows, "2015-06-01", none)!.shareChange! - 1.02) < 1e-12);
 });
+test("splits are read from the two prices, and a cent's rounding is not one", () => {
+  const f = A.splitsOf(["2015-01-02", "2015-06-01", "2015-06-02"], [10.004, 10, 10.1], [20, 20, 10.1]);
+  assert.ok(Math.abs(f("2015-01-05", "2015-06-02") - 2) < 0.01); assert.equal(f("2015-01-05", "2015-06-01"), 1);
+  assert.ok(Math.abs(f("2010-01-01", "2016-01-01") - 2) < 0.01, "before the first price: the first price");
+});
 test("all four marks: yes only when each is known, no as soon as one is missing", () => {
   const f = A.figuresAt([row("2014-05-01", "2014-03-31", { ttm_rev: 100, ttm_ni: 5 }), row("2015-05-01", "2015-03-31", good)], "2015-06-01", none)!;
   assert.equal(A.allFour(f), true);
