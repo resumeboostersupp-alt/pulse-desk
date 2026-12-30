@@ -235,6 +235,16 @@ No verdict changes (Actions run 52702169918; register 2026-12-30-sig24-reread-re
 
 The strict BUY did not pass before and does not now. But its lead over equally tradable stocks is no longer clear of chance.
 
+Every shown sentence that says or implies that lead:
+
+| Where | Now |
+|---|---|
+| `src/lib/buys1/truth-table.ts`, `strictNote`: the "Stock BUYs on every page" row of the truth table | Prints the scored figure, then says it is not clear of chance and gives the new one |
+| `src/lib/buys1/words.ts`, `strictLedger`: the Tests list and Proof | The same |
+| `src/lib/changelog.ts`, the dated line "A stricter stock BUY is now recorded in the background" | Kept as history; a new dated line corrects it |
+
+The truth table's row also sets the BUY's hit rate beside that of stocks as easy to trade; the note stands in the same row. The Signal card, Screener, Opportunities, Best buys and Today do not make the claim: they say the rule trailed SPY.
+
 ### What the repair touches, and what reads it
 
 - **`history-fills`** writes to a table of its own. The stored history is not changed. Only the study export reads that table, and only after `history-fills-on`. No page, live rule, daily job or running test reads it. A study run after that reads the repaired prices.
@@ -259,7 +269,8 @@ Nothing is worked out or interpolated. Each run has a name and can be taken back
 
 ## Changelog lines
 
-- The Data health page now names any market day missing from the stored price history, and any stock whose stored closes disagree with our own.
+- The Data health page now names any market day missing from the stored price history, and any stock whose stored closes disagree with our own. (kind: data)
+- A correction to an earlier note: we said the stricter stock BUY did better than equally tradable stocks on past dates. With missing price days put back, that lead is not clear of chance. It still trailed SPY after costs, and its rating is unchanged. (kind: fix)
 
 ## After deploy
 

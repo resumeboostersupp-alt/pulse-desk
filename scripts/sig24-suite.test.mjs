@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-export const SUITE = ["src/lib/sig24/trusted.test.ts", "src/lib/sig24/tested-on.test.ts", "src/lib/sig24/history-fills.test.ts", "src/lib/sig24/universe-clean.test.ts"];
+export const SUITE = ["src/lib/sig24/trusted.test.ts", "src/lib/sig24/tested-on.test.ts", "src/lib/sig24/history-fills.test.ts", "src/lib/sig24/universe-clean.test.ts", "src/lib/sig24/reread.test.ts"];
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const guard = fileURLToPath(new URL("./no-real-fetch.mjs", import.meta.url));
