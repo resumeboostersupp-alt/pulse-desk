@@ -122,7 +122,7 @@ export async function refused(sql: Sql, now: number, e: unknown): Promise<string
   const { SecRefused } = await import("../outside/sec-facts.ts");
   if (!(e instanceof SecRefused)) return null;
   const { noteSecRefusal } = await import("../company-fundamentals.server.ts");
-  await noteSecRefusal(sql, now, e.status);
+  await noteSecRefusal(sql, now, e.status, e);
   return `the SEC refused (${e.status}): every SEC reader is paused for a day`;
 }
 
@@ -221,8 +221,19 @@ export type QRow = { accession: string; cik: string; form: string; kind: string;
 const day = (v: unknown): string => (v instanceof Date ? v.toISOString().slice(0, 10) : String(v ?? "").slice(0, 10));
 const iso = (v: unknown): string | null => (v == null ? null : v instanceof Date ? v.toISOString() : new Date(String(v)).toISOString());
 
-/** Reads the one document a queue row needs, as plain text. */
+/** The note of a paper the SEC refused (403). It is not asked for again: the same first paper would stop every SEC reader each day. */
+export const REFUSED_NOTE = "the SEC refused this paper (403)";
+/** Reads the one document a queue row needs, as plain text. A paper refused with 403 is set aside by name; the shared pause is written by the caller as before. */
 export async function readDocument(ctx: Ctx, r: QRow): Promise<{ text: string | null; doc: string | null; note?: string }> {
+  try {
+    return await documentOf(ctx, r);
+  } catch (e) {
+    const { SecRefused } = await import("../outside/sec-facts.ts");
+    if (e instanceof SecRefused && e.status === 403) await ctx.sql`update filing_queue set status = case when status = 'done' then 'done' else 'skip' end, note = ${REFUSED_NOTE} where accession = ${r.accession}`;
+    throw e;
+  }
+}
+async function documentOf(ctx: Ctx, r: QRow): Promise<{ text: string | null; doc: string | null; note?: string }> {
   if (r.kind === "event") return { text: null, doc: null };
   const { folderUrl, filingIndexUrl, parseFilingIndex, mainDocument, htmlToText } = await import("../smalldeals/edgar.ts");
   const folder = folderUrl(r.cik, r.accession);
@@ -363,7 +374,7 @@ export async function serveDocs(sql: Sql, deps: Deps = {}, only?: readonly strin
           const [open] = await sql<{ n: number }>`select count(*)::int as n from filing_queue where cik = ${co.cik} and pass = ${pass} and status = 'served' and tries < 3`;
           // Pass 2 ends with the company's 2018 papers read once more, so their year-earlier match (2017) is made.
           if (pass === 2 && Number(open?.n ?? 0) === 0) {
-            const again = await sql`update filing_queue set pass = 2, status = 'due', tries = 0 where cik = ${co.cik} and pass = 1 and kind = 'periodic' and filed <= ${PASS2_TO}::date returning accession`;
+            const again = await sql`update filing_queue set pass = 2, status = 'due', tries = 0 where cik = ${co.cik} and pass = 1 and kind = 'periodic' and filed <= ${PASS2_TO}::date and note is distinct from ${REFUSED_NOTE} returning accession`;
             if (again.length) continue;
           }
           if (Number(open?.n ?? 0) === 0) await sql.query(`update filing_companies set ${pass === 1 ? "pass1_done" : "pass2_done"} = true where cik = $1`, [co.cik]);

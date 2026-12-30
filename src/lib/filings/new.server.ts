@@ -12,7 +12,7 @@ import { priorComparable } from "./define.ts";
 import { insideEdgarHours, outsideHoursSql, trueAcceptedSql } from "./clock.ts";
 import { FEED_AGAIN_MS, FEED_URL, FIVE, FIRST_DAYS, INDEX_AGAIN_MS, addDue, feedOpen, folderNames, foldersAbove, indexDays, judgeLateness, listOrder, noCounts, parseFeed, trimmed, wanted, type Counts, type Lateness, type NewState, type Seen } from "./new.ts";
 import {
-  CALL_MS, MAX_ANSWER_BYTES, NEW_PAPERS_ROOM_BYTES, PACE_MS, SIZE_CAP_BYTES, defaultJson, defaultText, dropLease, enroll, gate, markServed, newRows, readDocument, readLists, refreshList, refused, servedDoc, tableBytes, takeLease,
+  CALL_MS, MAX_ANSWER_BYTES, NEW_PAPERS_ROOM_BYTES, PACE_MS, REFUSED_NOTE, SIZE_CAP_BYTES, defaultJson, defaultText, dropLease, enroll, gate, markServed, newRows, readDocument, readLists, refreshList, refused, servedDoc, tableBytes, takeLease,
   type Ctx, type Deps, type DocsAnswer, type QRow,
 } from "./reader.server.ts";
 import { VERSION } from "./define.ts";
@@ -155,7 +155,7 @@ export async function serveNew(sql: Sql, deps: Deps = {}): Promise<DocsAnswer> {
       if (!room(r.kind === "periodic" ? 8_000 : 4_000) || bytes >= PLAIN_CAP) break;
       if (r.kind === "periodic") {
         const f = String(servedDoc(r, { text: null, doc: null }).filed);
-        const earlier = await sql<QRow>`select q.*, null::text as symbol from filing_queue q where q.cik = ${r.cik} and q.kind = 'periodic' and q.filed between ${f}::date - 430 and ${f}::date - 300`;
+        const earlier = await sql<QRow>`select q.*, null::text as symbol from filing_queue q where q.cik = ${r.cik} and q.kind = 'periodic' and q.filed between ${f}::date - 430 and ${f}::date - 300 and q.note is distinct from ${REFUSED_NOTE}`;
         const prior = priorComparable({ ...r, filed: f }, earlier.map((e) => ({ ...e, filed: servedDoc(e, { text: null, doc: null }).filed })));
         if (prior) {
           const got = await readDocument(ctxFor("lastYear"), prior);

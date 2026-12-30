@@ -54,8 +54,8 @@ export async function secPausedAt(sql: Sql, now: number): Promise<number | null>
   const until = old && typeof old.until === "string" ? Date.parse(old.until) : NaN;
   return Number.isFinite(until) && now < until && until - now <= DAY + HOUR ? until - DAY : null;
 }
-export async function noteSecRefusal(sql: Sql, now: number, status: number): Promise<void> {
-  await kvSet(sql, SEC_REFUSAL_KEY, { at: now, status }).catch(() => undefined);
+export async function noteSecRefusal(sql: Sql, now: number, status: number, what: { url?: string | null; said?: string | null } = {}): Promise<void> {
+  await kvSet(sql, SEC_REFUSAL_KEY, { at: now, status, ...(what.url ? { url: what.url } : {}), ...(what.said ? { said: what.said } : {}) }).catch(() => undefined);
 }
 
 export type TickerReader = (only?: ReadonlySet<string>) => Promise<Record<string, string> | null>;

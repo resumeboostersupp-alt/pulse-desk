@@ -20,6 +20,8 @@ const ROOM_MS = 5_000;
 /** This many companies in a row whose list does not answer end the run: the SEC or the way to it is down, not the companies. */
 const SILENT = 3;
 const TOO_MANY = "too many pages";
+/** A company one of whose pages the SEC refused (403). It waits as any company not read in full does. */
+export const REFUSED = "the SEC refused a page (403)";
 /** earn3: a company whose times do not fit the SEC's hours is marked, never kept with days worked out from them. */
 export const CLOCK_DOUBT = "times outside the SEC's hours";
 
@@ -89,7 +91,7 @@ export async function runEarlyFilings(sql: Sql, until: number, deps: Deps = {}):
   const { SecRefused, secRequest } = await import("../outside/sec-facts.ts");
   const list = deps.list ?? ((c: string) => fetchSubmissions(c)), pace = deps.pace ?? makePacer(250);
   const page = deps.page ?? (async (name: string) => { const r = await secRequest(`https://data.sec.gov/submissions/${name}`); return r ? r.json() : null; });
-  let silent = 0, requests = 0, whole = 0, kept = 0, timed = 0, outside = 0, stop = "";
+  let asking: string | null = null, silent = 0, requests = 0, whole = 0, kept = 0, timed = 0, outside = 0, stop = "";
   const marked: Record<string, number> = {};
   /** One request in its turn. "late" when no time is left; null when it did not answer. A refusal is thrown on. */
   const ask = async (get: () => Promise<unknown | null>): Promise<unknown | null | "late"> => {
@@ -100,6 +102,7 @@ export async function runEarlyFilings(sql: Sql, until: number, deps: Deps = {}):
   };
   try {
     for (const cik of due.slice(0, PER_RUN)) {
+      asking = cik;
       const cik10 = cik.padStart(10, "0"), json = await ask(() => list(cik10));
       if (json === "late") { stop = "; out of time"; break; }
       const pages = json == null ? null : E.olderPages(cik10, json), hours: E.Hours = { timed: 0, outside: 0 }, recent = pages && E.readPage((json as { filings: { recent: unknown } }).filings.recent, hours), want = pages ? E.studyPages(pages) : [];
@@ -130,7 +133,15 @@ export async function runEarlyFilings(sql: Sql, until: number, deps: Deps = {}):
     }
   } catch (e) {
     if (!(e instanceof SecRefused)) throw e;
-    await noteSecRefusal(sql, now, e.status);
+    await noteSecRefusal(sql, now, e.status, e);
+    // Marked, so it waits its turn like any company not read: first in line again, it would stop every SEC reader each day.
+    if (e.status === 403 && asking) {
+      await sql`
+        insert into early_filings (cik, pages_listed, pages_read, tries, why, whole_2019, n, body, read_at, clock)
+        values (${asking}, null, 0, 1, ${REFUSED}, false, 0, '', ${new Date(now).toISOString()}::timestamptz, ${CLOCK})
+        on conflict (cik) do update set pages_read = 0, tries = case when early_filings.clock < excluded.clock then 1 else early_filings.tries + 1 end, clock = excluded.clock, why = excluded.why, whole_2019 = false, n = 0, body = '', read_at = excluded.read_at`;
+      marked[REFUSED] = 1;
+    }
     stop = `; the SEC refused (${e.status}): every SEC reader paused for a day`;
   }
   const bad = Object.entries(marked).map(([k, n]) => `, ${n} marked (${k})`).join("");

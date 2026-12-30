@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "One refused paper no longer stops the readers every day",
+    changes: [
+      { kind: "fix", text: "When the SEC refuses a single paper, that paper is now set aside by name and not asked for again. Before, it stayed first in line and could have paused all our SEC reading day after day. The one-day pause after a refusal stays." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "What accounts looked like before long, slow rises",
     changes: [
       { kind: "feature", text: "A stock's page now shows its own filed accounts beside those of past long, slow winners, and how often the same accounts led nowhere. It is the past, not a forecast." },

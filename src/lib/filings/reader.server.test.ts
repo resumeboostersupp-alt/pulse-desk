@@ -154,6 +154,31 @@ test("a refusal writes the shared SEC pause, stops the call, and every later cal
   assert.equal(log.length, 0, "nothing was asked after the refusal");
 });
 
+test("a paper refused with 403 is set aside by name: the pause is written, and the next day goes on with the papers after it", async () => {
+  const sql = await setup();
+  const bad = "acme-10k-2023.htm", log: string[] = [], f = fakes(log);
+  const text = async (url: string) => { if (url.endsWith(bad)) { log.push(url); throw new SecRefused(403, url, "Access Denied"); } return f.text(url); };
+  const first = await R.serveDocs(sql, { ...f, text, until: Date.now() + 20_000 });
+  assert.equal(first.refused, true);
+  const [p] = await sql<{ value: { status: number; url: string; said: string } }>`select value from kv where key = 'sec-refusal'`;
+  assert.equal(p.value.status, 403); assert.ok(p.value.url.endsWith(bad)); assert.equal(p.value.said, "Access Denied");
+  const [q] = await sql<{ status: string; note: string }>`select status, note from filing_queue where accession = '0000001234-24-000005'`;
+  assert.deepEqual([q.status, q.note], ["skip", R.REFUSED_NOTE]);
+  await sql`delete from kv where key = 'sec-refusal'`;
+  const next = await R.serveDocs(sql, { ...f, text, until: Date.now() + 20_000 });
+  assert.equal(next.refused, false, next.stop);
+  assert.equal(log.filter((u) => u.endsWith(bad)).length, 1, "the refused paper was asked for once");
+  assert.ok(lines(next.body).some((d) => d.accession === "0000001234-25-000010"));
+});
+
+test("a limit (429) stops everything as before, and the paper keeps its place", async () => {
+  const sql = await setup();
+  const run = await R.serveDocs(sql, { ...fakes([]), text: async () => { throw new SecRefused(429); }, until: Date.now() + 20_000 });
+  assert.equal(run.refused, true);
+  const [q] = await sql<{ status: string }>`select status from filing_queue where accession = '0000001234-24-000005'`;
+  assert.equal(q.status, "due");
+});
+
 test("the gate: outside the window, or with the switch off, nothing is asked", async () => {
   const sql = await setup();
   const at = Date.parse("2026-12-14T15:15:00Z");

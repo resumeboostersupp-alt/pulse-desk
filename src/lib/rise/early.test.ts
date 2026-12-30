@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import * as E from "./early.ts";
 import { EARLY_FIRST } from "./early-first.ts";
-import { AGAIN_MS, check2019, CLOCK_DOUBT, earlyStatus, MOST_PAGES, runEarlyFilings, TRIES } from "./early.server.ts";
+import { AGAIN_MS, check2019, CLOCK_DOUBT, earlyStatus, MOST_PAGES, REFUSED, runEarlyFilings, TRIES } from "./early.server.ts";
 import { setSwitch } from "../history/switches.ts";
 import { keepFilings } from "../history/sec-filings.server.ts";
 import { secPausedAt } from "../company-fundamentals.server.ts";
@@ -176,4 +176,18 @@ test("the step asks the SEC through the shared helper alone", () => {
   const code = readFileSync(new URL("./early.server.ts", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "");
   assert.doesNotMatch(code, /\bfetch\(/);
   assert.match(code, /secRequest\(`https:\/\/data\.sec\.gov\/submissions/);
+});
+
+test("a company refused with 403 is marked and waits, so the next run does not start with it and stop everything again", async () => {
+  await sql`delete from kv where key = 'sec-refusal'`;
+  await sql`delete from early_filings`;
+  const asked: string[] = [];
+  const deps = { list: async (c: string) => { const k = String(Number(c)); asked.push(k); if (k === "45") throw new SecRefused(403, "https://data.sec.gov/x", "Access Denied"); return list([]); }, page: async () => null };
+  assert.match(await run(deps), /1 marked \(the SEC refused a page \(403\)\).*the SEC refused \(403\)/);
+  assert.deepEqual(asked, ["45"]);
+  assert.equal((await rowsOf()).find((r) => r.cik === "45")?.why, REFUSED);
+  await sql`delete from kv where key = 'sec-refusal'`;
+  asked.length = 0;
+  await run(deps);
+  assert.ok(asked.length > 0 && !asked.includes("45"), asked.join());
 });

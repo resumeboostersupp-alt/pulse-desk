@@ -16,9 +16,14 @@ import type { Wrong } from "../sig20/figures.ts";
 
 export class SecRefused extends Error {
   status: number;
-  constructor(status: number) {
+  /** The address refused and the first words of the answer, so a missing file (answered 403 there) can be told from a limit. */
+  url: string | null;
+  said: string | null;
+  constructor(status: number, url: string | null = null, said: string | null = null) {
     super(`The SEC turned the request down (${status})`);
     this.status = status;
+    this.url = url;
+    this.said = said;
   }
 }
 
@@ -76,8 +81,8 @@ export async function secRequest(url: string, fetchImpl: Fetch = fetch, ms = 15_
   // A caller that must tell "not published" (404) from "did not answer" reads the status here.
   if (seen) seen.status = res.status;
   if (res.status === 403 || res.status === 429) {
-    await res.body?.cancel().catch(() => undefined);
-    throw new SecRefused(res.status);
+    const said = await res.text().then((t) => t.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 200) || null, () => null);
+    throw new SecRefused(res.status, url, said);
   }
   if (res.status !== 200) {
     await res.body?.cancel().catch(() => undefined);
