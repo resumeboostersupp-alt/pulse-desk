@@ -15503,6 +15503,52 @@
      "multipleTesting": "Descriptive. The kinds looked at are counted (20) and stated, and none is picked for a test because of its size here without a test of its own on question B.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise2-events-at-rises-first-look'.",
      "entered": "2026-12-30 by the rise2 builder, alone in its commit."
+    },
+    {
+     "id": "2026-12-30-rise2-gone-companies-price-test",
+     "registered": "2026-12-30",
+     "registeredAt": "2026-12-30T07:38Z",
+     "family": "rise-2026-12-30",
+     "strategyMap": "described",
+     "planItem": "rise2 item d. Entered alone in its commit with its test-ledger row, before any of the twenty was asked of Marketstack.",
+     "claim": "Marketstack serves full daily prices, up to the last day on the exchange, for US companies that have since gone.",
+     "why": "The big-rise list holds only companies that trade today. The site's notes say Marketstack serves none that are gone, on one ticker (Lehman Brothers, 2008).",
+     "names": [
+      "MMI Motorola Mobility, bought, last day 2012-05-21, paid $40.00 a share in cash; ticker later used by Marcus & Millichap",
+      "HNZ H. J. Heinz, bought, last day 2013-06-07, paid $72.50 a share in cash",
+      "FRX Forest Laboratories, bought, last day 2014-06-30; ticker later used by a blank-check company, then none",
+      "SIAL Sigma-Aldrich, bought, last day 2015-11-17, paid $140.00 a share in cash",
+      "LNKD LinkedIn, bought, last day 2016-12-07, paid $196.00 a share in cash",
+      "CELG Celgene, bought, last day 2019-11-20",
+      "XLNX Xilinx, bought, last day 2022-02-11",
+      "SKX Skechers, bought, last day 2025-09-11, paid $63.00 a share in cash; asked from 2025-01-02 only",
+      "EK Eastman Kodak, bankrupt, last day 2012-01-18",
+      "RSH RadioShack, bankrupt, last day 2015-02-02",
+      "SUNE SunEdison, bankrupt, last day 2016-04-20",
+      "SHLD Sears Holdings, bankrupt, last day 2018-10-23; ticker later used by a defence fund",
+      "JCP J. C. Penney, bankrupt, last day 2020-05-15",
+      "HTZ Hertz (old shares), bankrupt, last day 2020-10-29; ticker later used by Hertz's new shares",
+      "NKLA Nikola, bankrupt, last day 2025-02-25; asked from 2025-01-02 only",
+      "GMXR GMX Resources, bankrupt, last day 2013-04-01",
+      "KWK Quicksilver Resources, low price, last day 2015-01-08",
+      "MHR Magnum Hunter Resources, low price, last day 2015-11-10",
+      "RGSE Real Goods Solar, low price, last day 2019-02-14; ticker later used by the same shares, over the counter",
+      "WFT Weatherford (old shares), low price, last day 2019-05-10"
+     ],
+     "namesFrom": "Picked by hand to spread over 2012 to 2025, three ways of leaving and tickers used again. Last days read in company and exchange notices found by a web search on 2026-12-30; a notice that gives only the closing day of a deal or the day of a suspension can be one session off. None trades in 2023 or 2024 in the days asked for, so the held-back block stays closed.",
+     "asks": "One request a name for its newest 1,000 days up to 30 days after its last day; one for its oldest day where it has more; one for who holds the ticker now where it was used again. About 35 requests, never past 80 over all runs, on the later tabs' share and inside every stop the site has.",
+     "full": "A name is full when: its last row is within one session of the written last day; at least 19 of its last 20 sessions are there; its day count is within 1% of the trading calendar; its first row is within five sessions of the first day asked for; the name in the answer, where one is given, is the same company; and where the price paid in cash is known, the last close is within 2% of it.",
+     "pass": "16 or more of 20 full: reading all gone companies is worth planning. 8 to 15: only with a check of each name. 7 or fewer: not a source for gone companies.",
+     "alsoReported": "Whether the last weeks are there; for the bankrupt and low-price names, whether the last close is under half that of 120 sessions before (said, not part of full); what the whole read would cost in requests and storage, from stored lists. The larger read is a decision of its own.",
+     "keeps": "Days, counts, name, exchange, currency and words. No price is kept or shown. Nothing is added to the price history.",
+     "limits": "Twenty picked names show whether it is served, not the share of all gone companies. Large, well-known names may be served better than small ones.",
+     "expected": "About 14 of 20 full. The site's stored directory lists all six gone companies looked up earlier today, and two say daily prices are there. Most likely to fail: tickers used again (SHLD, HTZ, MMI), and names that moved to over-the-counter trading.",
+     "notAsked": "Nothing here can feed a BUY.",
+     "programs": [
+      "src/lib/rise/gone-test.ts",
+      "src/lib/rise/gone-test.server.ts"
+     ],
+     "note": "research/rise/round2.md"
     }
   ]
 }
