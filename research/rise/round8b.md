@@ -9,7 +9,7 @@
 | Closes of the nightly scan's stocks (about 2,470) | Their price packs, which start on 2026-12-18 | `closes_daily`, two years, with a factor for splits |
 | Volumes | Packs, then Marketstack's daily rows | Packs since 2026-12-18; Marketstack's daily rows for the most traded; the long histories before that. `closes_daily` holds none, and the per-stock feature table is switched off |
 | The newest session | SPY's long history, which ended 2026-12-24 | SPY in `closes_daily` and in its pack, to 2026-12-29 |
-| One day's moves, for a page | Marketstack's daily rows: 612 listings on 2026-12-29, and none for SPY | `closes_daily` and the packs |
+| One day's moves, for a page | the daily rows, which we keep only for the most traded | `closes_daily` and the packs |
 
 Counted on the site's stores on 2026-12-30 at 19:30 UTC. NVDA, OKLO and XOM each hold 7 closes in their packs.
 
