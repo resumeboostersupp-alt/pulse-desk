@@ -293,6 +293,8 @@ export type ValueBoard = {
   pageSize: number;
   subjects: Array<{ subject: string; n: number }>;
   opportunities: Opportunity[];
+  /** kpm1: cross-exchange gaps not listed because a quote is older than the verdicts' limit: how many, and the widest few. Absent from an older server. */
+  agedGaps?: { n: number; top: Opportunity[] };
   /** The three tests the page enables, each with its plain state line. */
   tests: Array<{ id: string; name: string; state: string; line: string }>;
   /** cells: the record's cells for the exchange shown (both: both), for the subject-by-band grid (betsnext). */
@@ -482,7 +484,8 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timi
     .then((m) => m.cardReadings(sql, cards.map((c) => ({ key: c.key, venue: c.venue, eventId: c.eventId, title: c.title, subject: c.subject, closesAt: c.closesAt, dollarsDay: c.dollarsDay, openInterest: c.openInterest, outcomes: c.outcomes.map((o) => ({ id: o.id, label: o.label, price: o.price, bid: o.bid, ask: o.ask, changeDay: o.changeDay, changeHour: o.changeHour, other: o.other ? { venue: o.other.venue, price: o.other.price } : null })) })), paths, sizes, now))
     .catch(() => ({ readings: {}, summary: null })));
   at = Date.now();
-  const opps = opportunities({ rows, matched: s.matched, cells: rec.cells, locks, hourAgo, venue, now });
+  const agedGaps: Opportunity[] = [];
+  const opps = opportunities({ rows, matched: s.matched, cells: rec.cells, locks, hourAgo, venue, now, agedGaps });
   if (timings) {
     timings["opportunities (no query)"] = Date.now() - at;
     timings.total = Date.now() - started;
@@ -497,6 +500,7 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timi
     pageSize: VALUE_PAGE,
     subjects: [...subjects].map(([subject, n]) => ({ subject, n })).sort((a, b) => b.n - a.n),
     opportunities: opps,
+    agedGaps: { n: agedGaps.length, top: agedGaps.slice(0, 3) },
     tests: [
       { id: rec.a.id, name: "Does some price band and subject beat the price after fees? (favourite-longshot lean)", state: rec.a.state, line: rec.a.line },
       { id: "2026-12-06-cross-venue-lead-lag", name: "Does one exchange move first and the other follow?", state: lead.state, line: lead.line },

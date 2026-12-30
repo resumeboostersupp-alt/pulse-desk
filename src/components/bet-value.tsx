@@ -14,7 +14,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadValueBoard, type Failed } from "@/lib/bet-value.functions";
 import type { ValueBoard } from "@/lib/bet-value.server";
-import { MIN_RECORD, bandText, fmtCents, luckyBeats, pathTone, subjectGrid, utcStamp, VALUE_BANDS, type EventCard, type Opportunity, type RecordCell } from "@/lib/bet-value";
+import { MIN_RECORD, bandText, compareVenues, currentCard, gapCurrent, fmtCents, luckyBeats, pathTone, subjectGrid, utcStamp, VALUE_BANDS, type EventCard, type Opportunity, type RecordCell } from "@/lib/bet-value";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
@@ -33,6 +33,8 @@ import { READING_STALE_HOURS } from "@/lib/bet-media/read";
 import { RowList } from "@/components/ui/detail-drawer";
 import { View, requestView, usePageView } from "@/components/ui/page-views";
 import { BetFacts, BetMoodChip, BetMove } from "@/components/ui/bet-card-line";
+import { ReadAt } from "@/components/ui/read-at";
+import { MAX_COMPARE_AGE_MIN, legAges, notCompared } from "@/lib/quote-age";
 import { VerdictBadge, VerdictLines } from "@/components/bet-verdict";
 import type { CardVerdict } from "@/lib/bet-value.server";
 import { useCollectorTick } from "@/lib/use-visible-poll";
@@ -52,7 +54,7 @@ const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 const KIND_HEAD: Record<Opportunity["kind"], { title: string; hint: string; empty: string }> = {
   "lock-in set": { title: "Sets that lock in money", hint: "the regular check's live prices, after fees", empty: "None at the last check." },
-  "cross gap": { title: "The same question cheaper on one exchange", hint: "after both fees, at the stored quotes; a pair is held back when a listing has no bid, has closed or did not trade in the last day, or when the gap is over 25¢ (two different bets, not one priced twice)", empty: "No pair pays after both fees at the stored quotes." },
+  "cross gap": { title: "The same question cheaper on one exchange", hint: "after both fees, at the stored quotes; a pair is held back when a listing has no bid, has closed or did not trade in the last day, or when the gap is over 25¢ (two different bets, not one priced twice), and not compared when either price is over 45 minutes old", empty: "No pair with two recent prices pays after both fees at the stored quotes." },
   "beat the price": { title: "Price bands where our record beat the price", hint: "our own settled record, after fees; not a tested edge", empty: "No band and subject has beaten the price after fees by enough to tell, in our record so far." },
   "moved in the hour": { title: "Big moves in the last hour", hint: "5 points or more, $1K+ traded today", empty: "Nothing moved 5 points in the last hour on a busy question." },
   "closing near even": { title: "Closing within a day, split near 50/50", hint: "the market cannot call these", empty: "No busy question closing within a day is priced 40 to 60." },
@@ -116,7 +118,10 @@ function recordShort(r: { cell: RecordCell; pooled: boolean }): string {
 const TH = "px-2 py-1 text-right font-normal";
 const DT = "text-[11px] font-semibold uppercase tracking-wider text-muted";
 
-function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }: { card: EventCard; paths: ValueBoard["paths"]; reading: ValueBoard["readings"][string] | undefined; onEdge?: () => void; showVenue: boolean; luck?: { read: number; beat: number; byLuck: number }; verdict?: CardVerdict | null; ladder?: Ladder }) {
+/** A card with its cross-exchange gaps on old quotes set aside (bet-value.ts currentCard). */
+type ShownCard = ReturnType<typeof currentCard>;
+
+function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }: { card: ShownCard; paths: ValueBoard["paths"]; reading: ValueBoard["readings"][string] | undefined; onEdge?: () => void; showVenue: boolean; luck?: { read: number; beat: number; byLuck: number }; verdict?: CardVerdict | null; ladder?: Ladder }) {
   const p = card.pick;
   const otherVenue = card.venue === "kalshi" ? "Polymarket" : "Kalshi";
   const anyOther = card.outcomes.some((o) => o.other);
@@ -124,9 +129,11 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }
   const small = card.money.filter((m) => !moneyShown(m));
   // The price with its fee is the break-even chance (bet-value.ts MarketPick.breakEven); $1 pays back 1 / that, as perDollar.
   const cost = p?.breakEven ?? null;
-  // The pick's price on each exchange, with the fee: this exchange's from the pick, the other's from the cheaper-of-two.
-  const otherCost = p?.best ? (p.best.venue === card.venue ? p.best.other.cost : p.best.cost) : null;
-  const cheapest = p?.best ? p.best.venue : cost != null ? card.venue : null;
+  // The pick's price on each exchange, with the fee and its own age; which is cheaper is said only while both are recent (kpm1).
+  const there = p?.there ?? null;
+  const versus = compareVenues(p, card.venue, Date.now());
+  const why = versus.state === "old" ? notCompared(versus.legs, Date.now()) : null;
+  const cheaper = (venue: string) => (versus.state === "cheaper" && versus.venue === venue ? " · cheaper" : "");
   const pays = (c: number | null) => (c != null && c > 0 && c < 1 ? `$${(1 / c).toFixed(2)}` : "–");
   return (
     <article className="min-w-0 rounded-xl border border-border bg-bg">
@@ -168,11 +175,12 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }
             )}
           </div>
           <div className="min-w-0">
-            <dt className={DT}>Cheapest after fees</dt>
-            <dd className="mt-0.5">
-              {cheapest && p ? (
+            <dt className={DT}>{versus.state === "old" ? "Cost after fees" : "Cheapest after fees"}</dt>
+            <dd className="mt-0.5" suppressHydrationWarning>
+              {p && cost != null ? (
                 <>
-                  <span className="font-mono">{cents1(p.best ? p.best.cost : cost)}</span> <span className="text-[12px] text-muted">on {VENUE[cheapest]}</span>
+                  <span className="font-mono">{cents1(versus.state === "cheaper" ? versus.cost : cost)}</span> <span className="text-[12px] text-muted">{versus.state === "same" ? "on both" : `on ${VENUE[versus.state === "cheaper" ? versus.venue : card.venue]}`}</span>
+                  {why ? <span className="block text-[12px] text-muted" data-not-compared="">{why}</span> : null}
                 </>
               ) : (
                 <span className="text-[13px] text-muted">{p ? "Nobody is selling it right now" : "–"}</span>
@@ -238,7 +246,7 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }
       <div className="space-y-3 px-4 py-3 text-sm">
         {p && cost != null && (
           <div className="-mx-4 overflow-x-auto">
-            <table className="w-full min-w-[20rem] text-left text-[13px] tabular-nums">
+            <table className="w-full min-w-[24rem] text-left text-[13px] tabular-nums">
               <caption className="px-4 pb-1 text-left text-xs text-muted">{p.label}{p.line ? ` on "${p.line}"` : ""}, one share; read both exchanges' rules before comparing.</caption>
               <thead className="text-xs text-muted">
                 <tr>
@@ -246,29 +254,34 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }
                   <th scope="col" className={TH}>Price</th>
                   <th scope="col" className={TH}>Fee</th>
                   <th scope="col" className={TH}>With fee</th>
+                  <th scope="col" className={TH}>Price read</th>
                   <th scope="col" className="px-4 py-1 text-right font-normal" title="What $1 on it pays back if it is right; nothing if it is wrong.">$1 pays back</th>
                 </tr>
               </thead>
               <tbody className="font-mono">
                 <tr className="border-t border-border">
-                  <th scope="row" className="px-4 py-1 text-left font-sans font-normal">{VENUE[card.venue]}{cheapest === card.venue && otherCost != null ? " · cheaper" : ""}</th>
+                  <th scope="row" className="px-4 py-1 text-left font-sans font-normal">{VENUE[card.venue]}{cheaper(card.venue)}</th>
                   <td className="px-2 py-1 text-right">{cents1(p.ask)}</td>
                   <td className="px-2 py-1 text-right">{cents1(p.fee)}</td>
                   <td className="px-2 py-1 text-right">{cents1(cost)}</td>
+                  <td className="px-2 py-1 text-right font-sans"><ReadAt at={p.seenAt ?? null} every="30 min" /></td>
                   <td className="px-4 py-1 text-right">{pays(cost)}</td>
                 </tr>
-                {otherCost != null && (
+                {there && (
                   <tr className="border-t border-border">
-                    <th scope="row" className="px-4 py-1 text-left font-sans font-normal">{otherVenue}{cheapest !== card.venue ? " · cheaper" : ""}</th>
-                    <td className="px-2 py-1 text-right text-muted" title="The other exchange's price and fee are kept together">–</td>
-                    <td className="px-2 py-1 text-right text-muted">–</td>
-                    <td className="px-2 py-1 text-right">{cents1(otherCost)}</td>
-                    <td className="px-4 py-1 text-right">{pays(otherCost)}</td>
+                    <th scope="row" className="px-4 py-1 text-left font-sans font-normal">{otherVenue}{cheaper(there.venue)}</th>
+                    <td className="px-2 py-1 text-right">{cents1(there.ask)}</td>
+                    <td className="px-2 py-1 text-right">{cents1(there.fee)}</td>
+                    <td className="px-2 py-1 text-right">{cents1(there.cost)}</td>
+                    <td className="px-2 py-1 text-right font-sans"><ReadAt at={there.seenAt} every="30 min" /></td>
+                    <td className="px-4 py-1 text-right">{pays(there.cost)}</td>
                   </tr>
                 )}
               </tbody>
             </table>
-            <p className="px-4 text-[12px] text-muted">It pays only if its true chance is above {pct(p.breakEven)}.</p>
+            <p className="px-4 text-[12px] text-muted" suppressHydrationWarning>
+              Bought on {VENUE[card.venue]} it pays only if its true chance is above {pct(p.breakEven)}{there ? `; on ${otherVenue}, above ${pct(there.cost)}` : ""}.{why ? ` ${why}` : ""}
+            </p>
           </div>
         )}
         <MediaSection media={reading?.media} focusId={reading?.view?.outcomeId} />
@@ -306,7 +319,7 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }
             {p && p.breakEven != null && (
               <p>
                 Costs {cents1(p.ask)} plus a {cents1(p.fee)} fee on {VENUE[card.venue]}: it pays only if its true chance is above {pct(p.breakEven)}. {perDollar(p.ask, p.fee) ?? ""}
-                {p.best ? (p.best.venue !== card.venue ? ` Cheaper on ${VENUE[p.best.venue]}: ${cents1(p.best.cost)} with its fee (${VENUE[p.best.other.venue]} ${cents1(p.best.other.cost)}); read both exchanges' rules first.` : ` ${otherVenue} asks ${cents1(p.best.other.cost)} with its fee, more than here.`) : ""}
+                {there ? (why ? ` ${why}` : versus.state === "cheaper" && versus.venue !== card.venue ? ` Cheaper on ${otherVenue}: ${cents1(there.cost)} with its fee; read both exchanges' rules first.` : ` ${otherVenue} asks ${cents1(there.cost)} with its fee, ${versus.state === "same" ? "the same as" : "more than"} here.`) : ""}
               </p>
             )}
             <p>Our record at this price: {card.record ? recordSentence(card.venue, card.record, luck) : p ? "No settled bets priced like this in our record yet." : "–"}</p>
@@ -323,7 +336,7 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }
             )}
           </div>
         </Fold>
-        <p className="text-[11px] text-muted" suppressHydrationWarning>Stored quote {et(card.seenAt)}. Prices are the chance in cents; 24h is the day's move in points.</p>
+        <p className="text-[11px] text-muted" suppressHydrationWarning>{p ? `${p.label}'s stored quote` : "Oldest stored quote listed here"}: {et(card.seenAt)}. Prices are the chance in cents; 24h is the day's move in points.</p>
       </div>
     </article>
   );
@@ -503,7 +516,7 @@ function CoverageChip({ media: m }: { media: ValueBoard["readings"][string]["med
   );
 }
 
-function EventLine({ card, reading, row, showVenue, verdict, ladder }: { card: EventCard; reading: ValueBoard["readings"][string] | undefined; row?: ViewRow; showVenue: boolean; verdict?: CardVerdict | null; ladder?: Ladder }) {
+function EventLine({ card, reading, row, showVenue, verdict, ladder }: { card: ShownCard; reading: ValueBoard["readings"][string] | undefined; row?: ViewRow; showVenue: boolean; verdict?: CardVerdict | null; ladder?: Ladder }) {
   const p = card.pick;
   const move = p ? card.outcomes.find((o) => o.label === p.label)?.changeDay : null;
   return (
@@ -528,6 +541,8 @@ function EventLine({ card, reading, row, showVenue, verdict, ladder }: { card: E
           extra={
             <>
               {card.money.length > 0 && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A set of bets on this event paid more than it cost at the last check; open the card for the figures."><span aria-hidden="true">● </span>money on the table</span>}
+              {/* kpm1: a gap left out for its quotes' age says so, with both ages, so it does not read as "no difference". */}
+              {card.money.length === 0 && card.aged[0]?.legs ? <span data-not-compared="" title="A gap between the two exchanges showed at the stored prices, but one of them is too old to act on.">{notCompared(card.aged[0].legs, Date.now())}</span> : null}
               {card.site.state === "pick" && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A registered test passed for this kind of question; open the card for the pick and its test.">site pick</span>}
               {reading && <CoverageChip media={reading.media} />}
               {reading?.media.mood ? <BetMoodChip mood={{ word: reading.media.mood.word, n: reading.media.mood.n, label: reading.media.mood.label }} /> : null}
@@ -557,7 +572,23 @@ function EventLine({ card, reading, row, showVenue, verdict, ladder }: { card: E
   );
 }
 
-function OpportunityList({ kind, items }: { kind: Opportunity["kind"]; items: Opportunity[] }) {
+/** kpm1: gaps left out because a price is too old: how many, and each of the widest with both ages. */
+function AgedGaps({ aged }: { aged: { n: number; top: Opportunity[] } }) {
+  if (!aged.n) return null;
+  const now = Date.now();
+  return (
+    <div className="border-t border-border px-3 py-2 text-xs text-muted sm:px-4" data-not-compared="" suppressHydrationWarning>
+      <p>{aged.n} more {aged.n === 1 ? "pair" : "pairs"} showed a gap but {aged.n === 1 ? "is" : "are"} not compared, because a price is over {MAX_COMPARE_AGE_MIN} minutes old{aged.n > aged.top.length ? "; the widest" : ""}:</p>
+      <ul className="mt-0.5 space-y-0.5">
+        {aged.top.map((o) => (
+          <li key={o.title}>{o.title}: {o.legs ? legAges(o.legs, now) : "the prices' ages are not known"}.</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function OpportunityList({ kind, items, aged }: { kind: Opportunity["kind"]; items: Opportunity[]; aged?: { n: number; top: Opportunity[] } }) {
   const head = KIND_HEAD[kind];
   return (
     <div className="min-w-0 rounded-xl border border-border">
@@ -587,7 +618,8 @@ function OpportunityList({ kind, items }: { kind: Opportunity["kind"]; items: Op
               <span className="mt-0.5 block text-xs text-muted" suppressHydrationWarning>
                 {o.venue !== "both" ? `${VENUE[o.venue] ?? o.venue} · ` : ""}
                 <Terms text={o.detail} only={["lock-in", "points", "cents-price"]} />
-                {o.at && kind !== "beat the price" ? ` · ${kind === "closing near even" ? "closes" : kind === "lock-in set" ? "checked" : "stored"} ${et(o.at)}` : ""}
+                {o.legs?.length ? ` · ${legAges(o.legs, Date.now())}` : ""}
+                {o.at && !o.legs && kind !== "beat the price" ? ` · ${kind === "closing near even" ? "closes" : kind === "lock-in set" ? "checked" : "stored"} ${et(o.at)}` : ""}
               </span>
             </li>
           ))}
@@ -595,6 +627,7 @@ function OpportunityList({ kind, items }: { kind: Opportunity["kind"]; items: Op
       ) : (
         <p className="px-4 py-3 text-sm text-muted">{head.empty}</p>
       )}
+      {aged ? <AgedGaps aged={aged} /> : null}
     </div>
   );
 }
@@ -657,7 +690,13 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
       }
     : undefined;
   const chip = (on: boolean) => `min-h-11 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-sm ${on ? "border-primary bg-primary/15 text-fg" : "border-border text-muted hover:text-fg"}`;
-  const byKind = (k: Opportunity["kind"]) => (board?.opportunities ?? []).filter((o) => o.kind === k);
+  // kpm1: asked again as the page is drawn, since a kept board's quotes go on ageing: a gap on an old price is said, not listed.
+  const nowMs = Date.now();
+  const opps = (board?.opportunities ?? []).filter((o) => gapCurrent(o, nowMs));
+  const lapsed = (board?.opportunities ?? []).filter((o) => !gapCurrent(o, nowMs));
+  const agedGaps = { n: (board?.agedGaps?.n ?? 0) + lapsed.length, top: [...lapsed, ...(board?.agedGaps?.top ?? [])].sort((a, b) => b.value - a.value).slice(0, 3) };
+  const byKind = (k: Opportunity["kind"]) => opps.filter((o) => o.kind === k);
+  const cards = (board?.cards ?? []).map((c) => currentCard(c, nowMs));
   const allN = board?.subjects.reduce((s, c) => s + c.n, 0) ?? 0;
   const luck = board?.record.cells?.length ? luckyBeats(board.record.cells, venue) : undefined;
   // nav2: one line per event with its card in a drawer; "Everything" keeps every card open in the long view.
@@ -675,10 +714,10 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
         {!board && !failed && <div className="min-h-[100dvh]" data-board-held><Status kind="loading">Reading the stored list and the record…</Status></div>}
         {board && (
           <div className={`space-y-3 px-3 py-3 sm:px-5 ${busy ? "opacity-70" : ""}`}>
-            <TabLead text={betsLead(board.opportunities)} />
+            <TabLead text={betsLead(opps)} />
             <div className="grid gap-3 lg:grid-cols-2">
               {KINDS.map((k) => (
-                <OpportunityList key={k} kind={k} items={byKind(k)} />
+                <OpportunityList key={k} kind={k} items={byKind(k)} aged={k === "cross gap" ? agedGaps : undefined} />
               ))}
               <div className="min-w-0 rounded-xl border border-border">
                 <p className="border-b border-border px-3 py-2 sm:px-4">
@@ -791,7 +830,7 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
                 <RowList
                   label="Events"
                   head={<EventHead sort={sort} onSort={(by) => { setSort(by); setOffset(0); }} />}
-                  rows={board.cards}
+                  rows={cards}
                   rowKey={(c) => c.key}
                   title={(c) => c.title}
                   eyebrow={(c) => `${c.subject} · ${VENUE[c.venue]}`}
@@ -801,7 +840,7 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
               </>
             ) : board.cards.length ? (
               <div className="grid gap-3 xl:grid-cols-2">
-                {board.cards.map((c) => (
+                {cards.map((c) => (
                   <Card key={c.key} card={c} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} luck={luck} verdict={board.verdicts?.[c.key]} ladder={board.ladders?.[c.key]} />
                 ))}
               </div>

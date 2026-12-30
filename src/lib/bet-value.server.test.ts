@@ -13,6 +13,7 @@ holdClockBefore("2027-04-15");
 
 aliasImports();
 const { writeValueSnaps, computeValueRecord, valueBoard, keptLocks, readKeptBoard, keepBoard, keptIsStale, isPlainQuery, VALUE_KEPT_MS } = await import("./bet-value.server.ts");
+const { compareVenues } = await import("./bet-value.ts");
 
 const soon = (h: number) => new Date(Date.now() + h * 3600000).toISOString();
 
@@ -113,7 +114,8 @@ test("the page: cards with the market's pick, the record, no site pick, the mone
     assert.equal(fed.pick?.label, "Yes");
     assert.equal(fed.pick?.line, "Cut 25bps");
     assert.equal(fed.onBoth, true);
-    assert.equal(fed.pick?.best?.venue, "polymarket", "Polymarket's 71.5¢ with no fee beats Kalshi's 71¢ plus its 1.44¢ fee");
+    const v = compareVenues(fed.pick, "kalshi", Date.now());
+    assert.equal(v.state === "cheaper" && v.venue, "polymarket", "Polymarket's 71.5¢ with no fee beats Kalshi's 71¢ plus its 1.44¢ fee");
     assert.equal(fed.record?.cell.n, 40);
     assert.deepEqual(fed.site, { state: "none" });
     assert.ok(b.paths["kalshi|KXFED-T4"]?.length === 1, "the card's price path from the site's own points");

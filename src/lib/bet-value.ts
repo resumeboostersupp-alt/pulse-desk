@@ -18,6 +18,7 @@ import { sureSide } from "./bets.ts";
 import { fieldMayEndWithNoWinner } from "./mispriced.ts";
 import { legFee, pairBest, POLY_RATE_CEILING as STRATEGY_POLY_CEILING } from "./bets-strategy.ts";
 import { dollarsDay, subjectOf, type BoardBet, type OtherSide, type Subject } from "./bets-board.ts";
+import { oldestRead, tooOldToCompare, type QuoteLeg } from "./quote-age.ts";
 
 // ------------------------------------------------------------------ bands, subjects, fees
 
@@ -528,6 +529,8 @@ export type CardOutcome = {
   changeHour: number | null;
   /** The same outcome on the other exchange, by the strict match key, with the gap after fees. */
   other: (OtherSide & { afterFees: number | null }) | null;
+  /** When this outcome's own price was read (kpm1). Absent from a board kept before it. */
+  seenAt?: string | null;
 };
 
 export type MarketPick = {
@@ -543,11 +546,42 @@ export type MarketPick = {
   ask: number | null;
   fee: number | null;
   breakEven: number | null;
-  /** The cheaper of the two exchanges after the fee, where the same question is on both. */
-  best: { venue: string; cost: number; other: { venue: string; cost: number } } | null;
+  /** When this very price was read: an event's other outcomes can be read an hour apart (kpm1). */
+  seenAt?: string | null;
+  /** The same side on the other exchange, where the same question is on both: its price, fee, the two together, and when it was read. */
+  there?: { venue: string; ask: number; fee: number; cost: number; seenAt: string | null } | null;
 };
 
-export type MoneyItem = { kind: "lock-in set" | "cross gap" | "yes+no under $1"; text: string; profit: number; checkedAt: string | null; url: string | null };
+/** What the page may say of the two exchanges' costs for one pick (kpm1): decided when it is shown, by each quote's age then. */
+export type VenueCompare =
+  /** Only one exchange has a price to compare. */
+  | { state: "one" }
+  /** A quote is older than the verdicts' limit, or its time is not known: neither is called cheaper. */
+  | { state: "old"; legs: QuoteLeg[] }
+  | { state: "same"; legs: QuoteLeg[] }
+  | { state: "cheaper"; venue: string; cost: number; legs: QuoteLeg[] };
+
+export function compareVenues(p: Pick<MarketPick, "breakEven" | "seenAt" | "there"> | null, venue: string, now: number): VenueCompare {
+  if (!p || p.breakEven == null || !p.there) return { state: "one" };
+  const legs: QuoteLeg[] = [{ venue, at: p.seenAt }, { venue: p.there.venue, at: p.there.seenAt }];
+  if (tooOldToCompare(legs, now)) return { state: "old", legs };
+  if (Math.abs(p.there.cost - p.breakEven) <= EPS) return { state: "same", legs };
+  return p.there.cost < p.breakEven ? { state: "cheaper", venue: p.there.venue, cost: p.there.cost, legs } : { state: "cheaper", venue, cost: p.breakEven, legs };
+}
+
+export type MoneyItem = { kind: "lock-in set" | "cross gap" | "yes+no under $1"; text: string; profit: number; checkedAt: string | null; url: string | null; /** cross gap: when each exchange's price was read (kpm1). */ legs?: QuoteLeg[] };
+
+/**
+ * Whether a mark may be shown now. A cross-exchange gap only while both quotes are within the verdicts' age limit;
+ * asked again when it is drawn, since a kept board ages. Everything else carries its own time and is left alone.
+ */
+export const gapCurrent = (x: { kind: string; legs?: QuoteLeg[] }, now: number): boolean => x.kind !== "cross gap" || (!!x.legs?.length && !tooOldToCompare(x.legs, now));
+
+/** A card as it may be shown at `now`: its cross-exchange gaps on old quotes set aside, with how many and the oldest pair of times. */
+export function currentCard(card: EventCard, now: number): EventCard & { aged: MoneyItem[] } {
+  const aged = card.money.filter((m) => !gapCurrent(m, now));
+  return { ...card, money: aged.length ? card.money.filter((m) => gapCurrent(m, now)) : card.money, aged };
+}
 
 export type SitePick =
   | { state: "none" }
@@ -571,6 +605,7 @@ export type EventCard = {
   outcomeCount: number;
   /** The other exchange lists at least one outcome word for word. */
   onBoth: boolean;
+  /** When the pick's own price was read; with no pick, the OLDEST read among the outcomes the card lists (kpm1: it was the newest of every outcome, so an 82-minute-old price read "1 min ago"). */
   seenAt: string | null;
   pick: MarketPick | null;
   /** Set when the event is a one-winner question whose stored outcomes are not the whole of it (audit M4): no pick is named. */
@@ -652,16 +687,14 @@ export function marketPick(rows: CardBet[], exclusive: boolean, otherFor: (r: Ca
   const ask = sideCost(side, from);
   const fee = ask != null ? feePerShare(from.venue, ask, from.feeRate) : null;
   const breakEven = ask != null && fee != null ? ask + fee : null;
-  let best: MarketPick["best"] = null;
-  const there = otherFor(from);
-  if (there && breakEven != null) {
-    const c = sideCost(side, there);
-    if (c != null) {
-      const cost = c + feePerShare(there.venue, c, there.feeRate);
-      best = cost < breakEven - EPS ? { venue: there.venue, cost, other: { venue: from.venue, cost: breakEven } } : { venue: from.venue, cost: breakEven, other: { venue: there.venue, cost } };
-    }
+  let there: MarketPick["there"] = null;
+  const other = otherFor(from);
+  const c = other ? sideCost(side, other) : null;
+  if (other && c != null) {
+    const feeThere = feePerShare(other.venue, c, other.feeRate);
+    there = { venue: other.venue, ask: c, fee: feeThere, cost: c + feeThere, seenAt: other.seenAt };
   }
-  return { label, line, side, marketId: from.id, chance, ask, fee, breakEven, best };
+  return { label, line, side, marketId: from.id, chance, ask, fee, breakEven, seenAt: from.seenAt, there };
 }
 
 /** A registered test that, once it has passed, may name a site pick on cards of its kind. */
@@ -743,7 +776,7 @@ export function moneyFor(card: Pick<EventCard, "venue" | "title" | "url" | "seen
     out.push({ kind: "lock-in set", text: `${l.kind === "cross" ? "A pair across the two exchanges" : "A set of this question's outcomes"} ${lockWorth(l).text}`, profit: l.profit, checkedAt: l.checkedAt, url: l.url || null });
   }
   for (const o of outcomes) {
-    if (o.other?.afterFees != null && o.other.afterFees > EPS) out.push({ kind: "cross gap", text: `"${o.label}": holding both sides across the exchanges pays ${fmtCents(o.other.afterFees)} a pair after fees, at the stored quotes`, profit: o.other.afterFees, checkedAt: card.seenAt, url: o.other.url || null });
+    if (o.other?.afterFees != null && o.other.afterFees > EPS) out.push({ kind: "cross gap", text: `"${o.label}": holding both sides across the exchanges pays ${fmtCents(o.other.afterFees)} a pair after fees, at the stored quotes`, profit: o.other.afterFees, ...crossTimes(card.venue, o.seenAt, o.other), url: o.other.url || null });
   }
   for (const r of rows) {
     if (r.bid == null || r.ask == null) continue;
@@ -754,6 +787,9 @@ export function moneyFor(card: Pick<EventCard, "venue" | "title" | "url" | "seen
   }
   return out.sort((a, b) => b.profit - a.profit);
 }
+
+/** A cross gap's times: each exchange's own read, and the older of the two as the gap's (null when either is not known). */
+const crossTimes = (venue: string, at: string | null | undefined, other: { venue: string; seenAt: string | null }) => ({ checkedAt: at && other.seenAt ? oldestRead([at, other.seenAt]) : null, legs: [{ venue, at }, { venue: other.venue, at: other.seenAt }] as QuoteLeg[] });
 
 const usd = (x: number) => `$${x >= 100 ? Math.round(x).toLocaleString("en-US") : x.toFixed(2)}`;
 const cents = (x: number) => `${(x * 100).toFixed(1)}¢`;
@@ -802,7 +838,7 @@ export function buildCards(rows: CardBet[], opts: { venue: "kalshi" | "polymarke
     const outcomes: CardOutcome[] = sorted.slice(0, CARD_OUTCOMES).map((r) => {
       const there = otherFor(r);
       const side = r.outcome ? sideOf(r) : "";
-      return { id: r.id, label: side ? `${r.outcome} (${side})` : r.outcome || r.event, price: r.price, bid: r.bid, ask: r.ask, volumeDay: r.volumeDay, changeDay: r.changeDay, changeHour: r.changeHour, other: there ? { ...there, afterFees: pairGapShown(r, there, opts.now) } : null };
+      return { id: r.id, label: side ? `${r.outcome} (${side})` : r.outcome || r.event, price: r.price, bid: r.bid, ask: r.ask, volumeDay: r.volumeDay, changeDay: r.changeDay, changeHour: r.changeHour, seenAt: r.seenAt, other: there ? { ...there, afterFees: pairGapShown(r, there, opts.now) } : null };
     });
     const onBoth = list.some((r) => otherFor(r) != null);
     if (opts.venue === "both" && head.venue === "kalshi" && onBoth) {
@@ -812,7 +848,6 @@ export function buildCards(rows: CardBet[], opts: { venue: "kalshi" | "polymarke
       }
     }
     const closes = list.map((r) => r.closesAt).filter((x): x is string => !!x).sort()[0] ?? null;
-    const seen = list.map((r) => r.seenAt).filter((x): x is string => !!x).sort();
     const subject = subjectOf(head.category, head.event);
     // A one-winner question whose stored outcomes are only part of it names no pick (audit M4).
     const cover = fieldCoverage(list);
@@ -833,7 +868,7 @@ export function buildCards(rows: CardBet[], opts: { venue: "kalshi" | "polymarke
       outcomes,
       outcomeCount: list.length,
       onBoth,
-      seenAt: seen[seen.length - 1] ?? null,
+      seenAt: pick ? (pick.seenAt ?? null) : oldestRead(outcomes.map((o) => o.seenAt)),
       pick,
       partial,
       record: pick ? recordFor(opts.cells, head.venue, subject, pick.chance) : null,
@@ -851,16 +886,18 @@ export function buildCards(rows: CardBet[], opts: { venue: "kalshi" | "polymarke
   // inside the sort comparator, twice per comparison: 4.8 s of the Kalshi board's 7.5 s read on 2026-12-20). Same order.
   const today = nyToday(opts.now);
   const played = new Map<EventCard, number>();
+  // kpm1: a cross gap on an old quote is not money on the table, so it does not move its event up either.
+  const shownMoney = new Map(kept.map((c) => [c, c.money.some((m) => gapCurrent(m, opts.now)) ? 1 : 0]));
   for (const c of kept) {
     const d = gameDayOf(c.venue, c.eventId, c.closesAt);
     played.set(c, d != null && d < today ? 1 : 0);
   }
-  return kept.sort((a, b) => (played.get(a) as number) - (played.get(b) as number) || (b.money.length ? 1 : 0) - (a.money.length ? 1 : 0) || b.dollarsDay - a.dollarsDay || a.key.localeCompare(b.key));
+  return kept.sort((a, b) => (played.get(a) as number) - (played.get(b) as number) || (shownMoney.get(b) as number) - (shownMoney.get(a) as number) || b.dollarsDay - a.dollarsDay || a.key.localeCompare(b.key));
 }
 
 // ------------------------------------------------------------------ today's opportunities
 
-export type Opportunity = { kind: "lock-in set" | "cross gap" | "beat the price" | "moved in the hour" | "closing near even"; title: string; detail: string; venue: string; url: string | null; at: string | null; value: number };
+export type Opportunity = { kind: "lock-in set" | "cross gap" | "beat the price" | "moved in the hour" | "closing near even"; title: string; detail: string; venue: string; url: string | null; at: string | null; value: number; /** cross gap: when each exchange's price was read (kpm1). */ legs?: QuoteLeg[] };
 
 /**
  * The top board: lock-in sets (kept by the regular check), cross-exchange gaps after fees at the stored quotes, price
@@ -877,6 +914,8 @@ export function opportunities(input: {
   venue: "kalshi" | "polymarket" | "both";
   now: number;
   per?: number;
+  /** kpm1: filled with the gaps left out because a quote is too old, widest first, so the page can say so. */
+  agedGaps?: Opportunity[];
 }): Opportunity[] {
   const per = input.per ?? 5;
   const venueOk = (v: string) => input.venue === "both" || v === input.venue || v === "both";
@@ -891,9 +930,11 @@ export function opportunities(input: {
     const t = otherFor(r);
     if (!t) continue;
     const g = pairGapShown(r, t, input.now);
-    if (g != null && g > EPS) gaps.push({ kind: "cross gap", title: r.outcome && r.outcome !== r.event ? `${r.event}: ${r.outcome}` : r.event, detail: `${fmtCents(g)} a pair after fees at the stored quotes; the two exchanges' rules may differ`, venue: "both", url: r.url || null, at: r.seenAt, value: g });
+    if (g != null && g > EPS) gaps.push({ kind: "cross gap", title: r.outcome && r.outcome !== r.event ? `${r.event}: ${r.outcome}` : r.event, detail: `${fmtCents(g)} a pair after fees at the stored quotes; the two exchanges' rules may differ`, venue: "both", url: r.url || null, at: r.seenAt && t.seenAt ? oldestRead([r.seenAt, t.seenAt]) : null, value: g, legs: [{ venue: r.venue, at: r.seenAt }, { venue: t.venue, at: t.seenAt }] });
   }
-  out.push(...gaps.sort((a, b) => b.value - a.value).slice(0, per));
+  // kpm1: gaps whose two quotes are both within the verdicts' age limit; the rest are kept apart (agedGaps) and said, not listed.
+  out.push(...gaps.filter((g) => gapCurrent(g, input.now)).sort((a, b) => b.value - a.value).slice(0, per));
+  input.agedGaps?.push(...gaps.filter((g) => !gapCurrent(g, input.now)).sort((a, b) => b.value - a.value));
   const beat = input.cells.filter((c) => c.subject !== "All" && venueOk(c.venue) && c.verdict === "beat").sort((a, b) => b.result - a.result).slice(0, per);
   for (const c of beat) out.push({ kind: "beat the price", title: `${c.venue === "kalshi" ? "Kalshi" : "Polymarket"} ${c.subject}, sides priced ${bandText(c.band)}`, detail: `won ${(c.won * 100).toFixed(0)}% against ${(c.paid * 100).toFixed(0)}¢ paid with the fee: ${fmtCents(c.result)} a share over ${c.n.toLocaleString("en-US")} settled (${c.questions.toLocaleString("en-US")} questions). Our own record, not a tested edge, and one of many price bands checked with no correction for that, so some will look this good by chance`, venue: c.venue, url: null, at: c.to, value: c.result });
   const moves: Opportunity[] = [];
