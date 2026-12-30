@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-src22-futures-positions-history-feed",
- "entries": 701,
+ "upTo": "2026-12-30-rise1-listings-gone-by-year",
+ "entries": 705,
  "strategies": 346,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
-  "described": 89,
-  "rule": 150
+  "described": 91,
+  "rule": 152
  },
  "counts": {
   "passed": 22,

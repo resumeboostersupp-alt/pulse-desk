@@ -137,7 +137,7 @@ Left out: 6,340 US listings the site's lists do not call a stock (funds, notes, 
 
 - 195 right, **5 wrong**, none undecided: **2.5% wrong, 95% range 1.1% to 5.7%**.
 - All 5 are the same fault: **the ticker belonged to another company then**. The price move is real, but today's company of that name did not make it (VG, ARRY, AKTS, SI, TLN). The history shows a long gap between the two companies in each case.
-- No wrong price and no wrong split was found.
+- No gain was found wrong through a bad price or split. NSP's gain is right, but the starting price printed beside it is not (see known faults).
 - 73 of the 200 could be set beside Yahoo at both ends, and all 73 agree. The other 127 have no second source here and were judged on their own closes, volumes and splits.
 
 As registered, nothing was removed because of this. Over the whole main list 277 rises (1.6%), of 61 stocks, come before a gap of 120 sessions or more, and 2,112 (9.3%) of the smaller names. Some of those gaps are trading halts or lost data, not a second company. **The next version should cut a history at such a gap; that is a new entry.**
@@ -179,6 +179,6 @@ The list itself is not in this repository, because the provider's rows may not b
 
 ## Changelog lines
 
-- We can now list every big stock rise since late 2011 that our price history holds: 16,846 by stocks that were easy to trade at the time. Rises touching 2023 and 2024 are counted but kept closed for a later check. It does not say why they rose or what to buy.
+- We made a first list of big stock rises since late 2011: 16,846 entries for stocks that were easy to trade at the time. One long climb can appear under more than one time span. In a check of 200, 5 belonged to an older company with the same ticker. Rises touching 2023 and 2024 are counted but kept closed for a later check. It does not say why they rose or what to buy.
 - That history covers companies that still trade. Those that failed or were bought are almost all missing, so past years look better than they were.
-- We checked our stored trading volume against a second source and it did not pass, so nothing uses it as a checked figure.
+- We checked our stored trading volume against a second source and it did not pass. The new price reader does not hand it out as a checked figure.
