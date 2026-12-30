@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-audit32-coin-close-of-its-day",
- "entries": 760,
+ "upTo": "2026-12-30-cause1-news-archive-and-its-clock",
+ "entries": 761,
  "strategies": 360,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 100,
-  "rule": 184
+  "rule": 185
  },
  "counts": {
   "passed": 22,

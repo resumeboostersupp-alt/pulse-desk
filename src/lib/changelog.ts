@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Past news headlines, for our own study",
+    changes: [
+      { kind: "data", text: "We are building a store of past news headlines, for our own study of what makes a stock jump. It is off, and no headline from it is ever shown." },
+      { kind: "model", text: "Before reading any past headline we fixed which days to look at, by lot: 660 jumps, 660 falls, similar stocks and ordinary days. A story written because the price moved will never count as its cause." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "When each daily close is taken",
     changes: [
       { kind: "fix", text: "The record of what our currency pages say now counts gains from the end of a day. Yahoo's daily close of a currency is a price from the start of that day, so the first version would have used a price from before the page was read. Nothing had been worked out from it yet." },
