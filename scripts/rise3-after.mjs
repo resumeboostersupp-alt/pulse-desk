@@ -1,6 +1,7 @@
 // rise3 item b (2026-12-30-rise3-after-results): what stocks did after their results, all results days held.
 //   node --max-old-space-size=2500 --experimental-strip-types scripts/rise3-after.mjs counts <list dir> <out.json>   events, days and like stocks; reads no price after an event
 //   node ... scripts/rise3-after.mjs score <list dir> <out.json> <gone.json>                                        the registered run
+//   node ... scripts/rise3-after.mjs beats <list dir> <out.json> <surprises.json>                                   beat or miss, added to <out.json>
 // The events with their figures go to the list dir, outside the repository; counts and results to <out.json>. No request.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -112,9 +113,26 @@ async function score(dir, out, goneFile) {
   for (const c of judged) console.log(c.group.padEnd(8), c.h, String(c.n).padStart(6), (100 * c.overLike).toFixed(2), (100 * c.cost).toFixed(2), "t", c.tAvoid.toFixed(2), "p", c.buy.toFixed(3), c.avoid.toFixed(3), c.halves.map((z) => `${(100 * z.overLike).toFixed(2)}/${(100 * z.overSpy).toFixed(2)}`).join(" "), c.word);
   console.log(JSON.stringify({ left, gone, moved, soon, missing }), `${Math.round(process.memoryUsage().rss / 1e6)} MB`);
 }
+/** Beat or miss, where a surprise is held (about 600 large companies, four reports each): counts and means, no test. */
+function beats(dir, file) {
+  const m = readMarket(dir), bad = doubter(m), held = JSON.parse(readFileSync(file, "utf8")).rows, row = new Map(m.syms.map((s, i) => [s, i])), by = {}, months = new Set();
+  const at = new Map(m.days.map((d, t) => [d, t])), out = {};
+  for (const e of eventsOf(m, readEvents(dir), () => {})) (by[e.i] ??= []).push(e);
+  for (const [s, x] of Object.entries(held)) for (const r of x.rows ?? []) {
+    const [mo, d, y] = String(r.dateReported).split("/"), t = at.get(`${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`), eps = Number(r.eps), f = Number(r.consensusForecast), i = row.get(s.replace(/-/g, "."));
+    const e = t === undefined ? null : (by[i] ?? []).find((z) => Math.abs(z.x.base + 1 - t) <= 2);
+    if (!e || !Number.isFinite(eps) || !Number.isFinite(f) || r.consensusForecast === "") continue;
+    const kind = eps > f ? "beat" : eps < f ? "miss" : "in line", move = A.factsAt(m, i, e.x)?.move;
+    if (move == null) continue;
+    for (const h of A.AFTER.horizons) { const o = A.outAt(m, i, e.x, h, e.like?.ids ?? null, bad, () => {}); if (o?.like != null) { ((out[kind] ??= {})[h] ??= []).push({ ...o, move }); months.add(m.days[e.x.entry].slice(0, 7)); } }
+  }
+  return { months: [...months].sort(), ...Object.fromEntries(Object.entries(out).map(([k, z]) => [k, Object.fromEntries(Object.entries(z).map(([h, a]) => [h, { n: a.length, moveByTheOpen: mean(a.map((q) => q.move)), rose: part(a, (q) => q.r > 0), meanOverSpy: mean(a.map((q) => q.r - q.spy)), meanOverLike: mean(a.map((q) => q.r - q.like)) }]))])) };
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [mode, dir, out, gone] = process.argv.slice(2);
   if (mode === "counts") counts(dir, out);
   else if (mode === "score") await score(dir, out, gone);
-  else { console.error("usage: rise3-after.mjs counts|score <list dir> <out.json> [gone.json]"); process.exit(2); }
+  else if (mode === "beats") { const r = JSON.parse(readFileSync(out, "utf8")); r.beatOrMiss = beats(dir, gone); writeFileSync(out, `${JSON.stringify(r, null, 1)}\n`); console.log(JSON.stringify(r.beatOrMiss)); }
+  else { console.error("usage: rise3-after.mjs counts|score|beats <list dir> <out.json> [gone.json | surprises.json]"); process.exit(2); }
 }
