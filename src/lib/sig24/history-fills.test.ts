@@ -189,3 +189,13 @@ test("a run puts a stored close in for a wrong one; undo gives the old one back;
   await setFills(sql, false);
   assert.deepEqual(await part(sql), before);
 });
+
+test("two sources apart for a few days: a close is replaced only when ours is the one that steps out and back", () => {
+  const d = ["2025-03-03", "2025-03-04", "2025-03-05", "2025-03-06", "2025-03-07"];
+  const p = (c: number[]) => ({ d, c, vol: c.map(() => 1), sf: c.map(() => 1) });
+  const store = (c: number[]) => ({ closes_daily: { closes: new Map(d.map((x, i) => [x, c[i]])) } });
+  const smooth = [100, 101, 102, 103, 104], off = [100, 101, 80, 81, 104];
+  assert.deepEqual(planWrong(p(off), store(smooth)).fixes.map((f) => [f.day, f.close]), [["2025-03-05", 102], ["2025-03-06", 103]]);
+  const other = planWrong(p(smooth), store(off));
+  assert.deepEqual([other.wrong.length, other.fixes.length], [2, 0], "counted as apart, and left as it is");
+});
