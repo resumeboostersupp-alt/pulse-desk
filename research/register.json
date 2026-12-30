@@ -17271,6 +17271,29 @@
       "seenBefore": "The code; the note in research/algo25/audit.md section 5; the entries named here. Not seen: how many rows are touched, on which side they were, any price, any outcome, any result or running total of these records.",
       "notAffected": "The coin, Fed, inflation and weather families. Records that carry their own kickoff and their own limit (the NFL game and player records, the NHL favourites).",
       "display": "The record's line on the page says how many flags were left out and why. No stake, order or advice."
+    },
+    {
+      "id": "2026-12-30-strat2-bond-line-check",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T16:35Z",
+      "family": "strat2-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "strat2, first step: what a Treasury bond of fixed length earned, worked out from published yields, checked against real bond funds before any strategy is looked at.",
+      "claim": "A line of returns for bonds of 2, 5, 10 and 20 to 30 years, worked out from daily published yields by one written formula, moves with the real bond funds this project stores, closely enough to test monthly rules on it.",
+      "expected": "Written before any line was worked out. 10-year and long hold on every point. The likeliest to fail is the 2-year against SHY (small moves, and yields rounded to a hundredth), then the 5-year against VFITX, a managed fund that also held other government bonds. In the older years the likeliest to fail is point 7, before about 1975, when the real long bond in that file was not like a new one.",
+      "why": "No bond fund stored here is older than 1986, and the years since 2002 hold few separate stretches. Yields go back to 1962. A line worked out from them is worth something only if it follows funds people really held.",
+      "rules": "research/strat2/line-rules.md, as committed with this entry.",
+      "data": "Federal Reserve Board, release H.15, Treasury constant maturities, daily, read once on 2026-12-30 (one file, public domain by the Board's own notice; the host has no robots file). Treasury's own daily yields 1990 to 2026, Yahoo's kept charts of SHY, IEF, TLT, VFITX, VUSTX, BIL and the 13-week bill, and Goyal and Welch's monthly file, all stored by earlier rounds. Nothing after 2026-12-01. The files stay outside the repository.",
+      "test": "Points 1 to 9 of the rules page: monthly correlation, size and yearly gap against four funds, whole and by halves; days in step with TLT; bills against BIL; three readings on the years before the funds; the yields against the other publisher; two programs.",
+      "passRule": "PASSES when points 1 to 5 and 9 hold and the two programs agree to one part in a million. PASSED IN PART when they hold for the 10-year and the long line and only the 2-year or the 5-year fails: that length is then not used. Otherwise DID NOT PASS and no strategy is asked. Points 6 and 7 decide only which years before 2002 may be used.",
+      "gaps": "2-year from 1976-06; 7-year from 1969-07; 20-year missing 1987-01 to 1993-09; 30-year from 1977-02, and missing 2002-02-19 to 2006-02-08. Stated and never filled.",
+      "seenBefore": "Counted before this was written: rows, first and last days and gaps of the yield file, and the days of the fund files. Earlier rounds read these funds' prices for other questions. No return of any line had been worked out.",
+      "limits": "A check of a tool. A yield is a quote for a made-up new bond; a visitor cannot buy the line.",
+      "costs": "None in the check. The funds' yearly fees are added back.",
+      "kill": "Run once. If the 10-year or the long line fails, the round stops there. No bar is moved and no mix is changed to make a line fit.",
+      "multipleTesting": "None: a check of a tool. It is not counted as a try at a strategy.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-strat2-bond-line-check'.",
+      "entered": "2026-12-30 by the strat2 builder. No result of an open test was read."
     }
   ]
 }
