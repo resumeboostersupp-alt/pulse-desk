@@ -202,11 +202,11 @@ export async function lateness(sql: Sql, now: number): Promise<Lateness> {
   const [sw] = await sql<{ value: unknown; at: unknown }>`select value, at from kv where key = ${SWITCHES["filings-new"].key}`;
   const on = switchOn(sw?.value ?? null), s = await readState(sql);
   const sinceMs = on ? Math.max(now - 7 * 86_400_000, new Date(sw?.at as string).getTime()) : now - 14 * 86_400_000;
-  const since = new Date(sinceMs).toISOString(), sinceDay = since.slice(0, 10), T = trueAcceptedSql("f.accepted_at");
+  const since = new Date(sinceMs).toISOString(), sinceDay = since.slice(0, 10), T = trueAcceptedSql("f");
   const figures = `count(*)::int as n, percentile_cont(0.5) within group (order by h) as median, max(h) as worst, (array_agg(which order by h desc))[1] as which`;
   const [listed] = await sql.query<Record<string, unknown>>(
     `select ${figures}, count(*) filter (where off)::int as off from (
-       select greatest(extract(epoch from f.first_seen - ${T}) / 3600.0, 0)::float8 as h, coalesce(c.symbol, c.cik) || ' ' || f.form as which, ${outsideHoursSql("f.accepted_at")} as off
+       select greatest(extract(epoch from f.first_seen - ${T}) / 3600.0, 0)::float8 as h, coalesce(c.symbol, c.cik) || ' ' || f.form as which, ${outsideHoursSql("f")} as off
        from sec_filings f join filing_companies c on c.cik = f.cik and c.first_seen < ${T}
        where f.form = any($1::text[]) and f.filed >= $2::date and ${T} >= $3::timestamptz) x`,
     [[...FIVE], sinceDay, since],

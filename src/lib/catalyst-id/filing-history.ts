@@ -5,6 +5,7 @@
 // filing day, acceptance time and 8-K item numbers: years of typed, timed event history. This file keeps the rows the
 // catalyst identifier can type (structured.ts readForm / readItems), so the event study can later be run on them.
 // No extra request is made for it. Only the "recent" block is read: older pages ("files") are not fetched.
+import { acceptedAt as accepted$ } from "../filings/clock.ts";
 import { readForm, readItems } from "./structured.ts";
 
 export type FilingRow = { accession: string; symbol: string; form: string; day: string; acceptedAt: string | null; items: string[] };
@@ -30,7 +31,7 @@ export function filingRows(json: unknown, symbol: string, today: string): Filing
     const its = typeof items[i] === "string" ? (items[i] as string).split(/[,\s]+/).filter((x) => /^\d\.\d{2}$/.test(x)) : [];
     const typed = /^8-K/.test(form) ? readItems(its) != null || ALWAYS.test(form) : readForm(form) != null;
     if (!typed) continue;
-    const at = typeof accepted[i] === "string" && !Number.isNaN(Date.parse(accepted[i] as string)) ? new Date(accepted[i] as string).toISOString() : null;
+    const at = accepted$(accepted[i]);
     seen.add(acc);
     out.push({ accession: acc, symbol: symbol.toUpperCase(), form, day, acceptedAt: at, items: its });
   }

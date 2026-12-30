@@ -33,8 +33,8 @@ for (const [cik, s, from] of [["41", "ZZAA", "2012-01-03"], ["42", "ZZ-B", "2011
 
 test("a page gives days and kinds: after the close is the next session, an unknown kind is left out, a wrong shape is no answer", () => {
   const got = E.readPage(cols([
-    ["8-K", "2015-06-03", "2015-06-03T16:30:00.000Z", "2.02,9.01"], ["8-K", "2015-06-03", "2015-06-03T08:00:00.000Z", "1.01,8.01"],
-    ["4", "2015-06-05", "2015-06-05T18:00:00.000Z"], ["10-Q", "2015-06-08", "2015-06-08T08:00:00.000Z"], ["424B5", "2010-12-31", "2010-12-31T08:00:00.000Z"], ["S-3", "2016-02-02", ""],
+    ["8-K", "2015-06-03", "2015-06-03T20:30:00.000Z", "2.02,9.01"], ["8-K", "2015-06-03", "2015-06-03T17:00:00.000Z", "1.01,8.01"],
+    ["4", "2015-06-05", "2015-06-05T22:00:00.000Z"], ["10-Q", "2015-06-08", "2015-06-08T08:00:00.000Z"], ["424B5", "2010-12-31", "2010-12-31T08:00:00.000Z"], ["S-3", "2016-02-02", ""],
   ]));
   assert.deepEqual(got, [["2015-06-04", "earnings"], ["2015-06-03", "agreement"], ["2015-06-03", "other-events"], ["2015-06-08", "insider-form"], ["2015-06-08", "quarterly-report"], ["2016-02-02", "offering"]]);
   assert.equal(E.readPage({ form: ["4"], filingDate: ["2015-06-05"], acceptanceDateTime: [""] }), null, "a missing column");
@@ -93,7 +93,7 @@ test("the first list goes first; only the pages needed are read; an unread page 
   const asked: string[] = [];
   const many: Array<[string, string, string]> = Array.from({ length: MOST_PAGES + 1 }, (_, i) => [NAME("43", i + 1), "2015-01-01", "2015-02-01"]);
   const lists: Record<string, unknown> = {
-    "45": list([["8-K", "2019-05-01", "2019-05-01T08:00:00.000Z", "2.02,2.03"], ["10-Q", "2019-05-01", "2019-05-01T08:00:00.000Z"], ["4", "2019-06-03", "2019-06-03T19:00:00.000Z"]], [[NAME("45", 1), "2010-01-01", "2019-03-01"]]),
+    "45": list([["8-K", "2019-05-01", "2019-05-01T08:00:00.000Z", "2.02,2.03"], ["10-Q", "2019-05-01", "2019-05-01T08:00:00.000Z"], ["4", "2019-06-03", "2019-06-03T23:00:00.000Z"]], [[NAME("45", 1), "2010-01-01", "2019-03-01"]]),
     "41": list([], [[NAME("41", 1), "2012-01-01", "2016-01-01"], [NAME("41", 2), "2009-01-01", "2011-12-31"]]),
     "42": list([]), "43": list([], many),
   };
@@ -116,12 +116,27 @@ test("the first list goes first; only the pages needed are read; an unread page 
 
 test("the 2019 check: alike day for day passes, one filing more or less on either side does not", async () => {
   assert.deepEqual(await check2019(sql), { companiesWith2019: 3 - 1, notInTheStore: 2, compared: 0, alike: 0, daysAndKinds: { both: 0, packedOnly: 0, storedOnly: 0 }, matches: false });
-  await keepFilings(sql, "45", list([["8-K", "2019-05-01", "2019-05-01T08:00:00.000Z", "2.02,2.03"], ["10-Q", "2019-05-01", "2019-05-01T08:00:00.000Z"], ["4", "2019-06-03", "2019-06-03T19:00:00.000Z"], ["8-K", "2019-02-04", "2019-02-04T08:00:00.000Z", "5.02"], ["10-K/A", "2019-03-01", "2019-03-01T08:00:00.000Z"]]));
+  await keepFilings(sql, "45", list([["8-K", "2019-05-01", "2019-05-01T08:00:00.000Z", "2.02,2.03"], ["10-Q", "2019-05-01", "2019-05-01T08:00:00.000Z"], ["4", "2019-06-03", "2019-06-03T23:00:00.000Z"], ["8-K", "2019-02-04", "2019-02-04T08:00:00.000Z", "5.02"], ["10-K/A", "2019-03-01", "2019-03-01T08:00:00.000Z"]]));
   const good = await check2019(sql);
   assert.deepEqual([good.compared, good.alike, good.daysAndKinds, good.matches], [1, 1, { both: 5, packedOnly: 0, storedOnly: 0 }, true]);
   await keepFilings(sql, "45", list([["10-K", "2019-08-01", "2019-08-01T08:00:00.000Z"]]));
   const off = await check2019(sql);
   assert.deepEqual([off.alike, off.daysAndKinds.storedOnly, off.matches], [0, 1, false]);
+});
+
+test("rows kept on the late clock are read again, and until then are neither counted as read nor compared (earn3)", async () => {
+  await sql`update early_filings set clock = 1, tries = 3 where cik = '45'`;
+  const s = await earlyStatus(sql, NOW);
+  assert.deepEqual([s.readAgainForTheClock, s.readInFull, s.firstList.readInFull, s.dueNow], [1, 1, 0, 2]);
+  assert.equal((await check2019(sql)).companiesWith2019, 1);
+  // Read again on the right clock: 16:30 the evening before is the next session, noon is its own day.
+  const later = NOW + DAY + 1;
+  await runEarlyFilings(sql, later + 30_000, { now: later, clock: () => later, contact: true, pace: async () => undefined, page: never,
+    list: async (c: string) => (Number(c) === 45 ? list([["8-K", "2014-02-03", "2014-02-03T17:00:00.000Z", "2.02"], ["8-K", "2014-02-04", "2014-02-04T21:30:00.000Z", "8.01"]]) : null) });
+  const [r] = await sql<{ clock: number; tries: number; body: string }>`select clock, tries, body from early_filings where cik = '45'`;
+  assert.deepEqual([r.clock, r.tries, E.unpack(r.body)], [2, 1, [["2014-02-03", "earnings"], ["2014-02-05", "other-events"]]]);
+  assert.equal((await earlyStatus(sql, NOW)).readAgainForTheClock, 0);
+  await sql`delete from early_filings where cik = '44'`;
 });
 
 test("a company not read in full is asked again after three days, not for ever; a run out of time inside a company writes nothing", async () => {

@@ -242,6 +242,10 @@ test("the panel and the row flags read the store; the forward record writes even
   const q = F.quintiles(Array.from({ length: 100 }, (_, i) => [`c${i}`, i] as [string, number]))!;
   assert.equal(q.get("c0"), 1);
   assert.equal(q.get("c99"), 5);
+  // earn3: a paper of 08:00 New York with its column mended. This record goes on by the late reading (12:00, so the next
+  // session) that its entry names; the export gives the right one.
+  await sql`update filing_queue set accepted_raw = '2025-05-12T12:00:00.000Z', accepted_at = '2025-05-12T12:00:00Z' where accession = '0000001234-25-000012'`;
+  assert.match(await F.writeForward(sql, Date.parse("2025-05-12T22:00:00Z")), /nothing decided on 2025-05-12/);
   // 2025-05-13 22:00 UTC = 18:00 New York, the LATE event's entry session
   assert.match(await F.writeForward(sql, Date.parse("2025-05-13T22:00:00Z")), /1 rows for 2025-05-13/);
   const [row] = await sql<{ subject: string; detail: { readings: { events: string[] }; registerId: string } }>`select subject, detail from estimates where kind = 'filings-fwd'`;

@@ -20,6 +20,7 @@
 // Every SEC request goes through the site's one SEC helper (contact header; nothing is asked without it), 250 ms apart;
 // a 403 or 429 writes the shared SEC pause and every SEC reader stops for a day. sec.gov refuses the machine this was
 // written on: everything here is tested with fakes only.
+import { trueAccepted } from "../filings/clock.ts";
 import { BAND, BENCHMARKS, benchmarkFor, inBand } from "./band.ts";
 import { classify, normName } from "./classify.ts";
 import { DEAL_FORMS, dailyIndexUrl, dailyListingUrl, parseDailyListing, dealExhibits, documentUrl, filingIndexUrl, htmlToText, itemSections, mainDocument, parseDailyIndex, parseFilingIndex, parseFormD, parseThirteenD, type IndexDoc } from "./edgar.ts";
@@ -77,7 +78,7 @@ export type Deps = {
   facts?: (symbol: string, price: number | null) => Promise<Pick<CompanyFacts, "sharesOut" | "sharesAsOf" | "cash" | "burnPerQuarter"> | null>;
 };
 
-type QueueItem = { cik: string; accession: string; form: string; filed: string; symbol: string; /** From the stored filing list, when known (no request needed). */ items?: string; acceptedAt?: string | null; /** "keyword" when a deal phrase found it (keywords.server.ts; register 2026-12-14-smalldeals-keyword-discovery). */ foundBy?: "keyword" };
+type QueueItem = { cik: string; accession: string; form: string; filed: string; symbol: string; /** From the stored filing list, when known (no request needed). */ items?: string; acceptedAt?: string | null; /** the SEC's own text of that time */ acceptedRaw?: string | null; /** "keyword" when a deal phrase found it (keywords.server.ts; register 2026-12-14-smalldeals-keyword-discovery). */ foundBy?: "keyword" };
 export type State = {
   next?: string;
   queue?: QueueItem[];
@@ -209,7 +210,7 @@ async function readPapers(ctx: Ctx, q: Pick<QueueItem, "cik" | "accession" | "fo
 }
 
 /** The 8-K item numbers and acceptance time from the company's filing list (and the list kept in sec_filings). */
-async function itemsOf(ctx: Ctx, cik: string, accession: string, cache: Map<string, unknown>): Promise<{ items: string[]; acceptedAt: string | null } | null> {
+async function itemsOf(ctx: Ctx, cik: string, accession: string, cache: Map<string, unknown>): Promise<{ items: string[]; acceptedAt: string | null; acceptedRaw: string | null } | null> {
   if (!cache.has(cik)) {
     await ctx.pace();
     const json = await ctx.submissions(cik.padStart(10, "0"));
@@ -220,9 +221,9 @@ async function itemsOf(ctx: Ctx, cik: string, accession: string, cache: Map<stri
   if (!json) return null;
   const { digestFilings } = await import("../history/digest.ts");
   const row = digestFilings(cik, json).find((r) => r.accession === accession);
-  if (row) return { items: row.items.split(",").map((s) => s.trim()).filter(Boolean), acceptedAt: row.accepted_at };
+  if (row) return { items: row.items.split(",").map((s) => s.trim()).filter(Boolean), acceptedAt: row.accepted_at, acceptedRaw: row.accepted_raw };
   // A 6-K is not in the kept forms' list for every company; read the raw list for its acceptance time.
-  return { items: [], acceptedAt: null };
+  return { items: [], acceptedAt: null, acceptedRaw: null };
 }
 
 async function defaultFacts(sql: Sql, ctx: Ctx, symbol: string, price: number | null): Promise<Pick<CompanyFacts, "sharesOut" | "sharesAsOf" | "cash" | "burnPerQuarter"> | null> {
@@ -262,12 +263,13 @@ async function flagsOf(sql: Sql, symbol: string): Promise<CompanyFacts["flags"]>
 export async function readOne(ctx: Ctx, q: QueueItem, band: BandRow | undefined, names: Map<string, string>, factsOf: NonNullable<Deps["facts"]>, cache: Map<string, unknown>): Promise<{ stored: boolean; why: string }> {
   const form = q.form.toUpperCase().replace(/\/A$/, "");
   let items: string[] = [];
-  let acceptedAt: string | null = null;
+  let acceptedAt: string | null = null, acceptedRaw: string | null = null;
   if (form === "8-K") {
-    const it = q.items != null ? { items: q.items.split(",").map((x) => x.trim()).filter(Boolean), acceptedAt: q.acceptedAt ?? null } : await itemsOf(ctx, q.cik, q.accession, cache);
+    const it = q.items != null ? { items: q.items.split(",").map((x) => x.trim()).filter(Boolean), acceptedAt: q.acceptedAt ?? null, acceptedRaw: q.acceptedRaw ?? null } : await itemsOf(ctx, q.cik, q.accession, cache);
     if (!it) return { stored: false, why: "filing list not read" };
     items = it.items;
     acceptedAt = it.acceptedAt;
+    acceptedRaw = it.acceptedRaw;
     if (!DEAL_ITEMS.some((i) => items.includes(i))) return { stored: false, why: "no deal item" };
   }
   const papers = await readPapers(ctx, q);
@@ -304,8 +306,8 @@ export async function readOne(ctx: Ctx, q: QueueItem, band: BandRow | undefined,
   const reading = readDeal(verdict, terms, company, { name: cp, listedSymbol, sector: null }, q.filed);
   const sector = band?.sector ?? null;
   await ctx.sql`
-    insert into small_deals (accession, symbol, cik, form, filed, accepted_at, items, cls, confidence, reasons, counterparty, terms, numbers, company, docs, prior_close, prior_close_day, sector, benchmark, rules, found_by)
-    values (${q.accession}, ${q.symbol}, ${q.cik}, ${q.form}, ${q.filed}::date, ${acceptedAt}::timestamptz, ${items.join(",")}, ${verdict.cls}, ${verdict.confidence},
+    insert into small_deals (accession, symbol, cik, form, filed, accepted_at, accepted_raw, items, cls, confidence, reasons, counterparty, terms, numbers, company, docs, prior_close, prior_close_day, sector, benchmark, rules, found_by)
+    values (${q.accession}, ${q.symbol}, ${q.cik}, ${q.form}, ${q.filed}::date, ${acceptedAt}::timestamptz, ${acceptedRaw}, ${items.join(",")}, ${verdict.cls}, ${verdict.confidence},
       ${JSON.stringify(verdict.reasons)}::jsonb, ${cp}, ${JSON.stringify({ terms, formD, thirteen: thirteen ? { ...thirteen, purpose: thirteen.purpose?.slice(0, 600) ?? null } : null })}::jsonb,
       ${JSON.stringify({ ...reading.numbers, partnerSymbol: listedSymbol, perks: reading.perks, cons: reading.cons, notStated: reading.notStated, claim: reading.claim })}::jsonb,
       ${JSON.stringify({ ...facts, flags })}::jsonb, ${JSON.stringify([papers.main?.name, ...papers.exhibits.map((e) => e.name)].filter(Boolean))}::jsonb,
@@ -459,8 +461,8 @@ async function runLeased(
     const names = await listedNames(sql);
     const factsOf = deps.facts ?? ((symbol: string, price: number | null) => defaultFacts(sql, ctx, symbol, price));
     const cache = new Map<string, unknown>();
-    const back = await sql<{ cik: string; accession: string; form: string; filed: string; items: string; accepted_at: string | null }>`
-      select f.cik, f.accession, f.form, f.filed::text as filed, f.items, f.accepted_at::text as accepted_at from sec_filings f
+    const back = await sql<{ cik: string; accession: string; form: string; filed: string; items: string; accepted_at: string | null; accepted_raw: string | null }>`
+      select f.cik, f.accession, f.form, f.filed::text as filed, f.items, f.accepted_at::text as accepted_at, f.accepted_raw from sec_filings f
       where f.cik in (select jsonb_array_elements_text(${JSON.stringify(bandCiks)}::jsonb)) and f.filed >= ${since}::date
         and f.form ~ '^(8-K|6-K|D|SC 13D|SCHEDULE 13D)(/A)?$'
         and (f.form !~ '^8-K' or f.items ~ '(^|,)\s*(1\.01|3\.02|7\.01|8\.01)')
@@ -474,7 +476,7 @@ async function runLeased(
     for (const l of await leadQueue(sql, deps.maxFilings ?? FILINGS_PER_RUN).catch(() => [])) if (!todo.some((x) => x.accession === l.accession)) todo.push(l);
     for (const b of back) {
       const c = String(Number(b.cik));
-      if (READ_6K || !/^6-K/.test(b.form)) if (!todo.some((x) => x.accession === b.accession)) todo.push({ cik: c, accession: b.accession, form: b.form, filed: b.filed, symbol: band.byCik.get(c)!.symbol, items: b.items, acceptedAt: b.accepted_at });
+      if (READ_6K || !/^6-K/.test(b.form)) if (!todo.some((x) => x.accession === b.accession)) todo.push({ cik: c, accession: b.accession, form: b.form, filed: b.filed, symbol: band.byCik.get(c)!.symbol, items: b.items, acceptedAt: trueAccepted(b), acceptedRaw: b.accepted_raw });
     }
     let n = 0;
     const tally: Record<string, number> = {};

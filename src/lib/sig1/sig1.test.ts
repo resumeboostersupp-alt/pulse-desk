@@ -61,7 +61,8 @@ test("insider clusters: a cluster among $1M-a-day names is eligible from stored 
   let seq = 0;
   for (const s of ["AAA", "BBB"]) for (const owner of ["Ann", "Bob", "Cy"]) {
     const acc = `${s}-${owner}`;
-    await sql`insert into sec_filings (cik, accession, form, filed, accepted_at) values ('1', ${acc}, '4', ${tradeDay}::date, ${`${tradeDay}T22:00:00Z`}::timestamptz)`;
+    // earn3: stored right (noon in New York), read by these two records as they were registered: 17:00, after the close.
+    await sql`insert into sec_filings (cik, accession, form, filed, accepted_at, accepted_raw) values ('1', ${acc}, '4', ${tradeDay}::date, ${`${tradeDay}T17:00:00Z`}::timestamptz, ${`${tradeDay}T17:00:00.000Z`})`;
     await sql`insert into insider_trades (accession, seq, symbol, filed, owner, trade_day, code, acquired, shares, price, plan, first_seen)
       values (${acc}, ${seq++}, ${s}, ${tradeDay}::date, ${owner}, ${tradeDay}::date, 'P', true, 5000, 20, false, ${`${tradeDay}T23:00:00Z`}::timestamptz)`;
   }

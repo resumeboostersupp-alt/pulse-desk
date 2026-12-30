@@ -4,7 +4,8 @@
 // quintile and C1 quintiles; on any session, the B1 events and B2 guidance classes whose entry session it is. Rows are
 // never rewritten (unique kind, subject, slot). Graded once, at judgment (2027-12-31), by the registered scorer from
 // closes_daily; the rows themselves are not graded one by one.
-import { VERSION } from "./define.ts";
+import { lateAcceptedSql } from "./clock.ts";
+import { VERSION, entrySession } from "./define.ts";
 import { isSession, nextSession } from "../nyse-calendar.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
@@ -45,22 +46,23 @@ export async function writeForward(sql: Sql, now = Date.now()): Promise<string> 
     r[k] = v;
     readings.set(cik, r);
   };
+  // earn3: this record's entry says "New York wall clock as digest.ts reads it", and that reading was 4 to 5 hours late.
+  // Its rows go on by it, so the record stays one record (research/earn/round3.md section 4).
+  const late = lateAcceptedSql("q");
   if (lastSessionOfMonth(day)) {
     // A1: each company's latest 10-K or 10-Q accepted within 120 days, its year-over-year similarity.
-    const sims = await sql<{ cik: string; v: number }>`
+    const sims = await sql.query<{ cik: string; v: number }>(`
       select distinct on (f.cik) f.cik, (f.f->>'sim_doc_yoy')::float8 as v
       from filing_features f join filing_queue q on q.accession = f.accession
-      where f.version = ${VERSION} and q.kind = 'periodic' and f.f ? 'sim_doc_yoy' and f.known_at <= ${new Date(now).toISOString()}::timestamptz
-        and f.known_at > ${new Date(now - 120 * 86_400_000).toISOString()}::timestamptz
-      order by f.cik, f.known_at desc`;
+      where f.version = $1 and q.kind = 'periodic' and q.filed >= $3::timestamptz::date - 7 and f.f ? 'sim_doc_yoy' and ${late} <= $2::timestamptz and ${late} > $3::timestamptz
+      order by f.cik, ${late} desc`, [VERSION, new Date(now).toISOString(), new Date(now - 120 * 86_400_000).toISOString()]);
     const qs = quintiles(sims.filter((r) => Number.isFinite(r.v)).map((r) => [r.cik, r.v]));
     if (qs) for (const [cik, q] of qs) put(cik, "sim_q", q);
     // C1: each company's measures from its latest filing with figures, known by now and within 200 days.
-    const ms = await sql<{ cik: string; f: unknown }>`
-      select distinct on (f.cik) f.cik, f.f from filing_features f
-      where f.version = ${VERSION} and f.f ? 'xbrl_end' and f.known_at <= ${new Date(now).toISOString()}::timestamptz
-        and f.known_at > ${new Date(now - 200 * 86_400_000).toISOString()}::timestamptz
-      order by f.cik, f.known_at desc`;
+    const ms = await sql.query<{ cik: string; f: unknown }>(`
+      select distinct on (f.cik) f.cik, f.f from filing_features f join filing_queue q on q.accession = f.accession
+      where f.version = $1 and f.f ? 'xbrl_end' and q.filed >= $3::timestamptz::date - 7 and ${late} <= $2::timestamptz and ${late} > $3::timestamptz
+      order by f.cik, ${late} desc`, [VERSION, new Date(now).toISOString(), new Date(now - 200 * 86_400_000).toISOString()]);
     for (const m of MEASURES) {
       const vals: Array<[string, number]> = [];
       for (const r of ms) {
@@ -73,11 +75,15 @@ export async function writeForward(sql: Sql, now = Date.now()): Promise<string> 
     }
   }
   // B1 events and B2 guidance whose entry session is today.
-  const evs = await sql<{ cik: string; arm: string }>`select cik, arm from filing_events where entry_session = ${day}::date`;
+  // The late reading of a paper from before the open gives the next session, so the last week's papers are asked for and
+  // the session is worked out here.
+  const isToday = (r: { at: unknown }) => r.at != null && entrySession(new Date(r.at as string).getTime()) === day;
+  const week = [new Date(Date.parse(`${day}T12:00:00Z`) - 10 * 86_400_000).toISOString(), new Date(now + 86_400_000).toISOString()];
+  const evs = (await sql.query<{ cik: string; arm: string; at: unknown }>(`select e.cik, e.arm, ${late} as at from filing_events e join filing_queue q on q.accession = e.accession where q.filed >= $1::timestamptz::date - 7 and ${late} between $1::timestamptz and $2::timestamptz order by e.accession, e.arm`, week)).filter(isToday);
   for (const e of evs) put(e.cik, "events", [...((readings.get(e.cik)?.events as string[] | undefined) ?? []), e.arm]);
-  const prs = await sql<{ cik: string; g: string }>`
-    select f.cik, f.f->>'guidance' as g from filing_features f join filing_queue q on q.accession = f.accession
-    where f.version = ${VERSION} and q.kind = 'pr' and f.entry_session = ${day}::date and f.f ? 'guidance'`;
+  const prs = (await sql.query<{ cik: string; g: string; at: unknown }>(`
+    select f.cik, f.f->>'guidance' as g, ${late} as at from filing_features f join filing_queue q on q.accession = f.accession
+    where f.version = $3 and q.kind = 'pr' and q.filed >= $1::timestamptz::date - 7 and ${late} between $1::timestamptz and $2::timestamptz and f.f ? 'guidance' order by f.accession`, [...week, VERSION])).filter(isToday);
   for (const p of prs) if (p.g === "RAISED" || p.g === "CUT") put(p.cik, "guidance", p.g);
   if (!readings.size) return `filings forward: nothing decided on ${day}`;
   const syms = await sql<{ cik: string; symbol: string | null }>`select cik, symbol from filing_companies where cik = any(${[...readings.keys()]}::text[])`;

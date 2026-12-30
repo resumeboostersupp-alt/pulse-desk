@@ -4,6 +4,7 @@
 // page. Every request goes through the site's one SEC helper, 250 ms apart, with the contact header; a 403 or 429 writes
 // the shared pause and every SEC reader stops for a day. Its answers are counts.
 import type { Sql } from "../db.ts";
+import { trueAcceptedSql } from "../filings/clock.ts";
 import { EARLY_FIRST } from "./early-first.ts";
 import * as E from "./early.ts";
 
@@ -34,15 +35,21 @@ async function companies(sql: Sql): Promise<Company[]> {
   const all = rows.map((r) => ({ cik: String(r.cik), first: r.names.some((x) => EARLY_FIRST.has(x)) }));
   return [...all.filter((c) => c.first), ...all.filter((c) => !c.first)];
 }
-type Held = { cik: string; why: string | null; tries: number; at: number };
+/**
+ * How a kept row's days were worked out. 1: from the SEC's times read 4 to 5 hours late (every row written before earn3);
+ * 2: from the right ones. Only days are kept, so a row of 1 cannot be mended: its company is read again.
+ */
+export const CLOCK = 2;
+type Held = { cik: string; why: string | null; tries: number; at: number; old?: boolean };
 async function held(sql: Sql): Promise<Map<string, Held>> {
-  const rows = await sql<{ cik: string; why: string | null; tries: number; at: number }>`select cik, why, tries, (extract(epoch from read_at) * 1000)::float8 as at from early_filings`;
-  return new Map(rows.map((r) => [String(r.cik), { cik: String(r.cik), why: r.why, tries: Number(r.tries), at: Number(r.at) }]));
+  const rows = await sql<{ cik: string; why: string | null; tries: number; at: number; clock: number }>`select cik, why, tries, clock, (extract(epoch from read_at) * 1000)::float8 as at from early_filings`;
+  return new Map(rows.map((r) => [String(r.cik), { cik: String(r.cik), why: r.why, tries: Number(r.tries), at: Number(r.at), old: Number(r.clock) < CLOCK }]));
 }
-/** Companies never asked, then those not read in full that are due again. */
+/** Companies never asked or read on the late clock, then those not read in full that are due again. */
 export function queue(all: readonly Company[], have: ReadonlyMap<string, Held>, now: number): string[] {
   const again = (h: Held) => h.why != null && h.why !== TOO_MANY && h.tries < TRIES && now - h.at >= AGAIN_MS;
-  return [...all.filter((c) => !have.has(c.cik)), ...all.filter((c) => { const h = have.get(c.cik); return h != null && again(h); })].map((c) => c.cik);
+  const unread = (c: Company) => { const h = have.get(c.cik); return h == null || h.old === true; };
+  return [...all.filter(unread), ...all.filter((c) => { const h = have.get(c.cik); return h != null && !unread(c) && again(h); })].map((c) => c.cik);
 }
 
 const sizeOf = async (sql: Sql) => Number((await sql<{ b: number }>`select pg_total_relation_size('early_filings')::float8 as b`)[0].b);
@@ -52,13 +59,13 @@ export async function earlyStatus(sql: Sql, now = Date.now()) {
   const { readSwitch } = await import("../history/switches.ts");
   const { secHeaders } = await import("../outside/sec-contact.ts");
   const { secPausedAt } = await import("../company-fundamentals.server.ts");
-  const all = await companies(sql), have = await held(sql), due = queue(all, have, now), full = (c: Company) => have.get(c.cik)?.why === null, first = all.filter((c) => c.first);
+  const all = await companies(sql), have = await held(sql), due = queue(all, have, now), full = (c: Company) => { const h = have.get(c.cik); return h != null && h.why === null && !h.old; }, first = all.filter((c) => c.first);
   const [t] = await sql<{ rows: number; n: number; pages: number }>`select count(*)::int as rows, coalesce(sum(n), 0)::int as n, coalesce(sum(pages_read), 0)::int as pages from early_filings`;
   const why = await sql<{ why: string; n: number }>`select why, count(*)::int as n from early_filings where why is not null group by why order by why`;
   return {
     on: await readSwitch(sql, "filings-before-2019"), contactSet: secHeaders() != null, secPaused: (await secPausedAt(sql, now)) != null,
     companies: all.length, readInFull: all.filter(full).length, firstList: { names: EARLY_FIRST.size, companies: first.length, readInFull: first.filter(full).length },
-    dueNow: due.length, leastRequestsLeft: due.length, notReadInFull: Object.fromEntries(why.map((r) => [r.why, Number(r.n)])),
+    readAgainForTheClock: all.filter((c) => have.get(c.cik)?.old).length, dueNow: due.length, leastRequestsLeft: due.length, notReadInFull: Object.fromEntries(why.map((r) => [r.why, Number(r.n)])),
     kept: { rows: Number(t.rows), daysAndKinds: Number(t.n), olderPagesRead: Number(t.pages), bytes: await sizeOf(sql) },
   };
 }
@@ -108,9 +115,9 @@ export async function runEarlyFilings(sql: Sql, until: number, deps: Deps = {}):
       if (late) { stop = "; out of time"; break; }
       const body = why ? "" : E.pack(rows), n = why ? 0 : E.distinct(rows).length;
       await sql`
-        insert into early_filings (cik, pages_listed, pages_read, tries, why, whole_2019, n, body, read_at)
-        values (${cik}, ${pages ? want.length : null}, ${read}, 1, ${why}, ${!why && E.whole2019(pages!)}, ${n}, ${body}, ${new Date(now).toISOString()}::timestamptz)
-        on conflict (cik) do update set pages_listed = excluded.pages_listed, pages_read = excluded.pages_read, tries = early_filings.tries + 1, why = excluded.why,
+        insert into early_filings (cik, pages_listed, pages_read, tries, why, whole_2019, n, body, read_at, clock)
+        values (${cik}, ${pages ? want.length : null}, ${read}, 1, ${why}, ${!why && E.whole2019(pages!)}, ${n}, ${body}, ${new Date(now).toISOString()}::timestamptz, ${CLOCK})
+        on conflict (cik) do update set pages_listed = excluded.pages_listed, pages_read = excluded.pages_read, tries = case when early_filings.clock < excluded.clock then 1 else early_filings.tries + 1 end, clock = excluded.clock, why = excluded.why,
           whole_2019 = excluded.whole_2019, n = excluded.n, body = excluded.body, read_at = excluded.read_at`;
       if (why) marked[why] = (marked[why] ?? 0) + 1;
       else { whole++; kept += n; }
@@ -128,17 +135,18 @@ export async function runEarlyFilings(sql: Sql, until: number, deps: Deps = {}):
 
 /**
  * The plan's check before use: for 2019, where the site's own store holds filings too, the packed days and kinds must
- * match the stored ones. Only companies whose pages read hold all of 2019, and that the store holds in 2019. Counts only.
+ * match the stored ones. Both sides on the right clock: rows packed on the late one are left out until read again, and
+ * the store's times are read from the SEC's own text, mended or not. Only companies whose pages read hold all of 2019, and that the store holds in 2019. Counts only.
  */
 export async function check2019(sql: Sql) {
-  const rows = await sql<{ cik: string; body: string }>`select cik, body from early_filings where why is null and whole_2019 order by cik`;
+  const rows = await sql<{ cik: string; body: string }>`select cik, body from early_filings where why is null and whole_2019 and clock = ${CLOCK} order by cik`;
   const sum = { both: 0, packedOnly: 0, storedOnly: 0 };
   let compared = 0, alike = 0, notStored = 0;
   for (let i = 0; i < rows.length; i += 200) {
     const part = rows.slice(i, i + 200), stored = new Map<string, E.DayKind[]>();
-    const got = await sql<{ cik: string; form: string; items: string | null; filed: string; at: string | null }>`
-      select cik, form, items, filed::text as filed, to_char(accepted_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at from sec_filings
-      where cik = any(${part.map((r) => r.cik)}::text[]) and filed between '2019-01-01' and '2019-12-31'`;
+    const got = await sql.query<{ cik: string; form: string; items: string | null; filed: string; at: string | null }>(`
+      select cik, form, items, filed::text as filed, to_char(${trueAcceptedSql("f")} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at from sec_filings f
+      where cik = any($1::text[]) and filed between '2019-01-01' and '2019-12-31'`, [part.map((r) => r.cik)]);
     for (const r of got) {
       const day = E.sessionOf(r.at, r.filed), of = stored.get(r.cik) ?? stored.set(r.cik, []).get(r.cik)!;
       for (const k of E.kindsOf(r.form, r.items ?? "")) of.push([day, k]);

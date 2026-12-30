@@ -6,6 +6,7 @@
 // and its licence is internal use only, so whether Tiingo-derived aggregates may be shown is an owner decision. Shape: src/lib/catalysts5/study.ts StudySymbol, with days as day numbers (days since 1970-01-01).
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Sql } from "../db.ts";
+import { trueAcceptedSql } from "../filings/clock.ts";
 import { reactionSession } from "../history/digest.ts";
 import { insiderEventSession } from "./event-session.ts";
 import { FOMC_MEETINGS } from "../outside/release-calendar.ts";
@@ -206,7 +207,7 @@ export async function exportPart(sql: Sql, part: number): Promise<Buffer | null>
     return Number.isFinite(ms) ? reactionSession(ms) : String(filed instanceof Date ? filed.toISOString() : filed).slice(0, 10);
   };
   if (ciks.length) {
-    const rows = await sql<{ cik: string; form: string; items: string; filed: unknown; accepted_at: unknown }>`select cik, form, items, filed, accepted_at from sec_filings where cik = any(${ciks}::text[])`.catch(() => []);
+    const rows = await sql.query<{ cik: string; form: string; items: string; filed: unknown; accepted_at: unknown }>(`select cik, form, items, filed, ${trueAcceptedSql("f")} as accepted_at from sec_filings f where cik = any($1::text[])`, [ciks]).catch(() => []);
     for (const r of rows) {
       const s = symOfCik.get(r.cik);
       if (!s) continue;
@@ -221,9 +222,9 @@ export async function exportPart(sql: Sql, part: number): Promise<Buffer | null>
   // dataaudit10 F2: an insider buy is dated by the session its Form 4 reached the market (acceptance time, as every other
   // filing event here), not its filing date: a Form 4 accepted at 18:30 ET carries that day's date but was not public at
   // that day's close. Without an acceptance time, the session after the filing day (never earlier than it was known).
-  const ins = await sql<{ symbol: string; filed: unknown; accepted_at: unknown }>`select t.symbol, t.filed, f.accepted_at from insider_trades t left join sec_filings f on f.accession = t.accession where t.code = 'P' and upper(t.symbol) = any(${symbols}::text[]) and t.filed is not null`.catch(() => []);
+  const ins = await sql.query<{ symbol: string; filed: unknown; accepted_at: unknown }>(`select t.symbol, t.filed, ${trueAcceptedSql("f")} as accepted_at from insider_trades t left join sec_filings f on f.accession = t.accession where t.code = 'P' and upper(t.symbol) = any($1::text[]) and t.filed is not null`, [symbols]).catch(() => []);
   for (const r of ins) push(r.symbol.toUpperCase(), insiderEventSession(r.accepted_at, r.filed), "insider-buy");
-  const deals = await sql<{ symbol: string; cls: string; filed: unknown; accepted_at: unknown }>`select symbol, cls, filed, accepted_at from small_deals where cls in ('strategic', 'financing') and upper(symbol) = any(${symbols}::text[])`.catch(() => []);
+  const deals = await sql.query<{ symbol: string; cls: string; filed: unknown; accepted_at: unknown }>(`select symbol, cls, filed, ${trueAcceptedSql("d")} as accepted_at from small_deals d where cls in ('strategic', 'financing') and upper(symbol) = any($1::text[])`, [symbols]).catch(() => []);
   for (const r of deals) push(r.symbol.toUpperCase(), sessionOf(r.accepted_at, r.filed), r.cls === "strategic" ? "deal-strategic" : "deal-financing");
   const halts = await sql<{ symbol: string; halt_at: string }>`select symbol, halt_at from halts where upper(symbol) = any(${symbols}::text[])`.catch(() => []);
   for (const r of halts) push(r.symbol.toUpperCase(), r.halt_at.slice(0, 10), "halt");

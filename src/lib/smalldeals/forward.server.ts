@@ -7,6 +7,7 @@
 //   loadForward    the tab's read: counts only (entered, graded per arm and horizon) and the verdict once judged.
 //   judgeForward   /api/jobs?mode=smalldeals-judge (smalldeals-backfill.yml, once a day): writes the verdict ONCE when
 //                  the register's judging point is reached; never rewrites it.
+import { lateAcceptedSql } from "../filings/clock.ts";
 import { BENCHMARKS } from "./band.ts";
 import type { DealClass } from "./classify.ts";
 import {
@@ -65,8 +66,10 @@ async function closeFor(sql: Sql, symbol: string, day: string, wide: { day: stri
  */
 export async function writeEntries(sql: Sql, now = Date.now()): Promise<string> {
   const fromDay = new Date(Date.parse(FORWARD_FROM) - 2 * 86_400_000).toISOString().slice(0, 10);
-  const deals = await sql<{ accession: string; symbol: string; filed: unknown; accepted_at: unknown; cls: string; confidence: string; prior_close: number | null; benchmark: string; rules: string }>`
-    select accession, symbol, filed, accepted_at, cls, confidence, prior_close::float8 as prior_close, benchmark, rules from small_deals where filed >= ${fromDay}::date`;
+  // earn3: the record was registered while the SEC's times were read 4 to 5 hours late. Its entries go on by that reading
+  // until the owner decides; a deal from the middle of a session enters at the next close (research/earn/round3.md section 4).
+  const deals = await sql.query<{ accession: string; symbol: string; filed: unknown; accepted_at: unknown; cls: string; confidence: string; prior_close: number | null; benchmark: string; rules: string }>(
+    `select accession, symbol, filed, ${lateAcceptedSql("d")} as accepted_at, cls, confidence, prior_close::float8 as prior_close, benchmark, rules from small_deals d where filed >= $1::date`, [fromDay]);
   if (!deals.length) return "forward entries: no deal filed since the test began";
   const done = new Set((await sql<{ accession: string }>`select accession from small_deal_entries`).map((r) => r.accession));
   const firmOk = await firmGate(sql);

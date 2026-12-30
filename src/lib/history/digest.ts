@@ -1,6 +1,6 @@
 // Pure parts of the stage C history stores (datafound, 2026-12-13; migration 0089). The server parts are in
 // sec-filings.server.ts, ftd.server.ts and keep.server.ts.
-import { nyToUtc } from "../halts.ts";
+import { acceptedAt } from "../filings/clock.ts";
 import type { Form4Doc, Form4Ref } from "../outside/sec-form4.ts";
 import { closeMinuteOf, isSession, newYorkNow, nextSession, previousSession } from "../nyse-calendar.ts";
 
@@ -54,18 +54,8 @@ export function digestFilings(cik: string, json: unknown): FilingRow[] {
   return out;
 }
 
-/**
- * The acceptance time as an instant. The submissions file writes e.g. "2024-11-01T16:30:12.000Z", but EDGAR's
- * acceptance clock is New York time and the "Z" in this file is, as far as known, a label rather than UTC: the
- * wall-clock part is read as New York time here. UNVERIFIED on this machine (no live read); the raw text is kept in
- * accepted_raw, and the J1 registration's alignment check (after-close results filings must react on the next
- * session) is the test of which reading is right.
- */
-export function acceptedAt(v: unknown): string | null {
-  if (typeof v !== "string") return null;
-  const m = v.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})/);
-  return m ? nyToUtc(m[1], m[2]) : null;
-}
+/** The SEC's acceptance text as an instant: UTC, as its "Z" says (earn3; filings/clock.ts, the one reading of it). */
+export { acceptedAt };
 
 // ---------------------------------------------------------------- Form 4 transactions
 export type InsiderRow = { accession: string; seq: number; symbol: string; cik: string | null; filed: string | null; owner: string; role: string; trade_day: string | null; code: string; acquired: boolean | null; shares: number | null; price: number | null; owned_after: number | null; direct: boolean | null; plan: boolean | null };

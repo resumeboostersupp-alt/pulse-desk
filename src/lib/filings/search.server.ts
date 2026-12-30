@@ -1,6 +1,6 @@
 // The filings search's reads (earn1). The store only: no outside host is asked. With words it reads the kept sentences
 // (filing_changes, filing_events); without, the list of filings (sec_filings). Newest first, a page of rows.
-import { trueAcceptedSql } from "./clock.ts";
+import { acceptedAt, trueAcceptedSql } from "./clock.ts";
 import { FORMS, FROM_WORDS, sqlPattern, terms, whatWords, type SearchAnswer, type SearchCoverage, type SearchInput, type SearchRow } from "./search.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
@@ -36,7 +36,7 @@ export async function searchFilings(sql: Sql, input: SearchInput, now = Date.now
   const from = new Date(now - input.days * 86_400_000).toISOString().slice(0, 10);
   // 2.02 is the SEC's item for results: the one thing that splits the 8-Ks between "results" and "news".
   const where = `f.filed >= $1::date and f.form = any($2::text[]) and ($3::text[] is null or f.cik = any($3::text[]))${input.kind === "results" ? " and f.items ~ '(^|[, ])2\\.02'" : input.kind === "news" ? " and f.items !~ '(^|[, ])2\\.02'" : ""}`;
-  const newest = `order by f.filed desc, f.accepted_at desc nulls last, f.accession desc`, at = `${trueAcceptedSql("f.accepted_at")} as accepted_at`;
+  const newest = `order by f.filed desc, f.accepted_at desc nulls last, f.accession desc`, at = `${trueAcceptedSql("f")} as accepted_at`;
   // With words: the filings of the days asked are put in order first (offset 0 keeps that step whole), then each one's kept
   // sentences are looked at until the page is full, so a year of filings is not searched to show the newest forty.
   const found = ts.length
@@ -88,9 +88,9 @@ export async function coverage(sql: Sql, now = Date.now()): Promise<SearchCovera
   const [r] = await sql<{ companies: number; read: number; sentences: number; newest: unknown; oldest: unknown }>`
     select (select count(*) from filing_companies)::int as companies, (select count(*) from filing_companies where pass1_done)::int as read,
       (select count(distinct accession) from filing_changes where added <> '[]'::jsonb)::int as sentences,
-      (select (max(accepted_at) at time zone 'America/New_York') at time zone 'UTC' from sec_filings where form = '8-K' and filed >= (now() - interval '20 days')::date) as newest, (select min(lists1_at) from filing_companies where facts_status = 'ok') as oldest`;
+      (select accepted_raw from sec_filings where form = '8-K' and filed >= (now() - interval '20 days')::date and accepted_raw is not null order by accepted_raw desc limit 1) as newest, (select min(lists1_at) from filing_companies where facts_status = 'ok') as oldest`;
   if (!r) return null;
-  const v = { companies: Number(r.companies), companiesRead: Number(r.read), withSentences: Number(r.sentences), newestAccepted: iso(r.newest), oldestListRead: iso(r.oldest), late };
+  const v = { companies: Number(r.companies), companiesRead: Number(r.read), withSentences: Number(r.sentences), newestAccepted: acceptedAt(r.newest), oldestListRead: iso(r.oldest), late };
   kept = { at: now, v };
   return v;
 }

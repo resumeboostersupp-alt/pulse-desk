@@ -60,8 +60,8 @@ test("both SEC steps are OFF by default: no request, and the view says it is the
 });
 
 test("filings and Form 4 rows are kept once each", async () => {
-  assert.equal(await keepFilings(sql, "42", list("0000000042-24-000001", "2024-10-31", "2024-10-31T16:30:00.000Z")), 1);
-  assert.equal(await keepFilings(sql, "42", list("0000000042-24-000001", "2024-10-31", "2024-10-31T16:30:00.000Z")), 0);
+  assert.equal(await keepFilings(sql, "42", list("0000000042-24-000001", "2024-10-31", "2024-10-31T20:30:00.000Z")), 1);
+  assert.equal(await keepFilings(sql, "42", list("0000000042-24-000001", "2024-10-31", "2024-10-31T20:30:00.000Z")), 0);
   const doc = { owners: [{ name: "A", isDirector: true, isOfficer: false, isTenPercentOwner: false, officerTitle: null }], plan: null, periodOfReport: null, transactions: [{ date: "2024-10-29", code: "P", security: "C", shares: 1, price: 2, acquired: true, ownedAfter: 3, direct: true }] };
   assert.equal(await keepInsider(sql, "ABC", "42", [{ accession: "F-1", filed: "2024-10-30", reportDate: null, doc: "a.xml", styled: null }], { "F-1": doc as never }), 1);
   assert.equal(await keepInsider(sql, "ABC", "42", [], { "F-1": doc as never }), 0);
@@ -126,6 +126,11 @@ test("J1 join and its run: a results filing placed on its reaction session; J5 r
   const [r] = await sql<{ session: unknown; ret: number; symbol: string }>`select session, ret, symbol from filing_reactions where accession = '0000000042-24-000001'`;
   assert.equal(String(r.session instanceof Date ? r.session.toISOString().slice(0, 10) : r.session), "2024-11-01");
   assert.ok(Math.abs(r.ret - (110 / 102 - 1)) < 1e-12);
+  // earn3: a row on the right clock is not J1's; its rows on the clock it was registered with are.
+  const n = async () => ((await runJ1(sql)) as { A1?: { n: number } }).A1?.n ?? 0;
+  assert.equal(await n(), 0);
+  await sql`update filing_reactions set clock = 1`;
+  assert.equal(await n(), 1);
   const j1 = (await runJ1(sql)) as { A1: { n: number; passes: boolean | null } };
   assert.equal(j1.A1.passes, null, "one filing: not judged");
   const j5 = (await runJ5(sql)) as { groups: Array<{ group: string; n: number }> };

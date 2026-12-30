@@ -5,6 +5,7 @@
 // sessions from closes_daily when those closes are stored, keeps the record in kv ratings6-insider-record, and judges
 // once when due into kv ratings6-insider-verdict.
 import type { Sql } from "../db.ts";
+import { lateAcceptedSql } from "../filings/clock.ts";
 import { reactionSession } from "../history/digest.ts";
 import { nextSession } from "../nyse-calendar.ts";
 import { WORLD_SUFFIX } from "../marketstack.ts";
@@ -51,10 +52,13 @@ export async function runInsiderGrade(sql: Sql, opts: { now?: Date; dry?: boolea
   const until = Date.now() + (opts.budgetMs ?? 30_000);
   const sessions = (await sql<{ day: string }>`select day::text as day from closes_daily where symbol = 'SPY' and day >= '2026-06-01' order by day`).map((r) => r.day.slice(0, 10));
   const stored = sessions.at(-1) ?? null;
-  const rows = await sql<{ symbol: string; owner: string; code: string; plan: boolean | null; shares: number | null; price: number | null; trade_day: unknown; filed: unknown; accepted_at: unknown; first_seen: unknown }>`
-    select t.symbol, t.owner, t.code, t.plan, t.shares, t.price, t.trade_day, t.filed, f.accepted_at, t.first_seen
+  // earn3: this record was registered while the SEC's times were read 4 to 5 hours late, and its clusters are formed again
+  // on every run. It keeps that reading, or a cluster already written would fire a second time on another day
+  // (research/earn/round3.md section 4; a record on the right clock would be a new entry).
+  const rows = await sql.query<{ symbol: string; owner: string; code: string; plan: boolean | null; shares: number | null; price: number | null; trade_day: unknown; filed: unknown; accepted_at: unknown; first_seen: unknown }>(`
+    select t.symbol, t.owner, t.code, t.plan, t.shares, t.price, t.trade_day, t.filed, ${lateAcceptedSql("f")} as accepted_at, t.first_seen
     from insider_trades t left join sec_filings f on f.accession = t.accession
-    where t.code = 'P' and t.trade_day >= '2026-06-01'`;
+    where t.code = 'P' and t.trade_day >= '2026-06-01'`);
   // The source: insider_trades, kept from the SEC's own Form 4 files by the company page's insider panel
   // (insider-filings.server.ts, server side, view-driven: a company nobody opened is not read). Not the Nasdaq
   // analyst-insider rows. A stale source is said, never read as a quiet zero.
