@@ -17,7 +17,7 @@ const same = (x, y) => (typeof x === "number" && typeof y === "number" ? Math.ab
 export function differences(one, two) {
   const out = [];
   one.calls.forEach((a, i) => {
-    const b = two.calls[i], keys = ["id", "state", "why", "a", ...(a.state === "bought" ? ["e", "entryKind", "last", "exit", "p", "q", "k", "thin", "before", "after", "afterNothing", "afterTakeover", "spy", "like", "likeIds", "cash"] : [])];
+    const b = two.calls[i], keys = ["id", "state", "why", "a", ...(a.state === "bought" ? ["e", "entryKind", "last", "exit", "p", "q", "k", "thin", "sizeKnown", "before", "after", "afterNothing", "afterTakeover", "spy", "like", "likeIds", "cash"] : [])];
     for (const k of keys) if (!same(a[k], b[k])) out.push(`${a.id} ${k}: ${JSON.stringify(a[k])} against ${JSON.stringify(b[k])}`);
   });
   for (const o of ["spy", "like", "cash"]) for (const w of ["before", "after"]) {
@@ -25,6 +25,7 @@ export function differences(one, two) {
     if (!a !== !b) out.push(`${o} ${w}: only one has it`);
     else if (a) for (const k of ["days", "mean", "error", "degrees", "t", "p", "calls", "middle", "shareAhead", "worstTenth"]) if (!same(a[k], b[k])) out.push(`${o} ${w} ${k}: ${a[k]} against ${b[k]}`);
   }
+  if (one.whole.sizeNotKnown !== two.whole.sizeNotKnown) out.push("sizeNotKnown");
   if (!same(one.whole.goneCost, two.whole.goneCost)) out.push(`goneCost: ${one.whole.goneCost} against ${two.whole.goneCost}`);
   return out;
 }

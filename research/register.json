@@ -16315,6 +16315,45 @@
       "multipleTesting": "None.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-buytest2-open-test-cautions'.",
       "entered": "2026-12-30 by the buytest2 builder. No result of an open test was read."
+    },
+    {
+      "id": "2026-12-30-buytest2-bench-check-v2",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T11:36Z",
+      "family": "buytest-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "buytest2, the mended bench. The first entry (2026-12-30-buytest2-bench-check) did not pass and stays as it is. Entered after that run and after the mend, before any world with the new seeds was made.",
+      "claim": "One shared bench (src/lib/buytest/bench.ts) prices a stock or fund BUY as a person could have followed it, says yes to nothing no more often than it states, and finds a true lead as often as it states.",
+      "expected": "Written before the run, and with the first run known, so it is less of a test than the first entry was: it holds. Yes to nothing in 3 to 5 of 100 runs; every found share at or above the stated one, one year by the most. Both programs agree on every call. The likeliest to fail is again line 4, on a corner neither page nor worlds have shown yet.",
+      "rules": "research/buytest/bench-rules.md, second version, as committed with this entry.",
+      "worlds": "Made up, no real price. 80 stocks and SPY. SPY moves 1% a day (0.5% of it overnight), drift 0.03% a day. Every stock moves with SPY, plus a swing all 80 share (0.5% a day, all by day), plus its own (2% a day, Student's t with 4 degrees, half its variance overnight). $50 a share, $50M a day, so a round trip costs 0.5%. Every 5 sessions, 10 stocks that were not marked in the last 20 sessions are marked at the close; the rule buys what is marked and holds 20 sessions. A planted lead is added in equal parts to the 20 day moves (open to close) from the first open, on top of the cost, so that 0 points means no lead AFTER costs. The rule sees marks and prices up to that close only.",
+      "runs": "1,000 worlds each for one, two and five years of decisions (250, 500, 1,250 sessions) at a lead of 0, 1, 2 and 3 points, and one more set at two years with no lead before costs. Seeds 20280000 + run number; rough worlds 100001 to 100300. A yes: mean lead over SPY after costs with a one-sided p under 0.05 by the bench's own error.",
+      "stated": {
+        "how": "From the world's own constants, before running: error of the mean = sqrt((20 x 0.5% / sqrt(S))^2 + (2% x sqrt(20))^2 / (2 S)); degrees = S / 40 - 1; share found = normal((lead/error x (1 - 1/(4 degrees)) - line) / sqrt(1 + line^2 / (2 degrees))).",
+        "250 sessions": {
+          "1": 0.27,
+          "2": 0.68,
+          "3": 0.94
+        },
+        "500 sessions": {
+          "1": 0.52,
+          "2": 0.96,
+          "3": 1.0
+        },
+        "1250 sessions": {
+          "1": 0.89,
+          "2": 1.0,
+          "3": 1.0
+        }
+      },
+      "passRule": "PASSES when all hold: (1) at 0 points the share of yes is at most 6.5% at each of the three lengths (5% and what 1,000 runs may miss by), and at most 5% with no lead before costs; (2) each of the nine shares found is no more than 5 points under the stated one; (3) all 20 planted mistakes of round1.md section 4 are caught by a named test; (4) on 300 made-up worlds holding halts, ended names, splits, stops, dividends, doubts and bad calls the two programs agree on every call's state, reason and sessions, and on every figure to 0.0001; (5) they agree the same way on two judged strategies. Otherwise DID NOT PASS, and what failed is named. A mended bench is a new entry.",
+      "judgedAgain": "2026-12-30-rise3-after-results (all results, 21 sessions, today's kept board) and the plain and the strict stock BUY of 2026-12-27-buys1-strict-buy-history (sig24's second program's readings on the kept charts, 2021 to 2026). These re-runs check the bench. They change no verdict, are no new try at the strategies, and are printed as the difference from the published figure with its cause.",
+      "limits": "Made-up days are kinder than real ones: swings do not come in wild years, and the shared swing does not last. Real lists can be more alike than 80 stocks sharing one swing. Companies that are gone are missing from the stored history, so a run on past dates can turn a rule down and never prove it.",
+      "multipleTesting": "None: a check of a tool. It is not counted as a try at a strategy.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-buytest2-bench-check-v2'.",
+      "entered": "2026-12-30 by the buytest2 builder. No result of an open test was read.",
+      "whatWasSeenBefore": "The first run, on other seeds: lines 1 and 2 held in all 13 sets of 1,000 worlds. Line 4 failed: 1 of 18,000 calls had a different reason in the two programs (\"not over\" against \"not started\"), because the rules page had not said that a row after the day the data ends may not be looked at. The two judged strategies had already been priced again by the first version and both programs agreed on them; they are run once more with the second version.",
+      "changed": "The rules page now says that no step looks at a row after the last known day, and what is done where shares traded are not held: the cost goes by price alone, no like names are chosen, and the call is marked \"size not known\". The second program was mended from the page alone. No bar moved."
     }
   ]
 }

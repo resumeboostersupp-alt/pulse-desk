@@ -110,14 +110,14 @@ export function roughWorld(seed: number): { world: World; calls: Call[] } {
     if (r.u() < 0.03) x.likeAsOf = a + r.int(3);
     calls.push(x);
   }
-  return { world: { ...cal, asOf, spy: "SPY", cash: seed % 5 === 0 ? null : 0.04, names }, calls };
+  return { world: { ...cal, asOf, spy: "SPY", cash: seed % 5 === 0 ? null : 0.04, names, sizesHeld: seed % 11 !== 0 }, calls };
 }
 
 const num = (x: number) => (Number.isFinite(x) ? x : null);
 /** The world as bench-rules.md writes it down, for the second program. */
 export function asJson(w: World, calls: readonly Call[]): object {
   return {
-    days: w.days.map((d, i) => [d, w.open[i], w.close[i]]), asOf: w.asOf, spy: w.spy, cash: w.cash,
+    days: w.days.map((d, i) => [d, w.open[i], w.close[i]]), asOf: w.asOf, spy: w.spy, cash: w.cash, sizesHeld: w.sizesHeld !== false,
     names: Object.fromEntries([...w.names].map(([s, n]) => [s, {
       kind: n.kind, basis: n.basis, sector: n.sector, doubts: n.doubts, divs: n.divs, ended: n.ended, takeover: n.takeover,
       rows: w.days.flatMap((_, t) => (n.c[t] > 0 ? [[t, num(n.o[t]), num(n.h[t]), num(n.l[t]), n.c[t], n.traded[t], num(n.vol[t])]] : [])),

@@ -1,4 +1,4 @@
-// buytest2: the registered check on made-up worlds (2026-12-30-buytest2-bench-check). No price of any market is read.
+// buytest2: the registered check on made-up worlds (2026-12-30-buytest2-bench-check-v2; the first entry ran on seeds 20261230 and rough worlds 1 to 300). No price of any market is read.
 //   node --experimental-strip-types scripts/buytest2-worlds.mjs part <sessions> <lead in points, or free> <out.json>    1,000 worlds
 //   node --experimental-strip-types scripts/buytest2-worlds.mjs join <research/buytest/round2.json> <part.json ...>     the registered lines
 import { readFileSync, writeFileSync } from "node:fs";
@@ -7,7 +7,7 @@ import { callsOf, runBench } from "../src/lib/buytest/bench.ts";
 import { buyMarked, markedWorld } from "../src/lib/buytest/worlds.ts";
 import { compareRough } from "./buytest2-compare.mjs";
 
-export const ID = "2026-12-30-buytest2-bench-check", RUNS = 1000, SEED = 20261230;
+export const ID = "2026-12-30-buytest2-bench-check-v2", RUNS = 1000, SEED = 20280000, ROUGH = 100_001;
 export const registered = () => { const e = JSON.parse(readFileSync(new URL("../research/register.json", import.meta.url), "utf8")).entries.find((x) => x.id === ID); if (!e) throw new Error("not registered"); return e; };
 const mean = (a) => a.reduce((p, q) => p + q, 0) / a.length;
 export function part(sessions, lead, runs = RUNS) {
@@ -34,7 +34,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const e = registered();
   if (mode === "part") { const r = part(Number(a), b === "free" ? b : Number(b)); writeFileSync(c, `${JSON.stringify(r)}\n`); console.log(JSON.stringify(r)); }
   else if (mode === "join") {
-    const parts = process.argv.slice(4).map((f) => JSON.parse(readFileSync(f, "utf8"))).sort((p, q) => p.sessions - q.sessions || String(p.lead).localeCompare(String(q.lead))), s = compareRough(300), agree = { ...s, different: s.different.length }, l = lines(parts, e.stated, agree);
+    const parts = process.argv.slice(4).map((f) => JSON.parse(readFileSync(f, "utf8"))).sort((p, q) => p.sessions - q.sessions || String(p.lead).localeCompare(String(q.lead))), s = compareRough(300, ROUGH), agree = { ...s, different: s.different.length }, l = lines(parts, e.stated, agree);
     let old = {}; try { old = JSON.parse(readFileSync(a, "utf8")); } catch { /* the first run */ }
     writeFileSync(a, `${JSON.stringify({ ...old, registerId: ID, ranAt: new Date().toISOString(), parts, twoPrograms: agree, lines: l }, null, 1)}\n`);
     console.log(JSON.stringify(l, null, 1), s.different.slice(0, 10).join("\n"));

@@ -14,7 +14,7 @@ from datetime import date, datetime, timezone
 
 MINUTE = 60 * 1000
 STATES = ("bought", "could not be bought", "refused", "open")
-FIELDS = ("why", "a", "e", "entryKind", "last", "exit", "p", "q", "k", "thin", "before", "after", "afterNothing",
+FIELDS = ("why", "a", "e", "entryKind", "last", "exit", "p", "q", "k", "thin", "sizeKnown", "before", "after", "afterNothing",
           "afterTakeover", "spy", "like", "likeIds", "cash")
 T, OPEN, HIGH, LOW, CLOSE, TRADED, SHARES = range(7)  # the places in a stored row
 
@@ -118,10 +118,11 @@ def usual_dollars(name, a):
         name["dollars"][a] = middle(x) if len(x) >= 15 else None
     return name["dollars"][a]
 
-def cost_of(name, a):
-    """Steps 10 and 11: one round trip, and whether the name is too thin."""
-    d, k = usual_dollars(name, a), 0.005
-    if newest_row(name, a)[TRADED] < 5: k = max(k, 0.01)
+def cost_of(name, a, sizes):
+    """Steps 10 and 11: one round trip, and whether the name is too thin. Without sizes only the price is asked."""
+    k = 0.01 if newest_row(name, a)[TRADED] < 5 else 0.005
+    if not sizes: return k, False
+    d = usual_dollars(name, a)
     if d is None or d < 5e6: k = max(k, 0.01)
     if d is not None and d < 20e6: k = max(k, 0.0075)
     if d is None or d < 250e3: k = max(k, 0.02)
@@ -197,7 +198,7 @@ def held_cash(w, e, last):
 
 def follow(w, call, out):
     """Steps 1 to 13 for one call, writing into `out`. Returns the dividends counted, for the whole."""
-    days, as_of = w["days"], w["asOf"]
+    days, as_of, sizes = w["days"], w["asOf"], w.get("sizesHeld") is not False
     a = out["a"] = last_close_known(days, call["seenAt"])
     refuse_early(w, call, a)
     name, spy = w["names"][call["name"]], w["names"][w["spy"]]
@@ -212,9 +213,10 @@ def follow(w, call, out):
     for who, words in ((name, "doubt: "), (spy, "SPY doubt: ")):
         found = doubt(who, a, last)
         if found is not None: raise Stop("refused", words + found)
-    k, out["thin"] = cost_of(name, a)
+    k, out["thin"] = cost_of(name, a, sizes)
     out["k"] = k
     out["spy"] = held_spy(spy, e, kind, last, at_open, count)
+    out["sizeKnown"] = sizes  # from here on the call is bought
     v = dividends(name, e, upto) if count else 0
     out["before"] = (q + v) / p - 1
     out["after"] = out["afterNothing"] = after_cost(p, q, v, k)
@@ -222,7 +224,7 @@ def follow(w, call, out):
         out["afterNothing"] = -1
         if name["takeover"] is not None:
             out["afterTakeover"] = after_cost(p, name["takeover"], v, k)
-    ids = out["likeIds"] = like_names(w["names"], call["name"], a)
+    ids = out["likeIds"] = like_names(w["names"], call["name"], a) if sizes else None
     left = [r for r in (held_like(w["names"][i], a, e, kind, last, at_open, count) for i in ids or []) if r is not None]
     out["like"] = sum(left) / len(left) if len(left) >= 3 else None
     out["cash"] = held_cash(w, e, last)
@@ -309,13 +311,14 @@ def tally(words):
     return {word: words.count(word) for word in sorted(set(words))}
 
 def price(world):
-    """The whole of a world: every call, then the figures over them all."""
-    names = {key: dict(it, by={row[T]: row for row in it["rows"]}, dollars={}, swings={})
+    """The whole of a world: every call, then the figures over them all. Rows after asOf are left out here, once."""
+    names = {key: dict(it, by={row[T]: row for row in it["rows"] if row[T] <= world["asOf"]}, dollars={}, swings={})
              for key, it in world["names"].items()}
     w = dict(world, names=names)
     done = [(call,) + one_call(w, call) for call in world["calls"]]
     counted = [z for z in done if z[1]["state"] in ("bought", "could not be bought")]
     whole = {"counts": {s: sum(o["state"] == s for _, o, _ in done) for s in STATES}}
+    whole["sizeNotKnown"] = sum(o["sizeKnown"] is False for _, o, _ in done)
     for state in ("refused", "open"):
         whole[state] = tally([o["why"] for _, o, _ in done if o["state"] == state])
     for against in ("spy", "like", "cash"):
