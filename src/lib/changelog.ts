@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "What stocks did after seven kinds of company news",
+    changes: [
+      { kind: "model", text: "We checked what stocks did after seven kinds of company news since 2019, such as agreements, closed deals and new chiefs. About half rose and half fell, and none beat similar stocks by enough to pay for the trade. No such news makes a BUY here." },
+      { kind: "model", text: "After a company sold shares privately, 54% of stocks were lower 21 trading days later, and big falls were more common than big rises (10.2% against 6.8%). It came close to our line but did not pass, so it does not change any rating." },
+      { kind: "data", text: "For each of these kinds of news we now keep how often stocks rose, how often they fell and how far they usually moved, ready for a later stock page. Companies that no longer trade are missing, which makes the figures look a little better than they were." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "What a Kalshi or Polymarket share really costs, and one line at Kalshi's door",
     changes: [
       { kind: "fix", text: "Kalshi turns the site away a few times a day, and each time its prices stop for 15 minutes. All parts of the site now ask Kalshi one at a time in one line, and a refusal to one part stops the others at once." },
