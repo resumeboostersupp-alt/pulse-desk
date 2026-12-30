@@ -1,6 +1,7 @@
 // Turns what the two exchanges publish into one plain shape: a bet is one
 // outcome that can be bought, with the price of "yes" between 0 and 1. Pure,
 // so the awkward parts of each feed are tested here and nowhere else.
+import { kalshiTerms, polymarketTerms, type Terms } from "./bet-terms.ts";
 
 
 /**
@@ -56,6 +57,8 @@ export type Bet = {
   settles?: string;
   /** The start of the listing's own rule text (ruleExcerpt below), kept for a bet that has a match key or traded in the last day (betsnext); "" otherwise. */
   rules?: string;
+  /** kpm4: what the whole rule text says about who decides, ties, called-off events, early close and the wait for the money; only where `rules` is kept. */
+  terms?: Terms;
   /** When the market opened for trading (Kalshi open_time; Polymarket startDate, else createdAt). null when not given. */
   listedAt?: string | null;
   /** The price now less the price an hour ago, where the exchange gives it (Polymarket only). null otherwise. */
@@ -284,6 +287,8 @@ export function ruleExcerpt(text: string | null | undefined, max = RULE_EXCERPT)
 }
 
 
+const termsField = (t: Terms | null): { terms?: Terms } => (t ? { terms: t } : {});
+
 type KalshiMarket = Record<string, unknown>;
 type KalshiEvent = { event_ticker?: string; series_ticker?: string; title?: string; sub_title?: string; category?: string; mutually_exclusive?: boolean; markets?: KalshiMarket[] };
 
@@ -328,6 +333,7 @@ export function fromKalshi(event: KalshiEvent): Bet[] {
       settles: settlementSourceOf(typeof m.rules_primary === "string" ? m.rules_primary : ""),
       // betsnext 2026-12-14: kept for a bet traded in the last day too (not only a matched one), for its card's settlement sentence.
       rules: matchKey(title, label) || (num(m.volume_24h_fp) ?? 0) > 0 ? ruleExcerpt(typeof m.rules_primary === "string" ? m.rules_primary : "") : "",
+      ...(matchKey(title, label) || (num(m.volume_24h_fp) ?? 0) > 0 ? termsField(kalshiTerms(m)) : {}),
       listedAt: when(m.open_time),
       changeHour: null,
       openInterest: (() => {
@@ -410,6 +416,7 @@ export function fromPolymarket(event: PolyEvent): Bet[] {
       settles: settlementSourceOf(typeof m.description === "string" ? m.description : "", typeof m.resolutionSource === "string" ? m.resolutionSource : ""),
       // betsnext 2026-12-14: a bet traded in the last day keeps its rule too (its card's settlement sentence).
       rules: (named || label === title) && !((num(m.volume24hr) ?? 0) > 0) ? "" : ruleExcerpt(typeof m.description === "string" ? m.description : ""),
+      ...((named || label === title) && !((num(m.volume24hr) ?? 0) > 0) ? {} : termsField(polymarketTerms(m))),
       listedAt: when(m.startDate) ?? when(m.createdAt),
       changeHour: (() => {
         const change = num(m.oneHourPriceChange);

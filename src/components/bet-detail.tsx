@@ -9,6 +9,8 @@ import type { BetDetail, DetailOutcome } from "@/lib/bet-detail.server";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Status } from "@/components/ui/status";
 import { Fold } from "@/components/ui/fold";
+import { BetTerms, PairRules } from "@/components/bet-terms";
+import { closeIsStart, etWords } from "@/lib/plain/bet-terms-words";
 import { breakEven, chancePct, closesText, money, orderFee, stakeFeeRate, storedWhen } from "@/components/ui/bet-format";
 import { RealCostText } from "@/components/real-cost";
 import { realCosts } from "@/lib/real-cost";
@@ -23,11 +25,11 @@ const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarke
 const cents = (x: number | null) => (x == null || !Number.isFinite(x) ? "—" : `${(x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0)}¢`);
 const count = (x: number) => (!Number.isFinite(x) ? "—" : x >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : x >= 1e4 ? `${(x / 1e3).toFixed(0)}K` : Math.floor(x).toLocaleString("en-US"));
 
-/** When the quotes are from, in words: a clock time for a live answer, the stored list's own UTC time otherwise. */
+/** When the quotes are from, in words: a clock time for a live answer, the stored list's own time otherwise, both New York. */
 export function quotedAt(at: string, live: boolean): string {
   const t = Date.parse(live ? at : `${at.replace(" ", "T")}Z`);
   if (!at || !Number.isFinite(t)) return live ? "just now" : "the last refresh";
-  return live ? new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" }) : storedWhen(at);
+  return live ? new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit", timeZone: "America/New_York" }) + " ET" : storedWhen(at);
 }
 
 /** A day's move in points of chance, coloured only when it is a point or more. */
@@ -274,7 +276,7 @@ export function BetDetailPanel({ venue, questionKey }: { venue: string; question
   return (
     <div className="min-w-0 space-y-4 border-t border-border bg-bg px-3 py-4 sm:px-4">
       <p className="text-sm text-muted" suppressHydrationWarning>
-        {detail.closesAt && !detail.closed ? <span className="text-fg/80">{closesText(detail.closesAt)} ({detail.closesAt.slice(0, 16).replace("T", " ")} UTC, the exchange's stated time). </span> : null}
+        {detail.closesAt && !detail.closed ? <span className="text-fg/80">{closesText(detail.closesAt)} ({etWords(detail.closesAt)}, the exchange's stated {closeIsStart(detail.venue, detail.terms, detail.closesAt) ? "end, which is when the event starts" : "time"}). </span> : null}
         {detail.closed ? <span className="text-down">This question has closed; the figures below are its last quotes and nothing is on offer. </span> : null}
         {detail.live ? `Asked of ${VENUE[detail.venue] ?? "the exchange"} at ${quotedAt(detail.at, true)}.` : detail.note || `These are the stored quotes from ${storedSpan(detail)}.`}
         {stale > 0 ? ` ${stale} of the ${outcomes.length} outcomes listed were not in its answer and show a stored quote, marked "stored" with its own time.` : ""}
@@ -286,6 +288,9 @@ export function BetDetailPanel({ venue, questionKey }: { venue: string; question
           </>
         ) : null}
       </p>
+
+      <BetTerms venue={detail.venue} terms={detail.terms} closesAt={outcomes.find((o) => o.outcome === detail.termsOf)?.closesAt ?? detail.closesAt} clash={detail.clash} of={outcomes.length > 1 ? detail.termsOf : undefined} url={detail.url} />
+      {detail.pairDiff ? <p className="text-sm">{outcomes.length > 1 ? `${detail.termsOf} is` : "This is"} also listed on {VENUE[other]}. <PairRules diff={detail.pairDiff} /></p> : null}
 
       <Prediction detail={detail} questionKey={questionKey} />
 

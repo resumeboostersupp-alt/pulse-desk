@@ -10,6 +10,8 @@ import { parsePolyBook } from "@/lib/kalshi-sources";
 import { candleVolumes } from "@/lib/bet-moves";
 import { loadRefusals, saveRefusals } from "@/lib/bets.server";
 import { DETAIL_TICKERS_SQL, fromBatch, tickerBatches, type KalshiBatch } from "@/lib/audit17/kalshi-batch";
+import { clashes, kalshiTerms, pairDifferences, polymarketTerms, storedTerms, type Terms } from "@/lib/bet-terms";
+import { sameSource } from "@/lib/best-price";
 import { readSpan } from "@/lib/quote-age";
 import { getJson as fetchJson, isRefusal, liveCloseOf, liveState, openOnExchange, parseKey, refusedSince, hostOf, timeLeft } from "@/lib/bets-guard";
 
@@ -55,6 +57,12 @@ export type BetDetail = {
   /** How many outcomes the question has in all; `outcomes` holds the likeliest sixty at most. */
   total: number;
   rules: string;
+  /** kpm4: what the leading outcome's rules say on the points a visitor needs (its name in termsOf); from the live answer, else as stored. */
+  terms?: Terms | null;
+  termsOf?: string;
+  /** Where the question's own words and that rule say different things; and what the other exchange's stored rule for the same bet shows to be different. */
+  clash?: string[];
+  pairDiff?: string[];
   /** The leading outcome's price over the last thirty days, oldest first, and whose it is. */
   history: Array<{ t: number; p: number; /** Contracts traded that day (Kalshi daily candles); absent where the exchange gives none (Polymarket's price history). */ v?: number }>;
   historyOf: string;
@@ -170,6 +178,29 @@ export async function readKalshiBatch(sql: Sql, tickers: readonly string[], dead
   return out;
 }
 
+/** The opened question's terms: the live answer's, else the stored ones, with the same bet's stored rule on the other exchange. One stored read, only for a visitor's page. */
+async function addTerms(sql: Sql, out: BetDetail, lead: DetailOutcome, event: string, twin?: { venue: string; id: string; closesAt: string | null }): Promise<void> {
+  try {
+    const ids = [{ venue: out.venue, id: lead.id }, ...(twin ? [twin] : [])];
+    const got = (await sql.query(`select r.venue, r.id, r.rule, to_jsonb(r)->'terms' as terms from bet_rules r join unnest($1::text[], $2::text[]) as x(venue, id) on r.venue = x.venue and r.id = x.id`, [ids.map((x) => x.venue), ids.map((x) => x.id)])) as Array<{ venue: string; id: string; rule: string; terms?: unknown }>;
+    const at = (venue: string) => {
+      const g = got.find((x) => x.venue === venue);
+      return g ? storedTerms(venue, g.rule, g.terms) : null;
+    };
+    out.terms ??= at(out.venue);
+    out.termsOf = lead.outcome;
+    out.clash = clashes({ event, outcome: lead.outcome, closesAt: lead.closesAt }, out.terms).map((c) => c.words);
+    const there = twin ? at(twin.venue) : null;
+    if (twin && there && out.terms) {
+      const a = { terms: out.terms, closesAt: lead.closesAt ?? null };
+      const b = { terms: there, closesAt: twin.closesAt };
+      out.pairDiff = out.venue === "kalshi" ? pairDifferences(a, b, sameSource) : pairDifferences(b, a, sameSource);
+    }
+  } catch {
+    // Left out: the page says no rule is stored.
+  }
+}
+
 async function readDetail(sql: Sql, venueIn: string, key: string, deadline: number, withMarks: boolean, pre?: KalshiBatch): Promise<BetDetail | null> {
   const venue = venueIn === "polymarket" ? "polymarket" : "kalshi";
   // A key the list could not have written, or one for a question no longer stored, is "not found", never an error.
@@ -234,12 +265,14 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
 
   // The same bets on the other exchange, by the strict key. A key held twice over there cannot say which is meant.
   const keys = rows.map((row) => row.match_key).filter(Boolean);
+  const twins = new Map<string, { venue: string; id: string; closesAt: string | null }>();
   if (keys.length) {
-    const others = (await sql.query(`select venue, match_key, bid, ask, url, seen_at, count(*) over (partition by match_key) as same from bets where venue <> $1 and match_key = any($2::text[]) and (closes_at is null or closes_at > now())`, [venue, keys])) as unknown as Array<{ venue: string; match_key: string; bid: number | null; ask: number | null; url: string; seen_at: unknown; same: number }>;
+    const others = (await sql.query(`select venue, id, closes_at, match_key, bid, ask, url, seen_at, count(*) over (partition by match_key) as same from bets where venue <> $1 and match_key = any($2::text[]) and (closes_at is null or closes_at > now())`, [venue, keys])) as unknown as Array<{ venue: string; id: string; closes_at: unknown; match_key: string; bid: number | null; ask: number | null; url: string; seen_at: unknown; same: number }>;
     const byKey = new Map(others.filter((o) => Number(o.same) === 1).map((o) => [o.match_key, o]));
     rows.forEach((row, k) => {
       const hit = row.match_key ? byKey.get(row.match_key) : undefined;
       if (hit) outcomes[k].elsewhere = { venue: hit.venue, bid: unit(num(hit.bid)), ask: unit(num(hit.ask)), url: hit.url ?? "", seenAt: isoOrNull(hit.seen_at) };
+      if (hit) twins.set(outcomes[k].id, { venue: hit.venue, id: String(hit.id), closesAt: isoOrNull(hit.closes_at) });
     });
   }
 
@@ -294,6 +327,7 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
       }
       const rule = byId.get(lead.id) ?? list[0];
       out.rules = [rule?.rules_primary, rule?.rules_secondary].filter((x) => typeof x === "string" && x).join(" ").slice(0, 1500);
+      if (rule) out.terms = kalshiTerms(rule);
       // The month of price is extra: if it fails, the quotes above still stand.
       // audit15: read only when a person opens the question (withMarks). The collector's outside record (outside-ledger
       // markOutside, 10 Kalshi questions a run) uses the quotes, rules and close alone, and these two extras were about
@@ -350,6 +384,7 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
       }
       const rule = byId.get(lead.id) ?? markets[0];
       out.rules = typeof rule?.description === "string" ? rule.description.replace(/\s+/g, " ").trim().slice(0, 1500) : "";
+      if (rule) out.terms = polymarketTerms(rule);
       const schedule = rule?.feeSchedule as { rate?: number; exponent?: unknown } | undefined;
       const costed = schedule?.exponent == null || Number(schedule.exponent) === 1;
       if (rule?.feesEnabled === true && typeof schedule?.rate === "number" && Number.isFinite(schedule.rate) && schedule.rate > 0 && schedule.rate < 1 && !costed) {
@@ -414,6 +449,7 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
     }
   }
   if (failed === "refused" || extraRefused) await saveRefusals(sql);
+  if (withMarks) await addTerms(sql, out, lead, String(first.event ?? ""), twins.get(lead.id));
   const state = liveState(outcomes);
   out.live = state.live;
   out.stale = state.stale;

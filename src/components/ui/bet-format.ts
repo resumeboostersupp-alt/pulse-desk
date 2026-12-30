@@ -102,10 +102,12 @@ export function storedWhen(at: string | null | undefined, now = Date.now()): str
   if (!at) return "the last refresh";
   const t = Date.parse(`${at.slice(0, 16).replace(" ", "T")}:00Z`);
   if (!Number.isFinite(t)) return "the last refresh";
-  const today = new Date(now).toISOString().slice(0, 10) === at.slice(0, 10);
+  // kpm4: New York time, as on every card (this line alone was in UTC).
+  const day = (x: number) => new Date(x).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" });
+  const clock = new Date(t).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
   const hours = (now - t) / 3600000;
   const ago = hours >= 48 ? `, ${Math.floor(hours / 24)} days ago` : hours >= 1 ? `, ${Math.floor(hours)} ${Math.floor(hours) === 1 ? "hour" : "hours"} ago` : "";
-  return `${today ? at.slice(11, 16) : at.slice(0, 16)} UTC${ago}`;
+  return `${day(t) === day(now) && hours < 48 ? "" : `${day(t)}, `}${clock} ET${ago}`;
 }
 
 export { moveBesideLive } from "../../lib/quote-age.ts";
