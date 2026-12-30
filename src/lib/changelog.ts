@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "College basketball: no tested view yet",
+    changes: [
+      { kind: "feature", text: "Men's college basketball games now say plainly that we have no tested view of the sport. We decided on December 30 not to start a live test this season, because the games left are too few to prove that a forecast of ours beats the price." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "One refused paper no longer stops the readers every day",
     changes: [
       { kind: "fix", text: "When the SEC refuses a single paper, that paper is now set aside by name and not asked for again. Before, it stayed first in line and could have paused all our SEC reading day after day. The one-day pause after a refusal stays." },

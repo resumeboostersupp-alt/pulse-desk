@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-rise6-long-slow-winners",
- "entries": 743,
+ "upTo": "2026-12-30-algo25-no-college-live-test",
+ "entries": 744,
  "strategies": 356,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 96,
-  "rule": 175
+  "rule": 176
  },
  "counts": {
   "passed": 22,
