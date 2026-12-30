@@ -223,7 +223,10 @@ export async function readSeriesSources(sql: Sql, deadline: number, docs?: Map<s
 /** kv key: each Kalshi series' published fee ({ r: rate or null, t: fee type, m: multiplier, at }), read by readSeriesFees. */
 export const SERIES_FEES_KEY = "kalshi-series-fees";
 /** A series' fee is read again after this many days; at most this many series are asked a run. */
-export const SERIES_FEES_RULE = { days: 7, perRun: 25, keep: 3000 } as const;
+export const SERIES_FEES_RULE = { days: 7, idleDays: 28, perRun: 25, keep: 3000 } as const;
+/** kpm3-a: a series nobody traded today is asked for its fee every four weeks, not every week; one never read is asked at once. */
+export const seriesFeeDue = (readAt: string | undefined, volumeDay: number, now: number): boolean =>
+  !readAt || !(Date.parse(readAt) > now - (volumeDay > 0 ? SERIES_FEES_RULE.days : SERIES_FEES_RULE.idleDays) * 86400_000);
 type SeriesFee = { r: number | null; t: string; m: number | null; at: string };
 
 /** The stored series fees (empty when none). */
@@ -256,9 +259,14 @@ export async function readSeriesFees(sql: Sql, deadline: number, docs?: Readonly
       read += 1;
     }
     const rows = (await sql.query(
-      `select event_id, min(id) as id, sum(coalesce(volume_day, 0)) as vol from bets where venue = 'kalshi' and (closes_at is null or closes_at > now()) group by event_id order by vol desc limit 2000`,
-    )) as Array<{ event_id: string | null; id: string }>;
-    const due = [...new Set(rows.map((r) => seriesOf(String(r.event_id ?? ""), String(r.id))))].filter((x) => x && !(kept[x] && Date.parse(kept[x].at) > stale)).slice(0, SERIES_FEES_RULE.perRun);
+      `select event_id, min(id) as id, sum(coalesce(volume_day, 0))::float8 as vol from bets where venue = 'kalshi' and (closes_at is null or closes_at > now()) group by event_id order by vol desc limit 2000`,
+    )) as Array<{ event_id: string | null; id: string; vol: number }>;
+    const traded = new Map<string, number>();
+    for (const r of rows) {
+      const series = seriesOf(String(r.event_id ?? ""), String(r.id));
+      traded.set(series, (traded.get(series) ?? 0) + (Number(r.vol) || 0));
+    }
+    const due = [...traded.keys()].filter((x) => x && seriesFeeDue(kept[x]?.at, traded.get(x) ?? 0, Date.now())).slice(0, SERIES_FEES_RULE.perRun);
     for (const series of due) {
       if (timeLeft(deadline) < 4000) break;
       const got = await getJson(`${KALSHI}/series/${encodeURIComponent(series)}`, 8000, "other");
@@ -589,6 +597,8 @@ export async function markBets(sql: Sql): Promise<string> {
  */
 /** audit13: places a run, per exchange, given first to bets already waiting on this site's grading, oldest first. */
 export const LATE_FIRST_PER_VENUE = 100;
+/** kpm3-a: closed Kalshi markets asked in one request (it was 60): the hundred every other batch read of the site asks. */
+export const KALSHI_GRADE_BATCH = 100;
 
 export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: { perVenue?: number } = {}): Promise<string> {
   const perVenue = Math.max(1, Math.min(300, Math.round(opts.perVenue ?? 300)));
@@ -656,8 +666,9 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
   const kalshi = due.filter((d) => d.venue === "kalshi").map((d) => d.id);
   const poly = due.filter((d) => d.venue === "polymarket").map((d) => d.id);
   const batches: Array<{ venue: "kalshi" | "polymarket"; ids: string[] }> = [];
-  for (let i = 0, j = 0; i < kalshi.length || j < poly.length; i += 60, j += 40) {
-    if (i < kalshi.length) batches.push({ venue: "kalshi", ids: kalshi.slice(i, i + 60) });
+  // kpm3-a: a full hundred Kalshi markets a request, as every other batch read of the site asks: three requests for 300, not five.
+  for (let i = 0, j = 0; i < kalshi.length || j < poly.length; i += KALSHI_GRADE_BATCH, j += 40) {
+    if (i < kalshi.length) batches.push({ venue: "kalshi", ids: kalshi.slice(i, i + KALSHI_GRADE_BATCH) });
     if (j < poly.length) batches.push({ venue: "polymarket", ids: poly.slice(j, j + 40) });
   }
   const unasked = { kalshi: 0, polymarket: 0 };
@@ -668,6 +679,8 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
   // They are read into their own record, so they are never graded, queued or rewritten here: settle-check.ts compares
   // them with what was stored, and every settled reply of the due bets on a field our verdict does not read.
   const spare = { kalshi: spareOf(kalshi.length, RECHECK_PER_ASK.kalshi), polymarket: spareOf(poly.length, RECHECK_PER_ASK.polymarket) };
+  // kpm3-a: never more than the registered size of 60 left free, and only places a request of 100 really has.
+  spare.kalshi = Math.min(spare.kalshi, spareOf(kalshi.length, KALSHI_GRADE_BATCH));
   const extra: Record<"kalshi" | "polymarket", Stored[]> = { kalshi: await recheckPicks(sql, "kalshi", spare.kalshi), polymarket: await recheckPicks(sql, "polymarket", spare.polymarket) };
   const lastBatch = { kalshi: -1, polymarket: -1 };
   batches.forEach((b, n) => (lastBatch[b.venue] = n));

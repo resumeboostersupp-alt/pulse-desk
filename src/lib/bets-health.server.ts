@@ -4,6 +4,7 @@
 // judge the picture are in src/lib/bets-health.ts.
 import type { Sql } from "@/lib/db";
 import { COUNTS_KEY_PREFIX, isKeptCounts, sumCounts } from "@/lib/exchange-pacer";
+import { REFUSAL_LOG_KEY, refusalPicture } from "@/lib/exchange-queue";
 import { parseKept, isCover, keptPause, keyHost, overdueSql, BEST_BET_LEGS_SQL, FIELD_RULE_SQL, BET_FIELDS_STATE_KEY, fieldsFresh, isBetFieldsState } from "@/lib/bets-guard";
 import { VENUES, venueOfHost, type BetsPicture, type CollectorNote, type ObservationRow, type SourceRow, type Venue, type VenuePicture } from "@/lib/bets-health";
 
@@ -365,6 +366,8 @@ export async function betsPicture(sql: Sql): Promise<BetsPicture> {
     const counted = await rows<{ value: unknown }>(sql, `select value from kv where key like '${COUNTS_KEY_PREFIX}%' and at > now() - interval '25 hours'`);
     const kept = counted.map((r) => parseKept(r.value, isKeptCounts)).filter((x): x is NonNullable<typeof x> => x != null);
     p.requests = kept.length ? sumCounts(kept, nowMs) : null;
+    const [log] = await rows<{ value: unknown }>(sql, `select value from kv where key = '${REFUSAL_LOG_KEY}'`);
+    p.refusals = refusalPicture(parseKept(log?.value, (x): x is unknown[] => Array.isArray(x)) ?? [], nowMs);
     const notes = parseKept(K.get("bets-notes")?.value, (x): x is unknown[] => Array.isArray(x));
     p.notesKept = notes != null;
     p.notes = (notes ?? [])

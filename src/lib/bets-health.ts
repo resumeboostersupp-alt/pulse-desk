@@ -3,6 +3,7 @@
 // with one sentence and the number behind it. Each exchange is judged on its own, so one can be dead for days
 // while the other keeps refreshing, and the page and the health endpoint both say which.
 // Nothing here asks an exchange or the database: every rule can be tested on a made-up picture.
+import { refusalKind, type RefusalPicture } from "./exchange-queue.ts";
 import { BETS_LIMIT_MIN } from "./health.ts";
 import { GRADE_ALERT_HOURS } from "./bets-guard.ts";
 
@@ -105,6 +106,8 @@ export type BetsPicture = {
    * Absent when no process has written counts yet.
    */
   requests?: Record<Venue, ExchangeRequests> | null;
+  /** kpm3-a: Kalshi's kept refusals, each with its status, who asked and what the site had sent in the ten seconds before (exchange-queue.ts). */
+  refusals?: RefusalPicture | null;
 };
 
 export type Level = "ok" | "watch" | "broken";
@@ -190,6 +193,12 @@ export function venueFindings(p: BetsPicture, venue: Venue, clock: (iso: string)
   // A refusal still cooling off: the exchange is not asked again until it has passed.
   if (cooling && v.refusedAt) {
     add("refused", "watch", `${name} refused this site's requests at ${clock(v.refusedAt)}; it is not asked again until ${clock(v.coolingUntil as string)}, so its prices until then are stored ones.`, v.refusedAgeMin == null ? null : Math.round(v.refusedAgeMin));
+  }
+
+  // kpm3-a: a block is no matter of pace: asking less or later would not cure it, so it is named apart.
+  if (venue === "kalshi" && p.refusals && p.refusals.blocks > 0) {
+    const last = p.refusals.last.find((r) => refusalKind(r.status, r.challenge) === "block");
+    add("blocked", "watch", `${name} answered ${last?.challenge ? "with a check for a person" : `"not allowed" (${last?.status ?? "no status"})`} ${p.refusals.blocks === 1 ? "once" : `${p.refusals.blocks} times`} in the last week. That is not a request limit, so asking less does not cure it.`, p.refusals.blocks);
   }
 
   if (v.open) {

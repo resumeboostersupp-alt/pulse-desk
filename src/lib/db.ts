@@ -1,4 +1,5 @@
 import { pendingMigrations } from "../../scripts/migration-plan.mjs";
+import { noteDatabase } from "./exchange-queue.ts";
 import { syncStoredPauses } from "./ingest/stored-pauses.ts";
 
 /** Which database backend is active. */
@@ -110,6 +111,8 @@ function createNeonSql(): Promise<Sql> {
       const res = await pool.query(text, params);
       // weak47: the database is awake, so the hosts' pauses are read now, at most once a minute; not waited for.
       void syncStoredPauses(plain);
+      // kpm3: and the site's one line at Kalshi may be asked for a turn (exchange-queue.ts).
+      noteDatabase(plain);
       return res.rows as T[];
     });
   })().catch((err) => {

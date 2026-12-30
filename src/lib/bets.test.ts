@@ -316,7 +316,7 @@ test("C1: a refused or failed request writes nothing, even for bets past the cei
 
 test("bug sweep 2026-12-07: a short grading share asks both exchanges in turn, and says what time left unasked", async () => {
   const { sql, gradeBets, mark } = await grading();
-  for (let i = 0; i < 120; i++) await mark("kalshi", `K-${i}`, daysAgo(3));
+  for (let i = 0; i < 200; i++) await mark("kalshi", `K-${i}`, daysAgo(3));
   await mark("polymarket", "201", daysAgo(3));
   const asked: string[] = [];
   const real = globalThis.fetch;
@@ -335,14 +335,14 @@ test("bug sweep 2026-12-07: a short grading share asks both exchanges in turn, a
   let note = "";
   try {
     Date.now = () => t0 + spent;
-    // Room for two requests: Kalshi's 120 closed bets used to take both and Polymarket was never asked.
+    // Room for two requests: Kalshi's closed bets used to take both and Polymarket was never asked.
     note = await gradeBets(sql, t0 + 4600);
   } finally {
     Date.now = realNow;
     globalThis.fetch = real;
   }
   assert.ok(asked.some((u) => u.includes("polymarket.com")), "Polymarket is asked even when Kalshi alone could fill the share");
-  assert.match(note, /^bets graded 1 of 121 closed; 60 not asked before the time ran out \(Kalshi 60\)$/);
+  assert.match(note, /^bets graded 1 of 201 closed; 100 not asked before the time ran out \(Kalshi 100\)$/);
 });
 
 test("M9: two or three open rungs of a Kalshi ladder that add up to about one are not a field", async () => {

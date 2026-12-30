@@ -373,7 +373,8 @@ async function getJson(url: string, ms = 12000): Promise<unknown> {
   const res = /(^|\.)coinbase\.com\//.test(new URL(url).host + "/")
     ? await (await import("@/lib/polite-fetch")).politeFetch(url, { headers, timeoutMs: ms })
     : await fetch(url, { headers, signal: AbortSignal.timeout(ms) });
-  if ((res.status === 429 || res.status === 403) && url.includes("kalshi.com")) (await import("@/lib/bets-guard")).noteRefusal(new URL(url).host);
+  // kpm3-a: counted, with the wait Kalshi asks for, as every other Kalshi reader does; it was only paused here.
+  if (url.includes("kalshi.com")) (await import("@/lib/bets-guard")).noteRefused(url, res.status, res.headers.get("retry-after"));
   if (!res.ok) throw new Error(`Upstream ${res.status}`);
   return res.json();
 }

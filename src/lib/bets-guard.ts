@@ -2,7 +2,8 @@
 // and the kv cache. Kept apart from the database and the server so each rule can be tested on made-up answers:
 // a refusal, a timeout, an HTML error page, a changed shape, a price outside 0 to 1, a bid above the ask.
 import type { Bet } from "./bets.ts";
-import { count, countRefusal, forgetPacer, pathShape, pauseKey, planOf, PLANS, retryAfterSec, takeTurn, type Caller, type Share } from "./exchange-pacer.ts";
+import { count, countRefusal, forgetPacer, pathShape, pauseKey, planOf, PLANS, retryAfterSec, takeTurn, whenPaused, type Caller, type Share } from "./exchange-pacer.ts";
+import { LINE_HOSTS, sharePause } from "./exchange-queue.ts";
 
 // ------------------------------------------------------------------ requests
 
@@ -121,6 +122,9 @@ export function notePause(key: string, pause: { at: number; until: number }): vo
   if (!was || pause.until > was.until) refusedAt.set(key, pause);
 }
 
+// kpm3-a: a turn asked for while another process's refusal is running brings that pause here too.
+whenPaused((host, at, until) => notePause(host, { at, until }));
+
 /** For tests: forget every refusal. */
 export function forgetRefusals(): void {
   refusedAt.clear();
@@ -155,7 +159,7 @@ export async function getJson(url: string, init: Init = {}): Promise<Got> {
 
 async function sendPaced(url: string, init: Init, ms: number): Promise<Got> {
   // A request whose turn is further off than half its own time limit is not sent: the caller uses stored figures.
-  if (!(await hostTurn(url, Math.max(1000, ms / 2), init.share ?? "other", init.caller))) return { status: 0, body: null, skipped: true };
+  if (!(await hostTurn(url, Math.max(1000, ms / 2), init.share ?? "other", init.caller))) return { status: pausedFor(url) ? 429 : 0, body: null, skipped: true };
   if (pausedFor(url)) return { status: 429, body: null, skipped: true };
   return send(url, init, ms);
 }
@@ -170,6 +174,8 @@ export function noteRefused(url: string, status: number, retryAfter: string | nu
   // audit25: and who asked it, when the caller names itself (refusedByCaller).
   count(hostOf(url), share, "refused", now, pathShape(url), caller);
   countRefusal(key, sec, now);
+  // kpm3-a: the other server processes are told now, not when this step ends (bets.server.ts saveRefusals).
+  if (LINE_HOSTS.has(key)) sharePause(key, now, now + pauseFor(sec));
 }
 
 async function send(url: string, init: Init, ms: number): Promise<Got> {
@@ -190,7 +196,8 @@ async function send(url: string, init: Init, ms: number): Promise<Got> {
   }
 }
 
-export const isRefusal = (status: number) => status === 429 || status === 403;
+/** kpm3-a: 418 and 451 too; they were read as a failed answer, so the next request went out as if nothing was said. */
+export const isRefusal = (status: number) => status === 429 || status === 403 || status === 418 || status === 451;
 
 /** Milliseconds left before a deadline, never below zero. */
 export const timeLeft = (deadline: number, now = Date.now()) => Math.max(0, deadline - now);
