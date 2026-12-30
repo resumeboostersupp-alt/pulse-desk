@@ -283,9 +283,9 @@ export function BetsStrategy({ venue, tab, onOpenTests }: { venue?: "kalshi" | "
             </table>
           </div>
           <div className="mt-3 space-y-2 text-xs text-muted">
-            <p>Grades follow the owner's research doc's scale: A, peer-reviewed with a large sample; B, a working paper or a vendor that shows its data and method; C, practitioner convention untested here. The grade on each row was set by the builder of this view on that scale.</p>
-            <p>Base rates from the owner's research doc, not re-measured here: the average Kalshi contract bought has returned about −20%, and about 3 in 100 Polymarket accounts show lasting skill. Most people who trade these markets lose.</p>
-            <p>The doc's arithmetic for one contract: expected profit = q − p − fee, where q is the chance the outcome happens, p the price paid and fee the exchange's fee. It is only as good as q, and this site shows a q only from a source that has passed its forward record. Kalshi's taker fee is 0.07 × p × (1 − p) per contract, rounded up to the cent on each order (2¢ on one contract at 50¢); makers pay nothing except on series Kalshi designates, at 0.0175 × p × (1 − p). Polymarket charges what each market's own listing states, on the same p × (1 − p) shape; many list none.</p>
+            <p>What the grades mean: A, peer-reviewed with a large sample; B, a working paper or a vendor that shows its data and method; C, practitioner convention untested here. This site set the grade on each row; its own test result beside it counts for more.</p>
+            <p>From outside reading, not measured by this site: the average Kalshi contract bought has returned about −20%, and about 3 in 100 Polymarket accounts show lasting skill. Most people who trade these markets lose.</p>
+            <p>The arithmetic for one contract: expected profit = q − p − fee, where q is the chance the outcome happens, p the price paid and fee the exchange's fee. It is only as good as q, and this site shows a q only from a source that has passed its forward record. Kalshi's taker fee is 0.07 × p × (1 − p) per contract, rounded up to the cent on each order (2¢ on one contract at 50¢); makers pay nothing except on series Kalshi designates, at 0.0175 × p × (1 − p). Polymarket charges what each market's own listing states, on the same p × (1 − p) shape; many list none.</p>
           </div>
           {onOpenTests ? (
             <div className="-mx-4 -mb-3 mt-3">

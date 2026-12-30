@@ -569,7 +569,10 @@ export function compareVenues(p: Pick<MarketPick, "breakEven" | "seenAt" | "ther
   return p.there.cost < p.breakEven ? { state: "cheaper", venue: p.there.venue, cost: p.there.cost, legs } : { state: "cheaper", venue, cost: p.breakEven, legs };
 }
 
-export type MoneyItem = { kind: "lock-in set" | "cross gap" | "yes+no under $1"; text: string; profit: number; checkedAt: string | null; url: string | null; /** cross gap: when each exchange's price was read (kpm1). */ legs?: QuoteLeg[] };
+export type MoneyItem = { kind: "lock-in set" | "cross gap" | "yes+no under $1"; text: string; profit: number; checkedAt: string | null; url: string | null; /** cross gap: when each exchange's price was read (kpm1). */ legs?: QuoteLeg[]; /** lock-in set: whether it earns more than Treasury bills over the wait; null when not known (kpm1). */ beatsBills?: boolean | null };
+
+/** A set that earns less than Treasury bills over the wait is not money on the table: the same dollars earn more doing nothing. */
+export const worthMore = (x: { beatsBills?: boolean | null }): boolean => x.beatsBills !== false;
 
 /**
  * Whether a mark may be shown now. A cross-exchange gap only while both quotes are within the verdicts' age limit;
@@ -773,7 +776,7 @@ export function moneyFor(card: Pick<EventCard, "venue" | "title" | "url" | "seen
     if (!venueOk || !l.legs.some((g) => g.event === card.title)) continue;
     // Nothing standing at the quote: a lock-in that rounds to $0.00 is not money on the table.
     if (!(l.profit >= 0.005) || !(l.outlay >= 0.005)) continue;
-    out.push({ kind: "lock-in set", text: `${l.kind === "cross" ? "A pair across the two exchanges" : "A set of this question's outcomes"} ${lockWorth(l).text}`, profit: l.profit, checkedAt: l.checkedAt, url: l.url || null });
+    out.push({ kind: "lock-in set", text: `${l.kind === "cross" ? "A pair across the two exchanges" : "A set of this question's outcomes"} ${lockWorth(l).text}`, profit: l.profit, checkedAt: l.checkedAt, url: l.url || null, beatsBills: lockWorth(l).beatsBills });
   }
   for (const o of outcomes) {
     if (o.other?.afterFees != null && o.other.afterFees > EPS) out.push({ kind: "cross gap", text: `"${o.label}": holding both sides across the exchanges pays ${fmtCents(o.other.afterFees)} a pair after fees, at the stored quotes`, profit: o.other.afterFees, ...crossTimes(card.venue, o.seenAt, o.other), url: o.other.url || null });
@@ -886,8 +889,9 @@ export function buildCards(rows: CardBet[], opts: { venue: "kalshi" | "polymarke
   // inside the sort comparator, twice per comparison: 4.8 s of the Kalshi board's 7.5 s read on 2026-12-20). Same order.
   const today = nyToday(opts.now);
   const played = new Map<EventCard, number>();
-  // kpm1: a cross gap on an old quote is not money on the table, so it does not move its event up either.
-  const shownMoney = new Map(kept.map((c) => [c, c.money.some((m) => gapCurrent(m, opts.now)) ? 1 : 0]));
+  // kpm1: a cross gap on an old quote is not money on the table, nor is a set that earns less than Treasury bills, so
+  // neither moves its event up.
+  const shownMoney = new Map(kept.map((c) => [c, c.money.some((m) => gapCurrent(m, opts.now) && worthMore(m)) ? 1 : 0]));
   for (const c of kept) {
     const d = gameDayOf(c.venue, c.eventId, c.closesAt);
     played.set(c, d != null && d < today ? 1 : 0);
@@ -897,7 +901,7 @@ export function buildCards(rows: CardBet[], opts: { venue: "kalshi" | "polymarke
 
 // ------------------------------------------------------------------ today's opportunities
 
-export type Opportunity = { kind: "lock-in set" | "cross gap" | "beat the price" | "moved in the hour" | "closing near even"; title: string; detail: string; venue: string; url: string | null; at: string | null; value: number; /** cross gap: when each exchange's price was read (kpm1). */ legs?: QuoteLeg[] };
+export type Opportunity = { kind: "lock-in set" | "cross gap" | "beat the price" | "moved in the hour" | "closing near even"; title: string; detail: string; venue: string; url: string | null; at: string | null; value: number; /** cross gap: when each exchange's price was read (kpm1). */ legs?: QuoteLeg[]; /** lock-in set: as MoneyItem's. */ beatsBills?: boolean | null };
 
 /**
  * The top board: lock-in sets (kept by the regular check), cross-exchange gaps after fees at the stored quotes, price
@@ -921,8 +925,10 @@ export function opportunities(input: {
   const venueOk = (v: string) => input.venue === "both" || v === input.venue || v === "both";
   const open = input.rows.filter((r) => venueOk(r.venue) && r.price != null && (!r.closesAt || Date.parse(r.closesAt) > input.now));
   const out: Opportunity[] = [];
-  const locks = input.locks.filter((l) => venueOk(l.venue) && l.profit > 0).sort((a, b) => b.profit - a.profit).slice(0, per);
-  for (const l of locks) out.push({ kind: "lock-in set", title: l.title, detail: lockWorth(l).text, venue: l.venue, url: l.url || null, at: l.checkedAt, value: l.profit });
+  // kpm1: the sets that earn more than Treasury bills over the wait first, then the ones not known, most dollars first.
+  const rank = (l: KeptLock) => (({ true: 0, null: 1, false: 2 }) as Record<string, number>)[String(lockWorth(l).beatsBills)];
+  const locks = input.locks.filter((l) => venueOk(l.venue) && l.profit > 0).sort((a, b) => rank(a) - rank(b) || b.profit - a.profit).slice(0, per);
+  for (const l of locks) out.push({ kind: "lock-in set", title: l.title, detail: lockWorth(l).text, venue: l.venue, url: l.url || null, at: l.checkedAt, value: l.profit, beatsBills: lockWorth(l).beatsBills });
   const otherFor = otherIndex(input.rows, input.matched);
   const gaps: Opportunity[] = [];
   for (const r of open) {

@@ -419,8 +419,13 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra, frame }:
   // What the live line at the top says: live only where the exchange answered, stored (with its time) otherwise.
   const liveLine = !liveAt
     ? result?.rows.length
-      ? `Showing the stored prices from ${storedClock(result.asOf)} while ${exchange} ${only ? "is" : "are"} asked for live ones…`
-      : `Asking ${exchange} for live prices…`
+      ? questionsLive
+        ? `Showing the stored prices from ${storedClock(result.asOf)} while ${exchange} ${only ? "is" : "are"} asked for live ones…`
+        : // kpm1: live prices are asked for only once Questions is open; the line said they were being asked for on every sub-tab, and never finished.
+          `Stored prices, the newest read ${storedClock(result.asOf)}. Live ones are asked for in Questions.` // two lines on a phone at most, the box's height
+      : questionsLive
+        ? `Asking ${exchange} for live prices…`
+        : "Reading the stored prices…"
     : liveAt.failed
       ? `The live check did not answer, so every price below is the stored one from ${storedClock(result?.asOf ?? null)}.`
       : liveAt.rows === 0 && liveAt.of > 0
