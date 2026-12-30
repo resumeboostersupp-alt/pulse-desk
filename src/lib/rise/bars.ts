@@ -23,8 +23,10 @@ export type FieldState = "passed" | "failed" | "not checked";
 /**
  * The registered check's answer for each field. Changed only from its results. Volume failed on 2026-12-30: 4.58% of
  * days apart (line 5%), but 44 of 300 listings had over a tenth of their days apart (line 30); research/rise/round1.md.
+ * Open, high and low passed the same day: 0.30%, 0.23% and 0.22% of about 542,000 days apart (line 2%), no listing over a
+ * tenth; research/rise/round3-fields.json.
  */
-export const FIELD_CHECK: Readonly<Record<Field, FieldState>> = { open: "not checked", high: "not checked", low: "not checked", volume: "failed" };
+export const FIELD_CHECK: Readonly<Record<Field, FieldState>> = { open: "passed", high: "passed", low: "passed", volume: "failed" };
 
 /** Why a stored day is not in the series at all. */
 export type Refused = { from: string; to: string; sessions: number; why: "not a trading day" | "another listing's prices" | "placeholder close" | "step onto no volume" | "before a change of share basis" };
