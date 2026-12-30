@@ -15180,6 +15180,26 @@
       "unchanged": "No rule, word, page or other record changes. The older entry 2026-12-14-signals1-indicator-rule-forward keeps its own description of coins and futures.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-sig23-currencies-page-reading-record'.",
       "entered": "2026-12-29 by the sig23 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-30-src22-dwd-station-forecast-feed",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T01:30Z",
+      "family": "src22-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "src22 (first of twenty source rounds; owner 2026-12-29: 'We need to do 20 rounds of adding all the free sources we can'). A feed change, entered alone in its commit with its test-ledger row, before its code.",
+      "describes": "A new stored input, read by no chance, rule, test or word on the site: the German weather service's station forecasts (DWD MOSMIX_L) for the six US airports of the Weather bets it covers at the settlement station itself: Boston Logan, Washington National, Miami, Los Angeles, Denver and Philadelphia.",
+      "why": "The Weather bets settle on one thermometer. Two of our inputs are already fitted to stations by NOAA; none comes from a second weather service. MOSMIX is a statistical station forecast from two models, ICON and ECMWF's. It keeps files for about two days only, so a day not read is lost.",
+      "seenBefore": "One run's files for eight stations, for their layout, on 2026-12-30. No figure in them was compared with any reading, price, forecast or graded row before this entry.",
+      "rule": "From the integrator's switch: at most every six hours, one file a station (six requests, one at a time, two seconds apart) from opendata.dwd.de. For each station and each local standard-time day wholly inside the forecast, up to three days ahead: the highest and lowest hourly temperature in Fahrenheit, the service's own expected error at that hour, the run's start, when the file was put out (its Last-Modified) and when we read it. A row is written once and never changed.",
+      "limits": "Highs and lows are the extremes of hourly values, so a true high between two hours is missed: expect it low by a few tenths. Chicago Midway and Central Park have no file, and the Austin file is for another airfield about 12 km away: all three are left out, not filled from a neighbour.",
+      "expected": "Written first. Beside airport readings the hourly temperature misses by 2 to 4 F on average one to two days ahead. As a voice for the daily high it is no better than NOAA's blend (75%), but its misses are partly its own.",
+      "mustAlsoReport": "Before any chance reads it: a forward entry of its own, with the high's miss against settlement beside our centre and NOAA's blend on the same station-days, counted from the first stored day. This entry decides nothing about that.",
+      "unchanged": "Every chance, centre, spread, rule, test, bar and date.",
+      "passRule": "None: a feed.",
+      "multipleTesting": "No test, no cell.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-src22-dwd-station-forecast-feed'.",
+      "entered": "2026-12-30 by the src22 builder, alone in its commit."
     }
   ]
 }
