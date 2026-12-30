@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-earn-filings-readings-forward-right-clock",
- "entries": 749,
+ "upTo": "2026-12-30-earn5-filings-forward-judge-rows",
+ "entries": 750,
  "strategies": 359,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 97,
-  "rule": 177
+  "rule": 178
  },
  "counts": {
   "passed": 22,
