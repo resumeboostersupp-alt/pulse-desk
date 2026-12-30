@@ -218,7 +218,7 @@ test("the list of sources says on, late, paused or not on yet, from the kept cop
   assert.deepEqual([of("Market news"), of("Stock fear gauges (VIX)"), of("Mastodon counts"), of("Lemmy comments"), of("Mastodon posts"), of("Coin news")], [["on", true], ["late", true], ["resting", true], ["not on yet", false], ["on", true], ["late", false]]);
   assert.ok(whereRows([], NOW).every((r) => r.at === null && r.state !== "on"));
   const known = new Set([...FEED_RULES.map((r) => r.key), ...Object.keys(FEED_MAX_AGE_HOURS)]);
-  assert.deepEqual(WHERE.map((w) => w.key).filter((k) => !known.has(k)), [], "every source is a feed the site watches");
+  assert.deepEqual(WHERE.map((w) => w.copy).filter((k) => !known.has(k)), [], "every source is a feed the site watches");
 });
 
 test("the lot for hand reading is drawn in a fixed order and shows no writer", async () => {
