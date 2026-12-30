@@ -406,6 +406,12 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?cause=status|run|clock              cause1: counts; one run of the reader (cause-news.yml); the proof of the times.
 //   /api/jobs?cause=part[&after=UNIT]             cause1: the kept windows WITH headlines, 100 at a time, gzipped, for our own
 //                                                  research only: never into the repository, a log or an artifact.
+//   /api/jobs?mode=cause-minutes-on|off           cause2: past minute prices around days drawn by lot (off by default).
+//   /api/jobs?cause=spread                        cause2: do story times gather after the half hour, and how late are they
+//                                                 beside our newswire and the SEC. Store only; counts and minutes.
+//   /api/jobs?cause=minutes-enroll[&go=1]         cause2: POST the list of days (gzipped text); counts, with go=1 kept.
+//   /api/jobs?cause=minutes-status|minutes-run    cause2: counts; one run of the reader (cause-minutes.yml).
+//   /api/jobs?cause=minutes-part[&after=UNIT]     cause2: the kept numbers, 400 units at a time, gzipped, for our own study.
 //   /api/jobs?mode=cause-papers-on|off            cause3: the companies' own news papers (8-K, not results), read last in line
 //                                                  (off by default).
 //   /api/jobs?papers=status|run                   cause3: counts; one run of the reader (cause-papers.yml).
@@ -517,6 +523,25 @@ export const Route = createFileRoute("/api/jobs")({
     handlers: {
       POST: async ({ request }) => {
         if (!allowed(request)) return new Response("Not allowed", { status: 401 });
+        if (new URL(request.url).searchParams.get("cause") === "minutes-enroll") {
+          // cause2: the list of days for the minute reader, gzipped (scripts/cause2-days.mjs). Counts; with go=1 it is kept.
+          const { tickWindowOpen } = await import("@/lib/tick-window");
+          if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+          const sent = Buffer.from(await request.arrayBuffer());
+          if (sent.length > 3_000_000) return Response.json({ ok: false, error: "at most 3 MB a call" }, { status: 413 });
+          let text = "";
+          try {
+            text = (await import("node:zlib")).gunzipSync(sent, { maxOutputLength: 6_000_000 }).toString("utf8");
+          } catch {
+            return Response.json({ ok: false, error: "the body is not gzipped text" }, { status: 400 });
+          }
+          try {
+            const [{ getSql }, { enrollMinutes }] = await Promise.all([import("@/lib/db"), import("@/lib/cause/minutes.server")]);
+            return Response.json({ ok: true, ...(await enrollMinutes(await getSql(), text, new URL(request.url).searchParams.get("go") === "1")) }, { headers: { "cache-control": "no-store" } });
+          } catch (error) {
+            return Response.json({ ok: false, error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }, { status: 500 });
+          }
+        }
         if (new URL(request.url).searchParams.get("papers") === "enroll") {
           // cause3: a list of days (cause1-picks lines, or one session by lot a line), gzipped. Counts; with go=1 it is kept.
           const { tickWindowOpen } = await import("@/lib/tick-window");
@@ -881,6 +906,11 @@ export const Route = createFileRoute("/api/jobs")({
             // cause1: past headlines for research (cause/reader.server.ts). Both off by default; the second needs the first.
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]), which = modeArg.startsWith("cause-news-days") ? "cause-news-days" as const : "cause-news" as const;
             return Response.json({ ok: true, [which]: await setSwitch(await getSql(), which, modeArg.endsWith("-on")) });
+          }
+          if (modeArg === "cause-minutes-on" || modeArg === "cause-minutes-off") {
+            // cause2: past minute prices for research (cause/minutes.server.ts). Off by default.
+            const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]);
+            return Response.json({ ok: true, "cause-minutes": await setSwitch(await getSql(), "cause-minutes", modeArg === "cause-minutes-on") });
           }
           if (modeArg === "cause-papers-on" || modeArg === "cause-papers-off") {
             // cause3: the companies' own news papers for research (cause/papers.server.ts). Off by default.
@@ -2184,7 +2214,15 @@ export const Route = createFileRoute("/api/jobs")({
             }
             if (cause === "clock") return Response.json({ ok: true, ...(await (await import("@/lib/cause/clock.server")).clockCheck(sql, Date.now() + 150_000)) }, noStore);
             if (cause === "part") return new Response(new Uint8Array(await (await import("@/lib/cause/reader.server")).newsPart(sql, (params.get("after") ?? "").slice(0, 40))), { headers: { "content-type": "application/gzip", "cache-control": "no-store" } });
-            return Response.json({ ok: false, error: "cause is one of probe, status, run, clock, part" }, { status: 400 });
+            if (cause === "spread") return Response.json({ ok: true, ...(await (await import("@/lib/cause/story-clock.server")).storySpread(sql)) }, noStore);
+            if (cause === "minutes-status") return Response.json({ ok: true, ...(await (await import("@/lib/cause/minutes.server")).minutesStatus(sql)) }, noStore);
+            if (cause === "minutes-run") {
+              // the headline reader's own turn: the two never ask at the same time
+              const { withLease } = await import("@/lib/cause/feed.server"), { runMinutes } = await import("@/lib/cause/minutes.server");
+              return Response.json({ ok: true, ...((await withLease(sql, Date.now(), () => runMinutes(sql, Date.now() + 170_000))) ?? { note: "minute prices: another run is reading", requests: 0, done: 0, stockDays: 0, stopped: null }) }, noStore);
+            }
+            if (cause === "minutes-part") return new Response(new Uint8Array(await (await import("@/lib/cause/minutes.server")).minutesPart(sql, (params.get("after") ?? "").slice(0, 40))), { headers: { "content-type": "application/gzip", "cache-control": "no-store" } });
+            return Response.json({ ok: false, error: "cause is one of probe, status, run, clock, part, spread, minutes-status, minutes-run, minutes-part" }, { status: 400 });
           }
           const papers = params.get("papers");
           if (papers) {

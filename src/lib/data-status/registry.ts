@@ -238,6 +238,18 @@ export const DATASETS: readonly Dataset[] = [
     waiting: "built, off: owner decision (/api/jobs?mode=cause-news-on)", waitsOn: "cause-news-mode",
   },
   {
+    // cause2 (2026-12-30): when a day's move began and how much was left, for the study of what makes a stock jump. Counts only are ever shown.
+    id: "cause-minutes", name: "When a day's move began (research only)", what: "For days drawn by lot since 2019: how much of a stock's move was there at set times, when it began and how much was left, worked out from past minute prices that are not kept. For our own study of what makes a stock jump. Never shown.",
+    tables: ["cause_minutes"], newest: "select max(read_at) as newest from cause_minutes", rule: { kind: "none", why: "read once and kept; it stops when its list is done" },
+    validity: [
+      { id: "closed", text: "days of 2023 or 2024, which stay closed", sql: "select count(*)::int as bad from cause_minutes where from_day < '2025-01-01' and to_day >= '2023-01-01'", level: "red" },
+      { id: "aside", text: "requests set aside, with the reason kept beside them", sql: "select count(*)::int as bad from cause_minutes where why is not null" },
+      { id: "empty", text: "requests read in which no stock had a usable price", sql: "select count(*)::int as bad from cause_minutes where done and usable = 0" },
+    ],
+    usedBy: "our own research only; on no page", source: "past prices of the site's market-data key (Alpaca), cause-minutes.yml, off until switched on",
+    waiting: "built, off: owner decision (/api/jobs?mode=cause-minutes-on)", waitsOn: "cause-minutes-mode",
+  },
+  {
     // cause3 (2026-12-30): the companies' own news papers for the study of what makes a stock jump. Counts only are ever shown.
     id: "cause-papers", name: "Companies' own news papers (research only)", what: "Titles and first paragraphs of companies' news papers to the SEC, beside days drawn by lot, for our own study of what makes a stock jump. Never shown.",
     tables: ["cause_papers"], newest: "select max(read_at) as newest from cause_papers", rule: { kind: "none", why: "read once and kept; it stops when its list is done" },

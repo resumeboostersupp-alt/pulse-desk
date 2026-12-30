@@ -1,0 +1,44 @@
+name: Past minute prices (cause2)
+
+# cause2 (2026-12-30): one run of the reader of past minute prices (/api/jobs?cause=minutes-run), for our own research into
+# what makes a stock jump. The site does nothing while its switch is off (/api/jobs?mode=cause-minutes-on). It calls from
+# minute 4 of a half hour, after the past headlines' run, and shares that reader's turn: the two never ask at once. The site
+# keeps the pace (30 requests a minute of the 200 its key may make) and stops for six hours on a refusal. No price is stored,
+# and this log holds counts only.
+on:
+  schedule:
+    - cron: "2,32 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cause-minutes
+  cancel-in-progress: false
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    # Up to 30 minutes' wait for its minute, one call, slack.
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            scripts
+      - name: One run in its turn
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          waited=$(bash scripts/wait-db-window.sh 4 6)
+          echo "waited ${waited}s for its minute, now $(date -u +%H:%M:%S)"
+          code=$(curl -sS -o run.json -w "%{http_code}" --max-time 240 -A "github-actions-cause-minutes" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?cause=minutes-run" || echo 000)
+          note=$(jq -r '.note // "no answer"' run.json 2>/dev/null || echo "no answer")
+          echo "HTTP $code: $note"
+          { echo "## Past minute prices"; echo "- HTTP $code: $note"; } >> "$GITHUB_STEP_SUMMARY"
+          # 409: started outside the window, nothing asked. Anything else must be a 200 that says ok.
+          if [ "$code" = "409" ]; then exit 0; fi
+          if [ "$code" != "200" ] || [ "$(jq -r '.ok' run.json)" != "true" ]; then echo "::error::the run did not answer"; exit 1; fi
