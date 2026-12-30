@@ -16049,6 +16049,46 @@
      "multipleTesting": "56 cells, corrected over the whole register as above.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise3-after-results'.",
      "entered": "2026-12-30 by the rise3 builder, alone in its commit."
+    },
+    {
+     "id": "2026-12-30-algo23-round23-rows",
+     "registered": "2026-12-30",
+     "registeredAt": "2026-12-30T08:37Z",
+     "family": "algo23-2026-12-30",
+     "strategyMap": "rule",
+     "planItem": "algo23 brief item 2; round 23 of the plan in research/algo20/audit.md (tests read at a count with no judge).",
+     "describes": "A CLARIFICATION with no pass or fail of its own: which stored sessions the judges of seven tests read, and what is done where an entry leaves a word out. It changes no claim, bar, floor, cost or date.",
+     "covers": [
+      "2026-12-08-explosive4-implied-forward",
+      "2026-12-08-explosive4-forward",
+      "2026-12-07-drivers-ensemble-forward",
+      "2026-12-07-drivers-readings-forward",
+      "2026-12-13-under10-setup-forward",
+      "2026-12-12-explosive-top10-forward",
+      "2026-12-13-explosive-fuel-spark-forward"
+     ],
+     "expected": "EXPECTED ANSWERS, written first. Implied chance: NO EDGE. explosive4: stocks beat the base rate but miss the calibration bar, so NO EDGE; coins and futures NO EDGE. Drivers ensemble: NO EDGE. Drivers readings: none passes. Under $10 count: both horizons NO EDGE; the avoid flag PASSES. Top 10 and top 50: NO EDGE OVER VOLATILITY ALONE. Report inside the window: TOO FEW TO TELL.",
+     "everyTest": [
+      "1. ORDER: a test reads its sessions by session date, oldest first, and takes the shortest run from the start that meets its counts, once, whenever its judge is switched on. A session written but still waiting for its grade holds back the ones after it. A session closed without prices is left out and counted. On the last day the entry names, every graded session is read.",
+      "2. HALVES: the sessions that give a figure, in date order; the first half holds floor(n / 2) of them.",
+      "3. LATE: an entry whose words say a session is written before the next open (explosive4, the implied chance, the drivers readings) leaves out a session first written after the next New York open, and counts it. The other entries say no such thing: their late sessions stay in and are counted.",
+      "4. No row is left out for a price later found wrong, unless its entry says so. What can be counted is printed beside the verdict."
+     ],
+     "perTest": {
+      "implied": "The stock record and the coin record of one date are one session. A row is a play when chance less implied chance, as stored, is 0.05 or more. A session gives a D only with at least one play and one other graded row. The 300 rows, the 60 plays and the 40 sessions are all counted over sessions that give a D, since the others add nothing to it.",
+      "explosive4": "The entry never says when a session is 'counted'. Any graded session with at least one graded row is counted. 'The history base rate' is the one stored with the frozen fit of the month named on the record; a record of a month whose base rate is not stored stops the reading. 'Mean chance' and 'rate' are over all graded rows read. On 2027-12-31 with half the rows or more but short of the counts, the bar is not met: NO EDGE, as the entry's words give.",
+      "ensemble": "Nothing left open but the draws: one mulberry32 stream from the seed runs through the 200 draws, sessions in date order, a Fisher-Yates shuffle within each. A draw passes on the base-rate gain alone: mean above 0, t of 2 or more, both halves above 0. TOO FEW TO TELL comes before VOID, and VOID before the rest. Why a session was skipped was never stored; the missing dates are listed without a reason.",
+      "readings": "Each of the 22 readings that can lean is judged by itself. It has 60 counted sessions when BOTH horizons have 60 with at least 5 flagged stocks; each horizon reads its own first 60. On 2027-12-31 a horizon needs 20. One horizon passing is enough, as the entry says.",
+      "under10": "The three cells are read apart. A session's 20-session part and 60-session part are graded at different times; each counts when it is stored. The check on chance exists at 20 sessions only, so it can void the 20-session cell only.",
+      "top10": "The run is the first 60 graded sessions. An arm uses those with enough scored names. An arm with under 30 of them, or under 100 big moves in its model list (ground rule 4), is TOO FEW TO TELL. The run is void when the model's ten do not beat the ten random names on average.",
+      "spark": "The run is the first 60 graded sessions; the 30 and the 100 big moves are counted in it. The rate of names outside the top tenth with a report cannot be given: the record kept their count, not their names."
+     },
+     "family8": "THE FAMILY'S CORRECTION (2026-12-12-u10explode-ground-rules, rule 5). The family has eight cells with a pass rule: three here for Under $10, two for the top lists, one for the report, one closes-only, one contraction ablation. They are read months apart, and no entry says what to do with those not read yet. Nothing is chosen here. p is one-sided, from t with sessions less 1. If the cell meets its bars and holds even with the other seven at p = 1, it passes. If p itself is over 0.10 it does not. In between, the answer is OPEN: bars met, waiting for the family; the cell and its p are kept and the word is given when the others are read.",
+     "seenBefore": "The entries, the code, algo21's published counts of sessions written and graded (2026-12-29), and the public pages opened for part a, which were bets pages. No outcome, hit rate or gain of any of the seven, and no count under these rows.",
+     "kill": "These rows never change under this entry.",
+     "passRule": "None: a clarification.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-algo23-round23-rows'.",
+     "entered": "2026-12-30 by the algo23 builder, alone in its commit with its test-ledger line, before the judges exist and before any count under it."
     }
   ]
 }
