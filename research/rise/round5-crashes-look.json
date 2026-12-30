@@ -1,0 +1,724 @@
+{
+ "registerId": "2026-12-30-rise5-crash-rebounds",
+ "note": "Looking back from each lowest close, which nobody knew on the day. Only stocks still listed in December 2026.",
+ "falls": [
+  {
+   "fall": "2015-05 to 2016-02",
+   "low": "2016-02-11",
+   "to": "2016-05-12",
+   "sessions": 63,
+   "stocks": 1561,
+   "spy": 0.12960734988515799,
+   "middleStock": 0.15534953703703702,
+   "aheadOfSpy": 0.5861627162075592,
+   "leaders": {
+    "n": 147,
+    "middleGain": 0.4850069343139525,
+    "backAtTheOldLevel": 0.3197278911564626,
+    "aheadOfSpySinceTheHigh": 0.38095238095238093,
+    "fell": -0.4149620105201637
+   },
+   "others": {
+    "n": 1519,
+    "backAtTheOldLevel": 0.40947992100065833,
+    "aheadOfSpySinceTheHigh": 0.4647794601711652,
+    "fell": -0.18081435472739826
+   },
+   "turn": "2016-03-01",
+   "goneByTheOpenAfterTheTurn": {
+    "leaders": {
+     "n": 156,
+     "share": 0.43890350038464426
+    },
+    "all": {
+     "n": 1561,
+     "share": 0.6751091409172022
+    },
+    "spy": 0.6419311000145291
+   },
+   "traits": {
+    "fell": -0.26881995269956527,
+    "bounced": null,
+    "wild": 0.04827199996726083,
+    "traded": 0.004095157987417084,
+    "price": -0.1322893638720458,
+    "ranBefore": -0.12990589284382423,
+    "ownLow": -0.2161936334000547,
+    "ledLast": null
+   },
+   "leadersMiddle": {
+    "fell": {
+     "leaders": -0.4149620105201637,
+     "all": -0.18081435472739826
+    },
+    "wild": {
+     "leaders": 0.01959600062912925,
+     "all": 0.014058882216328113
+    },
+    "traded": {
+     "leaders": 14454253,
+     "all": 25401526
+    },
+    "price": {
+     "leaders": 16.910000801086426,
+     "all": 31.360000610351562
+    },
+    "ranBefore": {
+     "leaders": -0.01137958506923542,
+     "all": 0.11634811105964094
+    }
+   },
+   "sectors": {
+    "Basic Materials": {
+     "n": 22,
+     "middle": 0.303956458635704
+    },
+    "Energy": {
+     "n": 62,
+     "middle": 0.2502954261948491
+    },
+    "Real Estate": {
+     "n": 101,
+     "middle": 0.2092490842490844
+    },
+    "Industrials": {
+     "n": 223,
+     "middle": 0.1675351745700886
+    },
+    "Consumer Discretionary": {
+     "n": 360,
+     "middle": 0.15310374727129472
+    },
+    "Consumer Staples": {
+     "n": 47,
+     "middle": 0.1474646081026605
+    },
+    "Finance": {
+     "n": 299,
+     "middle": 0.1449960598896769
+    },
+    "Technology": {
+     "n": 176,
+     "middle": 0.13761953044551123
+    },
+    "Telecommunications": {
+     "n": 38,
+     "middle": 0.12820166859010318
+    },
+    "Utilities": {
+     "n": 71,
+     "middle": 0.11455956184390703
+    },
+    "Health Care": {
+     "n": 152,
+     "middle": 0.10741514169770194
+    }
+   },
+   "again": null
+  },
+  {
+   "fall": "2018-01 to 2018-04",
+   "low": "2018-04-02",
+   "to": "2018-06-29",
+   "sessions": 63,
+   "stocks": 1830,
+   "spy": 0.05363731696896701,
+   "middleStock": 0.06045381134548944,
+   "aheadOfSpy": 0.5240437158469945,
+   "leaders": {
+    "n": 181,
+    "middleGain": 0.3651877133105801,
+    "backAtTheOldLevel": 0.9060773480662984,
+    "aheadOfSpySinceTheHigh": 0.9613259668508287,
+    "fell": -0.07133838383838376
+   },
+   "others": {
+    "n": 1824,
+    "backAtTheOldLevel": 0.43475877192982454,
+    "aheadOfSpySinceTheHigh": 0.5838815789473685,
+    "fell": -0.07663843960933092
+   },
+   "turn": "2018-06-06",
+   "goneByTheOpenAfterTheTurn": {
+    "leaders": {
+     "n": 183,
+     "share": 0.90701149292812
+    },
+    "all": {
+     "n": 1830,
+     "share": 1.4623614245894514
+    },
+    "spy": 1.4648906955972505
+   },
+   "traits": {
+    "fell": 0.09778838399166016,
+    "bounced": null,
+    "wild": 0.17074891045667923,
+    "traded": -0.12124090136306061,
+    "price": -0.07159388115094494,
+    "ranBefore": -0.08666950218028664,
+    "ownLow": 0.08726769020884165,
+    "ledLast": -0.026607428980343243
+   },
+   "leadersMiddle": {
+    "fell": {
+     "leaders": -0.07133838383838376,
+     "all": -0.07663843960933092
+    },
+    "wild": {
+     "leaders": 0.02473338002366755,
+     "all": 0.014981762181262834
+    },
+    "traded": {
+     "leaders": 10109460,
+     "all": 23209745
+    },
+    "price": {
+     "leaders": 25.139999389648438,
+     "all": 40.67500114440918
+    },
+    "ranBefore": {
+     "leaders": 0.22075471698113214,
+     "all": 0.18749436561947985
+    }
+   },
+   "sectors": {
+    "Energy": {
+     "n": 77,
+     "middle": 0.13542562338779018
+    },
+    "Health Care": {
+     "n": 197,
+     "middle": 0.10930930930930916
+    },
+    "Real Estate": {
+     "n": 116,
+     "middle": 0.09652454571542612
+    },
+    "Technology": {
+     "n": 214,
+     "middle": 0.07861324894700861
+    },
+    "Consumer Discretionary": {
+     "n": 401,
+     "middle": 0.06980841224399925
+    },
+    "Utilities": {
+     "n": 83,
+     "middle": 0.05147783251231508
+    },
+    "Industrials": {
+     "n": 257,
+     "middle": 0.05063727178780564
+    },
+    "Consumer Staples": {
+     "n": 49,
+     "middle": 0.030204962243797207
+    },
+    "Finance": {
+     "n": 351,
+     "middle": 0.024909185262065314
+    },
+    "Basic Materials": {
+     "n": 34,
+     "middle": 0.012790616013118594
+    },
+    "Telecommunications": {
+     "n": 39,
+     "middle": -0.022608695652173938
+    }
+   },
+   "again": {
+    "since": "2015-05 to 2016-02",
+    "stocksInBoth": 1527,
+    "r": -0.012323872094230888,
+    "leadersHeldInBoth": 154,
+    "ledAgain": 18
+   }
+  },
+  {
+   "fall": "2018-09 to 2018-12",
+   "low": "2018-12-24",
+   "to": "2019-03-27",
+   "sessions": 63,
+   "stocks": 1862,
+   "spy": 0.1933515404967141,
+   "middleStock": 0.18403288255428984,
+   "aheadOfSpy": 0.47636949516648763,
+   "leaders": {
+    "n": 183,
+    "middleGain": 0.5220755965435236,
+    "backAtTheOldLevel": 0.6939890710382514,
+    "aheadOfSpySinceTheHigh": 0.7377049180327869,
+    "fell": -0.2865044247787609
+   },
+   "others": {
+    "n": 1849,
+    "backAtTheOldLevel": 0.33910221741481883,
+    "aheadOfSpySinceTheHigh": 0.4424012979989183,
+    "fell": -0.22160472386245222
+   },
+   "turn": "2019-01-04",
+   "goneByTheOpenAfterTheTurn": {
+    "leaders": {
+     "n": 186,
+     "share": 0.2713846839310662
+    },
+    "all": {
+     "n": 1862,
+     "share": 0.47206583317391754
+    },
+    "spy": 0.426498802172532
+   },
+   "traits": {
+    "fell": -0.23776541801469733,
+    "bounced": null,
+    "wild": 0.16033223643464342,
+    "traded": 0.09888809129566187,
+    "price": 0.014162700994625776,
+    "ranBefore": 0.10225357791774828,
+    "ownLow": -0.11924296386845801,
+    "ledLast": 0.0963118210526492
+   },
+   "leadersMiddle": {
+    "fell": {
+     "leaders": -0.2865044247787609,
+     "all": -0.22160472386245222
+    },
+    "wild": {
+     "leaders": 0.025220832905823755,
+     "all": 0.015172445703466365
+    },
+    "traded": {
+     "leaders": 18818516,
+     "all": 24446184
+    },
+    "price": {
+     "leaders": 24.22000026702881,
+     "all": 33.71500015258789
+    },
+    "ranBefore": {
+     "leaders": 0.19587628865979378,
+     "all": 0.11191381111152954
+    }
+   },
+   "sectors": {
+    "Technology": {
+     "n": 218,
+     "middle": 0.2786029810273498
+    },
+    "Energy": {
+     "n": 78,
+     "middle": 0.22383577431496926
+    },
+    "Industrials": {
+     "n": 257,
+     "middle": 0.21237067526977427
+    },
+    "Basic Materials": {
+     "n": 27,
+     "middle": 0.19791666666666674
+    },
+    "Consumer Discretionary": {
+     "n": 405,
+     "middle": 0.19172779136104312
+    },
+    "Real Estate": {
+     "n": 115,
+     "middle": 0.18901242642249838
+    },
+    "Health Care": {
+     "n": 212,
+     "middle": 0.17878787878787883
+    },
+    "Utilities": {
+     "n": 83,
+     "middle": 0.15732087227414326
+    },
+    "Finance": {
+     "n": 361,
+     "middle": 0.13716038562664323
+    },
+    "Consumer Staples": {
+     "n": 53,
+     "middle": 0.12294440093970227
+    },
+    "Telecommunications": {
+     "n": 40,
+     "middle": 0.11528648372308359
+    }
+   },
+   "again": {
+    "since": "2018-01 to 2018-04",
+    "stocksInBoth": 1747,
+    "r": 0.08474294909030701,
+    "leadersHeldInBoth": 175,
+    "ledAgain": 47
+   }
+  },
+  {
+   "fall": "2020-02 to 2020-03",
+   "low": "2020-03-23",
+   "to": "2020-06-22",
+   "sessions": 63,
+   "stocks": 1875,
+   "spy": 0.39322718098228315,
+   "middleStock": 0.41503146982599026,
+   "aheadOfSpy": 0.5296,
+   "leaders": {
+    "n": 187,
+    "middleGain": 1.178268251273345,
+    "backAtTheOldLevel": 0.5721925133689839,
+    "aheadOfSpySinceTheHigh": 0.6577540106951871,
+    "fell": -0.5200213561131874
+   },
+   "others": {
+    "n": 1874,
+    "backAtTheOldLevel": 0.22838847385272146,
+    "aheadOfSpySinceTheHigh": 0.3505869797225187,
+    "fell": -0.39584472410836596
+   },
+   "turn": "2020-03-24",
+   "goneByTheOpenAfterTheTurn": {
+    "leaders": {
+     "n": 187,
+     "share": 0.19090704430625605
+    },
+    "all": {
+     "n": 1875,
+     "share": 0.2900530945291127
+    },
+    "spy": 0.2827909756175744
+   },
+   "traits": {
+    "fell": -0.41187512303411794,
+    "bounced": null,
+    "wild": 0.30177498257387175,
+    "traded": 0.13482108712422033,
+    "price": -0.12087393264033032,
+    "ranBefore": 0.1679614454905036,
+    "ownLow": -0.02050672311512106,
+    "ledLast": 0.23593608668673025
+   },
+   "leadersMiddle": {
+    "fell": {
+     "leaders": -0.5200213561131874,
+     "all": -0.39584472410836596
+    },
+    "wild": {
+     "leaders": 0.022033990055217334,
+     "all": 0.014415331706346249
+    },
+    "traded": {
+     "leaders": 35004816,
+     "all": 37661316
+    },
+    "price": {
+     "leaders": 16.350000381469727,
+     "all": 26.459999084472656
+    },
+    "ranBefore": {
+     "leaders": 0.23851904592381623,
+     "all": 0.11072261072261069
+    }
+   },
+   "sectors": {
+    "Energy": {
+     "n": 50,
+     "middle": 0.6189656695171496
+    },
+    "Basic Materials": {
+     "n": 29,
+     "middle": 0.5409115870400878
+    },
+    "Technology": {
+     "n": 237,
+     "middle": 0.49383983572895285
+    },
+    "Health Care": {
+     "n": 239,
+     "middle": 0.45861863234086875
+    },
+    "Consumer Discretionary": {
+     "n": 398,
+     "middle": 0.4582746798087006
+    },
+    "Industrials": {
+     "n": 262,
+     "middle": 0.44257780245392286
+    },
+    "Real Estate": {
+     "n": 104,
+     "middle": 0.35391070593735396
+    },
+    "Finance": {
+     "n": 370,
+     "middle": 0.3423194025148133
+    },
+    "Telecommunications": {
+     "n": 39,
+     "middle": 0.26661796932067205
+    },
+    "Utilities": {
+     "n": 79,
+     "middle": 0.2540949759119062
+    },
+    "Consumer Staples": {
+     "n": 56,
+     "middle": 0.24723436415793998
+    }
+   },
+   "again": {
+    "since": "2018-09 to 2018-12",
+    "stocksInBoth": 1691,
+    "r": 0.24329566404682207,
+    "leadersHeldInBoth": 170,
+    "ledAgain": 37
+   }
+  },
+  {
+   "fall": "2022-01 to 2022-10",
+   "low": "2022-10-12",
+   "to": "2022-12-30",
+   "sessions": 55,
+   "stocks": 2232,
+   "spy": 0.07255440879515374,
+   "middleStock": 0.08608134756836217,
+   "aheadOfSpy": 0.5362903225806451,
+   "leaders": {
+    "n": 220,
+    "middleGain": 0.3604688400691731,
+    "backAtTheOldLevel": 0.41818181818181815,
+    "aheadOfSpySinceTheHigh": 0.6727272727272727,
+    "fell": -0.3253091671112522
+   },
+   "others": {
+    "n": 2186,
+    "backAtTheOldLevel": 0.26578225068618483,
+    "aheadOfSpySinceTheHigh": 0.5379688929551693,
+    "fell": -0.24197863816077747
+   },
+   "turn": "2022-10-25",
+   "goneByTheOpenAfterTheTurn": {
+    "leaders": {
+     "n": 223,
+     "share": 0.25771052852181137
+    },
+    "all": {
+     "n": 2232,
+     "share": 0.9703437607094094
+    },
+    "spy": 0.9697289120555027
+   },
+   "traits": {
+    "fell": 0.00897292363187724,
+    "bounced": null,
+    "wild": -0.14760633207290308,
+    "traded": 0.053800978428484816,
+    "price": 0.07020003857896263,
+    "ranBefore": -0.07646437161192954,
+    "ownLow": -0.14139807848027577,
+    "ledLast": -0.0021177842897746046
+   },
+   "leadersMiddle": {
+    "fell": {
+     "leaders": -0.3253091671112522,
+     "all": -0.24197863816077747
+    },
+    "wild": {
+     "leaders": 0.025925300270347763,
+     "all": 0.020510101393927782
+    },
+    "traded": {
+     "leaders": 18520924,
+     "all": 24274911
+    },
+    "price": {
+     "leaders": 23.860000610351562,
+     "all": 36.46999931335449
+    },
+    "ranBefore": {
+     "leaders": 0.19124643196955282,
+     "all": 0.23643250354528167
+    }
+   },
+   "sectors": {
+    "Basic Materials": {
+     "n": 41,
+     "middle": 0.142550911039657
+    },
+    "Utilities": {
+     "n": 92,
+     "middle": 0.1297270338735017
+    },
+    "Industrials": {
+     "n": 306,
+     "middle": 0.11127703967087021
+    },
+    "Consumer Staples": {
+     "n": 66,
+     "middle": 0.09729209453166754
+    },
+    "Health Care": {
+     "n": 275,
+     "middle": 0.09677601490599064
+    },
+    "Consumer Discretionary": {
+     "n": 480,
+     "middle": 0.09152752492076432
+    },
+    "Technology": {
+     "n": 292,
+     "middle": 0.08129070594587484
+    },
+    "Telecommunications": {
+     "n": 43,
+     "middle": 0.07428068115091024
+    },
+    "Real Estate": {
+     "n": 130,
+     "middle": 0.06831937571374191
+    },
+    "Finance": {
+     "n": 382,
+     "middle": 0.06146848478460154
+    },
+    "Energy": {
+     "n": 105,
+     "middle": 0.05755395683453246
+    }
+   },
+   "again": {
+    "since": "2020-02 to 2020-03",
+    "stocksInBoth": 1754,
+    "r": 0.0007955087259956524,
+    "leadersHeldInBoth": 180,
+    "ledAgain": 30
+   }
+  },
+  {
+   "fall": "2025-02 to 2025-04",
+   "low": "2025-04-08",
+   "to": "2025-07-10",
+   "sessions": 63,
+   "stocks": 2586,
+   "spy": 0.26051401869158886,
+   "middleStock": 0.23333333333333328,
+   "aheadOfSpy": 0.45011600928074247,
+   "leaders": {
+    "n": 256,
+    "middleGain": 0.8555090890220954,
+    "backAtTheOldLevel": 0.87890625,
+    "aheadOfSpySinceTheHigh": 0.8671875,
+    "fell": -0.3409222619810427
+   },
+   "others": {
+    "n": 2581,
+    "backAtTheOldLevel": 0.4715226656334754,
+    "aheadOfSpySinceTheHigh": 0.4168926772568772,
+    "fell": -0.20471464019851116
+   },
+   "turn": "2025-04-09",
+   "goneByTheOpenAfterTheTurn": {
+    "leaders": {
+     "n": 258,
+     "share": 0.14465618893888413
+    },
+    "all": {
+     "n": 2586,
+     "share": 0.2659161572682004
+    },
+    "spy": 0.2998441157131979
+   },
+   "traits": {
+    "fell": -0.45025001836817696,
+    "bounced": null,
+    "wild": 0.38869139877319087,
+    "traded": 0.02937658823145547,
+    "price": -0.14943523906138992,
+    "ranBefore": 0.022005136009325597,
+    "ownLow": -0.07892710426550266,
+    "ledLast": null
+   },
+   "leadersMiddle": {
+    "fell": {
+     "leaders": -0.3409222619810427,
+     "all": -0.20471464019851116
+    },
+    "wild": {
+     "leaders": 0.037012506440292726,
+     "all": 0.019977254827134555
+    },
+    "traded": {
+     "leaders": 32786865,
+     "all": 34358028
+    },
+    "price": {
+     "leaders": 18.570000648498535,
+     "all": 32.209999084472656
+    },
+    "ranBefore": {
+     "leaders": 0.12768790264853258,
+     "all": 0.11147550904975345
+    }
+   },
+   "sectors": {
+    "Technology": {
+     "n": 343,
+     "middle": 0.35149654643131245
+    },
+    "Industrials": {
+     "n": 330,
+     "middle": 0.31261092230675225
+    },
+    "Basic Materials": {
+     "n": 53,
+     "middle": 0.27395124716553276
+    },
+    "Consumer Discretionary": {
+     "n": 541,
+     "middle": 0.25537483641802217
+    },
+    "Energy": {
+     "n": 108,
+     "middle": 0.22450093982726216
+    },
+    "Finance": {
+     "n": 492,
+     "middle": 0.21210659565624246
+    },
+    "Telecommunications": {
+     "n": 46,
+     "middle": 0.2120310184913271
+    },
+    "Health Care": {
+     "n": 333,
+     "middle": 0.20400231104574829
+    },
+    "Real Estate": {
+     "n": 141,
+     "middle": 0.12576064908722118
+    },
+    "Utilities": {
+     "n": 101,
+     "middle": 0.07053382154557708
+    },
+    "Consumer Staples": {
+     "n": 73,
+     "middle": 0.034820867379006915
+    }
+   },
+   "again": {
+    "since": "2022-01 to 2022-10",
+    "stocksInBoth": 2065,
+    "r": 0.012912126925747489,
+    "leadersHeldInBoth": 207,
+    "ledAgain": 28
+   }
+  },
+  {
+   "fall": "2026-10 to 2026-12",
+   "why": "not over"
+  }
+ ]
+}

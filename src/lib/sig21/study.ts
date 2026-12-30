@@ -279,4 +279,6 @@ export const MANY: Record<string, number> = {
   "2026-12-30-rise3-after-results": 56, "2026-12-30-rise4-after-company-news": 196,
   // Added by sig25, after it was scored.
   "2026-12-30-sig25-faulty-ones-again": 10,
+  // Added by rise5: two ways, seven groups, three horizons, both questions; and four cells of the crash study.
+  "2026-12-30-rise5-sector-waves": 84, "2026-12-30-rise5-crash-rebounds": 4,
 };
