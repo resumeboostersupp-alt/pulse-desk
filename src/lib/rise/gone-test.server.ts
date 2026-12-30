@@ -1,10 +1,11 @@
 // rise2-d: the server half of the twenty-name test (/api/jobs?rise=gone-test). Dry unless told to go. The answers are kept
 // as facts (days, counts, name, exchange, currency, words about the end), never as prices. The cost of reading every
-// gone company is worked out from the stored directory and the research list, as totals only: no ticker of that list leaves.
+// gone company is counted in held.server.ts, as totals only.
 import type { Sql } from "../db.ts";
 import { MAX_ROWS, pagination, parseEod, urls } from "../marketstack.ts";
 import { namedEod, readState, type MsDeps } from "../marketstack.server.ts";
-import { GONE, HISTORY_FROM, judge, MOST_REQUESTS, summary, windowOf, type Verdict } from "./gone-test.ts";
+import { GONE, judge, MOST_REQUESTS, summary, windowOf, type Verdict } from "./gone-test.ts";
+import { costOfAll } from "./held.server.ts";
 
 export const GONE_TEST_KEY = "rise2-gone-test";
 type Kept = { requests: number; done: Record<string, Verdict>; now: Record<string, { name: string | null; lastDay: string | null }>; at: string };
@@ -26,24 +27,6 @@ async function stored(sql: Sql) {
     return [x.symbol, { directory: d.map((r) => ({ venue: r.mic, name: r.name, saysDailyPrices: r.has_eod, sameCompany: x.is.test(r.name) })), filings: f ? { n: Number(f.n), first: f.a, last: f.z } : null }];
   }));
 }
-/** Totals only. Gone stocks of the research list that traded after our history starts, and how many the directory says have daily prices. */
-export async function costOfAll(sql: Sql) {
-  const [r] = await sql<Record<string, number>>`
-    with gone as (
-      select replace(f.ticker, '-', '.') as s, greatest(f.start_day, ${HISTORY_FROM}::date) as a, f.end_day as z from tiingo_frame f where f.delisted and f.end_day >= ${HISTORY_FROM}::date
-    ), g as (
-      select s, a, z, greatest(1, round((z - a + 1) * 252 / 365.25))::int as days, exists (select 1 from marketstack_tickers t where t.symbol = gone.s and t.us and t.has_eod) as listed,
-        exists (select 1 from marketstack_bars b where b.symbol = gone.s) as reused from gone
-    )
-    select count(*)::int as gone, count(distinct s)::int as tickers, count(*) filter (where listed)::int as listed, count(*) filter (where reused)::int as reused, count(*) filter (where listed and not reused)::int as askable,
-      coalesce(sum(ceil(days / ${MAX_ROWS}::float8)), 0)::int as all_requests, coalesce(sum(ceil(days / ${MAX_ROWS}::float8)) filter (where listed and not reused), 0)::int as askable_requests,
-      coalesce(sum(days), 0)::int as all_rows, coalesce(sum(days) filter (where listed and not reused), 0)::int as askable_rows
-    from g`;
-  const [b] = await sql<{ n: number; bytes: number }>`select coalesce(sum(n), 0)::float8 as n, pg_total_relation_size('marketstack_bars')::float8 as bytes from marketstack_bars`;
-  const perRow = Number(b.n) > 0 ? Number(b.bytes) / Number(b.n) : null, mb = (rows: number) => (perRow == null ? null : Math.round((rows * perRow) / 1e6));
-  return { ...r, bytesPerStoredRow: perRow, allMb: mb(Number(r.all_rows)), askableMb: mb(Number(r.askable_rows)), requestsAre: "one for each 1,000 sessions a company; splits and dividends would add two a company" };
-}
-
 export async function goneTest(sql: Sql, o: { go: boolean; until: number; deps?: MsDeps }) {
   const k = await read(sql), state = await readState(sql), left = GONE.filter((x) => !k.done[x.symbol]);
   const plan = { names: GONE.map(({ is: _, ...x }) => ({ ...x, asks: windowOf(x) })), most: MOST_REQUESTS, usedSoFar: k.requests, stillToAsk: left.map((x) => x.symbol), marketstackOn: state?.on ?? false };

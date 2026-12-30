@@ -5,7 +5,7 @@ import { addDays, isSession } from "../nyse-calendar.ts";
 import { setMarketstackMode, readState } from "../marketstack.server.ts";
 import { migratedDb } from "../test-pglite.ts";
 import * as G from "./gone-test.ts";
-import { costOfAll, goneTest } from "./gone-test.server.ts";
+import { goneTest } from "./gone-test.server.ts";
 
 const by = (s: string) => G.GONE.find((x) => x.symbol === s) as G.Gone;
 const SHUT = ["2012-10-29", "2012-10-30", "2018-12-05", "2025-01-09"];
@@ -80,18 +80,4 @@ test("the 80 hold over all runs, and a 'not on this plan' answer ends the test w
   await sql`update kv set value = jsonb_set(value, '{requests}', '80') where key = 'rise2-gone-test'`;
   await goneTest(sql, { go: true, until: NOW + 200_000, deps });
   assert.equal(calls.length, 1, "none left");
-});
-
-test("the cost of all gone companies: totals only, tickers in use again apart", async () => {
-  const sql = await migratedDb();
-  const frame = (pos: number, t: string, a: string, z: string, gone: boolean) => sql`insert into tiingo_frame (pos, ticker, exchange, venue, start_day, end_day, delisted) values (${pos}, ${t}, 'NYSE', 'listed', ${a}::date, ${z}::date, ${gone})`;
-  await frame(0, "OLDA", "2000-01-03", "2020-12-31", true);
-  await frame(1, "OLDB", "2014-01-02", "2014-12-31", true);
-  await frame(2, "LONGAGO", "2000-01-03", "2009-12-31", true);
-  await frame(3, "HERE", "2000-01-03", "2026-12-20", false);
-  await sql`insert into marketstack_tickers (symbol, mic, name, has_eod, us) values ('OLDA', 'XNYS', 'Old A', true, true), ('OLDB', 'XNYS', 'New B', true, true)`;
-  await sql`insert into marketstack_bars (symbol, first_day, last_day, n, body) values ('OLDB', '2022-01-03', '2026-12-20', 1000, '\\x00')`;
-  const r = (await costOfAll(sql)) as Record<string, unknown>;
-  assert.deepEqual([r.gone, r.listed, r.reused, r.askable, r.all_requests, r.askable_requests], [2, 2, 1, 1, 4, 3]);
-  assert.ok(!/OLDA|OLDB/.test(JSON.stringify(r)));
 });
