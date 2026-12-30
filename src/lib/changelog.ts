@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Drug and device news beside big moves",
+    changes: [
+      { kind: "feature", text: "The page of a drug or device company now shows an FDA decision, or trial results first posted on the public register, beside its big one-day rises, with the date and a link to the source." },
+      { kind: "model", text: "Of 199 FDA approvals with a company filing that day or the next, 14 stocks jumped 15% or more, 3 fell as much and 145 moved less than 5%. Of 27 refusals, 10 fell 15% or more. Most of each big move was there at the open." },
+      { kind: "model", text: "We checked 3,953 one-day jumps of drug and device companies. An FDA approval or refusal stood beside 28 of them, and nothing we hold beside 2,459." },
+      { kind: "model", text: "After trial results are first posted on the public register, stocks did no better or worse than like stocks over 5, 21 and 63 sessions." },
+      { kind: "data", text: "FDA approvals, device clearances and refusal letters, and first postings of trial results since 2019, matched to 568 companies by name." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Past news headlines, for our own study",
     changes: [
       { kind: "data", text: "We are building a store of past news headlines, for our own study of what makes a stock jump. It is off, and no headline from it is ever shown." },

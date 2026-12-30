@@ -1,7 +1,7 @@
 {
- "upTo": "2026-12-30-cause1-news-archive-and-its-clock",
- "entries": 761,
- "strategies": 360,
+ "upTo": "2026-12-30-cause6-drug-and-device-news",
+ "entries": 762,
+ "strategies": 361,
  "notStrategies": {
   "size": 98,
   "business": 11,
@@ -3869,6 +3869,11 @@
      "2026-12-30-earn-filings-readings-forward-right-clock",
      "after",
      "running"
+    ],
+    [
+     "2026-12-30-cause6-drug-and-device-news",
+     "after",
+     "did not pass"
     ]
    ]
   },
@@ -3925,6 +3930,11 @@
      "2026-12-30-earn-filings-readings-forward-right-clock",
      "after",
      "running"
+    ],
+    [
+     "2026-12-30-cause6-drug-and-device-news",
+     "after",
+     "did not pass"
     ]
    ]
   },
@@ -3991,6 +4001,11 @@
      "2026-12-30-earn-filings-readings-forward-right-clock",
      "after",
      "running"
+    ],
+    [
+     "2026-12-30-cause6-drug-and-device-news",
+     "after",
+     "did not pass"
     ]
    ]
   },
