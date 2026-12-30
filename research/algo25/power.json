@@ -1,0 +1,533 @@
+{
+ "note": "Arithmetic from counts; games taken as independent, which flatters the test.",
+ "planned": {
+  "firstDay": "2027-01-05",
+  "listedAWeek": 241,
+  "pricedAWeek": 175,
+  "pricedShare": 0.73,
+  "low": 1580,
+  "middle": 1820,
+  "high": 2160,
+  "everyGamePriced": 2980
+ },
+ "register": {
+  "entries": 737,
+  "lastEntry": "2026-12-30-rise5-crash-rebounds",
+  "cells": 754,
+  "bestSoFar": 1,
+  "pNeeded": 0.00013262599469496023
+ },
+ "bars": {
+  "plain": 1.96,
+  "wholeRegister": 3.65
+ },
+ "meanPriceTimesRest": 0.15016182432432437,
+ "table": [
+  {
+   "games": 1580,
+   "gapPoints": 4.75,
+   "shareOfGapThatIsTrue": 0.5,
+   "plainBar": {
+    "t": 0,
+    "pass": 0.024
+   },
+   "wholeRegister": {
+    "t": 0,
+    "pass": 0
+   }
+  },
+  {
+   "games": 1580,
+   "gapPoints": 4.75,
+   "shareOfGapThatIsTrue": 0.75,
+   "plainBar": {
+    "t": 1.22,
+    "pass": 0.225
+   },
+   "wholeRegister": {
+    "t": 1.22,
+    "pass": 0.008
+   }
+  },
+  {
+   "games": 1580,
+   "gapPoints": 4.75,
+   "shareOfGapThatIsTrue": 1,
+   "plainBar": {
+    "t": 2.44,
+    "pass": 0.676
+   },
+   "wholeRegister": {
+    "t": 2.44,
+    "pass": 0.113
+   }
+  },
+  {
+   "games": 1580,
+   "gapPoints": 7,
+   "shareOfGapThatIsTrue": 0.5,
+   "plainBar": {
+    "t": 0,
+    "pass": 0.024
+   },
+   "wholeRegister": {
+    "t": 0,
+    "pass": 0
+   }
+  },
+  {
+   "games": 1580,
+   "gapPoints": 7,
+   "shareOfGapThatIsTrue": 0.75,
+   "plainBar": {
+    "t": 1.8,
+    "pass": 0.428
+   },
+   "wholeRegister": {
+    "t": 1.8,
+    "pass": 0.032
+   }
+  },
+  {
+   "games": 1580,
+   "gapPoints": 7,
+   "shareOfGapThatIsTrue": 1,
+   "plainBar": {
+    "t": 3.59,
+    "pass": 0.945
+   },
+   "wholeRegister": {
+    "t": 3.59,
+    "pass": 0.477
+   }
+  },
+  {
+   "games": 1580,
+   "gapPoints": 10,
+   "shareOfGapThatIsTrue": 0.5,
+   "plainBar": {
+    "t": 0,
+    "pass": 0.024
+   },
+   "wholeRegister": {
+    "t": 0,
+    "pass": 0
+   }
+  },
+  {
+   "games": 1580,
+   "gapPoints": 10,
+   "shareOfGapThatIsTrue": 0.75,
+   "plainBar": {
+    "t": 2.56,
+    "pass": 0.72
+   },
+   "wholeRegister": {
+    "t": 2.56,
+    "pass": 0.139
+   }
+  },
+  {
+   "games": 1580,
+   "gapPoints": 10,
+   "shareOfGapThatIsTrue": 1,
+   "plainBar": {
+    "t": 5.13,
+    "pass": 0.999
+   },
+   "wholeRegister": {
+    "t": 5.13,
+    "pass": 0.931
+   }
+  },
+  {
+   "games": 1820,
+   "gapPoints": 4.75,
+   "shareOfGapThatIsTrue": 0.5,
+   "plainBar": {
+    "t": 0,
+    "pass": 0.024
+   },
+   "wholeRegister": {
+    "t": 0,
+    "pass": 0
+   }
+  },
+  {
+   "games": 1820,
+   "gapPoints": 4.75,
+   "shareOfGapThatIsTrue": 0.75,
+   "plainBar": {
+    "t": 1.31,
+    "pass": 0.252
+   },
+   "wholeRegister": {
+    "t": 1.31,
+    "pass": 0.01
+   }
+  },
+  {
+   "games": 1820,
+   "gapPoints": 4.75,
+   "shareOfGapThatIsTrue": 1,
+   "plainBar": {
+    "t": 2.61,
+    "pass": 0.737
+   },
+   "wholeRegister": {
+    "t": 2.61,
+    "pass": 0.151
+   }
+  },
+  {
+   "games": 1820,
+   "gapPoints": 7,
+   "shareOfGapThatIsTrue": 0.5,
+   "plainBar": {
+    "t": 0,
+    "pass": 0.024
+   },
+   "wholeRegister": {
+    "t": 0,
+    "pass": 0
+   }
+  },
+  {
+   "games": 1820,
+   "gapPoints": 7,
+   "shareOfGapThatIsTrue": 0.75,
+   "plainBar": {
+    "t": 1.93,
+    "pass": 0.48
+   },
+   "wholeRegister": {
+    "t": 1.93,
+    "pass": 0.043
+   }
+  },
+  {
+   "games": 1820,
+   "gapPoints": 7,
+   "shareOfGapThatIsTrue": 1,
+   "plainBar": {
+    "t": 3.85,
+    "pass": 0.968
+   },
+   "wholeRegister": {
+    "t": 3.85,
+    "pass": 0.582
+   }
+  },
+  {
+   "games": 1820,
+   "gapPoints": 10,
+   "shareOfGapThatIsTrue": 0.5,
+   "plainBar": {
+    "t": 0,
+    "pass": 0.024
+   },
+   "wholeRegister": {
+    "t": 0,
+    "pass": 0
+   }
+  },
+  {
+   "games": 1820,
+   "gapPoints": 10,
+   "shareOfGapThatIsTrue": 0.75,
+   "plainBar": {
+    "t": 2.75,
+    "pass": 0.779
+   },
+   "wholeRegister": {
+    "t": 2.75,
+    "pass": 0.185
+   }
+  },
+  {
+   "games": 1820,
+   "gapPoints": 10,
+   "shareOfGapThatIsTrue": 1,
+   "plainBar": {
+    "t": 5.5,
+    "pass": 1
+   },
+   "wholeRegister": {
+    "t": 5.5,
+    "pass": 0.968
+   }
+  },
+  {
+   "games": 2160,
+   "gapPoints": 4.75,
+   "shareOfGapThatIsTrue": 0.5,
+   "plainBar": {
+    "t": 0,
+    "pass": 0.024
+   },
+   "wholeRegister": {
+    "t": 0,
+    "pass": 0
+   }
+  },
+  {
+   "games": 2160,
+   "gapPoints": 4.75,
+   "shareOfGapThatIsTrue": 0.75,
+   "plainBar": {
+    "t": 1.42,
+    "pass": 0.291
+   },
+   "wholeRegister": {
+    "t": 1.42,
+    "pass": 0.013
+   }
+  },
+  {
+   "games": 2160,
+   "gapPoints": 4.75,
+   "shareOfGapThatIsTrue": 1,
+   "plainBar": {
+    "t": 2.85,
+    "pass": 0.807
+   },
+   "wholeRegister": {
+    "t": 2.85,
+    "pass": 0.212
+   }
+  },
+  {
+   "games": 2160,
+   "gapPoints": 7,
+   "shareOfGapThatIsTrue": 0.5,
+   "plainBar": {
+    "t": 0,
+    "pass": 0.024
+   },
+   "wholeRegister": {
+    "t": 0,
+    "pass": 0
+   }
+  },
+  {
+   "games": 2160,
+   "gapPoints": 7,
+   "shareOfGapThatIsTrue": 0.75,
+   "plainBar": {
+    "t": 2.1,
+    "pass": 0.548
+   },
+   "wholeRegister": {
+    "t": 2.1,
+    "pass": 0.061
+   }
+  },
+  {
+   "games": 2160,
+   "gapPoints": 7,
+   "shareOfGapThatIsTrue": 1,
+   "plainBar": {
+    "t": 4.2,
+    "pass": 0.986
+   },
+   "wholeRegister": {
+    "t": 4.2,
+    "pass": 0.709
+   }
+  },
+  {
+   "games": 2160,
+   "gapPoints": 10,
+   "shareOfGapThatIsTrue": 0.5,
+   "plainBar": {
+    "t": 0,
+    "pass": 0.024
+   },
+   "wholeRegister": {
+    "t": 0,
+    "pass": 0
+   }
+  },
+  {
+   "games": 2160,
+   "gapPoints": 10,
+   "shareOfGapThatIsTrue": 0.75,
+   "plainBar": {
+    "t": 3,
+    "pass": 0.845
+   },
+   "wholeRegister": {
+    "t": 3,
+    "pass": 0.258
+   }
+  },
+  {
+   "games": 2160,
+   "gapPoints": 10,
+   "shareOfGapThatIsTrue": 1,
+   "plainBar": {
+    "t": 6,
+    "pass": 1
+   },
+   "wholeRegister": {
+    "t": 6,
+    "pass": 0.991
+   }
+  },
+  {
+   "games": 2980,
+   "gapPoints": 4.75,
+   "shareOfGapThatIsTrue": 0.5,
+   "plainBar": {
+    "t": 0,
+    "pass": 0.024
+   },
+   "wholeRegister": {
+    "t": 0,
+    "pass": 0
+   }
+  },
+  {
+   "games": 2980,
+   "gapPoints": 4.75,
+   "shareOfGapThatIsTrue": 0.75,
+   "plainBar": {
+    "t": 1.67,
+    "pass": 0.381
+   },
+   "wholeRegister": {
+    "t": 1.67,
+    "pass": 0.024
+   }
+  },
+  {
+   "games": 2980,
+   "gapPoints": 4.75,
+   "shareOfGapThatIsTrue": 1,
+   "plainBar": {
+    "t": 3.35,
+    "pass": 0.913
+   },
+   "wholeRegister": {
+    "t": 3.35,
+    "pass": 0.382
+   }
+  },
+  {
+   "games": 2980,
+   "gapPoints": 7,
+   "shareOfGapThatIsTrue": 0.5,
+   "plainBar": {
+    "t": 0,
+    "pass": 0.024
+   },
+   "wholeRegister": {
+    "t": 0,
+    "pass": 0
+   }
+  },
+  {
+   "games": 2980,
+   "gapPoints": 7,
+   "shareOfGapThatIsTrue": 0.75,
+   "plainBar": {
+    "t": 2.47,
+    "pass": 0.686
+   },
+   "wholeRegister": {
+    "t": 2.47,
+    "pass": 0.119
+   }
+  },
+  {
+   "games": 2980,
+   "gapPoints": 7,
+   "shareOfGapThatIsTrue": 1,
+   "plainBar": {
+    "t": 4.93,
+    "pass": 0.998
+   },
+   "wholeRegister": {
+    "t": 4.93,
+    "pass": 0.9
+   }
+  },
+  {
+   "games": 2980,
+   "gapPoints": 10,
+   "shareOfGapThatIsTrue": 0.5,
+   "plainBar": {
+    "t": 0,
+    "pass": 0.024
+   },
+   "wholeRegister": {
+    "t": 0,
+    "pass": 0
+   }
+  },
+  {
+   "games": 2980,
+   "gapPoints": 10,
+   "shareOfGapThatIsTrue": 0.75,
+   "plainBar": {
+    "t": 3.52,
+    "pass": 0.937
+   },
+   "wholeRegister": {
+    "t": 3.52,
+    "pass": 0.45
+   }
+  },
+  {
+   "games": 2980,
+   "gapPoints": 10,
+   "shareOfGapThatIsTrue": 1,
+   "plainBar": {
+    "t": 7.04,
+    "pass": 1
+   },
+   "wholeRegister": {
+    "t": 7.04,
+    "pass": 1
+   }
+  }
+ ],
+ "gamesForEightyInHundred": [
+  {
+   "gapPoints": 4.75,
+   "shareOfGapThatIsTrue": 0.75,
+   "plain": 8500,
+   "wholeRegister": 21500
+  },
+  {
+   "gapPoints": 4.75,
+   "shareOfGapThatIsTrue": 1,
+   "plain": 2200,
+   "wholeRegister": 5400
+  },
+  {
+   "gapPoints": 7,
+   "shareOfGapThatIsTrue": 0.75,
+   "plain": 4000,
+   "wholeRegister": 9900
+  },
+  {
+   "gapPoints": 7,
+   "shareOfGapThatIsTrue": 1,
+   "plain": 1000,
+   "wholeRegister": 2500
+  },
+  {
+   "gapPoints": 10,
+   "shareOfGapThatIsTrue": 0.75,
+   "plain": 2000,
+   "wholeRegister": 4900
+  },
+  {
+   "gapPoints": 10,
+   "shareOfGapThatIsTrue": 1,
+   "plain": 500,
+   "wholeRegister": 1300
+  }
+ ]
+}
