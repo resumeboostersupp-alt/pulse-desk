@@ -15,6 +15,7 @@ import { Status } from "@/components/ui/status";
 import { chancePct, closesText } from "@/components/ui/bet-format";
 import { fmtSigned, fmtSignedPct } from "@/components/ui/format";
 import { trustBadgeOfState } from "@/lib/plain/trust";
+import { notCompared } from "@/lib/quote-age";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const isFailed = (x: unknown): x is Failed => x != null && typeof x === "object" && typeof (x as Failed).failed === "string";
@@ -28,6 +29,9 @@ const ago = (iso: string | null, now = Date.now()) => {
   const m = Math.max(0, Math.round((now - t) / 60000));
   return m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
 };
+
+/** kpm1: when each side of a pair was read (rows kept before 2026-12 carry only the older of the two). */
+const crossLegs = (c: ModelBoard["cross"][number]) => [{ venue: "kalshi", at: c.kalshiSeenAt ?? c.seenAt }, { venue: "polymarket", at: c.polymarketSeenAt ?? c.seenAt }];
 
 function Row({ r, passed }: { r: LiveRef; passed: boolean }) {
   const f = r.flag;
@@ -143,7 +147,7 @@ export function BetMismatch({ venue }: { venue: "kalshi" | "polymarket" | "both"
                 <ul>
                   {board.cross.map((c) => (
                     <li key={c.kalshiUrl + c.polymarketUrl + c.title} className="border-t border-border py-1.5 first:border-t-0">
-                      {c.title}: {signed(c.afterFees)} a pair after both fees, quotes read {c.kalshiSeenAt || c.polymarketSeenAt ? <>Kalshi {ago(c.kalshiSeenAt ?? null)}, Polymarket {ago(c.polymarketSeenAt ?? null)}</> : ago(c.seenAt)}. <a className="underline-offset-2 hover:underline" href={c.kalshiUrl} target="_blank" rel="noreferrer">Kalshi</a> · <a className="underline-offset-2 hover:underline" href={c.polymarketUrl} target="_blank" rel="noreferrer">Polymarket</a>
+                      {c.title}: {notCompared(crossLegs(c), Date.now()) ?? <>{signed(c.afterFees)} a pair after both fees, quotes read Kalshi {ago(c.kalshiSeenAt ?? null)}, Polymarket {ago(c.polymarketSeenAt ?? null)}.</>} <a className="underline-offset-2 hover:underline" href={c.kalshiUrl} target="_blank" rel="noreferrer">Kalshi</a> · <a className="underline-offset-2 hover:underline" href={c.polymarketUrl} target="_blank" rel="noreferrer">Polymarket</a>
                       <span className="text-muted"> The two exchanges' rules can differ; read both before treating them as the same bet.</span>
                     </li>
                   ))}

@@ -58,6 +58,7 @@ import {
   type SettleSummary,
 } from "@/lib/bets-board";
 import type { MoodChipIn } from "@/lib/bet-card";
+import { oldestRead, tooOldToCompare } from "@/lib/quote-age";
 import { byEdge, EDGE_KINDS, EDGE_NAMES, countWords, hitWords, openState, recordLine, VERDICT_ID, verdictFor, type AnyEdgeKind, type Verdict } from "@/lib/bet-verdict";
 import { verdictContext, type VerdictContext } from "@/lib/bet-verdict.server";
 import { ladderEdges, shownVerdict, type ShownVerdict } from "@/lib/bets6";
@@ -644,7 +645,9 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
   const query = { q: String(q.q ?? "").slice(0, 200), within: Math.max(0, Number(q.within) || 0), minDollars: Math.max(0, Number(q.minDollars) || 0), sort: ["closing", "spread", "chance", "gap", "edge"].includes(String(q.sort)) ? String(q.sort) : betsOnly ? "edge" : both ? "gap" : "volume" };
   const gapOf = (r: BoardBet) => {
     const side = otherSide(r, s);
-    return side ? crossGap(r, side).afterFees : null;
+    // kpm1: the order puts the widest gap first only among pairs whose two quotes may be compared (quote-age.ts).
+    if (!side || tooOldToCompare([{ venue: r.venue, at: r.seenAt }, { venue: side.venue, at: side.seenAt }], now)) return null;
+    return crossGap(r, side).afterFees;
   };
   // bets5: every open market's verdict (one context read per five minutes; pure arithmetic after).
   const ctx = await verdictContext(sql, now).catch(() => null);
@@ -737,10 +740,8 @@ export async function eventView(sql: Sql, venueIn: string, eventId: string): Pro
   if (!raw.length) return null;
   const outcomes = raw.map((r) => ({ id: String(r.id), outcome: spellCities(String(r.outcome ?? ""), eventId, String(r.event ?? "")), price: unit(r.price), bid: unit(r.bid), ask: unit(r.ask), feeRate: num(r.fee_rate), volumeDay: num(r.volume_day) ?? 0, closesAt: iso(r.closes_at) }));
   const exclusive = raw.some((r) => r.exclusive === true);
-  const seenAt = raw.reduce<string | null>((m, r) => {
-    const t = iso(r.seen_at);
-    return t && (!m || t > m) ? t : m;
-  }, null);
+  // kpm1: the group is as old as its oldest price (it said the newest read for every market of the event).
+  const seenAt = oldestRead(raw.map((r) => iso(r.seen_at)));
   return {
     venue,
     eventId,

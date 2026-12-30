@@ -9,6 +9,7 @@ import {
   bandOf,
   bhPass,
   buildCards,
+  compareVenues,
   driftScore,
   feePerShare,
   fieldCoverage,
@@ -242,13 +243,14 @@ test("the best price across the two exchanges, after each one's fee", () => {
   const p = bet({ id: "P", venue: "polymarket", outcome: "Yes", event: "Fed cuts?", price: 0.69, bid: 0.68, ask: 0.7, matchKey: "fed", feeRate: 0 });
   const other = otherIndex([k, p], new Set(["fed"]));
   const pick = marketPick([k], false, other)!;
-  assert.equal(pick.best?.venue, "polymarket");
-  near(pick.best!.cost, 0.7);
-  near(pick.best!.other.cost, 0.72 + feePerShare("kalshi", 0.72, null));
+  const v = compareVenues(pick, "kalshi", NOW);
+  assert.equal(v.state === "cheaper" && v.venue, "polymarket");
+  near(pick.there!.cost, 0.7);
+  near(pick.breakEven!, 0.72 + feePerShare("kalshi", 0.72, null));
 });
 
 test("the site's pick: none without a passed test; a passed band cell or drift names a side and the edge", () => {
-  const card = { venue: "kalshi" as const, subject: "Sports" as const, title: "Game", closesAt: close(24), exclusive: false, pick: { label: "Yes", line: null, side: "yes" as const, marketId: "x", chance: 0.7, ask: 0.71, fee: 0.01, breakEven: 0.72, best: null }, outcomes: [] };
+  const card = { venue: "kalshi" as const, subject: "Sports" as const, title: "Game", closesAt: close(24), exclusive: false, pick: { label: "Yes", line: null, side: "yes" as const, marketId: "x", chance: 0.7, ask: 0.71, fee: 0.01, breakEven: 0.72, there: null }, outcomes: [] };
   assert.deepEqual(sitePick(card, [], NOW), { state: "none" });
   const band = sitePick(card, [{ kind: "band", testId: TEST_A.id, venue: "kalshi", subject: "Sports", band: bandOf(0.7), edge: 0.03 }], NOW);
   assert.equal(band.state, "pick");

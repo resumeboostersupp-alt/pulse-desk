@@ -54,7 +54,7 @@ test("the bet tabs' own explainer is not a second control named 'How to read thi
 // figures in small tables, each fact said once, no test id in the reading text, money under 1¢ a pair folded.
 test("bet panel: summary of four cells and one no-edge line; the full sentences in one fold", () => {
   const v = src("components/bet-value.tsx");
-  for (const k of ["1 · Market's pick", "Cheapest after fees", "2 · Our record at this price", "3 · Site's pick"]) assert.ok(v.includes(`<dt className={DT}>${k}</dt>`), k);
+  for (const k of ["1 · Market's pick", '{versus.state === "old" ? "Cost after fees" : "Cheapest after fees"}', "2 · Our record at this price", "3 · Site's pick"]) assert.ok(v.includes(`<dt className={DT}>${k}</dt>`), k);
   assert.match(v, /<span className="font-medium">No edge:<\/span> no test here beat the market on this kind of question/);
   assert.match(v, /<Fold summary="The card in full sentences"/);
   // Every evidence line stays: the record sentence, the favourite caveat, the break-even and both exchanges' prices.

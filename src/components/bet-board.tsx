@@ -24,6 +24,8 @@ import { Status } from "@/components/ui/status";
 import { closesText } from "@/components/ui/bet-format";
 import { fmtSigned } from "@/components/ui/format";
 import { BetFacts, BetMoodChip, BetMove } from "@/components/ui/bet-card-line";
+import { ReadAt } from "@/components/ui/read-at";
+import { legAges, notCompared } from "@/lib/quote-age";
 import { KpiRow } from "@/components/ui/kpi-row";
 import { betKpis, liquidityWords } from "@/lib/bet-card";
 import { VerdictBadge, VerdictLines } from "@/components/bet-verdict";
@@ -148,7 +150,7 @@ function EventPanel({ venue, eventId }: { venue: string; eventId: string }) {
   const colours = ["var(--color-primary)", "var(--color-up)", "var(--color-down)", "var(--color-series-purple)", "var(--color-series-amber)", "var(--color-series-teal)", "var(--color-muted)"];
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium">{view.title} <span className="font-normal text-muted">· {view.outcomes.length} stored markets · {VENUE[view.venue]}, stored {et(view.seenAt)}</span></p>
+      <p className="text-sm font-medium">{view.title} <span className="font-normal text-muted">· {view.outcomes.length} stored markets · {VENUE[view.venue]}, oldest price stored {et(view.seenAt)}</span></p>
       {view.stack.length > 0 && (
         <>
           <div className="flex h-5 w-full overflow-hidden rounded" role="img" aria-label={`Chances: ${view.stack.map((s) => `${s.label} ${cents(s.price)}`).join(", ")}`}>
@@ -244,7 +246,7 @@ function MarketDetail({ row }: { row: BoardRowOut }) {
       <div className="rounded-lg bg-surface-2/60 px-3 py-2 text-sm">
         {row.other ? (
           <>
-            Same bet on {VENUE[row.other.venue]}: <span className="font-mono">{cents(row.other.price)}</span> (bid {cents(row.other.bid)} · ask {cents(row.other.ask)}, stored {et(row.other.seenAt)}). Gap <span className="font-mono">{pts(row.other.gap)}</span>; holding both sides at the asks ({row.other.way ?? "–"}) {row.other.afterFees == null ? "–" : row.other.afterFees > 0 ? <>pays <span className="font-mono text-up">{cents(row.other.afterFees, 1)}</span> a pair after fees</> : <>costs <span className="font-mono">{cents(-row.other.afterFees, 1)}</span> a pair more than it pays, after fees</>}. <span className="text-muted">Rules may differ.</span>
+            Same bet on {VENUE[row.other.venue]}: <span className="font-mono">{cents(row.other.price)}</span> (bid {cents(row.other.bid)} · ask {cents(row.other.ask)}, stored {et(row.other.seenAt)}). {notCompared(pairLegs(row, row.other), Date.now()) ?? <>Gap <span className="font-mono">{pts(row.other.gap)}</span>; holding both sides at the asks ({row.other.way ?? "–"}) {row.other.afterFees == null ? "–" : row.other.afterFees > 0 ? <>pays <span className="font-mono text-up">{cents(row.other.afterFees, 1)}</span> a pair after fees</> : <>costs <span className="font-mono">{cents(-row.other.afterFees, 1)}</span> a pair more than it pays, after fees</>}.</>} <span className="text-muted">Rules may differ.</span>
             {row.other.url ? <a href={row.other.url} target="_blank" rel="noreferrer" className="ml-1 text-primary underline">Open ↗</a> : null}
           </>
         ) : (
@@ -400,6 +402,19 @@ function CostNow({ row }: { row: BoardRowOut }) {
   );
 }
 
+const pairLegs = (row: BoardRowOut, other: NonNullable<BoardRowOut["other"]>) => [{ venue: row.venue, at: row.seenAt }, { venue: other.venue, at: other.seenAt }];
+/** kpm1: the gap to the other exchange with how old each price is, or why the two are not compared. */
+function PairGap({ row, other }: { row: BoardRowOut; other: NonNullable<BoardRowOut["other"]> }) {
+  const legs = pairLegs(row, other);
+  const why = notCompared(legs, Date.now());
+  if (why) return <span data-not-compared="" suppressHydrationWarning>· {why.charAt(0).toLowerCase() + why.slice(1, -1)}</span>;
+  return (
+    <span title={`${legAges(legs, Date.now())}.`} suppressHydrationWarning>
+      · gap after fees <span className="font-mono">{other.afterFees == null ? "–" : fmtSigned(other.afterFees * 100, 1, "¢")}</span> ({VENUE[other.venue]} <ReadAt at={other.seenAt} every="30 min" />)
+    </span>
+  );
+}
+
 /** One market on one line; pressing it opens the detail in place. */
 function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; open: boolean; onToggle: () => void; extra?: ReactNode }) {
   return (
@@ -426,7 +441,7 @@ function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; open: bo
               <>
                 <BetMoodChip mood={row.mood} />
                 {row.openInterest != null && row.venue === "kalshi" ? <span>· {count(row.openInterest)} open</span> : null}
-                {row.other ? <span>· gap after fees <span className="font-mono">{row.other.afterFees == null ? "–" : fmtSigned(row.other.afterFees * 100, 1, "¢")}</span></span> : null}
+                {row.other ? <PairGap row={row} other={row.other} /> : null}
               </>
             }
           />

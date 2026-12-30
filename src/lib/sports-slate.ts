@@ -124,7 +124,7 @@ export function exchangeSlate(rows: SportsBetRow[], now: number): SlateGame[] {
       const key = `kalshi:${r.event_id}`;
       const g = out.get(key) ?? { key, venue: "kalshi" as const, league: k.league, title: r.event.replace(/\s*\((?:[^()]|\([^()]*\))*\)\s*$/, ""), day: k.day, startsAt: null, sides: [], favourite: null, seenAt: null, url: r.url };
       g.sides.push({ label: r.outcome, price: r.price, bid: r.bid, ask: r.ask, changeDay: r.change_day });
-      if (r.seen_at && (!g.seenAt || r.seen_at > g.seenAt)) g.seenAt = r.seen_at;
+      if (r.seen_at && (!g.seenAt || r.seen_at < g.seenAt)) g.seenAt = r.seen_at; // kpm1: the two prices share one line, as old as its older read
       out.set(key, g);
     } else if (r.venue === "polymarket") {
       if (!r.other || r.event.includes(":") || !looksLikeGame(r.event) || !titleSides(r.event)) continue;

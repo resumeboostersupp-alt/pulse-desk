@@ -183,7 +183,7 @@ test("the board and the panel read the ladder: the column, the panel's one row, 
   assert.match(src, /if \(ladder\.gap == null\) return <span className="text-muted"> · context<\/span>;/);
   assert.match(src, /<span className=\{DT\}>Outside view<\/span>/);
   // The four-cell summary is kept.
-  for (const cell of ["1 · Market's pick", "Cheapest after fees", "2 · Our record at this price", "3 · Site's pick"]) assert.ok(src.includes(`<dt className={DT}>${cell}</dt>`), cell);
+  for (const cell of ["1 · Market's pick", '{versus.state === "old" ? "Cost after fees" : "Cheapest after fees"}', "2 · Our record at this price", "3 · Site's pick"]) assert.ok(src.includes(`<dt className={DT}>${cell}</dt>`), cell);
 });
 
 test("outside2: a side under 2¢ or over 98¢ and a class under the bar get the registered additions, as context", async () => {
