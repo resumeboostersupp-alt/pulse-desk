@@ -29,6 +29,9 @@ export type Terms = {
   cut?: boolean;
   /** When the event itself is due to start, where the rules state a time in New York. */
   starts?: string;
+  /** algo28: two more times from the same answers, kept to be measured beside known starts. No page and no count uses either as a start: Kalshi's occurrence time, Polymarket's game start time. */
+  occ?: string;
+  game?: string;
 };
 
 const one = (s: unknown): string => (typeof s === "string" ? s.replace(/\s+/g, " ").trim() : "");

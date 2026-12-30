@@ -30,8 +30,16 @@ export const unmatched = (names: readonly string[], teams: readonly string[]): s
  * may be left over: "Southern Virginia" is not Southern and "St. Thomas (FL)" is not St. Thomas. One school or none.
  */
 export function schoolNamed(name: string, teams: readonly string[]): string | null {
-  const whole = (s: string) => s.split(" ").map((w, i) => (i > 0 && w === "st" ? "state" : w)).join(" ");
-  const want = whole(normSchool(name));
-  const hit = want ? [...new Set(teams)].filter((t) => schoolForms(t).some((f) => whole(f) === want)) : [];
-  return hit.length === 1 ? hit[0] : null;
+  return schoolsNamed([name], teams).get(name) ?? null;
+}
+const whole = (s: string) => s.split(" ").map((w, i) => (i > 0 && w === "st" ? "state" : w)).join(" ");
+/** The same for many names at once (algo28): each school's forms are worked out once, not once a name. */
+export function schoolsNamed(names: readonly string[], teams: readonly string[]): Map<string, string> {
+  const by = new Map<string, Set<string>>();
+  for (const t of new Set(teams)) for (const f of schoolForms(t)) by.set(whole(f), (by.get(whole(f)) ?? new Set<string>()).add(t));
+  return new Map(names.flatMap((n) => {
+    const want = whole(normSchool(n));
+    const hit = want ? [...(by.get(want) ?? [])] : [];
+    return hit.length === 1 ? [[n, hit[0]] as [string, string]] : [];
+  }));
 }

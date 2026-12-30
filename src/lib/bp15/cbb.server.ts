@@ -92,8 +92,8 @@ async function storedPairs(sql: Sql, now: number) {
 /**
  * The owner's dry read, one call each, at most once a UTC day: (1) the team list (is the held key accepted, and which
  * exchange names does it answer?), (2) this season's Elo ratings, (3) the games from five days back to six ahead. What it
- * reads is judged in cbb-dry.ts. It writes its own private copy, one a day, and the day it ran; nothing on the site reads
- * either. Answers with counts, dates, status words and names, never a rating.
+ * reads is judged in cbb-dry.ts. It writes its own private copy, one a day, and the day it ran; since algo28 the
+ * games' start times are read from that copy (algo28/lists.server.ts), and nothing else of it. Answers with counts, dates, status words and names, never a rating.
  */
 export async function cbbDry(deps: CbbDeps, go: boolean) {
   const now = deps.now ?? Date.now();

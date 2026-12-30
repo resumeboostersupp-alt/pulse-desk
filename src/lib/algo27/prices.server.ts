@@ -5,7 +5,8 @@
 // TIMES AND IDS ONLY: no statement here reads how a bet ended, a side, a price or a profit (prices.server.test.ts).
 import type { Sql } from "../db.ts";
 import { gameSql, newestLines, startBook } from "../game-start.server.ts";
-import { bookFacts, startBounds, stateIn, type StartBook, type StartState } from "../game-start.ts";
+import { bookFacts, gameKeys, startBounds, stateIn, type StartBook, type StartState } from "../game-start.ts";
+import { dueBounds } from "../algo28/says.server.ts";
 
 /** Rows in one read, and how long one call goes on starting new reads. The route's own limit is 60 seconds. */
 export const PART_ROWS = 25_000;
@@ -53,19 +54,23 @@ export type Counts = {
   /** Kalshi series, for the ones with the most unknown starts. */
   bySeries: Record<string, Tally>;
   byWeek: Record<string, Tally>;
+  /** algo28, rule 5: prices still not known above that were taken after a bound on the start. Said apart: a bound is no start. */
+  afterBound: number;
 };
-export const emptyCounts = (): Counts => ({ alone: tally(), all: tally(), unknownWhy: { day: 0, line: 0, none: 0, clash: 0 }, byTest: {}, bySeries: {}, byWeek: {} });
+export const emptyCounts = (): Counts => ({ alone: tally(), all: tally(), unknownWhy: { day: 0, line: 0, none: 0, clash: 0 }, byTest: {}, bySeries: {}, byWeek: {}, afterBound: 0 });
 
 /** The Monday (UTC) of a moment's week. */
 export const weekOf = (at: number): string => new Date(Math.floor((at / DAY + 3) / 7) * 7 * DAY - 3 * DAY).toISOString().slice(0, 10);
 
 /** One bet's rows, in order of day, into the counts. Pure. */
-export function countBet(out: Counts, rows: readonly MarkRow[], book: StartBook, alone: ReadonlyMap<string, string>): void {
+export function countBet(out: Counts, rows: readonly MarkRow[], book: StartBook, alone: ReadonlyMap<string, string>, latest: ReadonlyMap<string, number> = new Map()): void {
   const id = rows[0].id;
   const facts = bookFacts(book, "kalshi", id);
   const bounds = startBounds(facts), own = startBounds({ venue: "kalshi", id, line: alone.get(id) ?? null });
+  const bound = latest.get(`${id.split("-")[0]}~${gameKeys("kalshi", id)?.own}`);
   for (const r of rows) {
     const s = stateIn(bounds, r.at);
+    if (s === "unknown" && bound != null && r.at >= bound) out.afterBound += 1;
     bump(out.alone, stateIn(own, r.at));
     bump(out.all, s);
     into(out.bySeries, id.split("-")[0], s);
@@ -81,7 +86,7 @@ export const BUYS_SQL = `select v.id, v.kind, extract(epoch from v.at)::float8 *
   from bet_verdicts v where v.venue = 'kalshi' and v.id > $1 and ${gameSql("v.id")} order by v.id, v.kind limit $2`;
 
 /** Reads on by id until the table or the time ends. A bet cut in two by the size of a read is left whole to the next one. */
-async function walk<R extends { id: string }>(sql: Sql, q: string, after: string, o: { rows: number; until: number }, each: (bet: R[]) => void): Promise<{ next: string | null; reads: number }> {
+export async function walk<R extends { id: string }>(sql: Sql, q: string, after: string, o: { rows: number; until: number }, each: (bet: R[]) => void): Promise<{ next: string | null; reads: number }> {
   let from = after, reads = 0;
   do {
     const rows = (await sql.query(q, [from, o.rows])) as unknown as R[];
@@ -120,7 +125,8 @@ export async function countPrices(sql: Sql, what: string | null, after: string |
   }
   // What the bet alone shows, as algo26 counted it: its own ticker and a line on that same bet.
   const alone = new Map([...(await newestLines(sql))].flatMap(([k, at]) => (k.startsWith("kalshi|") ? [[k.slice(7), at] as [string, string]] : [])));
+  const latest = await dueBounds(sql, book);
   const counts = emptyCounts();
-  const w = await walk<MarkRow>(sql, MARKS_SQL, after ?? "", limits, (bet) => countBet(counts, bet.map((r) => ({ id: r.id, day: r.day, at: Number(r.at), closes: Number(r.closes) })), book, alone));
+  const w = await walk<MarkRow>(sql, MARKS_SQL, after ?? "", limits, (bet) => countBet(counts, bet.map((r) => ({ id: r.id, day: r.day, at: Number(r.at), closes: Number(r.closes) })), book, alone, latest));
   return { ok: true, what: "prices", note: `The daily prices on Kalshi games. 'alone' is what each bet itself shows; 'all' adds what the site knows of its game from elsewhere. ${words}`, ...end(w), counts };
 }

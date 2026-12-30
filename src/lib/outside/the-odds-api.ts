@@ -315,6 +315,9 @@ const cache = new Map<string, Kept>();
 const inFlight = new Map<string, Promise<Kept | null>>();
 const state = { day: "", calls: 0, outUntilMonth: "", stopped: false };
 
+/** algo28: the lists this process holds, by sport. Asks nothing. */
+export const heldEvents = (): Array<{ sport: string; at: number; events: OddsEvent[] }> => [...cache].map(([id, k]) => ({ sport: id.split("|")[0], ...k }));
+
 /** Forgets every kept answer and allowance count (for tests). */
 export function resetOddsApiState(): void {
   cache.clear();

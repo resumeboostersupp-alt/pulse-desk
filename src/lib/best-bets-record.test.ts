@@ -44,8 +44,10 @@ test("the rows written are the list's top rows as shown: reason, legs with cost 
   assert.ok(Math.abs(lock.detail.cost - (lock.detail.legs[0].cost + lock.detail.legs[1].cost)) < 1e-9);
   assert.equal(lock.detail.gradable, true);
   assert.deepEqual(legsToGrade(lock.detail), [{ venue: "kalshi", id: "K1" }, { venue: "polymarket", id: "P1" }]);
+  assert.ok(lock.detail.legs.every((l) => Number.isFinite(Date.parse(l.quoteAt ?? ""))), "algo28: when each price was read is kept");
   const save = rows.find((r) => r.detail.reason === "price-saving");
   assert.ok(save);
+  assert.ok(Number.isFinite(Date.parse(save.detail.other?.quoteAt ?? "")));
   assert.equal(save.detail.other?.venue === save.detail.legs[0].venue, false);
   assert.equal(legsToGrade(save.detail).length, 2, "a saving needs both listings' results");
   // A kept set on one exchange has no single listing: written, never gradable.

@@ -133,6 +133,9 @@ const pages = new Map<string, { at: number; page: DrPage | null }>();
 /** Set when DRatings refuses (403, 429): the site is then left alone for twelve hours, never retried sooner. */
 let refusedUntil = 0;
 
+/** algo28: one sport's pages this process holds. Asks nothing. */
+export const heldPages = (slug: string): Array<{ at: number; page: DrPage }> => [...pages].flatMap(([path, k]) => (path.startsWith(`/predictor/${slug}/`) && k.page ? [{ at: k.at, page: k.page }] : []));
+
 async function getPage(path: string, now: number): Promise<DrPage | null> {
   const kept = pages.get(path);
   if (kept && now - kept.at < 30 * 60_000) return kept.page;
