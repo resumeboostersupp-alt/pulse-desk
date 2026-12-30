@@ -71,6 +71,8 @@ export type BestPickDetail = {
   stale: boolean;
   closesAt: string | null;
   sentence: string;
+  /** Which order the list was made under (best-bets.ts BEST_ORDER, register 2026-12-30-kpm5-cheap-yes-below); absent: the first order. */
+  order?: number;
 };
 export type BestPickInsert = { subject: string; slot: string; due: string; quoted: number | null; detail: BestPickDetail };
 
@@ -97,7 +99,7 @@ export function bestPickRows(part: BestBetsPart, day: string, now: number): Best
       // A kept set's leg carries the set's whole outlay in dollars (25137.9 was written here): the price column holds a
       // one-share price only, so a set row writes none; its cost stays in detail.cost (dataaudit2 W7, debug2 B5).
       quoted: gradable && r.leg.price > 0 && r.leg.price < 1 ? r.leg.price : null,
-      detail: { v: 1, testId: BEST_TESTS[r.reason.type], reason: r.reason.type, lean: !!r.lean, rank: r.rank, name: r.name, legs, cost: r.cost, implied: r.implied ?? null, other: r.other?.id ? { venue: r.other.venue, id: r.other.id, cost: r.other.cost } : null, gradable, stale: r.stale, closesAt: r.closesAt, sentence: r.reason.sentence },
+      detail: { v: 1, testId: BEST_TESTS[r.reason.type], reason: r.reason.type, lean: !!r.lean, rank: r.rank, name: r.name, legs, cost: r.cost, implied: r.implied ?? null, other: r.other?.id ? { venue: r.other.venue, id: r.other.id, cost: r.other.cost } : null, gradable, stale: r.stale, closesAt: r.closesAt, sentence: r.reason.sentence, ...(part.order ? { order: part.order } : {}) },
     };
   });
 }
@@ -161,6 +163,8 @@ export type ReasonRecord = {
   brierN: number;
   /** Model leans, reported beside the flags and never in their verdict. */
   leans: { first: number; graded: number; hits: number; mean: number | null } | null;
+  /** Rows written since cheap Yes bets went last in their reason, kept apart from the rest; null while there are none. */
+  reordered: { first: number; graded: number; mean: number | null; meanBefore: number | null; gradedBefore: number } | null;
   /** "Bets listed for this reason have so far…" */
   line: string;
 };
@@ -214,6 +218,9 @@ export function reasonRecords(rows: readonly BestRecordRow[], today: string): Re
     const hits = units.filter((u) => u.hit).length;
     const br = units.filter((u) => u.o.brier != null && u.o.brierPrice != null);
     const leanUnits = unitsOf(leanRows);
+    const current = main.filter((r) => (r.detail.order ?? 1) >= 2);
+    const [after, before] = [unitsOf(current), unitsOf(main.filter((r) => (r.detail.order ?? 1) < 2))];
+    const meanOf = (xs: readonly Unit[]) => (xs.length ? xs.reduce((s, u) => s + u.v, 0) / xs.length : null);
     // dataaudit9 stage B: "first rows whose bets closed by 2027-06-15 and were graded by the judge date". A row graded after
     // BEST_JUDGE_ON (results can arrive up to 30 days late) no longer joins a verdict already due.
     const judged = due ? judgeReason(type, unitsOf(main.filter((r) => day10(r.detail.closesAt) <= BEST_CLOSED_BY && gradedByJudgeDay(r)))) : null;
@@ -236,6 +243,7 @@ export function reasonRecords(rows: readonly BestRecordRow[], today: string): Re
       brierPrice: br.length ? br.reduce((s, u) => s + (u.o.brierPrice as number), 0) / br.length : null,
       brierN: br.length,
       leans: type === "model-flag" ? { first: leanRows.filter((r) => r.first).length, graded: leanUnits.length, hits: leanUnits.filter((u) => u.hit).length, mean: leanUnits.length ? leanUnits.reduce((s, u) => s + u.v, 0) / leanUnits.length : null } : null,
+      reordered: current.length ? { first: current.filter((r) => r.first).length, graded: after.length, mean: meanOf(after), meanBefore: meanOf(before), gradedBefore: before.length } : null,
       line: "",
     };
     return rec;
@@ -257,11 +265,15 @@ export function recordLine(r: Omit<ReasonRecord, "line">): string {
   const judged = r.state === "collecting" ? `Judged once on ${r.judgeOn}; until then this is a description, not a verdict.` : r.state === "passed" ? `Its registered test passed on ${r.judgeOn}.` : r.state === "no edge" ? `Its registered test did not pass on ${r.judgeOn}.` : `Too few settled by ${r.judgeOn} to tell.`;
   const lean = r.leans && r.leans.first > 0 ? ` Model leans, kept apart: ${r.leans.first} written, ${r.leans.graded} settled${r.leans.graded ? `, ${r.leans.hits} won, ${c1(r.leans.mean as number)} a share` : ""}.` : "";
   if (r.first === 0) return `No row listed for this reason (${what}) has been written down yet; the daily record starts ${BEST_RECORD_FROM}.${lean} ${judged}`;
+  // The two orders are never pooled without saying so (register 2026-12-30-kpm5-cheap-yes-below).
+  const o = r.reordered;
+  const part = (n: number, mean: number | null) => `${n} settled${n && mean != null ? `, ${c1(mean)} a share` : ""}`;
+  const orders = o ? ` These figures pool two orders of the list. Since cheap Yes bets go last: ${o.first} written down, ${part(o.graded, o.mean)}. Before: ${r.first - o.first} written down, ${part(o.gradedBefore, o.meanBefore)}.` : "";
   const head = `Bets listed for this reason have so far: ${r.first} written down (first listings; ${r.written} with repeats)`;
-  if (r.graded === 0) return `${head}, none settled yet${r.voided ? `, ${r.voided} voided` : ""}.${lean} ${judged}`;
+  if (r.graded === 0) return `${head}, none settled yet${r.voided ? `, ${r.voided} voided` : ""}.${orders}${lean} ${judged}`;
   const se = r.se != null ? ` (± ${(r.se * 100).toFixed(1)}¢ standard error over ${r.closeDates} close dates)` : " (too few close dates for a standard error)";
   const brier = r.brierN > 0 ? ` Brier score of the implied chance ${(r.brier as number).toFixed(3)} against ${(r.brierPrice as number).toFixed(3)} for the price paid, on ${r.brierN} (lower is better).` : "";
-  return `${head}, ${r.graded} settled${r.voided ? `, ${r.voided} voided` : ""}: ${r.hits} ${HIT_WORD[r.type]} (${pct(r.hitRate as number)}), ${c1(r.mean as number)} a share after fees${se}.${brier}${lean} ${judged}`;
+  return `${head}, ${r.graded} settled${r.voided ? `, ${r.voided} voided` : ""}: ${r.hits} ${HIT_WORD[r.type]} (${pct(r.hitRate as number)}), ${c1(r.mean as number)} a share after fees${se}.${brier}${orders}${lean} ${judged}`;
 }
 
 /** The badge a row may carry for its reason's record. */

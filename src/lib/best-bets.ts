@@ -29,6 +29,7 @@ import { FIELD_WHOLE, PAIR_GAP_CEILING } from "./bet-value.ts";
 import { compareRules, sideCost, type VenueQuote } from "./best-price.ts";
 import { DEADLINE_WORDS, UNCHECKED, notLockIn, type PairCheck } from "./pair-check.ts";
 import type { RealCost } from "./real-cost.ts";
+import { cheapRead, isCheapYes } from "./algo23/cheap-line.ts";
 import { outsideView, type OutsideView } from "./bet-outside/outside-view.ts";
 import type { OutsideSummary } from "./bet-outside/outside-read.ts";
 import type { StanceBalance } from "./bet-media/stance.ts";
@@ -392,7 +393,7 @@ export type BestBetsHeader = {
 
 /** One reason's forward record as the page shows it (best-bets-record.ts ReasonRecord, kept loose here so this file imports nothing from it). */
 export type ReasonRecordView = { type: ReasonType; testId: string; state: "collecting" | "passed" | "no edge" | "too few"; judgeOn: string; written: number; first: number; graded: number; voided: number; hits: number; hitRate: number | null; mean: number | null; se: number | null; line: string };
-export type BestBetsPart = { v: 1; at: string; rows: BestBet[]; total: number; setAside: SetAside[]; header: BestBetsHeader; note: string | null; records?: ReasonRecordView[]; /** kpm5: kept pairs under $1 that are not lock-ins. Absent on a list kept before it. */ notLockIns?: NotLockIn[]; /** kpm2-b: keys of rows with a leg its exchange has said is not trading, worked out when the page is read; never stored. */ notTrading?: string[] };
+export type BestBetsPart = { v: 1; /** kpm5: BEST_ORDER; absent on a list made under the first order. */ order?: number; at: string; rows: BestBet[]; total: number; setAside: SetAside[]; header: BestBetsHeader; note: string | null; records?: ReasonRecordView[]; /** kpm5: kept pairs under $1 that are not lock-ins. Absent on a list kept before it. */ notLockIns?: NotLockIn[]; /** kpm2-b: keys of rows with a leg its exchange has said is not trading, worked out when the page is read; never stored. */ notTrading?: string[] };
 
 type Cand = Omit<BestBet, "rank" | "also" | "tested" | "lead"> & { merge: string };
 
@@ -839,7 +840,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
     perEvent.set(c.eventKey, n + 1);
     kept.push(row);
   }
-  const rows = kept.slice(0, R.top).map((r, i) => ({ ...r, rank: i + 1 }));
+  const rows = orderCheapYes(kept.slice(0, R.top)).map((r, i) => ({ ...r, rank: i + 1 }));
 
   const whyN = new Map<SetAside["why"], number>();
   for (const s of setAside) whyN.set(s.why, (whyN.get(s.why) ?? 0) + 1);
@@ -861,7 +862,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
     quotesTo: times[times.length - 1] ?? null,
     line: `${counts["lock-in"] === 0 ? "No true lock-in right now" : plural(counts["lock-in"], "true lock-in", "true lock-ins")}; ${plural(counts["outside-view"], "outside-view gap", "outside-view gaps")} beyond cost (${viewsRead} outcomes had an outside source); ${plural(counts["model-flag"], "model flag", "model flags")}${leans ? ` and ${plural(leans, "weaker model lean", "weaker model leans")}` : ""}; ${plural(counts["price-saving"], "price saving", "price savings")}; ${plural(counts.divergence, "news-and-price divergence", "news-and-price divergences")}. ${setAside.length} of ${input.pairs.length} matched questions set aside as not the same bet.`,
   };
-  return { v: 1, at: new Date(now).toISOString(), rows, total: kept.length, setAside: [...setAside].sort((a, b) => (b.pairAfterFees ?? -1) - (a.pairAfterFees ?? -1) || (a.key < b.key ? -1 : 1)), header, note: null, ...(notLockIns.length ? { notLockIns } : {}) };
+  return { v: 1, order: BEST_ORDER, at: new Date(now).toISOString(), rows, total: kept.length, setAside: [...setAside].sort((a, b) => (b.pairAfterFees ?? -1) - (a.pairAfterFees ?? -1) || (a.key < b.key ? -1 : 1)), header, note: null, ...(notLockIns.length ? { notLockIns } : {}) };
 }
 
 /** The part with nothing in it and a line saying why, for a picture built when the stored rows could not be read. */
@@ -898,14 +899,42 @@ export function shownBestRows<T>(rows: readonly T[], all: boolean, first = BEST_
   return all ? [...rows] : rows.slice(0, first);
 }
 
+/** Which order a list, and each row written from it, was made under: 2 puts cheap Yes bets last within their reason; none is the first order. */
+export const BEST_ORDER = 2;
+
+/** One Yes bought alone at 2 to 20 cents, both ends in, by the asking price the row prints (before the fee): the bets of the cheap Yes test. A pair or a kept set is not one. */
+export const cheapYesRow = (r: Pick<BestBet, "leg" | "second" | "setLegs">): boolean => !r.second && !r.setLegs.length && isCheapYes(r.leg.side, r.leg.price);
+
+/**
+ * The owner's order of 2026-12-30 (register 2026-12-30-kpm5-cheap-yes-below): within each reason, and leans apart from
+ * flags, cheap Yes bets after the others, each part in the order it had. Nothing is added or removed. Used once, when the
+ * list is built; the page and the daily record both read that list.
+ */
+export function orderCheapYes<T extends Pick<BestBet, "leg" | "second" | "setLegs" | "reason" | "lean">>(rows: readonly T[]): T[] {
+  const part = (r: T) => `${r.reason.type}|${!!r.lean}`;
+  return [...new Set(rows.map(part))].flatMap((p) => {
+    const mine = rows.filter((r) => part(r) === p);
+    return [...mine.filter((r) => !cheapYesRow(r)), ...mine.filter(cheapYesRow)];
+  });
+}
+
+/** Why cheap Yes bets come lower, in the finished test's own figures; null for a list made under the first order. */
+export function cheapOrderLine(part: Pick<BestBetsPart, "order">): string | null {
+  if (part.order !== BEST_ORDER) return null;
+  const { kalshi: k, polymarket: p, bets } = cheapRead;
+  return `Yes bets priced 2¢ to 20¢ come after the others listed for the same reason, because they lost money in our test. Of ${bets} on each exchange, asked about ${Math.round(k.asked)}¢, ${Math.round(k.came)}% came true on ${k.name} and ${Math.round(p.came)}% on ${p.name}.`;
+}
+
+/** The rows under their event's heading, in list order. A cheap Yes keeps its own lower place, under a second heading if need be, and is not lifted to its event's first row. */
 export function groupByEvent(rows: readonly BestBet[]): Array<{ eventKey: string; title: string; rows: BestBet[] }> {
   const out: Array<{ eventKey: string; title: string; rows: BestBet[] }> = [];
+  const keyOf = (r: BestBet) => (cheapYesRow(r) ? `${r.eventKey}|cheap|${r.reason.type}|${!!r.lean}` : r.eventKey);
   const at = new Map<string, number>();
   for (const r of rows) {
-    const i = at.get(r.eventKey);
+    const i = at.get(keyOf(r));
     if (i == null) {
-      at.set(r.eventKey, out.length);
-      out.push({ eventKey: r.eventKey, title: r.eventTitle, rows: [r] });
+      at.set(keyOf(r), out.length);
+      out.push({ eventKey: keyOf(r), title: r.eventTitle, rows: [r] });
     } else out[i].rows.push(r);
   }
   return out;
@@ -916,7 +945,7 @@ export function rankingText(): string[] {
   const R = BEST_BETS_RULE;
   const fresh = `${R.fresh.map(([m, w]) => `${w} up to ${m >= 60 ? `${m / 60} h` : `${m} min`}`).join(", ")}, ${R.freshOld} older`;
   return [
-    `Rows are ordered by reason type first, always in this order: lock-ins, outside-view gaps, model flags, price savings, news-and-price divergences. A weaker reason never outranks a stronger one.`,
+    `Rows are ordered by reason type first, always in this order: lock-ins, outside-view gaps, model flags, price savings, news-and-price divergences. A weaker reason never outranks a stronger one. Within a reason, a single Yes at 2¢ to 20¢ (both ends in, by its asking price before the fee) goes after the others, since 30 December 2026.`,
     `Lock-ins: by the return after both fees (what is left of $1, over what the pair costs), times a freshness weight for the older of the two quotes (${fresh}).`,
     `Outside-view gaps: the gap between the outside view and the market, less the cost to act, the outside sources' own spread and what the quote's age can move; times ${R.sources[0]} for one source, ${R.sources[1]} for two, ${R.sources[2]} for three or more; times the same freshness weight.`,
     `Model flags: what is left after the fee at the near end of the reference's own range, times 1 if that kind of reference passed its test and 0.25 while it is untested, times freshness. A model lean (the reference's centre beats the cost but its own range reaches the price) is listed under every flag, by what is left at the centre, and is never counted as a flag.`,

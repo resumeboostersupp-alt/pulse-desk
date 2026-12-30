@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadBestBetDrawer, type BestBetDrawer } from "@/lib/best-bets.functions";
-import { BEST_BETS_RULE, BEST_SHOWN_FIRST, REASON_LABEL, REASON_WHAT, glanceCost, groupByEvent, priceLine, rankingText, shownBestRows, type BestBet, type BestBetsPart, type Leg, type ReasonType, type RuleSide, type SetAside } from "@/lib/best-bets";
+import { BEST_BETS_RULE, BEST_SHOWN_FIRST, REASON_LABEL, REASON_WHAT, glanceCost, groupByEvent, priceLine, cheapOrderLine, rankingText, shownBestRows, type BestBet, type BestBetsPart, type Leg, type ReasonType, type RuleSide, type SetAside } from "@/lib/best-bets";
 import { useMinute } from "@/lib/use-minute";
 import { shownBest } from "@/lib/best-bets-shown";
 import { MAX_COMPARE_AGE_MIN, quoteMinutes } from "@/lib/quote-age";
@@ -238,6 +238,7 @@ export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
             </div>
           ))}
         </dl>
+        {part.rows.length > 0 && cheapOrderLine(part) ? <p className="mt-2 text-xs" data-cheap-order="">{cheapOrderLine(part)}</p> : null}
         <p className="mt-2 text-xs text-muted">
           {h.pairs} matched {h.pairs === 1 ? "question" : "questions"} read; in {h.rawUnderDollar} of them Yes on one exchange plus No on the other adds to under $1 after both fees on paper{h.rawUnderDollar > 0 ? `, of which ${h.lockIns} ${h.lockIns === 1 ? "is a true lock-in" : "are true lock-ins"} once the rules, the books and the quotes' age are checked` : ""}.{h.belowNoise > 0 ? ` ${h.belowNoise} ${h.belowNoise === 1 ? "gap was" : "gaps were"} smaller than what the quotes' age can move, so ${h.belowNoise === 1 ? "it is" : "they are"} not listed.` : ""}{h.modelLeans > 0 ? ` ${h.modelLeans} model ${h.modelLeans === 1 ? "lean is" : "leans are"} listed under the flags: the reference leans that way but its own range reaches the price.` : ""}{h.divergences > 0 ? ` ${h.divergences} news-and-price ${h.divergences === 1 ? "divergence is" : "divergences are"} listed last, untested.` : ""} {h.quotesFrom ? `Quotes were read between ${et(h.quotesFrom)} and ${et(h.quotesTo)}; nothing is read from an exchange when you open this page, so check the exchange's own page before acting on any price.` : "No quote time is stored."}
         </p>
