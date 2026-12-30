@@ -1,0 +1,368 @@
+{
+ "about": "Free sources Pulse Desk does not read (or reads for something else), ranked for source rounds 23 to 40. verdict: 'ready' = terms read and they allow an automated reader and public display; 'read first' = no refusal, but the terms are silent or were not read, so the round that wants it must settle them before its first call; 'owner' = needs an account, a key, accepted terms or a permission; 'none' = no permitted free source was found. A verdict is not a promise that the source answers from the server. Summaries are in our own words.",
+ "read": "2026-12-30 unless another date is given",
+ "sources": [
+  {
+   "rank": 1,
+   "round": 33,
+   "name": "Deutscher Wetterdienst MOSMIX station forecasts",
+   "gives": "Hourly temperature with an expected miss for 6 of the settlement airports, four runs a day",
+   "feeds": "A second, independent station forecast beside NOAA's blend for the temperature bets",
+   "terms": "CC BY 4.0, source named, changes stated",
+   "termsPage": "https://www.dwd.de/EN/service/legal_notice/legal_notice_node.html",
+   "robots": "none published",
+   "limits": "none stated; ours is 6 files every 6 hours",
+   "needs": "nothing",
+   "history": "about two days on the server; ours from the first day kept",
+   "diskMbYear": 4,
+   "verdict": "built here, off"
+  },
+  {
+   "rank": 2,
+   "round": 23,
+   "name": "CFTC Traders in Financial Futures, all weeks",
+   "gives": "Who holds currency, coin and US interest-rate futures by week since 2006, with the publication moment since September 2022",
+   "feeds": "The map's empty cell for crowded positions in currencies, coins and bonds; coin open interest on US-regulated exchanges",
+   "terms": "US government data, public domain, acknowledgement asked",
+   "termsPage": "https://www.cftc.gov/WebPolicy/index.htm",
+   "robots": "not a bar found",
+   "limits": "none stated without a token beyond throttling; ours is 2 requests a day",
+   "needs": "nothing",
+   "history": "since 2006-06-13",
+   "diskMbYear": 0.2,
+   "verdict": "built here, off"
+  },
+  {
+   "rank": 3,
+   "round": 26,
+   "name": "FRED copies of the Federal Reserve's H.4.1 and H.8 series",
+   "gives": "Fed balance sheet and bank credit, weekly, the same figures",
+   "feeds": "feed:fed-board-h41-h8 reads them today from ready-made packages of the Fed's Data Download Program, which the Fed retires on 2027-03-31 (the pages go on 2027-07-01)",
+   "terms": "FRED's API terms, already accepted for the owner's key; Federal Reserve Board figures are public domain",
+   "termsPage": "https://www.federalreserve.gov/datadownload/",
+   "robots": "api host already read",
+   "limits": "120 a minute",
+   "needs": "nothing new: the key is there",
+   "history": "decades, with vintages in ALFRED",
+   "diskMbYear": 0.1,
+   "verdict": "ready",
+   "note": "Not a new figure but a deadline: do it in round 26, compare at least 300 values before the switch."
+  },
+  {
+   "rank": 4,
+   "round": 33,
+   "name": "ECMWF open data (IFS and AIFS)",
+   "gives": "The European centre's own global forecast, 0.25 degree and since October 2026 0.1 degree, four runs a day",
+   "feeds": "A third forecast for every settlement station, Central Park, Midway and Austin included, which DWD's files do not cover",
+   "terms": "CC BY 4.0 and the centre's terms of use; redistribution and commercial use allowed with attribution",
+   "termsPage": "https://www.ecmwf.int/en/forecasts/datasets/open-data",
+   "robots": "not checked",
+   "limits": "500 to 2,000 connections in all users; also mirrored on public clouds",
+   "needs": "nothing found; the page does not speak of registration",
+   "history": "the last 12 runs only",
+   "diskMbYear": 6,
+   "verdict": "ready",
+   "note": "Files are GRIB2: a small byte-range reader for one field must be written, no package is allowed. Open-Meteo already serves this model to us, so its worth is the run's own time, not a new model."
+  },
+  {
+   "rank": 5,
+   "round": 26,
+   "name": "Eurostat statistics API",
+   "gives": "Euro-area and member inflation (first estimate included), unemployment, industrial output, GDP",
+   "feeds": "Euro rate and inflation bets; the economy inputs of the currency tests",
+   "terms": "Free reuse, commercial too, source named and changes stated; figures for countries outside the EU, EFTA and candidates are excluded",
+   "termsPage": "https://ec.europa.eu/eurostat/web/main/help/copyright-notice",
+   "robots": "not checked",
+   "limits": "not read",
+   "needs": "nothing",
+   "history": "decades; no vintages, so a study must keep its own readings",
+   "diskMbYear": 1,
+   "verdict": "ready"
+  },
+  {
+   "rank": 6,
+   "round": 25,
+   "name": "Reserve Bank of Australia statistics tables",
+   "gives": "Daily AUD fixings against about 20 currencies, cash rate, bond yields, commodity price index",
+   "feeds": "A second official fixing for AUD pairs; long daily history for currency tests",
+   "terms": "CC BY 4.0 except material marked otherwise; form of words 'Source: Reserve Bank of Australia [year]'",
+   "termsPage": "https://www.rba.gov.au/copyright/",
+   "robots": "host already read",
+   "limits": "not stated",
+   "needs": "nothing",
+   "history": "daily since 1983 in files",
+   "diskMbYear": 0.5,
+   "verdict": "ready",
+   "note": "Terms seen through a search summary of the page, not the page itself: read it before the first new call. The host is already read for the policy rate."
+  },
+  {
+   "rank": 7,
+   "round": 25,
+   "name": "Sveriges Riksbank rates API",
+   "gives": "SEK crosses and policy rates, daily",
+   "feeds": "A second official fixing for SEK pairs",
+   "terms": "Free; 'Source: Sveriges Riksbank' on unchanged figures, and not named as source when we processed them",
+   "termsPage": "https://www.riksbank.se/en-gb/statistics/interest-rates-and-exchange-rates/retrieving-interest-rates-and-exchange-rates-via-api/faq--the-api-for-interest-rates-and-exchange-rates/",
+   "robots": "host already read",
+   "limits": "a cap per address without a key, number not stated; 200 a minute and 30,000 a week with one",
+   "needs": "nothing at our pace",
+   "history": "since the 1990s",
+   "diskMbYear": 0.3,
+   "verdict": "read first",
+   "note": "Seen through a search summary; the commercial-use answer in its FAQ was not read."
+  },
+  {
+   "rank": 8,
+   "round": 25,
+   "name": "European Central Bank reference rates, full history file",
+   "gives": "About 30 currencies against the euro, daily since 1999",
+   "feeds": "The longest free official daily currency history; a check on every stored currency close",
+   "terms": "Free use with the ECB named and changes stated",
+   "termsPage": "https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html",
+   "robots": "not checked",
+   "limits": "not stated",
+   "needs": "nothing",
+   "history": "since 1999-01-04",
+   "diskMbYear": 0.5,
+   "verdict": "ready",
+   "note": "Set around 14:15 in Frankfurt, so it is not a market close: compare like with like."
+  },
+  {
+   "rank": 9,
+   "round": 24,
+   "name": "Elexon Insights (Great Britain's power system)",
+   "gives": "Half-hourly demand, generation by fuel, wind forecasts, system prices",
+   "feeds": "Power and gas drivers; a check of weather against demand outside the US",
+   "terms": "Worldwide, royalty-free licence that allows copying, publishing and commercial use with 'Contains BMRS data © Elexon Limited copyright and database right [year]'",
+   "termsPage": "https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/",
+   "robots": "not checked",
+   "limits": "not read",
+   "needs": "nothing found",
+   "history": "since about 2016 in the new service",
+   "diskMbYear": 3,
+   "verdict": "ready",
+   "note": "No tab or open test asks for British power today: only with a named use."
+  },
+  {
+   "rank": 10,
+   "round": 24,
+   "name": "US Drought Monitor statistics by crop area",
+   "gives": "Weekly share of corn, soy, wheat and cotton land in drought since 2000",
+   "feeds": "Grain and cotton tests of supply shocks",
+   "terms": "Data and maps may be used by anyone with the credit line",
+   "termsPage": "https://droughtmonitor.unl.edu/About/Permission.aspx",
+   "robots": "host already read",
+   "limits": "not stated",
+   "needs": "nothing",
+   "history": "since 2000, dated and never revised",
+   "diskMbYear": 0.1,
+   "verdict": "ready",
+   "note": "The site already reads the national figure; the history by crop is what is new."
+  },
+  {
+   "rank": 11,
+   "round": 23,
+   "name": "Coin exchange candles we may keep (Coinbase, Kraken)",
+   "gives": "Daily and hourly bars for the coins the tests need, years back",
+   "feeds": "Coin tests that have only months of prices",
+   "terms": "Not settled: both exchanges' market-data terms limit redistribution and were not confirmed",
+   "termsPage": "",
+   "robots": "api hosts already read",
+   "limits": "known from today's readers",
+   "needs": "the owner's reading of both terms",
+   "history": "since each coin's listing",
+   "diskMbYear": 10,
+   "verdict": "owner"
+  },
+  {
+   "rank": 12,
+   "round": 30,
+   "name": "UK FCA daily net short positions",
+   "gives": "Since the 2026 change, a daily total short per company; older files by holder",
+   "feeds": "Heavy-short-selling tests outside the US",
+   "terms": "No reuse terms on the page itself",
+   "termsPage": "https://www.fca.org.uk/markets/short-selling/",
+   "robots": "not checked",
+   "limits": "one file a day",
+   "needs": "the site's general terms must be read",
+   "history": "a historic file is offered",
+   "diskMbYear": 3,
+   "verdict": "read first"
+  },
+  {
+   "rank": 13,
+   "round": 29,
+   "name": "GLEIF legal entity records",
+   "gives": "Legal names, parents and status of companies worldwide",
+   "feeds": "Matching renamed and foreign companies; nothing else asks for it",
+   "terms": "CC0 through the access service; no suggestion of endorsement; other ways into the registry are barred",
+   "termsPage": "https://www.gleif.org/en/meta/lei-data-terms-of-use",
+   "robots": "not checked",
+   "limits": "on a page not read",
+   "needs": "nothing",
+   "history": "current state with dates",
+   "diskMbYear": 5,
+   "verdict": "ready"
+  },
+  {
+   "rank": 14,
+   "round": 33,
+   "name": "Environment and Climate Change Canada open data",
+   "gives": "Canadian station forecasts and climate reports",
+   "feeds": "Toronto and other Canadian temperature bets, if listed",
+   "terms": "End-use licence 2.1: use with the credit line; the usage policy keeps curl-style reading for occasional use and asks regular readers to take its message queue",
+   "termsPage": "https://eccc-msc.github.io/open-data/licence/readme_en",
+   "robots": "not checked",
+   "limits": "regular reading only by message queue",
+   "needs": "a queue reader we do not have",
+   "history": "short on the server",
+   "diskMbYear": 2,
+   "verdict": "read first",
+   "note": "The usage policy as summarized does not fit a job that polls. Not worth it until a Canadian bet is on the board."
+  },
+  {
+   "rank": 15,
+   "round": 26,
+   "name": "Bank of Japan time-series API",
+   "gives": "Policy rate, money market, prices and Tankan",
+   "feeds": "Yen tests",
+   "terms": "The bank's notice asks for a credit line and, by a third party's account, a note to the bank when a service using it opens",
+   "termsPage": "https://www.boj.or.jp/en/statistics/outline/notice_2026/not260218a.htm",
+   "robots": "not checked",
+   "limits": "not read",
+   "needs": "the owner would send that note",
+   "history": "decades",
+   "diskMbYear": 0.5,
+   "verdict": "owner"
+  },
+  {
+   "rank": 16,
+   "round": 25,
+   "name": "Norges Bank, Danmarks Nationalbank, Czech National Bank fixings",
+   "gives": "Daily official rates for NOK, DKK and CZK",
+   "feeds": "Second fixings for small currencies",
+   "terms": "None of the pages read states a licence; the Czech bank asks readers not to fetch too often",
+   "termsPage": "https://www.norges-bank.no/en/topics/Statistics/open-data/",
+   "robots": "norges-bank host already read",
+   "limits": "not stated",
+   "needs": "clear terms",
+   "history": "decades",
+   "diskMbYear": 0.3,
+   "verdict": "read first"
+  },
+  {
+   "rank": 17,
+   "round": 25,
+   "name": "National Bank of Poland API",
+   "gives": "PLN rates and gold price, daily",
+   "feeds": "PLN pairs",
+   "terms": "The page says all rights reserved and gives no permission",
+   "termsPage": "https://api.nbp.pl/en.html",
+   "robots": "not checked",
+   "limits": "93 days a request (from its manual)",
+   "needs": "written permission",
+   "history": "since 2002",
+   "diskMbYear": 0.1,
+   "verdict": "owner"
+  },
+  {
+   "rank": 18,
+   "round": 33,
+   "name": "MET Norway location forecast",
+   "gives": "A point forecast for any place",
+   "feeds": "A fourth forecast for the stations DWD does not cover",
+   "terms": "CC BY 4.0, identifying User-Agent with a contact, under 20 requests a second; its terms ask that a person with authority accept them where code is written by AI",
+   "termsPage": "https://api.met.no/doc/TermsOfService",
+   "robots": "not checked",
+   "limits": "20 a second in all",
+   "needs": "the owner's acceptance",
+   "history": "none on the service",
+   "diskMbYear": 4,
+   "verdict": "owner"
+  }
+ ],
+ "lost": [
+  {
+   "what": "Option chains with volume and open interest per contract",
+   "answer": "No permitted free source found. Alpaca's free feed is indicative and its open interest is the day before's; Tradier, Massive and MarketData.app each need an account; Deribit covers coins only. The Cboe and OCC readers go on at today's pace by the owner's decision of 2026-12-29."
+  },
+  {
+   "what": "Coin open interest (Binance, Bybit)",
+   "answer": "Partly replaced. Deribit, Bitfinex, OKX, Hyperliquid and Kraken Futures are read already; the CFTC feed built here adds the US-regulated contracts, weekly, public domain. No free source gives Binance's own figure."
+  },
+  {
+   "what": "Bank of Canada figures",
+   "answer": "Policy rate: replaced. The BIS copy (feed:bis-canada) was read on 2026-12-29. Another BIS reader (market-wide:bis-cbpol, all central banks) was 7 days late on 2026-12-30 and needs a look. Statistics Canada carries the same rate under an open licence but refused this Mac, so it is on the stay-off list. The bank's daily exchange rates have no permitted free copy; the ECB's and the Federal Reserve's CAD rates are different fixings."
+  },
+  {
+   "what": "Weekly petroleum",
+   "answer": "None. Only the EIA publishes the figures, FRED does not carry them, and the EIA is paused by the owner. It comes back when the EIA pause is lifted, not from another source."
+  },
+  {
+   "what": "Sports scoreboards",
+   "answer": "Partly. NFL uses nflverse and hockey the league's own web API. BALLDONTLIE is built and waits for a key. MLB's free API is for individual non-commercial use, TheSportsDB's free key is for testing. openfootball is public domain but late, OpenLigaDB is under a share-alike database licence. No keyless permitted live scoreboard for basketball or baseball was found."
+  }
+ ],
+ "owner": [
+  {
+   "name": "BALLDONTLIE key",
+   "page": "https://www.balldontlie.io",
+   "gives": "Scoreboards for basketball, football, baseball and hockey; the reader is built",
+   "needs": "free account and key"
+  },
+  {
+   "name": "MET Norway",
+   "page": "https://api.met.no/doc/TermsOfService",
+   "gives": "A forecast for Central Park, Midway and Austin",
+   "needs": "your acceptance of its terms and a contact address to name"
+  },
+  {
+   "name": "Bank of Japan API",
+   "page": "https://www.boj.or.jp/en/statistics/outline/notice_2026/not260218a.htm",
+   "gives": "Yen rates and prices",
+   "needs": "read its notice; it may ask for a message to the bank"
+  },
+  {
+   "name": "National Bank of Poland",
+   "page": "https://api.nbp.pl/en.html",
+   "gives": "PLN fixings and gold",
+   "needs": "written permission"
+  },
+  {
+   "name": "Census Bureau key",
+   "page": "https://api.census.gov/data/key_signup.html",
+   "gives": "Retail sales, housing starts, durable goods as released",
+   "needs": "free key by email"
+  },
+  {
+   "name": "Gas Infrastructure Europe",
+   "page": "https://agsi.gie.eu",
+   "gives": "Daily European gas storage",
+   "needs": "free account; terms not read, its key page did not answer"
+  },
+  {
+   "name": "Coinbase and Kraken market data terms",
+   "page": "each exchange's market-data terms",
+   "gives": "Years of coin bars to keep and test on",
+   "needs": "your reading of whether we may keep and show them"
+  },
+  {
+   "name": "CoinLore",
+   "page": "https://www.coinlore.com/terms-of-use",
+   "gives": "Coin prices and exchange volumes",
+   "needs": "written consent: its terms bar automated reading while its API page invites it"
+  },
+  {
+   "name": "Coin Metrics",
+   "page": "https://docs.coinmetrics.io",
+   "gives": "Nothing new: a reader runs already",
+   "needs": "a decision, since its terms can no longer be read without signing in"
+  }
+ ],
+ "dropped": [
+  "CoinGecko, CoinMarketCap and CoinPaprika free tiers: public redistribution barred.",
+  "CryptoDataDownload: non-commercial, share-alike.",
+  "Statistics Canada: refused this Mac.",
+  "filings.xbrl.org: did not answer; round 27 may read its terms once."
+ ]
+}

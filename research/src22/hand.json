@@ -1,0 +1,135 @@
+{
+ "about": "Kept by hand: what stands in for an input, and whether that was ever really tried. An input not here has no backup anyone has written down.",
+ "inputs": {
+  "data:live-quotes": {
+   "backup": "Coinbase and Pyth for coins; none for stocks (Alpaca only checks)",
+   "tried": "partly",
+   "note": "Stocks show the last kept price when Yahoo stops."
+  },
+  "data:closes-daily": {
+   "backup": "Marketstack fills gaps, switched off",
+   "tried": "compared, not switched",
+   "note": "research/marketstack-accuracy.md; the switch waits for the owner (research/src21/yahoo-nasdaq-plan.md)"
+  },
+  "data:screen-days": {
+   "backup": "Marketstack daily rows",
+   "tried": "compared, not switched",
+   "note": "same plan"
+  },
+  "data:universe-bars": {
+   "backup": "Marketstack daily rows",
+   "tried": "compared, not switched",
+   "note": "same plan"
+  },
+  "data:dividends": {
+   "backup": "Marketstack dividends",
+   "tried": "no",
+   "note": "same plan"
+  },
+  "data:marketstack-eod": {
+   "backup": "Yahoo closes",
+   "tried": "compared, not switched",
+   "note": "research/marketstack-accuracy.md"
+  },
+  "data:bets-lists": {
+   "backup": "none: each exchange is the only publisher of its own prices",
+   "tried": "no",
+   "note": ""
+  },
+  "data:news": {
+   "backup": "about thirty feeds stand in for each other",
+   "tried": "yes",
+   "note": "single feeds stop every week and the rest go on"
+  },
+  "feed:bis-canada": {
+   "backup": "this is the backup of the Bank of Canada, itself without one",
+   "tried": "yes",
+   "note": "read since 2026-12-28"
+  },
+  "market-wide:bis-cbpol": {
+   "backup": "each bank's own page for the main currencies",
+   "tried": "no",
+   "note": "7 days late on 2026-12-30"
+  },
+  "feed:bls-dates-fred": {
+   "backup": "the stored calendar for the year",
+   "tried": "no",
+   "note": "this is itself the backup of www.bls.gov"
+  },
+  "feed:bea-fred": {
+   "backup": "none",
+   "tried": "no",
+   "note": "this is itself the backup of bea.gov"
+  },
+  "macro-extra:stocks": {
+   "backup": "none exists: only the EIA publishes it",
+   "tried": "yes, and it failed",
+   "note": "FRED carries none of the four series (outside/petroleum-fred.ts)"
+  },
+  "feed:commod-eia-petroleum": {
+   "backup": "none exists",
+   "tried": "yes, and it failed",
+   "note": "as above"
+  },
+  "macro-extra:claims": {
+   "backup": "FRED (ICSA), the same figure",
+   "tried": "in use",
+   "note": "the Labor Department's file is on the stay-off list; the newest week held on 2026-12-30 was 2026-12-12"
+  },
+  "feed:sweep2-tff": {
+   "backup": "feed:macro-cftc-tff reads the same report; feed:src22-cftc-history will hold every week",
+   "tried": "compared 2026-12-30",
+   "note": "9,100 of 9,100 figures of 2026 equal between the CFTC's service and its yearly file"
+  },
+  "feed:macro-cftc-tff": {
+   "backup": "feed:sweep2-tff reads the same report",
+   "tried": "no",
+   "note": "same publisher, so it does not help when the CFTC stops"
+  },
+  "feed:s4-nbm-nbp": {
+   "backup": "feed:bp5-nbm and feed:nbm-text, the same NOAA blend; feed:src22-dwd-stations for six airports, off",
+   "tried": "no",
+   "note": "only the German forecast is independent of NOAA"
+  },
+  "feed:bp5-nbm": {
+   "backup": "feed:s4-nbm-nbp; feed:src22-dwd-stations for six airports, off",
+   "tried": "no",
+   "note": ""
+  },
+  "feed:nbm-text": {
+   "backup": "feed:s4-nbm-nbp",
+   "tried": "no",
+   "note": "same publisher"
+  },
+  "data:climate-reports": {
+   "backup": "NCEI daily summaries, a day or more later",
+   "tried": "compared, not switched",
+   "note": "research/weather-cli-equivalence.json: 2,493 of 2,494 settled days agree"
+  },
+  "weather-live:metar": {
+   "backup": "none",
+   "tried": "no",
+   "note": ""
+  },
+  "feed:sweep-h10": {
+   "backup": "feed:macro and ECB fixings, set at another hour",
+   "tried": "no",
+   "note": "reads the release page, so the end of the Data Download Program does not touch it"
+  },
+  "feed:deribit-oi-days": {
+   "backup": "feed:bitfinex-oi-days, feed:okx-positioning, feed:sweep-kraken-oi",
+   "tried": "no",
+   "note": "each counts only its own exchange"
+  },
+  "feed:sweep-paprika": {
+   "backup": "feed:coingecko-community",
+   "tried": "no",
+   "note": "both free tiers bar showing the figures again; for the owner"
+  },
+  "feed:fed-board-h41-h8": {
+   "backup": "FRED carries the same series",
+   "tried": "no",
+   "note": "STOPS on 2027-03-31: the Federal Reserve retires the ready-made packages it reads"
+  }
+ }
+}
