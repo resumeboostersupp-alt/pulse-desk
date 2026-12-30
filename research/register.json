@@ -15284,6 +15284,45 @@
      "multipleTesting": "No test, no cell.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise1-held-back-years'.",
      "entered": "2026-12-30 by the rise1 builder, alone in its commit."
+    },
+    {
+     "id": "2026-12-30-rise1-bar-fields-against-yahoo",
+     "registered": "2026-12-30",
+     "registeredAt": "2026-12-30T03:50Z",
+     "family": "rise-2026-12-30",
+     "strategyMap": "rule",
+     "planItem": "rise1 with src23 part 1, item a: open, high, low and volume of the stored Marketstack history get a check of their own before any use. Closes have theirs (one year, passed). Entered alone in its commit with its test-ledger row, before the check's code and before any field was compared.",
+     "claim": "In the stored 15-year Marketstack history of US listings, on the days the reader calls fit, each of open, high, low and volume agrees with Yahoo's daily bar closely enough to be used. Four separate answers. Closes over the longer span are reported beside them and decide nothing.",
+     "why": "The history is the only 15-year store of the site. Only its closes were ever compared, over one year. Highs, lows and volume are wanted by the studies of rises, the strategy tests and the charts.",
+     "data": "Marketstack: the deployed store through the site's own job route. Yahoo: daily bars the project already holds from 2 December 2026 and earlier (the cached files entry-oc-yahoo, about 20 years, larger names; and cheap-stocks-yahoo, 5 years, about 3,900 stocks of every size). No market-data host is asked.",
+     "sample": "300 US listings that both hold: the first 100 of the long files and the first 200 of the five-year files not among them, each in the fixed order of tiingo-research.ts sampleKey with the seed 'rise1 bar fields 2026-12-30'. Chosen by name alone. Every day both have, 2011-12 to 2026-12-01 (the last cached day is left out: it may be a part day).",
+     "basis": "Both on one share basis: Marketstack divided by later splits by the reader; Yahoo's bars are already so on the day they were read, and are divided by the splits the store dates after that day. A day is compared only where the reader calls the field fit, and where the two closes agree inside the price check's band, because a field cannot be judged on a day the two sources are on different share bases. Days dropped for the closes are counted and shown by name.",
+     "agree": {
+      "open, high, low": "within 0.5%, or 2% where the close is under $5 (the price check's own bands)",
+      "volume": "within 10%"
+     },
+     "passRule": {
+      "enough": "at least 20,000 days over at least 150 listings",
+      "open": "at most 2% of days apart",
+      "high": "at most 2% of days apart",
+      "low": "at most 2% of days apart",
+      "volume": "at most 5% of days apart",
+      "perListing": "and no more than 10% of the listings with over a tenth of their own days apart"
+     },
+     "expected": "Written before any comparison: high and low pass with about 1% apart, open is the weakest and may fail (the first print differs by source), volume is near its line (about 4% apart, more in small names and in the oldest years).",
+     "use": "A field that passes may be used by the reader's callers. A field that fails, or has not been compared yet, comes back empty unless the caller asks for unchecked fields by name, and nothing registered may do so. The dollar volume of the list of rises needs volume only to sort names into three sizes and to keep out names under $1M a day; if volume fails, the list is still made and says so.",
+     "alsoReported": [
+      "days apart by year, by size of the listing and by price under and over $5",
+      "days the closes themselves are apart, by year",
+      "days the reader refused and why",
+      "the share of listings that land on the other side of $1M a day by Yahoo's own volume"
+     ],
+     "runs": "Volume and closes can be read from the export that is live today (body version 4). Open, high and low are in no deployed route yet: they are compared once, after the reader's route is live. Each field is judged once; a second run is a new entry.",
+     "power": "About 700,000 days over 300 listings: a share of 2% is known to within a few hundredths of a point if days were independent, and to about half a point when whole listings are the unit.",
+     "kill": "The lines are not moved after a result. A changed reader rule is a new version and a new entry.",
+     "multipleTesting": "Four data checks with fixed lines, no test statistic; nothing about returns is read.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise1-bar-fields-against-yahoo'.",
+     "entered": "2026-12-30 by the rise1 builder, alone in its commit."
     }
   ]
 }
