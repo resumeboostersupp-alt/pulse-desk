@@ -70,6 +70,7 @@ import { writtenKept } from "@/lib/kpm151/so-far.server";
 import { byEdge, EDGE_KINDS, EDGE_NAMES, countWords, hitWords, openState, recordLine, VERDICT_ID, verdictFor, type AnyEdgeKind, type Edge, type Verdict } from "@/lib/bet-verdict";
 import { verdictContext, type VerdictContext } from "@/lib/bet-verdict.server";
 import { ladderEdges, shownVerdict, type ShownVerdict } from "@/lib/bets6";
+import { lineOf } from "@/lib/algo29/show";
 import { withOwn } from "@/lib/buys14/own-buy";
 import { gateHistory } from "@/lib/bets7";
 import { pairCheckOf } from "@/lib/best-bets";
@@ -532,14 +533,19 @@ function visitorVerdicts(s: Stored, ctx: VerdictContext | null, now: number): Sh
 export function boardVerdicts(s: Stored, ctx: VerdictContext | null, now: number): Map<string, ShownVerdict> {
   const base = visitorVerdicts(s, ctx, now);
   // buys14 (2026-12-28-buys14-own-chance-buy-shown): null until one of our own forecasts has passed its after-fee test.
-  const own = ctx?.own;
-  if (!own) return base;
+  const own = ctx?.own, scores = ctx?.scores;
+  if (!own && !scores) return base;
   let out = ownKept.get(base);
   if (!out) {
     out = new Map(base);
-    for (const r of s.rows) {
+    if (own) for (const r of s.rows) {
       const key = `${r.venue}|${r.id}`, v = base.get(key);
       if (v) out.set(key, withOwn(v, r, own, now));
+    }
+    // algo29: our own chance on a game, as a line on the row; never a change of the call.
+    if (scores?.games.length) for (const r of s.rows) {
+      const key = `${r.venue}|${r.id}`, v = out.get(key), score = v ? lineOf(r, scores, v.call !== "NO BET") : null;
+      if (v && score) out.set(key, { ...v, score });
     }
     ownKept.set(base, out);
   }

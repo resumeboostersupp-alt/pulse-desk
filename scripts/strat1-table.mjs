@@ -11,6 +11,8 @@ import { bondVerdict } from "../src/lib/strat2/said.ts";
 const ROOT = fileURLToPath(new URL("../", import.meta.url)), read = (p) => JSON.parse(readFileSync(ROOT + p, "utf8"));
 /** Tests registered after the fairness audit of 2026-12-29 and priced on the shared bench or against like stocks. Their own files say what they could not see. */
 export const FAIR_SINCE = new Set(["2026-12-30-rise3-after-results", "2026-12-30-rise4-after-company-news", "2026-12-30-sig25-faulty-ones-again"]);
+/** algo29: a chance for a running game that held up against two plain opponents on seasons kept aside; it says nothing about a price. */
+export const NO_PRICE_SINCE = new Set(["2026-12-30-algo29-score-chance-history", "2026-12-30-algo29-before-start-history"]);
 /** A batch whose questions belong to different strategies: the strategy names its own part ("part": "Q1") and gets that part's verdict. */
 export const PARTS = { "2026-12-30-strat2-bond-batch": (part) => ({ "did not pass": "fair", "too few to tell": "unfair", passed: "fragile" })[bondVerdict(part)] };
 export const WORDS = {
@@ -25,7 +27,7 @@ export async function build(entries = read("research/register.json").entries, ha
   const kinds = new Map(), kindOf = async (id) => {
     if (kinds.has(id)) return kinds.get(id);
     const call = audit.get(id), verdict = (await verdictFor(id, entries)).verdict;
-    const k = FAIR_SINCE.has(id) || call === "fair test and failed" || (call !== "not a fair test" && call !== "fragile pass" && verdict === "did not pass") ? "fair" : call === "pass that holds, not about profit" ? "size" : call === "fragile pass" ? "fragile" : call === "not a fair test" || verdict === "too few to tell" ? "unfair" : verdict === "running" ? "live" : verdict === "not yet run" ? "notrun" : `? ${verdict}`;
+    const k = FAIR_SINCE.has(id) || call === "fair test and failed" || (call !== "not a fair test" && call !== "fragile pass" && verdict === "did not pass") ? "fair" : call === "pass that holds, not about profit" || NO_PRICE_SINCE.has(id) ? "size" : call === "fragile pass" ? "fragile" : call === "not a fair test" || verdict === "too few to tell" ? "unfair" : verdict === "running" ? "live" : verdict === "not yet run" ? "notrun" : `? ${verdict}`;
     if (k.startsWith("?")) wrong.push(`${id}: no word for the verdict ${verdict}`);
     kinds.set(id, k); return k;
   };
