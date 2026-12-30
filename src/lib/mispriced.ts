@@ -256,6 +256,44 @@ export function restStated(venue: string, m: Record<string, unknown>): boolean {
   return text.split(/[.;]\s/).some((line) => REST_RULE.test(line) && /\bresolves? (?:to )?["“]?yes\b/i.test(line) && !/\bresolves? (?:to )?["“]?no\b/i.test(line));
 }
 
+/** One outcome as its exchange lists it: its label and its own first rule. */
+export type NamedOutcome = { id: string; label: string; rule: string };
+const oneSpace = (s: string) => s.replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
+const groupName = (s: string) => oneSpace(s).replace(/^the /, "").replace(/ conference$/, "");
+const THEN_YES = String.raw`,? then (?:the|this) market resolves to ["“]?yes["”]?\.?$`;
+const OUTSIDE = new RegExp(String.raw`^if any (?:[\w'.-]+ ){0,4}team outside (?:of )?(.+?) (wins .+?)${THEN_YES}`, "i");
+const OTHER_CONFERENCE = new RegExp(String.raw`^if an independent or (?:a|any) team from any conference other than (.+?) (wins .+?)${THEN_YES}`, "i");
+const NONE_NAMED = new RegExp(String.raw`^if none of the [a-z]+(?: [a-z]+)? named in this event (?:is|are) (.+?)${THEN_YES}`, "i");
+/**
+ * kpm3-b: three more ways Kalshi says an outcome wins when none of the others does, read on 2026-12-30: "any team outside
+ * the A, B and C wins", "an Independent or a team from any conference other than A, B and C wins" (without "an
+ * Independent" a team of no conference is left out, so that is refused), and "none of the officials named in this event
+ * is ...". The sentence proves nothing alone: every group it names must be an outcome of the set, and for the last one
+ * every other outcome the exchange lists; and each of those must be settled by the very same words (the same title won,
+ * the same act by the same date), or a winner could fall between them. Pure.
+ */
+export function restCovers(rest: NamedOutcome, listed: readonly NamedOutcome[], ours: readonly string[]): boolean {
+  const text = oneSpace(rest.rule);
+  const others = listed.filter((o) => o.id !== rest.id);
+  const inSet = new Set(ours);
+  if (!inSet.has(rest.id) || !others.length) return false;
+  const same = (o: NamedOutcome, clause: string) => {
+    const said = oneSpace(o.rule);
+    const at = said.indexOf(clause);
+    const before = at < 0 ? "" : said.slice(0, at);
+    // It says so of the outcome itself, and says it happens: "if Alice is not ..." is the opposite.
+    if (!before.includes(groupName(o.label)) || /\b(?:not|no|nobody|none|never|neither|unless|except|excluding|outside|other than|without)\b/.test(before)) return false;
+    // The clause ends where the sentence does: the same words with a condition after them are another bet.
+    return /^,? then (?:the|this) market resolves to ["“]?yes/.test(said.slice(at + clause.length));
+  };
+  const none = NONE_NAMED.exec(text);
+  if (none) return others.every((o) => inSet.has(o.id) && same(o, none[1]));
+  const m = OUTSIDE.exec(text) ?? OTHER_CONFERENCE.exec(text);
+  if (!m) return false;
+  const named = m[1].split(/,\s*(?:(?:and|or)\s+)?|\s+(?:and|or)\s+/).map(groupName);
+  return named.every((n) => n !== "" && others.some((o) => inSet.has(o.id) && groupName(o.label) === n && same(o, m[2])));
+}
+
 /** `feeRate`: a Kalshi outcome's series rate when stored (dataaudit3 item 5); 0.07 when null. */
 export type FieldRow = { venue: string; eventId: string; event: string; url: string; closesAt: string | null; outcomes: Array<{ id: string; label: string; ask: number | null; feeRate?: number | null }> };
 export type FieldCandidate = FieldRow & { asks: number; fees: number; net: number; exhaustive: boolean };

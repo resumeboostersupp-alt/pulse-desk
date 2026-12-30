@@ -16,7 +16,7 @@ import { ladderLogRow } from "@/lib/audit20/gap-rows";
 import { crossLogRow, fieldLogRow, recordLadder } from "@/lib/audit22/record-rows";
 import { bookOrder, bookWords, readBooks, type BookReads } from "@/lib/audit21/gap-books";
 import { cashEarned, ruleFlags, rulesDiffer, walkPair, type Leg, type Level, type Step } from "@/lib/gap-math";
-import { fieldComplete, fieldLocked, outcomeState, restStated, findDeadlinePairs, findFieldYes, findThresholdPairs, pairLocked, type LockedRow, type StoredBet } from "@/lib/mispriced";
+import { fieldComplete, fieldLocked, outcomeState, restCovers, restStated, findDeadlinePairs, findFieldYes, findThresholdPairs, pairLocked, type LockedRow, type StoredBet } from "@/lib/mispriced";
 import { asOfFor, BET_FIELDS_STATE_KEY, cleanBets, emptyRead, FIELD_RULE_SQL, eventsRead, fieldsDue, fieldsFresh, isBetFieldsState, type BetFieldsState, EXCHANGE_HOST, exchangeRefusals, getJson as fetchJson, gradeChecks, gradeRows, isCover, overdueSql, recheckSql, isRefusal, kalshiStep, keptPause, keyHost, mayPrunePass, notePause, openOnExchange, parseKept, pastCeiling, pausesNow, polymarketGradeUrl, readKalshiMarkets, readPolymarketMarkets, staleListedIds, timeLeft } from "@/lib/bets-guard";
 import { flushCounts, type Share } from "@/lib/exchange-pacer";
 import { RECHECK_PER_ASK, spareOf, type Stored } from "@/lib/audit23/settle-check";
@@ -1934,8 +1934,10 @@ async function relatedGapsLive(sql: Sql, venueIn?: string, deadline = Date.now()
       if (!Array.isArray(list)) continue;
       // A list cut short is not the whole list. Only a stored final No means an outcome cannot win (outcomeState).
       if (list.length >= 200 || (res.body as { cursor?: unknown } | null)?.cursor) continue;
-      const live = list.map((m) => ({ id: String(m?.ticker ?? ""), state: outcomeState("kalshi", m ?? {}), rest: restStated("kalshi", m ?? {}) }));
-      whole.set(`kalshi|${f.eventId}`, fieldComplete(f.outcomes.map((o) => o.id), live, false));
+      const ours = f.outcomes.map((o) => o.id);
+      const named = list.map((m) => ({ id: String(m?.ticker ?? ""), label: String(m?.yes_sub_title ?? ""), rule: String(m?.rules_primary ?? "") }));
+      const live = list.map((m, i) => ({ id: named[i].id, state: outcomeState("kalshi", m ?? {}), rest: restStated("kalshi", m ?? {}) || restCovers(named[i], named, ours) }));
+      whole.set(`kalshi|${f.eventId}`, fieldComplete(ours, live, false));
     }
     await saveRefusals(sql).catch(() => undefined);
     out.note = notes.join("; ");
