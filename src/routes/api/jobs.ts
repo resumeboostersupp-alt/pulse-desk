@@ -173,7 +173,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=sec-filings-on|sec-filings-off switches the SEC filing-history backfill (history/sec-filings.server.ts; off
 //                                                  until the owner decides).
 //   /api/jobs?mode=ftd-on|ftd-off                 switches the SEC fails-to-deliver reader (history/ftd.server.ts; off until the owner decides).
-//   /api/jobs?datafound=j1|j5                     runs a registered stage C study from the store; kept in kv datafound-study:<id>.
+//   /api/jobs?datafound=j1|j5                     runs a registered stage C study from the store; kept in kv datafound-study:<id>. J1 is scored once.
+//   /api/jobs?datafound=j1-stored|j5-stored       reads what such a run left behind, or null if there was none. Runs nothing.
 //   /api/jobs?mode=features-on|features-off       switches the shared feature table's nightly writer (features/write.server.ts).
 //   /api/jobs?mode=src5-gate-settle&dry=1|&write=1  free sources round 5: Kalshi's own settlement fields for the props
 //                                                  gate's units that settled neither yes nor no, at most 4 requests through
@@ -1320,6 +1321,13 @@ export const Route = createFileRoute("/api/jobs")({
             return Response.json({ ok: true, scorecard: await callScorecardCached(await getSql()) }, { headers: { "cache-control": "no-store" } });
           }
           const study = params.get("datafound");
+          if (study === "j1-stored" || study === "j5-stored") {
+            // earn4: only reads what an earlier run left; it never runs the study.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/history/studies.server")]);
+            return Response.json({ ok: true, ...(await m.storedStudy(await getSql(), study === "j1-stored" ? "j1" : "j5")) }, { headers: { "cache-control": "no-store" } });
+          }
           if (study === "j1" || study === "j5") {
             const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/history/studies.server")]);
             const sql = await getSql();

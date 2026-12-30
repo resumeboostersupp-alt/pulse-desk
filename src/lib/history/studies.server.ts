@@ -20,7 +20,17 @@ async function closeMap(sql: Sql, pairs: ReadonlyArray<[string, string]>): Promi
   return out;
 }
 
+type Kept = { ranAt?: string; A1?: { passes: boolean | null }; A2?: { passes: boolean | null } };
+/** earn4: what an earlier run left behind, read only: nothing is worked out. `stored` is null when the study was never run. */
+export async function storedStudy(sql: Sql, id: "j1" | "j5"): Promise<{ id: string; stored: Kept | null; at: string | null }> {
+  const [row] = await sql<{ value: unknown; at: string }>`select value, at::text as at from kv where key = ${`datafound-study:${id}`}`;
+  return { id, stored: row ? ((typeof row.value === "string" ? JSON.parse(row.value) : row.value) as Kept) : null, at: row?.at ?? null };
+}
+
 export async function runJ1(sql: Sql): Promise<unknown> {
+  // earn4: scored once. An answer with a verdict in it is given back, never worked out again over it.
+  const { stored } = await storedStudy(sql, "j1");
+  if (stored?.A1?.passes != null || stored?.A2?.passes != null) return { ...stored, already: true };
   // clock 1: the rows on the reading of the SEC's clock this test was registered with (earn3).
   const rows = await sql<{ symbol: string; accepted_at: unknown; session: unknown }>`select symbol, accepted_at, session from filing_reactions where symbol <> '' and ret is not null and spy_ret is not null and clock = 1`;
   const items = rows.map((r) => {

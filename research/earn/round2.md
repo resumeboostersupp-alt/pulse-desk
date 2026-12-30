@@ -23,7 +23,7 @@ the stored times are 4 hours late in summer and 5 in winter. Public bug reports 
 - It can be a session late: a paper from before the open or late morning may be given the next day's open, and a results
   reaction may be measured on the wrong day.
 - Read from the stored column: `sec_filings.accepted_at`, `filing_queue`, `filing_features.known_at` and `entry_session`,
-  `filing_events`, `filing_reactions` (J1, already run), `small_deals`, and the studies and screens that use them.
+  `filing_events`, `filing_reactions` (J1: its rows were made; corrected in round 4, this line said the test had been run, and no record shows that), `small_deals`, and the studies and screens that use them.
 - Changed here: only what is shown (search, stock page) and the new measure of lateness, through
   `src/lib/filings/clock.ts`. An alarm counts papers whose time falls when the SEC is closed, in case its clock changes.
 - Not changed: the column and every test that reads it. Correcting it means deciding, test by test, whether a frozen
