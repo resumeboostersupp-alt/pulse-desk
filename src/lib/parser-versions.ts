@@ -214,7 +214,7 @@ export const PARSERS: Readonly<Record<string, readonly [v: number, print: string
   "rates-extra:nyfed-soma": [1, "e24c5128c9"],
   "rates-extra:td-auctioned": [1, "4434fdebed"],
   "rates-extra:td-upcoming": [1, "c799c8663e"],
-  "signals1-world": [1, "ad23aa4279"],
+  "signals1-world": [1, "919ed228bd"],
   "strategic:usaspending": [1, "4356aef0a5"],
   "weather-live:cf6": [1, "27916f28bb"],
   "weather-live:cli": [1, "f7eaf6f3f9"],
