@@ -1,3 +1,5 @@
+import { paperOf } from "../rise/papers-kinds.ts";
+import { wanted } from "../filings/new.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { nyToUtc } from "../halts.ts";
@@ -29,6 +31,20 @@ test("the filing list: kept forms since 2019 only; the acceptance time read as t
   assert.equal(rows[0].accepted_raw, "2024-10-31T16:30:12.000Z");
   assert.equal(acceptedAt("nonsense"), null);
   assert.deepEqual(digestFilings("1", null), []);
+});
+
+test("the filing list keeps takeover papers from the lists already read, first papers only (rise9)", () => {
+  const kept = ["425", "S-4", "F-4", "DEFM14A", "PREM14A", "DEFM14C", "PREM14C", "SC TO-I", "SC TO-T", "SC TO-C", "SC 14D9", "SC 13E3"], forms = [...kept, "S-4/A", "SC TO-T/A", "SC 14D9/A", "DEF 14A", "DEFA14A", "S-8", "S-4 POS"];
+  const json = { filings: { recent: {
+    accessionNumber: forms.map((_, i) => `0000000002-26-${String(i).padStart(6, "0")}`),
+    filingDate: forms.map(() => "2026-06-02"), reportDate: forms.map(() => ""), acceptanceDateTime: forms.map(() => "2026-06-02T16:30:00.000Z"),
+    form: forms, items: forms.map(() => ""), primaryDocument: forms.map(() => "a.htm"),
+  } } };
+  assert.deepEqual(digestFilings("2", json).map((r) => r.form), kept);
+  // the study's own kind reads every one of them
+  assert.ok(kept.every((f) => paperOf(f) === "takeover-paper"));
+  // and none is looked for by the same-day reader: that would ask for one more list a paper
+  assert.ok(kept.every((f) => !wanted(f)));
 });
 
 test("the filing list keeps Form D and the Schedule 13D/13G form names EDGAR has used since December 2024 (smalldeals)", () => {

@@ -9,8 +9,11 @@ import { closeMinuteOf, isSession, newYorkNow, nextSession, previousSession } fr
  * Forms kept (amendments by the same rule). Everything else on the list is skipped. smalldeals stage B added Form D
  * (exempt offerings), F-1 / F-3 (foreign issuers' registrations) and SCHEDULE 13D / 13G: since the structured-data
  * switch of December 2024 EDGAR files beneficial-ownership reports under those names, not "SC 13D" (both kept).
+ * rise9 added takeover and merger papers, first papers only (an amended one says nothing new for a study). They are on the
+ * lists already read, so nothing more is asked. A paper that names two listed companies is on both lists but is stored once,
+ * under the company whose list is read first (the accession is the table's key).
  */
-export const KEPT_FORMS = /^(8-K|4|10-Q|10-K|6-K|20-F|S-1|S-3|F-1|F-3|424B[1-8]|SC 13D|SC 13G|SCHEDULE 13D|SCHEDULE 13G|D)(\/A)?$/;
+export const KEPT_FORMS = /^((8-K|4|10-Q|10-K|6-K|20-F|S-1|S-3|F-1|F-3|424B[1-8]|SC 13D|SC 13G|SCHEDULE 13D|SCHEDULE 13G|D)(\/A)?|425|S-4|F-4|(DEFM|PREM)14[AC]|SC TO-[ITC]|SC 14D9|SC 13E3)$/;
 /** Filings before this day are not kept (size: see the retention list on the Data status view). */
 export const FILINGS_FROM = "2019-01-01";
 
