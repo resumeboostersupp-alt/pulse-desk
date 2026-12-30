@@ -1,0 +1,664 @@
+{
+ "registerId": "2026-12-30-strat2-bond-batch",
+ "tests": 1612,
+ "programs": {
+  "decisionsApart": 0,
+  "benchApart": 0,
+  "first": []
+ },
+ "cells": [
+  {
+   "id": "Q1",
+   "calls": 383,
+   "counts": {
+    "bought": 383,
+    "could not be bought": 0,
+    "refused": 2,
+    "open": 0
+   },
+   "refused": {
+    "no such name": 2
+   },
+   "cost": 0.0000391645,
+   "from": "1972-01-31",
+   "to": "2022-05-31",
+   "parts": [
+    {
+     "over": "own",
+     "before": {
+      "days": 383,
+      "mean": 0.00166204,
+      "error": 0.00133827,
+      "degrees": 135.455,
+      "t": 1.24193,
+      "p": 0.108205,
+      "calls": 383,
+      "middle": 0.00159106,
+      "shareAhead": 0.530026,
+      "worstTenth": -0.0261376
+     },
+     "after": {
+      "days": 383,
+      "mean": 0.00162259,
+      "error": 0.00133822,
+      "degrees": 135.455,
+      "t": 1.2125,
+      "p": 0.113716,
+      "calls": 383,
+      "middle": 0.00155162,
+      "shareAhead": 0.530026,
+      "worstTenth": -0.026176
+     },
+     "halves": [
+      0.00348821,
+      -0.000233305
+     ]
+    },
+    {
+     "over": "cash",
+     "before": {
+      "days": 383,
+      "mean": 0.00405968,
+      "error": 0.00130761,
+      "degrees": 135.455,
+      "t": 3.10467,
+      "p": 0.00116002,
+      "calls": 383,
+      "middle": 0.00450742,
+      "shareAhead": 0.590078,
+      "worstTenth": -0.0256084
+     },
+     "after": {
+      "days": 383,
+      "mean": 0.00402024,
+      "error": 0.00130755,
+      "degrees": 135.455,
+      "t": 3.07462,
+      "p": 0.00127487,
+      "calls": 383,
+      "middle": 0.00446788,
+      "shareAhead": 0.587467,
+      "worstTenth": -0.0256469
+     },
+     "halves": [
+      0.00371205,
+      0.00432682
+     ]
+    }
+   ],
+   "p": 0.113716,
+   "adjusted": 1,
+   "adjustedInBatch": 0.454863,
+   "verdict": "cannot tell",
+   "fails": [
+    "not twice its error against every opponent",
+    "not ahead in both halves",
+    "its p does not survive the correction"
+   ],
+   "top": 0.00382397,
+   "worst": "own",
+   "funds": {
+    "id": "Q1",
+    "calls": 155,
+    "counts": {
+     "bought": 155,
+     "could not be bought": 0,
+     "refused": 2,
+     "open": 0
+    },
+    "refused": {
+     "no such name": 2
+    },
+    "cost": 0.0000322581,
+    "from": "2002-08-30",
+    "to": "2022-05-31",
+    "parts": [
+     {
+      "over": "own",
+      "before": {
+       "days": 155,
+       "mean": 0.000664592,
+       "error": 0.00163546,
+       "degrees": 53.7267,
+       "t": 0.406364,
+       "p": 0.343045,
+       "calls": 155,
+       "middle": 0.00134996,
+       "shareAhead": 0.541935,
+       "worstTenth": -0.0201343
+      },
+      "after": {
+       "days": 155,
+       "mean": 0.000632221,
+       "error": 0.00163541,
+       "degrees": 53.7267,
+       "t": 0.386583,
+       "p": 0.350296,
+       "calls": 155,
+       "middle": 0.00131756,
+       "shareAhead": 0.541935,
+       "worstTenth": -0.020166
+      },
+      "halves": [
+       0.00324457,
+       -0.00194663
+      ]
+     },
+     {
+      "over": "cash",
+      "before": {
+       "days": 155,
+       "mean": 0.00311022,
+       "error": 0.001634,
+       "degrees": 53.7267,
+       "t": 1.90344,
+       "p": 0.031173,
+       "calls": 155,
+       "middle": 0.00412709,
+       "shareAhead": 0.6,
+       "worstTenth": -0.0171193
+      },
+      "after": {
+       "days": 155,
+       "mean": 0.00307785,
+       "error": 0.00163395,
+       "degrees": 53.7267,
+       "t": 1.88369,
+       "p": 0.0325118,
+       "calls": 155,
+       "middle": 0.00409464,
+       "shareAhead": 0.6,
+       "worstTenth": -0.017151
+      },
+      "halves": [
+       0.00540415,
+       0.000781373
+      ]
+     }
+    ],
+    "p": 0.350296
+   }
+  },
+  {
+   "id": "Q2",
+   "calls": 605,
+   "counts": {
+    "bought": 605,
+    "could not be bought": 0,
+    "refused": 0,
+    "open": 0
+   },
+   "refused": {},
+   "cost": 0.000138843,
+   "from": "1976-06-30",
+   "to": "2026-10-30",
+   "parts": [
+    {
+     "over": "group",
+     "before": {
+      "days": 605,
+      "mean": 0.000929199,
+      "error": 0.000806609,
+      "degrees": 209.965,
+      "t": 1.15198,
+      "p": 0.125319,
+      "calls": 605,
+      "middle": 0.000795014,
+      "shareAhead": 0.522314,
+      "worstTenth": -0.0219854
+     },
+     "after": {
+      "days": 605,
+      "mean": 0.000789508,
+      "error": 0.000806476,
+      "degrees": 209.965,
+      "t": 0.97896,
+      "p": 0.164363,
+      "calls": 605,
+      "middle": 0.000654473,
+      "shareAhead": 0.520661,
+      "worstTenth": -0.0221202
+     },
+     "halves": [
+      0.000481836,
+      0.00109616
+     ]
+    },
+    {
+     "over": "own",
+     "before": {
+      "days": 605,
+      "mean": 0.000093632,
+      "error": 0.0012637,
+      "degrees": 209.965,
+      "t": 0.0740938,
+      "p": 0.470503,
+      "calls": 605,
+      "middle": 0.000646723,
+      "shareAhead": 0.512397,
+      "worstTenth": -0.0371453
+     },
+     "after": {
+      "days": 605,
+      "mean": -0.0000460591,
+      "error": 0.00126352,
+      "degrees": 209.965,
+      "t": -0.0364529,
+      "p": 0.514522,
+      "calls": 605,
+      "middle": 0.000507193,
+      "shareAhead": 0.510744,
+      "worstTenth": -0.03728
+     },
+     "halves": [
+      0.00242889,
+      -0.00251284
+     ]
+    }
+   ],
+   "p": 0.514522,
+   "adjusted": 1,
+   "adjustedInBatch": 0.665066,
+   "verdict": "cannot tell",
+   "fails": [
+    "not twice its error against every opponent",
+    "not ahead in both halves",
+    "not ahead on the real funds",
+    "its p does not survive the correction"
+   ],
+   "top": 0.00203243,
+   "worst": "own",
+   "funds": {
+    "id": "Q2",
+    "calls": 238,
+    "counts": {
+     "bought": 237,
+     "could not be bought": 0,
+     "refused": 1,
+     "open": 0
+    },
+    "refused": {
+     "doubt: a print that did not hold": 1
+    },
+    "cost": 0.0000798319,
+    "from": "2007-01-31",
+    "to": "2026-10-30",
+    "parts": [
+     {
+      "over": "group",
+      "before": {
+       "days": 234,
+       "mean": 0.000101879,
+       "error": 0.00191362,
+       "degrees": 81.4639,
+       "t": 0.0532391,
+       "p": 0.478836,
+       "calls": 234,
+       "middle": -0.00193259,
+       "shareAhead": 0.478632,
+       "worstTenth": -0.0318328
+      },
+      "after": {
+       "days": 234,
+       "mean": 0.0000218567,
+       "error": 0.00191343,
+       "degrees": 81.4639,
+       "t": 0.0114228,
+       "p": 0.495457,
+       "calls": 234,
+       "middle": -0.00201208,
+       "shareAhead": 0.474359,
+       "worstTenth": -0.0319142
+      },
+      "halves": [
+       0.000506832,
+       -0.000463119
+      ]
+     },
+     {
+      "over": "own",
+      "before": {
+       "days": 237,
+       "mean": -0.000304391,
+       "error": 0.00249492,
+       "degrees": 81.7231,
+       "t": -0.122004,
+       "p": 0.548402,
+       "calls": 237,
+       "middle": -0.00242503,
+       "shareAhead": 0.455696,
+       "worstTenth": -0.0426247
+      },
+      "after": {
+       "days": 237,
+       "mean": -0.000384411,
+       "error": 0.00249472,
+       "degrees": 81.7231,
+       "t": -0.15409,
+       "p": 0.56104,
+       "calls": 237,
+       "middle": -0.00250488,
+       "shareAhead": 0.455696,
+       "worstTenth": -0.0427014
+      },
+      "halves": [
+       0.00173603,
+       -0.00248704
+      ]
+     }
+    ],
+    "p": 0.56104
+   }
+  },
+  {
+   "id": "Q3",
+   "calls": 593,
+   "counts": {
+    "bought": 592,
+    "could not be bought": 0,
+    "refused": 1,
+    "open": 0
+   },
+   "refused": {
+    "no price before it": 1
+   },
+   "cost": 0.0000733697,
+   "from": "1977-06-30",
+   "to": "2026-10-30",
+   "parts": [
+    {
+     "over": "cash",
+     "before": {
+      "days": 592,
+      "mean": -0.0000986216,
+      "error": 0.00061328,
+      "degrees": 205.398,
+      "t": -0.16081,
+      "p": 0.5638,
+      "calls": 592,
+      "middle": -0.000296068,
+      "shareAhead": 0.493243,
+      "worstTenth": -0.0149712
+     },
+     "after": {
+      "days": 592,
+      "mean": -0.000172394,
+      "error": 0.000613235,
+      "degrees": 205.398,
+      "t": -0.281122,
+      "p": 0.61055,
+      "calls": 592,
+      "middle": -0.000371249,
+      "shareAhead": 0.488176,
+      "worstTenth": -0.0150486
+     },
+     "halves": [
+      0.00186945,
+      -0.00221424
+     ]
+    }
+   ],
+   "p": 0.61055,
+   "adjusted": 1,
+   "adjustedInBatch": 0.665066,
+   "verdict": "cannot tell",
+   "fails": [
+    "not twice its error against every opponent",
+    "not ahead in both halves",
+    "not ahead on the real funds",
+    "its p does not survive the correction"
+   ],
+   "top": 0.000836378,
+   "worst": "cash",
+   "funds": {
+    "id": "Q3",
+    "calls": 227,
+    "counts": {
+     "bought": 226,
+     "could not be bought": 0,
+     "refused": 1,
+     "open": 0
+    },
+    "refused": {
+     "no price before it": 1
+    },
+    "cost": 0.000114014,
+    "from": "2007-12-31",
+    "to": "2026-10-30",
+    "parts": [
+     {
+      "over": "cash",
+      "before": {
+       "days": 226,
+       "mean": -0.00282727,
+       "error": 0.00093904,
+       "degrees": 77.5785,
+       "t": -3.01081,
+       "p": 0.998242,
+       "calls": 226,
+       "middle": -0.00257119,
+       "shareAhead": 0.433628,
+       "worstTenth": -0.0165301
+      },
+      "after": {
+       "days": 226,
+       "mean": -0.00294122,
+       "error": 0.000938982,
+       "degrees": 77.5785,
+       "t": -3.13234,
+       "p": 0.998777,
+       "calls": 226,
+       "middle": -0.00268465,
+       "shareAhead": 0.429204,
+       "worstTenth": -0.0166472
+      },
+      "halves": [
+       -0.0021977,
+       -0.00368473
+      ]
+     }
+    ],
+    "p": 0.998777
+   }
+  },
+  {
+   "id": "Q4",
+   "calls": 485,
+   "counts": {
+    "bought": 485,
+    "could not be bought": 0,
+    "refused": 0,
+    "open": 0
+   },
+   "refused": {},
+   "cost": 0.001,
+   "from": "1962-02-20",
+   "to": "2002-06-21",
+   "parts": [
+    {
+     "over": "own",
+     "before": {
+      "days": 485,
+      "mean": 0.000778268,
+      "error": 0.000523822,
+      "degrees": 484,
+      "t": 1.48575,
+      "p": 0.0689982,
+      "calls": 485,
+      "middle": -0.000244104,
+      "shareAhead": 0.492784,
+      "worstTenth": -0.0124901
+     },
+     "after": {
+      "days": 485,
+      "mean": -0.000223233,
+      "error": 0.000523299,
+      "degrees": 484,
+      "t": -0.426589,
+      "p": 0.665066,
+      "calls": 485,
+      "middle": -0.00124458,
+      "shareAhead": 0.435052,
+      "worstTenth": -0.0134784
+     },
+     "halves": [
+      -0.00171933,
+      0.00126671
+     ]
+    },
+    {
+     "over": "cash",
+     "before": {
+      "days": 485,
+      "mean": 0.001069,
+      "error": 0.000524579,
+      "degrees": 484,
+      "t": 2.03783,
+      "p": 0.0210552,
+      "calls": 485,
+      "middle": 0.000115273,
+      "shareAhead": 0.534021,
+      "worstTenth": -0.0121416
+     },
+     "after": {
+      "days": 485,
+      "mean": 0.0000675009,
+      "error": 0.000524056,
+      "degrees": 484,
+      "t": 0.128805,
+      "p": 0.448783,
+      "calls": 485,
+      "middle": -0.000884919,
+      "shareAhead": 0.468041,
+      "worstTenth": -0.0131306
+     },
+     "halves": [
+      -0.00146404,
+      0.00159274
+     ]
+    }
+   ],
+   "p": 0.665066,
+   "adjusted": 1,
+   "adjustedInBatch": 0.665066,
+   "verdict": "did not pass",
+   "fails": [
+    "not twice its error against every opponent",
+    "not ahead in both halves",
+    "its p does not survive the correction"
+   ],
+   "top": 0.000637593,
+   "worst": "own",
+   "funds": {
+    "id": "Q4",
+    "calls": 193,
+    "counts": {
+     "bought": 193,
+     "could not be bought": 0,
+     "refused": 0,
+     "open": 0
+    },
+    "refused": {},
+    "cost": 0.001,
+    "from": "1986-06-23",
+    "to": "2002-06-21",
+    "parts": [
+     {
+      "over": "own",
+      "before": {
+       "days": 193,
+       "mean": 0.00692403,
+       "error": 0.000786432,
+       "degrees": 192,
+       "t": 8.80437,
+       "p": 3.84213e-16,
+       "calls": 193,
+       "middle": 0.00671135,
+       "shareAhead": 0.746114,
+       "worstTenth": -0.00644189
+      },
+      "after": {
+       "days": 193,
+       "mean": 0.0059162,
+       "error": 0.000785646,
+       "degrees": 192,
+       "t": 7.53037,
+       "p": 9.62512e-13,
+       "calls": 193,
+       "middle": 0.00570372,
+       "shareAhead": 0.720207,
+       "worstTenth": -0.00743637
+      },
+      "halves": [
+       0.00625538,
+       0.00558052
+      ]
+     },
+     {
+      "over": "cash",
+      "before": {
+       "days": 193,
+       "mean": 0.00754415,
+       "error": 0.0007867,
+       "degrees": 192,
+       "t": 9.58962,
+       "p": 2.41596e-18,
+       "calls": 193,
+       "middle": 0.00738907,
+       "shareAhead": 0.756477,
+       "worstTenth": -0.00586676
+      },
+      "after": {
+       "days": 193,
+       "mean": 0.00653632,
+       "error": 0.000785914,
+       "degrees": 192,
+       "t": 8.31683,
+       "p": 8.19444e-15,
+       "calls": 193,
+       "middle": 0.00638184,
+       "shareAhead": 0.740933,
+       "worstTenth": -0.00686141
+      },
+      "halves": [
+       0.00680051,
+       0.00627484
+      ]
+     }
+    ],
+    "p": 9.62512e-13
+   }
+  }
+ ],
+ "shortWithoutTheHalfPoint": {
+  "over": "cash",
+  "before": {
+   "days": 592,
+   "mean": 0.0014739,
+   "error": 0.000603827,
+   "degrees": 205.398,
+   "t": 2.44093,
+   "p": 0.00774825,
+   "calls": 592,
+   "middle": 0.00113073,
+   "shareAhead": 0.554054,
+   "worstTenth": -0.0132059
+  },
+  "after": {
+   "days": 592,
+   "mean": 0.00140001,
+   "error": 0.000603784,
+   "degrees": 205.398,
+   "t": 2.31873,
+   "p": 0.0106966,
+   "calls": 592,
+   "middle": 0.0010581,
+   "shareAhead": 0.550676,
+   "worstTenth": -0.0132792
+  },
+  "halves": [
+   0.00289908,
+   -0.0000990545
+  ]
+ }
+}
