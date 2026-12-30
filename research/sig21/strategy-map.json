@@ -1,12 +1,12 @@
 {
- "upTo": "2026-12-30-earn3-sector-waves-right-clock",
- "entries": 745,
- "strategies": 357,
+ "upTo": "2026-12-30-rise7-after-rises-with-no-cause",
+ "entries": 747,
+ "strategies": 358,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
-  "described": 96,
+  "described": 97,
   "rule": 176
  },
  "counts": {
@@ -1331,6 +1331,11 @@
      "2026-12-30-rise5-crash-rebounds",
      "after",
      "too few to tell"
+    ],
+    [
+     "2026-12-30-rise7-after-rises-with-no-cause",
+     "after",
+     "did not pass"
     ]
    ]
   },
@@ -1383,6 +1388,11 @@
      "2026-12-30-rise5-crash-rebounds",
      "after",
      "too few to tell"
+    ],
+    [
+     "2026-12-30-rise7-after-rises-with-no-cause",
+     "after",
+     "did not pass"
     ]
    ]
   },
@@ -1424,6 +1434,11 @@
      "2026-12-30-rise5-crash-rebounds",
      "after",
      "too few to tell"
+    ],
+    [
+     "2026-12-30-rise7-after-rises-with-no-cause",
+     "after",
+     "did not pass"
     ]
    ]
   },

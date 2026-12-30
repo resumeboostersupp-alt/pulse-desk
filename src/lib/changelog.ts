@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Big one-day rises and what we found beside them",
+    changes: [
+      { kind: "feature", text: "A stock's page now lists its big one-day rises since 2019 and what we found beside each: results, a filing, its industry, the market. Where we found nothing it says so, and how often that is the case." },
+      { kind: "model", text: "We looked for a cause beside 6,435 one-day rises of 15% or more. 47% had company news, 16% moved with their industry or the market, and 37% had nothing we could name. On ordinary days that is 85%." },
+      { kind: "model", text: "Buying the day after a jump with no cause found did not pay. On average it was level with similar stocks, and more than half fell over the next week, month and three months." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Company news tests run again on the right clock",
     changes: [
       { kind: "model", text: "We ran our tests of what stocks do after company news once more, with the SEC's filing times read right. The answer is the same: neither results nor seven kinds of news were followed by a gain or loss clear enough to act on." },
