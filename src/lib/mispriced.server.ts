@@ -1,7 +1,7 @@
 // The board "Where the market is wrong, and where it has been", assembled for one exchange tab. Three parts, strongest
 // evidence first, each with its own time budget: one that fails says so, and the others still show. Never throws.
 import type { Sql } from "@/lib/db";
-import { fromGapLog, disagreeRows, lockedHeadline, setFresh, setProven, sortLocked, withCash, type DisagreeRow, type LockedRow } from "@/lib/mispriced";
+import { CATCH_ALL, fromGapLog, disagreeRows, lockedHeadline, restStated, setFresh, setProven, sortLocked, withCash, type DisagreeRow, type LockedRow } from "@/lib/mispriced";
 import { atlasRates, auditRates, upsetTally, type GradedLastMark, type UpsetTally, type VenueRates } from "@/lib/upsets";
 
 export type Part<T> = { ok: true; data: T } | { ok: false; failed: string };
@@ -132,4 +132,28 @@ async function build(sql: Sql, venue: string | undefined): Promise<WrongBoard> {
     part("The record of past results", 12000, () => pastKept(sql, venue)),
   ]);
   return { venue: venue ?? null, at: new Date().toISOString(), locked, disagree, past };
+}
+
+export type CatchAllRules = { ok: true; labelled: number; withRule: number; accepted: number; refused: number; acceptedRules: string[]; refusedRules: string[]; note: string };
+
+/**
+ * How the sentence test (restStated) reads the stored rules of Kalshi's catch-all outcomes (kpm2-d): counts, and the
+ * wordings it refuses, each once with the most common first. Stored rows only; asks nobody and changes nothing. A stored
+ * rule is the first 400 characters of the outcome's own rule, kept for matched outcomes and ones traded in the last day.
+ */
+export async function catchAllRules(sql: Sql): Promise<CatchAllRules> {
+  const rows = (await sql.query(
+    `select b.outcome, r.rule from bets b left join bet_rules r on r.venue = b.venue and r.id = b.id
+      where b.venue = 'kalshi' and b.exclusive and (b.closes_at is null or b.closes_at > now()) and b.outcome ~* '^(other|others|any other|another|someone else|anyone else|the field|field|none of|not listed)'`,
+  )) as Array<{ outcome: string | null; rule: string | null }>;
+  const labelled = rows.filter((r) => CATCH_ALL.test(String(r.outcome ?? "").trim()));
+  const ruled = labelled.filter((r) => String(r.rule ?? "").trim());
+  const yes = ruled.filter((r) => restStated("kalshi", { rules_primary: r.rule }));
+  const no = ruled.filter((r) => !yes.includes(r));
+  const wordings = (list: typeof ruled) => {
+    const n = new Map<string, number>();
+    for (const r of list) n.set(String(r.rule), (n.get(String(r.rule)) ?? 0) + 1);
+    return [...n].sort((a, b) => b[1] - a[1]).slice(0, 60).map(([text]) => text);
+  };
+  return { ok: true, labelled: labelled.length, withRule: ruled.length, accepted: yes.length, refused: no.length, acceptedRules: wordings(yes).slice(0, 10), refusedRules: wordings(no), note: "the first 400 characters of each outcome's own rule; the live check also reads its second rule text" };
 }

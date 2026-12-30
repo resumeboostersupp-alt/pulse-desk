@@ -211,8 +211,9 @@ describe("the regular check's rows and the order of part 1", () => {
     const rows = fromGapLog(log, "t", {}, undefined, 0);
     const live: LockedRow = { ...rows[1], how: "live", profit: 1 };
     const sorted = sortLocked([...rows, live]);
-    assert.deepEqual(sorted.map((r) => r.profit), [9, 4, 1]);
-    assert.deepEqual(lockedHeadline(sorted), { count: 3, profit: 14, outlay: 450, beatCash: 0, cashKnown: 0 });
+    // The Polymarket field has no size: last, and in no sum.
+    assert.deepEqual(sorted.map((r) => [r.profit, r.noSize === true]), [[4, false], [1, false], [9, true]]);
+    assert.deepEqual(lockedHeadline(sorted), { count: 2, profit: 5, outlay: 150, beatCash: 0, cashKnown: 0 });
   });
   it("sets what the outlay would earn in cash until it pays, and counts the sets that beat it", () => {
     const rows = withCash(fromGapLog(log, "t", { "kalshi|KX-1": "2027-12-02T00:00:00Z", "polymarket|123": "2027-12-02T00:00:00Z", "polymarket|9": "2026-12-09T00:00:00Z" }, undefined, Date.parse("2026-12-02T00:00:00Z")), 0.04);
@@ -221,8 +222,8 @@ describe("the regular check's rows and the order of part 1", () => {
     assert.equal(rows[1].cash, null);
     near(rows[2].cash!, 300 * (Math.pow(1.04, 7 / 365.25) - 1));
     const h = lockedHeadline(rows);
-    assert.equal(h.cashKnown, 2);
-    assert.equal(h.beatCash, 2);
+    assert.equal(h.cashKnown, 1);
+    assert.equal(h.beatCash, 1);
     assert.equal(lockedHeadline(withCash(rows, null)).cashKnown, 0);
   });
 });
