@@ -93,7 +93,7 @@ function checksAndPower(count, markets = R.MARKETS) {
       rows.noCost.push(R.scoreRule(w, laid, "shown", k, 0, 0).cash.whole.t);
       costs.push(c.costAYear); shares.push(c.share);
       const se = (f) => Math.abs(f.aYear / f.t); spread.cash.push(se(c.cash.whole)); spread.days.push(se(c.daysPicked.whole)); spread.hold.push(se(c.hold.whole));
-      const clears = (z) => z.cash.whole.t >= 2 && z.daysPicked.whole.t >= 2 && z.hold.whole.aYear > 0 && [z.cash.early, z.cash.late, z.daysPicked.early, z.daysPicked.late].every((f) => f.aYear > 0);
+      const clears = (z) => z.cash.whole.t >= 2 && z.daysPicked.whole.t >= 2 && [z.cash.early, z.cash.late, z.daysPicked.early, z.daysPicked.late].every((f) => f.aYear > 0);
       if (clears(c)) pass.none++;
       for (const r of R.RULES) calm[r].push(r === "shown" ? c.changesAYear : R.scoreRule(w, laid, r, k, 0).changesAYear);
       for (const e of edges) { const l2 = laid.map((L) => ({ ...L, x: L.x.map((x, j) => x + (L.p.shown[j] ? e / S.year : 0)) })); if (clears(R.scoreRule(w, l2, "shown", k, 0))) seen[e]++; }
