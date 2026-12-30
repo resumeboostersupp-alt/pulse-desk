@@ -1,0 +1,49 @@
+{
+ "at": "2026-12-30T15:30:24.818Z",
+ "note": "counts only; which way a game ended was dropped as it was read",
+ "weeks": {
+  "2026-11-30": {
+   "listed": 288,
+   "past": 288,
+   "bothSettled": 248,
+   "priced": 180,
+   "days": 7
+  },
+  "2026-12-07": {
+   "listed": 216,
+   "past": 216,
+   "bothSettled": 199,
+   "priced": 178,
+   "days": 7
+  },
+  "2026-12-14": {
+   "listed": 220,
+   "past": 220,
+   "bothSettled": 205,
+   "priced": 167,
+   "days": 7
+  },
+  "2026-12-21": {
+   "listed": 113,
+   "past": 113,
+   "bothSettled": 108,
+   "priced": 93,
+   "days": 3
+  },
+  "2026-12-28": {
+   "listed": 117,
+   "past": 59,
+   "bothSettled": 0,
+   "priced": 48,
+   "days": 2
+  }
+ },
+ "priced": {
+  "games": 666,
+  "meanPriceTimesRest": 0.15016182432432437,
+  "meanWidth": 0.012327327327327173,
+  "medianWidth": 0.010000000000000009,
+  "medianHoursBeforeTenEastern": 10.347266666666666
+ },
+ "run": "Actions 52780678420"
+}
