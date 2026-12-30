@@ -20,6 +20,7 @@
 import type { BestBet, BestBetsPart, ReasonType, VenueId } from "./best-bets.ts";
 import { BEST_BETS_RULE, REASON_LABEL } from "./best-bets.ts";
 import { bhPass, groupedMean, pAbove } from "./bet-value.ts";
+import { isLateRow, type StartState } from "./game-start.ts";
 
 export const BEST_KIND = "best-bet";
 /** The first UTC day a row may be written. Registered 2026-12-12; the recorder ships after the entries. */
@@ -140,7 +141,7 @@ export function gradeBestPick(d: BestPickDetail, yes: (venue: VenueId, id: strin
 
 // ------------------------------------------------------------------ the record
 
-export type BestRecordRow = { subject: string; slot: string; detail: BestPickDetail; first: boolean; graded: boolean; void: boolean; outcome: BestOutcome | null; /** The UTC day the row was graded (dataaudit9 stage B); null before grading or when not read. */ gradedOn?: string | null };
+export type BestRecordRow = { subject: string; slot: string; detail: BestPickDetail; first: boolean; graded: boolean; void: boolean; outcome: BestOutcome | null; /** The UTC day the row was graded (dataaudit9 stage B); null before grading or when not read. */ gradedOn?: string | null; /** algo27: where the row's games stood when it was written; null when none of its bets is a game. */ start?: StartState | null };
 export type ReasonRecord = {
   type: ReasonType;
   testId: string;
@@ -165,6 +166,8 @@ export type ReasonRecord = {
   leans: { first: number; graded: number; hits: number; mean: number | null } | null;
   /** Rows written since cheap Yes bets went last in their reason, kept apart from the rest; null while there are none. */
   reordered: { first: number; graded: number; mean: number | null; meanBefore: number | null; gradedBefore: number } | null;
+  /** algo27: first rows on games not shown to be written over an hour before the start; once judged, the same reading without them. It decides nothing. */
+  late?: { first: number; without: { state: ReasonRecord["state"]; graded: number; mean: number | null } | null };
   /** "Bets listed for this reason have so far…" */
   line: string;
 };
@@ -256,7 +259,22 @@ export function reasonRecords(rows: readonly BestRecordRow[], today: string): Re
       if (r.state === "passed" && !keep[i]) r.state = "no edge";
     });
   }
-  return out.map(({ p: _p, ...r }) => ({ ...r, line: recordLine(r) }));
+  // algo27 (register 2026-12-30-algo27-prices-during-games, rule 6): the verdicts above are on every row, as registered. Beside
+  // them, once judged, the whole reading is made once more without the late games' rows; a later listing never takes a first one's place.
+  const again = due && rows.some((r) => isLateRow(r.start)) ? new Map(reasonRecords(rows.filter((r) => !isLateRow(r.start)), today).map((r) => [r.type, r])) : null;
+  return out.map(({ p: _p, ...r }) => {
+    const first = rows.filter((x) => x.first && !x.detail.lean && x.detail.reason === r.type && x.slot >= BEST_RECORD_FROM && isLateRow(x.start)).length;
+    const w = again?.get(r.type);
+    const rec = first ? { ...r, late: { first, without: w ? { state: w.state, graded: w.graded, mean: w.mean } : null } } : r;
+    return { ...rec, line: recordLine(rec) + lateLine(rec.late) };
+  });
+}
+
+const STATE_WORDS: Record<ReasonRecord["state"], string> = { collecting: "still collecting", passed: "it passes", "no edge": "it does not pass", "too few": "too few to tell" };
+function lateLine(l: ReasonRecord["late"]): string {
+  if (!l) return "";
+  const head = ` ${l.first} of the first listings ${l.first === 1 ? "is" : "are"} on games and not shown to be written over an hour before the start.`;
+  return l.without ? `${head} Read again without ${l.first === 1 ? "it" : "them"}, which decides nothing: ${STATE_WORDS[l.without.state]}${l.without.graded && l.without.mean != null ? `, ${c1(l.without.mean)} a share on ${l.without.graded} settled` : ""}.` : head;
 }
 
 /** The sentence a row and the page carry: what rows listed for this reason have done so far, and when it is judged. */

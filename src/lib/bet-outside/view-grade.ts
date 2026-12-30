@@ -12,6 +12,7 @@
 // in each half (events split at the median first-mark day), has at least the minimum number of events, and no one
 // subject supplies more than 70% of them. Under the minimum: "too few to tell". Nothing here is tuned after a read.
 import { feePerShare } from "../bet-value.ts";
+import { isLateRow, type StartState } from "../game-start.ts";
 
 export type GradeMark = {
   venue: string;
@@ -33,12 +34,14 @@ export type GradeMark = {
   gap: number | null;
   verdict: string;
   sources: Array<{ source: string; kind: string; weight: number }>;
+  /** algo27: where its game stood when the mark was written; null or absent when the outcome is no game. */
+  start?: StartState | null;
 };
 /** The settled result of one outcome: yes true/false, null when voided; `at` when it was known. */
 export type GradeResult = { yes: boolean | null; at: string };
 
 export const GRADE_RULE = Object.freeze({ z: 2.4, minBrier: 300, minTrade: 150, subjectShare: 0.7, minWeight: 0.4, priceLow: 0.02, priceHigh: 0.98 });
-export type GradeOpts = { version: number; marksBy: string; settledBy: string; minBrier?: number; minTrade?: number };
+export type GradeOpts = { version: number; marksBy: string; settledBy: string; minBrier?: number; minTrade?: number; /** algo27: leave out the units on games not shown to be written over an hour before the start, after each event's mark is picked. */ withoutLateGames?: boolean };
 
 export type Cell = {
   id: "V1" | "V2" | "V3";
@@ -129,7 +132,8 @@ export function gradeViewMarks(marks: readonly GradeMark[], results: ReadonlyMap
       const k = `${m.venue}|${m.eventId}`;
       if (!seen.has(k) && ok(m)) seen.set(k, m);
     }
-    return [...seen.values()];
+    // A late game's mark goes out only after it was picked: no later mark of the event takes its place.
+    return [...seen.values()].filter((m) => !o.withoutLateGames || !isLateRow(m.start));
   };
   const brierOk = (m: GradeMark) => m.n >= 1 && m.weight >= GRADE_RULE.minWeight && isChance(m.chance) && isChance(m.price) && m.price > GRADE_RULE.priceLow && m.price < GRADE_RULE.priceHigh && outcome(m) != null;
   const brier = first(brierOk);

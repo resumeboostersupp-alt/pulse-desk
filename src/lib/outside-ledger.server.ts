@@ -3,7 +3,7 @@ import type { Sql } from "@/lib/db";
 import { READERS } from "@/lib/outside/readers";
 import type { OutsideQuestion, OutsideRead } from "@/lib/outside/types";
 import { admitMark } from "@/lib/outside-ledger";
-import { beforeStart, BOOK_SOURCES, isBookSource } from "@/lib/game-start";
+import { beforeStart, BOOK_SOURCES, isBookSource, questionStart } from "@/lib/game-start";
 import { hasColumn } from "@/lib/game-start.server";
 import { missId, orderOutside, pipeline, seenKey, SKIP } from "@/lib/outside-collect";
 import { family, NAMES, recordBuilder, type Mark, type OutsideGap, type OutsideRecord } from "@/lib/outside-record";
@@ -107,7 +107,7 @@ export async function markOutside(sql: Sql, deadline = Date.now() + 30000): Prom
         return;
       }
       await sql`insert into outside_seen (venue, event_id, day) values (${q.venue}, ${q.key}, current_date) on conflict do nothing`;
-      const question: OutsideQuestion = { venue: detail.venue, title: detail.title, category: detail.category, closesAt: detail.closesAt, rules: detail.rules, outcomes: detail.outcomes.slice(0, 40).map((o) => ({ label: o.outcome, price: o.price })) };
+      const question: OutsideQuestion = { venue: detail.venue, title: detail.title, category: detail.category, closesAt: detail.closesAt, rules: detail.rules, outcomes: detail.outcomes.slice(0, 40).map((o) => ({ label: o.outcome, price: o.price })), start: questionStart(detail) };
       // One slow source cannot hold up the rest, and none can run past the run's own end. Readers that could not
       // apply to this question (src/lib/outside-prefilter.ts) are not asked.
       const wait = Math.min(READ_WAIT_MS, end - Date.now() - 2000);

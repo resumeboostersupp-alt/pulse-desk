@@ -379,6 +379,8 @@ export async function refreshBets(sql: Sql, force = false, deadline = Date.now()
   await sql`insert into kv (key, value, at) values ('bets-cover', ${JSON.stringify(cover)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   // Write down today's price for the actively traded bets that settle soon, once a day. These are graded later.
   const marked = await markBets(sql);
+  // algo27: the starts of games the stores hold now, kept before a listing or a schedule's week goes. Never fails the run.
+  if (await claim(sql, "game-starts-kept", 60).catch(() => false)) await import("./game-start.server.ts").then((m) => m.keepStarts(sql)).catch(() => 0);
   // A bet that has not been seen for two days has closed or been delisted.
   await sql`delete from bets where seen_at < now() - interval '2 days'`;
   // Polymarket bets past their closing time by over a day that this refresh did not read (their event is no longer

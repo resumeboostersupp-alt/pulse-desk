@@ -5,6 +5,7 @@ import { readersFor } from "@/lib/outside-prefilter";
 import { outsideMemo, withFetchMemo } from "@/lib/fetch-memo";
 import type { OutsideQuestion, OutsideRead } from "@/lib/outside/types";
 import { fromStopped, stoppedNotes } from "@/lib/outside/stopped";
+import { questionStart } from "@/lib/game-start";
 import { questionView } from "@/lib/algo25/college-view";
 import { isHoldingContext, isOutsideReads, keepOld, parseKept, sharedFill } from "@/lib/bets-guard";
 
@@ -53,6 +54,7 @@ const questionOf = (detail: BetDetail): OutsideQuestion => ({
   closesAt: detail.closesAt,
   rules: detail.rules,
   outcomes: detail.outcomes.slice(0, 40).map((o) => ({ label: o.outcome, price: o.price })),
+  start: questionStart(detail),
 });
 
 async function fillOutside(sql: Sql, id: string, detail: BetDetail): Promise<OutsideReads> {

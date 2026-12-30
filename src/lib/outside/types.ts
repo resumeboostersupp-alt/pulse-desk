@@ -3,6 +3,8 @@
 // returns nothing when it does not. Nothing here is this site's forecast: every read is context, shown beside the
 // exchange's price with its source named, and none changes the prediction unless a registered test says it may.
 
+import type { StartFacts } from "../game-start.ts";
+
 /** The question as the exchange lists it. */
 export type OutsideQuestion = {
   venue: string;
@@ -13,6 +15,8 @@ export type OutsideQuestion = {
   rules: string;
   /** Its outcomes, likeliest first, with the exchange's price for "yes" on each (0 to 1) when known. */
   outcomes: Array<{ label: string; price: number | null }>;
+  /** algo27: what the bet itself shows of its game's start (one outcome's id is enough), so that the other of two games on one day is never taken for it. */
+  start?: StartFacts;
 };
 
 /** One thing one outside source says. */
