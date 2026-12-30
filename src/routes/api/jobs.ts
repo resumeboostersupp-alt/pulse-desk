@@ -425,6 +425,17 @@ import { createFileRoute } from "@tanstack/react-router";
 //   POST /api/jobs?papers=enroll&list=all|lot[&go=1]  the same for a list of days sent as text, gzipped (at most 3 MB).
 //   /api/jobs?papers=part[&after=NUMBER]          cause3: the papers read WITH their words, 500 at a time, gzipped, for our own
 //                                                  research only: never into the repository, a log or an artifact.
+//   /api/jobs?mode=fund-holdings-on|off           fund1: what funds hold (13F), read last in line, the newest two quarters (off
+//   /api/jobs?mode=fund-holdings-back-on|off      by default); older quarters need the second switch as well.
+//   /api/jobs?fund=status                         fund1: counts.
+//   /api/jobs?fund=probe[&go=1]                   fund1: what a first look at the SEC's files would ask; with go=1 it asks (seven
+//                                                  requests at most, from 2026-12-31 22:00 UTC, minute 8 of a half hour).
+//   /api/jobs?fund=next|piece&n=K                 fund1: the plan and one piece of a file, for fund-holdings.yml only.
+//   POST /api/jobs?fund=stocks|reports|lines|finish&quarter=DAY  what that job packed, gzipped JSON (at most 4 MB).
+//   /api/jobs?fund=part|managers&quarter=DAY[&after=X]  positions, or managers for the sheet to be labelled, gzipped, for our
+//                                                  own study only: never into the repository, a log or an artifact.
+//   /api/jobs?fund=names&quarter=DAY[&lot=1][&go=1]  tickers for a quarter's stocks: counts, the 200 to read, kept with go=1.
+//   /api/jobs?fund=trim[&go=1]                    empties the positions of quarters older than the newest two; sums stay.
 //   /api/jobs?rise=status                         rise1: what the 15-year price history holds, by first year and last month, the
 //                                                  work list's state, and the listings that stopped trading. Reads only.
 //   /api/jobs?rise=years                          rows and names a year in each dated store since 2011 (rise/held.server.ts).
@@ -566,6 +577,32 @@ export const Route = createFileRoute("/api/jobs")({
             return Response.json({ ok: true, ...(await enroll(await getSql(), list, text, q.get("go") === "1")) }, { headers: { "cache-control": "no-store" } });
           } catch (error) {
             return Response.json({ ok: false, error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }, { status: 500 });
+          }
+        }
+        const fundPost = new URL(request.url).searchParams.get("fund");
+        if (fundPost) {
+          // fund1: what the Actions job made of a set's pieces. Stock numbers come in here and never go out.
+          const { tickWindowOpen } = await import("@/lib/tick-window");
+          if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+          const quarter = (new URL(request.url).searchParams.get("quarter") ?? "").slice(0, 10), sent = Buffer.from(await request.arrayBuffer());
+          if (sent.length > 4_000_000) return Response.json({ ok: false, error: "at most 4 MB a call" }, { status: 413 });
+          let body: unknown;
+          try {
+            body = JSON.parse((await import("node:zlib")).gunzipSync(sent, { maxOutputLength: 40_000_000 }).toString("utf8"));
+          } catch {
+            return Response.json({ ok: false, error: "the body is not gzipped JSON" }, { status: 400 });
+          }
+          try {
+            const [{ getSql }, f] = await Promise.all([import("@/lib/db"), import("@/lib/funds/store.server")]), sql = await getSql();
+            if (fundPost === "finish") return Response.json(await f.finish(sql, quarter, body as Parameters<typeof f.finish>[2]));
+            if (!Array.isArray(body)) return Response.json({ ok: false, error: "a list is expected" }, { status: 400 });
+            if (fundPost === "stocks") return Response.json({ ok: true, s: await f.storeStocks(sql, quarter, body) });
+            if (fundPost === "reports") return Response.json({ ok: true, stored: await f.storeReports(sql, quarter, body) });
+            if (fundPost === "lines") return Response.json({ ok: true, stored: await f.storeStockLines(sql, quarter, body) });
+            return Response.json({ ok: false, error: "fund is one of stocks, reports, lines, finish" }, { status: 400 });
+          } catch (error) {
+            // a database error may quote the row it choked on, and with it a stock number: only its name leaves
+            return Response.json({ ok: false, error: error instanceof Error && /^(its tables|not the quarter|a stock number)/.test(error.message) ? error.message : "it could not be stored" }, { status: 500 });
           }
         }
         if (new URL(request.url).searchParams.get("snapshot") === "macro") {
@@ -921,6 +958,11 @@ export const Route = createFileRoute("/api/jobs")({
             // cause3: the companies' own news papers for research (cause/papers.server.ts). Off by default.
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]);
             return Response.json({ ok: true, "cause-papers": await setSwitch(await getSql(), "cause-papers", modeArg === "cause-papers-on") });
+          }
+          if (modeArg === "fund-holdings-on" || modeArg === "fund-holdings-off" || modeArg === "fund-holdings-back-on" || modeArg === "fund-holdings-back-off") {
+            // fund1: what funds hold (funds/store.server.ts). Off by default.
+            const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]), which = modeArg.startsWith("fund-holdings-back") ? "fund-holdings-back" as const : "fund-holdings" as const;
+            return Response.json({ ok: true, [which]: await setSwitch(await getSql(), which, modeArg.endsWith("-on")) });
           }
           if (modeArg === "filings-before-2019-on" || modeArg === "filings-before-2019-off") {
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]);
@@ -2256,6 +2298,26 @@ export const Route = createFileRoute("/api/jobs")({
             if (papers === "enroll" && params.get("list") === "drawn") return Response.json({ ok: true, ...(await p.enroll(sql, "drawn", (await import("@/lib/cause/picks")).PICKS, params.get("go") === "1")) }, noStore);
             if (papers === "part") return new Response(new Uint8Array(await p.papersPart(sql, (params.get("after") ?? "").slice(0, 25))), { headers: { "content-type": "application/gzip", "cache-control": "no-store" } });
             return Response.json({ ok: false, error: "papers is one of status, run, enroll (list=drawn), part; the lists all and lot are sent by POST" }, { status: 400 });
+          }
+          const fund = params.get("fund");
+          if (fund) {
+            // fund1: what funds hold (research/fund/round1.md). No answer holds a stock number (CUSIP).
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const sql = await (await import("@/lib/db")).getSql(), f = await import("@/lib/funds/store.server"), noStore = { headers: { "cache-control": "no-store" } }, go = params.get("go") === "1", quarter = (params.get("quarter") ?? "").slice(0, 10), after = (params.get("after") ?? "").slice(0, 25);
+            const packed = (b: Uint8Array, type: string) => new Response(new Uint8Array(b), { headers: { "content-type": type, "cache-control": "no-store" } });
+            if (fund === "status") return Response.json({ ok: true, ...(await f.fundStatus(sql)) }, noStore);
+            if (fund === "probe") return Response.json({ ok: true, probe: await f.probe(sql, go) }, noStore);
+            if (fund === "next") return Response.json(await f.next(sql), noStore);
+            if (fund === "piece") {
+              const p = await f.piece(sql, Number(params.get("n") ?? NaN));
+              return "bytes" in p ? packed(p.bytes, "application/octet-stream") : Response.json(p, noStore);
+            }
+            if (fund === "part") return packed(await f.part(sql, quarter, after), "application/gzip");
+            if (fund === "managers") return packed(await f.managersPart(sql, quarter, after), "application/gzip");
+            if (fund === "names") return Response.json(await f.names(sql, quarter, { go, lot: params.get("lot") === "1" }), noStore);
+            if (fund === "trim") return Response.json(await f.trim(sql, go), noStore);
+            return Response.json({ ok: false, error: "fund is one of status, probe, next, piece, part, managers, names, trim" }, { status: 400 });
           }
           const c5 = params.get("catalysts5");
           if (c5) {

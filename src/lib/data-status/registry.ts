@@ -262,6 +262,19 @@ export const DATASETS: readonly Dataset[] = [
     waiting: "built, off: owner decision (/api/jobs?mode=cause-papers-on)", waitsOn: "cause-papers-mode",
   },
   {
+    // fund1 (2026-12-30): what managers of $100 million and more held at each quarter's end. Counts only until the tab is built.
+    id: "fund-holdings", name: "What funds hold (13F reports)", what: "Stocks held at a quarter's end by every manager who must report them, as filed up to 45 days later: no shorts, no price paid, no day of purchase. For a tab that is not built yet.",
+    tables: ["fund_managers", "fund_stocks", "fund_reports", "fund_stock_quarters"], kv: ["fund-holdings"], newest: "select max(quarter)::text as newest from fund_reports", rule: { kind: "hours", hours: 200 * 24 },
+    validity: [
+      { id: "closed", text: "reports for a quarter that touches 2023 or 2024, which stay closed", sql: "select count(*)::int as bad from fund_reports where quarter > '2022-09-30' and quarter < '2025-03-31'", level: "red" },
+      { id: "two-first", text: "managers with two first reports for one quarter", sql: "select count(*)::int as bad from (select cik from fund_reports where role = 'first' group by cik, quarter having count(*) > 1) x", level: "red" },
+      { id: "lines", text: "first reports whose lines are not as many as their own summary says", sql: "select count(*)::int as bad from fund_reports where role = 'first' and stated_lines is not null and stated_lines <> lines" },
+      { id: "unit", text: "reports whose unit (dollars or thousands) could not be told", sql: "select count(*)::int as bad from fund_reports where unit_why = 'unit not clear'" },
+    ],
+    usedBy: "nothing yet", source: "the SEC's quarterly sets of 13F reports, fund-holdings.yml, off until switched on; last in line after every other SEC reader",
+    waiting: "built, off: owner decision (/api/jobs?mode=fund-holdings-on)", waitsOn: "fund-holdings-mode",
+  },
+  {
     // rise8 (2026-12-30): which 20 stocks move most like each stock, worked out once a week from stored closes.
     id: "like-movers", name: "Stocks that move alike", what: "For each US stock the site lists, the 20 stocks whose daily moves were most like its own over the last year.",
     tables: ["like_movers"], newest: "select max(made_at) as newest from like_movers", rule: { kind: "hours", hours: 400 },

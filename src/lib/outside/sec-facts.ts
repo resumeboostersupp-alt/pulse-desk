@@ -73,10 +73,13 @@ type Fetch = typeof fetch;
 /**
  * One sec.gov request with the declared contact. Null without a contact (nothing is requested) or on any answer
  * other than 200; a 403 or 429 throws SecRefused so the caller can stop asking.
+ * `range` (fund1, 2026-12-30: "0-65535", or "-65536" for the end) asks for a part of a file, unpacked; then a 206 is an
+ * answer too. Without it nothing about a request changes.
  */
-export async function secRequest(url: string, fetchImpl: Fetch = fetch, ms = 15_000, accept?: string, seen?: { status?: number }): Promise<Response | null> {
-  const headers = secHeaders(accept);
-  if (!headers) return null;
+export async function secRequest(url: string, fetchImpl: Fetch = fetch, ms = 15_000, accept?: string, seen?: { status?: number }, range?: string): Promise<Response | null> {
+  const own = secHeaders(accept);
+  if (!own) return null;
+  const headers = range ? { ...own, Range: `bytes=${range}`, "Accept-Encoding": "identity" } : own;
   const res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(ms) });
   // A caller that must tell "not published" (404) from "did not answer" reads the status here.
   if (seen) seen.status = res.status;
@@ -84,7 +87,7 @@ export async function secRequest(url: string, fetchImpl: Fetch = fetch, ms = 15_
     const said = await res.text().then((t) => t.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 200) || null, () => null);
     throw new SecRefused(res.status, url, said);
   }
-  if (res.status !== 200) {
+  if (res.status !== 200 && !(range && res.status === 206)) {
     await res.body?.cancel().catch(() => undefined);
     return null;
   }
