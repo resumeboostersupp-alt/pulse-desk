@@ -1,0 +1,474 @@
+{
+ "registerId": "2026-12-30-cause6-drug-and-device-news",
+ "makers": 568,
+ "note": "No event was joined to a price: each event's stock was read 30 sessions before the event, or 30 after when that day is closed or near another event.",
+ "groups": {
+  "trial posted": {
+   "events": 4862,
+   "halves": [
+    {
+     "events": 3294,
+     "days": 907
+    },
+    {
+     "events": 1568,
+     "days": 456
+    }
+   ],
+   "h": {
+    "5": {
+     "calls": 2350,
+     "days": 1110,
+     "error": 0.0012647,
+     "cost": 0.00538191,
+     "smallestLeadStrict": 0.00598482
+    },
+    "21": {
+     "calls": 2333,
+     "days": 1096,
+     "error": 0.00308765,
+     "cost": 0.00544681,
+     "smallestLeadStrict": 0.0146114
+    },
+    "63": {
+     "calls": 2182,
+     "days": 1028,
+     "error": 0.00997495,
+     "cost": 0.00556961,
+     "smallestLeadStrict": 0.0472036
+    }
+   },
+   "ordinary": {
+    "days": 2600,
+    "jumped": 6,
+    "fell": 3,
+    "hardly": 0.946154
+   }
+  },
+  "trial met": {
+   "events": 941,
+   "halves": [
+    {
+     "events": 665,
+     "days": 496
+    },
+    {
+     "events": 276,
+     "days": 222
+    }
+   ],
+   "h": {
+    "5": {
+     "calls": 469,
+     "days": 400,
+     "error": 0.00245627,
+     "cost": 0.00528744,
+     "smallestLeadStrict": 0.0116236
+    },
+    "21": {
+     "calls": 465,
+     "days": 396,
+     "error": 0.00499406,
+     "cost": 0.00533562,
+     "smallestLeadStrict": 0.023633
+    },
+    "63": {
+     "calls": 434,
+     "days": 372,
+     "error": 0.01378,
+     "cost": 0.00551534,
+     "smallestLeadStrict": 0.06521
+    }
+   },
+   "ordinary": {
+    "days": 494,
+    "jumped": 1,
+    "fell": 1,
+    "hardly": 0.951417
+   }
+  },
+  "trial missed": {
+   "events": 544,
+   "halves": [
+    {
+     "events": 375,
+     "days": 309
+    },
+    {
+     "events": 169,
+     "days": 137
+    }
+   ],
+   "h": {
+    "5": {
+     "calls": 257,
+     "days": 230,
+     "error": 0.0039119,
+     "cost": 0.00543763,
+     "smallestLeadStrict": 0.0185119
+    },
+    "21": {
+     "calls": 257,
+     "days": 230,
+     "error": 0.00740692,
+     "cost": 0.0054586,
+     "smallestLeadStrict": 0.0350511
+    },
+    "63": {
+     "calls": 232,
+     "days": 208,
+     "error": 0.0160205,
+     "cost": 0.00569329,
+     "smallestLeadStrict": 0.0758122
+    }
+   },
+   "ordinary": {
+    "days": 286,
+    "jumped": 0,
+    "fell": 0,
+    "hardly": 0.958042
+   }
+  },
+  "trial mixed or not told": {
+   "events": 3377,
+   "halves": [
+    {
+     "events": 2254,
+     "days": 851
+    },
+    {
+     "events": 1123,
+     "days": 426
+    }
+   ],
+   "h": {
+    "5": {
+     "calls": 1624,
+     "days": 940,
+     "error": 0.0013156,
+     "cost": 0.00540037,
+     "smallestLeadStrict": 0.00622569
+    },
+    "21": {
+     "calls": 1611,
+     "days": 929,
+     "error": 0.00380631,
+     "cost": 0.00547702,
+     "smallestLeadStrict": 0.0180123
+    },
+    "63": {
+     "calls": 1516,
+     "days": 875,
+     "error": 0.0105654,
+     "cost": 0.00556623,
+     "smallestLeadStrict": 0.0499976
+    }
+   },
+   "ordinary": {
+    "days": 1820,
+    "jumped": 5,
+    "fell": 2,
+    "hardly": 0.942857
+   }
+  },
+  "approved": {
+   "events": 199,
+   "halves": [
+    {
+     "events": 111,
+     "days": 96
+    },
+    {
+     "events": 88,
+     "days": 79
+    }
+   ],
+   "h": {
+    "5": {
+     "calls": 127,
+     "days": 109,
+     "error": 0.00508131,
+     "cost": 0.00553315,
+     "smallestLeadStrict": 0.0240458
+    },
+    "21": {
+     "calls": 127,
+     "days": 109,
+     "error": 0.0110019,
+     "cost": 0.00564476,
+     "smallestLeadStrict": 0.0520636
+    },
+    "63": {
+     "calls": 117,
+     "days": 101,
+     "error": 0.0267055,
+     "cost": 0.005942,
+     "smallestLeadStrict": 0.126376
+    }
+   },
+   "ordinary": {
+    "days": 140,
+    "jumped": 0,
+    "fell": 0,
+    "hardly": 0.942857
+   }
+  },
+  "new drug": {
+   "events": 92,
+   "halves": [
+    {
+     "events": 43,
+     "days": 41
+    },
+    {
+     "events": 49,
+     "days": 47
+    }
+   ],
+   "h": {
+    "5": {
+     "calls": 66,
+     "days": 62,
+     "error": 0.00775086,
+     "cost": 0.00591901,
+     "smallestLeadStrict": 0.0366787
+    },
+    "21": {
+     "calls": 66,
+     "days": 62,
+     "error": 0.0176958,
+     "cost": 0.00606075,
+     "smallestLeadStrict": 0.0837403
+    },
+    "63": {
+     "calls": 61,
+     "days": 57,
+     "error": 0.0385294,
+     "cost": 0.00640775,
+     "smallestLeadStrict": 0.182329
+    }
+   },
+   "ordinary": {
+    "days": 76,
+    "jumped": 0,
+    "fell": 0,
+    "hardly": 0.907895
+   }
+  },
+  "new use": {
+   "events": 95,
+   "halves": [
+    {
+     "events": 57,
+     "days": 56
+    },
+    {
+     "events": 38,
+     "days": 37
+    }
+   ],
+   "h": {
+    "5": {
+     "calls": 51,
+     "days": 48,
+     "error": 0.00526294,
+     "cost": 0.00501502,
+     "smallestLeadStrict": 0.0249054
+    },
+    "21": {
+     "calls": 51,
+     "days": 48,
+     "error": 0.0115511,
+     "cost": 0.00511585,
+     "smallestLeadStrict": 0.0546623
+    },
+    "63": {
+     "calls": 46,
+     "days": 43,
+     "error": 0.0284815,
+     "cost": 0.00542269,
+     "smallestLeadStrict": 0.134781
+    }
+   },
+   "ordinary": {
+    "days": 52,
+    "jumped": 0,
+    "fell": 0,
+    "hardly": 0.980769
+   }
+  },
+  "device approved": {
+   "events": 12,
+   "halves": [
+    {
+     "events": 11,
+     "days": 11
+    },
+    {
+     "events": 1,
+     "days": 1
+    }
+   ],
+   "h": {
+    "5": {
+     "calls": 10,
+     "days": 10,
+     "error": 0.0261851,
+     "cost": 0.00562893,
+     "smallestLeadStrict": 0.123913
+    },
+    "21": {
+     "calls": 10,
+     "days": 10,
+     "error": 0.0434865,
+     "cost": 0.00559662,
+     "smallestLeadStrict": 0.205787
+    },
+    "63": {
+     "calls": 10,
+     "days": 10,
+     "error": 0.0541718,
+     "cost": 0.00548971,
+     "smallestLeadStrict": 0.256353
+    }
+   },
+   "ordinary": {
+    "days": 12,
+    "jumped": 0,
+    "fell": 0,
+    "hardly": 1
+   }
+  },
+  "cleared": {
+   "events": 56,
+   "halves": [
+    {
+     "events": 31,
+     "days": 30
+    },
+    {
+     "events": 25,
+     "days": 25
+    }
+   ],
+   "h": {
+    "5": {
+     "calls": 46,
+     "days": 46,
+     "error": 0.00697362,
+     "cost": 0.00586,
+     "smallestLeadStrict": 0.0330007
+    },
+    "21": {
+     "calls": 46,
+     "days": 46,
+     "error": 0.0160438,
+     "cost": 0.00595068,
+     "smallestLeadStrict": 0.0759228
+    },
+    "63": {
+     "calls": 43,
+     "days": 43,
+     "error": 0.0421804,
+     "cost": 0.00642419,
+     "smallestLeadStrict": 0.199606
+    }
+   },
+   "ordinary": {
+    "days": 56,
+    "jumped": 1,
+    "fell": 0,
+    "hardly": 0.946429
+   }
+  },
+  "rejection": {
+   "events": 28,
+   "halves": [
+    {
+     "events": 11,
+     "days": 11
+    },
+    {
+     "events": 17,
+     "days": 17
+    }
+   ],
+   "h": {
+    "5": {
+     "calls": 22,
+     "days": 22,
+     "error": 0.00972435,
+     "cost": 0.0070927,
+     "smallestLeadStrict": 0.0460177
+    },
+    "21": {
+     "calls": 22,
+     "days": 22,
+     "error": 0.0569111,
+     "cost": 0.0069412,
+     "smallestLeadStrict": 0.269315
+    },
+    "63": {
+     "calls": 20,
+     "days": 20,
+     "error": 0.0699076,
+     "cost": 0.00606272,
+     "smallestLeadStrict": 0.330818
+    }
+   },
+   "ordinary": {
+    "days": 25,
+    "jumped": 0,
+    "fell": 0,
+    "hardly": 0.88
+   }
+  }
+ },
+ "moves": {
+  "rises": {
+   "main": {
+    "2019": 107,
+    "2020": 260,
+    "2021": 223,
+    "2022": 194,
+    "2025": 413,
+    "2026": 398
+   },
+   "small": {
+    "2019": 261,
+    "2020": 341,
+    "2021": 222,
+    "2022": 433,
+    "2025": 698,
+    "2026": 403
+   },
+   "doubt": 53,
+   "noFilings": 135
+  },
+  "falls": {
+   "main": {
+    "2019": 87,
+    "2020": 135,
+    "2021": 212,
+    "2022": 171,
+    "2025": 250,
+    "2026": 295
+   },
+   "small": {
+    "2019": 135,
+    "2020": 116,
+    "2021": 85,
+    "2022": 218,
+    "2025": 240,
+    "2026": 163
+   },
+   "doubt": 39,
+   "noFilings": 67
+  },
+  "sameAsStoredList": {
+   "both": 3946,
+   "onlyHere": 7,
+   "onlyThere": 15
+  }
+ }
+}

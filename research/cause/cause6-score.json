@@ -1,0 +1,4482 @@
+{
+ "registerId": "2026-12-30-cause6-drug-and-device-news",
+ "makers": 568,
+ "A": {
+  "rises, main": {
+   "moves": 1595,
+   "doubt": 53,
+   "noFilings": 135,
+   "beside": {
+    "decision told": {
+     "moves": 12,
+     "ordinaryDays": {
+      "n": 1518,
+      "x": 0.00658762,
+      "y": 0.000330299,
+      "diff": 0.00625732,
+      "from": 0.00180308,
+      "to": 0.0119077
+     },
+     "likeStocks": {
+      "n": 1529,
+      "x": 0.00784827,
+      "y": 0.000948332,
+      "diff": 0.00689993,
+      "from": 0.00221354,
+      "to": 0.0126761
+     }
+    },
+    "decision": {
+     "moves": 10,
+     "ordinaryDays": {
+      "n": 1518,
+      "x": 0.00658762,
+      "y": 0.000301497,
+      "diff": 0.00628612,
+      "from": 0.00250178,
+      "to": 0.0106379
+     },
+     "likeStocks": {
+      "n": 1529,
+      "x": 0.00654022,
+      "y": 0.000425114,
+      "diff": 0.00611511,
+      "from": 0.00250176,
+      "to": 0.0102464
+     }
+    },
+    "cleared": {
+     "moves": 2,
+     "ordinaryDays": {
+      "n": 1518,
+      "x": 0.00131752,
+      "y": 0.000936926,
+      "diff": 0.000380597,
+      "from": -0.00103055,
+      "to": 0.00250559
+     },
+     "likeStocks": {
+      "n": 1529,
+      "x": 0.00130804,
+      "y": 0.00156965,
+      "diff": -0.000261609,
+      "from": -0.00190355,
+      "to": 0.00181818
+     }
+    },
+    "trial posted": {
+     "moves": 7,
+     "ordinaryDays": {
+      "n": 1518,
+      "x": 0.00461133,
+      "y": 0.00283814,
+      "diff": 0.00177319,
+      "from": -0.000941233,
+      "to": 0.0049919
+     },
+     "likeStocks": {
+      "n": 1529,
+      "x": 0.00457816,
+      "y": 0.0030085,
+      "diff": 0.00156965,
+      "from": -0.00154278,
+      "to": 0.00527383
+     }
+    },
+    "results": {
+     "moves": 424,
+     "ordinaryDays": {
+      "n": 1518,
+      "x": 0.275362,
+      "y": 0.0376162,
+      "diff": 0.237746,
+      "from": 0.176755,
+      "to": 0.302362
+     },
+     "likeStocks": {
+      "n": 1529,
+      "x": 0.274689,
+      "y": 0.0759647,
+      "diff": 0.198725,
+      "from": 0.153208,
+      "to": 0.247383
+     }
+    },
+    "news paper": {
+     "moves": 412,
+     "ordinaryDays": {
+      "n": 1518,
+      "x": 0.264822,
+      "y": 0.048233,
+      "diff": 0.216589,
+      "from": 0.186471,
+      "to": 0.249353
+     },
+     "likeStocks": {
+      "n": 1529,
+      "x": 0.266841,
+      "y": 0.0634402,
+      "diff": 0.203401,
+      "from": 0.172236,
+      "to": 0.236766
+     }
+    },
+    "other paper": {
+     "moves": 113,
+     "ordinaryDays": {
+      "n": 1518,
+      "x": 0.0704875,
+      "y": 0.0316439,
+      "diff": 0.0388436,
+      "from": 0.0266592,
+      "to": 0.0525323
+     },
+     "likeStocks": {
+      "n": 1529,
+      "x": 0.0719424,
+      "y": 0.0345324,
+      "diff": 0.0374101,
+      "from": 0.0258711,
+      "to": 0.0506018
+     }
+    }
+   },
+   "first": {
+    "decision told": {
+     "moves": 12,
+     "ordinaryDays": {
+      "n": 1518,
+      "x": 0.00658762,
+      "y": 0.000330299,
+      "diff": 0.00625732,
+      "from": 0.00180308,
+      "to": 0.0119077
+     },
+     "likeStocks": {
+      "n": 1529,
+      "x": 0.00784827,
+      "y": 0.000948332,
+      "diff": 0.00689993,
+      "from": 0.00221354,
+      "to": 0.0126761
+     }
+    },
+    "decision": {
+     "moves": 10,
+     "ordinaryDays": {
+      "n": 1518,
+      "x": 0.00658762,
+      "y": 0.000301497,
+      "diff": 0.00628612,
+      "from": 0.00250178,
+      "to": 0.0106379
+     },
+     "likeStocks": {
+      "n": 1529,
+      "x": 0.00654022,
+      "y": 0.000425114,
+      "diff": 0.00611511,
+      "from": 0.00250176,
+      "to": 0.0102464
+     }
+    },
+    "cleared": {
+     "moves": 2,
+     "ordinaryDays": {
+      "n": 1518,
+      "x": 0.00131752,
+      "y": 0.000936926,
+      "diff": 0.000380597,
+      "from": -0.00103055,
+      "to": 0.00250559
+     },
+     "likeStocks": {
+      "n": 1529,
+      "x": 0.00130804,
+      "y": 0.00156965,
+      "diff": -0.000261609,
+      "from": -0.00190355,
+      "to": 0.00181818
+     }
+    },
+    "trial posted": {
+     "moves": 7,
+     "ordinaryDays": {
+      "n": 1518,
+      "x": 0.00461133,
+      "y": 0.00278895,
+      "diff": 0.00182238,
+      "from": -0.000893011,
+      "to": 0.00504004
+     },
+     "likeStocks": {
+      "n": 1529,
+      "x": 0.00457816,
+      "y": 0.0030085,
+      "diff": 0.00156965,
+      "from": -0.00154278,
+      "to": 0.00527383
+     }
+    },
+    "results": {
+     "moves": 421,
+     "ordinaryDays": {
+      "n": 1518,
+      "x": 0.273386,
+      "y": 0.0374995,
+      "diff": 0.235887,
+      "from": 0.175437,
+      "to": 0.300967
+     },
+     "likeStocks": {
+      "n": 1529,
+      "x": 0.272727,
+      "y": 0.0758339,
+      "diff": 0.196893,
+      "from": 0.15231,
+      "to": 0.245558
+     }
+    },
+    "news paper": {
+     "moves": 296,
+     "ordinaryDays": {
+      "n": 1518,
+      "x": 0.189723,
+      "y": 0.0394352,
+      "diff": 0.150288,
+      "from": 0.122274,
+      "to": 0.179101
+     },
+     "likeStocks": {
+      "n": 1529,
+      "x": 0.190974,
+      "y": 0.0441792,
+      "diff": 0.146795,
+      "from": 0.120589,
+      "to": 0.17387
+     }
+    },
+    "other paper": {
+     "moves": 41,
+     "ordinaryDays": {
+      "n": 1518,
+      "x": 0.0250329,
+      "y": 0.0208063,
+      "diff": 0.00422659,
+      "from": -0.00395729,
+      "to": 0.0123399
+     },
+     "likeStocks": {
+      "n": 1529,
+      "x": 0.0248528,
+      "y": 0.0197188,
+      "diff": 0.00513407,
+      "from": -0.00295802,
+      "to": 0.0130081
+     }
+    },
+    "nothing we hold": {
+     "moves": 806,
+     "ordinaryDays": {
+      "n": 1518,
+      "x": 0.492754,
+      "y": 0.897901,
+      "diff": -0.405148,
+      "from": -0.455999,
+      "to": -0.354152
+     },
+     "likeStocks": {
+      "n": 1529,
+      "x": 0.491171,
+      "y": 0.854317,
+      "diff": -0.363146,
+      "from": -0.403671,
+      "to": -0.323282
+     }
+    }
+   }
+  },
+  "rises, small": {
+   "moves": 2358,
+   "doubt": 53,
+   "noFilings": 135,
+   "beside": {
+    "decision told": {
+     "moves": 5,
+     "ordinaryDays": {
+      "n": 2230,
+      "x": 0.00179372,
+      "y": 0,
+      "diff": 0.00179372,
+      "from": 0,
+      "to": 0.00408719
+     },
+     "likeStocks": null
+    },
+    "decision": {
+     "moves": 1,
+     "ordinaryDays": {
+      "n": 2230,
+      "x": 0.00044843,
+      "y": 0.000060858,
+      "diff": 0.000387573,
+      "from": -0.000125384,
+      "to": 0.00134168
+     },
+     "likeStocks": null
+    },
+    "cleared": {
+     "moves": 4,
+     "ordinaryDays": {
+      "n": 2230,
+      "x": 0.00179372,
+      "y": 0.000339519,
+      "diff": 0.0014542,
+      "from": 0.0000508677,
+      "to": 0.0032914
+     },
+     "likeStocks": null
+    },
+    "trial posted": {
+     "moves": 8,
+     "ordinaryDays": {
+      "n": 2230,
+      "x": 0.00358744,
+      "y": 0.00191438,
+      "diff": 0.00167307,
+      "from": -0.000327096,
+      "to": 0.00387957
+     },
+     "likeStocks": null
+    },
+    "results": {
+     "moves": 264,
+     "ordinaryDays": {
+      "n": 2230,
+      "x": 0.11435,
+      "y": 0.0349384,
+      "diff": 0.0794114,
+      "from": 0.0456725,
+      "to": 0.116652
+     },
+     "likeStocks": null
+    },
+    "news paper": {
+     "moves": 422,
+     "ordinaryDays": {
+      "n": 2230,
+      "x": 0.179821,
+      "y": 0.0597976,
+      "diff": 0.120023,
+      "from": 0.101253,
+      "to": 0.142215
+     },
+     "likeStocks": null
+    },
+    "other paper": {
+     "moves": 193,
+     "ordinaryDays": {
+      "n": 2230,
+      "x": 0.0825112,
+      "y": 0.0316152,
+      "diff": 0.0508961,
+      "from": 0.0372863,
+      "to": 0.0657556
+     },
+     "likeStocks": null
+    }
+   },
+   "first": {
+    "decision told": {
+     "moves": 5,
+     "ordinaryDays": {
+      "n": 2230,
+      "x": 0.00179372,
+      "y": 0,
+      "diff": 0.00179372,
+      "from": 0,
+      "to": 0.00408719
+     },
+     "likeStocks": null
+    },
+    "decision": {
+     "moves": 1,
+     "ordinaryDays": {
+      "n": 2230,
+      "x": 0.00044843,
+      "y": 0.000060858,
+      "diff": 0.000387573,
+      "from": -0.000125384,
+      "to": 0.00134168
+     },
+     "likeStocks": null
+    },
+    "cleared": {
+     "moves": 4,
+     "ordinaryDays": {
+      "n": 2230,
+      "x": 0.00179372,
+      "y": 0.000339519,
+      "diff": 0.0014542,
+      "from": 0.0000508677,
+      "to": 0.0032914
+     },
+     "likeStocks": null
+    },
+    "trial posted": {
+     "moves": 8,
+     "ordinaryDays": {
+      "n": 2230,
+      "x": 0.00358744,
+      "y": 0.00191438,
+      "diff": 0.00167307,
+      "from": -0.000327096,
+      "to": 0.00387957
+     },
+     "likeStocks": null
+    },
+    "results": {
+     "moves": 264,
+     "ordinaryDays": {
+      "n": 2230,
+      "x": 0.11435,
+      "y": 0.034902,
+      "diff": 0.0794478,
+      "from": 0.0456927,
+      "to": 0.116719
+     },
+     "likeStocks": null
+    },
+    "news paper": {
+     "moves": 340,
+     "ordinaryDays": {
+      "n": 2230,
+      "x": 0.145291,
+      "y": 0.0520884,
+      "diff": 0.0932031,
+      "from": 0.0758821,
+      "to": 0.112175
+     },
+     "likeStocks": null
+    },
+    "other paper": {
+     "moves": 83,
+     "ordinaryDays": {
+      "n": 2230,
+      "x": 0.0340807,
+      "y": 0.0224048,
+      "diff": 0.011676,
+      "from": 0.00380692,
+      "to": 0.0197623
+     },
+     "likeStocks": null
+    },
+    "nothing we hold": {
+     "moves": 1653,
+     "ordinaryDays": {
+      "n": 2230,
+      "x": 0.698655,
+      "y": 0.88829,
+      "diff": -0.189635,
+      "from": -0.226296,
+      "to": -0.154943
+     },
+     "likeStocks": null
+    }
+   }
+  },
+  "falls, main": {
+   "moves": 1150,
+   "doubt": 39,
+   "noFilings": 67,
+   "beside": {
+    "decision told": {
+     "moves": 10,
+     "ordinaryDays": {
+      "n": 1091,
+      "x": 0.0091659,
+      "y": 0.000280684,
+      "diff": 0.00888522,
+      "from": 0.00393938,
+      "to": 0.0144058
+     },
+     "likeStocks": {
+      "n": 1103,
+      "x": 0.00906618,
+      "y": 0.000725295,
+      "diff": 0.00834089,
+      "from": 0.00344262,
+      "to": 0.0137864
+     }
+    },
+    "decision": {
+     "moves": 4,
+     "ordinaryDays": {
+      "n": 1091,
+      "x": 0.00366636,
+      "y": 0.000707318,
+      "diff": 0.00295904,
+      "from": 0.000152594,
+      "to": 0.00671348
+     },
+     "likeStocks": {
+      "n": 1103,
+      "x": 0.00362647,
+      "y": 0.00108794,
+      "diff": 0.00253853,
+      "from": -0.000683177,
+      "to": 0.00644567
+     }
+    },
+    "cleared": {
+     "moves": 3,
+     "ordinaryDays": {
+      "n": 1091,
+      "x": 0.00274977,
+      "y": 0.00142911,
+      "diff": 0.00132066,
+      "from": -0.00133737,
+      "to": 0.00464498
+     },
+     "likeStocks": {
+      "n": 1103,
+      "x": 0.00181324,
+      "y": 0.0030825,
+      "diff": -0.00126927,
+      "from": -0.00400763,
+      "to": 0.00213592
+     }
+    },
+    "trial posted": {
+     "moves": 4,
+     "ordinaryDays": {
+      "n": 1091,
+      "x": 0.00366636,
+      "y": 0.0039568,
+      "diff": -0.000290436,
+      "from": -0.0031275,
+      "to": 0.0031769
+     },
+     "likeStocks": {
+      "n": 1103,
+      "x": 0.00362647,
+      "y": 0.00725295,
+      "diff": -0.00362647,
+      "from": -0.00726916,
+      "to": 0.000600601
+     }
+    },
+    "results": {
+     "moves": 395,
+     "ordinaryDays": {
+      "n": 1091,
+      "x": 0.348304,
+      "y": 0.0379145,
+      "diff": 0.31039,
+      "from": 0.245758,
+      "to": 0.376553
+     },
+     "likeStocks": {
+      "n": 1103,
+      "x": 0.351768,
+      "y": 0.0917196,
+      "diff": 0.260048,
+      "from": 0.212148,
+      "to": 0.310684
+     }
+    },
+    "news paper": {
+     "moves": 374,
+     "ordinaryDays": {
+      "n": 1091,
+      "x": 0.331806,
+      "y": 0.0487853,
+      "diff": 0.28302,
+      "from": 0.253834,
+      "to": 0.314818
+     },
+     "likeStocks": {
+      "n": 1103,
+      "x": 0.334542,
+      "y": 0.0667422,
+      "diff": 0.2678,
+      "from": 0.23603,
+      "to": 0.302191
+     }
+    },
+    "other paper": {
+     "moves": 93,
+     "ordinaryDays": {
+      "n": 1091,
+      "x": 0.0797434,
+      "y": 0.0313261,
+      "diff": 0.0484173,
+      "from": 0.030619,
+      "to": 0.0667841
+     },
+     "likeStocks": {
+      "n": 1103,
+      "x": 0.0825023,
+      "y": 0.0342853,
+      "diff": 0.048217,
+      "from": 0.0280204,
+      "to": 0.0693006
+     }
+    }
+   },
+   "first": {
+    "decision told": {
+     "moves": 10,
+     "ordinaryDays": {
+      "n": 1091,
+      "x": 0.0091659,
+      "y": 0.000280684,
+      "diff": 0.00888522,
+      "from": 0.00393938,
+      "to": 0.0144058
+     },
+     "likeStocks": {
+      "n": 1103,
+      "x": 0.00906618,
+      "y": 0.000725295,
+      "diff": 0.00834089,
+      "from": 0.00344262,
+      "to": 0.0137864
+     }
+    },
+    "decision": {
+     "moves": 4,
+     "ordinaryDays": {
+      "n": 1091,
+      "x": 0.00366636,
+      "y": 0.000707318,
+      "diff": 0.00295904,
+      "from": 0.000152594,
+      "to": 0.00671348
+     },
+     "likeStocks": {
+      "n": 1103,
+      "x": 0.00362647,
+      "y": 0.00108794,
+      "diff": 0.00253853,
+      "from": -0.000683177,
+      "to": 0.00644567
+     }
+    },
+    "cleared": {
+     "moves": 3,
+     "ordinaryDays": {
+      "n": 1091,
+      "x": 0.00274977,
+      "y": 0.0014203,
+      "diff": 0.00132947,
+      "from": -0.00132046,
+      "to": 0.00464498
+     },
+     "likeStocks": {
+      "n": 1103,
+      "x": 0.00181324,
+      "y": 0.0030825,
+      "diff": -0.00126927,
+      "from": -0.00400763,
+      "to": 0.00213592
+     }
+    },
+    "trial posted": {
+     "moves": 4,
+     "ordinaryDays": {
+      "n": 1091,
+      "x": 0.00366636,
+      "y": 0.00385747,
+      "diff": -0.000191109,
+      "from": -0.00307149,
+      "to": 0.00332142
+     },
+     "likeStocks": {
+      "n": 1103,
+      "x": 0.00362647,
+      "y": 0.00707162,
+      "diff": -0.00344515,
+      "from": -0.0069808,
+      "to": 0.000727273
+     }
+    },
+    "results": {
+     "moves": 391,
+     "ordinaryDays": {
+      "n": 1091,
+      "x": 0.344638,
+      "y": 0.0377394,
+      "diff": 0.306899,
+      "from": 0.242294,
+      "to": 0.372624
+     },
+     "likeStocks": {
+      "n": 1103,
+      "x": 0.348141,
+      "y": 0.0906316,
+      "diff": 0.25751,
+      "from": 0.210079,
+      "to": 0.307212
+     }
+    },
+    "news paper": {
+     "moves": 254,
+     "ordinaryDays": {
+      "n": 1091,
+      "x": 0.225481,
+      "y": 0.0394518,
+      "diff": 0.186029,
+      "from": 0.15316,
+      "to": 0.222572
+     },
+     "likeStocks": {
+      "n": 1103,
+      "x": 0.225748,
+      "y": 0.0459504,
+      "diff": 0.179798,
+      "from": 0.147925,
+      "to": 0.216494
+     }
+    },
+    "other paper": {
+     "moves": 18,
+     "ordinaryDays": {
+      "n": 1091,
+      "x": 0.0164986,
+      "y": 0.0206193,
+      "diff": -0.00412071,
+      "from": -0.0114285,
+      "to": 0.00420233
+     },
+     "likeStocks": {
+      "n": 1103,
+      "x": 0.0163191,
+      "y": 0.0207767,
+      "diff": -0.00445754,
+      "from": -0.0132326,
+      "to": 0.00517634
+     }
+    },
+    "nothing we hold": {
+     "moves": 466,
+     "ordinaryDays": {
+      "n": 1091,
+      "x": 0.394134,
+      "y": 0.895924,
+      "diff": -0.50179,
+      "from": -0.546524,
+      "to": -0.458377
+     },
+     "likeStocks": {
+      "n": 1103,
+      "x": 0.391659,
+      "y": 0.830674,
+      "diff": -0.439015,
+      "from": -0.48018,
+      "to": -0.400782
+     }
+    }
+   }
+  },
+  "falls, small": {
+   "moves": 957,
+   "doubt": 39,
+   "noFilings": 67,
+   "beside": {
+    "decision told": {
+     "moves": 6,
+     "ordinaryDays": {
+      "n": 905,
+      "x": 0.00552486,
+      "y": 0.0000107279,
+      "diff": 0.00551413,
+      "from": 0.00112278,
+      "to": 0.0107784
+     },
+     "likeStocks": null
+    },
+    "decision": {
+     "moves": 2,
+     "ordinaryDays": {
+      "n": 905,
+      "x": 0.00220994,
+      "y": 0.0000688749,
+      "diff": 0.00214107,
+      "from": -0.000116154,
+      "to": 0.00542601
+     },
+     "likeStocks": null
+    },
+    "cleared": {
+     "moves": 0,
+     "ordinaryDays": {
+      "n": 905,
+      "x": 0,
+      "y": 0.000346787,
+      "diff": -0.000346787,
+      "from": -0.000591687,
+      "to": -0.000145896
+     },
+     "likeStocks": null
+    },
+    "trial posted": {
+     "moves": 3,
+     "ordinaryDays": {
+      "n": 905,
+      "x": 0.00331492,
+      "y": 0.00175998,
+      "diff": 0.00155493,
+      "from": -0.00201926,
+      "to": 0.00738613
+     },
+     "likeStocks": null
+    },
+    "results": {
+     "moves": 192,
+     "ordinaryDays": {
+      "n": 905,
+      "x": 0.20663,
+      "y": 0.0309599,
+      "diff": 0.17567,
+      "from": 0.125587,
+      "to": 0.226056
+     },
+     "likeStocks": null
+    },
+    "news paper": {
+     "moves": 274,
+     "ordinaryDays": {
+      "n": 905,
+      "x": 0.291713,
+      "y": 0.0616285,
+      "diff": 0.230084,
+      "from": 0.195664,
+      "to": 0.264121
+     },
+     "likeStocks": null
+    },
+    "other paper": {
+     "moves": 104,
+     "ordinaryDays": {
+      "n": 905,
+      "x": 0.102762,
+      "y": 0.0338863,
+      "diff": 0.0688761,
+      "from": 0.0481753,
+      "to": 0.0902605
+     },
+     "likeStocks": null
+    }
+   },
+   "first": {
+    "decision told": {
+     "moves": 6,
+     "ordinaryDays": {
+      "n": 905,
+      "x": 0.00552486,
+      "y": 0.0000107279,
+      "diff": 0.00551413,
+      "from": 0.00112278,
+      "to": 0.0107784
+     },
+     "likeStocks": null
+    },
+    "decision": {
+     "moves": 2,
+     "ordinaryDays": {
+      "n": 905,
+      "x": 0.00220994,
+      "y": 0.0000688749,
+      "diff": 0.00214107,
+      "from": -0.000116154,
+      "to": 0.00542601
+     },
+     "likeStocks": null
+    },
+    "cleared": {
+     "moves": 0,
+     "ordinaryDays": {
+      "n": 905,
+      "x": 0,
+      "y": 0.000346787,
+      "diff": -0.000346787,
+      "from": -0.000591687,
+      "to": -0.000145896
+     },
+     "likeStocks": null
+    },
+    "trial posted": {
+     "moves": 3,
+     "ordinaryDays": {
+      "n": 905,
+      "x": 0.00331492,
+      "y": 0.00175998,
+      "diff": 0.00155493,
+      "from": -0.00201926,
+      "to": 0.00738613
+     },
+     "likeStocks": null
+    },
+    "results": {
+     "moves": 189,
+     "ordinaryDays": {
+      "n": 905,
+      "x": 0.203315,
+      "y": 0.0309366,
+      "diff": 0.172378,
+      "from": 0.121594,
+      "to": 0.222902
+     },
+     "likeStocks": null
+    },
+    "news paper": {
+     "moves": 196,
+     "ordinaryDays": {
+      "n": 905,
+      "x": 0.207735,
+      "y": 0.0555655,
+      "diff": 0.152169,
+      "from": 0.122685,
+      "to": 0.18148
+     },
+     "likeStocks": null
+    },
+    "other paper": {
+     "moves": 48,
+     "ordinaryDays": {
+      "n": 905,
+      "x": 0.0430939,
+      "y": 0.0241245,
+      "diff": 0.0189694,
+      "from": 0.00665944,
+      "to": 0.0318208
+     },
+     "likeStocks": null
+    },
+    "nothing we hold": {
+     "moves": 513,
+     "ordinaryDays": {
+      "n": 905,
+      "x": 0.534807,
+      "y": 0.887187,
+      "diff": -0.35238,
+      "from": -0.40246,
+      "to": -0.297981
+     },
+     "likeStocks": null
+    }
+   }
+  }
+ },
+ "B": {
+  "day": {
+   "trial posted": {
+    "n": 4687,
+    "stocks": 218,
+    "jumped": 9,
+    "rose": 102,
+    "hardly": 4489,
+    "slipped": 82,
+    "fell": 5,
+    "up": 2340,
+    "middle": -0.0000348647,
+    "middleSize": 0.00969662,
+    "bigMoves": {
+     "n": 14,
+     "middleShareThereAtOpen": 0.110043
+    }
+   },
+   "trial met": {
+    "n": 914,
+    "stocks": 91,
+    "jumped": 2,
+    "rose": 16,
+    "hardly": 879,
+    "slipped": 17,
+    "fell": 0,
+    "up": 452,
+    "middle": -0.000108652,
+    "middleSize": 0.00930785,
+    "bigMoves": {
+     "n": 2,
+     "middleShareThereAtOpen": 0.0255293
+    }
+   },
+   "trial missed": {
+    "n": 529,
+    "stocks": 71,
+    "jumped": 1,
+    "rose": 10,
+    "hardly": 512,
+    "slipped": 5,
+    "fell": 1,
+    "up": 272,
+    "middle": 0.000165521,
+    "middleSize": 0.00901908,
+    "bigMoves": {
+     "n": 2,
+     "middleShareThereAtOpen": 0.295118
+    }
+   },
+   "trial mixed or not told": {
+    "n": 3244,
+    "stocks": 205,
+    "jumped": 6,
+    "rose": 76,
+    "hardly": 3098,
+    "slipped": 60,
+    "fell": 4,
+    "up": 1616,
+    "middle": -0.0000540679,
+    "middleSize": 0.00979702,
+    "bigMoves": {
+     "n": 10,
+     "middleShareThereAtOpen": 0.116956
+    }
+   },
+   "approved": {
+    "n": 199,
+    "stocks": 66,
+    "jumped": 14,
+    "rose": 25,
+    "hardly": 145,
+    "slipped": 12,
+    "fell": 3,
+    "up": 123,
+    "middle": 0.00744153,
+    "middleSize": 0.0198056,
+    "bigMoves": {
+     "n": 17,
+     "middleShareThereAtOpen": 0.805334
+    }
+   },
+   "new drug": {
+    "n": 92,
+    "stocks": 49,
+    "jumped": 11,
+    "rose": 17,
+    "hardly": 54,
+    "slipped": 8,
+    "fell": 2,
+    "up": 56,
+    "middle": 0.0110547,
+    "middleSize": 0.0311592,
+    "bigMoves": {
+     "n": 13,
+     "middleShareThereAtOpen": 0.805334
+    }
+   },
+   "new use": {
+    "n": 95,
+    "stocks": 21,
+    "jumped": 1,
+    "rose": 5,
+    "hardly": 85,
+    "slipped": 4,
+    "fell": 0,
+    "up": 58,
+    "middle": 0.0045046,
+    "middleSize": 0.0118383,
+    "bigMoves": {
+     "n": 1,
+     "middleShareThereAtOpen": 0.987118
+    }
+   },
+   "device approved": {
+    "n": 12,
+    "stocks": 9,
+    "jumped": 2,
+    "rose": 3,
+    "hardly": 6,
+    "slipped": 0,
+    "fell": 1,
+    "up": 9,
+    "middle": 0.0411641,
+    "middleSize": 0.056997,
+    "bigMoves": {
+     "n": 3,
+     "middleShareThereAtOpen": 0.630269
+    }
+   },
+   "cleared": {
+    "n": 56,
+    "stocks": 26,
+    "jumped": 2,
+    "rose": 15,
+    "hardly": 32,
+    "slipped": 6,
+    "fell": 1,
+    "up": 27,
+    "middle": -0.00215521,
+    "middleSize": 0.0343974,
+    "bigMoves": {
+     "n": 3,
+     "middleShareThereAtOpen": 0.300166
+    }
+   },
+   "rejection": {
+    "n": 27,
+    "stocks": 21,
+    "jumped": 1,
+    "rose": 2,
+    "hardly": 12,
+    "slipped": 2,
+    "fell": 10,
+    "up": 9,
+    "middle": -0.0250658,
+    "middleSize": 0.0869744,
+    "bigMoves": {
+     "n": 11,
+     "middleShareThereAtOpen": 0.952199
+    }
+   }
+  },
+  "state": {
+   "trial posted": {
+    "value": {
+     "$10B or more": {
+      "n": 2565,
+      "stocks": 45,
+      "jumped": 0,
+      "rose": 31,
+      "hardly": 2507,
+      "slipped": 25,
+      "fell": 2,
+      "up": 1260,
+      "middle": -0.000365111,
+      "middleSize": 0.00907388,
+      "bigMoves": {
+       "n": 2,
+       "middleShareThereAtOpen": 0.668272
+      }
+     },
+     "not known": {
+      "n": 1385,
+      "stocks": 32,
+      "jumped": 1,
+      "rose": 16,
+      "hardly": 1359,
+      "slipped": 9,
+      "fell": 0,
+      "up": 703,
+      "middle": 0.00021703,
+      "middleSize": 0.00846331,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 0.816065
+      }
+     },
+     "$2B to $10B": {
+      "n": 328,
+      "stocks": 66,
+      "jumped": 0,
+      "rose": 11,
+      "hardly": 304,
+      "slipped": 13,
+      "fell": 0,
+      "up": 165,
+      "middle": 0.000136416,
+      "middleSize": 0.0147182,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "$300M to $2B": {
+      "n": 253,
+      "stocks": 98,
+      "jumped": 5,
+      "rose": 19,
+      "hardly": 211,
+      "slipped": 16,
+      "fell": 2,
+      "up": 132,
+      "middle": 0.00288408,
+      "middleSize": 0.0231286,
+      "bigMoves": {
+       "n": 7,
+       "middleShareThereAtOpen": 0.110992
+      }
+     },
+     "under $300M": {
+      "n": 156,
+      "stocks": 61,
+      "jumped": 3,
+      "rose": 25,
+      "hardly": 108,
+      "slipped": 19,
+      "fell": 1,
+      "up": 80,
+      "middle": 0.00268483,
+      "middleSize": 0.0288103,
+      "bigMoves": {
+       "n": 4,
+       "middleShareThereAtOpen": 0.040491
+      }
+     }
+    },
+    "run": {
+     "between": {
+      "n": 3900,
+      "stocks": 167,
+      "jumped": 3,
+      "rose": 60,
+      "hardly": 3795,
+      "slipped": 40,
+      "fell": 2,
+      "up": 1945,
+      "middle": -0.0000601761,
+      "middleSize": 0.00901956,
+      "bigMoves": {
+       "n": 5,
+       "middleShareThereAtOpen": 0.64164
+      }
+     },
+     "up over 20% in 63 sessions": {
+      "n": 464,
+      "stocks": 111,
+      "jumped": 4,
+      "rose": 22,
+      "hardly": 412,
+      "slipped": 26,
+      "fell": 0,
+      "up": 229,
+      "middle": -0.000239017,
+      "middleSize": 0.0143481,
+      "bigMoves": {
+       "n": 4,
+       "middleShareThereAtOpen": 0.110043
+      }
+     },
+     "down over 20% in 63 sessions": {
+      "n": 303,
+      "stocks": 127,
+      "jumped": 2,
+      "rose": 18,
+      "hardly": 264,
+      "slipped": 16,
+      "fell": 3,
+      "up": 155,
+      "middle": 0.000492303,
+      "middleSize": 0.01785,
+      "bigMoves": {
+       "n": 5,
+       "middleShareThereAtOpen": 0.0635564
+      }
+     },
+     "not known": {
+      "n": 20,
+      "stocks": 15,
+      "jumped": 0,
+      "rose": 2,
+      "hardly": 18,
+      "slipped": 0,
+      "fell": 0,
+      "up": 11,
+      "middle": 0.0011518,
+      "middleSize": 0.0198587,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     }
+    },
+    "swing": {
+     "2 to 4%": {
+      "n": 1155,
+      "stocks": 157,
+      "jumped": 4,
+      "rose": 40,
+      "hardly": 1081,
+      "slipped": 28,
+      "fell": 2,
+      "up": 579,
+      "middle": 0.0000718689,
+      "middleSize": 0.0131912,
+      "bigMoves": {
+       "n": 6,
+       "middleShareThereAtOpen": 0.0357507
+      }
+     },
+     "daily swing under 2%": {
+      "n": 3161,
+      "stocks": 58,
+      "jumped": 1,
+      "rose": 25,
+      "hardly": 3117,
+      "slipped": 16,
+      "fell": 2,
+      "up": 1585,
+      "middle": 0.00000986377,
+      "middleSize": 0.00832798,
+      "bigMoves": {
+       "n": 3,
+       "middleShareThereAtOpen": 0.694904
+      }
+     },
+     "4% or more": {
+      "n": 363,
+      "stocks": 140,
+      "jumped": 4,
+      "rose": 36,
+      "hardly": 284,
+      "slipped": 38,
+      "fell": 1,
+      "up": 171,
+      "middle": -0.00145895,
+      "middleSize": 0.0229054,
+      "bigMoves": {
+       "n": 5,
+       "middleShareThereAtOpen": 0.110992
+      }
+     },
+     "not known": {
+      "n": 8,
+      "stocks": 6,
+      "jumped": 0,
+      "rose": 1,
+      "hardly": 7,
+      "slipped": 0,
+      "fell": 0,
+      "up": 5,
+      "middle": 0.00448141,
+      "middleSize": 0.0204138,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     }
+    }
+   },
+   "trial met": {
+    "value": {
+     "$10B or more": {
+      "n": 510,
+      "stocks": 25,
+      "jumped": 0,
+      "rose": 4,
+      "hardly": 503,
+      "slipped": 3,
+      "fell": 0,
+      "up": 239,
+      "middle": -0.000939031,
+      "middleSize": 0.0085186,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "not known": {
+      "n": 292,
+      "stocks": 16,
+      "jumped": 0,
+      "rose": 3,
+      "hardly": 288,
+      "slipped": 1,
+      "fell": 0,
+      "up": 155,
+      "middle": 0.0004988,
+      "middleSize": 0.00838391,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "$300M to $2B": {
+      "n": 55,
+      "stocks": 32,
+      "jumped": 1,
+      "rose": 3,
+      "hardly": 44,
+      "slipped": 7,
+      "fell": 0,
+      "up": 28,
+      "middle": 0.000377238,
+      "middleSize": 0.0276464,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 0.0336331
+      }
+     },
+     "$2B to $10B": {
+      "n": 46,
+      "stocks": 26,
+      "jumped": 0,
+      "rose": 1,
+      "hardly": 40,
+      "slipped": 5,
+      "fell": 0,
+      "up": 21,
+      "middle": -0.00310199,
+      "middleSize": 0.0157681,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "under $300M": {
+      "n": 11,
+      "stocks": 9,
+      "jumped": 1,
+      "rose": 5,
+      "hardly": 4,
+      "slipped": 1,
+      "fell": 0,
+      "up": 9,
+      "middle": 0.0524591,
+      "middleSize": 0.0762928,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 0.0174255
+      }
+     }
+    },
+    "run": {
+     "between": {
+      "n": 764,
+      "stocks": 72,
+      "jumped": 1,
+      "rose": 9,
+      "hardly": 746,
+      "slipped": 8,
+      "fell": 0,
+      "up": 384,
+      "middle": 0.0000600709,
+      "middleSize": 0.00849914,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 0.0336331
+      }
+     },
+     "up over 20% in 63 sessions": {
+      "n": 101,
+      "stocks": 36,
+      "jumped": 1,
+      "rose": 4,
+      "hardly": 92,
+      "slipped": 4,
+      "fell": 0,
+      "up": 44,
+      "middle": -0.00366285,
+      "middleSize": 0.0158676,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 0.0174255
+      }
+     },
+     "down over 20% in 63 sessions": {
+      "n": 45,
+      "stocks": 29,
+      "jumped": 0,
+      "rose": 2,
+      "hardly": 38,
+      "slipped": 5,
+      "fell": 0,
+      "up": 21,
+      "middle": -0.00121334,
+      "middleSize": 0.0194171,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "not known": {
+      "n": 4,
+      "stocks": 3,
+      "jumped": 0,
+      "rose": 1,
+      "hardly": 3,
+      "slipped": 0,
+      "fell": 0,
+      "up": 3,
+      "middle": 0.0333426,
+      "middleSize": 0.0364441,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     }
+    },
+    "swing": {
+     "2 to 4%": {
+      "n": 230,
+      "stocks": 67,
+      "jumped": 1,
+      "rose": 6,
+      "hardly": 216,
+      "slipped": 7,
+      "fell": 0,
+      "up": 109,
+      "middle": -0.000666881,
+      "middleSize": 0.0137938,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 0.0336331
+      }
+     },
+     "daily swing under 2%": {
+      "n": 626,
+      "stocks": 31,
+      "jumped": 0,
+      "rose": 3,
+      "hardly": 619,
+      "slipped": 4,
+      "fell": 0,
+      "up": 316,
+      "middle": 0.000117099,
+      "middleSize": 0.00761189,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "4% or more": {
+      "n": 55,
+      "stocks": 34,
+      "jumped": 1,
+      "rose": 6,
+      "hardly": 42,
+      "slipped": 6,
+      "fell": 0,
+      "up": 25,
+      "middle": -0.00702095,
+      "middleSize": 0.0239327,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 0.0174255
+      }
+     },
+     "not known": {
+      "n": 3,
+      "stocks": 2,
+      "jumped": 0,
+      "rose": 1,
+      "hardly": 2,
+      "slipped": 0,
+      "fell": 0,
+      "up": 2,
+      "middle": 0.043347,
+      "middleSize": 0.043347,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     }
+    }
+   },
+   "trial missed": {
+    "value": {
+     "$10B or more": {
+      "n": 280,
+      "stocks": 22,
+      "jumped": 0,
+      "rose": 0,
+      "hardly": 277,
+      "slipped": 2,
+      "fell": 1,
+      "up": 140,
+      "middle": -0.0000074357,
+      "middleSize": 0.00796447,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 0.64164
+      }
+     },
+     "not known": {
+      "n": 166,
+      "stocks": 9,
+      "jumped": 0,
+      "rose": 2,
+      "hardly": 164,
+      "slipped": 0,
+      "fell": 0,
+      "up": 82,
+      "middle": -0.000400737,
+      "middleSize": 0.00863623,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "$2B to $10B": {
+      "n": 39,
+      "stocks": 18,
+      "jumped": 0,
+      "rose": 2,
+      "hardly": 37,
+      "slipped": 0,
+      "fell": 0,
+      "up": 23,
+      "middle": 0.0017323,
+      "middleSize": 0.0170263,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "$300M to $2B": {
+      "n": 29,
+      "stocks": 21,
+      "jumped": 0,
+      "rose": 3,
+      "hardly": 24,
+      "slipped": 2,
+      "fell": 0,
+      "up": 17,
+      "middle": 0.00719712,
+      "middleSize": 0.02404,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "under $300M": {
+      "n": 15,
+      "stocks": 13,
+      "jumped": 1,
+      "rose": 3,
+      "hardly": 10,
+      "slipped": 1,
+      "fell": 0,
+      "up": 10,
+      "middle": 0.0090408,
+      "middleSize": 0.0174538,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": -0.0514046
+      }
+     }
+    },
+    "run": {
+     "between": {
+      "n": 452,
+      "stocks": 60,
+      "jumped": 1,
+      "rose": 5,
+      "hardly": 443,
+      "slipped": 2,
+      "fell": 1,
+      "up": 225,
+      "middle": -0.0000862209,
+      "middleSize": 0.00856581,
+      "bigMoves": {
+       "n": 2,
+       "middleShareThereAtOpen": 0.295118
+      }
+     },
+     "down over 20% in 63 sessions": {
+      "n": 25,
+      "stocks": 21,
+      "jumped": 0,
+      "rose": 2,
+      "hardly": 22,
+      "slipped": 1,
+      "fell": 0,
+      "up": 18,
+      "middle": 0.00635757,
+      "middleSize": 0.0105878,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "up over 20% in 63 sessions": {
+      "n": 51,
+      "stocks": 26,
+      "jumped": 0,
+      "rose": 3,
+      "hardly": 46,
+      "slipped": 2,
+      "fell": 0,
+      "up": 28,
+      "middle": 0.000165521,
+      "middleSize": 0.0110379,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "not known": {
+      "n": 1,
+      "stocks": 1,
+      "jumped": 0,
+      "rose": 0,
+      "hardly": 1,
+      "slipped": 0,
+      "fell": 0,
+      "up": 1,
+      "middle": 0.00814102,
+      "middleSize": 0.00814102,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     }
+    },
+    "swing": {
+     "2 to 4%": {
+      "n": 107,
+      "stocks": 48,
+      "jumped": 1,
+      "rose": 5,
+      "hardly": 98,
+      "slipped": 3,
+      "fell": 0,
+      "up": 56,
+      "middle": 0.00118675,
+      "middleSize": 0.0139449,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": -0.0514046
+      }
+     },
+     "daily swing under 2%": {
+      "n": 382,
+      "stocks": 28,
+      "jumped": 0,
+      "rose": 2,
+      "hardly": 379,
+      "slipped": 0,
+      "fell": 1,
+      "up": 195,
+      "middle": 0.000108465,
+      "middleSize": 0.00801167,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 0.64164
+      }
+     },
+     "4% or more": {
+      "n": 40,
+      "stocks": 30,
+      "jumped": 0,
+      "rose": 3,
+      "hardly": 35,
+      "slipped": 2,
+      "fell": 0,
+      "up": 21,
+      "middle": 0.000873416,
+      "middleSize": 0.0179253,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     }
+    }
+   },
+   "trial mixed or not told": {
+    "value": {
+     "$10B or more": {
+      "n": 1775,
+      "stocks": 43,
+      "jumped": 0,
+      "rose": 27,
+      "hardly": 1727,
+      "slipped": 20,
+      "fell": 1,
+      "up": 881,
+      "middle": -0.000207979,
+      "middleSize": 0.00939974,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 0.694904
+      }
+     },
+     "not known": {
+      "n": 927,
+      "stocks": 30,
+      "jumped": 1,
+      "rose": 11,
+      "hardly": 907,
+      "slipped": 8,
+      "fell": 0,
+      "up": 466,
+      "middle": 0.0000548349,
+      "middleSize": 0.00846381,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 0.816065
+      }
+     },
+     "$2B to $10B": {
+      "n": 243,
+      "stocks": 59,
+      "jumped": 0,
+      "rose": 8,
+      "hardly": 227,
+      "slipped": 8,
+      "fell": 0,
+      "up": 121,
+      "middle": -0.000250959,
+      "middleSize": 0.0133153,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "$300M to $2B": {
+      "n": 169,
+      "stocks": 82,
+      "jumped": 4,
+      "rose": 13,
+      "hardly": 143,
+      "slipped": 7,
+      "fell": 2,
+      "up": 87,
+      "middle": 0.0022755,
+      "middleSize": 0.0202745,
+      "bigMoves": {
+       "n": 6,
+       "middleShareThereAtOpen": 0.116956
+      }
+     },
+     "under $300M": {
+      "n": 130,
+      "stocks": 56,
+      "jumped": 1,
+      "rose": 17,
+      "hardly": 94,
+      "slipped": 17,
+      "fell": 1,
+      "up": 61,
+      "middle": -0.00158603,
+      "middleSize": 0.0283748,
+      "bigMoves": {
+       "n": 2,
+       "middleShareThereAtOpen": 0.0863253
+      }
+     }
+    },
+    "run": {
+     "between": {
+      "n": 2684,
+      "stocks": 148,
+      "jumped": 1,
+      "rose": 46,
+      "hardly": 2606,
+      "slipped": 30,
+      "fell": 1,
+      "up": 1336,
+      "middle": -0.000120629,
+      "middleSize": 0.00923691,
+      "bigMoves": {
+       "n": 2,
+       "middleShareThereAtOpen": 0.82358
+      }
+     },
+     "up over 20% in 63 sessions": {
+      "n": 312,
+      "stocks": 102,
+      "jumped": 3,
+      "rose": 15,
+      "hardly": 274,
+      "slipped": 20,
+      "fell": 0,
+      "up": 157,
+      "middle": 0.0000270831,
+      "middleSize": 0.0141418,
+      "bigMoves": {
+       "n": 3,
+       "middleShareThereAtOpen": 0.110992
+      }
+     },
+     "down over 20% in 63 sessions": {
+      "n": 233,
+      "stocks": 110,
+      "jumped": 2,
+      "rose": 14,
+      "hardly": 204,
+      "slipped": 10,
+      "fell": 3,
+      "up": 116,
+      "middle": -0.00014214,
+      "middleSize": 0.0179643,
+      "bigMoves": {
+       "n": 5,
+       "middleShareThereAtOpen": 0.0635564
+      }
+     },
+     "not known": {
+      "n": 15,
+      "stocks": 11,
+      "jumped": 0,
+      "rose": 1,
+      "hardly": 14,
+      "slipped": 0,
+      "fell": 0,
+      "up": 7,
+      "middle": -0.00251301,
+      "middleSize": 0.0172766,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     }
+    },
+    "swing": {
+     "2 to 4%": {
+      "n": 818,
+      "stocks": 141,
+      "jumped": 2,
+      "rose": 29,
+      "hardly": 767,
+      "slipped": 18,
+      "fell": 2,
+      "up": 414,
+      "middle": 0.000311635,
+      "middleSize": 0.0130704,
+      "bigMoves": {
+       "n": 4,
+       "middleShareThereAtOpen": 0.0507123
+      }
+     },
+     "daily swing under 2%": {
+      "n": 2153,
+      "stocks": 56,
+      "jumped": 1,
+      "rose": 20,
+      "hardly": 2119,
+      "slipped": 12,
+      "fell": 1,
+      "up": 1074,
+      "middle": -0.0000273758,
+      "middleSize": 0.00854619,
+      "bigMoves": {
+       "n": 2,
+       "middleShareThereAtOpen": 0.755484
+      }
+     },
+     "4% or more": {
+      "n": 268,
+      "stocks": 124,
+      "jumped": 3,
+      "rose": 27,
+      "hardly": 207,
+      "slipped": 30,
+      "fell": 1,
+      "up": 125,
+      "middle": -0.00160947,
+      "middleSize": 0.0232172,
+      "bigMoves": {
+       "n": 4,
+       "middleShareThereAtOpen": 0.116956
+      }
+     },
+     "not known": {
+      "n": 5,
+      "stocks": 4,
+      "jumped": 0,
+      "rose": 0,
+      "hardly": 5,
+      "slipped": 0,
+      "fell": 0,
+      "up": 3,
+      "middle": 0.000548087,
+      "middleSize": 0.00841474,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     }
+    }
+   },
+   "approved": {
+    "value": {
+     "not known": {
+      "n": 126,
+      "stocks": 14,
+      "jumped": 1,
+      "rose": 8,
+      "hardly": 113,
+      "slipped": 4,
+      "fell": 0,
+      "up": 77,
+      "middle": 0.00432322,
+      "middleSize": 0.0123012,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 1.15527
+      }
+     },
+     "$10B or more": {
+      "n": 18,
+      "stocks": 11,
+      "jumped": 0,
+      "rose": 4,
+      "hardly": 13,
+      "slipped": 1,
+      "fell": 0,
+      "up": 11,
+      "middle": 0.00551138,
+      "middleSize": 0.0121933,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "under $300M": {
+      "n": 8,
+      "stocks": 7,
+      "jumped": 3,
+      "rose": 0,
+      "hardly": 3,
+      "slipped": 0,
+      "fell": 2,
+      "up": 3,
+      "middle": -0.0150708,
+      "middleSize": 0.199137,
+      "bigMoves": {
+       "n": 5,
+       "middleShareThereAtOpen": 0.628609
+      }
+     },
+     "$300M to $2B": {
+      "n": 27,
+      "stocks": 20,
+      "jumped": 7,
+      "rose": 7,
+      "hardly": 7,
+      "slipped": 5,
+      "fell": 1,
+      "up": 15,
+      "middle": 0.0656907,
+      "middleSize": 0.0737385,
+      "bigMoves": {
+       "n": 8,
+       "middleShareThereAtOpen": 0.807177
+      }
+     },
+     "$2B to $10B": {
+      "n": 20,
+      "stocks": 19,
+      "jumped": 3,
+      "rose": 6,
+      "hardly": 9,
+      "slipped": 2,
+      "fell": 0,
+      "up": 17,
+      "middle": 0.0465091,
+      "middleSize": 0.0635737,
+      "bigMoves": {
+       "n": 3,
+       "middleShareThereAtOpen": 0.630269
+      }
+     }
+    },
+    "run": {
+     "between": {
+      "n": 149,
+      "stocks": 43,
+      "jumped": 5,
+      "rose": 16,
+      "hardly": 119,
+      "slipped": 7,
+      "fell": 2,
+      "up": 89,
+      "middle": 0.00544569,
+      "middleSize": 0.0147834,
+      "bigMoves": {
+       "n": 7,
+       "middleShareThereAtOpen": 0.630269
+      }
+     },
+     "down over 20% in 63 sessions": {
+      "n": 16,
+      "stocks": 12,
+      "jumped": 3,
+      "rose": 4,
+      "hardly": 8,
+      "slipped": 1,
+      "fell": 0,
+      "up": 10,
+      "middle": 0.0294296,
+      "middleSize": 0.0504029,
+      "bigMoves": {
+       "n": 3,
+       "middleShareThereAtOpen": 0.982709
+      }
+     },
+     "up over 20% in 63 sessions": {
+      "n": 33,
+      "stocks": 22,
+      "jumped": 6,
+      "rose": 5,
+      "hardly": 18,
+      "slipped": 3,
+      "fell": 1,
+      "up": 24,
+      "middle": 0.0189809,
+      "middleSize": 0.0484755,
+      "bigMoves": {
+       "n": 7,
+       "middleShareThereAtOpen": 0.805334
+      }
+     },
+     "not known": {
+      "n": 1,
+      "stocks": 1,
+      "jumped": 0,
+      "rose": 0,
+      "hardly": 0,
+      "slipped": 1,
+      "fell": 0,
+      "up": 0,
+      "middle": -0.0723521,
+      "middleSize": 0.0723521,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     }
+    },
+    "swing": {
+     "daily swing under 2%": {
+      "n": 103,
+      "stocks": 18,
+      "jumped": 0,
+      "rose": 4,
+      "hardly": 98,
+      "slipped": 1,
+      "fell": 0,
+      "up": 65,
+      "middle": 0.00508457,
+      "middleSize": 0.0108212,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "2 to 4%": {
+      "n": 63,
+      "stocks": 38,
+      "jumped": 4,
+      "rose": 15,
+      "hardly": 40,
+      "slipped": 4,
+      "fell": 0,
+      "up": 40,
+      "middle": 0.016804,
+      "middleSize": 0.0417877,
+      "bigMoves": {
+       "n": 4,
+       "middleShareThereAtOpen": 0.808693
+      }
+     },
+     "4% or more": {
+      "n": 33,
+      "stocks": 26,
+      "jumped": 10,
+      "rose": 6,
+      "hardly": 7,
+      "slipped": 7,
+      "fell": 3,
+      "up": 18,
+      "middle": 0.0201453,
+      "middleSize": 0.0735593,
+      "bigMoves": {
+       "n": 13,
+       "middleShareThereAtOpen": 0.805334
+      }
+     }
+    }
+   },
+   "new drug": {
+    "value": {
+     "not known": {
+      "n": 43,
+      "stocks": 12,
+      "jumped": 1,
+      "rose": 5,
+      "hardly": 36,
+      "slipped": 1,
+      "fell": 0,
+      "up": 26,
+      "middle": 0.00648246,
+      "middleSize": 0.0128114,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 1.15527
+      }
+     },
+     "$10B or more": {
+      "n": 9,
+      "stocks": 7,
+      "jumped": 0,
+      "rose": 3,
+      "hardly": 5,
+      "slipped": 1,
+      "fell": 0,
+      "up": 5,
+      "middle": 0.00557708,
+      "middleSize": 0.0189809,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "$300M to $2B": {
+      "n": 21,
+      "stocks": 16,
+      "jumped": 6,
+      "rose": 5,
+      "hardly": 5,
+      "slipped": 4,
+      "fell": 1,
+      "up": 11,
+      "middle": 0.0656907,
+      "middleSize": 0.0737385,
+      "bigMoves": {
+       "n": 7,
+       "middleShareThereAtOpen": 0.805962
+      }
+     },
+     "under $300M": {
+      "n": 5,
+      "stocks": 5,
+      "jumped": 3,
+      "rose": 0,
+      "hardly": 1,
+      "slipped": 0,
+      "fell": 1,
+      "up": 3,
+      "middle": 0.204099,
+      "middleSize": 0.204099,
+      "bigMoves": {
+       "n": 4,
+       "middleShareThereAtOpen": 0.716972
+      }
+     },
+     "$2B to $10B": {
+      "n": 14,
+      "stocks": 14,
+      "jumped": 1,
+      "rose": 4,
+      "hardly": 7,
+      "slipped": 2,
+      "fell": 0,
+      "up": 11,
+      "middle": 0.0335054,
+      "middleSize": 0.0557868,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 0.00770523
+      }
+     }
+    },
+    "run": {
+     "between": {
+      "n": 59,
+      "stocks": 30,
+      "jumped": 2,
+      "rose": 9,
+      "hardly": 43,
+      "slipped": 4,
+      "fell": 1,
+      "up": 32,
+      "middle": 0.00249217,
+      "middleSize": 0.0141128,
+      "bigMoves": {
+       "n": 3,
+       "middleShareThereAtOpen": 0.628609
+      }
+     },
+     "up over 20% in 63 sessions": {
+      "n": 23,
+      "stocks": 20,
+      "jumped": 6,
+      "rose": 5,
+      "hardly": 9,
+      "slipped": 2,
+      "fell": 1,
+      "up": 17,
+      "middle": 0.0484755,
+      "middleSize": 0.0656907,
+      "bigMoves": {
+       "n": 7,
+       "middleShareThereAtOpen": 0.805334
+      }
+     },
+     "down over 20% in 63 sessions": {
+      "n": 9,
+      "stocks": 8,
+      "jumped": 3,
+      "rose": 3,
+      "hardly": 2,
+      "slipped": 1,
+      "fell": 0,
+      "up": 7,
+      "middle": 0.0707363,
+      "middleSize": 0.0707363,
+      "bigMoves": {
+       "n": 3,
+       "middleShareThereAtOpen": 0.982709
+      }
+     },
+     "not known": {
+      "n": 1,
+      "stocks": 1,
+      "jumped": 0,
+      "rose": 0,
+      "hardly": 0,
+      "slipped": 1,
+      "fell": 0,
+      "up": 0,
+      "middle": -0.0723521,
+      "middleSize": 0.0723521,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     }
+    },
+    "swing": {
+     "daily swing under 2%": {
+      "n": 36,
+      "stocks": 12,
+      "jumped": 0,
+      "rose": 2,
+      "hardly": 34,
+      "slipped": 0,
+      "fell": 0,
+      "up": 22,
+      "middle": 0.00412622,
+      "middleSize": 0.0101368,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "4% or more": {
+      "n": 26,
+      "stocks": 22,
+      "jumped": 10,
+      "rose": 3,
+      "hardly": 4,
+      "slipped": 7,
+      "fell": 2,
+      "up": 14,
+      "middle": 0.042918,
+      "middleSize": 0.106188,
+      "bigMoves": {
+       "n": 12,
+       "middleShareThereAtOpen": 0.805648
+      }
+     },
+     "2 to 4%": {
+      "n": 30,
+      "stocks": 25,
+      "jumped": 1,
+      "rose": 12,
+      "hardly": 16,
+      "slipped": 1,
+      "fell": 0,
+      "up": 20,
+      "middle": 0.0372646,
+      "middleSize": 0.0455093,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 0.628609
+      }
+     }
+    }
+   },
+   "new use": {
+    "value": {
+     "not known": {
+      "n": 80,
+      "stocks": 7,
+      "jumped": 0,
+      "rose": 2,
+      "hardly": 75,
+      "slipped": 3,
+      "fell": 0,
+      "up": 48,
+      "middle": 0.0030811,
+      "middleSize": 0.0113713,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "$10B or more": {
+      "n": 9,
+      "stocks": 8,
+      "jumped": 0,
+      "rose": 1,
+      "hardly": 8,
+      "slipped": 0,
+      "fell": 0,
+      "up": 6,
+      "middle": 0.00544569,
+      "middleSize": 0.0080512,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "under $300M": {
+      "n": 1,
+      "stocks": 1,
+      "jumped": 0,
+      "rose": 0,
+      "hardly": 1,
+      "slipped": 0,
+      "fell": 0,
+      "up": 0,
+      "middle": -0.0143472,
+      "middleSize": 0.0143472,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "$300M to $2B": {
+      "n": 2,
+      "stocks": 2,
+      "jumped": 0,
+      "rose": 1,
+      "hardly": 0,
+      "slipped": 1,
+      "fell": 0,
+      "up": 1,
+      "middle": -0.0169659,
+      "middleSize": 0.10755,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "$2B to $10B": {
+      "n": 3,
+      "stocks": 3,
+      "jumped": 1,
+      "rose": 1,
+      "hardly": 1,
+      "slipped": 0,
+      "fell": 0,
+      "up": 3,
+      "middle": 0.10862,
+      "middleSize": 0.10862,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 0.987118
+      }
+     }
+    },
+    "run": {
+     "between": {
+      "n": 80,
+      "stocks": 18,
+      "jumped": 1,
+      "rose": 4,
+      "hardly": 72,
+      "slipped": 3,
+      "fell": 0,
+      "up": 49,
+      "middle": 0.00369114,
+      "middleSize": 0.013158,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 0.987118
+      }
+     },
+     "up over 20% in 63 sessions": {
+      "n": 9,
+      "stocks": 3,
+      "jumped": 0,
+      "rose": 0,
+      "hardly": 8,
+      "slipped": 1,
+      "fell": 0,
+      "up": 6,
+      "middle": 0.00608604,
+      "middleSize": 0.0118383,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "down over 20% in 63 sessions": {
+      "n": 6,
+      "stocks": 4,
+      "jumped": 0,
+      "rose": 1,
+      "hardly": 5,
+      "slipped": 0,
+      "fell": 0,
+      "up": 3,
+      "middle": -0.000070192,
+      "middleSize": 0.00982243,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     }
+    },
+    "swing": {
+     "daily swing under 2%": {
+      "n": 65,
+      "stocks": 13,
+      "jumped": 0,
+      "rose": 1,
+      "hardly": 63,
+      "slipped": 1,
+      "fell": 0,
+      "up": 41,
+      "middle": 0.0045046,
+      "middleSize": 0.011107,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "4% or more": {
+      "n": 4,
+      "stocks": 2,
+      "jumped": 0,
+      "rose": 1,
+      "hardly": 3,
+      "slipped": 0,
+      "fell": 0,
+      "up": 2,
+      "middle": 0.00138325,
+      "middleSize": 0.0111693,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "2 to 4%": {
+      "n": 26,
+      "stocks": 12,
+      "jumped": 1,
+      "rose": 3,
+      "hardly": 19,
+      "slipped": 3,
+      "fell": 0,
+      "up": 15,
+      "middle": 0.00392218,
+      "middleSize": 0.0284672,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 0.987118
+      }
+     }
+    }
+   },
+   "device approved": {
+    "value": {
+     "under $300M": {
+      "n": 2,
+      "stocks": 1,
+      "jumped": 0,
+      "rose": 0,
+      "hardly": 1,
+      "slipped": 0,
+      "fell": 1,
+      "up": 0,
+      "middle": -0.182934,
+      "middleSize": 0.182934,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 0.309905
+      }
+     },
+     "not known": {
+      "n": 3,
+      "stocks": 2,
+      "jumped": 0,
+      "rose": 1,
+      "hardly": 2,
+      "slipped": 0,
+      "fell": 0,
+      "up": 3,
+      "middle": 0.0259893,
+      "middleSize": 0.0259893,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "$2B to $10B": {
+      "n": 3,
+      "stocks": 3,
+      "jumped": 1,
+      "rose": 1,
+      "hardly": 1,
+      "slipped": 0,
+      "fell": 0,
+      "up": 3,
+      "middle": 0.0640493,
+      "middleSize": 0.0640493,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 0.630269
+      }
+     },
+     "$300M to $2B": {
+      "n": 4,
+      "stocks": 3,
+      "jumped": 1,
+      "rose": 1,
+      "hardly": 2,
+      "slipped": 0,
+      "fell": 0,
+      "up": 3,
+      "middle": 0.0556724,
+      "middleSize": 0.061752,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 1.61533
+      }
+     }
+    },
+    "run": {
+     "down over 20% in 63 sessions": {
+      "n": 1,
+      "stocks": 1,
+      "jumped": 0,
+      "rose": 0,
+      "hardly": 1,
+      "slipped": 0,
+      "fell": 0,
+      "up": 0,
+      "middle": -0.0434542,
+      "middleSize": 0.0434542,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "between": {
+      "n": 10,
+      "stocks": 8,
+      "jumped": 2,
+      "rose": 3,
+      "hardly": 4,
+      "slipped": 0,
+      "fell": 1,
+      "up": 8,
+      "middle": 0.0542959,
+      "middleSize": 0.0688043,
+      "bigMoves": {
+       "n": 3,
+       "middleShareThereAtOpen": 0.630269
+      }
+     },
+     "up over 20% in 63 sessions": {
+      "n": 1,
+      "stocks": 1,
+      "jumped": 0,
+      "rose": 0,
+      "hardly": 1,
+      "slipped": 0,
+      "fell": 0,
+      "up": 1,
+      "middle": 0.016804,
+      "middleSize": 0.016804,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     }
+    },
+    "swing": {
+     "2 to 4%": {
+      "n": 7,
+      "stocks": 6,
+      "jumped": 2,
+      "rose": 0,
+      "hardly": 5,
+      "slipped": 0,
+      "fell": 0,
+      "up": 5,
+      "middle": 0.0377855,
+      "middleSize": 0.0445426,
+      "bigMoves": {
+       "n": 2,
+       "middleShareThereAtOpen": 1.1228
+      }
+     },
+     "daily swing under 2%": {
+      "n": 2,
+      "stocks": 1,
+      "jumped": 0,
+      "rose": 1,
+      "hardly": 1,
+      "slipped": 0,
+      "fell": 0,
+      "up": 2,
+      "middle": 0.0523083,
+      "middleSize": 0.0523083,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "4% or more": {
+      "n": 3,
+      "stocks": 3,
+      "jumped": 0,
+      "rose": 2,
+      "hardly": 0,
+      "slipped": 0,
+      "fell": 1,
+      "up": 2,
+      "middle": 0.0640493,
+      "middleSize": 0.0735593,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 0.309905
+      }
+     }
+    }
+   },
+   "cleared": {
+    "value": {
+     "not known": {
+      "n": 10,
+      "stocks": 6,
+      "jumped": 0,
+      "rose": 5,
+      "hardly": 4,
+      "slipped": 0,
+      "fell": 1,
+      "up": 8,
+      "middle": 0.0456861,
+      "middleSize": 0.0616776,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 0.7281
+      }
+     },
+     "$10B or more": {
+      "n": 28,
+      "stocks": 10,
+      "jumped": 0,
+      "rose": 1,
+      "hardly": 22,
+      "slipped": 5,
+      "fell": 0,
+      "up": 6,
+      "middle": -0.014556,
+      "middleSize": 0.0185514,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "$2B to $10B": {
+      "n": 5,
+      "stocks": 4,
+      "jumped": 0,
+      "rose": 1,
+      "hardly": 4,
+      "slipped": 0,
+      "fell": 0,
+      "up": 3,
+      "middle": 0.000534102,
+      "middleSize": 0.0078027,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "$300M to $2B": {
+      "n": 9,
+      "stocks": 7,
+      "jumped": 0,
+      "rose": 6,
+      "hardly": 2,
+      "slipped": 1,
+      "fell": 0,
+      "up": 6,
+      "middle": 0.0769702,
+      "middleSize": 0.0769702,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "under $300M": {
+      "n": 4,
+      "stocks": 1,
+      "jumped": 2,
+      "rose": 2,
+      "hardly": 0,
+      "slipped": 0,
+      "fell": 0,
+      "up": 4,
+      "middle": 0.215921,
+      "middleSize": 0.215921,
+      "bigMoves": {
+       "n": 2,
+       "middleShareThereAtOpen": 0.120186
+      }
+     }
+    },
+    "run": {
+     "between": {
+      "n": 43,
+      "stocks": 23,
+      "jumped": 1,
+      "rose": 8,
+      "hardly": 30,
+      "slipped": 4,
+      "fell": 0,
+      "up": 18,
+      "middle": -0.00731932,
+      "middleSize": 0.0250889,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": -0.0597936
+      }
+     },
+     "down over 20% in 63 sessions": {
+      "n": 10,
+      "stocks": 7,
+      "jumped": 1,
+      "rose": 4,
+      "hardly": 2,
+      "slipped": 2,
+      "fell": 1,
+      "up": 6,
+      "middle": 0.0408501,
+      "middleSize": 0.075943,
+      "bigMoves": {
+       "n": 2,
+       "middleShareThereAtOpen": 0.514133
+      }
+     },
+     "up over 20% in 63 sessions": {
+      "n": 3,
+      "stocks": 3,
+      "jumped": 0,
+      "rose": 3,
+      "hardly": 0,
+      "slipped": 0,
+      "fell": 0,
+      "up": 3,
+      "middle": 0.0802397,
+      "middleSize": 0.0802397,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     }
+    },
+    "swing": {
+     "daily swing under 2%": {
+      "n": 21,
+      "stocks": 14,
+      "jumped": 0,
+      "rose": 1,
+      "hardly": 17,
+      "slipped": 3,
+      "fell": 0,
+      "up": 5,
+      "middle": -0.0127915,
+      "middleSize": 0.025064,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "4% or more": {
+      "n": 12,
+      "stocks": 8,
+      "jumped": 2,
+      "rose": 4,
+      "hardly": 4,
+      "slipped": 1,
+      "fell": 1,
+      "up": 8,
+      "middle": 0.0510783,
+      "middleSize": 0.0831402,
+      "bigMoves": {
+       "n": 3,
+       "middleShareThereAtOpen": 0.300166
+      }
+     },
+     "2 to 4%": {
+      "n": 23,
+      "stocks": 13,
+      "jumped": 0,
+      "rose": 10,
+      "hardly": 11,
+      "slipped": 2,
+      "fell": 0,
+      "up": 14,
+      "middle": 0.00611462,
+      "middleSize": 0.054186,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     }
+    }
+   },
+   "rejection": {
+    "value": {
+     "not known": {
+      "n": 12,
+      "stocks": 8,
+      "jumped": 0,
+      "rose": 1,
+      "hardly": 10,
+      "slipped": 0,
+      "fell": 1,
+      "up": 6,
+      "middle": -0.0025835,
+      "middleSize": 0.0180212,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 0.686489
+      }
+     },
+     "$2B to $10B": {
+      "n": 4,
+      "stocks": 4,
+      "jumped": 0,
+      "rose": 1,
+      "hardly": 1,
+      "slipped": 1,
+      "fell": 1,
+      "up": 2,
+      "middle": -0.0327196,
+      "middleSize": 0.0910705,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 1.20525
+      }
+     },
+     "under $300M": {
+      "n": 3,
+      "stocks": 2,
+      "jumped": 0,
+      "rose": 0,
+      "hardly": 0,
+      "slipped": 0,
+      "fell": 3,
+      "up": 0,
+      "middle": -0.25689,
+      "middleSize": 0.25689,
+      "bigMoves": {
+       "n": 3,
+       "middleShareThereAtOpen": 0.952199
+      }
+     },
+     "$300M to $2B": {
+      "n": 6,
+      "stocks": 5,
+      "jumped": 1,
+      "rose": 0,
+      "hardly": 0,
+      "slipped": 1,
+      "fell": 4,
+      "up": 1,
+      "middle": -0.356607,
+      "middleSize": 0.36697,
+      "bigMoves": {
+       "n": 5,
+       "middleShareThereAtOpen": 0.985171
+      }
+     },
+     "$10B or more": {
+      "n": 2,
+      "stocks": 2,
+      "jumped": 0,
+      "rose": 0,
+      "hardly": 1,
+      "slipped": 0,
+      "fell": 1,
+      "up": 0,
+      "middle": -0.111396,
+      "middleSize": 0.111396,
+      "bigMoves": {
+       "n": 1,
+       "middleShareThereAtOpen": 0.731439
+      }
+     }
+    },
+    "run": {
+     "between": {
+      "n": 18,
+      "stocks": 15,
+      "jumped": 0,
+      "rose": 1,
+      "hardly": 9,
+      "slipped": 2,
+      "fell": 6,
+      "up": 6,
+      "middle": -0.025942,
+      "middleSize": 0.0568963,
+      "bigMoves": {
+       "n": 6,
+       "middleShareThereAtOpen": 0.841819
+      }
+     },
+     "up over 20% in 63 sessions": {
+      "n": 4,
+      "stocks": 4,
+      "jumped": 0,
+      "rose": 1,
+      "hardly": 1,
+      "slipped": 0,
+      "fell": 2,
+      "up": 1,
+      "middle": -0.227423,
+      "middleSize": 0.257625,
+      "bigMoves": {
+       "n": 2,
+       "middleShareThereAtOpen": 1.08081
+      }
+     },
+     "down over 20% in 63 sessions": {
+      "n": 5,
+      "stocks": 5,
+      "jumped": 1,
+      "rose": 0,
+      "hardly": 2,
+      "slipped": 0,
+      "fell": 2,
+      "up": 2,
+      "middle": -0.00932039,
+      "middleSize": 0.274187,
+      "bigMoves": {
+       "n": 3,
+       "middleShareThereAtOpen": 0.924651
+      }
+     }
+    },
+    "swing": {
+     "daily swing under 2%": {
+      "n": 8,
+      "stocks": 6,
+      "jumped": 0,
+      "rose": 0,
+      "hardly": 8,
+      "slipped": 0,
+      "fell": 0,
+      "up": 4,
+      "middle": -0.0025835,
+      "middleSize": 0.0137903,
+      "bigMoves": {
+       "n": 0,
+       "middleShareThereAtOpen": null
+      }
+     },
+     "2 to 4%": {
+      "n": 8,
+      "stocks": 7,
+      "jumped": 0,
+      "rose": 1,
+      "hardly": 2,
+      "slipped": 1,
+      "fell": 4,
+      "up": 2,
+      "middle": -0.13679,
+      "middleSize": 0.140886,
+      "bigMoves": {
+       "n": 4,
+       "middleShareThereAtOpen": 1.03742
+      }
+     },
+     "4% or more": {
+      "n": 11,
+      "stocks": 10,
+      "jumped": 1,
+      "rose": 1,
+      "hardly": 2,
+      "slipped": 1,
+      "fell": 6,
+      "up": 3,
+      "middle": -0.197726,
+      "middleSize": 0.204742,
+      "bigMoves": {
+       "n": 7,
+       "middleShareThereAtOpen": 0.924651
+      }
+     }
+    }
+   }
+  },
+  "sales": {
+   "trial posted": {
+    "n": 3887,
+    "sale": 57,
+    "jumped": 9,
+    "jumpedAndSale": 0
+   },
+   "trial met": {
+    "n": 760,
+    "sale": 11,
+    "jumped": 2,
+    "jumpedAndSale": 0
+   },
+   "trial missed": {
+    "n": 443,
+    "sale": 4,
+    "jumped": 1,
+    "jumpedAndSale": 0
+   },
+   "trial mixed or not told": {
+    "n": 2684,
+    "sale": 42,
+    "jumped": 6,
+    "jumpedAndSale": 0
+   },
+   "approved": {
+    "n": 197,
+    "sale": 4,
+    "jumped": 14,
+    "jumpedAndSale": 1
+   },
+   "new drug": {
+    "n": 92,
+    "sale": 1,
+    "jumped": 11,
+    "jumpedAndSale": 1
+   },
+   "new use": {
+    "n": 94,
+    "sale": 2,
+    "jumped": 1,
+    "jumpedAndSale": 0
+   },
+   "device approved": {
+    "n": 11,
+    "sale": 1,
+    "jumped": 2,
+    "jumpedAndSale": 0
+   },
+   "cleared": {
+    "n": 56,
+    "sale": 2,
+    "jumped": 2,
+    "jumpedAndSale": 0
+   },
+   "rejection": {
+    "n": 26,
+    "sale": 0,
+    "jumped": 1,
+    "jumpedAndSale": 0
+   }
+  },
+  "everyMatchedDecision": {
+   "approved": {
+    "n": 980,
+    "stocks": 119,
+    "jumped": 29,
+    "rose": 54,
+    "hardly": 861,
+    "slipped": 33,
+    "fell": 3,
+    "up": 514,
+    "middle": 0.00153933,
+    "middleSize": 0.0150293,
+    "bigMoves": {
+     "n": 32,
+     "middleShareThereAtOpen": 0.807177
+    }
+   },
+   "new drug": {
+    "n": 250,
+    "stocks": 82,
+    "jumped": 21,
+    "rose": 25,
+    "hardly": 190,
+    "slipped": 12,
+    "fell": 2,
+    "up": 137,
+    "middle": 0.00276238,
+    "middleSize": 0.0193662,
+    "bigMoves": {
+     "n": 23,
+     "middleShareThereAtOpen": 0.808391
+    }
+   },
+   "new use": {
+    "n": 638,
+    "stocks": 56,
+    "jumped": 5,
+    "rose": 22,
+    "hardly": 592,
+    "slipped": 19,
+    "fell": 0,
+    "up": 323,
+    "middle": 0.000488369,
+    "middleSize": 0.0136103,
+    "bigMoves": {
+     "n": 5,
+     "middleShareThereAtOpen": 0.987118
+    }
+   },
+   "device approved": {
+    "n": 92,
+    "stocks": 29,
+    "jumped": 3,
+    "rose": 7,
+    "hardly": 79,
+    "slipped": 2,
+    "fell": 1,
+    "up": 54,
+    "middle": 0.00643517,
+    "middleSize": 0.0189008,
+    "bigMoves": {
+     "n": 4,
+     "middleShareThereAtOpen": 0.472386
+    }
+   },
+   "cleared": {
+    "n": 1115,
+    "stocks": 79,
+    "jumped": 6,
+    "rose": 59,
+    "hardly": 997,
+    "slipped": 50,
+    "fell": 3,
+    "up": 566,
+    "middle": 0.000301127,
+    "middleSize": 0.0145374,
+    "bigMoves": {
+     "n": 9,
+     "middleShareThereAtOpen": 0.546154
+    }
+   },
+   "rejection": {
+    "n": 59,
+    "stocks": 39,
+    "jumped": 1,
+    "rose": 6,
+    "hardly": 30,
+    "slipped": 5,
+    "fell": 17,
+    "up": 19,
+    "middle": -0.0263726,
+    "middleSize": 0.0419174,
+    "bigMoves": {
+     "n": 18,
+     "middleShareThereAtOpen": 0.938425
+    }
+   }
+  },
+  "after": {
+   "trial posted": {
+    "5": {
+     "group": "trial posted",
+     "h": 5,
+     "calls": 4416,
+     "days": 1326,
+     "leftOut": {
+      "fewer than three like stocks": 247,
+      "no price before it": 157,
+      "touches 2023, 2024 or the newest days": 30,
+      "no SPY price": 6,
+      "doubt: hole": 3,
+      "could not be bought": 1,
+      "not trading when it was seen": 2
+     },
+     "overLike": -0.000169187,
+     "error": 0.00105367,
+     "afterCostsOverLike": -0.00539991,
+     "cost": 0.00521779,
+     "aheadOfLike": 0.501132,
+     "middle": 0.00327898,
+     "middleLike": 0.0032172,
+     "pBuy": 1,
+     "pFall": 0.436317,
+     "halves": [
+      {
+       "calls": 3024,
+       "days": 891,
+       "afterCostsOverLike": -0.00576527,
+       "afterCostsOverSpy": -0.00592426,
+       "overLike": -0.000542464,
+       "overSpy": -0.000701457
+      },
+      {
+       "calls": 1392,
+       "days": 435,
+       "afterCostsOverLike": -0.00465156,
+       "afterCostsOverSpy": -0.00374989,
+       "overLike": 0.000595386,
+       "overSpy": 0.00149706
+      }
+     ],
+     "buy": 1,
+     "fall": 1,
+     "word": "did not hold up"
+    },
+    "21": {
+     "group": "trial posted",
+     "h": 21,
+     "calls": 4335,
+     "days": 1300,
+     "leftOut": {
+      "fewer than three like stocks": 240,
+      "no price before it": 156,
+      "doubt: split-size step": 1,
+      "touches 2023, 2024 or the newest days": 115,
+      "no SPY price": 6,
+      "doubt: hole": 6,
+      "could not be bought": 1,
+      "not trading when it was seen": 2
+     },
+     "overLike": 0.00164165,
+     "error": 0.0027248,
+     "afterCostsOverLike": -0.00363854,
+     "cost": 0.00526511,
+     "aheadOfLike": 0.495732,
+     "middle": 0.0109212,
+     "middleLike": 0.0109832,
+     "pBuy": 0.905426,
+     "pFall": 0.724606,
+     "halves": [
+      {
+       "calls": 2993,
+       "days": 878,
+       "afterCostsOverLike": -0.00482708,
+       "afterCostsOverSpy": -0.00625352,
+       "overLike": 0.000438249,
+       "overSpy": -0.000988193
+      },
+      {
+       "calls": 1342,
+       "days": 422,
+       "afterCostsOverLike": -0.0011657,
+       "afterCostsOverSpy": 0.00149409,
+       "overLike": 0.0041454,
+       "overSpy": 0.00680519
+      }
+     ],
+     "buy": 1,
+     "fall": 1,
+     "word": "did not hold up"
+    },
+    "63": {
+     "group": "trial posted",
+     "h": 63,
+     "calls": 4145,
+     "days": 1221,
+     "leftOut": {
+      "fewer than three like stocks": 228,
+      "no price before it": 153,
+      "doubt: split-size step": 9,
+      "touches 2023, 2024 or the newest days": 307,
+      "doubt: hole": 11,
+      "no SPY price": 6,
+      "could not be bought": 1,
+      "not trading when it was seen": 2
+     },
+     "overLike": 0.00435205,
+     "error": 0.0103298,
+     "afterCostsOverLike": -0.00101505,
+     "cost": 0.00533497,
+     "aheadOfLike": 0.486852,
+     "middle": 0.0188902,
+     "middleLike": 0.022901,
+     "pBuy": 0.538346,
+     "pFall": 0.658913,
+     "halves": [
+      {
+       "calls": 2902,
+       "days": 839,
+       "afterCostsOverLike": -0.00351474,
+       "afterCostsOverSpy": -0.00893594,
+       "overLike": 0.00180859,
+       "overSpy": -0.00361261
+      },
+      {
+       "calls": 1243,
+       "days": 382,
+       "afterCostsOverLike": 0.00447512,
+       "afterCostsOverSpy": -0.000337937,
+       "overLike": 0.00993833,
+       "overSpy": 0.00512527
+      }
+     ],
+     "buy": 1,
+     "fall": 1,
+     "word": "did not hold up"
+    }
+   },
+   "trial met": {
+    "5": {
+     "group": "trial met",
+     "h": 5,
+     "calls": 883,
+     "days": 682,
+     "leftOut": {
+      "fewer than three like stocks": 30,
+      "no price before it": 23,
+      "touches 2023, 2024 or the newest days": 4,
+      "no SPY price": 1
+     },
+     "overLike": 0.000848417,
+     "error": 0.00191051,
+     "afterCostsOverLike": -0.00434335,
+     "cost": 0.00518026,
+     "aheadOfLike": 0.513024,
+     "middle": 0.00380465,
+     "middleLike": 0.00248205,
+     "pBuy": 0.988077,
+     "pFall": 0.671173,
+     "halves": [
+      {
+       "calls": 625,
+       "days": 474,
+       "afterCostsOverLike": -0.00541446,
+       "afterCostsOverSpy": -0.00577706,
+       "overLike": -0.000218783,
+       "overSpy": -0.000581381
+      },
+      {
+       "calls": 258,
+       "days": 208,
+       "afterCostsOverLike": -0.00190246,
+       "afterCostsOverSpy": -0.00390917,
+       "overLike": 0.0032804,
+       "overSpy": 0.0012737
+      }
+     ],
+     "word": "described, too few to tell"
+    },
+    "21": {
+     "group": "trial met",
+     "h": 21,
+     "calls": 866,
+     "days": 669,
+     "leftOut": {
+      "fewer than three like stocks": 30,
+      "no price before it": 23,
+      "touches 2023, 2024 or the newest days": 21,
+      "no SPY price": 1
+     },
+     "overLike": 0.00465299,
+     "error": 0.0038802,
+     "afterCostsOverLike": -0.000567424,
+     "cost": 0.00521906,
+     "aheadOfLike": 0.5,
+     "middle": 0.0083262,
+     "middleLike": 0.00887774,
+     "pBuy": 0.558105,
+     "pFall": 0.880523,
+     "halves": [
+      {
+       "calls": 617,
+       "days": 469,
+       "afterCostsOverLike": -0.00153122,
+       "afterCostsOverSpy": -0.00474773,
+       "overLike": 0.00370318,
+       "overSpy": 0.000486671
+      },
+      {
+       "calls": 249,
+       "days": 200,
+       "afterCostsOverLike": 0.00169268,
+       "afterCostsOverSpy": -0.00319296,
+       "overLike": 0.00688028,
+       "overSpy": 0.00199465
+      }
+     ],
+     "word": "described, too few to tell"
+    },
+    "63": {
+     "group": "trial met",
+     "h": 63,
+     "calls": 827,
+     "days": 633,
+     "leftOut": {
+      "fewer than three like stocks": 28,
+      "no price before it": 23,
+      "touches 2023, 2024 or the newest days": 62,
+      "no SPY price": 1
+     },
+     "overLike": 0.0127586,
+     "error": 0.0119642,
+     "afterCostsOverLike": 0.00740988,
+     "cost": 0.00532827,
+     "aheadOfLike": 0.516324,
+     "middle": 0.0227052,
+     "middleLike": 0.0243456,
+     "pBuy": 0.273797,
+     "pFall": 0.844628,
+     "halves": [
+      {
+       "calls": 595,
+       "days": 449,
+       "afterCostsOverLike": 0.00356429,
+       "afterCostsOverSpy": -0.000724104,
+       "overLike": 0.00888492,
+       "overSpy": 0.00459653
+      },
+      {
+       "calls": 232,
+       "days": 184,
+       "afterCostsOverLike": 0.016794,
+       "afterCostsOverSpy": 0.00891486,
+       "overLike": 0.0222113,
+       "overSpy": 0.0143322
+      }
+     ],
+     "word": "described, too few to tell"
+    }
+   },
+   "trial missed": {
+    "5": {
+     "group": "trial missed",
+     "h": 5,
+     "calls": 504,
+     "days": 419,
+     "leftOut": {
+      "fewer than three like stocks": 25,
+      "no price before it": 12,
+      "touches 2023, 2024 or the newest days": 3
+     },
+     "overLike": -0.00241881,
+     "error": 0.0018101,
+     "afterCostsOverLike": -0.00763863,
+     "cost": 0.0052108,
+     "aheadOfLike": 0.480159,
+     "middle": 0.00242813,
+     "middleLike": 0.00338495,
+     "pBuy": 0.999978,
+     "pFall": 0.0918954,
+     "halves": [
+      {
+       "calls": 354,
+       "days": 293,
+       "afterCostsOverLike": -0.00699015,
+       "afterCostsOverSpy": -0.00646162,
+       "overLike": -0.00171785,
+       "overSpy": -0.00118933
+      },
+      {
+       "calls": 150,
+       "days": 126,
+       "afterCostsOverLike": -0.00914662,
+       "afterCostsOverSpy": -0.00951083,
+       "overLike": -0.00404882,
+       "overSpy": -0.00441302
+      }
+     ],
+     "word": "described, too few to tell"
+    },
+    "21": {
+     "group": "trial missed",
+     "h": 21,
+     "calls": 488,
+     "days": 405,
+     "leftOut": {
+      "fewer than three like stocks": 25,
+      "no price before it": 12,
+      "touches 2023, 2024 or the newest days": 18,
+      "doubt: hole": 1
+     },
+     "overLike": -0.000145498,
+     "error": 0.00500801,
+     "afterCostsOverLike": -0.00543539,
+     "cost": 0.00528425,
+     "aheadOfLike": 0.495902,
+     "middle": 0.0133607,
+     "middleLike": 0.012894,
+     "pBuy": 0.858524,
+     "pFall": 0.4885,
+     "halves": [
+      {
+       "calls": 349,
+       "days": 288,
+       "afterCostsOverLike": -0.00678476,
+       "afterCostsOverSpy": -0.00503166,
+       "overLike": -0.00145251,
+       "overSpy": 0.000300587
+      },
+      {
+       "calls": 139,
+       "days": 117,
+       "afterCostsOverLike": -0.00211386,
+       "afterCostsOverSpy": -0.00374002,
+       "overLike": 0.00307176,
+       "overSpy": 0.00144561
+      }
+     ],
+     "word": "described, too few to tell"
+    },
+    "63": {
+     "group": "trial missed",
+     "h": 63,
+     "calls": 459,
+     "days": 382,
+     "leftOut": {
+      "fewer than three like stocks": 23,
+      "no price before it": 12,
+      "doubt: split-size step": 3,
+      "touches 2023, 2024 or the newest days": 46,
+      "doubt: hole": 1
+     },
+     "overLike": 0.0161256,
+     "error": 0.0150561,
+     "afterCostsOverLike": 0.0106639,
+     "cost": 0.00546789,
+     "aheadOfLike": 0.503268,
+     "middle": 0.0292352,
+     "middleLike": 0.0255269,
+     "pBuy": 0.24688,
+     "pFall": 0.845283,
+     "halves": [
+      {
+       "calls": 332,
+       "days": 274,
+       "afterCostsOverLike": 0.00317672,
+       "afterCostsOverSpy": 0.00358872,
+       "overLike": 0.00864495,
+       "overSpy": 0.00905694
+      },
+      {
+       "calls": 127,
+       "days": 108,
+       "afterCostsOverLike": 0.0296591,
+       "afterCostsOverSpy": 0.0125029,
+       "overLike": 0.0351042,
+       "overSpy": 0.017948
+      }
+     ],
+     "word": "described, too few to tell"
+    }
+   },
+   "trial mixed or not told": {
+    "5": {
+     "group": "trial mixed or not told",
+     "h": 5,
+     "calls": 3029,
+     "days": 1221,
+     "leftOut": {
+      "no price before it": 122,
+      "fewer than three like stocks": 192,
+      "touches 2023, 2024 or the newest days": 23,
+      "no SPY price": 5,
+      "doubt: hole": 3,
+      "could not be bought": 1,
+      "not trading when it was seen": 2
+     },
+     "overLike": -0.00032841,
+     "error": 0.00113349,
+     "afterCostsOverLike": -0.00557222,
+     "cost": 0.0052299,
+     "aheadOfLike": 0.501155,
+     "middle": 0.00330677,
+     "middleLike": 0.00336664,
+     "pBuy": 0.999999,
+     "pFall": 0.3862,
+     "halves": [
+      {
+       "calls": 2045,
+       "days": 823,
+       "afterCostsOverLike": -0.00527318,
+       "afterCostsOverSpy": -0.00558192,
+       "overLike": -0.0000547512,
+       "overSpy": -0.000363488
+      },
+      {
+       "calls": 984,
+       "days": 398,
+       "afterCostsOverLike": -0.00619059,
+       "afterCostsOverSpy": -0.0050937,
+       "overLike": -0.000894291,
+       "overSpy": 0.000202596
+      }
+     ],
+     "word": "described, too few to tell"
+    },
+    "21": {
+     "group": "trial mixed or not told",
+     "h": 21,
+     "calls": 2981,
+     "days": 1200,
+     "leftOut": {
+      "no price before it": 121,
+      "fewer than three like stocks": 185,
+      "doubt: split-size step": 1,
+      "touches 2023, 2024 or the newest days": 76,
+      "no SPY price": 5,
+      "doubt: hole": 5,
+      "could not be bought": 1,
+      "not trading when it was seen": 2
+     },
+     "overLike": 0.00154334,
+     "error": 0.00269306,
+     "afterCostsOverLike": -0.00375794,
+     "cost": 0.00527536,
+     "aheadOfLike": 0.494465,
+     "middle": 0.0115946,
+     "middleLike": 0.0113642,
+     "pBuy": 0.915074,
+     "pFall": 0.714826,
+     "halves": [
+      {
+       "calls": 2027,
+       "days": 814,
+       "afterCostsOverLike": -0.0059104,
+       "afterCostsOverSpy": -0.00836785,
+       "overLike": -0.000660759,
+       "overSpy": -0.00311821
+      },
+      {
+       "calls": 954,
+       "days": 386,
+       "afterCostsOverLike": 0.000781198,
+       "afterCostsOverSpy": 0.00486218,
+       "overLike": 0.00619136,
+       "overSpy": 0.0102723
+      }
+     ],
+     "word": "described, too few to tell"
+    },
+    "63": {
+     "group": "trial mixed or not told",
+     "h": 63,
+     "calls": 2859,
+     "days": 1133,
+     "leftOut": {
+      "no price before it": 118,
+      "fewer than three like stocks": 177,
+      "doubt: split-size step": 6,
+      "touches 2023, 2024 or the newest days": 199,
+      "doubt: hole": 10,
+      "no SPY price": 5,
+      "could not be bought": 1,
+      "not trading when it was seen": 2
+     },
+     "overLike": 0.00162107,
+     "error": 0.0101144,
+     "afterCostsOverLike": -0.00374171,
+     "cost": 0.00531557,
+     "aheadOfLike": 0.475691,
+     "middle": 0.0162319,
+     "middleLike": 0.0221165,
+     "pBuy": 0.641299,
+     "pFall": 0.562102,
+     "halves": [
+      {
+       "calls": 1975,
+       "days": 784,
+       "afterCostsOverLike": -0.00663662,
+       "afterCostsOverSpy": -0.0155894,
+       "overLike": -0.00135965,
+       "overSpy": -0.0103124
+      },
+      {
+       "calls": 884,
+       "days": 349,
+       "afterCostsOverLike": 0.00276149,
+       "afterCostsOverSpy": -0.00137611,
+       "overLike": 0.00831703,
+       "overSpy": 0.00417943
+      }
+     ],
+     "word": "described, too few to tell"
+    }
+   },
+   "approved": {
+    "5": {
+     "group": "approved",
+     "h": 5,
+     "calls": 187,
+     "days": 165,
+     "leftOut": {
+      "fewer than three like stocks": 8,
+      "touches 2023, 2024 or the newest days": 4
+     },
+     "overLike": 0.00302718,
+     "error": 0.00446271,
+     "afterCostsOverLike": -0.00239087,
+     "cost": 0.0054163,
+     "aheadOfLike": 0.550802,
+     "middle": 0.00484402,
+     "middleLike": 0.00159902,
+     "pBuy": 0.703751,
+     "pFall": 0.750207,
+     "halves": [
+      {
+       "calls": 104,
+       "days": 90,
+       "afterCostsOverLike": -0.00275193,
+       "afterCostsOverSpy": -0.00389239,
+       "overLike": 0.00275365,
+       "overSpy": 0.00161319
+      },
+      {
+       "calls": 83,
+       "days": 75,
+       "afterCostsOverLike": -0.00195761,
+       "afterCostsOverSpy": -0.00334219,
+       "overLike": 0.00335542,
+       "overSpy": 0.00197083
+      }
+     ],
+     "word": "described, too few to tell"
+    },
+    "21": {
+     "group": "approved",
+     "h": 21,
+     "calls": 183,
+     "days": 162,
+     "leftOut": {
+      "fewer than three like stocks": 7,
+      "touches 2023, 2024 or the newest days": 9
+     },
+     "overLike": -0.00120525,
+     "error": 0.0112003,
+     "afterCostsOverLike": -0.00665079,
+     "cost": 0.00545056,
+     "aheadOfLike": 0.486339,
+     "middle": 0.00660964,
+     "middleLike": 0.0105835,
+     "pBuy": 0.722019,
+     "pFall": 0.457547,
+     "halves": [
+      {
+       "calls": 104,
+       "days": 90,
+       "afterCostsOverLike": -0.0121634,
+       "afterCostsOverSpy": -0.0199348,
+       "overLike": -0.00670159,
+       "overSpy": -0.014473
+      },
+      {
+       "calls": 79,
+       "days": 72,
+       "afterCostsOverLike": 0.000239947,
+       "afterCostsOverSpy": 0.00297198,
+       "overLike": 0.00566518,
+       "overSpy": 0.00839721
+      }
+     ],
+     "word": "described, too few to tell"
+    },
+    "63": {
+     "group": "approved",
+     "h": 63,
+     "calls": 169,
+     "days": 151,
+     "leftOut": {
+      "fewer than three like stocks": 7,
+      "touches 2023, 2024 or the newest days": 22,
+      "doubt: hole": 1
+     },
+     "overLike": 0.016425,
+     "error": 0.0176781,
+     "afterCostsOverLike": 0.0107108,
+     "cost": 0.00576137,
+     "aheadOfLike": 0.52071,
+     "middle": 0.0378351,
+     "middleLike": 0.032736,
+     "pBuy": 0.279,
+     "pFall": 0.811284,
+     "halves": [
+      {
+       "calls": 100,
+       "days": 88,
+       "afterCostsOverLike": 0.000484167,
+       "afterCostsOverSpy": -0.0194313,
+       "overLike": 0.00605817,
+       "overSpy": -0.0138573
+      },
+      {
+       "calls": 69,
+       "days": 63,
+       "afterCostsOverLike": 0.0249957,
+       "afterCostsOverSpy": 0.0427849,
+       "overLike": 0.0309056,
+       "overSpy": 0.0486947
+      }
+     ],
+     "word": "described, too few to tell"
+    }
+   },
+   "new drug": {
+    "5": {
+     "group": "new drug",
+     "h": 5,
+     "calls": 84,
+     "days": 81,
+     "leftOut": {
+      "fewer than three like stocks": 5,
+      "touches 2023, 2024 or the newest days": 3
+     },
+     "overLike": 0.00496421,
+     "error": 0.00832618,
+     "afterCostsOverLike": -0.000783184,
+     "cost": 0.00573066,
+     "aheadOfLike": 0.547619,
+     "middle": 0.00414129,
+     "middleLike": 0.00281801,
+     "pBuy": 0.537408,
+     "pFall": 0.723158,
+     "halves": [
+      {
+       "calls": 39,
+       "days": 38,
+       "afterCostsOverLike": 0.00188592,
+       "afterCostsOverSpy": 0.00450373,
+       "overLike": 0.00792454,
+       "overSpy": 0.0105424
+      },
+      {
+       "calls": 45,
+       "days": 43,
+       "afterCostsOverLike": -0.00314192,
+       "afterCostsOverSpy": -0.00830126,
+       "overLike": 0.00234811,
+       "overSpy": -0.00281123
+      }
+     ],
+     "word": "described, too few to tell"
+    },
+    "21": {
+     "group": "new drug",
+     "h": 21,
+     "calls": 82,
+     "days": 79,
+     "leftOut": {
+      "fewer than three like stocks": 4,
+      "touches 2023, 2024 or the newest days": 6
+     },
+     "overLike": 0.000573581,
+     "error": 0.0181057,
+     "afterCostsOverLike": -0.00519137,
+     "cost": 0.00574482,
+     "aheadOfLike": 0.54878,
+     "middle": 0.000805743,
+     "middleLike": 0.00218003,
+     "pBuy": 0.611838,
+     "pFall": 0.512497,
+     "halves": [
+      {
+       "calls": 39,
+       "days": 38,
+       "afterCostsOverLike": -0.0166176,
+       "afterCostsOverSpy": -0.0173945,
+       "overLike": -0.010703,
+       "overSpy": -0.0114799
+      },
+      {
+       "calls": 43,
+       "days": 41,
+       "afterCostsOverLike": 0.00539882,
+       "afterCostsOverSpy": -0.00137599,
+       "overLike": 0.0110251,
+       "overSpy": 0.00425028
+      }
+     ],
+     "word": "described, too few to tell"
+    },
+    "63": {
+     "group": "new drug",
+     "h": 63,
+     "calls": 75,
+     "days": 72,
+     "leftOut": {
+      "fewer than three like stocks": 4,
+      "touches 2023, 2024 or the newest days": 13
+     },
+     "overLike": 0.0362813,
+     "error": 0.0332759,
+     "afterCostsOverLike": 0.0299932,
+     "cost": 0.0062966,
+     "aheadOfLike": 0.546667,
+     "middle": 0.0611955,
+     "middleLike": 0.035322,
+     "pBuy": 0.195323,
+     "pFall": 0.846936,
+     "halves": [
+      {
+       "calls": 37,
+       "days": 36,
+       "afterCostsOverLike": 0.00731039,
+       "afterCostsOverSpy": 0.00489898,
+       "overLike": 0.013608,
+       "overSpy": 0.0111966
+      },
+      {
+       "calls": 38,
+       "days": 36,
+       "afterCostsOverLike": 0.052676,
+       "afterCostsOverSpy": 0.0719787,
+       "overLike": 0.0589545,
+       "overSpy": 0.0782573
+      }
+     ],
+     "word": "described, too few to tell"
+    }
+   },
+   "new use": {
+    "5": {
+     "group": "new use",
+     "h": 5,
+     "calls": 93,
+     "days": 91,
+     "leftOut": {
+      "fewer than three like stocks": 1,
+      "touches 2023, 2024 or the newest days": 1
+     },
+     "overLike": 0.00334747,
+     "error": 0.00334114,
+     "afterCostsOverLike": -0.00171242,
+     "cost": 0.00505661,
+     "aheadOfLike": 0.569892,
+     "middle": 0.00681663,
+     "middleLike": -0.000579576,
+     "pBuy": 0.694546,
+     "pFall": 0.839712,
+     "halves": [
+      {
+       "calls": 56,
+       "days": 55,
+       "afterCostsOverLike": -0.00453417,
+       "afterCostsOverSpy": -0.00550312,
+       "overLike": 0.000556526,
+       "overSpy": -0.000412421
+      },
+      {
+       "calls": 37,
+       "days": 36,
+       "afterCostsOverLike": 0.0025986,
+       "afterCostsOverSpy": 0.00461325,
+       "overLike": 0.00761141,
+       "overSpy": 0.00962606
+      }
+     ],
+     "word": "described, too few to tell"
+    },
+    "21": {
+     "group": "new use",
+     "h": 21,
+     "calls": 91,
+     "days": 89,
+     "leftOut": {
+      "fewer than three like stocks": 1,
+      "touches 2023, 2024 or the newest days": 3
+     },
+     "overLike": 0.000582566,
+     "error": 0.0111067,
+     "afterCostsOverLike": -0.00455591,
+     "cost": 0.00514003,
+     "aheadOfLike": 0.450549,
+     "middle": 0.0176491,
+     "middleLike": 0.0152599,
+     "pBuy": 0.657773,
+     "pFall": 0.520696,
+     "halves": [
+      {
+       "calls": 56,
+       "days": 55,
+       "afterCostsOverLike": -0.00440727,
+       "afterCostsOverSpy": -0.00688971,
+       "overLike": 0.000788448,
+       "overSpy": -0.00169399
+      },
+      {
+       "calls": 35,
+       "days": 34,
+       "afterCostsOverLike": -0.00479635,
+       "afterCostsOverSpy": 0.000493616,
+       "overLike": 0.000249523,
+       "overSpy": 0.00553949
+      }
+     ],
+     "word": "described, too few to tell"
+    },
+    "63": {
+     "group": "new use",
+     "h": 63,
+     "calls": 84,
+     "days": 82,
+     "leftOut": {
+      "fewer than three like stocks": 1,
+      "touches 2023, 2024 or the newest days": 9,
+      "doubt: hole": 1
+     },
+     "overLike": 0.0016394,
+     "error": 0.0211122,
+     "afterCostsOverLike": -0.00360457,
+     "cost": 0.00525814,
+     "aheadOfLike": 0.511905,
+     "middle": 0.031253,
+     "middleLike": 0.0332854,
+     "pBuy": 0.565967,
+     "pFall": 0.530038,
+     "halves": [
+      {
+       "calls": 54,
+       "days": 53,
+       "afterCostsOverLike": 0.00945336,
+       "afterCostsOverSpy": -0.0123369,
+       "overLike": 0.0147375,
+       "overSpy": -0.00705284
+      },
+      {
+       "calls": 30,
+       "days": 29,
+       "afterCostsOverLike": -0.0274691,
+       "afterCostsOverSpy": -0.0155651,
+       "overLike": -0.0222984,
+       "overSpy": -0.0103944
+      }
+     ],
+     "word": "described, too few to tell"
+    }
+   },
+   "device approved": {
+    "5": {
+     "group": "device approved",
+     "h": 5,
+     "calls": 10,
+     "days": 10,
+     "leftOut": {
+      "fewer than three like stocks": 2
+     },
+     "overLike": -0.0150512,
+     "error": 0.0197609,
+     "afterCostsOverLike": -0.0211721,
+     "cost": 0.00612083,
+     "aheadOfLike": 0.4,
+     "middle": -0.00384035,
+     "middleLike": 0.00211434,
+     "pBuy": 0.842865,
+     "pFall": 0.23502,
+     "halves": [
+      {
+       "calls": 9,
+       "days": 9,
+       "afterCostsOverLike": -0.0125722,
+       "afterCostsOverSpy": -0.00806332,
+       "overLike": -0.00652336,
+       "overSpy": -0.0020145
+      },
+      {
+       "calls": 1,
+       "days": 1,
+       "afterCostsOverLike": -0.0985711,
+       "afterCostsOverSpy": -0.112222,
+       "overLike": -0.0918022,
+       "overSpy": -0.105453
+      }
+     ],
+     "word": "described, too few to tell"
+    },
+    "21": {
+     "group": "device approved",
+     "h": 21,
+     "calls": 10,
+     "days": 10,
+     "leftOut": {
+      "fewer than three like stocks": 2
+     },
+     "overLike": -0.0401043,
+     "error": 0.0342464,
+     "afterCostsOverLike": -0.0459676,
+     "cost": 0.0058633,
+     "aheadOfLike": 0.3,
+     "middle": -0.0207263,
+     "middleLike": -0.0199177,
+     "pBuy": 0.887243,
+     "pFall": 0.142496,
+     "halves": [
+      {
+       "calls": 9,
+       "days": 9,
+       "afterCostsOverLike": -0.0374429,
+       "afterCostsOverSpy": -0.0510839,
+       "overLike": -0.0317478,
+       "overSpy": -0.0453888
+      },
+      {
+       "calls": 1,
+       "days": 1,
+       "afterCostsOverLike": -0.122689,
+       "afterCostsOverSpy": -0.00156432,
+       "overLike": -0.115313,
+       "overSpy": 0.00581232
+      }
+     ],
+     "word": "described, too few to tell"
+    },
+    "63": {
+     "group": "device approved",
+     "h": 63,
+     "calls": 10,
+     "days": 10,
+     "leftOut": {
+      "fewer than three like stocks": 2
+     },
+     "overLike": -0.0264873,
+     "error": 0.0408491,
+     "afterCostsOverLike": -0.0324617,
+     "cost": 0.00597434,
+     "aheadOfLike": 0.4,
+     "middle": -0.0280366,
+     "middleLike": 0.0022458,
+     "pBuy": 0.765925,
+     "pFall": 0.276029,
+     "halves": [
+      {
+       "calls": 9,
+       "days": 9,
+       "afterCostsOverLike": -0.0502037,
+       "afterCostsOverSpy": -0.0720134,
+       "overLike": -0.0447605,
+       "overSpy": -0.0665703
+      },
+      {
+       "calls": 1,
+       "days": 1,
+       "afterCostsOverLike": 0.127216,
+       "afterCostsOverSpy": 0.331116,
+       "overLike": 0.137972,
+       "overSpy": 0.341872
+      }
+     ],
+     "word": "described, too few to tell"
+    }
+   },
+   "cleared": {
+    "5": {
+     "group": "cleared",
+     "h": 5,
+     "calls": 48,
+     "days": 48,
+     "leftOut": {
+      "fewer than three like stocks": 8
+     },
+     "overLike": -0.00173683,
+     "error": 0.00628655,
+     "afterCostsOverLike": -0.00768778,
+     "cost": 0.00595094,
+     "aheadOfLike": 0.5,
+     "middle": -0.000635102,
+     "middleLike": 0.00429084,
+     "pBuy": 0.887627,
+     "pFall": 0.391902,
+     "halves": [
+      {
+       "calls": 25,
+       "days": 25,
+       "afterCostsOverLike": -0.00345796,
+       "afterCostsOverSpy": -0.00591087,
+       "overLike": 0.00245659,
+       "overSpy": 0.00000368562
+      },
+      {
+       "calls": 23,
+       "days": 23,
+       "afterCostsOverLike": -0.0122854,
+       "afterCostsOverSpy": -0.0127911,
+       "overLike": -0.0062949,
+       "overSpy": -0.00680057
+      }
+     ],
+     "word": "described, too few to tell"
+    },
+    "21": {
+     "group": "cleared",
+     "h": 21,
+     "calls": 45,
+     "days": 45,
+     "leftOut": {
+      "fewer than three like stocks": 8,
+      "touches 2023, 2024 or the newest days": 3
+     },
+     "overLike": -0.0103056,
+     "error": 0.0197024,
+     "afterCostsOverLike": -0.0163744,
+     "cost": 0.00606883,
+     "aheadOfLike": 0.444444,
+     "middle": 0.00660066,
+     "middleLike": 0.00992284,
+     "pBuy": 0.793209,
+     "pFall": 0.303481,
+     "halves": [
+      {
+       "calls": 25,
+       "days": 25,
+       "afterCostsOverLike": -0.00191543,
+       "afterCostsOverSpy": -0.00884492,
+       "overLike": 0.00409915,
+       "overSpy": -0.00283034
+      },
+      {
+       "calls": 20,
+       "days": 20,
+       "afterCostsOverLike": -0.0344481,
+       "afterCostsOverSpy": -0.0452072,
+       "overLike": -0.0283115,
+       "overSpy": -0.0390705
+      }
+     ],
+     "word": "described, too few to tell"
+    },
+    "63": {
+     "group": "cleared",
+     "h": 63,
+     "calls": 42,
+     "days": 42,
+     "leftOut": {
+      "fewer than three like stocks": 8,
+      "touches 2023, 2024 or the newest days": 6
+     },
+     "overLike": -0.0299034,
+     "error": 0.0294615,
+     "afterCostsOverLike": -0.0358437,
+     "cost": 0.00594026,
+     "aheadOfLike": 0.452381,
+     "middle": 0.0145096,
+     "middleLike": 0.0438631,
+     "pBuy": 0.872282,
+     "pFall": 0.16958,
+     "halves": [
+      {
+       "calls": 24,
+       "days": 24,
+       "afterCostsOverLike": -0.00954876,
+       "afterCostsOverSpy": -0.017957,
+       "overLike": -0.00370223,
+       "overSpy": -0.0121105
+      },
+      {
+       "calls": 18,
+       "days": 18,
+       "afterCostsOverLike": -0.0709036,
+       "afterCostsOverSpy": -0.075664,
+       "overLike": -0.0648383,
+       "overSpy": -0.0695988
+      }
+     ],
+     "word": "described, too few to tell"
+    }
+   },
+   "rejection": {
+    "5": {
+     "group": "rejection",
+     "h": 5,
+     "calls": 21,
+     "days": 21,
+     "leftOut": {
+      "fewer than three like stocks": 7
+     },
+     "overLike": -0.00897063,
+     "error": 0.0178973,
+     "afterCostsOverLike": -0.0153208,
+     "cost": 0.00635017,
+     "aheadOfLike": 0.428571,
+     "middle": -0.0101317,
+     "middleLike": -0.0114286,
+     "pBuy": 0.797829,
+     "pFall": 0.311114,
+     "halves": [
+      {
+       "calls": 9,
+       "days": 9,
+       "afterCostsOverLike": -0.024434,
+       "afterCostsOverSpy": -0.0393188,
+       "overLike": -0.0182902,
+       "overSpy": -0.033175
+      },
+      {
+       "calls": 12,
+       "days": 12,
+       "afterCostsOverLike": -0.00848591,
+       "afterCostsOverSpy": -0.0248337,
+       "overLike": -0.00198096,
+       "overSpy": -0.0183288
+      }
+     ],
+     "word": "described, too few to tell"
+    },
+    "21": {
+     "group": "rejection",
+     "h": 21,
+     "calls": 20,
+     "days": 20,
+     "leftOut": {
+      "fewer than three like stocks": 6,
+      "touches 2023, 2024 or the newest days": 2
+     },
+     "overLike": 0.0201873,
+     "error": 0.0314028,
+     "afterCostsOverLike": 0.0135662,
+     "cost": 0.0066211,
+     "aheadOfLike": 0.45,
+     "middle": -0.0212304,
+     "middleLike": 0.00632635,
+     "pBuy": 0.337015,
+     "pFall": 0.732686,
+     "halves": [
+      {
+       "calls": 9,
+       "days": 9,
+       "afterCostsOverLike": 0.0473816,
+       "afterCostsOverSpy": -0.0021954,
+       "overLike": 0.0538904,
+       "overSpy": 0.00431333
+      },
+      {
+       "calls": 11,
+       "days": 11,
+       "afterCostsOverLike": -0.014101,
+       "afterCostsOverSpy": -0.0206838,
+       "overLike": -0.00738799,
+       "overSpy": -0.0139708
+      }
+     ],
+     "word": "described, too few to tell"
+    },
+    "63": {
+     "group": "rejection",
+     "h": 63,
+     "calls": 19,
+     "days": 19,
+     "leftOut": {
+      "fewer than three like stocks": 6,
+      "doubt: hole": 1,
+      "touches 2023, 2024 or the newest days": 2
+     },
+     "overLike": 0.0348985,
+     "error": 0.0466781,
+     "afterCostsOverLike": 0.0282586,
+     "cost": 0.00663994,
+     "aheadOfLike": 0.526316,
+     "middle": 0,
+     "middleLike": 0.0189354,
+     "pBuy": 0.292373,
+     "pFall": 0.745985,
+     "halves": [
+      {
+       "calls": 9,
+       "days": 9,
+       "afterCostsOverLike": 0.0276238,
+       "afterCostsOverSpy": -0.079821,
+       "overLike": 0.0339961,
+       "overSpy": -0.0734487
+      },
+      {
+       "calls": 10,
+       "days": 10,
+       "afterCostsOverLike": 0.0288299,
+       "afterCostsOverSpy": 0.0773496,
+       "overLike": 0.0357108,
+       "overSpy": 0.0842304
+      }
+     ],
+     "word": "described, too few to tell"
+    }
+   }
+  }
+ },
+ "family": {
+  "own": 6,
+  "others": 1640
+ }
+}

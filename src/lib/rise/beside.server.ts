@@ -11,6 +11,9 @@ import { ALIKE, DAY0, FOREIGN, LETTER, type BigRise } from "./beside-words.ts";
 import { trueAcceptedSql } from "../filings/clock.ts";
 import { reactionSession } from "../history/digest.ts";
 import { FOREIGN_DAYS } from "./foreign-days.ts";
+import { DRUG_DAYS } from "../cause/drug-days.ts";
+import { pageOf } from "../cause/drug-news.ts";
+import { type DrugFound, drugText, isMaker } from "../cause/drug-words.ts";
 import { CAUSE, COIN_FUND, COIN_STOCKS, GOODS } from "./causes.ts";
 import { FROM_EXPORT, NEWS } from "./events.ts";
 import { closesOf } from "./in-falls.server.ts";
@@ -18,7 +21,13 @@ import { type DayMove, listBefore, movesBetween, studiedMoved, together } from "
 import type { Closes } from "./in-falls.ts";
 import { LINE, middle, touchesHeldBack } from "./rises.ts";
 
-export type BesideRises = { symbol: string; rows: BigRise[]; to: string; /** rise9: what stood at the close before the study's own rises of this stock; null: none of its rises is in it. */ before: Before | null };
+export type BesideRises = { symbol: string; rows: BigRise[]; to: string; /** rise9: what stood at the close before the study's own rises of this stock; null: none of its rises is in it. */ before: Before | null; /** cause6: a company that makes drugs, devices or tests. */ maker: boolean };
+/** FDA decisions and first postings of trial results the study found beside this rise. */
+export const studiedDrug = (symbol: string, day: string): DrugFound[] | undefined => DRUG_DAYS[symbol]?.[day]?.map(([kind, id, d, what]) => ({ text: drugText(kind, what), day: d, url: pageOf(kind, id), source: kind === "results-posted" ? "ClinicalTrials.gov" : "FDA" }));
+async function makes(symbol: string): Promise<boolean> {
+  const [{ universe }, { cheapUniverse }] = await Promise.all([import("../universe-data.ts"), import("../cheap-universe-data.ts")]), is = (m: { s: string }) => m.s.toUpperCase().replace(/[-/]/g, ".") === symbol, m = universe.markets.find(is) ?? cheapUniverse.markets.find(is);
+  return isMaker(m?.sec, m?.ind);
+}
 let days: Map<string, Map<string, string>> | null = null;
 /** The study's list: a ticker's days, and the letters of each. */
 export function studied(): Map<string, Map<string, string>> {
@@ -74,7 +83,7 @@ export async function besideRises(sql: Sql, symbol: string, now = Date.now()): P
   const spy = spyKept.x, x = await closesOf(sql, s);
   if (!x || !x.d.length) return null;
   const rows: BigRise[] = [], spyAt = new Map(spy.d.map((d, i) => [d, i]));
-  for (const [day, found] of studied().get(s) ?? []) { const g = gainAt(x, day); if (g) rows.push({ day, gain: g.g, found: found === "Q" ? found : `${found}${studiedForeign(s, day) ? FOREIGN : ""}${studiedMoved(s, day) ? ALIKE : ""}` }); }
+  for (const [day, found] of studied().get(s) ?? []) { const g = gainAt(x, day); if (g) rows.push({ day, gain: g.g, found: found === "Q" ? found : `${found}${studiedForeign(s, day) ? FOREIGN : ""}${studiedMoved(s, day) ? ALIKE : ""}`, drug: studiedDrug(s, day) }); }
   const newer: Array<{ a: string; t: string; g: number; spy: number }> = [];
   for (let t = x.d.length - 1; t > 0 && x.d[t] > TO; t--) {
     const g = gainAt(x, x.d[t]), j = spyAt.get(x.d[t]), k = g ? spyAt.get(g.a) : undefined;
@@ -87,7 +96,7 @@ export async function besideRises(sql: Sql, symbol: string, now = Date.now()): P
     for (const n of newer.slice(0, 10)) rows.push({ day: n.t, gain: n.g, found: first <= dayNo(n.a) ? await beside(sql, s, n.a, n.t, n.spy, news) : "Q" });
   }
   rows.sort((p, q) => (p.day < q.day ? 1 : -1));
-  return { symbol: s, rows, to: x.d[x.d.length - 1], before: beforeOf(s) };
+  return { symbol: s, rows, to: x.d[x.d.length - 1], before: beforeOf(s), maker: await makes(s) };
 }
 /** Tests only. */
 export const forgetKept = (): void => { spyKept = null; };

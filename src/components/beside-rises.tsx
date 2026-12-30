@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Fragment, useEffect, useState } from "react";
 import { MovedWithIt } from "@/components/moved-with";
 import { loadBesideRises, type BesideLoad } from "@/lib/rise-beside.functions";
+import { allCases } from "@/lib/cause/drug-words";
 import { allBefore, bothWays, ownBefore } from "@/lib/rise/before-words";
 import { ALIKE, foundWords, howOften, saidOf } from "@/lib/rise/beside-words";
 
@@ -25,7 +26,7 @@ export function BesideRisesTable({ symbol }: { symbol: string }) {
   }, [symbol, read]);
   if (!got) return <p className="text-muted">Loading…</p>;
   if (!got.rises) return <p className="text-muted">{got.unavailable ?? `No long price history of ${symbol} is stored.`}</p>;
-  const { rows, to, before } = got.rises, own = ownBefore(symbol, before);
+  const { rows, to, before, maker } = got.rises, own = ownBefore(symbol, before);
   if (!rows.length) return <p className="text-muted">{symbol} has not risen 15% or more over SPY in one day since 2019, in the years and prices we can use (to {dayWords(to)}; 2023 and 2024 are left out).</p>;
   return (
     <div data-testid="beside-rises">
@@ -42,7 +43,8 @@ export function BesideRisesTable({ symbol }: { symbol: string }) {
                 <td className="whitespace-nowrap py-1.5 pr-3">{dayWords(r.day)}</td>
                 <td className="py-1.5 pr-3">{(100 * r.gain).toFixed(0)}%</td>
                 <td className={`py-1.5${r.found === "" || r.found === "Q" ? " text-muted" : ""}`}>
-                  {foundWords(r.found)}
+                  {r.drug?.map((d) => <span key={d.url + d.day} className="block">{d.text}, <a href={d.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{d.source}, {dayWords(d.day)}</a>.</span>)}
+                  {r.drug?.length && (r.found === "" || r.found === "Q") ? null : foundWords(r.found)}
                   {r.found.includes(ALIKE) && <button type="button" aria-expanded={shown === r.day} onClick={() => setShown(shown === r.day ? null : r.day)} className="ml-2 text-xs text-primary hover:underline">{shown === r.day ? "Hide them" : "Which stocks?"}</button>}
                 </td>
               </tr>
@@ -54,13 +56,14 @@ export function BesideRisesTable({ symbol }: { symbol: string }) {
       </div>
       {rows.length > FIRST && !all ? <button type="button" onClick={() => setAll(true)} className="mt-2 text-xs text-primary hover:underline">Show all {rows.length}</button> : null}
       <p className="mt-2 text-xs text-muted">{howOften}</p>
+      {maker && <p className="mt-2 text-xs text-muted" data-testid="drug-news">{allCases}</p>}
       <div className="mt-3" data-testid="before-rises">
         <p className="font-medium">What was there the day before</p>
         <p className="mt-1">{own ? `${own} ` : ""}{allBefore}</p>
         <p className="mt-1 text-xs text-muted">{bothWays} Checked: rises of stocks at $5 or more since 2019, without 2023 and 2024.</p>
       </div>
       <p className="mt-1 text-xs text-muted">
-        Days on which {symbol} closed 15% or more above the day before, over and above SPY, since 2019 and to {dayWords(to)}. 2023 and 2024 are left out: those years are kept closed for later tests. We look at filings, results, the stock&apos;s industry, its raw material, SPY, how many stocks jumped, and whether the 20 stocks that usually move like it rose too (not for most of January to July 2025, when too few open days came before). We do not hold past headlines, drug trial results or takeover papers, and we do not read what a foreign company filed, so &quot;found nothing&quot; does not mean there was no reason. Something found beside a rise happened at the same time; we do not say it caused it.
+        Days on which {symbol} closed 15% or more above the day before, over and above SPY, since 2019 and to {dayWords(to)}. 2023 and 2024 are left out: those years are kept closed for later tests. We look at filings, results, the stock&apos;s industry, its raw material, SPY, how many stocks jumped, and whether the 20 stocks that usually move like it rose too (not for most of January to July 2025, when too few open days came before). For drug and device companies we also look at the FDA&apos;s decisions and at trial results on ClinicalTrials.gov (both as read on Dec 30, 2026, for rises to Dec 1, 2026). We do not hold past headlines, a company&apos;s first word of a trial result, a halted trial or takeover papers, and we do not read what a foreign company filed, so &quot;found nothing&quot; does not mean there was no reason. Something found beside a rise happened at the same time; we do not say it caused it.
       </p>
     </div>
   );
