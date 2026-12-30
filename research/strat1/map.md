@@ -2,16 +2,16 @@
 
 Written by scripts/strat1-table.mjs. Verdicts come from the test ledger and the fairness audit, never by hand.
 
-Register up to 2026-12-30-cause3-companies-own-words. 18 markets, 189 strategies, 361 register entries placed.
+Register up to 2026-12-30-cause2-what-was-left. 18 markets, 189 strategies, 362 register entries placed.
 
 A study here is one whose record we opened. 42 were read as far as their summary; for the rest we saw little more than the title and authors, and the list at the end says which. We did not read the full papers, and a study is no proof that a strategy pays today.
 
 | Market | Strategies | Fair tests | Not fair | Fragile passes | Live records | Never run |
 |---|---|---|---|---|---|---|
-| [Large US stocks: prices and factors](#large) | 20 | 29 | 21 | 5 | 25 | 5 |
-| [Small US stocks](#small) | 8 | 24 | 19 | 5 | 18 | 4 |
-| [Company facts](#facts) | 12 | 7 | 5 | 0 | 10 | 7 |
-| [Stock events](#events) | 12 | 12 | 5 | 0 | 21 | 4 |
+| [Large US stocks: prices and factors](#large) | 20 | 29 | 21 | 5 | 25 | 6 |
+| [Small US stocks](#small) | 8 | 24 | 19 | 5 | 18 | 5 |
+| [Company facts](#facts) | 12 | 7 | 5 | 0 | 10 | 8 |
+| [Stock events](#events) | 12 | 12 | 5 | 0 | 21 | 5 |
 | [Foreign markets](#foreign) | 7 | 2 | 2 | 0 | 0 | 0 |
 | [Funds](#funds) | 13 | 13 | 10 | 7 | 8 | 0 |
 | [Bonds and interest rates](#bonds) | 12 | 4 | 4 | 3 | 1 | 0 |
@@ -102,7 +102,7 @@ Left out: the trend. Two entries have used long Treasuries from 1951 to 1999 for
 | Let a model weigh many inputs | [Gu and others, 2018](https://doi.org/10.3386/w25398) | Fair test, did not pass | 2026-12-13-m5-ranker-history<br>2026-12-14-learn1-wl-model-history<br>2026-12-14-learn1-wl-model-forward<br>2026-12-19-learn2-wl-trade-less-history<br>2026-12-21-learn6-signal-inputs-challenger<br>2026-12-07-picks-boosted-trees-holdout |  |
 | The site's own BUY rule | - | Fair test, did not pass | 2026-12-27-buys1-strict-buy-history<br>2026-12-27-buys1-strict-buy-forward<br>2026-12-27-buys1-signal-buy-why<br>2026-12-27-buys3-long-hold-liquid | The site's own rule |
 
-Other tests placed in this market (53):
+Other tests placed in this market (54):
 
 - 2026-12-21-signals1-indicator-forward: live record running (follow the trend (own it while it is above its own past); breakout or new high; volume and money flows)
 - 2026-12-09-tiingo-rule-sweep-sample: written down, never run (own the strongest of the group; buy what just fell; buy the weakest of the past years; own the calmest (or the wildest) of the group)
@@ -113,6 +113,7 @@ Other tests placed in this market (53):
 - 2026-12-06-explosive-h5-gap-rvol-5min-forward: live record running (after an extreme move, a gap or an after-hours move)
 - 2026-12-07-after-hours-to-open-history: tested, but not a fair test, or too weak to tell (after an extreme move, a gap or an after-hours move)
 - 2026-12-07-after-hours-forward: live record running (after an extreme move, a gap or an after-hours move)
+- 2026-12-30-cause2-what-was-left: written down, never run (after an extreme move, a gap or an after-hours move)
 - 2026-12-08-sig-16-implied-borrow: written down, never run (heavy short selling or crowded positions)
 - 2026-12-14-m8-squeeze-rebuilt-vol-matched: fair test, did not pass (heavy short selling or crowded positions)
 - 2026-12-02-picks-engine: fair test, did not pass (a model of many inputs)
@@ -183,7 +184,7 @@ Other tests placed in this market (53):
 | Own what trades least | [Amihud, 2002](https://doi.org/10.1016/s1386-4181(01)00024-6) | Not tested | - | Volume that passed a check is not stored |
 | Buy last month's losers, small companies | [Jegadeesh, 1990](https://doi.org/10.1111/j.1540-6261.1990.tb05110.x) | Fair test, did not pass | 2026-12-08-swing-setups-history<br>2026-12-08-swing-setups-forward<br>2026-12-08-sw2-families-history<br>2026-12-30-sig25-faulty-ones-again |  |
 
-Other tests placed in this market (60):
+Other tests placed in this market (61):
 
 - 2026-12-09-tiingo-rule-sweep-sample: written down, never run (own the strongest of the group; buy what just fell; buy the weakest of the past years; own the calmest (or the wildest) of the group)
 - 2026-12-14-m7-cheap-arms-vol-matched: passed on past data only, and fragile (own the strongest of the group; breakout or new high)
@@ -199,6 +200,7 @@ Other tests placed in this market (60):
 - 2026-12-01-lowvar-alpha: fair test, did not pass (own the calmest (or the wildest) of the group)
 - 2026-12-07-after-hours-to-open-history: tested, but not a fair test, or too weak to tell (after an extreme move, a gap or an after-hours move)
 - 2026-12-07-after-hours-forward: live record running (after an extreme move, a gap or an after-hours move)
+- 2026-12-30-cause2-what-was-left: written down, never run (after an extreme move, a gap or an after-hours move)
 - 2026-11-30-published-signals: fair test, did not pass (heavy short selling or crowded positions; a model of many inputs)
 - 2026-12-06-explosive-h1-days-to-cover: tested, but not a fair test, or too weak to tell (heavy short selling or crowded positions)
 - 2026-12-08-sig-12-finra-short-volume: fair test, did not pass (heavy short selling or crowded positions)
@@ -275,7 +277,7 @@ Other tests placed in this market (60):
 | Watch for late filers | [Dee and others, 2010](https://doi.org/10.1016/j.racreg.2010.07.007) | Tested, but not a fair test, or too weak to tell | 2026-12-28-buys5-filing-day-shift<br>2026-12-21-learn8-edge-scan |  |
 | Own companies that raised their guidance | - | Written down, never run | 2026-12-14-filings-b2-guidance | No free feed of past guidance is stored |
 
-Other tests placed in this market (12):
+Other tests placed in this market (13):
 
 - 2026-12-12-dividend-portfolios-forward: live record running (own what pays more to hold)
 - 2026-12-14-filings-d1-forward: live record running (company accounts: cheap or good quality; earnings, sales growth and report dates)
@@ -287,6 +289,7 @@ Other tests placed in this market (12):
 - 2026-12-30-rise5-sector-waves: fair test, did not pass (earnings, sales growth and report dates)
 - 2026-12-30-earn3-company-news-right-clock: fair test, did not pass (earnings, sales growth and report dates)
 - 2026-12-30-earn3-sector-waves-right-clock: fair test, did not pass (earnings, sales growth and report dates)
+- 2026-12-30-cause2-what-was-left: written down, never run (earnings, sales growth and report dates)
 - 2026-12-02-cheap-growth-forward: live record running (earnings, sales growth and report dates)
 - 2026-12-07-cheap-accel-forward: live record running (earnings, sales growth and report dates)
 
@@ -319,7 +322,7 @@ Other tests placed in this market (12):
 | Follow customers and suppliers | [Cohen and Frazzini, 2016](https://doi.org/10.2139/ssrn.2758776) | Fair test, did not pass | 2026-12-01-short-horizon-signals |  |
 | Buy ahead of a drug decision | - | Live record running | 2026-12-20-media7-pdufa-runup-forward | Eight or fewer dated decisions a month |
 
-Other tests placed in this market (21):
+Other tests placed in this market (22):
 
 - 2026-12-14-commodity-producer-next-day: written down, never run (one market moves first, another follows)
 - 2026-12-30-rise5-sector-waves: fair test, did not pass (one market moves first, another follows)
@@ -330,6 +333,7 @@ Other tests placed in this market (21):
 - 2026-12-30-earn3-company-news-right-clock: fair test, did not pass (splits, share sales, spin-offs, dividends and deals; insiders and members of congress)
 - 2026-12-30-earn-filings-readings-forward-right-clock: live record running (splits, share sales, spin-offs, dividends and deals)
 - 2026-12-30-cause6-drug-and-device-news: fair test, did not pass (splits, share sales, spin-offs, dividends and deals)
+- 2026-12-30-cause2-what-was-left: written down, never run (splits, share sales, spin-offs, dividends and deals)
 - 2026-12-14-smalldeals-forward: live record running (splits, share sales, spin-offs, dividends and deals)
 - 2026-12-07-congress-sells-history: fair test, did not pass (insiders and members of congress)
 - 2026-12-07-congress-member-persistence-history: tested, but not a fair test, or too weak to tell (insiders and members of congress)
