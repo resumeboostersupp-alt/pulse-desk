@@ -1,7 +1,7 @@
 {
- "upTo": "2026-12-30-sig25-faulty-ones-again",
- "entries": 735,
- "strategies": 353,
+ "upTo": "2026-12-30-rise5-crash-rebounds",
+ "entries": 737,
+ "strategies": 355,
  "notStrategies": {
   "size": 98,
   "business": 11,
@@ -1326,6 +1326,11 @@
      "2026-12-30-sig25-faulty-ones-again",
      "after",
      "did not pass"
+    ],
+    [
+     "2026-12-30-rise5-crash-rebounds",
+     "after",
+     "too few to tell"
     ]
    ]
   },
@@ -1373,6 +1378,11 @@
      "2026-12-30-sig25-faulty-ones-again",
      "after",
      "did not pass"
+    ],
+    [
+     "2026-12-30-rise5-crash-rebounds",
+     "after",
+     "too few to tell"
     ]
    ]
   },
@@ -1409,6 +1419,11 @@
      "2026-12-30-sig25-faulty-ones-again",
      "after",
      "did not pass"
+    ],
+    [
+     "2026-12-30-rise5-crash-rebounds",
+     "after",
+     "too few to tell"
     ]
    ]
   },
@@ -1681,6 +1696,11 @@
      "2026-12-09-tiingo-rule-sweep-sample",
      "after",
      "not yet run"
+    ],
+    [
+     "2026-12-30-rise5-crash-rebounds",
+     "after",
+     "too few to tell"
     ]
    ]
   },
@@ -1708,6 +1728,11 @@
      "2026-12-09-tiingo-rule-sweep-sample",
      "after",
      "not yet run"
+    ],
+    [
+     "2026-12-30-rise5-crash-rebounds",
+     "after",
+     "too few to tell"
     ]
    ]
   },
@@ -1724,6 +1749,11 @@
      "2026-12-09-tiingo-rule-sweep-sample",
      "after",
      "not yet run"
+    ],
+    [
+     "2026-12-30-rise5-crash-rebounds",
+     "after",
+     "too few to tell"
     ]
    ]
   },
@@ -2460,6 +2490,11 @@
      "2026-12-14-commodity-producer-next-day",
      "before",
      "not yet run"
+    ],
+    [
+     "2026-12-30-rise5-sector-waves",
+     "after",
+     "did not pass"
     ]
    ]
   },
@@ -2476,6 +2511,11 @@
      "2026-12-14-commodity-producer-next-day",
      "before",
      "not yet run"
+    ],
+    [
+     "2026-12-30-rise5-sector-waves",
+     "after",
+     "did not pass"
     ]
    ]
   },
@@ -2485,6 +2525,11 @@
    "tests": [
     [
      "2026-12-01-short-horizon-signals",
+     "after",
+     "did not pass"
+    ],
+    [
+     "2026-12-30-rise5-sector-waves",
      "after",
      "did not pass"
     ]
@@ -3404,6 +3449,11 @@
      "2026-12-30-rise3-after-results",
      "after",
      "did not pass"
+    ],
+    [
+     "2026-12-30-rise5-sector-waves",
+     "after",
+     "did not pass"
     ]
    ]
   },
@@ -3478,6 +3528,11 @@
     ],
     [
      "2026-12-30-rise3-after-results",
+     "after",
+     "did not pass"
+    ],
+    [
+     "2026-12-30-rise5-sector-waves",
      "after",
      "did not pass"
     ]
@@ -3564,6 +3619,11 @@
     ],
     [
      "2026-12-30-rise3-after-results",
+     "after",
+     "did not pass"
+    ],
+    [
+     "2026-12-30-rise5-sector-waves",
      "after",
      "did not pass"
     ]
