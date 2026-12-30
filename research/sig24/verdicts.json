@@ -1,0 +1,3933 @@
+{
+ "upTo": "2026-12-29-weak48-weather-forward-acis-dry",
+ "words": {
+  "F": "fair test and failed",
+  "U": "not a fair test",
+  "G": "fragile pass",
+  "H": "pass that holds, not about profit"
+ },
+ "rows": [
+  {
+   "id": "2026-11-30-published-signals",
+   "strategy": "published-signals",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Complete lists with failed companies, 25 years, costs taken",
+   "best": {
+    "what": "Return in the days around the latest earnings announcement (Chan, Jegadeesh and Lakonishok 1996)",
+    "side": "own",
+    "against": "SPY",
+    "sessions": 21,
+    "gain": 0.000287,
+    "t": 0.1212,
+    "stretches": 150,
+    "smallestSeen": 0.006645
+   }
+  },
+  {
+   "id": "2026-11-30-likelier-side",
+   "strategy": "likelier-side",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Thousands of settled bets, at a price with the gap taken"
+  },
+  {
+   "id": "2026-11-30-fund-entry-exit",
+   "strategy": "fund-entry-exit",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "112 separate stretches on nine funds. pullback-corrected then answered the dip part",
+   "best": {
+    "what": "nine funds, dips in an uptrend against other uptrend days",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 20,
+    "gain": 0.003375,
+    "t": 0.8787,
+    "stretches": 112,
+    "smallestSeen": 0.01076
+   },
+   "needs": {
+    "stretches": 519,
+    "years": 41
+   }
+  },
+  {
+   "id": "2026-11-30-pullback-repeat",
+   "strategy": "pullback-repeat",
+   "ledger": "withdrawn",
+   "call": "not a fair test",
+   "why": "Withdrawn for a fault in how it was measured. pullback-corrected replaced it"
+  },
+  {
+   "id": "2026-11-30-pullback-corrected",
+   "strategy": "pullback-corrected",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "339 stretches on fresh funds, before costs. Close to its bar (t 1.9), and not repeated",
+   "best": {
+    "what": "Twelve other funds, whole history",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 20,
+    "gain": 0.004806,
+    "t": 1.9167,
+    "stretches": 339,
+    "smallestSeen": 0.007025
+   }
+  },
+  {
+   "id": "2026-12-01-short-horizon-signals",
+   "strategy": "short-horizon-signals",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Complete lists with failed companies, 25 years, costs taken",
+   "best": {
+    "what": "Its main customers' shares rose last month (Cohen and Frazzini 2008)",
+    "side": "own",
+    "against": "SPY",
+    "sessions": 21,
+    "gain": -0.001305,
+    "t": -0.4546,
+    "stretches": 150,
+    "smallestSeen": 0.008041
+   }
+  },
+  {
+   "id": "2026-12-01-bet-trend-attention",
+   "strategy": "bet-trend-attention",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Thousands of settled bets"
+  },
+  {
+   "id": "2026-12-01-better-than-price",
+   "strategy": "better-than-price",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Thousands of settled bets"
+  },
+  {
+   "id": "2026-12-01-polymarket-shrink",
+   "strategy": "polymarket-shrink",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Bets the amount was not learned from"
+  },
+  {
+   "id": "2026-12-01-polymarket-cheap-yes",
+   "strategy": "polymarket-cheap-yes",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Thousands of settled bets"
+  },
+  {
+   "id": "2026-12-01-cheap-yes-forward",
+   "strategy": "cheap-yes",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-01-field-coherence",
+   "strategy": "field-coherence",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Every question where one outcome wins"
+  },
+  {
+   "id": "2026-12-01-turn-of-month",
+   "strategy": "turn-of-month",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "240 months of the whole market"
+  },
+  {
+   "id": "2026-12-01-derisking-matched-risk",
+   "strategy": "derisking-matched-risk",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Nearly a century, against owning less stock"
+  },
+  {
+   "id": "2026-12-01-lowvar-alpha",
+   "strategy": "lowvar-alpha",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "378 months with failed companies. Positive (0.25% a month before costs), not in both halves",
+   "best": {
+    "what": "calmest tenth, after allowing for its smaller swings",
+    "side": "own",
+    "against": "SPY",
+    "sessions": 21,
+    "gain": 0.002477,
+    "t": 1.9822,
+    "stretches": 378,
+    "smallestSeen": 0.0035
+   }
+  },
+  {
+   "id": "2026-12-01-accuracy-audit",
+   "strategy": "accuracy",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Later bets than the ones it was fitted on"
+  },
+  {
+   "id": "2026-12-01-below-line-swing",
+   "strategy": "below-line-swing",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "No clear difference"
+  },
+  {
+   "id": "2026-12-01-check-flip-chance",
+   "strategy": "check-flip-chance",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "No chance is shown"
+  },
+  {
+   "id": "2026-12-01-volshare-episodes",
+   "strategy": "volshare-episodes",
+   "ledger": "too few to tell",
+   "call": "not a fair test",
+   "why": "Too few large falls. Needs more markets with their own falls, not more years of one"
+  },
+  {
+   "id": "2026-12-01-cut-winners",
+   "strategy": "cut-winners",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "The part on selling at +20% is clear; the 12-month part saw no difference",
+   "best": {
+    "what": "Sell at the next close after the first month end 12+ months after the buy",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 213,
+    "gain": -0.035041,
+    "t": -1.2379,
+    "stretches": 46,
+    "smallestSeen": 0.079307
+   }
+  },
+  {
+   "id": "2026-12-01-deep-break-exit",
+   "strategy": "deep-break-exit",
+   "ledger": "too few to tell",
+   "call": "not a fair test",
+   "why": "One large break in a half. Needs daily history of many markets"
+  },
+  {
+   "id": "2026-12-01-trend-age",
+   "strategy": "trend-age",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "Could only have seen about 1% a month. Needs more independent series",
+   "best": {
+    "what": "industries just turned up, against those 7 or more months up",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 21,
+    "gain": 0.002912,
+    "t": 0.865,
+    "stretches": 597,
+    "smallestSeen": 0.009433
+   },
+   "needs": {
+    "stretches": 1928,
+    "years": 161
+   }
+  },
+  {
+   "id": "2026-12-01-ten-month-fresh-markets",
+   "strategy": "ten-month-fresh-markets",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "Two of three parts were stopped by their false-pass check; the third could only see 1.5% to 2.3% a year"
+  },
+  {
+   "id": "2026-12-01-century-trend-yearly",
+   "strategy": "century-trend-yearly",
+   "ledger": "void",
+   "call": "not a fair test",
+   "why": "Its false-pass check fired in up to 42 of 100 made-up histories. Needs a measure that survives yearly data"
+  },
+  {
+   "id": "2026-12-01-walkforward-family",
+   "strategy": "walkforward-family",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Decades of data the rules were not chosen on"
+  },
+  {
+   "id": "2026-12-02-outside-forward",
+   "strategy": "outside",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-02-kalshi-longshot-fills",
+   "strategy": "kalshi-longshot-fills",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Real fills, four periods"
+  },
+  {
+   "id": "2026-12-02-weather-bias-correction",
+   "strategy": "weather-bias-correction",
+   "ledger": "passed",
+   "call": "fragile pass",
+   "why": "Passed on a source of readings the site no longer uses, and never beat the crowd"
+  },
+  {
+   "id": "2026-12-02-archive-discover-confirm",
+   "strategy": "archive-discover",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Kalshi: nine cells, none repeated. Polymarket was never scored"
+  },
+  {
+   "id": "2026-12-02-archive-same-question",
+   "strategy": "archive-same-question",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "3,182 games. The one-day part had too few"
+  },
+  {
+   "id": "2026-12-02-swing-size-forecast",
+   "strategy": "swing-size-forecast",
+   "ledger": "passed in part",
+   "call": "pass that holds, not about profit",
+   "why": "How big a move"
+  },
+  {
+   "id": "2026-12-02-range-calibration",
+   "strategy": "range-calibration",
+   "ledger": "passed in part",
+   "call": "pass that holds, not about profit",
+   "why": "Ranges, in the classes named"
+  },
+  {
+   "id": "2026-12-02-options-implied-swing",
+   "strategy": "options-implied-swing",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "No clear difference in most cells"
+  },
+  {
+   "id": "2026-12-02-portfolio-comovement",
+   "strategy": "portfolio-comovement",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Weekly and monthly"
+  },
+  {
+   "id": "2026-12-02-xasset-swing-within",
+   "strategy": "xasset-swing-within",
+   "ledger": "void",
+   "call": "not a fair test",
+   "why": "Stopped by its own false-pass check. Version 2 then passed on fresh markets"
+  },
+  {
+   "id": "2026-12-02-xasset-flip-recal",
+   "strategy": "xasset-flip-recal",
+   "ledger": "void",
+   "call": "not a fair test",
+   "why": "Stopped by its own false-pass check. Version 2 was run instead"
+  },
+  {
+   "id": "2026-12-02-xasset-comovement-record",
+   "strategy": "xasset-comovement-record",
+   "ledger": "descriptive record",
+   "call": "untested",
+   "why": "A record without a pass or fail"
+  },
+  {
+   "id": "2026-12-02-xasset-comovement-discover-confirm",
+   "strategy": "xasset-comovement-discover",
+   "ledger": "passed in part",
+   "call": "pass that holds, not about profit",
+   "why": "Two known patterns seen again"
+  },
+  {
+   "id": "2026-12-02-xasset-swing-within-v2",
+   "strategy": "xasset-swing-within",
+   "ledger": "passed",
+   "call": "pass that holds, not about profit",
+   "why": "23 fresh markets"
+  },
+  {
+   "id": "2026-12-02-xasset-flip-recal-v2",
+   "strategy": "xasset-flip-recal",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "No chance is shown"
+  },
+  {
+   "id": "2026-12-02-levels-fill-odds",
+   "strategy": "levels-fill-odds",
+   "ledger": "too few to tell",
+   "call": "not a fair test",
+   "why": "Too few in seven classes"
+  },
+  {
+   "id": "2026-12-02-levels-wait-or-now",
+   "strategy": "levels-wait-or-now",
+   "ledger": "passed in part",
+   "call": "fragile pass",
+   "why": "One clear cell of 36"
+  },
+  {
+   "id": "2026-12-02-stock-fund-range-repair",
+   "strategy": "stock-fund-range-repair",
+   "ledger": "passed in part",
+   "call": "pass that holds, not about profit",
+   "why": "Ranges"
+  },
+  {
+   "id": "2026-12-02-stock-weekly-ranges",
+   "strategy": "stock-weekly-ranges",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Ranges held 83 in 100, wider than they said"
+  },
+  {
+   "id": "2026-12-02-devig-method",
+   "strategy": "devig-method",
+   "ledger": "passed",
+   "call": "pass that holds, not about profit",
+   "why": "154,370 matches, a very small gain"
+  },
+  {
+   "id": "2026-12-02-earnings-week-swing",
+   "strategy": "earnings-week-swing",
+   "ledger": "void",
+   "call": "not a fair test",
+   "why": "Its list of report days failed its own check, so nothing was tried"
+  },
+  {
+   "id": "2026-12-02-fomc-week-swing",
+   "strategy": "fomc-week-swing",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Two bond funds, 29 years"
+  },
+  {
+   "id": "2026-12-02-polymarket-onchain-atlas",
+   "strategy": "polymarket-onchain-atlas",
+   "ledger": "void",
+   "call": "not a fair test",
+   "why": "Its source stopped answering after 500 of 57,527 questions"
+  },
+  {
+   "id": "2026-12-02-bet-price-range",
+   "strategy": "bet-price-range",
+   "ledger": "void",
+   "call": "not a fair test",
+   "why": "Its scramble check would have fired whatever was true"
+  },
+  {
+   "id": "2026-12-02-live-scorecard-tier-test",
+   "strategy": "live-scorecard-tier-test",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-02-weather-corrected-pick-hit",
+   "strategy": "weather-corrected-pick-hit",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Same days as the crowd's price"
+  },
+  {
+   "id": "2026-12-02-mortgage-treasury-conditional",
+   "strategy": "mortgage-treasury-conditional",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-02-props-sportsbook-line",
+   "strategy": "props-sportsbook-line",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-02-props-model-gate",
+   "strategy": "props-model-gate",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-02-gas-weekly-3day",
+   "strategy": "gas-weekly-3day",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-02-cheap-stock-jump",
+   "strategy": "cheap-stock-jump",
+   "ledger": "passed in part",
+   "call": "fragile pass",
+   "why": "Against equally jumpy stocks its lead of about 8 points falls to 2, and falls are as common"
+  },
+  {
+   "id": "2026-12-02-weather-forward-nbm",
+   "strategy": "weather-forward-nbm",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-02-cheap-growth-forward",
+   "strategy": "cheap-growth",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-02-options-unusual-forward",
+   "strategy": "options-unusual",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-02-model-stock-portfolio",
+   "strategy": "model-stock-portfolio",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "Today's listings only, and 13% chance to see half a point. Needs lists as they stood, with failed companies",
+   "best": {
+    "what": "a fixed 20-stock portfolio against the average stock",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 21,
+    "gain": 0.012528,
+    "t": 1.9747,
+    "stretches": 155,
+    "smallestSeen": 0.017774
+   },
+   "needs": {
+    "stretches": 1777,
+    "years": 148
+   }
+  },
+  {
+   "id": "2026-12-02-entry-open-or-close",
+   "strategy": "entry-open-or-close",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Many markets, before costs"
+  },
+  {
+   "id": "2026-12-02-entry-all-at-once-or-spread",
+   "strategy": "entry-all-at-once-or-spread",
+   "ledger": "passed in part",
+   "call": "fragile pass",
+   "why": "Only single stocks cleared both halves, and today's listings flatter them"
+  },
+  {
+   "id": "2026-12-02-entry-after-earnings-gap",
+   "strategy": "entry-after-earnings-gap",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "31 stretches of large companies. Needs all companies' reports with the ones that failed",
+   "best": {
+    "what": "Fell 5% or more beyond the market on the report",
+    "side": "avoid",
+    "against": "SPY",
+    "sessions": 20,
+    "gain": 0.00089,
+    "t": 0.3688,
+    "stretches": 31,
+    "smallestSeen": 0.006758
+   },
+   "needs": {
+    "stretches": 57,
+    "years": 5
+   }
+  },
+  {
+   "id": "2026-12-02-exploder-anatomy",
+   "strategy": "exploder-anatomy",
+   "ledger": "passed in part",
+   "call": "fragile pass",
+   "why": "13 related signs of a jumpy stock, against any stock"
+  },
+  {
+   "id": "2026-12-02-exploder-score-forward",
+   "strategy": "exploder-score",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-02-exploder-exit-rules",
+   "strategy": "exploder-exit-rules",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "Seven separate stretches",
+   "best": {
+    "what": "Sell at the first close 20% or more below the highest close since entry.",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 60,
+    "gain": -0.061126,
+    "t": -2.606,
+    "stretches": 7,
+    "smallestSeen": 0.065714
+   },
+   "needs": {
+    "stretches": 135,
+    "years": 32
+   }
+  },
+  {
+   "id": "2026-12-02-picks-engine",
+   "strategy": "picks-engine",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Read with its rerun after costs (250 stretches): nothing there",
+   "best": {
+    "what": "highest scores",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 21,
+    "gain": 0.000831,
+    "t": 0.1892,
+    "stretches": 125,
+    "smallestSeen": 0.012303
+   }
+  },
+  {
+   "id": "2026-12-02-price-target-12m",
+   "strategy": "price-target-12m",
+   "ledger": "passed",
+   "call": "pass that holds, not about profit",
+   "why": "The range holds. The middle of it is not tested"
+  },
+  {
+   "id": "2026-12-02-rule-sweep",
+   "strategy": "rule-sweep",
+   "ledger": "passed",
+   "call": "fragile pass",
+   "why": "Four of 34 rules, today's listings only; three buy fallen or wild stocks, where missing failures flatter most",
+   "best": {
+    "what": "Among the wildest tenth of stocks",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 21,
+    "gain": 0.0311,
+    "t": 2.35,
+    "stretches": 137,
+    "smallestSeen": 0.037076
+   },
+   "needs": {
+    "stretches": 6833,
+    "years": 569
+   }
+  },
+  {
+   "id": "2026-12-05-options-lean-history",
+   "strategy": "options-lean",
+   "ledger": "passed in part",
+   "call": "fragile pass",
+   "why": "Two years, one of four cells, gone after the correction",
+   "best": {
+    "what": "Leans puts most (bottom fifth), next 5 sessions",
+    "side": "avoid",
+    "against": "similar stocks or days",
+    "sessions": 5,
+    "gain": -0.000015,
+    "t": -0.0136,
+    "stretches": 47,
+    "smallestSeen": 0.003093
+   },
+   "needs": {
+    "stretches": 288,
+    "years": 6
+   }
+  },
+  {
+   "id": "2026-12-05-breakout-rules-history",
+   "strategy": "breakout-rules",
+   "ledger": "passed in part",
+   "call": "fragile pass",
+   "why": "Two of 36 rules, gone after the correction, and none beat the average return"
+  },
+  {
+   "id": "2026-12-05-breakout-rules-forward",
+   "strategy": "breakout-rules",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-05-nfl-game-model-history",
+   "strategy": "nfl-game-model",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "2,219 games against the betting price"
+  },
+  {
+   "id": "2026-12-05-nfl-game-model-forward",
+   "strategy": "nfl-game-model",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-06-explosive-h1-days-to-cover",
+   "strategy": "explosive-h1-days-to-cover",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "28 stretches, today's listings, no cost of borrowing. Failed companies are the ones that matter most here",
+   "best": {
+    "what": "Short the top tenth for 10 sessions (borrow not charged)",
+    "side": "short",
+    "against": "similar stocks or days",
+    "sessions": 10,
+    "gain": 0.000421,
+    "t": 0.191,
+    "stretches": 28,
+    "smallestSeen": 0.006175
+   },
+   "needs": {
+    "stretches": 171,
+    "years": 7
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h2-dtc-catalyst-rvol-forward",
+   "strategy": "explosive-h2-dtc-catalyst-rvol",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-06-explosive-h3-otm-calls-forward",
+   "strategy": "explosive-h3-otm-calls",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-06-explosive-h4-dealer-delta-forward",
+   "strategy": "explosive-h4-dealer-delta",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-06-explosive-h5-gap-rvol-daily",
+   "strategy": "explosive-h5-gap-rvol-daily",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "29 stretches, and today's listings only",
+   "best": {
+    "what": "From the gap day's close for 5 sessions: long the 3x+ and 1.5x-3x buckets, short the under-1.5x bucket",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 5,
+    "gain": -0.002374,
+    "t": -0.449,
+    "stretches": 29,
+    "smallestSeen": 0.014813
+   },
+   "needs": {
+    "stretches": 4073,
+    "years": 81
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h5-gap-rvol-5min-forward",
+   "strategy": "explosive-h5-gap-rvol-5min",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-06-explosive-h6-max-effect",
+   "strategy": "explosive-h6-max-effect",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "28 stretches, and today's listings only",
+   "best": {
+    "what": "Short the top tenth for 21 sessions (borrow not charged)",
+    "side": "short",
+    "against": "similar stocks or days",
+    "sessions": 21,
+    "gain": -0.013913,
+    "t": -1.124,
+    "stretches": 28,
+    "smallestSeen": 0.034678
+   },
+   "needs": {
+    "stretches": 1222,
+    "years": 102
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h8-crypto-flush-history",
+   "strategy": "explosive-h8-crypto-flush",
+   "ledger": "too few to tell",
+   "call": "not a fair test",
+   "why": "22 cases"
+  },
+  {
+   "id": "2026-12-06-explosive-h8-crypto-flush-forward",
+   "strategy": "explosive-h8-crypto-flush",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-06-h9-maker-taker-split",
+   "strategy": "h9-maker-taker-split",
+   "ledger": "passed in part",
+   "call": "fragile pass",
+   "why": "One of four cells, gone after the correction"
+  },
+  {
+   "id": "2026-12-06-cross-venue-lead-lag",
+   "strategy": "cross-venue-lead-lag",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-06-large-trade-imbalance",
+   "strategy": "large-trade-imbalance",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-06-paper-market-making",
+   "strategy": "paper-market-making",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-06-sentiment-agreement-forward",
+   "strategy": "sentiment-agreement",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-06-nfl-game-anchored-forward",
+   "strategy": "nfl-game-anchored",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-06-explosive-board-forward",
+   "strategy": "explosive-board",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-06-indicator-direction-baselines",
+   "strategy": "indicator-direction-baselines",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Seven common indicators, 20 years, no better than always saying up"
+  },
+  {
+   "id": "2026-12-07-catalyst-range-coverage",
+   "strategy": "catalyst-range-coverage",
+   "ledger": "passed in part",
+   "call": "pass that holds, not about profit",
+   "why": "Earnings weeks break the range. The repair did not work"
+  },
+  {
+   "id": "2026-12-07-catalyst-window-forward",
+   "strategy": "catalyst-window",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-big-calls-forward",
+   "strategy": "big-calls",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-props-usage-matchup-forward",
+   "strategy": "props-usage-matchup",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-squeeze-setup-history",
+   "strategy": "squeeze-setup",
+   "ledger": "passed in part",
+   "call": "fragile pass",
+   "why": "Against any stock, not equally jumpy ones"
+  },
+  {
+   "id": "2026-12-07-squeeze-watch-forward",
+   "strategy": "squeeze-watch",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-crypto-orderflow-forward",
+   "strategy": "crypto-orderflow",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-after-hours-to-open-history",
+   "strategy": "after-hours-to-open",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "23 stretches for the large moves"
+  },
+  {
+   "id": "2026-12-07-after-hours-forward",
+   "strategy": "after-hours",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-drivers-ensemble-history",
+   "strategy": "drivers-ensemble",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Large sample, held-out months"
+  },
+  {
+   "id": "2026-12-07-drivers-ensemble-forward",
+   "strategy": "drivers-ensemble",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-crypto-drivers-history",
+   "strategy": "crypto-drivers",
+   "ledger": "passed in part",
+   "call": "fragile pass",
+   "why": "Only the size of the 1-day move"
+  },
+  {
+   "id": "2026-12-07-crypto-drivers-forward",
+   "strategy": "crypto-drivers",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-catalyst-size-history",
+   "strategy": "catalyst-size",
+   "ledger": "passed",
+   "call": "pass that holds, not about profit",
+   "why": "Mostly how much the stock swings anyway"
+  },
+  {
+   "id": "2026-12-07-catalyst-size-forward",
+   "strategy": "catalyst-size",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-squeeze-v2-history",
+   "strategy": "squeeze",
+   "ledger": "passed in part",
+   "call": "fragile pass",
+   "why": "Against any stock. Its parts added nothing to recent swings and price alone (big-move-either-way, t 0.2), and it finds falls as well as rises"
+  },
+  {
+   "id": "2026-12-07-squeeze-v2-forward",
+   "strategy": "squeeze",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-buying-windows-forward",
+   "strategy": "buying-windows",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-explosive-v2-history",
+   "strategy": "explosive",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "279,377 stock-dates, nothing added"
+  },
+  {
+   "id": "2026-12-07-explosive-v2-forward",
+   "strategy": "explosive",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-explosive-lifecycle-history",
+   "strategy": "explosive-lifecycle",
+   "ledger": "descriptive record",
+   "call": "untested",
+   "why": "A record without a pass or fail"
+  },
+  {
+   "id": "2026-12-07-cheap-accel-forward",
+   "strategy": "cheap-accel",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-sentiment-gauges-history",
+   "strategy": "sentiment-gauges",
+   "ledger": "passed in part",
+   "call": "fragile pass",
+   "why": "One of 36 cells, gone after the correction"
+  },
+  {
+   "id": "2026-12-07-headline-tone-v2-forward",
+   "strategy": "headline-tone",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-attention-accel-forward",
+   "strategy": "attention-accel",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-news-press-events-forward",
+   "strategy": "news-press-events",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-unusual-clusters-forward",
+   "strategy": "unusual-clusters",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-options-ivrank-forward",
+   "strategy": "options-ivrank",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-options-unusual-strikes-forward",
+   "strategy": "options-unusual-strikes",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-options-skew-forward",
+   "strategy": "options-skew",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-options-gex-range-forward",
+   "strategy": "options-gex-range",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-congress-trades-history",
+   "strategy": "congress-trades",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Counted from the disclosure, 99% chance to see half a point",
+   "best": {
+    "what": "buys vs sector fund, 60 sessions",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 60,
+    "gain": -0.0034,
+    "t": -1.16,
+    "stretches": 19,
+    "smallestSeen": 0.008212
+   }
+  },
+  {
+   "id": "2026-12-07-congress-trades-forward",
+   "strategy": "congress-trades",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-drivers-readings-history",
+   "strategy": "drivers-readings",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "13 of 14 readings had a fair chance to show",
+   "best": {
+    "what": "Up 10% or more in 5 sessions",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 20,
+    "gain": 0.000315,
+    "t": 0.065,
+    "stretches": 58,
+    "smallestSeen": 0.013577
+   }
+  },
+  {
+   "id": "2026-12-07-drivers-readings-forward",
+   "strategy": "drivers-readings",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-pm-price-ladder-history",
+   "strategy": "pm-price-ladder",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Five kinds of ladder against Kalshi's price after fees"
+  },
+  {
+   "id": "2026-12-07-pm-source-vs-mid-forward",
+   "strategy": "pm-source-vs-mid",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-sources-worldbank-fx",
+   "strategy": "sources-worldbank-fx",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "19 yearly tries. Pointed the wrong way"
+  },
+  {
+   "id": "2026-12-07-sources-owid-commodities",
+   "strategy": "sources-owid-commodities",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "18 yearly tries"
+  },
+  {
+   "id": "2026-12-07-sec-fundamentals-history",
+   "strategy": "sec-fundamentals",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-picks-engine-harness",
+   "strategy": "picks-engine-harness",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "250 stretches after costs, -0.03%",
+   "best": {
+    "what": "the same list at a 0.5% round trip",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 21,
+    "gain": -0.000332,
+    "t": -0.1157,
+    "stretches": 250,
+    "smallestSeen": 0.008041
+   }
+  },
+  {
+   "id": "2026-12-07-outlook-5d-harness",
+   "strategy": "outlook-5d-harness",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "178 stretches, behind",
+   "best": {
+    "what": "the 20 highest chances of a rise",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 5,
+    "gain": -0.003616,
+    "t": -1.5839,
+    "stretches": 178,
+    "smallestSeen": 0.006396
+   }
+  },
+  {
+   "id": "2026-12-07-combined-passed-signals-history",
+   "strategy": "combined-passed-signals",
+   "ledger": "passed",
+   "call": "fragile pass",
+   "why": "A tiny gain over squeeze-v2 (t 2.2)"
+  },
+  {
+   "id": "2026-12-07-buying-windows-tiers-forward",
+   "strategy": "buying-windows-tiers",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-crypto-dev-history",
+   "strategy": "crypto-dev",
+   "ledger": "passed in part",
+   "call": "fragile pass",
+   "why": "One of two spans, gone after the correction, today's coins only"
+  },
+  {
+   "id": "2026-12-07-crypto-dev-forward",
+   "strategy": "crypto-dev",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-explosive-v3-history",
+   "strategy": "explosive",
+   "ledger": "passed in part",
+   "call": "fragile pass",
+   "why": "Against any stock. No direction"
+  },
+  {
+   "id": "2026-12-07-explosive-downside-history",
+   "strategy": "explosive-downside",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "The lists cannot tell a rise from a fall"
+  },
+  {
+   "id": "2026-12-07-explosive-assets-history",
+   "strategy": "explosive-assets",
+   "ledger": "passed in part",
+   "call": "fragile pass",
+   "why": "Gone after the correction"
+  },
+  {
+   "id": "2026-12-07-pead-history",
+   "strategy": "pead",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "Two separate stretches. The long record with failed companies (published-signals) did fail",
+   "best": {
+    "what": "biggest beats less biggest misses",
+    "side": "own one, short the other",
+    "against": "similar stocks or days",
+    "sessions": 60,
+    "gain": 0.037444,
+    "t": 0.7,
+    "stretches": 2,
+    "smallestSeen": 0.149861
+   },
+   "needs": {
+    "stretches": 200,
+    "years": 48
+   }
+  },
+  {
+   "id": "2026-12-07-congress-clusters-history",
+   "strategy": "congress-clusters",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "Seven stretches at the horizon where it looked best",
+   "best": {
+    "what": "3+ members buying within 30 days vs SPY, 120 sessions",
+    "side": "own",
+    "against": "SPY",
+    "sessions": 120,
+    "gain": 0.0187,
+    "t": 1.69,
+    "stretches": 7,
+    "smallestSeen": 0.031
+   },
+   "needs": {
+    "stretches": 8,
+    "years": 4
+   }
+  },
+  {
+   "id": "2026-12-07-congress-fast-filers-history",
+   "strategy": "congress-fast-filers",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "13% chance to see half a point at 20 sessions",
+   "best": {
+    "what": "buys disclosed within 10 days vs SPY, 20 sessions",
+    "side": "own",
+    "against": "SPY",
+    "sessions": 20,
+    "gain": 0.0049,
+    "t": 0.81,
+    "stretches": 55,
+    "smallestSeen": 0.016948
+   },
+   "needs": {
+    "stretches": 632,
+    "years": 50
+   }
+  },
+  {
+   "id": "2026-12-07-congress-sells-history",
+   "strategy": "congress-sells",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Counted from the disclosure",
+   "best": {
+    "what": "disclosed sells: SPY minus the stock, 120 sessions",
+    "side": "avoid",
+    "against": "SPY",
+    "sessions": 120,
+    "gain": 0.006,
+    "t": 1.06,
+    "stretches": 9,
+    "smallestSeen": 0.015858
+   }
+  },
+  {
+   "id": "2026-12-07-congress-member-persistence-history",
+   "strategy": "congress-member-persistence",
+   "ledger": "too few to tell",
+   "call": "not a fair test",
+   "why": "Six stretches",
+   "best": {
+    "what": "past-winner members vs the rest, later period, 60 sessions",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 60,
+    "gain": 0.0022,
+    "t": 0.1,
+    "stretches": 6,
+    "smallestSeen": 0.061635
+   },
+   "needs": {
+    "stretches": 102,
+    "years": 24
+   }
+  },
+  {
+   "id": "2026-12-07-commodity-shock-headlines-forward",
+   "strategy": "commodity-shock-headlines",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-squeeze-rebuilt-history",
+   "strategy": "squeeze-rebuilt",
+   "ledger": "passed",
+   "call": "fragile pass",
+   "why": "The lead was gone against equally jumpy stocks (m8)"
+  },
+  {
+   "id": "2026-12-07-drivers-weighted-history",
+   "strategy": "drivers-weighted",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "84% chance to see half a point",
+   "best": {
+    "what": "readings weighted by their own earlier record",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 20,
+    "gain": -0.001537,
+    "t": -0.902,
+    "stretches": 26,
+    "smallestSeen": 0.004774
+   }
+  },
+  {
+   "id": "2026-12-07-ticker-header-readings-history",
+   "strategy": "ticker-header-readings",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "20 readings. The best one (the year's weakest, t 3.5) is what today's listings would show by themselves",
+   "best": {
+    "what": "lowest change this year",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 20,
+    "gain": 0.006632,
+    "t": 3.472,
+    "stretches": 47,
+    "smallestSeen": 0.005351
+   }
+  },
+  {
+   "id": "2026-12-07-congress-self-directed-history",
+   "strategy": "congress-self-directed",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Behind at every span",
+   "best": {
+    "what": "self-directed buys with committee overlap vs SPY, 60 sessions",
+    "side": "own",
+    "against": "SPY",
+    "sessions": 60,
+    "gain": -0.0157,
+    "t": -1.1,
+    "stretches": 17,
+    "smallestSeen": 0.039986
+   }
+  },
+  {
+   "id": "2026-12-07-big-move-either-way-history",
+   "strategy": "big-move-either-way",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Recent swings and price alone do as well (t 0.2)"
+  },
+  {
+   "id": "2026-12-07-picks-boosted-trees-holdout",
+   "strategy": "picks-boosted-trees-holdout",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Behind by 1% a month (t -2.0)",
+   "best": {
+    "what": "small boosted trees",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 21,
+    "gain": -0.010059,
+    "t": -2.005,
+    "stretches": 59,
+    "smallestSeen": 0.014055
+   }
+  },
+  {
+   "id": "2026-12-07-combined-regime-history",
+   "strategy": "combined-regime",
+   "ledger": "too few to tell",
+   "call": "not a fair test",
+   "why": "7 to 14 dates of fear or falling markets"
+  },
+  {
+   "id": "2026-12-07-explosive-direction-vote-history",
+   "strategy": "explosive-direction-vote",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Held-out months in five markets"
+  },
+  {
+   "id": "2026-12-07-explosive-direction-logit-history",
+   "strategy": "explosive-direction-logit",
+   "ledger": "passed in part",
+   "call": "fragile pass",
+   "why": "One cell, right 54 in 100, gone after the correction"
+  },
+  {
+   "id": "2026-12-07-explosive-direction-commodity-forward",
+   "strategy": "explosive-direction-commodity",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-history-extremes",
+   "strategy": "history-extremes",
+   "ledger": "passed in part",
+   "call": "fragile pass",
+   "why": "Three of 30 checks. A few dozen separate episodes",
+   "best": {
+    "what": "After the best month (20 sessions) in ten years (top 2 in 100), next 60 sessions",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 60,
+    "gain": 0.040713,
+    "t": 1.754,
+    "stretches": 15,
+    "smallestSeen": 0.065029
+   },
+   "needs": {
+    "stretches": 282,
+    "years": 67
+   }
+  },
+  {
+   "id": "2026-12-07-history-seasonality",
+   "strategy": "history-seasonality",
+   "ledger": "passed in part",
+   "call": "fragile pass",
+   "why": "Holiday eve and small stocks in January. Both much smaller since 2006, and costs eat a one-day trade",
+   "best": {
+    "what": "small stocks against large stocks in January",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 21,
+    "gain": 0.014894,
+    "t": 1.354,
+    "stretches": 21,
+    "smallestSeen": 0.030817
+   },
+   "needs": {
+    "stretches": 724,
+    "years": 60
+   }
+  },
+  {
+   "id": "2026-12-07-history-lead-lag",
+   "strategy": "history-lead-lag",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Ten pairs, more than a thousand stretches each",
+   "best": {
+    "what": "the dollar (DX-Y.NYB), last 5 sessions -> SPY next 5",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 5,
+    "gain": 0.00213,
+    "t": 0.744,
+    "stretches": 340,
+    "smallestSeen": 0.008021
+   }
+  },
+  {
+   "id": "2026-12-07-history-crypto-weekend",
+   "strategy": "history-crypto-weekend",
+   "ledger": "too few to tell",
+   "call": "not a fair test",
+   "why": "Two coins. Needs more coins, the dead ones too"
+  },
+  {
+   "id": "2026-12-07-history-signals-forward",
+   "strategy": "history-signals",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-07-catalyst-size-partb-net",
+   "strategy": "catalyst-size-partb-net",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "The gain is about how much a stock swings, not about its report"
+  },
+  {
+   "id": "2026-12-07-squeeze-rebuilt-placebo-v2",
+   "strategy": "squeeze-rebuilt-placebo",
+   "ledger": "passed",
+   "call": "fragile pass",
+   "why": "Beats random groups, not equally jumpy ones"
+  },
+  {
+   "id": "2026-12-07-explosive-direction-trend-agree-history",
+   "strategy": "explosive-direction-trend-agree",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "Few cases where both agree after an unusual move"
+  },
+  {
+   "id": "2026-12-08-catalyst-size-vs-implied-forward",
+   "strategy": "catalyst-size-vs-implied",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-survivor-free-rules-history",
+   "strategy": "survivor-free-rules",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-kalshi-dear-maker-tapes-forward",
+   "strategy": "kalshi-dear-maker-tapes",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-swing-scores-vs-implied-forward",
+   "strategy": "swing-scores-vs-implied",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-coverage-spike-forward",
+   "strategy": "coverage-spike",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-08-swing-setups-history",
+   "strategy": "swing-setups",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "The pullback and the leader were clearly behind SPY. The tight-range break and the gap had too few to say",
+   "best": {
+    "what": "Breakout from a tight range",
+    "side": "own",
+    "against": "SPY",
+    "sessions": 15,
+    "gain": -0.0031,
+    "t": -0.6327,
+    "stretches": 34,
+    "smallestSeen": 0.013728
+   }
+  },
+  {
+   "id": "2026-12-08-swing-setups-forward",
+   "strategy": "swing-setups",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-08-sig-07-earnings-realized-vs-implied",
+   "strategy": "sig-07-earnings-realized-vs-implied",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-sig-10-earnings-announcement-premium",
+   "strategy": "sig-10-earnings-announcement-premium",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-sig-12-finra-short-volume",
+   "strategy": "sig-12-finra-short-volume",
+   "ledger": "void",
+   "call": "fair test and failed",
+   "why": "Stopped by a faulty false-pass check, but it earned 0.01% a week before costs"
+  },
+  {
+   "id": "2026-12-08-sig-14-weekly-industry-adj-reversal",
+   "strategy": "sig-14-weekly-industry-adj-reversal",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-sig-24-dividend-initiations",
+   "strategy": "sig-24-dividend-initiations",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-sig-01-weather-prob-vs-price",
+   "strategy": "sig-01-weather-prob-vs-price",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-sig-02-industry-momentum",
+   "strategy": "sig-02-industry-momentum",
+   "ledger": "void",
+   "call": "not a fair test",
+   "why": "Met every other part of its own bar and was thrown out by a false-pass check now known to be faulty"
+  },
+  {
+   "id": "2026-12-08-sig-03-coin-xs-momentum",
+   "strategy": "sig-03-coin-xs-momentum",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "Dead coins missing, and fewer than 12 coins in most early weeks"
+  },
+  {
+   "id": "2026-12-08-sig-04-crypto-carry-crash",
+   "strategy": "sig-04-crypto-carry-crash",
+   "ledger": "void",
+   "call": "not a fair test",
+   "why": "Two coins, and its false-pass check fired"
+  },
+  {
+   "id": "2026-12-08-sig-05-sportsbook-consensus-vs-exchange",
+   "strategy": "sig-05-sportsbook-consensus-vs-exchange",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-sig-06-iv-spread",
+   "strategy": "sig-06-iv-spread",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-sig-08-longshot-by-category-horizon",
+   "strategy": "sig-08-longshot-by-category-horizon",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-sig-09-pre2001-osap-composite",
+   "strategy": "sig-09-pre2001-osap-composite",
+   "ledger": "void",
+   "call": "fair test and failed",
+   "why": "Stopped by a faulty false-pass check, but it was behind the market in both halves"
+  },
+  {
+   "id": "2026-12-08-sig-11-opportunistic-insider-buys",
+   "strategy": "sig-11-opportunistic-insider-buys",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-sig-13-weather-intraday-observed",
+   "strategy": "sig-13-weather-intraday-observed",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-sig-15-vol-managed-exposure",
+   "strategy": "sig-15-vol-managed-exposure",
+   "ledger": "void",
+   "call": "fair test and failed",
+   "why": "Stopped by a faulty false-pass check, but its own figures show no lead (t 0.9 and 0.0)"
+  },
+  {
+   "id": "2026-12-08-sig-16-implied-borrow",
+   "strategy": "sig-16-implied-borrow",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-sig-17-fx-carry",
+   "strategy": "sig-17-fx-carry",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "Nine currencies. Needs real interest paid overnight and more currencies"
+  },
+  {
+   "id": "2026-12-08-sig-18-commodity-basis",
+   "strategy": "sig-18-commodity-basis",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-sig-19-cot-hedging-pressure",
+   "strategy": "sig-19-cot-hedging-pressure",
+   "ledger": "void",
+   "call": "fair test and failed",
+   "why": "Stopped by its false-pass check, but it lost in both halves"
+  },
+  {
+   "id": "2026-12-08-sig-20-fed-futures-vs-kalshi",
+   "strategy": "sig-20-fed-futures-vs-kalshi",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-sig-21-stress-conditioned-ranges",
+   "strategy": "sig-21-stress-conditioned-ranges",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-sig-22-cpi-nowcast-vs-kalshi",
+   "strategy": "sig-22-cpi-nowcast-vs-kalshi",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-sig-23-crypto-threshold-options-implied",
+   "strategy": "sig-23-crypto-threshold-options-implied",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-sig-25-country-etf-value-momentum",
+   "strategy": "sig-25-country-etf-value-momentum",
+   "ledger": "void",
+   "call": "fair test and failed",
+   "why": "Stopped by a faulty false-pass check, but it had no lead in either half"
+  },
+  {
+   "id": "2026-12-08-squeeze-v3-direction-history",
+   "strategy": "squeeze-v3-direction",
+   "ledger": "passed in part",
+   "call": "fragile pass",
+   "why": "The direction part failed. The size part passed"
+  },
+  {
+   "id": "2026-12-08-squeeze-v3-forward",
+   "strategy": "squeeze",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-favourite-longshot-bands-forward",
+   "strategy": "favourite-longshot-bands",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-08-late-favourite-drift-forward",
+   "strategy": "late-favourite-drift",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-08-nfl-injury-benefit-forward",
+   "strategy": "nfl-injury-benefit",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-08-m4-vol-forecast-history",
+   "strategy": "m4-vol-forecast",
+   "ledger": "void",
+   "call": "not a fair test",
+   "why": "Its false-pass check fired for a reason that is part of the measure"
+  },
+  {
+   "id": "2026-12-08-m4-direction-once-history",
+   "strategy": "m4-direction-once",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "20 years of weeks, worse than always saying up"
+  },
+  {
+   "id": "2026-12-08-explosive4-stocks-history",
+   "strategy": "explosive4-stocks",
+   "ledger": "passed",
+   "call": "pass that holds, not about profit",
+   "why": "Beats recent swings alone too, though they give most of it, and part rests on report dates read afterwards"
+  },
+  {
+   "id": "2026-12-08-explosive4-assets-history",
+   "strategy": "explosive4-assets",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Coins and futures, no better than the usual rate"
+  },
+  {
+   "id": "2026-12-08-explosive4-coins-vs-implied-history",
+   "strategy": "explosive4-coins-vs-implied",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "Two coins"
+  },
+  {
+   "id": "2026-12-08-explosive4-forward",
+   "strategy": "explosive4",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-explosive4-implied-forward",
+   "strategy": "explosive4-implied",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-bm-flags-crypto-forward",
+   "strategy": "bm-flags-crypto",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-08-bm-flags-fed-forward",
+   "strategy": "bm-flags-fed",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-08-bm-flags-econ-forward",
+   "strategy": "bm-flags-econ",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-08-bm-flags-weather-forward",
+   "strategy": "bm-flags-weather",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-08-bm-flags-sports-forward",
+   "strategy": "bm-flags-sports",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-08-sw2-families-history",
+   "strategy": "sw2-families",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "24 stretches or fewer, today's listings only",
+   "best": {
+    "what": "Earnings drift",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 20,
+    "gain": 0.0026,
+    "t": 0.4269,
+    "stretches": 24,
+    "smallestSeen": 0.017062
+   },
+   "needs": {
+    "stretches": 280,
+    "years": 22
+   }
+  },
+  {
+   "id": "2026-12-08-sw2-flagship-history",
+   "strategy": "sw2-flagship",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "18 stretches",
+   "best": {
+    "what": "The combination: contraction, accumulation, strength and a catalyst ahead",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 20,
+    "gain": 0.00206,
+    "t": 0.3169,
+    "stretches": 18,
+    "smallestSeen": 0.01821
+   },
+   "needs": {
+    "stretches": 239,
+    "years": 19
+   }
+  },
+  {
+   "id": "2026-12-08-sw2-checklist-history",
+   "strategy": "sw2-checklist",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "11 stretches",
+   "best": {
+    "what": "highest checklist scores",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 20,
+    "gain": -0.00665,
+    "t": -0.8581,
+    "stretches": 11,
+    "smallestSeen": 0.021712
+   },
+   "needs": {
+    "stretches": 208,
+    "years": 17
+   }
+  },
+  {
+   "id": "2026-12-08-sw2-ensemble-history",
+   "strategy": "sw2-ensemble",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "11 stretches, 30% chance to see half a point",
+   "best": {
+    "what": "five engines ranked together, list U",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 20,
+    "gain": 0.00141,
+    "t": 0.4017,
+    "stretches": 11,
+    "smallestSeen": 0.009834
+   },
+   "needs": {
+    "stretches": 43,
+    "years": 3
+   }
+  },
+  {
+   "id": "2026-12-08-sw2-ensemble-forward",
+   "strategy": "sw2-ensemble",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-08-sw2-horizons-history",
+   "strategy": "sw2-horizons",
+   "ledger": "passed in part",
+   "call": "pass that holds, not about profit",
+   "why": "Forecasts after an entry, today's listings only"
+  },
+  {
+   "id": "2026-12-08-explosive-board-forward-v2",
+   "strategy": "explosive-board",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-08-picks-bets-forward",
+   "strategy": "picks-bets",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-08-picks-movers-forward",
+   "strategy": "picks-movers",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-08-picks-coins-forward",
+   "strategy": "picks-coins",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-08-picks-stocks-monthly-forward",
+   "strategy": "picks-stocks-monthly",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-08-bet-media-forward",
+   "strategy": "bet-media",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-08-s4-weather-observed-in-reference",
+   "strategy": "s4-weather-observed-in-reference",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-s4-nbm-percentiles",
+   "strategy": "s4-nbm-percentiles",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-s4-extra-forecasts",
+   "strategy": "s4-extra-forecasts",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-s4-eia-retail-gasoline",
+   "strategy": "s4-eia-retail-gasoline",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-s4-global-temperature",
+   "strategy": "s4-global-temperature",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-08-s4-cfb-reference",
+   "strategy": "s4-cfb-reference",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-09-tiingo-rule-sweep-sample",
+   "strategy": "tiingo-rule-sweep-sample",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-09-tiingo-explosive4-bars-survivor-audit",
+   "strategy": "tiingo-explosive4-bars-survivor",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-09-unlock-tomorrow-forecast",
+   "strategy": "unlock-tomorrow-forecast",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-09-bet-media-forward-v2",
+   "strategy": "bet-media",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-12-sw2-ensemble-forward-v2",
+   "strategy": "sw2-ensemble",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-12-congress-lean-history",
+   "strategy": "congress-lean",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Ranked lists a month apart, no lead after costs",
+   "best": {
+    "what": "most sold, 21 sessions",
+    "side": "avoid",
+    "against": "SPY",
+    "sessions": 21,
+    "gain": 0.0033,
+    "t": 0.82,
+    "stretches": 55,
+    "smallestSeen": 0.011275
+   }
+  },
+  {
+   "id": "2026-12-12-congress-lean-forward",
+   "strategy": "congress-lean",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-12-confluence-forward",
+   "strategy": "confluence",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-12-devig-two-way-history",
+   "strategy": "devig-two-way",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-12-bet-outside-view-forward",
+   "strategy": "bet-outside-view",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-12-bet-outside-view-history",
+   "strategy": "bet-outside-view",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-13-bet-media-forward-v3",
+   "strategy": "bet-media",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-12-bestbets-lockin-forward",
+   "strategy": "bestbets-lockin",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-12-bestbets-outside-forward",
+   "strategy": "bestbets-outside",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-12-bestbets-model-forward",
+   "strategy": "bestbets-model",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-12-bestbets-saving-forward",
+   "strategy": "bestbets-saving",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-12-bestbets-divergence-forward",
+   "strategy": "bestbets-divergence",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-12-shortage-tightness-history",
+   "strategy": "shortage-tightness",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "465 weeks. It pointed the wrong way (t -3.0)"
+  },
+  {
+   "id": "2026-12-12-shortage-tightness-forward",
+   "strategy": "shortage-tightness",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-12-shortage-producers-forward",
+   "strategy": "shortage-producers",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-13-datafound-j1-filing-reaction",
+   "strategy": "datafound-j1-filing-reaction",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-12-m5-conformal-stocks-history",
+   "strategy": "m5-conformal-stocks",
+   "ledger": "passed",
+   "call": "pass that holds, not about profit",
+   "why": "Ranges, held in every group"
+  },
+  {
+   "id": "2026-12-12-m5-conformal-assets-history",
+   "strategy": "m5-conformal-assets",
+   "ledger": "passed",
+   "call": "pass that holds, not about profit",
+   "why": "Ranges, held in every group"
+  },
+  {
+   "id": "2026-12-12-m5-conformal-price-12m-history",
+   "strategy": "m5-conformal-price-12m",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Held 28 in 100 in 2008"
+  },
+  {
+   "id": "2026-12-12-m5-calibration-weather-history",
+   "strategy": "m5-calibration-weather",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "13,779 contracts, no gain"
+  },
+  {
+   "id": "2026-12-12-m5-shown-ranges-forward",
+   "strategy": "m5-shown-ranges",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-12-m5-conformal-stocks-forward",
+   "strategy": "m5-conformal-stocks",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-12-m5-chance-table-forward",
+   "strategy": "m5-chance-table",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-12-m5-btc15-forward",
+   "strategy": "m5-btc15",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-13-m5-drawer-horizons-forward",
+   "strategy": "m5-drawer-horizons",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-13-m5-btc15-vs-exchange-forward",
+   "strategy": "m5-btc15-vs-exchange",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-13-m5-conformal-assets-forward",
+   "strategy": "m5-conformal-assets",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-13-m5-vol-panel-history",
+   "strategy": "m5-vol-panel",
+   "ledger": "passed in part",
+   "call": "pass that holds, not about profit",
+   "why": "How big a move"
+  },
+  {
+   "id": "2026-12-13-m5-regime-history",
+   "strategy": "m5-regime",
+   "ledger": "passed",
+   "call": "pass that holds, not about profit",
+   "why": "Ranges"
+  },
+  {
+   "id": "2026-12-13-m5-ranker-history",
+   "strategy": "m5-ranker",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Four tries, all behind after costs",
+   "best": {
+    "what": "gbt-5",
+    "side": "own one, short the other",
+    "against": "similar stocks or days",
+    "sessions": 5,
+    "gain": -0.007453,
+    "t": -2.1342,
+    "stretches": 79,
+    "smallestSeen": 0.009784
+   }
+  },
+  {
+   "id": "2026-12-13-m5-commodity-hp-history",
+   "strategy": "m5-commodity-hp",
+   "ledger": "passed in part",
+   "call": "fragile pass",
+   "why": "The same months as the first look, and the added input did nothing"
+  },
+  {
+   "id": "2026-12-13-m5-stage-b-forward",
+   "strategy": "m5-stage-b",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-13-m5-vol-forward-pages",
+   "strategy": "m5-vol-forward-pages",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-13-catalysts4-event-study",
+   "strategy": "catalysts4-event-study",
+   "ledger": "passed in part",
+   "call": "pass that holds, not about profit",
+   "why": "How big the move on a report is"
+  },
+  {
+   "id": "2026-12-13-catalysts4-after-the-news",
+   "strategy": "catalysts4-after-the-news",
+   "ledger": "too few to tell",
+   "call": "not a fair test",
+   "why": "Too few in its cells"
+  },
+  {
+   "id": "2026-12-13-catalysts4-explode-next-forward",
+   "strategy": "catalysts4-explode-next",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-12-sentiment3-media-score-forward",
+   "strategy": "sentiment3-media-score",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-12-sentiment3-expert-blend-forward",
+   "strategy": "sentiment3-expert-blend",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-13-sentiment3-disagreement-forward",
+   "strategy": "sentiment3-disagreement",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-13-sentiment3-analyst-trend-forward",
+   "strategy": "sentiment3-analyst-trend",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-13-sentiment3-priced-in-forward",
+   "strategy": "sentiment3-priced-in",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-12-explosive-top10-forward",
+   "strategy": "explosive-top10",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-13-under10-setup-forward",
+   "strategy": "under10-setup",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-13-explosive4-audit-and-volatility-rescore",
+   "strategy": "explosive4-audit-and-volatility",
+   "ledger": "descriptive record",
+   "call": "untested",
+   "why": "A record without a pass or fail"
+  },
+  {
+   "id": "2026-12-13-explosive4-contraction-ablation",
+   "strategy": "explosive4-contraction-ablation",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Tight ranges add nothing"
+  },
+  {
+   "id": "2026-12-13-explosive-fuel-spark-forward",
+   "strategy": "explosive-fuel-spark",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-14-bet-media-forward-v4",
+   "strategy": "bet-media",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-14-commodity-producer-next-day",
+   "strategy": "commodity-producer-next-day",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-14-index-yield-range-coverage",
+   "strategy": "index-yield-range-coverage",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-14-bet-media-forward-v5",
+   "strategy": "bet-media",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-14-bb-squeeze-expansion-history",
+   "strategy": "bb-squeeze-expansion",
+   "ledger": "passed",
+   "call": "pass that holds, not about profit",
+   "why": "A quiet spell ends. In plain size no larger than other stocks"
+  },
+  {
+   "id": "2026-12-14-bb-squeeze-direction-history",
+   "strategy": "bb-squeeze-direction",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Behind SPY by 0.83% a trade (t -2.5)",
+   "best": {
+    "what": "a squeeze that breaks upward",
+    "side": "own",
+    "against": "SPY",
+    "sessions": 10,
+    "gain": -0.008313,
+    "t": -2.5178,
+    "stretches": 51,
+    "smallestSeen": 0.00925
+   }
+  },
+  {
+   "id": "2026-12-14-catalysts5-explosion-precursors-history",
+   "strategy": "catalysts5-explosion-precursors",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-14-catalysts5-setup-lift-history",
+   "strategy": "catalysts5-setup-lift",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-14-catalysts5-calendar-forward",
+   "strategy": "catalysts5-calendar",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-14-bet-media-forward-v6",
+   "strategy": "bet-media",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-14-m6-next-open-rescore",
+   "strategy": "m6-next-open",
+   "ledger": "passed",
+   "call": "fragile pass",
+   "why": "See cheap-stock-jump"
+  },
+  {
+   "id": "2026-12-14-m6-commodity-direction-roll-clean-forward",
+   "strategy": "m6-commodity-direction-roll-clean",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-14-cross-venue-match-precision",
+   "strategy": "cross-venue-match-precision",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-14-sentiment4-bet-leadlag",
+   "strategy": "sentiment4-bet-leadlag",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-14-sentiment4-bet-gap",
+   "strategy": "sentiment4-bet-gap",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-14-sentiment4-mood-calibration",
+   "strategy": "sentiment4-mood-calibration",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-14-sentiment4-asset-ic",
+   "strategy": "sentiment4-asset-ic",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-14-sentiment4-event-study",
+   "strategy": "sentiment4-event-study",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-14-weather-correction-cli-forward",
+   "strategy": "weather-correction-cli",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-14-explosive-closes-only",
+   "strategy": "explosive-closes-only",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-14-filings-a1-lazy-prices-daily",
+   "strategy": "filings-a1-lazy-prices-daily",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-14-filings-a2-lazy-prices-long",
+   "strategy": "filings-a2-lazy-prices-long",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-14-filings-b1-event-flags",
+   "strategy": "filings-b1-event-flags",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-14-filings-b2-guidance",
+   "strategy": "filings-b2-guidance",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-14-filings-c1-fundamental-sorts",
+   "strategy": "filings-c1-fundamental-sorts",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-14-filings-d1-forward",
+   "strategy": "filings-d1",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-14-m7-cheap-arms-vol-matched",
+   "strategy": "m7-cheap-arms-vol-matched",
+   "ledger": "passed in part",
+   "call": "fragile pass",
+   "why": "About 2 points more jumps than equally jumpy stocks, about as many more falls, no better return",
+   "best": {
+    "what": "Under $10: Strongest 20-session run",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 20,
+    "gain": 0.005596,
+    "t": 0.9738,
+    "stretches": 30,
+    "smallestSeen": 0.016101
+   },
+   "needs": {
+    "stretches": 312,
+    "years": 25
+   }
+  },
+  {
+   "id": "2026-12-14-m7-cheap-arms-survivor-free",
+   "strategy": "m7-cheap-arms-survivor-free",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-14-smalldeals-forward",
+   "strategy": "smalldeals",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-14-m8-squeeze-rebuilt-vol-matched",
+   "strategy": "m8-squeeze-rebuilt-vol-matched",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Against equally jumpy stocks the lead was gone",
+   "best": {
+    "what": "likeliest short squeezes, against stocks as volatile",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 10,
+    "gain": -0.003344,
+    "t": -1.1041,
+    "stretches": 23,
+    "smallestSeen": 0.008485
+   }
+  },
+  {
+   "id": "2026-12-14-m8-forward-size-vol-companions",
+   "strategy": "m8-forward-size-vol-companions",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-12-dividend-portfolios-forward",
+   "strategy": "dividend-portfolios",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-14-m9-explosive4-earnings-short-ablation",
+   "strategy": "m9-explosive4-earnings-short-ablation",
+   "ledger": "passed in part",
+   "call": "pass that holds, not about profit",
+   "why": "Which inputs matter"
+  },
+  {
+   "id": "2026-12-14-m9-sw2-ensemble-vol-companion",
+   "strategy": "m9-sw2-ensemble-vol-companion",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-14-filings-f1-tone",
+   "strategy": "filings-f1-tone",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-14-media5-lean-next-move",
+   "strategy": "media5-lean-next-move",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-14-signals1-indicator-rule-forward",
+   "strategy": "signals1-indicator-rule",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-14-bets5-verdict-forward",
+   "strategy": "bets5-verdict",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-14-media6-entity-features-forward",
+   "strategy": "media6-entity-features",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-14-value1-value-score-forward",
+   "strategy": "value1-value-score",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-19-catboll-squeeze-volume-break-history",
+   "strategy": "catboll-squeeze-volume-break",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "8% chance to see half a point",
+   "best": {
+    "what": "a squeeze that breaks upward on volume",
+    "side": "own",
+    "against": "SPY",
+    "sessions": 10,
+    "gain": -0.004653,
+    "t": -1.0474,
+    "stretches": 50,
+    "smallestSeen": 0.012446
+   },
+   "needs": {
+    "stretches": 1240,
+    "years": 49
+   }
+  },
+  {
+   "id": "2026-12-19-sources2-onchain-history",
+   "strategy": "sources2-onchain",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "94 coin-months held out, two coins"
+  },
+  {
+   "id": "2026-12-14-learn1-wl-model-history",
+   "strategy": "learn1-wl-model",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "17 stretches, 5% chance to see half a point",
+   "best": {
+    "what": "top tenth less bottom tenth, 20 sessions",
+    "side": "own one, short the other",
+    "against": "similar stocks or days",
+    "sessions": 20,
+    "gain": -0.005213,
+    "t": -0.3705,
+    "stretches": 17,
+    "smallestSeen": 0.039419
+   },
+   "needs": {
+    "stretches": 1057,
+    "years": 84
+   }
+  },
+  {
+   "id": "2026-12-14-learn1-wl-model-forward",
+   "strategy": "learn1-wl-model",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-19-learn1-wl-challenger-a1-history",
+   "strategy": "learn1-wl-challenger-a1",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "17 stretches, 5% chance to see half a point",
+   "best": {
+    "what": "top tenth less bottom tenth, 20 sessions",
+    "side": "own one, short the other",
+    "against": "similar stocks or days",
+    "sessions": 20,
+    "gain": 0.000372,
+    "t": 0.0219,
+    "stretches": 17,
+    "smallestSeen": 0.047589
+   },
+   "needs": {
+    "stretches": 1541,
+    "years": 122
+   }
+  },
+  {
+   "id": "2026-12-19-learn1-wl-challenger-a2-history",
+   "strategy": "learn1-wl-challenger-a2",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "19% chance to see half a point",
+   "best": {
+    "what": "top tenth less bottom tenth, 20 sessions",
+    "side": "own one, short the other",
+    "against": "similar stocks or days",
+    "sessions": 20,
+    "gain": -0.001166,
+    "t": -0.2556,
+    "stretches": 79,
+    "smallestSeen": 0.01278
+   },
+   "needs": {
+    "stretches": 517,
+    "years": 41
+   }
+  },
+  {
+   "id": "2026-12-19-learn2-a2-rerun-fixed-export",
+   "strategy": "learn2-a2-rerun-fixed-export",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "10% chance to see half a point",
+   "best": {
+    "what": "top tenth less bottom tenth, 20 sessions",
+    "side": "own one, short the other",
+    "against": "similar stocks or days",
+    "sessions": 20,
+    "gain": -0.003825,
+    "t": -0.5255,
+    "stretches": 79,
+    "smallestSeen": 0.020392
+   },
+   "needs": {
+    "stretches": 1315,
+    "years": 104
+   }
+  },
+  {
+   "id": "2026-12-19-learn2-wl-trade-less-history",
+   "strategy": "learn2-wl-trade-less",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Its buy list had no lead after its own trading costs",
+   "best": {
+    "what": "SELL list, 120 sessions, rule M",
+    "side": "short",
+    "against": "SPY",
+    "sessions": 120,
+    "gain": 0.007717,
+    "t": 2.0975,
+    "stretches": 10,
+    "smallestSeen": 0.010307
+   }
+  },
+  {
+   "id": "2026-12-19-bets6-ladder-forward",
+   "strategy": "bets6-ladder",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-20-screener2-wide-indicator-forward",
+   "strategy": "screener2-wide-indicator",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-20-learn2-laggard-forward",
+   "strategy": "learn2-laggard",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-20-bets7-history-v2-backtest",
+   "strategy": "bets7",
+   "ledger": "too few to tell",
+   "call": "not a fair test",
+   "why": "Too few trades at every span"
+  },
+  {
+   "id": "2026-12-20-bets7-time-decay-backtest",
+   "strategy": "bets7-time-decay",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "46 kinds had enough, none paid after the fee"
+  },
+  {
+   "id": "2026-12-20-learn3-second-source-rerun",
+   "strategy": "learn3-second-source",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "The same on a second source of prices",
+   "best": {
+    "what": "SELL list, 120 sessions, rule M",
+    "side": "short",
+    "against": "SPY",
+    "sessions": 120,
+    "gain": 0.007707,
+    "t": 2.0196,
+    "stretches": 10,
+    "smallestSeen": 0.010691
+   }
+  },
+  {
+   "id": "2026-12-20-learn3-laggard-where",
+   "strategy": "learn3-laggard-where",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "13 cells, none after the correction",
+   "best": {
+    "what": "likely laggards, sector:Consumer Staples",
+    "side": "short",
+    "against": "SPY",
+    "sessions": 120,
+    "gain": 0.014462,
+    "t": 2.5751,
+    "stretches": 9,
+    "smallestSeen": 0.015734
+   }
+  },
+  {
+   "id": "2026-12-20-learn3-asset-trend",
+   "strategy": "learn3-asset-trend",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "Three small classes. The published rule spreads over about 60 futures, and we hold no price free of contract changes"
+  },
+  {
+   "id": "2026-12-20-bets8-history-v2-forward",
+   "strategy": "bets8",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-20-bets8-time-decay-forward",
+   "strategy": "bets8-time-decay",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-20-bets8-history-v3-backtest",
+   "strategy": "bets8",
+   "ledger": "too few to tell",
+   "call": "not a fair test",
+   "why": "Too few trades at every span"
+  },
+  {
+   "id": "2026-12-20-learn3-event-family",
+   "strategy": "learn3-event-family",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Four events, none ahead after costs",
+   "best": {
+    "what": "after an earnings jump",
+    "side": "own",
+    "against": "SPY",
+    "sessions": 60,
+    "gain": -0.0168,
+    "t": -1.6043,
+    "stretches": 32,
+    "smallestSeen": 0.029338
+   }
+  },
+  {
+   "id": "2026-12-20-learn3-combined-score",
+   "strategy": "learn3-combined-score",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "94 stretches, no lead",
+   "best": {
+    "what": "earnings jump, insiders, short sellers and strength in one score",
+    "side": "own",
+    "against": "SPY",
+    "sessions": 21,
+    "gain": -0.0028,
+    "t": -0.6988,
+    "stretches": 94,
+    "smallestSeen": 0.011226
+   }
+  },
+  {
+   "id": "2026-12-20-media7-pdufa-runup-forward",
+   "strategy": "media7-pdufa-runup",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-20-screener3-opportunities-forward",
+   "strategy": "screener3-opportunities",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-21-screener4-best-buys-forward",
+   "strategy": "screener4-best-buys",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-20-learn5-wl-refit-repaired-history",
+   "strategy": "learn5-wl-refit-repaired",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "Wrong prices still in the panel: its 20-session gap reads -41%",
+   "best": {
+    "what": "top tenth less bottom tenth, 20 sessions",
+    "side": "own one, short the other",
+    "against": "similar stocks or days",
+    "sessions": 20,
+    "gain": -0.405554,
+    "t": -1.0678,
+    "stretches": 17,
+    "smallestSeen": 1.064051
+   },
+   "needs": {
+    "stretches": 769900,
+    "years": 61103
+   }
+  },
+  {
+   "id": "2026-12-20-learn5-best-buy-formula",
+   "strategy": "learn5-best-buy-formula",
+   "ledger": "passed in part",
+   "call": "fragile pass",
+   "why": "45 overlapping dates, 5% chance to see half a point, 3 of 11 attacks broke it",
+   "best": {
+    "what": "the formula's top ten",
+    "side": "own",
+    "against": "SPY",
+    "sessions": 20,
+    "gain": 0.040222,
+    "t": 2.4466,
+    "stretches": 12,
+    "smallestSeen": 0.046058
+   },
+   "needs": {
+    "stretches": 1019,
+    "years": 81
+   }
+  },
+  {
+   "id": "2026-12-21-accuracy2-nfl-closing-line-value",
+   "strategy": "accuracy2-nfl-closing-line-value",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-21-learn6-signal-inputs-challenger",
+   "strategy": "learn6-signal-inputs-challenger",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "17 stretches, 6% chance to see half a point",
+   "best": {
+    "what": "top tenth less bottom tenth, 20 sessions",
+    "side": "own one, short the other",
+    "against": "similar stocks or days",
+    "sessions": 20,
+    "gain": 0.005071,
+    "t": 0.4423,
+    "stretches": 17,
+    "smallestSeen": 0.03212
+   },
+   "needs": {
+    "stretches": 702,
+    "years": 56
+   }
+  },
+  {
+   "id": "2026-12-21-learn7-quality-value-challenger",
+   "strategy": "learn7-quality-value-challenger",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "17 stretches, 11% chance to see half a point",
+   "best": {
+    "what": "top tenth less bottom tenth, 20 sessions",
+    "side": "own one, short the other",
+    "against": "similar stocks or days",
+    "sessions": 20,
+    "gain": -0.005035,
+    "t": -0.7279,
+    "stretches": 17,
+    "smallestSeen": 0.019379
+   },
+   "needs": {
+    "stretches": 256,
+    "years": 20
+   }
+  },
+  {
+   "id": "2026-12-21-signals1-best-buys-formula-challenger",
+   "strategy": "signals1-best-buys-formula-challenger",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-21-signals1-indicator-forward",
+   "strategy": "signals1-indicator",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-21-bets11-nfl-exchange-closing-line",
+   "strategy": "bets11-nfl-exchange-closing-line",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-21-learn8-formula-fair-ties",
+   "strategy": "learn8-formula-fair-ties",
+   "ledger": "passed in part",
+   "call": "fragile pass",
+   "why": "The same dates again",
+   "best": {
+    "what": "the same ten with ties shared fairly",
+    "side": "own",
+    "against": "SPY",
+    "sessions": 20,
+    "gain": 0.031344,
+    "t": 2.4137,
+    "stretches": 12,
+    "smallestSeen": 0.036381
+   },
+   "needs": {
+    "stretches": 636,
+    "years": 50
+   }
+  },
+  {
+   "id": "2026-12-21-learn8-edge-scan",
+   "strategy": "learn8-edge-scan",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "Few cases a cell, today's listings only",
+   "best": {
+    "what": "after new shares are offered",
+    "side": "short",
+    "against": "SPY",
+    "sessions": 60,
+    "gain": 0.018949,
+    "t": 1.8411,
+    "stretches": 15,
+    "smallestSeen": 0.028835
+   },
+   "needs": {
+    "stretches": 56,
+    "years": 13
+   }
+  },
+  {
+   "id": "2026-12-22-ratings4-buy-challengers-forward",
+   "strategy": "ratings4-buy-challengers",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-22-ratings5-edge-family",
+   "strategy": "ratings5-edge-family",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "Nine stretches behind the best cell (likely laggards, t 3.5), no fair cost of borrowing, today's listings",
+   "best": {
+    "what": "likely laggards, sold short",
+    "side": "short",
+    "against": "SPY",
+    "sessions": 120,
+    "gain": 0.042687,
+    "t": 3.5325,
+    "stretches": 9,
+    "smallestSeen": 0.033855
+   },
+   "needs": {
+    "stretches": 12,
+    "years": 6
+   }
+  },
+  {
+   "id": "2026-12-22-ratings5-insider-cluster-forward",
+   "strategy": "ratings5-insider-cluster",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-22-sentiment5-btc-fund-flows-history",
+   "strategy": "sentiment5-btc-fund-flows",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "33 separate windows. The funds are two years old"
+  },
+  {
+   "id": "2026-12-22-ratings6-lag-short-forward",
+   "strategy": "ratings6-lag-short",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-22-ratings6-dividend-family",
+   "strategy": "ratings6-dividend-family",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "99% chance to see half a point, no lead",
+   "best": {
+    "what": "after a dividend rise",
+    "side": "own",
+    "against": "SPY",
+    "sessions": 120,
+    "gain": -0.003332,
+    "t": -0.4875,
+    "stretches": 29,
+    "smallestSeen": 0.019148
+   }
+  },
+  {
+   "id": "2026-12-22-outside1-ladder-history",
+   "strategy": "outside1-ladder",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "81,428 settled bets"
+  },
+  {
+   "id": "2026-12-22-outside1-ladder-forward",
+   "strategy": "outside1-ladder",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-22-outside2-class-history",
+   "strategy": "outside2-class",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Later half of the settled bets"
+  },
+  {
+   "id": "2026-12-22-sentiment7-live-record",
+   "strategy": "sentiment7-live-record",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-22-outside3-combination",
+   "strategy": "outside3-combination",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-22-outside3-disagreement",
+   "strategy": "outside3-disagreement",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-22-outside3-edge-check",
+   "strategy": "outside3-edge-check",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "66,828 bet-days after fees"
+  },
+  {
+   "id": "2026-12-23-bets14-stance-first-seen-history",
+   "strategy": "bets14-stance-first-seen",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Kalshi: 1,151 trades, -4.7 cents. Polymarket had too few"
+  },
+  {
+   "id": "2026-12-23-bets14-stance-first-seen-forward",
+   "strategy": "bets14-stance-first-seen",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-23-models8-bet-pick-pooled-held-out",
+   "strategy": "models8-bet-pick-pooled-held-out",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "Eight days"
+  },
+  {
+   "id": "2026-12-23-models8-bet-pick-recalibrated-held-out",
+   "strategy": "models8-bet-pick-recalibrated-held-out",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "Eight days"
+  },
+  {
+   "id": "2026-12-23-models8-btc15-recalibrated-held-out",
+   "strategy": "models8-btc15-recalibrated-held-out",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "Eight days"
+  },
+  {
+   "id": "2026-12-23-models8-challengers-forward",
+   "strategy": "models8-challengers",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-23-weak1-stance-fast-entry-history",
+   "strategy": "weak1-stance-fast-entry",
+   "ledger": "too few to tell",
+   "call": "not a fair test",
+   "why": "Nine events"
+  },
+  {
+   "id": "2026-12-23-weak1-stance-fast-entry-forward",
+   "strategy": "weak1-stance-fast-entry",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-23-weak2-stance-maker-entry-history",
+   "strategy": "weak2-stance-maker-entry",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-23-weak2-stance-maker-entry-forward",
+   "strategy": "weak2-stance-maker-entry",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-24-weak3-weather-sharpened-forward",
+   "strategy": "weak3-weather-sharpened",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-24-weak3-props-stat-recalibrated-forward",
+   "strategy": "weak3-props-stat-recalibrated",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-24-weak4-weather-observed-today-forward",
+   "strategy": "weak4-weather-observed-today",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-24-weak4-props-injury-news-forward",
+   "strategy": "weak4-props-injury-news",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-24-weak4-gas-rbob-forward",
+   "strategy": "weak4-gas-rbob",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-24-weak4-rain-month-forward",
+   "strategy": "weak4-rain-month",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-24-sig4-si-change-forward",
+   "strategy": "sig4-si-change",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-24-models1-weather-nws-blend-forward",
+   "strategy": "models1-weather-nws-blend",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-24-weak7-rain-month-normals-forward",
+   "strategy": "weak7-rain-month-normals",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-24-models2-weather-voices-station-shift-forward",
+   "strategy": "models2-weather-voices-station-shift",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-25-models3-props-injury-late-forward",
+   "strategy": "models3-props-injury-late",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-25-models3-weather-voices-ensemble-forward",
+   "strategy": "models3-weather-voices-ensemble",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-25-src2-cflmi-unemployment-chance-forward",
+   "strategy": "src2-cflmi-unemployment-chance",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-25-models5-props-injury-team-week-forward",
+   "strategy": "models5-props-injury-team-week",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-25-src4-sleeper-props-pre-kickoff-forward",
+   "strategy": "src4-sleeper-props-pre-kickoff",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-26-bp2-props-role-forward",
+   "strategy": "bp2-props-role",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-26-bp3-props-book-forward",
+   "strategy": "bp3-props-book",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-26-bp3-props-count-forward",
+   "strategy": "bp3-props-count",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-26-bp3-props-book-v2-forward",
+   "strategy": "bp3-props-book",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-26-bp4-weather-settlement-day-forward",
+   "strategy": "bp4-weather-settlement-day",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-26-bp4-btc15-exchange-quote-forward",
+   "strategy": "bp4-btc15-exchange-quote",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-26-bp5-weather-nbm-centre-forward",
+   "strategy": "bp5-weather-nbm-centre",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-27-algo2-learning-rule-forward",
+   "strategy": "algo2-learning-rule",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-27-bp8-props-role-questionable-forward",
+   "strategy": "bp8-props-role-questionable",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-27-src7-weather-more-stations-nbm-forward",
+   "strategy": "src7-weather-more-stations-nbm",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-27-algo3-clv-leads-weather-forward",
+   "strategy": "algo3-clv-leads-weather",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-27-algo3-clv-leads-props-forward",
+   "strategy": "algo3-clv-leads-props",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-26-models9-gtemp-ytd-forward",
+   "strategy": "models9-gtemp-ytd",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-27-bp9-props-late-news-worth-forward",
+   "strategy": "bp9-props-late-news-worth",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-27-algo4-clv-v2-props-last-price-forward",
+   "strategy": "algo4-clv-v2-props-last-price",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-27-models10-gtemp-rule-line-forward",
+   "strategy": "models10-gtemp-rule-line",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-27-buys1-signal-buy-why",
+   "strategy": "buys1-signal-buy-why",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "47 ways of splitting it, none helped",
+   "best": {
+    "what": "within 3% of the 52-week high",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 20,
+    "gain": 0.003334,
+    "t": 2.7802,
+    "stretches": 83,
+    "smallestSeen": 0.00336
+   }
+  },
+  {
+   "id": "2026-12-27-buys1-strict-buy-history",
+   "strategy": "buys1-strict-buy",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Behind SPY by 0.26%. Ahead of equally tradable stocks (t 2.0), which is not its bar",
+   "best": {
+    "what": "the BUY every page shows",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 20,
+    "gain": 0.005935,
+    "t": 2.0295,
+    "stretches": 61,
+    "smallestSeen": 0.008193
+   }
+  },
+  {
+   "id": "2026-12-27-buys1-strict-buy-forward",
+   "strategy": "buys1-strict-buy",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-27-buys2-revenue-acceleration-buy",
+   "strategy": "buys2-revenue-acceleration-buy",
+   "ledger": "too few to tell",
+   "call": "not a fair test",
+   "why": "Too few companies with four clean quarters. Ahead at 60 sessions (t 2.1)",
+   "best": {
+    "what": "revenue speeding up",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 60,
+    "gain": 0.010244,
+    "t": 2.0549,
+    "stretches": 32,
+    "smallestSeen": 0.013966
+   },
+   "needs": {
+    "stretches": 28,
+    "years": 7
+   }
+  },
+  {
+   "id": "2026-12-27-buys2-quality-value-buy",
+   "strategy": "buys2-quality-value-buy",
+   "ledger": "not yet run",
+   "call": "untested",
+   "why": "Written down, not run"
+  },
+  {
+   "id": "2026-12-27-buys4-laggard-veto-history",
+   "strategy": "buys4-laggard-veto",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Seen clearly and too small to matter: 0.19% over 120 sessions",
+   "best": {
+    "what": "BUYs without the lowest 10% by 120-session chance, against all BUYs",
+    "side": "avoid",
+    "against": "similar stocks or days",
+    "sessions": 120,
+    "gain": 0.001852,
+    "t": 2.0646,
+    "stretches": 13,
+    "smallestSeen": 0.002513
+   }
+  },
+  {
+   "id": "2026-12-27-buys4-no-call-history",
+   "strategy": "buys4-no-call",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "10% chance to see half a point",
+   "best": {
+    "what": "BUYs while SPY is above its 200-day average, against BUYs on other days",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 20,
+    "gain": 0.005966,
+    "t": 0.7751,
+    "stretches": 83,
+    "smallestSeen": 0.021564
+   },
+   "needs": {
+    "stretches": 1544,
+    "years": 123
+   }
+  },
+  {
+   "id": "2026-12-27-buys3-long-hold-liquid",
+   "strategy": "buys3-long-hold-liquid",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "Seven of eight cells had a fair chance",
+   "best": {
+    "what": "STRONG BUY, liquid companies, held longer",
+    "side": "own",
+    "against": "similar stocks or days",
+    "sessions": 250,
+    "gain": 0.035406,
+    "t": 1.8891,
+    "stretches": 9,
+    "smallestSeen": 0.052508
+   }
+  },
+  {
+   "id": "2026-12-28-models11-previous-season-2024-read",
+   "strategy": "models11-previous-season-2024-read",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "Beat its own bar (t 3.7), then fell to the correction. One season"
+  },
+  {
+   "id": "2026-12-28-models11-props-role-change-history",
+   "strategy": "models11-props-role-change",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "Seven weeks"
+  },
+  {
+   "id": "2026-12-28-buys5-filing-day-shift",
+   "strategy": "buys5-filing-day-shift",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "The early filers failed fairly. The late filers (t 2.5 at 120 sessions) had 16 stretches",
+   "best": {
+    "what": "report filed later than usual",
+    "side": "avoid",
+    "against": "SPY",
+    "sessions": 120,
+    "gain": 0.030295,
+    "t": 2.518,
+    "stretches": 16,
+    "smallestSeen": 0.033707
+   },
+   "needs": {
+    "stretches": 21,
+    "years": 10
+   }
+  },
+  {
+   "id": "2026-12-28-buys7-ten-fastest-forward-60",
+   "strategy": "buys7-ten-fastest",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-28-buys7-ten-fastest-forward-120",
+   "strategy": "buys7-ten-fastest",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-28-buys8-strict-buy-stopped-forward",
+   "strategy": "buys8-strict-buy-stopped",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-28-algo5-input-census-history",
+   "strategy": "algo5-input-census",
+   "ledger": "passed in part",
+   "call": "pass that holds, not about profit",
+   "why": "Forecast score only"
+  },
+  {
+   "id": "2026-12-28-algo5-weather-width-forward",
+   "strategy": "algo5-weather-width",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-28-algo5-weather-which-model-forward",
+   "strategy": "algo5-weather-which-model",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-28-algo6-weather-joint-history",
+   "strategy": "algo6-weather-joint",
+   "ledger": "passed",
+   "call": "fragile pass",
+   "why": "Inputs chosen on later days"
+  },
+  {
+   "id": "2026-12-28-algo6-weather-ranges-history",
+   "strategy": "algo6-weather-ranges",
+   "ledger": "passed",
+   "call": "fragile pass",
+   "why": "Versions chosen on the same days"
+  },
+  {
+   "id": "2026-12-28-algo6-props-shape-history",
+   "strategy": "algo6-props-shape",
+   "ledger": "passed",
+   "call": "pass that holds, not about profit",
+   "why": "Forecast score only"
+  },
+  {
+   "id": "2026-12-28-algo6-weather-joint-forward",
+   "strategy": "algo6-weather-joint",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-28-algo6-props-shape-forward",
+   "strategy": "algo6-props-shape",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-28-algo7-weather-run-age-history",
+   "strategy": "algo7-weather-run-age",
+   "ledger": "passed in part",
+   "call": "pass that holds, not about profit",
+   "why": "True, and it gained nothing on our own rows"
+  },
+  {
+   "id": "2026-12-28-algo7-props-line-refresh-history",
+   "strategy": "algo7-props-line-refresh",
+   "ledger": "passed in part",
+   "call": "fragile pass",
+   "why": "No better than one refit, and worse on listed contracts"
+  },
+  {
+   "id": "2026-12-28-bp13-own-chance-after-fees-history",
+   "strategy": "bp13-own-chance-after-fees",
+   "ledger": "did not pass",
+   "call": "not a fair test",
+   "why": "27 and 17 days. Weather was behind by 4.3 cents"
+  },
+  {
+   "id": "2026-12-28-bp13-weather-after-fees-forward",
+   "strategy": "bp13-weather-after-fees",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-28-bp13-props-after-fees-forward",
+   "strategy": "bp13-props-after-fees",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-28-algo8-weather-morning-write-history",
+   "strategy": "algo8-weather-morning-write",
+   "ledger": "passed in part",
+   "call": "pass that holds, not about profit",
+   "why": "Later is better informed. Read on another forecast than ours"
+  },
+  {
+   "id": "2026-12-28-buys13-steady-buy-forward",
+   "strategy": "buys13-steady-buy",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-28-algo9-weather-morning-forward",
+   "strategy": "algo9-weather-morning",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-28-algo9-weather-morning-after-fees-forward",
+   "strategy": "algo9-weather-morning-after-fees",
+   "ledger": "running",
+   "call": "untested",
+   "why": "Its test is running"
+  },
+  {
+   "id": "2026-12-28-algo15-which-contracts-mispriced-history",
+   "strategy": "algo15-which-contracts-mispriced",
+   "ledger": "too few to tell",
+   "call": "not a fair test",
+   "why": "No kind had enough contracts, and nothing was read"
+  },
+  {
+   "id": "2026-12-29-algo18-own-college-rating-history",
+   "strategy": "algo18-own-college-rating",
+   "ledger": "too few to tell",
+   "call": "not a fair test",
+   "why": "Ten days"
+  },
+  {
+   "id": "2026-12-29-sig21-empty-cells-batch",
+   "strategy": "sig21-empty-cells-batch",
+   "ledger": "did not pass",
+   "call": "fair test and failed",
+   "why": "16 of 20 cells. Four had too few cases"
+  }
+ ]
+}
