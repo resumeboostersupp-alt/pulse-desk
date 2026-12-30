@@ -113,6 +113,6 @@ export const SAMPLES: Record<string, readonly string[]> = {
   "2026-12-28-buys5-filing-day-shift": ["cells.0.confirmation.events"],
   "2026-12-29-sig21-empty-cells-batch": ["cells.0.whole.months"],
   "2026-12-30-sig22-pages-buy-coins-history": ["cells.0.cash.whole.days"],
-  "2026-12-30-sig22-pages-buy-commodities-history": ["cells.4.cash.whole.days"],
-  "2026-12-30-sig22-pages-buy-currencies-history": ["cells.8.cash.whole.days"],
+  "2026-12-30-sig22-pages-buy-commodities-history": ["cells.0.cash.whole.days"],
+  "2026-12-30-sig22-pages-buy-currencies-history": ["cells.0.cash.whole.days"],
 };

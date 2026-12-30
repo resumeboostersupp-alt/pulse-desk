@@ -1,20 +1,12 @@
 // Generated from the one reading of the three sig22 pages-buy entries (scripts/sig22-pages.mjs score). Do not edit by hand.
 // The rest of that reading (each name, coverage, file hashes) is research/sig22/results.json.
-import type { Cell, CellVerdict } from "./pages-rule.ts";
+import type { Cell, CellVerdict, Market } from "./pages-rule.ts";
 
 export type Sig22Cell = Cell & { adjusted: number; verdict: CellVerdict; why: string };
-export type Sig22Pages = { registerIds: Record<string, string>; entryHashes: string[]; scoredAt: string; family: { m: number; own: number; register: number }; cells: Sig22Cell[] };
-export const sig22Pages = {
- "registerIds": {
-  "coins": "2026-12-30-sig22-pages-buy-coins-history",
-  "commodities": "2026-12-30-sig22-pages-buy-commodities-history",
-  "currencies": "2026-12-30-sig22-pages-buy-currencies-history"
- },
- "entryHashes": [
-  "766cd5058e1cdcd629423dfd6f2147bb77596ccdd625c4719273454bcc72e0a2",
-  "16aa1e46638cd88eeb7eb4ca2af3448bb4c5469b4dbd234ffe71513114c17da5",
-  "b71ddcafe2b9c3f46758cc927e458e189e2d9c30494d81d855f596571ed777d7"
- ],
+export type Sig22Pages = { registerId: string; entryHash: string; scoredAt: string; family: { m: number; own: number; register: number }; cells: Sig22Cell[] };
+export const sig22Coins = {
+ "registerId": "2026-12-30-sig22-pages-buy-coins-history",
+ "entryHash": "766cd5058e1cdcd629423dfd6f2147bb77596ccdd625c4719273454bcc72e0a2",
  "scoredAt": "2026-12-30T02:59:40.199Z",
  "family": {
   "m": 912,
@@ -521,7 +513,19 @@ export const sig22Pages = {
    "adjusted": 1,
    "verdict": "did not pass",
    "why": "its days in were not clearly better than its days out; not ahead in both halves; does not survive the correction over the whole register"
-  },
+  }
+ ]
+} as unknown as Sig22Pages;
+export const sig22Commodities = {
+ "registerId": "2026-12-30-sig22-pages-buy-commodities-history",
+ "entryHash": "16aa1e46638cd88eeb7eb4ca2af3448bb4c5469b4dbd234ffe71513114c17da5",
+ "scoredAt": "2026-12-30T02:59:40.199Z",
+ "family": {
+  "m": 912,
+  "own": 12,
+  "register": 900
+ },
+ "cells": [
   {
    "market": "commodities",
    "rule": "shown",
@@ -1021,7 +1025,19 @@ export const sig22Pages = {
    "adjusted": 1,
    "verdict": "did not pass",
    "why": "not 2 standard errors above cash; its days in were not clearly better than its days out; does not beat 95 in 100 random controls; does not survive the correction over the whole register"
-  },
+  }
+ ]
+} as unknown as Sig22Pages;
+export const sig22Currencies = {
+ "registerId": "2026-12-30-sig22-pages-buy-currencies-history",
+ "entryHash": "b71ddcafe2b9c3f46758cc927e458e189e2d9c30494d81d855f596571ed777d7",
+ "scoredAt": "2026-12-30T02:59:40.199Z",
+ "family": {
+  "m": 912,
+  "own": 12,
+  "register": 900
+ },
+ "cells": [
   {
    "market": "currencies",
    "rule": "shown",
@@ -1524,3 +1540,4 @@ export const sig22Pages = {
   }
  ]
 } as unknown as Sig22Pages;
+export const sig22Pages: Record<Market, Sig22Pages> = { coins: sig22Coins, commodities: sig22Commodities, currencies: sig22Currencies };
