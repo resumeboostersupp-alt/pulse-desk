@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "The filing clock, corrected where it is read",
+    changes: [
+      { kind: "fix", text: "Every page and new study now reads the SEC's filing times correctly. They were four to five hours late, never early, so nothing was used before it was public, but news from before or during the market day could count as the next day's." },
+      { kind: "data", text: "Records already running keep the clock they started with, so their results stay comparable. Studies of past filings that used the late times will be run again as new tests." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "More room for company filings",
     changes: [
       { kind: "data", text: "The text we keep from company filings may now grow to 700 MB instead of 400 MB, so older reports can go on being read while new ones keep their own room." },
