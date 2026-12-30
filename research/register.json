@@ -15799,6 +15799,26 @@
       "passRule": "None: descriptive.",
       "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-sig24-missing-sessions-reread': descriptive record."
+    },
+    {
+      "id": "2026-12-30-sig24-repairs-reread",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T07:18Z",
+      "family": "sig24-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "sig24 part c (owner 2026-12-29: 'Yes audit all of our strategies and how they are implemented'). Registered before its script ran on any price.",
+      "claim": "Descriptive only, with no pass or fail. A third arm beside 2026-12-30-sig24-missing-sessions-reread, whose two arms stay as registered: whether the wider repair of the stored long price history moves the figures of the same studies.",
+      "expected": "No verdict would change. The repair touches about 1,000 closes of other listings and about 13,000 missing listing-days in about 3,900 listings with a cached chart.",
+      "why": "After that entry was written two more faults were counted: a stretch of ten sessions (2026-05-26 to 2026-06-08) that 1,724 of 10,087 listings lack, read before as a halt, and closes in some listings (RTX and others) that belong to another listing.",
+      "rule": [
+        "1. The same scripts, unchanged, on the same reading of the export in the same job as the other two arms.",
+        "2. Beside the 24 sessions: the longer stretches many listings lack from the same day to the same day (SHARED_GAPS in src/lib/sig24/history-fills.ts), and closes over 2% off the cached Yahoo chart, replaced only where the two agree within 0.2% on a day before and a day after (at most 90 days apart, no split between) and the export's closes are the rougher path between them.",
+        "3. No price is worked out. Listings with no cached chart are left as stored."
+      ],
+      "unchanged": "Every rule, bar, date, figure and verdict of every entry; every shown word. If the third arm lands on the other side of a study's own bar, that is reported to the owner, and the scored verdict stays.",
+      "passRule": "None: descriptive.",
+      "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-sig24-repairs-reread': descriptive record."
     }
   ]
 }
