@@ -15270,6 +15270,30 @@
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-algo22-live-scorecard-rows'.",
       "entered": "2026-12-29 (New York) by the algo22 builder, alone in its commit with its test-ledger line, before its judge exists and before any count or result under it.",
       "strategyMap": "rule"
+    },
+    {
+      "id": "2026-12-29-algo22-catalysts-calendar-rows",
+      "registered": "2026-12-29",
+      "registeredAt": "2026-12-30T02:17Z",
+      "family": "algo22-2026-12-29",
+      "planItem": "algo22 brief item 1; research/algo21/audit.md section 4 (tests read at a count with no judge).",
+      "describes": "A CLARIFICATION with no pass or fail of its own: which stored rows the judge of 2026-12-14-catalysts5-calendar-forward reads. It changes no claim, bar, floor or date.",
+      "expected": "EXPECTED ANSWER, written first: part 1 DID NOT PASS for earnings, because the history interval rests on thousands of reports and is very narrow; no other type shows a figure that could be checked. Part 2 PASSES: the size score passed on history. Fewer events are truly graded than the site's list says, so the count is reached later than 2026-12-30.",
+      "words": "The entry: 'Grade once per event from its LAST row before the event date'; 'MOVE = |ln(close of the session after the event / close of the session before)|'; 'Date moved (no closes around the stored date, or the event left the calendar) counted, not graded'; 'Judged once at 1,000 graded events or on 2027-12-31'.",
+      "rows": [
+        "1. One unit per stock, event date and type: the row that carries the grade, which is the last one written before the event date. Rows closed as superseded or without closes are not graded events, though they carry a grading time.",
+        "2. The event left the calendar when its last row was not written on the newest day before the event date on which any row of this record was written. It is counted as date moved and is not graded, even where the grader found closes.",
+        "3. ORDER: the time of the grade (graded_at), equal times by stock and then slot. The first 1,000 graded events of all types are read, once. On 2027-12-31 what there is.",
+        "4. A move of 25% or more is a stored MOVE of 0.25 or more, as the entry defines MOVE and as the shown history figure was counted. The row's own yes or no uses 0.223 (the log of 1.25) and is not read."
+      ],
+      "arithmetic": "Part 1, a type with 100 graded events that show a figure: the observed share against the stored 95% intervals, averaged over its events (each event brings the interval of its own price band). Part 2, earnings with a set-up score: top fifth as stored on the row; one-sided two-proportion z with the pooled share; passes at z of 2 or more and 1.3 times the rest's share.",
+      "alsoReported": "Rows, events, graded and date moved by type; the first day; part 2 against equally volatile stocks, which 2026-12-14-m9-catalysts5-vol-companion asks for at this step and which changes no verdict.",
+      "fault": "The site's count of graded events took every row with a grading time, superseded rows with them, so it ran ahead. The page's running share of 25% moves uses 0.223 where the history figure beside it uses 0.25.",
+      "seenBefore": "The entry, the code, and the site's own count and expected day. No move, yes or no, or share was read.",
+      "kill": "These rows never change under this entry.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-algo22-catalysts-calendar-rows'.",
+      "entered": "2026-12-29 (New York) by the algo22 builder, alone in its commit with its test-ledger line, before its judge exists and before any count or result under it.",
+      "strategyMap": "rule"
     }
   ]
 }
