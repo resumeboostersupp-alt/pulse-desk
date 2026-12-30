@@ -1,0 +1,1139 @@
+{
+ "words": {
+  "asked again": "In this batch",
+  "answered": "A later, fairer test here has answered it",
+  "no data": "The data a fair test needs is not stored",
+  "no new days": "Every stored day or case is used, or there are too few; only time, or a live record, can answer",
+  "live record": "A live record is already asking it; starting over would throw its days away",
+  "another round": "Belongs to another round that is planned or running",
+  "not a profit": "Asks how large, not whether it pays; no BUY could come of it"
+ },
+ "tried": 1182,
+ "cells": {
+  "VM1": {
+   "calls": 151024,
+   "days": 82,
+   "degrees": 49.94,
+   "errorByLot": 0.0002823,
+   "errorFromOldTest": null,
+   "planned": 0.0004235,
+   "tNeeded": 4.28,
+   "points": {
+    "1": {
+     "twice its error": 1,
+     "and the correction": 1
+    },
+    "2": {
+     "twice its error": 1,
+     "and the correction": 1
+    },
+    "3": {
+     "twice its error": 1,
+     "and the correction": 1
+    },
+    "0.25": {
+     "twice its error": 1,
+     "and the correction": 0.948
+    },
+    "0.5": {
+     "twice its error": 1,
+     "and the correction": 1
+    }
+   }
+  },
+  "VML": {
+   "calls": 1166,
+   "days": 1166,
+   "degrees": 232.4,
+   "errorByLot": 0.0006869,
+   "errorFromOldTest": null,
+   "planned": 0.00103,
+   "tNeeded": 4.002,
+   "points": {
+    "1": {
+     "twice its error": 1,
+     "and the correction": 1
+    },
+    "2": {
+     "twice its error": 1,
+     "and the correction": 1
+    },
+    "3": {
+     "twice its error": 1,
+     "and the correction": 1
+    },
+    "0.25": {
+     "twice its error": 0.665,
+     "and the correction": 0.058
+    },
+    "0.5": {
+     "twice its error": 0.998,
+     "and the correction": 0.803
+    }
+   }
+  },
+  "VMM": {
+   "calls": 1166,
+   "days": 1166,
+   "degrees": 232.4,
+   "errorByLot": 0.0008335,
+   "errorFromOldTest": null,
+   "planned": 0.00125,
+   "tNeeded": 4.002,
+   "points": {
+    "1": {
+     "twice its error": 1,
+     "and the correction": 1
+    },
+    "2": {
+     "twice its error": 1,
+     "and the correction": 1
+    },
+    "3": {
+     "twice its error": 1,
+     "and the correction": 1
+    },
+    "0.25": {
+     "twice its error": 0.5,
+     "and the correction": 0.023
+    },
+    "0.5": {
+     "twice its error": 0.977,
+     "and the correction": 0.499
+    }
+   }
+  },
+  "VMS": {
+   "calls": 1166,
+   "days": 1166,
+   "degrees": 232.4,
+   "errorByLot": 0.001021,
+   "errorFromOldTest": null,
+   "planned": 0.001531,
+   "tNeeded": 4.002,
+   "points": {
+    "1": {
+     "twice its error": 1,
+     "and the correction": 0.994
+    },
+    "2": {
+     "twice its error": 1,
+     "and the correction": 1
+    },
+    "3": {
+     "twice its error": 1,
+     "and the correction": 1
+    },
+    "0.25": {
+     "twice its error": 0.357,
+     "and the correction": 0.009
+    },
+    "0.5": {
+     "twice its error": 0.897,
+     "and the correction": 0.231
+    }
+   }
+  },
+  "MAX": {
+   "calls": 20541,
+   "days": 107,
+   "degrees": 65.18,
+   "errorByLot": 0.0007246,
+   "errorFromOldTest": 0.006332,
+   "planned": 0.006332,
+   "tNeeded": 4.194,
+   "points": {
+    "1": {
+     "twice its error": 0.337,
+     "and the correction": 0.004
+    },
+    "2": {
+     "twice its error": 0.877,
+     "and the correction": 0.15
+    },
+    "3": {
+     "twice its error": 0.997,
+     "and the correction": 0.707
+    }
+   }
+  },
+  "STOP": {
+   "calls": 20068,
+   "days": 105,
+   "degrees": 20.16,
+   "errorByLot": 0.002882,
+   "errorFromOldTest": 0.01024,
+   "planned": 0.01024,
+   "tNeeded": 4.9,
+   "points": {
+    "1": {
+     "twice its error": 0.153,
+     "and the correction": 0
+    },
+    "2": {
+     "twice its error": 0.482,
+     "and the correction": 0.002
+    },
+    "3": {
+     "twice its error": 0.824,
+     "and the correction": 0.024
+    }
+   }
+  },
+  "BRACKET": {
+   "calls": 20068,
+   "days": 105,
+   "degrees": 20.16,
+   "errorByLot": 0.002287,
+   "errorFromOldTest": 0.01024,
+   "planned": 0.01024,
+   "tNeeded": 4.9,
+   "points": {
+    "1": {
+     "twice its error": 0.153,
+     "and the correction": 0
+    },
+    "2": {
+     "twice its error": 0.482,
+     "and the correction": 0.002
+    },
+    "3": {
+     "twice its error": 0.824,
+     "and the correction": 0.024
+    }
+   }
+  },
+  "BOUNCE": {
+   "calls": 22157,
+   "days": 1891,
+   "degrees": 112.4,
+   "errorByLot": 0.000973,
+   "errorFromOldTest": 0.00199,
+   "planned": 0.00199,
+   "tNeeded": 4.08,
+   "points": {
+    "1": {
+     "twice its error": 0.999,
+     "and the correction": 0.828
+    },
+    "2": {
+     "twice its error": 1,
+     "and the correction": 1
+    },
+    "3": {
+     "twice its error": 1,
+     "and the correction": 1
+    }
+   }
+  },
+  "STRONG": {
+   "calls": 4539,
+   "days": 107,
+   "degrees": 83.81,
+   "errorByLot": 0.001854,
+   "errorFromOldTest": 0.002884,
+   "planned": 0.002884,
+   "tNeeded": 4.133,
+   "points": {
+    "1": {
+     "twice its error": 0.929,
+     "and the correction": 0.253
+    },
+    "2": {
+     "twice its error": 1,
+     "and the correction": 0.997
+    },
+    "3": {
+     "twice its error": 1,
+     "and the correction": 1
+    }
+   }
+  },
+  "AGE": {
+   "calls": 74674,
+   "days": 104,
+   "degrees": 64.16,
+   "errorByLot": 0.001065,
+   "errorFromOldTest": null,
+   "planned": 0.001597,
+   "tNeeded": 4.396,
+   "points": {
+    "1": {
+     "twice its error": 1,
+     "and the correction": 0.969
+    },
+    "2": {
+     "twice its error": 1,
+     "and the correction": 1
+    },
+    "3": {
+     "twice its error": 1,
+     "and the correction": 1
+    }
+   }
+  }
+ },
+ "added": {
+  "id": "2026-12-29-sig21-empty-cells-batch",
+  "why": "Own less when it swings more: the one kind never run on single stocks, or on large, mid-size and small companies apart. Added to the seventy by the program",
+  "cells": [
+   "VM1",
+   "VML",
+   "VMM",
+   "VMS"
+  ],
+  "change": "Whether a stock page may say that owning less in wild months has paid"
+ },
+ "rows": [
+  {
+   "id": "2026-11-30-fund-entry-exit",
+   "ledger": "did not pass",
+   "unfair": "112 separate stretches on nine funds. pullback-corrected then answered the dip part",
+   "state": "answered",
+   "now": "pullback-corrected asked the dip part again on far more days and it did not pass",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": {
+    "1": 0.74,
+    "2": 0.999,
+    "3": 1,
+    "sessions": 20
+   }
+  },
+  {
+   "id": "2026-11-30-pullback-repeat",
+   "ledger": "withdrawn",
+   "unfair": "Withdrawn for a fault in how it was measured. pullback-corrected replaced it",
+   "state": "answered",
+   "now": "Withdrawn; pullback-corrected replaced it",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-01-volshare-episodes",
+   "ledger": "too few to tell",
+   "unfair": "Too few large falls. Needs more markets with their own falls, not more years of one",
+   "state": "no new days",
+   "now": "Needs more large falls. sig21 asked the rule month by month on commodity, currency and bond funds; this batch asks it on stocks",
+   "couldChange": "The rule itself is asked on stocks here",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-01-deep-break-exit",
+   "ledger": "too few to tell",
+   "unfair": "One large break in a half. Needs daily history of many markets",
+   "state": "no new days",
+   "now": "One large break in a half; the stored market histories are used",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-01-trend-age",
+   "ledger": "did not pass",
+   "unfair": "Could only have seen about 1% a month. Needs more independent series",
+   "state": "asked again",
+   "now": "Thirty industries move together. Thousands of single stocks do so less, and none was used",
+   "couldChange": "Whether a stock page may say that an old uptrend is a worse, or no worse, time to buy than a new one",
+   "cells": [
+    "AGE"
+   ],
+   "oldTestSaw": {
+    "1": 0.844,
+    "2": 1,
+    "3": 1,
+    "sessions": 21
+   }
+  },
+  {
+   "id": "2026-12-01-ten-month-fresh-markets",
+   "ledger": "did not pass",
+   "unfair": "Two of three parts were stopped by their false-pass check; the third could only see 1.5% to 2.3% a year",
+   "state": "no new days",
+   "now": "The country markets and their years are used",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-01-century-trend-yearly",
+   "ledger": "void",
+   "unfair": "Its false-pass check fired in up to 42 of 100 made-up histories. Needs a measure that survives yearly data",
+   "state": "no new days",
+   "now": "Yearly figures give one case a year; the century is used",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-02-xasset-swing-within",
+   "ledger": "void",
+   "unfair": "Stopped by its own false-pass check. Version 2 then passed on fresh markets",
+   "state": "answered",
+   "now": "Version 2 passed on fresh markets",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-02-xasset-flip-recal",
+   "ledger": "void",
+   "unfair": "Stopped by its own false-pass check. Version 2 was run instead",
+   "state": "answered",
+   "now": "Version 2 was run",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-02-levels-fill-odds",
+   "ledger": "too few to tell",
+   "unfair": "Too few in seven classes",
+   "state": "not a profit",
+   "now": "How often a waiting price is reached; seven classes had too few",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-02-earnings-week-swing",
+   "ledger": "void",
+   "unfair": "Its list of report days failed its own check, so nothing was tried",
+   "state": "answered",
+   "now": "rise3 had checked report days and showed the size of moves after them",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-02-polymarket-onchain-atlas",
+   "ledger": "void",
+   "unfair": "Its source stopped answering after 500 of 57,527 questions",
+   "state": "no data",
+   "now": "The source stopped answering",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-02-bet-price-range",
+   "ledger": "void",
+   "unfair": "Its scramble check would have fired whatever was true",
+   "state": "another round",
+   "now": "The bet rounds own prices of bets (kpm, algo)",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-02-model-stock-portfolio",
+   "ledger": "did not pass",
+   "unfair": "Today's listings only, and 13% chance to see half a point. Needs lists as they stood, with failed companies",
+   "state": "no data",
+   "now": "Owning past winners is the rule missing failures flatter most. It needs lists of stocks as they stood; the store holds today's companies",
+   "couldChange": "The Portfolio page already says it did not pass",
+   "cells": null,
+   "oldTestSaw": {
+    "1": 0.351,
+    "2": 0.883,
+    "3": 0.997,
+    "sessions": 21
+   }
+  },
+  {
+   "id": "2026-12-02-entry-after-earnings-gap",
+   "ledger": "did not pass",
+   "unfair": "31 stretches of large companies. Needs all companies' reports with the ones that failed",
+   "state": "answered",
+   "now": "rise3: 96,609 results days 2012 to 2026, with rises and falls at the open as groups of their own; none held up",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": {
+    "1": 0.986,
+    "2": 1,
+    "3": 1,
+    "sessions": 20
+   }
+  },
+  {
+   "id": "2026-12-02-exploder-exit-rules",
+   "ledger": "did not pass",
+   "unfair": "Seven separate stretches",
+   "state": "asked again",
+   "now": "Seven separate stretches; ten earlier years of checked highs and lows are now stored. The score that picked its stocks needs volume, so the tenth with the widest swings stands in",
+   "couldChange": "Whether a page may say that a fixed way out helps, hurts or does nothing on wild stocks",
+   "cells": [
+    "STOP",
+    "BRACKET"
+   ],
+   "oldTestSaw": {
+    "1": 0.063,
+    "2": 0.134,
+    "3": 0.248,
+    "sessions": 60
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h1-days-to-cover",
+   "ledger": "did not pass",
+   "unfair": "28 stretches, today's listings, no cost of borrowing. Failed companies are the ones that matter most here",
+   "state": "answered",
+   "now": "The long record with failed companies failed (published signals). Short reports are stored for the used years only",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": {
+    "1": 0.995,
+    "2": 1,
+    "3": 1,
+    "sessions": 10
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h5-gap-rvol-daily",
+   "ledger": "did not pass",
+   "unfair": "29 stretches, and today's listings only",
+   "state": "no data",
+   "now": "Rests on volume against usual; stored volume did not pass its check",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": {
+    "1": 0.473,
+    "2": 0.966,
+    "3": 1,
+    "sessions": 5
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h6-max-effect",
+   "ledger": "did not pass",
+   "unfair": "28 stretches, and today's listings only",
+   "state": "asked again",
+   "now": "28 separate stretches; needs closes only, and 2012 to 2021 was never used",
+   "couldChange": "The Explosive tab's warning about stocks that just jumped: tested, or not",
+   "cells": [
+    "MAX"
+   ],
+   "oldTestSaw": {
+    "1": 0.125,
+    "2": 0.365,
+    "3": 0.679,
+    "sessions": 21
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h8-crypto-flush-history",
+   "ledger": "too few to tell",
+   "unfair": "22 cases",
+   "state": "live record",
+   "now": "22 cases; its forward record runs",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-07-after-hours-to-open-history",
+   "ledger": "did not pass",
+   "unfair": "23 stretches for the large moves",
+   "state": "no data",
+   "now": "After-hours prices are not stored for more years",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-07-sources-worldbank-fx",
+   "ledger": "did not pass",
+   "unfair": "19 yearly tries. Pointed the wrong way",
+   "state": "no new days",
+   "now": "One case a year",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-07-sources-owid-commodities",
+   "ledger": "did not pass",
+   "unfair": "18 yearly tries",
+   "state": "no new days",
+   "now": "One case a year",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-07-pead-history",
+   "ledger": "did not pass",
+   "unfair": "Two separate stretches. The long record with failed companies (published-signals) did fail",
+   "state": "answered",
+   "now": "The long record with failed companies failed, and rise3 found nothing on 15 years of results days",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": {
+    "1": 0.038,
+    "2": 0.056,
+    "3": 0.081,
+    "sessions": 60
+   }
+  },
+  {
+   "id": "2026-12-07-congress-clusters-history",
+   "ledger": "did not pass",
+   "unfair": "Seven stretches at the horizon where it looked best",
+   "state": "no new days",
+   "now": "Disclosures are stored from 2022 and all are used",
+   "couldChange": "The Congress page already says copying has not beaten the market",
+   "cells": null,
+   "oldTestSaw": {
+    "1": 0.145,
+    "2": 0.439,
+    "3": 0.774,
+    "sessions": 120
+   }
+  },
+  {
+   "id": "2026-12-07-congress-fast-filers-history",
+   "ledger": "did not pass",
+   "unfair": "13% chance to see half a point at 20 sessions",
+   "state": "no new days",
+   "now": "Disclosures are stored from 2022 and all are used",
+   "couldChange": "The Congress page already says copying has not beaten the market",
+   "cells": null,
+   "oldTestSaw": {
+    "1": 0.379,
+    "2": 0.911,
+    "3": 0.999,
+    "sessions": 20
+   }
+  },
+  {
+   "id": "2026-12-07-congress-member-persistence-history",
+   "ledger": "too few to tell",
+   "unfair": "Six stretches",
+   "state": "no new days",
+   "now": "Disclosures are stored from 2022 and all are used",
+   "couldChange": "The Congress page already says copying has not beaten the market",
+   "cells": null,
+   "oldTestSaw": {
+    "1": 0.066,
+    "2": 0.147,
+    "3": 0.275,
+    "sessions": 60
+   }
+  },
+  {
+   "id": "2026-12-07-combined-regime-history",
+   "ledger": "too few to tell",
+   "unfair": "7 to 14 dates of fear or falling markets",
+   "state": "not a profit",
+   "now": "Asks when a chance of a big move is better, on days of short reports; those days are used",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-07-history-crypto-weekend",
+   "ledger": "too few to tell",
+   "unfair": "Two coins. Needs more coins, the dead ones too",
+   "state": "no data",
+   "now": "Dead coins are not stored",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-07-explosive-direction-trend-agree-history",
+   "ledger": "did not pass",
+   "unfair": "Few cases where both agree after an unusual move",
+   "state": "no data",
+   "now": "Coins and futures: dead coins and prices by contract are not stored",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-08-sig-02-industry-momentum",
+   "ledger": "void",
+   "unfair": "Met every other part of its own bar and was thrown out by a false-pass check now known to be faulty",
+   "state": "no new days",
+   "now": "sig24 read it again with a sound check: 0.14% a month since 2006 (t 0.6), nothing on real sector funds. The years are used; other countries' industries are not stored",
+   "couldChange": "A new live record could be opened later; history cannot earn more",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-08-sig-03-coin-xs-momentum",
+   "ledger": "did not pass",
+   "unfair": "Dead coins missing, and fewer than 12 coins in most early weeks",
+   "state": "no data",
+   "now": "Dead coins are not stored",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-08-sig-04-crypto-carry-crash",
+   "ledger": "void",
+   "unfair": "Two coins, and its false-pass check fired",
+   "state": "no data",
+   "now": "Two coins",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-08-sig-17-fx-carry",
+   "ledger": "did not pass",
+   "unfair": "Nine currencies. Needs real interest paid overnight and more currencies",
+   "state": "no data",
+   "now": "Interest really paid overnight, and more than nine currencies, are not stored",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-08-m4-vol-forecast-history",
+   "ledger": "void",
+   "unfair": "Its false-pass check fired for a reason that is part of the measure",
+   "state": "not a profit",
+   "now": "A forecast of the size of moves",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-08-explosive4-coins-vs-implied-history",
+   "ledger": "did not pass",
+   "unfair": "Two coins",
+   "state": "not a profit",
+   "now": "Two coins; the size of moves",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-08-sw2-families-history",
+   "ledger": "did not pass",
+   "unfair": "24 stretches or fewer, today's listings only",
+   "state": "asked again",
+   "now": "24 stretches or fewer. Two of its nine families need no volume: oversold with a reversal bar, and the strongest stocks of the strongest sectors. The other seven read volume, short sales or report days, or are a dip in an uptrend, which has had a fair test",
+   "couldChange": "The Swing page's 'watching' lines for these two",
+   "cells": [
+    "BOUNCE",
+    "STRONG"
+   ],
+   "oldTestSaw": {
+    "1": 0.375,
+    "2": 0.907,
+    "3": 0.998,
+    "sessions": 20
+   }
+  },
+  {
+   "id": "2026-12-08-sw2-flagship-history",
+   "ledger": "did not pass",
+   "unfair": "18 stretches",
+   "state": "no data",
+   "now": "Rests on money flow by volume and on report days known beforehand",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": {
+    "1": 0.337,
+    "2": 0.868,
+    "3": 0.996,
+    "sessions": 20
+   }
+  },
+  {
+   "id": "2026-12-08-sw2-checklist-history",
+   "ledger": "did not pass",
+   "unfair": "11 stretches",
+   "state": "no data",
+   "now": "Several of its points are volume readings",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": {
+    "1": 0.252,
+    "2": 0.733,
+    "3": 0.972,
+    "sessions": 20
+   }
+  },
+  {
+   "id": "2026-12-08-sw2-ensemble-history",
+   "ledger": "did not pass",
+   "unfair": "11 stretches, 30% chance to see half a point",
+   "state": "live record",
+   "now": "Its forward record runs; many of its 58 readings need volume",
+   "couldChange": "Its page already says untested ranking",
+   "cells": null,
+   "oldTestSaw": {
+    "1": 0.813,
+    "2": 1,
+    "3": 1,
+    "sessions": 20
+   }
+  },
+  {
+   "id": "2026-12-13-catalysts4-after-the-news",
+   "ledger": "too few to tell",
+   "unfair": "Too few in its cells",
+   "state": "answered",
+   "now": "rise4: seven kinds of company news since 2019, none held up",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-19-catboll-squeeze-volume-break-history",
+   "ledger": "did not pass",
+   "unfair": "8% chance to see half a point",
+   "state": "no data",
+   "now": "Rests on volume; without it the break upward had a fair test and failed",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": {
+    "1": 0.614,
+    "2": 0.994,
+    "3": 1,
+    "sessions": 10
+   }
+  },
+  {
+   "id": "2026-12-19-sources2-onchain-history",
+   "ledger": "did not pass",
+   "unfair": "94 coin-months held out, two coins",
+   "state": "no data",
+   "now": "Two coins",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-14-learn1-wl-model-history",
+   "ledger": "did not pass",
+   "unfair": "17 stretches, 5% chance to see half a point",
+   "state": "live record",
+   "now": "The winners and losers model has its forward record",
+   "couldChange": "The band already says not a proven edge",
+   "cells": null,
+   "oldTestSaw": {
+    "1": 0.106,
+    "2": 0.295,
+    "3": 0.568,
+    "sessions": 20
+   }
+  },
+  {
+   "id": "2026-12-19-learn1-wl-challenger-a1-history",
+   "ledger": "did not pass",
+   "unfair": "17 stretches, 5% chance to see half a point",
+   "state": "live record",
+   "now": "A version of the same model, dropped",
+   "couldChange": "The band already says not a proven edge",
+   "cells": null,
+   "oldTestSaw": {
+    "1": 0.085,
+    "2": 0.217,
+    "3": 0.423,
+    "sessions": 20
+   }
+  },
+  {
+   "id": "2026-12-19-learn1-wl-challenger-a2-history",
+   "ledger": "did not pass",
+   "unfair": "19% chance to see half a point",
+   "state": "live record",
+   "now": "The model behind the laggard list; its forward record runs. The longest history gives 19% at best",
+   "couldChange": "The band already says not a proven edge",
+   "cells": null,
+   "oldTestSaw": {
+    "1": 0.592,
+    "2": 0.992,
+    "3": 1,
+    "sessions": 20
+   }
+  },
+  {
+   "id": "2026-12-19-learn2-a2-rerun-fixed-export",
+   "ledger": "did not pass",
+   "unfair": "10% chance to see half a point",
+   "state": "live record",
+   "now": "The same model on repaired prices",
+   "couldChange": "The band already says not a proven edge",
+   "cells": null,
+   "oldTestSaw": {
+    "1": 0.279,
+    "2": 0.785,
+    "3": 0.985,
+    "sessions": 20
+   }
+  },
+  {
+   "id": "2026-12-20-bets7-history-v2-backtest",
+   "ledger": "too few to tell",
+   "unfair": "Too few trades at every span",
+   "state": "another round",
+   "now": "Bets: too few trades; the bet rounds own it",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-20-learn3-asset-trend",
+   "ledger": "did not pass",
+   "unfair": "Three small classes. The published rule spreads over about 60 futures, and we hold no price free of contract changes",
+   "state": "no data",
+   "now": "Futures prices by contract for 20 or more markets are not stored",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-20-bets8-history-v3-backtest",
+   "ledger": "too few to tell",
+   "unfair": "Too few trades at every span",
+   "state": "another round",
+   "now": "Bets: its forward record runs",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-20-learn5-wl-refit-repaired-history",
+   "ledger": "did not pass",
+   "unfair": "Wrong prices still in the panel: its 20-session gap reads -41%",
+   "state": "live record",
+   "now": "Wrong prices in its rows; the model's forward record runs",
+   "couldChange": "The band already says not a proven edge",
+   "cells": null,
+   "oldTestSaw": {
+    "1": 0.027,
+    "2": 0.028,
+    "3": 0.03,
+    "sessions": 20
+   }
+  },
+  {
+   "id": "2026-12-21-learn6-signal-inputs-challenger",
+   "ledger": "did not pass",
+   "unfair": "17 stretches, 6% chance to see half a point",
+   "state": "live record",
+   "now": "A version of the same model, dropped",
+   "couldChange": "The band already says not a proven edge",
+   "cells": null,
+   "oldTestSaw": {
+    "1": 0.138,
+    "2": 0.415,
+    "3": 0.744,
+    "sessions": 20
+   }
+  },
+  {
+   "id": "2026-12-21-learn7-quality-value-challenger",
+   "ledger": "did not pass",
+   "unfair": "17 stretches, 11% chance to see half a point",
+   "state": "live record",
+   "now": "A version of the same model, dropped",
+   "couldChange": "The band already says not a proven edge",
+   "cells": null,
+   "oldTestSaw": {
+    "1": 0.304,
+    "2": 0.824,
+    "3": 0.991,
+    "sessions": 20
+   }
+  },
+  {
+   "id": "2026-12-21-learn8-edge-scan",
+   "ledger": "did not pass",
+   "unfair": "Few cases a cell, today's listings only",
+   "state": "answered",
+   "now": "Its best cell, after new shares are offered, was asked again by rise4 and did not hold up",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": {
+    "1": 0.161,
+    "2": 0.493,
+    "3": 0.83,
+    "sessions": 60
+   }
+  },
+  {
+   "id": "2026-12-22-ratings5-edge-family",
+   "ledger": "did not pass",
+   "unfair": "Nine stretches behind the best cell (likely laggards, t 3.5), no fair cost of borrowing, today's listings",
+   "state": "live record",
+   "now": "Likely laggards: the live record runs, as the owner was advised to let it",
+   "couldChange": "The laggard list, by its live record",
+   "cells": null,
+   "oldTestSaw": {
+    "1": 0.129,
+    "2": 0.38,
+    "3": 0.699,
+    "sessions": 120
+   }
+  },
+  {
+   "id": "2026-12-22-sentiment5-btc-fund-flows-history",
+   "ledger": "did not pass",
+   "unfair": "33 separate windows. The funds are two years old",
+   "state": "no new days",
+   "now": "The funds are two years old",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-23-models8-bet-pick-pooled-held-out",
+   "ledger": "did not pass",
+   "unfair": "Eight days",
+   "state": "another round",
+   "now": "Eight days; bets",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-23-models8-bet-pick-recalibrated-held-out",
+   "ledger": "did not pass",
+   "unfair": "Eight days",
+   "state": "another round",
+   "now": "Eight days; bets",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-23-models8-btc15-recalibrated-held-out",
+   "ledger": "did not pass",
+   "unfair": "Eight days",
+   "state": "another round",
+   "now": "Eight days; its forward record runs",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-23-weak1-stance-fast-entry-history",
+   "ledger": "too few to tell",
+   "unfair": "Nine events",
+   "state": "live record",
+   "now": "Nine events; its forward record runs",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-27-buys4-no-call-history",
+   "ledger": "did not pass",
+   "unfair": "10% chance to see half a point",
+   "state": "another round",
+   "now": "The market line of the stock BUY is sig26's own question",
+   "couldChange": "The stock BUY's market line",
+   "cells": null,
+   "oldTestSaw": {
+    "1": 0.254,
+    "2": 0.738,
+    "3": 0.974,
+    "sessions": 20
+   }
+  },
+  {
+   "id": "2026-12-28-models11-previous-season-2024-read",
+   "ledger": "did not pass",
+   "unfair": "Beat its own bar (t 3.7), then fell to the correction. One season",
+   "state": "no new days",
+   "now": "One season",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-28-models11-props-role-change-history",
+   "ledger": "did not pass",
+   "unfair": "Seven weeks",
+   "state": "live record",
+   "now": "Seven weeks; the role records run forward",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-28-buys5-filing-day-shift",
+   "ledger": "did not pass",
+   "unfair": "The early filers failed fairly. The late filers (t 2.5 at 120 sessions) had 16 stretches",
+   "state": "no new days",
+   "now": "Late filers: every stored year since 2013 is used. History can only earn a live test, and the filings round beside this one owns filings",
+   "couldChange": "A line about late filers, after a live record",
+   "cells": null,
+   "oldTestSaw": {
+    "1": 0.129,
+    "2": 0.383,
+    "3": 0.703,
+    "sessions": 120
+   }
+  },
+  {
+   "id": "2026-12-28-bp13-own-chance-after-fees-history",
+   "ledger": "did not pass",
+   "unfair": "27 and 17 days. Weather was behind by 4.3 cents",
+   "state": "another round",
+   "now": "27 and 17 days; bets",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-28-algo15-which-contracts-mispriced-history",
+   "ledger": "too few to tell",
+   "unfair": "No kind had enough contracts, and nothing was read",
+   "state": "another round",
+   "now": "Bets",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-29-algo18-own-college-rating-history",
+   "ledger": "too few to tell",
+   "unfair": "Ten days",
+   "state": "no new days",
+   "now": "Ten days; one season",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-30-sig22-pages-buy-coins-history",
+   "ledger": "did not pass",
+   "unfair": "In on 7% of days. Only a lead of about 177 points a year would have shown. Coins that died are missing",
+   "state": "no data",
+   "now": "Dead coins are not stored; the bench's part for coins was compared on made-up cases only",
+   "couldChange": "The coin BUY is already shown as not passed",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-30-sig22-pages-buy-commodities-history",
+   "ledger": "did not pass",
+   "unfair": "Eight markets. Only a lead of about 27 points a year on days in would have shown",
+   "state": "no data",
+   "now": "Prices by contract are not stored; the bench's part for commodities was compared on made-up cases only",
+   "couldChange": "The commodity BUY is already shown as not passed",
+   "cells": null,
+   "oldTestSaw": null
+  },
+  {
+   "id": "2026-12-30-sig22-coin-cells-batch",
+   "ledger": "did not pass",
+   "unfair": "28 coins still listed today. Gains of a point or two a month would often be missed",
+   "state": "no data",
+   "now": "Dead coins are not stored",
+   "couldChange": "Nothing on a page rests on it",
+   "cells": null,
+   "oldTestSaw": null
+  }
+ ]
+}
