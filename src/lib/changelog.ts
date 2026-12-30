@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "What a Kalshi or Polymarket share really costs, and one line at Kalshi's door",
+    changes: [
+      { kind: "fix", text: "Kalshi turns the site away a few times a day, and each time its prices stop for 15 minutes. All parts of the site now ask Kalshi one at a time in one line, and a refusal to one part stops the others at once." },
+      { kind: "data", text: "Each time an exchange turns the site away, the health record now keeps the reason it gave and how much the site had asked just before, so the cause can be told." },
+      { kind: "fix", text: "The check for \"buy every outcome for under a dollar\" now knows three more ways Kalshi says an outcome covers everyone not named. It accepts one only when every group it names is in the set and settles on the same words." },
+      { kind: "feature", text: "Bets on Kalshi and Polymarket now show what a share really costs: the price with the exchange's fee, for the number of shares on offer. The board, event cards, Questions and Best bets all use the same figure, and say when the size is not known." },
+      { kind: "fix", text: "An opened Kalshi market now names that series' own fee rate. The note said 7¢ even where the series charges half of that." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Older company filings, and what our price source lacks",
     changes: [
       { kind: "data", text: "Kalshi prices near the top of the lists, closing soon or moving are read again more often. The site no longer spends half-hourly reads on games that are over, and asks Kalshi no more often than before." },
