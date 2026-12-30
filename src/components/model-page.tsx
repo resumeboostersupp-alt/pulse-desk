@@ -30,6 +30,7 @@ import { TestDetailView } from "@/components/test-figures";
 import { RangeCoverageChart, ScoreboardChart } from "@/components/accuracy-charts";
 import { SourceWatchBlock } from "@/components/sources";
 import { verdictIs } from "@/lib/test-ledger";
+import { cautionFor } from "@/lib/buytest/cautions";
 
 // The site's predictive model on one page: how a prediction is made, how accurate the price has been, what the
 // registered tests found, every outside source's track record, the forward paper record and what data is missing.
@@ -655,6 +656,7 @@ function TestsSection({ register, onRetry }: { register: Loaded<RegisteredTest[]
                     </span>
                     <span>{t.claim}</span>
                     {t.parts && <span className="text-xs text-muted">Passed for {t.parts.passed.join("; ")} only.</span>}
+                    {cautionFor(t.id) && <span className="text-xs text-muted" data-price-caution="">{cautionFor(t.id)}</span>}
                   </span>
                 }
               >

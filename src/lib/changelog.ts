@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "One fair way to test a BUY, and a caution on 19 live tests",
+    changes: [
+      { kind: "feature", text: "19 live tests in the Tests list now say how far their way of counting is from what a person could really have done. Three count the best price in the weeks after, which on past trades looks 13 to 25 points too good. No test was changed." },
+      { kind: "model", text: "New BUY ideas can now be tested one way: the next price you could get, trading costs taken off, compared with SPY. On made-up markets with nothing to find, it cried winner about 4 times in 100. This checks our counting; it does not make any BUY better." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "What a BUY's record counts from",
     changes: [
       { kind: "fix", text: "The past record under a stock BUY now says that it counts from the closing price that made the BUY, a price already gone when the BUY appeared. Read it as how the rule did, not as what you would have made." },

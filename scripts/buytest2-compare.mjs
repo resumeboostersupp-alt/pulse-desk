@@ -1,6 +1,9 @@
 // buytest2: do the two benches agree? Hands worlds to research/buytest/second/bench.py and compares every call and total.
 //   node --experimental-strip-types scripts/buytest2-compare.mjs <worlds> [python]     made-up worlds full of trouble; prints counts
 import { spawnSync } from "node:child_process";
+import { closeSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runBench } from "../src/lib/buytest/bench.ts";
 import { asJson, roughWorld } from "../src/lib/buytest/worlds.ts";
@@ -8,9 +11,18 @@ import { asJson, roughWorld } from "../src/lib/buytest/worlds.ts";
 const SECOND = fileURLToPath(new URL("../research/buytest/second/bench.py", import.meta.url));
 export const TOLERANCE = 1e-4;
 export function second(worlds, python = "python3") {
-  const r = spawnSync(python, ["-I", SECOND], { input: JSON.stringify({ worlds }), encoding: "utf8", maxBuffer: 1 << 30 });
-  if (r.status !== 0) throw new Error(`the second program stopped: ${r.error ?? r.stderr.slice(-2000)}`);
-  return JSON.parse(r.stdout).outs;
+  // files, not pipes: a world of tens of megabytes once stopped half way through a pipe
+  const dir = mkdtempSync(join(tmpdir(), "bench-")), fds = [];
+  try {
+    writeFileSync(join(dir, "in.json"), JSON.stringify({ worlds }));
+    fds.push(openSync(join(dir, "in.json"), "r"), openSync(join(dir, "out.json"), "w"));
+    const r = spawnSync(python, ["-I", SECOND], { stdio: [fds[0], fds[1], "pipe"], encoding: "utf8", timeout: 600_000 });
+    if (r.status !== 0) throw new Error(`the second program stopped: ${r.error ?? r.stderr.slice(-2000)}`);
+    return JSON.parse(readFileSync(join(dir, "out.json"), "utf8")).outs;
+  } finally {
+    for (const f of fds) closeSync(f);
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 const same = (x, y) => (typeof x === "number" && typeof y === "number" ? Math.abs(x - y) <= TOLERANCE : Array.isArray(x) && Array.isArray(y) ? x.length === y.length && x.every((z, i) => z === y[i]) : (x ?? null) === (y ?? null));
 /** Every difference between one world's two answers. Figures of calls that were not bought are compared by state, reason and sessions only. */
