@@ -15608,6 +15608,25 @@
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-algo22-nfl-role-news-rows'.",
       "entered": "2026-12-29 (New York) by the algo22 builder, alone in its commit with its test-ledger line, before its judge exists and before any count or result under it.",
       "strategyMap": "rule"
+    },
+    {
+      "id": "2026-12-30-kpm1-matched-pair-quotes",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T05:40Z",
+      "family": "kpm1-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "kpm1 (Kalshi and Polymarket tabs, round 1 of 50), part b: re-read the Kalshi side of the questions both exchanges list, each half hour. Entered before its code and before its switch is on. Amendment to an input's freshness; no rule, threshold, pass bar, cost, cell, judge date or grade changes.",
+      "amends": "The board as shown (src/lib/bets-board.server.ts displayBoard: the stored list with newer re-reads laid over it), which four open forward records choose their rows from: 2026-12-14-bets5-verdict-forward (cells cross, history and fair), 2026-12-19-bets6-ladder-forward, 2026-12-20-bets8-history-v2-forward and 2026-12-20-bets8-time-decay-forward.",
+      "defect": "Kalshi's list takes more than one collector pass to walk, so the Kalshi side of a matched question is usually too old to compare. Stored rows at 05:30Z on 2026-12-30: of 56 matched questions on the board, 4 had both quotes within the registered 45 minutes; Kalshi's quote was older in 52 (median 141 minutes). The registered cross rule refuses such a quote, so its cell can hardly fill.",
+      "rule": "While the switch is on, a job reads the matched questions' Kalshi markets twice an hour in the database window and keeps each quote with the moment Kalshi answered. The board lays such a quote over the stored one only when it is newer, price, bid, ask and resting sizes together, exactly as it lays the most-traded re-reads. The records above keep their registered rules and read the board as shown, as they were registered to. The quotes are kept in a kv row of their own: tables bets and bet_snaps are not written.",
+      "termsRead": "No entry above forbids it. bets5 registers its input as 'the board the site shows (stored list with the hot quotes)' and fixes thresholds, age limit, fee rule, size rule, cells and judge date, none of which changes; bets6, bets8 v2 and bets8 time-decay read the same board and fix the same things.",
+      "splitting": "The switch keeps the time it was last turned on. A reader can part the rows by their first-written time against it; each record's judge may report the two parts beside its registered figure, described only. The registered figure stays on all rows.",
+      "notAffected": "Records that read the stored tables or storedBoard, not the board as shown, so none of their rows change: 2026-12-12-bestbets-lockin-forward, 2026-12-12-bestbets-saving-forward, 2026-12-12-bestbets-outside-forward, 2026-12-12-bestbets-model-forward, 2026-12-12-bestbets-divergence-forward, 2026-12-12-bet-outside-view-forward, the bet-media forwards, 2026-12-22-outside1-ladder-forward, 2026-12-21-bets11-nfl-exchange-closing-line, the readers of bet_marks, bet_late and bet_ticks, and the gap sightings (2026-12-06-h10-gap-sightings), which ask both exchanges themselves.",
+      "effective": "Rows written while the switch is on. It is off when the code is deployed. Rows already written stay as written.",
+      "lookahead": "None: each quote carries the moment it was read, and a recorder sees only what was stored before it ran.",
+      "expected": "Written before any re-read: most matched questions become comparable; more cross rows are written, most of them small edges near the 0.5 cent floor; a few more history, fair and ladder rows on the same Kalshi markets. No outcome is predicted. No covered record's result was read for this entry.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-kpm1-matched-pair-quotes' (amendment, descriptive).",
+      "entered": "2026-12-30 by the kpm1 builder, alone in its commit."
     }
   ]
 }
