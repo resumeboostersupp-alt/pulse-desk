@@ -15,11 +15,12 @@ test("an early figure counts and the full report within 20 sessions does not; th
 });
 
 const T = 700, days = Array.from({ length: T }, (_, t) => new Date(Date.UTC(2019, 0, 1) + t * 86_400_000).toISOString().slice(0, 10));
-function market(n: number): A.Market {
+type Rows = Omit<A.Market, "O"> & { O: Float64Array[] };
+function market(n: number): Rows {
   const f = (x: number) => new Float64Array(T).fill(x);
   return { days, syms: Array.from({ length: n }, (_, i) => `S${i}`), sector: Array(n).fill("Technology"), C: Array.from({ length: n }, () => f(20)), O: Array.from({ length: n }, () => f(20)), P: Array.from({ length: n }, () => f(20)), D: Array.from({ length: n }, () => f(5e6)), have: [], spy: f(400), spyO: f(400) };
 }
-const ok = () => false, x: A.Results = { base: 199, entry: 201, from: "both", when: "before or during the day" };
+const ok = (_j: number): boolean => false, x: A.Results = { base: 199, entry: 201, from: "both", when: "before or during the day" };
 
 test("the gain runs from the entry's open: a jump before it is a known fact, not a gain", () => {
   const m = market(5);
