@@ -17309,6 +17309,41 @@
       "multipleTesting": "A try of its own on the register, with the first entry's correction inside it.",
       "seenBefore": "The history tests of this family and their answers, and how many papers of each kind change their session on the right clock (research/earn/round3.md). Not seen: any price or outcome after a row of the first record, or any row of this one, since none exists.",
       "display": "Nothing on a page but its line in the list of tests, until it is judged; then beside the first record's answer."
+    },
+    {
+      "id": "2026-12-30-earn5-filings-forward-judge-rows",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T17:28Z",
+      "family": "filings-2026-12-14",
+      "strategyMap": "rule",
+      "planItem": "earn5 brief: one judge for the two forward records of filing readings, written before any row of the second exists and before any outcome of the first is read.",
+      "describes": "A CLARIFICATION with no pass or fail of its own: how the two records are read where their entries are silent. It changes no claim, bar, floor, cost, date or verdict word.",
+      "covers": [
+        "2026-12-14-filings-d1-forward",
+        "2026-12-30-earn-filings-readings-forward-right-clock"
+      ],
+      "expected": "EXPECTED ANSWERS, written first, for both records. A1's reading and C1's six measures: TOO FEW TO TELL, for certain. Their floors are 36 and 60 months and each record holds 12 to 13 month ends by its day. New going-concern doubt, restatement, late filing and auditor resignation: TOO FEW TO TELL. In the site's own scan universe they come to about 20, 5, 15 and 5 a year against a floor of 100. New material weakness: about 450 a year, so it can be judged; DID NOT PASS. Guidance: enough papers, but VOID or no answer unless the check of 300 releases by hand is made; if it is made and passes, DID NOT PASS.",
+      "rules": [
+        "1. ENTRY. An event or guidance row is entered at the open of the row's own session (common rules; rows addendum), a month-end row at the open of the session after it. Every row also stores a field 'entry' that is always the session after the row's. It is right for month-end readings only and is not used.",
+        "2. SESSIONS. The decision close is the session before the entry. The cell is made on that close. The return runs from the entry's open to the close h exchange sessions after the decision close, as the registered scorer counts it, so the entry's own session is the first of the h. A stock with no close on exactly that session has no return at that horizon.",
+        "3. LAST CLOSE READ. Closes through the last session before the entry's judging date: 2027-12-30 for the first record, 2028-01-14 for the second, however late the judge is called. A row whose judged horizon (20 sessions for A1, B2 and C1, 60 for B1) is not over by then is left out and counted. The horizons that are reported and not judged use the rows for which they are over.",
+        "4. C1 is 'held one month' on a monthly price store. On the daily store this record names, one month is read as 20 sessions, the entry's own shortest horizon; Newey-West lag 1 as registered.",
+        "5. COMPANIES. The day's universe is the companies the filings reader follows that have 252 earlier sessions of closes, a filed share count known by the decision and a momentum figure. Rows are matched to it by the SEC's company number, not by ticker.",
+        "6. OPENS. closes_daily holds no opens. The open is the stored Marketstack open of that session, put on the closes' share basis by that session's own ratio of open to close in the same source, through the checked reader (rise/bars.ts). Nothing stands in for a missing open: that stock has no return for that entry and is counted. The entry price that decides the cost (0.5%, or 1.5% under $5) is the open as traded that day.",
+        "7. WHEN THE STORE IS SHORT. The judge gives no answer, keeps nothing and says why when, over all entry sessions it needs, fewer than 90% of the stocks that have a cell have a stored open, or when the last close of rule 3 is stored for fewer than 90% of the stocks that had one five sessions earlier. This looks at whether a price is stored, never at what it did. It is read once the prices are there, on the same rows and through the same last close.",
+        "8. STOCKS THAT ARE GONE. As in the registered scorer, a stock with no close at the horizon has no return: it is left out of the reading and of its cell, and counted. Beside the verdict and never part of it, each reading is given again with such stocks held at their last stored close, because leaving them out can hide a fall to nothing.",
+        "9. A SYMBOL THAT CHANGED is followed to the new one through the stored listing changes. When a ticker passed to another company, no close from that day on is read, and the copy kept when the first company left is used where the store was overwritten. A join of two tickers' closes with a step of more than 3 times between them is not made.",
+        "10. SPLITS. Closes are read as close x adj_factor on the judging day's basis. Market value is the size addendum's, with splits found in the filed share counts. The papers' times in the share counts are read on each record's own clock.",
+        "11. REPEATS. B1's own rule, a repeat of the same arm by the same company within 365 days is not a new event, is applied to the rows: the first stands, a later one within 365 days of the last one counted is left out and counted. Papers from before the record count as earlier ones, from the stored filing events.",
+        "12. ROWS A RUN MISSED are not added later. The judge lists the sessions with no row at all that had a stored event or guidance paper to write, and any month end without readings. A missing month end is not a month.",
+        "13. GUIDANCE. The difference is the mean of RAISED less the mean of CUT, less 1%. Its t is clustered by the calendar month of the entry through each event's part in that difference, with the registered clustered t. Halves are halves of all its events by date, and each must have both classes. The check of the classifier on 300 releases read by hand has not been made. Until its result is in the repository the guidance reading waits and no price is read for it; if the check fails, it is VOID.",
+        "14. HAND CHECK. B1 asks for a hand check of 30 drawn events per text arm before scoring. It is a reporting duty and not a bar: the answer says whether it was made.",
+        "15. PAPERS AT A MONTH'S END. The common rules admit papers known by the month's last close. Both writers admit those accepted up to the moment of writing, after 17:00 New York the same day and before the entry. The rows are read as written, in both records alike.",
+        "16. HOLM is over B1's five arms and over C1's six measures, one with too few counted as p = 1, as in the registered scorer. The family's 14 arms are reported.",
+        "17. TWO RECORDS. Never pooled. The second is judged after the first and is given with the first's answer beside it: a pass in both is one finding; a pass in one alone is said with the other's figure."
+      ],
+      "seenBefore": "Counts of papers by kind and year in the site's export, which the expected answers above lean on. No price or outcome after a row of either record was read.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-earn5-filings-forward-judge-rows' (a clarification; no verdict of its own)."
     }
   ]
 }
