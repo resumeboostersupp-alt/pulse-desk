@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-earn5-filings-forward-judge-rows",
- "entries": 752,
+ "upTo": "2026-12-30-algo27-prices-during-games",
+ "entries": 753,
  "strategies": 360,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 97,
-  "rule": 179
+  "rule": 180
  },
  "counts": {
   "passed": 22,
