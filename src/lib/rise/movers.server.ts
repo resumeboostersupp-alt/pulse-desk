@@ -33,7 +33,7 @@ export function listOf(lanes: readonly Lane[], spy: Float64Array, names: Readonl
   return { s: lanes.map((l) => l.s), f: f.join(""), l: may.map((m) => (m ? "1" : "0")).join(""), m: lanes.map((_, i) => nearest(x, i, a)?.ids ?? []) };
 }
 
-type Closed = Map<string, number>;
+export type Closed = Map<string, number>;
 /** One series of closes with the days it lacks from a second store, only while the two agree on the newest days both hold (one share basis). */
 export function filled(first: Closed, second: Closed): Closed {
   const both = [...second.keys()].filter((d) => first.has(d)).sort().slice(-10);
@@ -43,7 +43,7 @@ export function filled(first: Closed, second: Closed): Closed {
   return out;
 }
 /** The nightly scan's closes on today's share basis (closes_daily; it stores no volume). */
-async function dailyCloses(sql: Sql, symbols: readonly string[], from: string): Promise<Map<string, Closed>> {
+export async function dailyCloses(sql: Sql, symbols: readonly string[], from: string): Promise<Map<string, Closed>> {
   const rows = await sql.query<{ symbol: string; d: string[]; c: number[] }>("select symbol, array_agg(day::text order by day) as d, array_agg((close * adj_factor)::float8 order by day) as c from closes_daily where symbol = any($1::text[]) and day >= $2::date group by symbol", [symbols, from]);
   return new Map(rows.map((r) => [String(r.symbol), new Map(r.d.map((d, k) => [String(d).slice(0, 10), Number(r.c[k])]))]));
 }
