@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Six more tests can be graded once, and only once",
+    changes: [
+      { kind: "model", text: "Six of our tests that end at a set number of results now have a judge ready. Each reads its results once and keeps the answer, so a verdict can no longer drift as more results come in." },
+      { kind: "fix", text: "The running test of cheap \"yes\" bets kept averaging after its 300 bets were in. It now stops there and waits for one reading." },
+      { kind: "fix", text: "The Catalysts calendar's running share of 25% moves now counts a move the same way as the history figure beside it." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Coin, commodity and currency pages say how their reading did on past prices",
     changes: [
       { kind: "fix", text: "Coin, commodity and currency pages now say how their buy reading did on past prices: it did not pass. Each page gives the years, the number of markets, and the result after costs beside holding and beside cash. They used to say \"not tested yet\"." },
