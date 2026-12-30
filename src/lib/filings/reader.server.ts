@@ -24,7 +24,12 @@ export const MAX_ANSWER_BYTES = 3_000_000;
 const FACTS_PLAIN_CAP = MAX_ANSWER_BYTES * 4;
 /** A document larger than this (raw) is not read: the full-text submission of an old filing can run to 50 MB. */
 export const MAX_DOC_BYTES = 25_000_000;
-export const SIZE_CAP_BYTES = 400 * 1024 * 1024;
+/**
+ * 400 MB until 2026-12-30, for an estimate of 250 MB; raised by the owner's yes of that day. Measured then: about 325 MB with
+ * 155,188 filings done and 90,264 waiting, so about 420 MB for 2018 on; the years before 2018 are estimated at 210 MB more
+ * (research/earn/round1.md).
+ */
+export const SIZE_CAP_BYTES = 700 * 1024 * 1024;
 /** earn1 (2026-12-30): past the cap the reader stops for new papers too, so back years stop this far short of it. earn2: every back year, not only those before 2018. */
 export const NEW_PAPERS_ROOM_BYTES = 60 * 1024 * 1024;
 /** A served document whose features have not come back after this long is served again (at most three times). */
