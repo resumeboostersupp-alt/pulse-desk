@@ -277,6 +277,20 @@ export function historyDayFor(a: { laneMonth: number; dayCap: number; lanes: Rec
   return { day: Math.max(0, Math.min(a.laneMonth, a.dayCap - others - kept)), kept };
 }
 
+/**
+ * 2026-12-30 (owner: "Use everything it has all of it"): history's month near the month's end. Its share of the month
+ * was spent by 12-30 with 19,291 requests of the stop left, most of which no other lane could use in two days. In the
+ * last days, history may also take what the other lanes cannot spend: each keeps its daily share for every day left.
+ * No other share changes, and the month's stop and each day's cap still bind.
+ */
+export const LEFTOVER_DAYS = 5;
+export function historyMonthFor(a: { cap: number; lanes: Record<LaneId, number>; usedMonth: Partial<Record<LaneId, number>>; usedMonthAll: number; daysLeft: number }): number {
+  if (a.daysLeft > LEFTOVER_DAYS) return a.lanes.history;
+  const used = (l: LaneId) => Math.max(0, Math.floor(a.usedMonth[l] ?? 0));
+  const owed = LANES.reduce((sum, l) => (l === "history" ? sum : sum + Math.min(Math.max(0, a.lanes[l] - used(l)), laneDayCap(a.lanes[l]) * a.daysLeft)), 0);
+  return Math.max(a.lanes.history, used("history") + Math.max(0, a.cap - a.usedMonthAll - owed));
+}
+
 /** Today's and the month's use against the stop, where the month ends, and when the history is done. */
 export type Pace = { usedToday: number; dayCap: number; usedMonth: number; stop: number; daysLeft: number; projected: number; projectedAtPace: number; historyDone: number; historyOf: number; historyTickersADay: number; historyDays: number | null; historyDay: string | null; onCourse: boolean; text: string };
 export function paceOf(a: { now: number; usedMonth: number; usedToday: number; budget: Budget; history: { stored: number; empty: number; failed: number; todo: number | null }; providerLeft?: number | null; /** Today's cap as the server set it (todayCap); else computed here. */ dayCap?: number }): Pace {

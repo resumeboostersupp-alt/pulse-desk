@@ -27,7 +27,7 @@ import { politeFetch, retryAfterMs } from "./polite-fetch.ts";
 import { claimRun, finishRun, holderName } from "./run-lock.ts";
 import {
   COMMODITIES, EMPTY_RUN_STOP, FIELDS, HARD_STOP, STOP_SHARE, HISTORY_TRIES, INDEX_WANTED, LANES, MAX_FUNDS_A_MONTH, MAX_INDEXES, MAX_ROWS, MAX_SYMBOLS, MS_HOST, MS_LABEL, MS_LICENCE, PACE_PAUSE_MS, PLANS, REFUSAL_PAUSE_MS, REQUEST_GAP_MS, SAMPLE_DAYS, SAMPLE_TICKERS, STEPS, WORLD_BONDS,
-  accuracyTable, askForms, cleanAdjusted, oneRowPerExDay, latestBySymbol, miscFigure, liveText, rtPerPass, msLabel, MS_UNCHECKED, flatRow, parseIntraday, type MsIntradayBar, benchmarkNames, capsFor, dayCapFor, laneDayFor, historyDayFor, paceOf, requestsFor, cleanSymbol, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, laneDayCap, liveVerdict, mergeState, newestStamp, miscRows, newState, olderBars, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, shapeOf, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
+  accuracyTable, askForms, cleanAdjusted, oneRowPerExDay, latestBySymbol, miscFigure, liveText, rtPerPass, msLabel, MS_UNCHECKED, flatRow, parseIntraday, type MsIntradayBar, benchmarkNames, capsFor, dayCapFor, laneDayFor, daysLeftInMonth, historyMonthFor, historyDayFor, paceOf, requestsFor, cleanSymbol, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, laneDayCap, liveVerdict, mergeState, newestStamp, miscRows, newState, olderBars, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, shapeOf, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
   type Accuracy, type Bar, type DirExchange, type Budget, type Caps, type CostModel, type Dividend, type Endpoint, type Field, type LaneId, type OtherSeries, type Pace, type Pack, type PlanId, type QueueSeed, type Shown, type Split, type State, type StepId, type TickerCheck,
 } from "./marketstack.ts";
 
@@ -208,7 +208,9 @@ export async function quotaNow(sql: Sql, s: State | null, budget: Budget, now: n
   const rows = await sql<{ id: string; win: string; used: number }>`select id, win, used from api_quota where (id = 'marketstack' or id like 'marketstack:%') and ((win = 'day' and period = ${p.day}) or (win = 'month' and period = ${p.month}))`.catch(() => []);
   const of = (id: string, win: string) => Number(rows.find((r) => r.id === id && r.win === win)?.used ?? 0);
   const month = of("marketstack", "month");
-  const lanes = Object.fromEntries(LANES.map((l) => [l, { month: of(laneRow(l), "month"), cap: budget.lanes[l] }]));
+  const usedMonth = Object.fromEntries(LANES.map((l) => [l, of(laneRow(l), "month")])) as Record<LaneId, number>;
+  const history = budget.phase === "backfill" ? historyMonthFor({ cap: budget.cap, lanes: budget.lanes, usedMonth, usedMonthAll: month, daysLeft: daysLeftInMonth(now) }) : budget.lanes.history;
+  const lanes = Object.fromEntries(LANES.map((l) => [l, { month: usedMonth[l], cap: l === "history" ? history : budget.lanes[l] }]));
   return { plan: PLANS[s?.plan ?? "professional"].name, cap: caps.perMonth, month, day: of("marketstack", "day"), dayCap: caps.perDay, lanes, text: `${month.toLocaleString("en-US")} of ${caps.perMonth.toLocaleString("en-US")} used this month (the plan allows ${PLANS[s?.plan ?? "professional"].perMonth.toLocaleString("en-US")}); ${of("marketstack", "day").toLocaleString("en-US")} of ${caps.perDay.toLocaleString("en-US")} today` };
 }
 
@@ -237,14 +239,17 @@ async function ask(c: Ctx, endpoint: Endpoint, lane: LaneId, url: string, symbol
   const key = findMarketstackKey(envOf(deps));
   if (!key) return { kind: "failed", why: "no key found" };
   const units = unitsFor(endpoint, symbols, s.cost);
-  const laneMonth = c.budget.lanes[lane];
+  let laneMonth = c.budget.lanes[lane];
   let laneDay = laneDayFor(lane, laneMonth, c.budget.phase, c.dayCap);
   if (lane === "history" && c.budget.phase === "backfill") {
     // pipeline13: history waits for what the closes, the rotation, the later tabs' stores, the pages' reads and the
     // realtime pass have still to spend today (historyDayFor); none of their shares changes.
     const p = periods(now);
-    const rows = await sql<{ id: string; used: number }>`select id, used from api_quota where win = 'day' and period = ${p.day} and (id = 'marketstack' or id like 'marketstack:%')`.catch(() => null);
-    if (rows) {
+    const all = await sql<{ id: string; win: string; used: number }>`select id, win, used from api_quota where ((win = 'day' and period = ${p.day}) or (win = 'month' and period = ${p.month})) and (id = 'marketstack' or id like 'marketstack:%')`.catch(() => null);
+    const rows = all?.filter((r) => r.win === "day");
+    if (all && rows) {
+      const month = (id: string) => Number(all.find((r) => r.win === "month" && r.id === id)?.used ?? 0);
+      laneMonth = historyMonthFor({ cap: c.budget.cap, lanes: c.budget.lanes, usedMonth: Object.fromEntries(LANES.map((l) => [l, month(laneRow(l))])), usedMonthAll: month("marketstack"), daysLeft: daysLeftInMonth(now) });
       const usedToday = Object.fromEntries(LANES.map((l) => [l, Number(rows.find((r) => r.id === `marketstack:${l}`)?.used ?? 0)])) as Record<LaneId, number>;
       const h = historyDayFor({ laneMonth, dayCap: c.dayCap, lanes: c.budget.lanes, usedToday, usedTodayAll: Number(rows.find((r) => r.id === "marketstack")?.used ?? 0), sessionDay: isSession(dayOf(now)), hourUtc: new Date(now).getUTCHours() });
       if (usedToday.history + units > h.day) return { kind: "quota", why: `today's history share is spent (${h.kept.toLocaleString("en-US")} of today's cap kept for the closes, the rotation and the realtime pass)` };

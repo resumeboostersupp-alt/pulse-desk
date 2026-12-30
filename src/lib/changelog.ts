@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "More price history from the plan we pay for",
+    changes: [
+      { kind: "data", text: "In the last five days of a month, the download of 15 years of price history now also uses Marketstack requests that nothing else can spend. Thousands went unused before. The monthly stop, and every other part's share, stay the same." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Sources that only asked us to slow down",
     changes: [
       { kind: "fix", text: "When a site asks us to slow down, we now wait as long as it asks, or an hour if it does not say. Several of our readers used to stop for a day or longer." },

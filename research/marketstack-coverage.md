@@ -63,5 +63,6 @@ Only closes that passed the check feed the site's own price check and closes_dai
 
 - The site's stop is 97,000 a month. The plan allows 100,000, and no paid overage is used.
 - Each day's share is what is left of the month divided by the days left.
+- In the last five days of a month the history download may also take what no other lane can still spend (`historyMonthFor`, 2026-12-30). On that day its share was spent with 19,291 requests of the stop left.
 - GitHub drops most runs of marketstack.yml. So one run now calls the reader up to five times in a row, while each pass still makes 20 or more requests.
 - The pace line on /api/health ("Today: … of … used") says whether today's share is being spent.

@@ -7,7 +7,7 @@ import { MS_SYMBOLS } from "./sources4/parse.ts";
 import { migratedDb } from "./test-pglite.ts";
 import {
   msLabel,
-  DAY_FLOOR, HARD_STOP, LANES, PER_MINUTE, dayCapFor, daysLeftInMonth, laneDayFor, olderBars, paceOf, requestsFor, MS_KEY_NAMES, MS_LICENCE, PLANS, accuracyTable, askForms, capsFor, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, liveVerdict, mergeState, newestStamp, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, planBudget, rankQueue, refusalOf, settleCost, shapeOf, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
+  DAY_FLOOR, HARD_STOP, LANES, PER_MINUTE, dayCapFor, daysLeftInMonth, historyMonthFor, laneDayFor, olderBars, paceOf, requestsFor, MS_KEY_NAMES, MS_LICENCE, PLANS, accuracyTable, askForms, capsFor, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, liveVerdict, mergeState, newestStamp, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, planBudget, rankQueue, refusalOf, settleCost, shapeOf, splitAdjusted, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
   type Bar, type TickerCheck,
 } from "./marketstack.ts";
 import { PROBE_REQUESTS, ROUTE_REQUESTS, clearMarketstackRefusals, marketstackPace, todayCap, marketstackCloses, marketstackDividends, marketstackHealth, marketstackListingCounts, probeMarketstack, probeMarketstackLive, readHistoryWhy, readProbeLive, readState, resetMarketstackHistory, runMarketstack, setMarketstackCost, setMarketstackMode, setMarketstackPlan, setMarketstackStep, takeUnits, type MsDeps } from "./marketstack.server.ts";
@@ -946,4 +946,18 @@ test("catalysts6: the weekly 'dividends ahead' read asks once a week for at most
   assert.equal((await sql<{ n: number }>`select count(*)::int as n from marketstack_dividends`)[0].n, 1);
   await pass(sql, s, {}, { maxRequests: 40 });
   assert.equal(s.calls.filter((c) => c.path === "/v2/dividends").length, 1, "not asked twice in a week");
+});
+
+test("the month's last days: history takes only what no other lane can still spend, and never past the stop", () => {
+  const lanes = { directory: 970, daily: 11_640, catchup: 19_400, history: 46_544, misc: 2_910, probe: 16, live: 3_880, realtime: 11_640 } as Parameters<typeof historyMonthFor>[0]["lanes"];
+  // The status read of 2026-12-30T04:00Z: 77,709 used, history's share spent to the last request.
+  const used = { directory: 185, daily: 7_457, catchup: 18_284, history: 46_544, misc: 2_175, probe: 15, live: 1_730, realtime: 1_312 };
+  const at = (daysLeft: number, usedMonthAll = 77_709, u: typeof used = used) => historyMonthFor({ cap: 97_000, lanes, usedMonth: u, usedMonthAll, daysLeft });
+  const owed = 98 + 1_164 + 1_116 + 292 + 1 + 388 + 1_164;
+  assert.equal(at(2), 46_544 + (97_000 - 77_709 - owed));
+  assert.equal(at(2) - 46_544 + owed + 77_709, 97_000, "everything still owed and the extra end exactly at the stop");
+  assert.equal(at(6), 46_544, "earlier in the month nothing changes");
+  assert.equal(at(1, 97_000), 46_544, "at the stop there is nothing over");
+  assert.equal(at(2, 95_000), 46_544, "what the other lanes are owed is not taken");
+  assert.equal(at(1, 40_000, { ...used, history: 10_000 }) >= 46_544, true, "never less than its own share");
 });
