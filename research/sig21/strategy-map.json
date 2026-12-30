@@ -1,7 +1,7 @@
 {
- "upTo": "2026-12-30-sent1-how-a-voice-source-is-added",
- "entries": 772,
- "strategies": 362,
+ "upTo": "2026-12-30-algo29-before-start-nfl-forward",
+ "entries": 778,
+ "strategies": 368,
  "notStrategies": {
   "size": 98,
   "business": 11,
@@ -10128,6 +10128,56 @@
      "2026-12-29-algo18-own-college-rating-history",
      "score",
      "too few to tell"
+    ],
+    [
+     "2026-12-30-algo29-score-chance-history",
+     "score",
+     "passed in part"
+    ],
+    [
+     "2026-12-30-algo29-score-buys-nhl-forward",
+     "after",
+     "running"
+    ],
+    [
+     "2026-12-30-algo29-score-buys-nhl-forward",
+     "score",
+     "running"
+    ],
+    [
+     "2026-12-30-algo29-score-buys-nfl-forward",
+     "after",
+     "running"
+    ],
+    [
+     "2026-12-30-algo29-score-buys-nfl-forward",
+     "score",
+     "running"
+    ],
+    [
+     "2026-12-30-algo29-before-start-history",
+     "score",
+     "passed in part"
+    ],
+    [
+     "2026-12-30-algo29-before-start-nhl-forward",
+     "after",
+     "running"
+    ],
+    [
+     "2026-12-30-algo29-before-start-nhl-forward",
+     "score",
+     "running"
+    ],
+    [
+     "2026-12-30-algo29-before-start-nfl-forward",
+     "after",
+     "running"
+    ],
+    [
+     "2026-12-30-algo29-before-start-nfl-forward",
+     "score",
+     "running"
     ]
    ]
   },

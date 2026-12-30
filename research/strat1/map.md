@@ -2,7 +2,7 @@
 
 Written by scripts/strat1-table.mjs. Verdicts come from the test ledger and the fairness audit, never by hand.
 
-Register up to 2026-12-30-sent1-how-a-voice-source-is-added. 18 markets, 189 strategies, 362 register entries placed.
+Register up to 2026-12-30-algo29-before-start-nfl-forward. 18 markets, 189 strategies, 368 register entries placed.
 
 A study here is one whose record we opened. 42 were read as far as their summary; for the rest we saw little more than the title and authors, and the list at the end says which. We did not read the full papers, and a study is no proof that a strategy pays today.
 
@@ -24,7 +24,7 @@ A study here is one whose record we opened. 42 were read as far as their summary
 | [Between markets](#between) | 8 | 5 | 1 | 0 | 0 | 0 |
 | [Kalshi and Polymarket: economy and market prices](#kalshi) | 11 | 18 | 8 | 1 | 42 | 10 |
 | [Kalshi and Polymarket: politics and everything else](#politics) | 7 | 17 | 7 | 1 | 33 | 5 |
-| [Sports and player props](#sports) | 8 | 21 | 9 | 2 | 57 | 7 |
+| [Sports and player props](#sports) | 8 | 23 | 9 | 2 | 61 | 7 |
 | [Weather](#weather) | 8 | 13 | 5 | 4 | 51 | 11 |
 
 One test often covers several markets, so the columns do not add up to the whole.
@@ -897,7 +897,7 @@ Other tests placed in this market (44):
 | Player props against the crowd's price | - | Held up, about how much it moves and not about profit | 2026-12-28-bp13-props-after-fees-forward<br>2026-12-28-bp13-own-chance-after-fees-history<br>2026-12-26-bp2-props-role-forward<br>2026-12-27-bp8-props-role-questionable-forward<br>2026-12-28-models11-props-role-change-history<br>2026-12-28-algo6-props-shape-history<br>2026-12-28-algo6-props-shape-forward | No study opened |
 | Take the margin out properly | - | Held up, about how much it moves and not about profit | 2026-12-02-devig-method<br>2026-12-12-devig-two-way-history | Asks which way is most accurate, not whether it pays. No study opened |
 
-Other tests placed in this market (69):
+Other tests placed in this market (75):
 
 - 2026-12-01-bet-trend-attention: fair test, did not pass (news, mood and attention; the bet's own price trend and time left)
 - 2026-12-08-bet-media-forward: live record running (news, mood and attention)
@@ -954,6 +954,12 @@ Other tests placed in this market (69):
 - 2026-12-22-outside3-disagreement: live record running (an outside source against the price)
 - 2026-12-02-props-sportsbook-line: live record running (an outside source against the price)
 - 2026-12-12-bestbets-model-forward: live record running (our own forecast against the price)
+- 2026-12-30-algo29-score-chance-history: held up, about how much it moves and not about profit (our own forecast against the price)
+- 2026-12-30-algo29-score-buys-nhl-forward: live record running (our own forecast against the price)
+- 2026-12-30-algo29-score-buys-nfl-forward: live record running (our own forecast against the price)
+- 2026-12-30-algo29-before-start-history: held up, about how much it moves and not about profit (our own forecast against the price)
+- 2026-12-30-algo29-before-start-nhl-forward: live record running (our own forecast against the price)
+- 2026-12-30-algo29-before-start-nfl-forward: live record running (our own forecast against the price)
 - 2026-12-02-props-model-gate: live record running (our own forecast against the price)
 - 2026-12-07-props-usage-matchup-forward: live record running (our own forecast against the price)
 - 2026-12-24-weak3-props-stat-recalibrated-forward: live record running (our own forecast against the price)

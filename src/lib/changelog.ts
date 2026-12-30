@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Our own chance for football and hockey games",
+    changes: [
+      { kind: "model", text: "On past seasons, a chance that knows the score and the time left was far better than our view from before the game, for the winner and the total of NFL and NHL games. For the spread it was better too, but not honest enough to use." },
+      { kind: "feature", text: "Built and switched off: bets on NFL and NHL games can show a chance of our own, labelled untested: with the score during a game, for the winner and the total, and before the start for the NHL spread. No call is changed." },
+      { kind: "model", text: "Before the start, our own chance beat the plain share of past games for the winner, spread and total of both leagues. Only the NHL spread was also well calibrated, so only that one may be shown." },
+      { kind: "data", text: "Built and switched off: the score of running NFL and NHL games is kept with the time it was read, so a chance can be judged against what could be known." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Where our sentiment comes from",
     changes: [
       { kind: "feature", text: "The Sentiment tab now shows where our sentiment comes from: each source, whether it is on, and when it was last read." },
