@@ -2,32 +2,32 @@
 
 Written by scripts/sig21-map.mjs from the register, the test ledger and the results files. Do not edit by hand.
 
-The register up to 2026-12-30-algo26-rows-after-the-start. Run the script again after new results; the test only fails when a new entry has no place.
+The register up to 2026-12-30-strat2-bond-batch. Run the script again after new results; the test only fails when a new entry has no place.
 
-748 register entries. 358 test a strategy and are on the map; 390 do not:
+750 register entries. 359 test a strategy and are on the map; 391 do not:
 
 - 98: how big a move, how often one comes, or a price range: no side to take
 - 11: a company, a player or a fantasy score, not a price
 - 7: how well a reader or matcher of words works
 - 97: a reading with no pass or fail, or a check of an alarm or an older result
-- 177: a data rule, a change to how an entry is read, or how a page shows something
+- 178: a data rule, a change to how an entry is read, or how a page shows something
 
 ## Counts
 
 | Cells | Number |
 |---|---|
 | All (32 strategies x 19 markets) | 608 |
-| Tested with a finished result | 200 |
+| Tested with a finished result | 202 |
 | ... passed after costs on past data | 22 |
 | ... tested, no pass after costs | 148 |
 | ... ahead before costs only | 3 |
 | ... forecast score only, no trade tested | 17 |
 | ... cost of placing a trade only | 2 |
-| ... tested, too few cases or void | 8 |
+| ... tested, too few cases or void | 10 |
 | forward test running | 38 |
 | written down, not yet run | 2 |
 | not tested, stored data could answer | 14 |
-| cannot be tested, data missing | 23 |
+| cannot be tested, data missing | 21 |
 | does not apply here | 331 |
 
 A pass here is a pass on past data. It is not a BUY. "What became of the passes" below says how each one stands.
@@ -47,12 +47,12 @@ K is Kalshi, P is Polymarket. The number is how many register entries sit in the
 | Buy a dip inside an uptrend | failed 3 | failed 3 | failed 3 | failed 3 | failed 1 | failed 1 | failed 1 | failed 1 | - | - | - | - | - | - | - | - | - | - | - |
 | Buy what just fell | PASS 12 | PASS 10 | failed 8 | failed 1 | failed 1 | failed 1 | failed 1 | no data | - | - | - | - | - | - | - | - | - | - | - |
 | Buy the weakest of the past years | PASS 3 | PASS 3 | not run 1 | too few 1 | OPEN | OPEN | no data | no data | - | - | - | - | - | - | - | - | - | - | - |
-| Own the calmest (or the wildest) of the group | PASS 5 | PASS 5 | failed 3 | failed 1 | OPEN | OPEN | failed 1 | no data | - | - | - | - | - | - | - | - | - | - | - |
+| Own the calmest (or the wildest) of the group | PASS 5 | PASS 5 | failed 3 | failed 1 | OPEN | OPEN | failed 1 | too few 1 | - | - | - | - | - | - | - | - | - | - | - |
 | Own less when it swings more | failed 1 | failed 1 | failed 1 | too few 2 | failed 1 | failed 1 | failed 1 | failed 1 | - | - | - | - | - | - | - | - | - | - | - |
-| Certain days or months | failed 1 | failed 1 | PASS 2 | PASS 4 | OPEN | OPEN | too few 1 | failed 1 | - | - | - | - | - | - | - | - | - | - | - |
+| Certain days or months | failed 1 | failed 1 | PASS 2 | PASS 4 | OPEN | OPEN | too few 1 | failed 2 | - | - | - | - | - | - | - | - | - | - | - |
 | After an extreme move, a gap or an after-hours move | failed 8 | failed 8 | failed 8 | PASS 5 | PASS 6 | failed 3 | failed 3 | failed 3 | - | - | - | - | - | - | - | - | - | - | - |
 | One market moves first, another follows | failed 4 | failed 4 | failed 3 | failed 1 | OPEN | OPEN | OPEN | failed 1 | - | - | - | - | - | - | - | - | - | - | - |
-| Own what pays more to hold | running 1 | running 1 | no data | no data | not run 1 | failed 1 | no data | no data | - | - | - | - | - | - | - | - | - | - | - |
+| Own what pays more to hold | running 1 | running 1 | no data | no data | not run 1 | failed 1 | no data | too few 1 | - | - | - | - | - | - | - | - | - | - | - |
 | Heavy short selling or crowded positions | failed 6 | failed 6 | failed 5 | no data | too few 1 | no data | no data | no data | - | - | - | - | - | - | - | - | - | - | - |
 | What options traders are doing | before costs 10 | before costs 10 | failed 2 | no data | no data | no data | no data | no data | - | - | - | - | - | - | - | - | - | - | - |
 | Company accounts: cheap or good quality | failed 9 | failed 9 | failed 8 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
@@ -116,9 +116,8 @@ Rank = square root of the separate looks, times (1 + newness), divided by (1 + t
 | Buy what just fell | Bonds | only four bond funds are kept with their interest added back, too few to rank against each other |
 | Buy the weakest of the past years | Coins | the coin prices kept go back nine years at most: one five-year look and little after it |
 | Buy the weakest of the past years | Bonds | only four bond funds are kept with their interest added back, too few to rank against each other |
-| Own the calmest (or the wildest) of the group | Bonds | only four bond funds are kept with their interest added back, too few to rank against each other |
 | Own what pays more to hold | Small US stocks | the dividends kept for a study are not split by company size, and small payers are few |
-| Own what pays more to hold | Stock funds, Bonds | no dated record of what each fund paid, or of bond yields, is kept where a study can read it |
+| Own what pays more to hold | Stock funds | no dated record of what each fund paid, or of bond yields, is kept where a study can read it |
 | Own what pays more to hold | Coins | no funding-rate history is kept where a study can read it |
 | Heavy short selling or crowded positions | Stock funds | short interest is kept for companies; its cover of funds has not been checked |
 | Heavy short selling or crowded positions | Currencies, Coins, Bonds | no history of futures traders' positions is kept where a study can read it |
@@ -228,6 +227,7 @@ Cases are the most the test had, read from its results file.
 | Own the calmest (or the wildest) of the group | Small US stocks | tested, no pass after costs | 2026-12-01-lowvar-alpha (did not pass, no costs taken off, 372 months + 378 months); 2026-12-09-tiingo-rule-sweep-sample (not yet run, after costs); 2026-12-30-rise5-crash-rebounds (too few to tell, after costs) |
 | Own the calmest (or the wildest) of the group | Stock funds | tested, no pass after costs | 2026-12-29-sig21-empty-cells-batch (did not pass, after costs, 159 months) |
 | Own the calmest (or the wildest) of the group | Coins | tested, no pass after costs | 2026-12-30-sig22-coin-cells-batch (did not pass, after costs, 91 months) |
+| Own the calmest (or the wildest) of the group | Bonds | tested, too few cases or void | 2026-12-30-strat2-bond-batch (too few to tell, after costs) |
 | Own less when it swings more | Large US stocks | tested, no pass after costs | 2026-12-30-sig25-faulty-ones-again (did not pass, after costs) |
 | Own less when it swings more | Mid-size US stocks | tested, no pass after costs | 2026-12-30-sig25-faulty-ones-again (did not pass, after costs) |
 | Own less when it swings more | Small US stocks | tested, no pass after costs | 2026-12-30-sig25-faulty-ones-again (did not pass, after costs) |
@@ -241,7 +241,7 @@ Cases are the most the test had, read from its results file.
 | Certain days or months | Small US stocks | passed after costs on past data | 2026-12-01-short-horizon-signals (did not pass, after costs, 299 months); 2026-12-07-history-seasonality (passed, after costs, 5218 cases) |
 | Certain days or months | Stock funds | passed after costs on past data | 2026-12-01-turn-of-month (did not pass, no costs taken off); 2026-12-07-history-seasonality (passed in part, after costs, 5218 cases); 2026-12-07-history-signals-forward (running, after costs); 2026-12-21-learn8-edge-scan (did not pass, after costs, 81 cases) |
 | Certain days or months | Coins | tested, too few cases or void | 2026-12-07-history-crypto-weekend (too few to tell, after costs, 831 cases) |
-| Certain days or months | Bonds | tested, no pass after costs | 2026-12-21-learn8-edge-scan (did not pass, after costs, 81 cases) |
+| Certain days or months | Bonds | tested, no pass after costs | 2026-12-21-learn8-edge-scan (did not pass, after costs, 81 cases); 2026-12-30-strat2-bond-batch (did not pass, after costs) |
 | After an extreme move, a gap or an after-hours move | Large US stocks | tested, no pass after costs | 2026-12-06-explosive-h5-gap-rvol-daily (did not pass, no costs taken off, 57 months); 2026-12-06-explosive-h5-gap-rvol-5min-forward (running, after costs); 2026-12-06-explosive-h6-max-effect (did not pass, no costs taken off, 56 months); 2026-12-07-after-hours-to-open-history (did not pass, after costs, 23 months); 2026-12-07-after-hours-forward (running, after costs); 2026-12-08-swing-setups-history (did not pass, after costs, 81592 trades + 209 weeks); 2026-12-08-swing-setups-forward (running, after costs); 2026-12-30-sig25-faulty-ones-again (too few to tell, no costs taken off) |
 | After an extreme move, a gap or an after-hours move | Mid-size US stocks | tested, no pass after costs | 2026-12-06-explosive-h5-gap-rvol-daily (did not pass, no costs taken off, 57 months); 2026-12-06-explosive-h5-gap-rvol-5min-forward (running, after costs); 2026-12-06-explosive-h6-max-effect (did not pass, no costs taken off, 56 months); 2026-12-07-after-hours-to-open-history (did not pass, after costs, 23 months); 2026-12-07-after-hours-forward (running, after costs); 2026-12-08-swing-setups-history (did not pass, after costs, 81592 trades + 209 weeks); 2026-12-08-swing-setups-forward (running, after costs); 2026-12-30-sig25-faulty-ones-again (too few to tell, no costs taken off) |
 | After an extreme move, a gap or an after-hours move | Small US stocks | tested, no pass after costs | 2026-12-06-explosive-h5-gap-rvol-daily (did not pass, no costs taken off, 57 months); 2026-12-06-explosive-h5-gap-rvol-5min-forward (running, after costs); 2026-12-06-explosive-h6-max-effect (did not pass, no costs taken off, 56 months); 2026-12-07-after-hours-to-open-history (did not pass, after costs, 23 months); 2026-12-07-after-hours-forward (running, after costs); 2026-12-08-swing-setups-history (did not pass, after costs, 81592 trades + 209 weeks); 2026-12-08-swing-setups-forward (running, after costs); 2026-12-30-sig25-faulty-ones-again (too few to tell, no costs taken off) |
@@ -259,6 +259,7 @@ Cases are the most the test had, read from its results file.
 | Own what pays more to hold | Mid-size US stocks | forward test running | 2026-12-12-dividend-portfolios-forward (running, no costs taken off) |
 | Own what pays more to hold | Commodities | written down, not yet run | 2026-12-08-sig-18-commodity-basis (not yet run, no costs taken off) |
 | Own what pays more to hold | Currencies | tested, no pass after costs | 2026-12-08-sig-17-fx-carry (did not pass, no costs taken off) |
+| Own what pays more to hold | Bonds | tested, too few cases or void | 2026-12-30-strat2-bond-batch (too few to tell, after costs) |
 | Heavy short selling or crowded positions | Large US stocks | tested, no pass after costs | 2026-11-30-published-signals (did not pass, after costs, 299 months); 2026-12-06-explosive-h1-days-to-cover (did not pass, no costs taken off, 56 months); 2026-12-08-sig-12-finra-short-volume (void, after costs); 2026-12-08-sig-16-implied-borrow (not yet run, no costs taken off); 2026-12-14-m8-squeeze-rebuilt-vol-matched (did not pass, after costs, 89 dates); 2026-12-24-sig4-si-change-forward (running, after costs) |
 | Heavy short selling or crowded positions | Mid-size US stocks | tested, no pass after costs | 2026-11-30-published-signals (did not pass, after costs, 299 months); 2026-12-06-explosive-h1-days-to-cover (did not pass, no costs taken off, 56 months); 2026-12-08-sig-12-finra-short-volume (void, after costs); 2026-12-08-sig-16-implied-borrow (not yet run, no costs taken off); 2026-12-14-m8-squeeze-rebuilt-vol-matched (did not pass, after costs, 89 dates); 2026-12-24-sig4-si-change-forward (running, after costs) |
 | Heavy short selling or crowded positions | Small US stocks | tested, no pass after costs | 2026-11-30-published-signals (did not pass, after costs, 299 months); 2026-12-06-explosive-h1-days-to-cover (did not pass, no costs taken off, 56 months); 2026-12-08-sig-12-finra-short-volume (void, after costs); 2026-12-08-sig-16-implied-borrow (not yet run, no costs taken off); 2026-12-14-m8-squeeze-rebuilt-vol-matched (did not pass, after costs, 89 dates) |

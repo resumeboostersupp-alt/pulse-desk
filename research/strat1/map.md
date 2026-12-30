@@ -2,7 +2,7 @@
 
 Written by scripts/strat1-table.mjs. Verdicts come from the test ledger and the fairness audit, never by hand.
 
-Register up to 2026-12-30-algo26-rows-after-the-start. 18 markets, 188 strategies, 358 register entries placed.
+Register up to 2026-12-30-strat2-bond-batch. 18 markets, 189 strategies, 359 register entries placed.
 
 A study here is one whose record we opened. 42 were read as far as their summary; for the rest we saw little more than the title and authors, and the list at the end says which. We did not read the full papers, and a study is no proof that a strategy pays today.
 
@@ -14,7 +14,7 @@ A study here is one whose record we opened. 42 were read as far as their summary
 | [Stock events](#events) | 12 | 11 | 5 | 0 | 20 | 4 |
 | [Foreign markets](#foreign) | 7 | 2 | 2 | 0 | 0 | 0 |
 | [Funds](#funds) | 13 | 13 | 10 | 7 | 8 | 0 |
-| [Bonds and interest rates](#bonds) | 11 | 3 | 4 | 3 | 1 | 0 |
+| [Bonds and interest rates](#bonds) | 12 | 4 | 4 | 3 | 1 | 0 |
 | [Energy](#energy) | 11 | 4 | 6 | 4 | 10 | 1 |
 | [Metals and farm goods](#metals) | 11 | 4 | 6 | 4 | 10 | 1 |
 | [Currencies](#fx) | 11 | 3 | 4 | 3 | 4 | 0 |
@@ -35,8 +35,8 @@ The rounds were numbered market by market. We put them in the order of what can 
 
 | New order | Market | Fair tests | Days still unused | What to do |
 |---|---|---|---|---|
-| strat2 | Bonds and interest rates (was 8) | 3 | Decades of public yields by length. Trend rules on long Treasuries have used 1951 to 1999; the curve questions have used nothing | Work out what a bond of fixed length earned from the yields alone, then ask the curve questions once. No name can go missing, and costs are small. Draft batch below. |
-| strat3 | Currencies (was 11) | 3 | Twenty years for interest gaps by month, the dollar's average interest and large traders' positions | Join the stored policy rates to the pairs first. All pairs rest on the same seven prices, so three or four questions at most. |
+| strat2 | Bonds and interest rates (was 8) | 4 | Done 2026-12-30. The curve questions have used 1972 to 2026, the month end 1962 to 2002, trend rules 1951 to 1999 | None of four passed; three were too close to call. Ask nothing more on these years. See research/strat2/audit.md. |
+| strat3 | Currencies (was 11) | 3 | Twenty years for interest gaps by month, the dollar's average interest and large traders' positions | Join the stored policy rates to the pairs first, check that line against funds that pay the interest, then three questions at most. Brief: research/strat2/strat3-brief.md. |
 | strat4 | Energy (was 9) | 4 | Daily prices of the first few contracts over decades, public as far as we know, not stored here | A data round first. We have not opened that record, so check that it is there and may be used. The curve questions wait for it. |
 | strat5 | Metals and farm goods (was 10) | 4 | Gold and silver through funds that hold the metal; positions since 2006 have been used | Metals through the funds. Farm goods only inside one contract, up to about three weeks. |
 | strat6 | Foreign markets (was 6) | 2 | Monthly returns by region with failed companies in them, public, not stored here | A data round first. If the source refuses, drop it. |
@@ -54,7 +54,7 @@ Dropped, because they would only repeat:
 - Kalshi and Polymarket on the economy and prices, and on politics and the rest (were 16 and 17). Past days hold no price a buyer could have paid. Live records only.
 - Sports and props (was 18), and weather (was 19). Live records run on every part. Weather fills fastest. Read each when its own rules say so.
 
-## A first batch for strat2, not registered
+## The first batch for strat2, as drafted. It was amended, registered and run: research/strat2/audit.md
 
 Bonds of fixed length, 2, 5, 10 and 20 to 30 years, from public daily yields. Monthly decisions, one published setting each. The builder of strat2 must fix the bars, the power and the start dates before looking, and must first check that a bond worked out from yields follows the real bond funds since 2002.
 
@@ -106,12 +106,12 @@ Other tests placed in this market (53):
 
 - 2026-12-21-signals1-indicator-forward: live record running (follow the trend (own it while it is above its own past); breakout or new high; volume and money flows)
 - 2026-12-09-tiingo-rule-sweep-sample: written down, never run (own the strongest of the group; buy what just fell; buy the weakest of the past years; own the calmest (or the wildest) of the group)
-- 2026-12-08-sw2-flagship-history: tested, but not a fair test (quiet stretch, then a break upward)
-- 2026-12-30-rise5-crash-rebounds: tested, but not a fair test (buy what just fell; own the calmest (or the wildest) of the group)
+- 2026-12-08-sw2-flagship-history: tested, but not a fair test, or too weak to tell (quiet stretch, then a break upward)
+- 2026-12-30-rise5-crash-rebounds: tested, but not a fair test, or too weak to tell (buy what just fell; own the calmest (or the wildest) of the group)
 - 2026-12-30-rise7-after-rises-with-no-cause: fair test, did not pass (buy what just fell)
-- 2026-12-06-explosive-h5-gap-rvol-daily: tested, but not a fair test (after an extreme move, a gap or an after-hours move)
+- 2026-12-06-explosive-h5-gap-rvol-daily: tested, but not a fair test, or too weak to tell (after an extreme move, a gap or an after-hours move)
 - 2026-12-06-explosive-h5-gap-rvol-5min-forward: live record running (after an extreme move, a gap or an after-hours move)
-- 2026-12-07-after-hours-to-open-history: tested, but not a fair test (after an extreme move, a gap or an after-hours move)
+- 2026-12-07-after-hours-to-open-history: tested, but not a fair test, or too weak to tell (after an extreme move, a gap or an after-hours move)
 - 2026-12-07-after-hours-forward: live record running (after an extreme move, a gap or an after-hours move)
 - 2026-12-08-sig-16-implied-borrow: written down, never run (heavy short selling or crowded positions)
 - 2026-12-14-m8-squeeze-rebuilt-vol-matched: fair test, did not pass (heavy short selling or crowded positions)
@@ -126,23 +126,23 @@ Other tests placed in this market (53):
 - 2026-12-07-buying-windows-tiers-forward: live record running (a model of many inputs)
 - 2026-12-07-drivers-weighted-history: fair test, did not pass (a model of many inputs)
 - 2026-12-08-sig-09-pre2001-osap-composite: fair test, did not pass (a model of many inputs)
-- 2026-12-08-sw2-checklist-history: tested, but not a fair test (a model of many inputs)
-- 2026-12-08-sw2-ensemble-history: tested, but not a fair test (a model of many inputs)
+- 2026-12-08-sw2-checklist-history: tested, but not a fair test, or too weak to tell (a model of many inputs)
+- 2026-12-08-sw2-ensemble-history: tested, but not a fair test, or too weak to tell (a model of many inputs)
 - 2026-12-08-sw2-ensemble-forward: live record running (a model of many inputs)
 - 2026-12-08-picks-stocks-monthly-forward: live record running (a model of many inputs)
 - 2026-12-12-sw2-ensemble-forward-v2: live record running (a model of many inputs)
 - 2026-12-12-confluence-forward: live record running (a model of many inputs)
 - 2026-12-14-m9-sw2-ensemble-vol-companion: live record running (a model of many inputs)
-- 2026-12-19-learn1-wl-challenger-a1-history: tested, but not a fair test (a model of many inputs)
-- 2026-12-19-learn1-wl-challenger-a2-history: tested, but not a fair test (a model of many inputs)
-- 2026-12-19-learn2-a2-rerun-fixed-export: tested, but not a fair test (a model of many inputs)
+- 2026-12-19-learn1-wl-challenger-a1-history: tested, but not a fair test, or too weak to tell (a model of many inputs)
+- 2026-12-19-learn1-wl-challenger-a2-history: tested, but not a fair test, or too weak to tell (a model of many inputs)
+- 2026-12-19-learn2-a2-rerun-fixed-export: tested, but not a fair test, or too weak to tell (a model of many inputs)
 - 2026-12-20-learn2-laggard-forward: live record running (a model of many inputs)
 - 2026-12-20-learn3-second-source-rerun: fair test, did not pass (a model of many inputs)
 - 2026-12-20-learn3-laggard-where: fair test, did not pass (a model of many inputs)
 - 2026-12-20-learn3-combined-score: fair test, did not pass (a model of many inputs)
-- 2026-12-20-learn5-wl-refit-repaired-history: tested, but not a fair test (a model of many inputs)
-- 2026-12-21-learn7-quality-value-challenger: tested, but not a fair test (a model of many inputs)
-- 2026-12-22-ratings5-edge-family: tested, but not a fair test (a model of many inputs)
+- 2026-12-20-learn5-wl-refit-repaired-history: tested, but not a fair test, or too weak to tell (a model of many inputs)
+- 2026-12-21-learn7-quality-value-challenger: tested, but not a fair test, or too weak to tell (a model of many inputs)
+- 2026-12-22-ratings5-edge-family: tested, but not a fair test, or too weak to tell (a model of many inputs)
 - 2026-12-22-ratings6-lag-short-forward: live record running (a model of many inputs)
 - 2026-12-14-signals1-indicator-rule-forward: live record running (the site's own stock buy rule)
 - 2026-12-20-screener3-opportunities-forward: live record running (the site's own stock buy rule)
@@ -152,11 +152,11 @@ Other tests placed in this market (53):
 - 2026-12-21-learn8-formula-fair-ties: passed on past data only, and fragile (the site's own stock buy rule)
 - 2026-12-22-ratings4-buy-challengers-forward: live record running (the site's own stock buy rule)
 - 2026-12-27-buys4-laggard-veto-history: fair test, did not pass (the site's own stock buy rule)
-- 2026-12-27-buys4-no-call-history: tested, but not a fair test (the site's own stock buy rule)
+- 2026-12-27-buys4-no-call-history: tested, but not a fair test, or too weak to tell (the site's own stock buy rule)
 - 2026-12-28-buys8-strict-buy-stopped-forward: live record running (the site's own stock buy rule)
 - 2026-12-28-buys13-steady-buy-forward: live record running (the site's own stock buy rule)
 - 2026-12-02-entry-all-at-once-or-spread: passed on past data only, and fragile (when and how to get in or out)
-- 2026-12-02-exploder-exit-rules: tested, but not a fair test (when and how to get in or out)
+- 2026-12-02-exploder-exit-rules: tested, but not a fair test, or too weak to tell (when and how to get in or out)
 
 <a id="small"></a>
 
@@ -191,16 +191,16 @@ Other tests placed in this market (60):
 - 2026-12-05-breakout-rules-history: passed on past data only, and fragile (breakout or new high)
 - 2026-12-05-breakout-rules-forward: live record running (breakout or new high)
 - 2026-12-07-ticker-header-readings-history: fair test, did not pass (breakout or new high; buy what just fell; volume and money flows)
-- 2026-12-08-sw2-flagship-history: tested, but not a fair test (quiet stretch, then a break upward)
+- 2026-12-08-sw2-flagship-history: tested, but not a fair test, or too weak to tell (quiet stretch, then a break upward)
 - 2026-12-14-bb-squeeze-direction-history: fair test, did not pass (quiet stretch, then a break upward)
-- 2026-12-19-catboll-squeeze-volume-break-history: tested, but not a fair test (quiet stretch, then a break upward)
-- 2026-12-30-rise5-crash-rebounds: tested, but not a fair test (buy what just fell; own the calmest (or the wildest) of the group)
+- 2026-12-19-catboll-squeeze-volume-break-history: tested, but not a fair test, or too weak to tell (quiet stretch, then a break upward)
+- 2026-12-30-rise5-crash-rebounds: tested, but not a fair test, or too weak to tell (buy what just fell; own the calmest (or the wildest) of the group)
 - 2026-12-30-rise7-after-rises-with-no-cause: fair test, did not pass (buy what just fell)
 - 2026-12-01-lowvar-alpha: fair test, did not pass (own the calmest (or the wildest) of the group)
-- 2026-12-07-after-hours-to-open-history: tested, but not a fair test (after an extreme move, a gap or an after-hours move)
+- 2026-12-07-after-hours-to-open-history: tested, but not a fair test, or too weak to tell (after an extreme move, a gap or an after-hours move)
 - 2026-12-07-after-hours-forward: live record running (after an extreme move, a gap or an after-hours move)
 - 2026-11-30-published-signals: fair test, did not pass (heavy short selling or crowded positions; a model of many inputs)
-- 2026-12-06-explosive-h1-days-to-cover: tested, but not a fair test (heavy short selling or crowded positions)
+- 2026-12-06-explosive-h1-days-to-cover: tested, but not a fair test, or too weak to tell (heavy short selling or crowded positions)
 - 2026-12-08-sig-12-finra-short-volume: fair test, did not pass (heavy short selling or crowded positions)
 - 2026-12-08-sig-16-implied-borrow: written down, never run (heavy short selling or crowded positions)
 - 2026-12-07-drivers-ensemble-history: fair test, did not pass (a model of many inputs)
@@ -210,26 +210,26 @@ Other tests placed in this market (60):
 - 2026-12-07-outlook-5d-harness: fair test, did not pass (a model of many inputs)
 - 2026-12-07-drivers-weighted-history: fair test, did not pass (a model of many inputs)
 - 2026-12-08-sig-09-pre2001-osap-composite: fair test, did not pass (a model of many inputs)
-- 2026-12-08-sw2-checklist-history: tested, but not a fair test (a model of many inputs)
-- 2026-12-08-sw2-ensemble-history: tested, but not a fair test (a model of many inputs)
+- 2026-12-08-sw2-checklist-history: tested, but not a fair test, or too weak to tell (a model of many inputs)
+- 2026-12-08-sw2-ensemble-history: tested, but not a fair test, or too weak to tell (a model of many inputs)
 - 2026-12-08-sw2-ensemble-forward: live record running (a model of many inputs)
 - 2026-12-12-sw2-ensemble-forward-v2: live record running (a model of many inputs)
 - 2026-12-13-m5-ranker-history: fair test, did not pass (a model of many inputs)
 - 2026-12-13-under10-setup-forward: live record running (a model of many inputs)
 - 2026-12-14-m9-sw2-ensemble-vol-companion: live record running (a model of many inputs)
-- 2026-12-14-learn1-wl-model-history: tested, but not a fair test (a model of many inputs)
+- 2026-12-14-learn1-wl-model-history: tested, but not a fair test, or too weak to tell (a model of many inputs)
 - 2026-12-14-learn1-wl-model-forward: live record running (a model of many inputs)
-- 2026-12-19-learn1-wl-challenger-a1-history: tested, but not a fair test (a model of many inputs)
-- 2026-12-19-learn1-wl-challenger-a2-history: tested, but not a fair test (a model of many inputs)
-- 2026-12-19-learn2-a2-rerun-fixed-export: tested, but not a fair test (a model of many inputs)
+- 2026-12-19-learn1-wl-challenger-a1-history: tested, but not a fair test, or too weak to tell (a model of many inputs)
+- 2026-12-19-learn1-wl-challenger-a2-history: tested, but not a fair test, or too weak to tell (a model of many inputs)
+- 2026-12-19-learn2-a2-rerun-fixed-export: tested, but not a fair test, or too weak to tell (a model of many inputs)
 - 2026-12-19-learn2-wl-trade-less-history: fair test, did not pass (a model of many inputs)
 - 2026-12-20-learn2-laggard-forward: live record running (a model of many inputs)
 - 2026-12-20-learn3-second-source-rerun: fair test, did not pass (a model of many inputs)
 - 2026-12-20-learn3-laggard-where: fair test, did not pass (a model of many inputs)
 - 2026-12-20-learn3-combined-score: fair test, did not pass (a model of many inputs)
-- 2026-12-20-learn5-wl-refit-repaired-history: tested, but not a fair test (a model of many inputs)
-- 2026-12-21-learn6-signal-inputs-challenger: tested, but not a fair test (a model of many inputs)
-- 2026-12-21-learn7-quality-value-challenger: tested, but not a fair test (a model of many inputs)
+- 2026-12-20-learn5-wl-refit-repaired-history: tested, but not a fair test, or too weak to tell (a model of many inputs)
+- 2026-12-21-learn6-signal-inputs-challenger: tested, but not a fair test, or too weak to tell (a model of many inputs)
+- 2026-12-21-learn7-quality-value-challenger: tested, but not a fair test, or too weak to tell (a model of many inputs)
 - 2026-12-20-screener2-wide-indicator-forward: live record running (the site's own stock buy rule)
 - 2026-12-20-screener3-opportunities-forward: live record running (the site's own stock buy rule)
 - 2026-12-21-screener4-best-buys-forward: live record running (the site's own stock buy rule)
@@ -241,10 +241,10 @@ Other tests placed in this market (60):
 - 2026-12-27-buys1-strict-buy-history: fair test, did not pass (the site's own stock buy rule)
 - 2026-12-27-buys1-strict-buy-forward: live record running (the site's own stock buy rule)
 - 2026-12-27-buys4-laggard-veto-history: fair test, did not pass (the site's own stock buy rule)
-- 2026-12-27-buys4-no-call-history: tested, but not a fair test (the site's own stock buy rule)
+- 2026-12-27-buys4-no-call-history: tested, but not a fair test, or too weak to tell (the site's own stock buy rule)
 - 2026-12-27-buys3-long-hold-liquid: fair test, did not pass (the site's own stock buy rule)
 - 2026-12-28-buys8-strict-buy-stopped-forward: live record running (the site's own stock buy rule)
-- 2026-12-02-exploder-exit-rules: tested, but not a fair test (when and how to get in or out)
+- 2026-12-02-exploder-exit-rules: tested, but not a fair test, or too weak to tell (when and how to get in or out)
 
 <a id="facts"></a>
 
@@ -272,7 +272,7 @@ Other tests placed in this market (60):
 | Buy growing sales that speed up | [Jegadeesh and Livnat, 2006](https://doi.org/10.1016/j.jacceco.2005.10.003) | Fair test, did not pass | 2026-11-30-published-signals<br>2026-12-27-buys2-revenue-acceleration-buy<br>2026-12-28-buys7-ten-fastest-forward-60<br>2026-12-28-buys7-ten-fastest-forward-120 |  |
 | Hold through the results day | [Lamont and Frazzini, 2007](https://doi.org/10.3386/w13090) | Written down, never run | 2026-12-08-sig-10-earnings-announcement-premium | Results days known beforehand are not stored for past years |
 | Own companies whose report barely changed | [Cohen and others, 2018](https://doi.org/10.3386/w25084) | Written down, never run | 2026-12-14-filings-a1-lazy-prices-daily<br>2026-12-14-filings-a2-lazy-prices-long | The full text of past reports is not stored |
-| Watch for late filers | [Dee and others, 2010](https://doi.org/10.1016/j.racreg.2010.07.007) | Tested, but not a fair test | 2026-12-28-buys5-filing-day-shift<br>2026-12-21-learn8-edge-scan |  |
+| Watch for late filers | [Dee and others, 2010](https://doi.org/10.1016/j.racreg.2010.07.007) | Tested, but not a fair test, or too weak to tell | 2026-12-28-buys5-filing-day-shift<br>2026-12-21-learn8-edge-scan |  |
 | Own companies that raised their guidance | - | Written down, never run | 2026-12-14-filings-b2-guidance | No free feed of past guidance is stored |
 
 Other tests placed in this market (11):
@@ -281,7 +281,7 @@ Other tests placed in this market (11):
 - 2026-12-14-filings-d1-forward: live record running (company accounts: cheap or good quality; earnings, sales growth and report dates)
 - 2026-12-14-filings-f1-tone: written down, never run (company accounts: cheap or good quality)
 - 2026-12-14-value1-value-score-forward: live record running (company accounts: cheap or good quality)
-- 2026-12-02-entry-after-earnings-gap: tested, but not a fair test (earnings, sales growth and report dates)
+- 2026-12-02-entry-after-earnings-gap: tested, but not a fair test, or too weak to tell (earnings, sales growth and report dates)
 - 2026-12-13-datafound-j1-filing-reaction: live record running (earnings, sales growth and report dates)
 - 2026-12-30-rise5-sector-waves: fair test, did not pass (earnings, sales growth and report dates)
 - 2026-12-30-earn3-company-news-right-clock: fair test, did not pass (earnings, sales growth and report dates)
@@ -306,7 +306,7 @@ Other tests placed in this market (11):
 | Strategy | Study | What we found | Tests here | Note |
 |---|---|---|---|---|
 | Buy after a stock split | [Ikenberry and others, 1996](https://doi.org/10.2307/2331396) | Fair test, did not pass | 2026-12-21-learn8-edge-scan<br>2026-12-30-rise4-after-company-news |  |
-| Buy a spin-off | [Cusatis and others, 1993](https://doi.org/10.1016/0304-405x(93)90009-z) | Tested, but not a fair test | 2026-12-22-ratings5-edge-family |  |
+| Buy a spin-off | [Cusatis and others, 1993](https://doi.org/10.1016/0304-405x(93)90009-z) | Tested, but not a fair test, or too weak to tell | 2026-12-22-ratings5-edge-family |  |
 | Buy after a first dividend | [Michaely and others, 1994](https://doi.org/10.3386/w4778) | Fair test, did not pass | 2026-12-08-sig-24-dividend-initiations<br>2026-12-22-ratings6-dividend-family<br>2026-12-30-rise4-after-company-news |  |
 | Buy when the company buys back its shares | [Ikenberry and others, 1994](https://doi.org/10.3386/w4965) | Fair test, did not pass | 2026-12-30-rise4-after-company-news | Announced buybacks are stored in part |
 | Avoid companies that have just sold shares | [Loughran and Ritter, 1995](https://econpapers.repec.org/RePEc:bla:jfinan:v:50:y:1995:i:1:p:23-51) | Fair test, did not pass | 2026-12-21-learn8-edge-scan<br>2026-12-30-rise4-after-company-news |  |
@@ -329,7 +329,7 @@ Other tests placed in this market (19):
 - 2026-12-30-earn3-company-news-right-clock: fair test, did not pass (splits, share sales, spin-offs, dividends and deals; insiders and members of congress)
 - 2026-12-14-smalldeals-forward: live record running (splits, share sales, spin-offs, dividends and deals)
 - 2026-12-07-congress-sells-history: fair test, did not pass (insiders and members of congress)
-- 2026-12-07-congress-member-persistence-history: tested, but not a fair test (insiders and members of congress)
+- 2026-12-07-congress-member-persistence-history: tested, but not a fair test, or too weak to tell (insiders and members of congress)
 - 2026-12-12-sentiment3-media-score-forward: live record running (news, mood and attention)
 - 2026-12-12-sentiment3-expert-blend-forward: live record running (news, mood and attention)
 - 2026-12-13-sentiment3-disagreement-forward: live record running (news, mood and attention)
@@ -358,11 +358,11 @@ Other tests placed in this market (19):
 |---|---|---|---|---|
 | Own the strongest countries | [Asness and others, 1997](https://doi.org/10.3905/jpm.1997.409606) | Fair test, did not pass | 2026-12-08-sig-25-country-etf-value-momentum |  |
 | Own the cheapest countries | [Asness and others, 1997](https://doi.org/10.3905/jpm.1997.409606) | Fair test, did not pass | 2026-12-08-sig-25-country-etf-value-momentum |  |
-| Follow the trend in each country | [Zhu and Zhou, 2009](https://econpapers.repec.org/RePEc:eee:jfinec:v:92:y:2009:i:3:p:519-544) | Tested, but not a fair test | 2026-12-01-century-trend-yearly<br>2026-12-01-ten-month-fresh-markets |  |
+| Follow the trend in each country | [Zhu and Zhou, 2009](https://econpapers.repec.org/RePEc:eee:jfinec:v:92:y:2009:i:3:p:519-544) | Tested, but not a fair test, or too weak to tell | 2026-12-01-century-trend-yearly<br>2026-12-01-ten-month-fresh-markets |  |
 | Factors in other regions | [Fama and French, 2010](https://doi.org/10.2139/ssrn.1720139) | Not tested | - | Monthly returns by region are published free by a university; not stored here |
 | Buy the country fund when its home market is asleep | [Boudoukh and others, 2002](https://doi.org/10.2469/faj.v58.n4.2454) | Not tested | - | The fund's own value at the home close is not stored |
 | Own countries whose currency pays more | [Lustig and others, 2008](https://doi.org/10.3386/w14082) | Not tested | - | Policy rates by month are stored for many countries; never joined to country funds |
-| Buy abroad for a smaller home bias | [French and Poterba, 1991](https://doi.org/10.3386/w3609) | Fair test, did not pass | 2026-12-02-portfolio-comovement | Asks how much risk is shared, not whether it pays more |
+| Buy abroad for a smaller home bias | [French and Poterba, 1991](https://doi.org/10.3386/w3609) | Not tested | 2026-12-02-portfolio-comovement | Asks how much risk is shared, not whether it pays more |
 
 <a id="funds"></a>
 
@@ -381,11 +381,11 @@ Other tests placed in this market (19):
 | Strategy | Study | What we found | Tests here | Note |
 |---|---|---|---|---|
 | Own the fund while it is above its ten-month average | [Zhu and Zhou, 2009](https://econpapers.repec.org/RePEc:eee:jfinec:v:92:y:2009:i:3:p:519-544) | Fair test, did not pass | 2026-12-01-derisking-matched-risk<br>2026-12-01-walkforward-family<br>2026-12-01-ten-month-fresh-markets<br>2026-12-01-trend-age |  |
-| Own the strongest sectors | [Moskowitz and Grinblatt, 1999](https://doi.org/10.1111/0022-1082.00146) | Tested, but not a fair test | 2026-12-08-sig-02-industry-momentum |  |
+| Own the strongest sectors | [Moskowitz and Grinblatt, 1999](https://doi.org/10.1111/0022-1082.00146) | Tested, but not a fair test, or too weak to tell | 2026-12-08-sig-02-industry-momentum |  |
 | Own what rose most, and only if it beats cash | [Antonacci, 2012](https://doi.org/10.2139/ssrn.2042750) | Fair test, did not pass | 2026-12-01-walkforward-family |  |
 | Buy the dip in an uptrend | [Han and others, 2016](https://doi.org/10.1016/j.jfineco.2016.01.029) | Fair test, did not pass | 2026-11-30-pullback-corrected<br>2026-11-30-pullback-repeat |  |
 | Hold less when it swings more | [Moreira and Muir, 2016](https://doi.org/10.3386/w22208) | Fair test, did not pass | 2026-12-08-sig-15-vol-managed-exposure<br>2026-12-01-volshare-episodes |  |
-| Spread risk evenly over kinds of assets | [Asness and others, 2012](https://doi.org/10.2469/faj.v68.n1.1) | Fair test, did not pass | 2026-12-02-portfolio-comovement | Asks how much risk is shared, not whether it pays more |
+| Spread risk evenly over kinds of assets | [Asness and others, 2012](https://doi.org/10.2469/faj.v68.n1.1) | Not tested | 2026-12-02-portfolio-comovement | Asks how much risk is shared, not whether it pays more |
 | Buy at month end or before a holiday | [McConnell and Xu, 2008](https://doi.org/10.2469/faj.v64.n2.11) | Fair test, did not pass | 2026-12-01-turn-of-month<br>2026-12-07-history-seasonality |  |
 | Own stocks from November to April | [Bouman and Jacobsen, 2002](https://doi.org/10.1257/000282802762024683) | Passed on past data only, and fragile | 2026-12-07-history-seasonality |  |
 | Buy after a great fall | [Nagel, 2011](https://doi.org/10.3386/w17653) | Passed on past data only, and fragile | 2026-12-07-history-extremes<br>2026-12-07-history-signals-forward |  |
@@ -396,16 +396,16 @@ Other tests placed in this market (19):
 
 Other tests placed in this market (23):
 
-- 2026-12-01-century-trend-yearly: tested, but not a fair test (follow the trend (own it while it is above its own past))
+- 2026-12-01-century-trend-yearly: tested, but not a fair test, or too weak to tell (follow the trend (own it while it is above its own past))
 - 2026-12-08-sig-25-country-etf-value-momentum: fair test, did not pass (own the strongest of the group; buy the weakest of the past years)
 - 2026-12-05-breakout-rules-history: passed on past data only, and fragile (breakout or new high)
 - 2026-12-05-breakout-rules-forward: live record running (breakout or new high)
 - 2026-12-29-sig21-empty-cells-batch: fair test, did not pass (quiet stretch, then a break upward; buy what just fell; own the calmest (or the wildest) of the group; volume and money flows; the site's own stock buy rule)
-- 2026-11-30-fund-entry-exit: tested, but not a fair test (buy a dip inside an uptrend; when and how to get in or out)
-- 2026-12-21-learn8-edge-scan: tested, but not a fair test (certain days or months)
+- 2026-11-30-fund-entry-exit: tested, but not a fair test, or too weak to tell (buy a dip inside an uptrend; when and how to get in or out)
+- 2026-12-21-learn8-edge-scan: tested, but not a fair test, or too weak to tell (certain days or months)
 - 2026-12-07-explosive-direction-vote-history: fair test, did not pass (after an extreme move, a gap or an after-hours move)
 - 2026-12-07-explosive-direction-logit-history: passed on past data only, and fragile (after an extreme move, a gap or an after-hours move)
-- 2026-12-07-explosive-direction-trend-agree-history: tested, but not a fair test (after an extreme move, a gap or an after-hours move)
+- 2026-12-07-explosive-direction-trend-agree-history: tested, but not a fair test, or too weak to tell (after an extreme move, a gap or an after-hours move)
 - 2026-12-07-history-lead-lag: fair test, did not pass (one market moves first, another follows)
 - 2026-12-07-sentiment-gauges-history: passed on past data only, and fragile (news, mood and attention)
 - 2026-12-12-sentiment3-media-score-forward: live record running (news, mood and attention)
@@ -416,7 +416,7 @@ Other tests placed in this market (23):
 - 2026-12-07-buying-windows-tiers-forward: live record running (a model of many inputs)
 - 2026-12-08-m4-direction-once-history: fair test, did not pass (a model of many inputs)
 - 2026-12-01-cut-winners: fair test, did not pass (when and how to get in or out)
-- 2026-12-01-deep-break-exit: tested, but not a fair test (when and how to get in or out)
+- 2026-12-01-deep-break-exit: tested, but not a fair test, or too weak to tell (when and how to get in or out)
 - 2026-12-02-levels-wait-or-now: passed on past data only, and fragile (when and how to get in or out)
 - 2026-12-02-entry-open-or-close: fair test, did not pass (when and how to get in or out)
 
@@ -429,21 +429,22 @@ Other tests placed in this market (23):
 - When. Nearly round the clock on weekdays, most in New York hours. The large moves come with jobs, prices and Fed days.
 - What it costs. Very low for Treasuries themselves; the bench takes 0.5% for a bond fund.
 - What a visitor can hold. A bond fund, or a Treasury bought from the government.
-- Data we hold. Bond funds from about 2002 to 2006 on, daily Treasury yields by length, joined futures for ten years, policy rates of many countries by month.
+- Data we hold. Daily Treasury yields by length from 1962, and what a bond of 2, 5, 10 and 20 to 30 years earned, worked out from them and checked against real funds. Bond funds from 2002 to 2006 on, joined futures for ten years, policy rates of many countries by month.
 - Data we lack. Prices of single bonds. Futures by contract. How sure each company bond's rating was on past days.
-- Unused days. Yields by length over several decades are public. Only trend rules on long Treasuries from 1951 to 1999 have used such years here; the curve questions have not been asked.
-- What comes next. Good. Returns of a bond of fixed length can be worked out from yields alone, fairly, over decades, with no failed company to miss.
+- Unused days. Little. The curve questions of strat2 have used 1972 to 2026, trend rules 1951 to 1999. Forward rates and the measure of company credit have not been asked.
+- What comes next. Nothing more on these years. A new question needs data not yet stored: auctions, inflation bonds, forward rates or company credit.
 
 | Strategy | Study | What we found | Tests here | Note |
 |---|---|---|---|---|
-| Own longer bonds when the curve is steep | [Campbell and Shiller, 1989](https://doi.org/10.3386/w3153) | Not tested | - | Tried on funds only |
+| Own longer bonds when the curve is steep | [Campbell and Shiller, 1989](https://doi.org/10.3386/w3153) | Tested, but not a fair test, or too weak to tell | 2026-12-30-strat2-bond-batch | Ten-year bond, 1972 to 2026: ahead of cash, not clearly ahead of always holding it |
 | Own longer bonds when forward rates are high | [Cochrane and Piazzesi, 2002](https://doi.org/10.3386/w9178) | Not tested | - | Yields by length are public and stored in part |
-| Roll down the curve | [Ilmanen, 1996](https://doi.org/10.3905/jfi.1996.408172) | Not tested | - | Yields by length are public and stored in part |
-| Follow the trend in bonds | [Moskowitz and others, 2012](https://econpapers.repec.org/RePEc:eee:jfinec:v:104:y:2012:i:2:p:228-250) | Tested, but not a fair test | 2026-12-01-ten-month-fresh-markets |  |
-| Own short bonds with borrowed money instead of long ones | [Frazzini and Pedersen, 2010](https://doi.org/10.3386/w16601) | Not tested | - | Borrowing costs are stored as bill yields |
+| Roll down the curve | [Ilmanen, 1996](https://doi.org/10.3905/jfi.1996.408172) | Tested, but not a fair test, or too weak to tell | 2026-12-30-strat2-bond-batch | Four lengths, 1976 to 2026: no better than always holding the length it chose |
+| Follow the trend in bonds | [Moskowitz and others, 2012](https://econpapers.repec.org/RePEc:eee:jfinec:v:104:y:2012:i:2:p:228-250) | Tested, but not a fair test, or too weak to tell | 2026-12-01-ten-month-fresh-markets |  |
+| Own short bonds with borrowed money instead of long ones | [Frazzini and Pedersen, 2010](https://doi.org/10.3386/w16601) | Tested, but not a fair test, or too weak to tell | 2026-12-30-strat2-bond-batch | Two-year against ten-year, 1977 to 2026, half a point a year paid on what is borrowed |
 | Own company bonds for the extra yield | [Elton and others, 2001](https://doi.org/10.1111/0022-1082.00324) | Not tested | - | Company bond funds are stored; failures of single bonds are not |
 | Own the safest company bonds or the riskiest by mood | [Gilchrist and Zakrajšek, 2011](https://doi.org/10.3386/w17021) | Not tested | - | Company bond funds are stored; the measure of mood is public and not stored |
-| Buy bonds before a Fed day | [Moench and Lucca, 2012](https://doi.org/10.2139/ssrn.2024459) | Fair test, did not pass | 2026-12-02-fomc-week-swing | Only the size of moves was asked |
+| Own long bonds over the last days of the month | - | Fair test, did not pass | 2026-12-30-strat2-bond-batch | 1962 to June 2002. The study (Hartley and Schwarz 2019) was not opened here. The same days on a long bond fund from 2007 did not pass either (2026-12-21-learn8-edge-scan) |
+| Buy bonds before a Fed day | [Moench and Lucca, 2012](https://doi.org/10.2139/ssrn.2024459) | Not tested | 2026-12-02-fomc-week-swing | Only the size of moves was asked |
 | Buy inflation bonds when fear of inflation is low | [Fleckenstein and others, 2010](https://doi.org/10.3386/w16358) | Not tested | - | Inflation bond yields are public; not stored as returns |
 | Own the strongest bond fund | [Asness and others, 2009](https://doi.org/10.2139/ssrn.1363476) | Fair test, did not pass | 2026-12-29-sig21-empty-cells-batch |  |
 | Trade around Treasury auctions | [Lou and others, 2013](https://doi.org/10.1093/rfs/hht034) | Not tested | - | Auction dates and results are public; not stored |
@@ -452,11 +453,11 @@ Other tests placed in this market (8):
 
 - 2026-12-05-breakout-rules-history: passed on past data only, and fragile (breakout or new high)
 - 2026-12-05-breakout-rules-forward: live record running (breakout or new high)
-- 2026-11-30-fund-entry-exit: tested, but not a fair test (buy a dip inside an uptrend; when and how to get in or out)
-- 2026-12-21-learn8-edge-scan: tested, but not a fair test (certain days or months)
+- 2026-11-30-fund-entry-exit: tested, but not a fair test, or too weak to tell (buy a dip inside an uptrend; when and how to get in or out)
+- 2026-12-21-learn8-edge-scan: tested, but not a fair test, or too weak to tell (certain days or months)
 - 2026-12-07-explosive-direction-vote-history: fair test, did not pass (after an extreme move, a gap or an after-hours move)
 - 2026-12-07-explosive-direction-logit-history: passed on past data only, and fragile (after an extreme move, a gap or an after-hours move)
-- 2026-12-07-explosive-direction-trend-agree-history: tested, but not a fair test (after an extreme move, a gap or an after-hours move)
+- 2026-12-07-explosive-direction-trend-agree-history: tested, but not a fair test, or too weak to tell (after an extreme move, a gap or an after-hours move)
 - 2026-12-02-levels-wait-or-now: passed on past data only, and fragile (when and how to get in or out)
 
 <a id="energy"></a>
@@ -476,7 +477,7 @@ Other tests placed in this market (8):
 | Strategy | Study | What we found | Tests here | Note |
 |---|---|---|---|---|
 | Own the months where later delivery is cheaper | [Gorton and Rouwenhorst, 2004](https://doi.org/10.3386/w10595) | Written down, never run | 2026-12-08-sig-18-commodity-basis | Prices of the second month are not stored |
-| Follow the trend for a year | [Moskowitz and others, 2012](https://econpapers.repec.org/RePEc:eee:jfinec:v:104:y:2012:i:2:p:228-250) | Tested, but not a fair test | 2026-12-20-learn3-asset-trend<br>2026-12-01-ten-month-fresh-markets |  |
+| Follow the trend for a year | [Moskowitz and others, 2012](https://econpapers.repec.org/RePEc:eee:jfinec:v:104:y:2012:i:2:p:228-250) | Tested, but not a fair test, or too weak to tell | 2026-12-20-learn3-asset-trend<br>2026-12-01-ten-month-fresh-markets |  |
 | Own the strongest commodities | [Miffre and Rallis, 2005](https://doi.org/10.2139/ssrn.702281) | Fair test, did not pass | 2026-12-29-sig21-empty-cells-batch | Tried on funds only |
 | Follow what producers sell ahead | [Roon and others, 2000](https://doi.org/10.1111/0022-1082.00253) | Fair test, did not pass | 2026-12-08-sig-19-cot-hedging-pressure |  |
 | Buy when stocks are low | [Gorton and others, 2012](https://doi.org/10.1093/rof/rfs019) | Fair test, did not pass | 2026-12-12-shortage-tightness-history<br>2026-12-12-shortage-tightness-forward |  |
@@ -491,16 +492,16 @@ Other tests placed in this market (13):
 
 - 2026-12-05-breakout-rules-history: passed on past data only, and fragile (breakout or new high)
 - 2026-12-05-breakout-rules-forward: live record running (breakout or new high)
-- 2026-11-30-fund-entry-exit: tested, but not a fair test (buy a dip inside an uptrend; when and how to get in or out)
-- 2026-12-07-explosive-direction-trend-agree-history: tested, but not a fair test (after an extreme move, a gap or an after-hours move)
+- 2026-11-30-fund-entry-exit: tested, but not a fair test, or too weak to tell (buy a dip inside an uptrend; when and how to get in or out)
+- 2026-12-07-explosive-direction-trend-agree-history: tested, but not a fair test, or too weak to tell (after an extreme move, a gap or an after-hours move)
 - 2026-12-14-m6-commodity-direction-roll-clean-forward: live record running (after an extreme move, a gap or an after-hours move)
 - 2026-12-12-sentiment3-media-score-forward: live record running (news, mood and attention)
 - 2026-12-14-media5-lean-next-move: live record running (news, mood and attention)
 - 2026-12-22-sentiment7-live-record: live record running (news, mood and attention)
-- 2026-12-07-sources-owid-commodities: tested, but not a fair test (supply, demand and use)
+- 2026-12-07-sources-owid-commodities: tested, but not a fair test, or too weak to tell (supply, demand and use)
 - 2026-12-07-buying-windows-forward: live record running (a model of many inputs)
 - 2026-12-07-buying-windows-tiers-forward: live record running (a model of many inputs)
-- 2026-12-30-sig22-pages-buy-commodities-history: tested, but not a fair test (the site's own stock buy rule)
+- 2026-12-30-sig22-pages-buy-commodities-history: tested, but not a fair test, or too weak to tell (the site's own stock buy rule)
 - 2026-12-02-levels-wait-or-now: passed on past data only, and fragile (when and how to get in or out)
 
 <a id="metals"></a>
@@ -522,7 +523,7 @@ Other tests placed in this market (13):
 | Own gold as a shelter in a crash | [Baur and Lucey, 2010](https://econpapers.repec.org/RePEc:bla:finrev:v:45:y:2010:i:2:p:217-229) | Not tested | - | Trend and calendar rules on gold funds only |
 | Own gold when real interest is low | [Erb and Harvey, 2013](https://econpapers.repec.org/RePEc:nbr:nberwo:18706) | Not tested | - | Inflation bond yields are public; not joined to gold here |
 | Trade gold against silver | - | Not tested | - | Both are stored; never asked. No study opened |
-| Follow the trend for a year | [Moskowitz and others, 2012](https://econpapers.repec.org/RePEc:eee:jfinec:v:104:y:2012:i:2:p:228-250) | Tested, but not a fair test | 2026-12-20-learn3-asset-trend<br>2026-12-01-ten-month-fresh-markets |  |
+| Follow the trend for a year | [Moskowitz and others, 2012](https://econpapers.repec.org/RePEc:eee:jfinec:v:104:y:2012:i:2:p:228-250) | Tested, but not a fair test, or too weak to tell | 2026-12-20-learn3-asset-trend<br>2026-12-01-ten-month-fresh-markets |  |
 | Follow what producers sell ahead | [Roon and others, 2000](https://doi.org/10.1111/0022-1082.00253) | Fair test, did not pass | 2026-12-08-sig-19-cot-hedging-pressure |  |
 | Buy what is short in store | [Gorton and others, 2012](https://doi.org/10.1093/rof/rfs019) | Fair test, did not pass | 2026-12-12-shortage-tightness-history<br>2026-12-12-shortage-tightness-forward |  |
 | Own the months where later delivery is cheaper | [Gorton and Rouwenhorst, 2004](https://doi.org/10.3386/w10595) | Written down, never run | 2026-12-08-sig-18-commodity-basis | Prices of the second month are not stored |
@@ -536,17 +537,17 @@ Other tests placed in this market (15):
 - 2026-12-29-sig21-empty-cells-batch: fair test, did not pass (own the strongest of the group; quiet stretch, then a break upward; buy what just fell; own less when it swings more; the site's own stock buy rule)
 - 2026-12-05-breakout-rules-history: passed on past data only, and fragile (breakout or new high)
 - 2026-12-05-breakout-rules-forward: live record running (breakout or new high)
-- 2026-11-30-fund-entry-exit: tested, but not a fair test (buy a dip inside an uptrend; when and how to get in or out)
-- 2026-12-07-explosive-direction-trend-agree-history: tested, but not a fair test (after an extreme move, a gap or an after-hours move)
+- 2026-11-30-fund-entry-exit: tested, but not a fair test, or too weak to tell (buy a dip inside an uptrend; when and how to get in or out)
+- 2026-12-07-explosive-direction-trend-agree-history: tested, but not a fair test, or too weak to tell (after an extreme move, a gap or an after-hours move)
 - 2026-12-14-m6-commodity-direction-roll-clean-forward: live record running (after an extreme move, a gap or an after-hours move)
 - 2026-12-07-commodity-shock-headlines-forward: live record running (news, mood and attention)
 - 2026-12-12-sentiment3-media-score-forward: live record running (news, mood and attention)
 - 2026-12-14-media5-lean-next-move: live record running (news, mood and attention)
 - 2026-12-22-sentiment7-live-record: live record running (news, mood and attention)
-- 2026-12-07-sources-owid-commodities: tested, but not a fair test (supply, demand and use)
+- 2026-12-07-sources-owid-commodities: tested, but not a fair test, or too weak to tell (supply, demand and use)
 - 2026-12-07-buying-windows-forward: live record running (a model of many inputs)
 - 2026-12-07-buying-windows-tiers-forward: live record running (a model of many inputs)
-- 2026-12-30-sig22-pages-buy-commodities-history: tested, but not a fair test (the site's own stock buy rule)
+- 2026-12-30-sig22-pages-buy-commodities-history: tested, but not a fair test, or too weak to tell (the site's own stock buy rule)
 - 2026-12-02-levels-wait-or-now: passed on past data only, and fragile (when and how to get in or out)
 
 <a id="fx"></a>
@@ -565,10 +566,10 @@ Other tests placed in this market (15):
 
 | Strategy | Study | What we found | Tests here | Note |
 |---|---|---|---|---|
-| Own the currencies that pay more | [Lustig and others, 2008](https://doi.org/10.3386/w14082) | Tested, but not a fair test | 2026-12-08-sig-17-fx-carry |  |
+| Own the currencies that pay more | [Lustig and others, 2008](https://doi.org/10.3386/w14082) | Tested, but not a fair test, or too weak to tell | 2026-12-08-sig-17-fx-carry |  |
 | Own the strongest currencies | [Menkhoff and others, 2012](https://econpapers.repec.org/RePEc:eee:jfinec:v:106:y:2012:i:3:p:660-684) | Fair test, did not pass | 2026-12-29-sig21-empty-cells-batch | Tried on funds only |
-| Follow the trend for a year | [Moskowitz and others, 2012](https://econpapers.repec.org/RePEc:eee:jfinec:v:104:y:2012:i:2:p:228-250) | Tested, but not a fair test | 2026-12-20-learn3-asset-trend |  |
-| Buy currencies that are cheap by prices in the shops | [Menkhoff and others, 2017](https://econpapers.repec.org/RePEc:oup:rfinst:v:30:y:2017:i:2:p:416-441.) | Tested, but not a fair test | 2026-12-07-sources-worldbank-fx |  |
+| Follow the trend for a year | [Moskowitz and others, 2012](https://econpapers.repec.org/RePEc:eee:jfinec:v:104:y:2012:i:2:p:228-250) | Tested, but not a fair test, or too weak to tell | 2026-12-20-learn3-asset-trend |  |
+| Buy currencies that are cheap by prices in the shops | [Menkhoff and others, 2017](https://econpapers.repec.org/RePEc:oup:rfinst:v:30:y:2017:i:2:p:416-441.) | Tested, but not a fair test, or too weak to tell | 2026-12-07-sources-worldbank-fx |  |
 | Own carry only when markets are calm | [Brunnermeier and others, 2008](https://econpapers.repec.org/RePEc:nbr:nberwo:14473) | Not tested | - | Carry with interest put in by month was not possible before; it is now |
 | Follow large traders' positions | [Klitgaard and Weir, 2004](https://econpapers.repec.org/RePEc:fip:fednep:y:2004:i:may:p:17-28:n:v.10no.1) | Not tested | - | Positions since 2006 are stored since src22; never asked |
 | Buy the dollar when its average interest is higher | [Lustig and others, 2014](https://econpapers.repec.org/RePEc:eee:jfinec:v:111:y:2014:i:3:p:527-553) | Not tested | - | Policy rates and pairs are stored; never asked |
@@ -581,7 +582,7 @@ Other tests placed in this market (6):
 
 - 2026-12-05-breakout-rules-history: passed on past data only, and fragile (breakout or new high)
 - 2026-12-05-breakout-rules-forward: live record running (breakout or new high)
-- 2026-12-07-explosive-direction-trend-agree-history: tested, but not a fair test (after an extreme move, a gap or an after-hours move)
+- 2026-12-07-explosive-direction-trend-agree-history: tested, but not a fair test, or too weak to tell (after an extreme move, a gap or an after-hours move)
 - 2026-12-12-sentiment3-media-score-forward: live record running (news, mood and attention)
 - 2026-12-30-sig22-pages-buy-currencies-history: fair test, did not pass (the site's own stock buy rule)
 - 2026-12-02-levels-wait-or-now: passed on past data only, and fragile (when and how to get in or out)
@@ -602,16 +603,16 @@ Other tests placed in this market (6):
 
 | Strategy | Study | What we found | Tests here | Note |
 |---|---|---|---|---|
-| Follow the trend | [Liu and Tsyvinski, 2018](https://econpapers.repec.org/RePEc:nbr:nberwo:24877) | Tested, but not a fair test | 2026-12-20-learn3-asset-trend |  |
-| Own the strongest coins | [Liu and others, 2019](https://econpapers.repec.org/RePEc:nbr:nberwo:25882) | Tested, but not a fair test | 2026-12-08-sig-03-coin-xs-momentum |  |
-| Own the coins that pay for being held | [Schmeling and others, 2023](https://www.bis.org/publ/work1087.htm) | Tested, but not a fair test | 2026-12-08-sig-04-crypto-carry-crash | Two coins' funding only |
+| Follow the trend | [Liu and Tsyvinski, 2018](https://econpapers.repec.org/RePEc:nbr:nberwo:24877) | Tested, but not a fair test, or too weak to tell | 2026-12-20-learn3-asset-trend |  |
+| Own the strongest coins | [Liu and others, 2019](https://econpapers.repec.org/RePEc:nbr:nberwo:25882) | Tested, but not a fair test, or too weak to tell | 2026-12-08-sig-03-coin-xs-momentum |  |
+| Own the coins that pay for being held | [Schmeling and others, 2023](https://www.bis.org/publ/work1087.htm) | Tested, but not a fair test, or too weak to tell | 2026-12-08-sig-04-crypto-carry-crash | Two coins' funding only |
 | Buy the coin and sell its future | [Schmeling and others, 2023](https://www.bis.org/publ/work1087.htm) | Not tested | - | Prices of the coin and its future at the same minute are not stored |
 | Follow how much a coin is used | [Liu and Tsyvinski, 2018](https://econpapers.repec.org/RePEc:nbr:nberwo:24877) | Passed on past data only, and fragile | 2026-12-19-sources2-onchain-history<br>2026-12-07-crypto-dev-history<br>2026-12-07-crypto-dev-forward |  |
 | Follow attention | [Liu and Tsyvinski, 2018](https://econpapers.repec.org/RePEc:nbr:nberwo:24877) | Passed on past data only, and fragile | 2026-12-14-media5-lean-next-move<br>2026-12-07-sentiment-gauges-history<br>2026-12-22-sentiment7-live-record |  |
-| Follow money into the coin funds | - | Tested, but not a fair test | 2026-12-22-sentiment5-btc-fund-flows-history | No study opened |
-| Buy after forced selling | - | Tested, but not a fair test | 2026-12-06-explosive-h8-crypto-flush-history<br>2026-12-06-explosive-h8-crypto-flush-forward | No study opened |
-| Trade the weekend | [Caporale and Plastun, 2017](https://econpapers.repec.org/RePEc:ces:ceswps:_6716) | Tested, but not a fair test | 2026-12-07-history-crypto-weekend |  |
-| Own less when it swings more | [Moreira and Muir, 2016](https://doi.org/10.3386/w22208) | Tested, but not a fair test | 2026-12-30-sig22-coin-cells-batch |  |
+| Follow money into the coin funds | - | Tested, but not a fair test, or too weak to tell | 2026-12-22-sentiment5-btc-fund-flows-history | No study opened |
+| Buy after forced selling | - | Tested, but not a fair test, or too weak to tell | 2026-12-06-explosive-h8-crypto-flush-history<br>2026-12-06-explosive-h8-crypto-flush-forward | No study opened |
+| Trade the weekend | [Caporale and Plastun, 2017](https://econpapers.repec.org/RePEc:ces:ceswps:_6716) | Tested, but not a fair test, or too weak to tell | 2026-12-07-history-crypto-weekend |  |
+| Own less when it swings more | [Moreira and Muir, 2016](https://doi.org/10.3386/w22208) | Tested, but not a fair test, or too weak to tell | 2026-12-30-sig22-coin-cells-batch |  |
 | Buy a price gap between venues | [Makarov and Schoar, 2020](https://econpapers.repec.org/RePEc:eee:jfinec:v:135:y:2020:i:2:p:293-319) | Not tested | - | Prices of several venues at the same second are not stored |
 | Buy after an unusual move | [Liu and Tsyvinski, 2018](https://econpapers.repec.org/RePEc:nbr:nberwo:24877) | Fair test, did not pass | 2026-12-07-explosive-direction-vote-history<br>2026-12-07-explosive-direction-logit-history<br>2026-12-07-explosive-direction-trend-agree-history |  |
 
@@ -625,7 +626,7 @@ Other tests placed in this market (10):
 - 2026-12-07-crypto-drivers-forward: live record running (a model of many inputs)
 - 2026-12-07-buying-windows-forward: live record running (a model of many inputs)
 - 2026-12-07-buying-windows-tiers-forward: live record running (a model of many inputs)
-- 2026-12-30-sig22-pages-buy-coins-history: tested, but not a fair test (the site's own stock buy rule)
+- 2026-12-30-sig22-pages-buy-coins-history: tested, but not a fair test, or too weak to tell (the site's own stock buy rule)
 - 2026-12-02-levels-wait-or-now: passed on past data only, and fragile (when and how to get in or out)
 
 <a id="smallcoins"></a>
@@ -650,11 +651,11 @@ Other tests placed in this market (10):
 | Follow a crowd that pushes one coin | [Xu and Livshits, 2018](https://arxiv.org/abs/1811.10109) | Not tested | - | Messages and minute prices are not stored; the site takes no part in this |
 | Buy a stablecoin below one dollar | [Lyons and Viswanath-Natraj, 2020](https://econpapers.repec.org/RePEc:nbr:nberwo:27136) | Not tested | - | Stablecoin prices are not stored by the minute; the gain is cents and the loss is all of it |
 | Earn interest by lending a stablecoin | [Gudgeon and others, 2020](https://arxiv.org/abs/2006.13922) | Not tested | - | Lending rates are not stored; the risk is the lender failing |
-| Buy last week's losers | [Liu and others, 2019](https://econpapers.repec.org/RePEc:nbr:nberwo:25882) | Tested, but not a fair test | 2026-12-30-sig22-coin-cells-batch |  |
+| Buy last week's losers | [Liu and others, 2019](https://econpapers.repec.org/RePEc:nbr:nberwo:25882) | Tested, but not a fair test, or too weak to tell | 2026-12-30-sig22-coin-cells-batch |  |
 
 Other tests placed in this market (1):
 
-- 2026-12-08-sig-03-coin-xs-momentum: tested, but not a fair test (own the strongest of the group)
+- 2026-12-08-sig-03-coin-xs-momentum: tested, but not a fair test, or too weak to tell (own the strongest of the group)
 
 <a id="options"></a>
 
@@ -672,7 +673,7 @@ Other tests placed in this market (1):
 
 | Strategy | Study | What we found | Tests here | Note |
 |---|---|---|---|---|
-| Sell options because they cost more than the moves that follow | [Carr and Wu, 2009](https://econpapers.repec.org/RePEc:oup:rfinst:v:22:y:2009:i:3:p:1311-1341) | Fair test, did not pass | 2026-12-02-options-implied-swing | Past option prices are not stored |
+| Sell options because they cost more than the moves that follow | [Carr and Wu, 2009](https://econpapers.repec.org/RePEc:oup:rfinst:v:22:y:2009:i:3:p:1311-1341) | Not tested | 2026-12-02-options-implied-swing | Past option prices are not stored |
 | Sell covered calls | - | Not tested | - | Past option prices are not stored; a public index of the idea is not in the store. No study opened |
 | Buy a straddle before results | [Gao and others, 2018](https://econpapers.repec.org/RePEc:cup:jfinqa:v:53:y:2018:i:06:p:2587-2617_00) | Written down, never run | 2026-12-08-sig-07-earnings-realized-vs-implied<br>2026-12-08-catalyst-size-vs-implied-forward | Past option prices are not stored |
 | Follow unusual calls | [Pan and Poteshman, 2006](https://econpapers.repec.org/RePEc:oup:rfinst:v:19:y:2006:i:3:p:871-908) | Live record running | 2026-12-02-options-unusual-forward<br>2026-12-07-options-unusual-strikes-forward<br>2026-12-07-big-calls-forward<br>2026-12-07-unusual-clusters-forward |  |
@@ -739,7 +740,7 @@ Other tests placed in this market (1):
 | Quote both sides and earn the gap | [Bürgi and others, 2025](https://www.karlwhelan.com/Papers/Kalshi.pdf) | Passed on past data only, and fragile | 2026-12-06-paper-market-making<br>2026-12-06-h9-maker-taker-split |  |
 | Follow large trades | [Bürgi and others, 2025](https://www.karlwhelan.com/Papers/Kalshi.pdf) | Live record running | 2026-12-06-large-trade-imbalance |  |
 | Follow the bet's own drift | [Snowberg and Wolfers, 2010](https://econpapers.repec.org/RePEc:nbr:nberwo:15923) | Fair test, did not pass | 2026-12-01-bet-trend-attention<br>2026-12-08-late-favourite-drift-forward<br>2026-12-20-bets7-time-decay-backtest<br>2026-12-20-bets8-time-decay-forward |  |
-| Our own chance on coins against the price | [Breeden and Litzenberger, 1978](https://econpapers.repec.org/RePEc:ucp:jnlbus:v:51:y:1978:i:4:p:621-51) | Tested, but not a fair test | 2026-12-12-m5-btc15-forward<br>2026-12-13-m5-btc15-vs-exchange-forward<br>2026-12-23-models8-btc15-recalibrated-held-out<br>2026-12-26-bp4-btc15-exchange-quote-forward |  |
+| Our own chance on coins against the price | [Breeden and Litzenberger, 1978](https://econpapers.repec.org/RePEc:ucp:jnlbus:v:51:y:1978:i:4:p:621-51) | Tested, but not a fair test, or too weak to tell | 2026-12-12-m5-btc15-forward<br>2026-12-13-m5-btc15-vs-exchange-forward<br>2026-12-23-models8-btc15-recalibrated-held-out<br>2026-12-26-bp4-btc15-exchange-quote-forward |  |
 
 Other tests placed in this market (49):
 
@@ -754,17 +755,17 @@ Other tests placed in this market (49):
 - 2026-12-14-sentiment4-mood-calibration: live record running (news, mood and attention)
 - 2026-12-23-bets14-stance-first-seen-history: fair test, did not pass (news, mood and attention)
 - 2026-12-23-bets14-stance-first-seen-forward: live record running (news, mood and attention)
-- 2026-12-23-weak1-stance-fast-entry-history: tested, but not a fair test (news, mood and attention)
+- 2026-12-23-weak1-stance-fast-entry-history: tested, but not a fair test, or too weak to tell (news, mood and attention)
 - 2026-12-23-weak1-stance-fast-entry-forward: live record running (news, mood and attention)
 - 2026-12-23-weak2-stance-maker-entry-history: written down, never run (news, mood and attention)
 - 2026-12-23-weak2-stance-maker-entry-forward: live record running (news, mood and attention)
 - 2026-12-02-archive-discover-confirm: fair test, did not pass (favourites or long shots by price)
 - 2026-12-14-bets5-verdict-forward: live record running (favourites or long shots by price; two prices for the same thing; an outside source against the price)
-- 2026-12-20-bets7-history-v2-backtest: tested, but not a fair test (favourites or long shots by price)
+- 2026-12-20-bets7-history-v2-backtest: tested, but not a fair test, or too weak to tell (favourites or long shots by price)
 - 2026-12-20-bets8-history-v2-forward: live record running (favourites or long shots by price)
-- 2026-12-20-bets8-history-v3-backtest: tested, but not a fair test (favourites or long shots by price)
-- 2026-12-28-algo15-which-contracts-mispriced-history: tested, but not a fair test (favourites or long shots by price)
-- 2026-12-02-polymarket-onchain-atlas: tested, but not a fair test (favourites or long shots by price)
+- 2026-12-20-bets8-history-v3-backtest: tested, but not a fair test, or too weak to tell (favourites or long shots by price)
+- 2026-12-28-algo15-which-contracts-mispriced-history: tested, but not a fair test, or too weak to tell (favourites or long shots by price)
+- 2026-12-02-polymarket-onchain-atlas: tested, but not a fair test, or too weak to tell (favourites or long shots by price)
 - 2026-12-01-accuracy-audit: fair test, did not pass (correct the price itself)
 - 2026-12-02-live-scorecard-tier-test: fair test, did not pass (correct the price itself)
 - 2026-12-08-sig-08-longshot-by-category-horizon: written down, never run (correct the price itself)
@@ -822,7 +823,7 @@ Other tests placed in this market (44):
 - 2026-12-01-bet-trend-attention: fair test, did not pass (news, mood and attention; the bet's own price trend and time left)
 - 2026-12-14-sentiment4-bet-leadlag: live record running (news, mood and attention)
 - 2026-12-14-sentiment4-mood-calibration: live record running (news, mood and attention)
-- 2026-12-23-weak1-stance-fast-entry-history: tested, but not a fair test (news, mood and attention)
+- 2026-12-23-weak1-stance-fast-entry-history: tested, but not a fair test, or too weak to tell (news, mood and attention)
 - 2026-12-23-weak1-stance-fast-entry-forward: live record running (news, mood and attention)
 - 2026-12-23-weak2-stance-maker-entry-history: written down, never run (news, mood and attention)
 - 2026-12-23-weak2-stance-maker-entry-forward: live record running (news, mood and attention)
@@ -831,12 +832,12 @@ Other tests placed in this market (44):
 - 2026-12-02-kalshi-longshot-fills: fair test, did not pass (favourites or long shots by price; resting orders on both sides)
 - 2026-12-08-favourite-longshot-bands-forward: live record running (favourites or long shots by price)
 - 2026-12-14-bets5-verdict-forward: live record running (favourites or long shots by price; two prices for the same thing; an outside source against the price)
-- 2026-12-20-bets7-history-v2-backtest: tested, but not a fair test (favourites or long shots by price)
+- 2026-12-20-bets7-history-v2-backtest: tested, but not a fair test, or too weak to tell (favourites or long shots by price)
 - 2026-12-20-bets7-time-decay-backtest: fair test, did not pass (favourites or long shots by price; the bet's own price trend and time left)
 - 2026-12-20-bets8-history-v2-forward: live record running (favourites or long shots by price)
-- 2026-12-20-bets8-history-v3-backtest: tested, but not a fair test (favourites or long shots by price)
-- 2026-12-28-algo15-which-contracts-mispriced-history: tested, but not a fair test (favourites or long shots by price)
-- 2026-12-02-polymarket-onchain-atlas: tested, but not a fair test (favourites or long shots by price)
+- 2026-12-20-bets8-history-v3-backtest: tested, but not a fair test, or too weak to tell (favourites or long shots by price)
+- 2026-12-28-algo15-which-contracts-mispriced-history: tested, but not a fair test, or too weak to tell (favourites or long shots by price)
+- 2026-12-02-polymarket-onchain-atlas: tested, but not a fair test, or too weak to tell (favourites or long shots by price)
 - 2026-12-01-better-than-price: fair test, did not pass (correct the price itself)
 - 2026-12-01-accuracy-audit: fair test, did not pass (correct the price itself)
 - 2026-12-02-live-scorecard-tier-test: fair test, did not pass (correct the price itself)
@@ -858,8 +859,8 @@ Other tests placed in this market (44):
 - 2026-12-22-outside3-combination: written down, never run (an outside source against the price)
 - 2026-12-22-outside3-disagreement: live record running (an outside source against the price)
 - 2026-12-08-s4-global-temperature: written down, never run (our own forecast against the price)
-- 2026-12-23-models8-bet-pick-pooled-held-out: tested, but not a fair test (our own forecast against the price)
-- 2026-12-23-models8-bet-pick-recalibrated-held-out: tested, but not a fair test (our own forecast against the price)
+- 2026-12-23-models8-bet-pick-pooled-held-out: tested, but not a fair test, or too weak to tell (our own forecast against the price)
+- 2026-12-23-models8-bet-pick-recalibrated-held-out: tested, but not a fair test, or too weak to tell (our own forecast against the price)
 - 2026-12-23-models8-challengers-forward: live record running (our own forecast against the price)
 - 2026-12-06-h9-maker-taker-split: passed on past data only, and fragile (resting orders on both sides)
 - 2026-12-08-kalshi-dear-maker-tapes-forward: written down, never run (resting orders on both sides)
@@ -903,7 +904,7 @@ Other tests placed in this market (69):
 - 2026-12-14-sentiment4-mood-calibration: live record running (news, mood and attention)
 - 2026-12-23-bets14-stance-first-seen-history: fair test, did not pass (news, mood and attention)
 - 2026-12-23-bets14-stance-first-seen-forward: live record running (news, mood and attention)
-- 2026-12-23-weak1-stance-fast-entry-history: tested, but not a fair test (news, mood and attention)
+- 2026-12-23-weak1-stance-fast-entry-history: tested, but not a fair test, or too weak to tell (news, mood and attention)
 - 2026-12-23-weak1-stance-fast-entry-forward: live record running (news, mood and attention)
 - 2026-12-23-weak2-stance-maker-entry-history: written down, never run (news, mood and attention)
 - 2026-12-23-weak2-stance-maker-entry-forward: live record running (news, mood and attention)
@@ -911,13 +912,13 @@ Other tests placed in this market (69):
 - 2026-11-30-likelier-side: fair test, did not pass (favourites or long shots by price)
 - 2026-12-01-polymarket-cheap-yes: fair test, did not pass (favourites or long shots by price)
 - 2026-12-01-cheap-yes-forward: fair test, did not pass (favourites or long shots by price)
-- 2026-12-02-polymarket-onchain-atlas: tested, but not a fair test (favourites or long shots by price)
+- 2026-12-02-polymarket-onchain-atlas: tested, but not a fair test, or too weak to tell (favourites or long shots by price)
 - 2026-12-14-bets5-verdict-forward: live record running (favourites or long shots by price; two prices for the same thing; an outside source against the price)
-- 2026-12-20-bets7-history-v2-backtest: tested, but not a fair test (favourites or long shots by price)
+- 2026-12-20-bets7-history-v2-backtest: tested, but not a fair test, or too weak to tell (favourites or long shots by price)
 - 2026-12-20-bets7-time-decay-backtest: fair test, did not pass (favourites or long shots by price; the bet's own price trend and time left)
 - 2026-12-20-bets8-history-v2-forward: live record running (favourites or long shots by price)
-- 2026-12-20-bets8-history-v3-backtest: tested, but not a fair test (favourites or long shots by price)
-- 2026-12-28-algo15-which-contracts-mispriced-history: tested, but not a fair test (favourites or long shots by price)
+- 2026-12-20-bets8-history-v3-backtest: tested, but not a fair test, or too weak to tell (favourites or long shots by price)
+- 2026-12-28-algo15-which-contracts-mispriced-history: tested, but not a fair test, or too weak to tell (favourites or long shots by price)
 - 2026-12-01-better-than-price: fair test, did not pass (correct the price itself)
 - 2026-12-01-polymarket-shrink: fair test, did not pass (correct the price itself)
 - 2026-12-01-field-coherence: fair test, did not pass (correct the price itself)
@@ -954,7 +955,7 @@ Other tests placed in this market (69):
 - 2026-12-26-bp3-props-book-v2-forward: live record running (our own forecast against the price)
 - 2026-12-27-algo2-learning-rule-forward: live record running (our own forecast against the price)
 - 2026-12-27-algo4-clv-v2-props-last-price-forward: live record running (our own forecast against the price)
-- 2026-12-28-models11-previous-season-2024-read: tested, but not a fair test (our own forecast against the price)
+- 2026-12-28-models11-previous-season-2024-read: tested, but not a fair test, or too weak to tell (our own forecast against the price)
 - 2026-12-28-algo5-input-census-history: held up, about how much it moves and not about profit (our own forecast against the price)
 - 2026-12-28-algo7-props-line-refresh-history: passed on past data only, and fragile (our own forecast against the price)
 - 2026-12-06-h9-maker-taker-split: passed on past data only, and fragile (resting orders on both sides)
@@ -977,7 +978,7 @@ Other tests placed in this market (69):
 
 | Strategy | Study | What we found | Tests here | Note |
 |---|---|---|---|---|
-| Trade the forecast against the price | - | Tested, but not a fair test | 2026-12-08-sig-01-weather-prob-vs-price<br>2026-12-28-bp13-weather-after-fees-forward<br>2026-12-28-bp13-own-chance-after-fees-history | No study opened |
+| Trade the forecast against the price | - | Tested, but not a fair test, or too weak to tell | 2026-12-08-sig-01-weather-prob-vs-price<br>2026-12-28-bp13-weather-after-fees-forward<br>2026-12-28-bp13-own-chance-after-fees-history | No study opened |
 | Correct the forecast for its station | - | Passed on past data only, and fragile | 2026-12-02-weather-bias-correction<br>2026-12-14-weather-correction-cli-forward<br>2026-12-24-models2-weather-voices-station-shift-forward | No study opened |
 | Use many forecasts together | - | Live record running | 2026-12-25-models3-weather-voices-ensemble-forward<br>2026-12-26-bp5-weather-nbm-centre-forward<br>2026-12-28-algo5-weather-which-model-forward | No study opened |
 | Trade the readings of the day itself | - | Live record running | 2026-12-08-sig-13-weather-intraday-observed<br>2026-12-26-bp4-weather-settlement-day-forward<br>2026-12-24-weak4-weather-observed-today-forward | No study opened |
@@ -999,7 +1000,7 @@ Other tests placed in this market (63):
 - 2026-12-14-sentiment4-mood-calibration: live record running (news, mood and attention)
 - 2026-12-23-bets14-stance-first-seen-history: fair test, did not pass (news, mood and attention)
 - 2026-12-23-bets14-stance-first-seen-forward: live record running (news, mood and attention)
-- 2026-12-23-weak1-stance-fast-entry-history: tested, but not a fair test (news, mood and attention)
+- 2026-12-23-weak1-stance-fast-entry-history: tested, but not a fair test, or too weak to tell (news, mood and attention)
 - 2026-12-23-weak1-stance-fast-entry-forward: live record running (news, mood and attention)
 - 2026-12-23-weak2-stance-maker-entry-history: written down, never run (news, mood and attention)
 - 2026-12-23-weak2-stance-maker-entry-forward: live record running (news, mood and attention)
@@ -1007,11 +1008,11 @@ Other tests placed in this market (63):
 - 2026-12-01-cheap-yes-forward: fair test, did not pass (favourites or long shots by price)
 - 2026-12-02-kalshi-longshot-fills: fair test, did not pass (favourites or long shots by price; resting orders on both sides)
 - 2026-12-14-bets5-verdict-forward: live record running (favourites or long shots by price; an outside source against the price)
-- 2026-12-20-bets7-history-v2-backtest: tested, but not a fair test (favourites or long shots by price)
+- 2026-12-20-bets7-history-v2-backtest: tested, but not a fair test, or too weak to tell (favourites or long shots by price)
 - 2026-12-20-bets7-time-decay-backtest: fair test, did not pass (favourites or long shots by price; the bet's own price trend and time left)
 - 2026-12-20-bets8-history-v2-forward: live record running (favourites or long shots by price)
-- 2026-12-20-bets8-history-v3-backtest: tested, but not a fair test (favourites or long shots by price)
-- 2026-12-28-algo15-which-contracts-mispriced-history: tested, but not a fair test (favourites or long shots by price)
+- 2026-12-20-bets8-history-v3-backtest: tested, but not a fair test, or too weak to tell (favourites or long shots by price)
+- 2026-12-28-algo15-which-contracts-mispriced-history: tested, but not a fair test, or too weak to tell (favourites or long shots by price)
 - 2026-12-02-live-scorecard-tier-test: fair test, did not pass (correct the price itself)
 - 2026-12-08-sig-08-longshot-by-category-horizon: written down, never run (correct the price itself)
 - 2026-12-22-outside1-ladder-history: fair test, did not pass (correct the price itself)

@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Bond strategies, tested once each",
+    changes: [
+      { kind: "feature", text: "Treasury yield pages and bond fund pages now say which bond strategies we tested and what came of each. They also say in plain words how much a bond of 2, 5, 10 or 30 years loses when yields rise by one point." },
+      { kind: "data", text: "The research can now work out what a Treasury bond of a fixed length earned on any day since 1962. The result follows four real bond funds closely, so later bond tests can rest on it." },
+      { kind: "model", text: "Four well-known bond ideas were tested once and none passed, so no bond rating or signal was added." },
+      { kind: "fix", text: "The strategy table no longer counts a failed test of how much a price moves as a fair test of which way it goes. Four kinds of strategy now read \"not tested\" instead of \"did not pass\"." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Bookmaker lines stop at the start of the game",
     changes: [
       { kind: "fix", text: "A bookmaker's line from before a game is no longer compared with a price from during it. Within an hour of the start, or once a game has started, the site shows no flag, pick or fair-value call from that line, and says the line is from before the start." },
