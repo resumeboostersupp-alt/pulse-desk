@@ -184,7 +184,7 @@ Neither a rise nor a fall holds up. The typical stock did much worse than its li
 
 A second program in another language, written from the entry, looked at all 36,152 rises with their ordinary days and like stocks: 272,413 looks. At first 24 differed. The mistake was mine: on a day when a fund had no price, my program took its raw material as risen. It moved one rise in each list. Mended, everything was counted again and no difference is left. The hand check was drawn after that.
 
-The score was also worked out twice. The trades and their results agree. The like stocks' mean differs in 4 of 2,104, 16 of 2,038 and 15 of 1,919 trades; I did not find out why. That is too few to change an answer this far from the line.
+The score was also worked out twice. The trades and their results agree. The like stocks' mean agrees in all but 2 of 6,061. The second program was first missing two of the bench's rules (a like stock with a doubtful price is left out; one with no trade on the last day counts with its last close). I did not find the reason for the last 2.
 
 ## 9. Limits
 
