@@ -1254,7 +1254,7 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, { buys6Check }] = await Promise.all([import("@/lib/db"), import("@/lib/buys6/check.server")]);
             return Response.json(await buys6Check(await getSql()), { headers: { "cache-control": "no-store" } });
           }
-          if (modeArg === "bets-funnel" || ["", "-on", "-off"].some((x) => modeArg === `chance-reading${x}` || modeArg === `outside-view-2${x}`) || modeArg === "outside-view-2-make") {
+          if (modeArg && (modeArg === "bets-funnel" || modeArg === "outside-view-2-make" || ["", "-on", "-off"].some((x) => modeArg === `chance-reading${x}` || modeArg === `outside-view-2${x}`))) {
             // kpm156: why a board has no BUY (bets-funnel, read only); the switch of the re-reads' free places
             // (chance-reading); version 2 of the outside view: its switch and counts, and -make, the half-hourly step of
             // bets-grade.yml (dry=1 keeps nothing). Stored rows only: no exchange is asked, no ending of a bet is read.
