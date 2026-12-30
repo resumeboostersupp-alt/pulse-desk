@@ -1,0 +1,2146 @@
+{
+ "registerId": "2026-12-30-cause5-what-the-results-said",
+ "lines": {
+  "q": 0.05,
+  "gap": 10,
+  "gapEach": 5,
+  "day": 1,
+  "dayEach": 0.5,
+  "big": 100,
+  "days": 300,
+  "clip": 0.005,
+  "ruleP": 0.05,
+  "ruleBig": 50,
+  "ruleGain": 5,
+  "ruleTop": 0.2,
+  "others": 1700
+ },
+ "all": {
+  "n": 41308,
+  "jumped": 41.90472,
+  "fell": 41.59001,
+  "big": 3449,
+  "rose": 50.18846,
+  "mean": 0.09782,
+  "left": [
+   {
+    "h": 1,
+    "n": 40828,
+    "overSpy": 0.02057,
+    "overLike": 0.02387,
+    "cost": 0.65169,
+    "afterCosts": -0.62781,
+    "parts": [
+     -0.63068,
+     -0.62305
+    ]
+   },
+   {
+    "h": 5,
+    "n": 40758,
+    "overSpy": 0.00407,
+    "overLike": -0.0027,
+    "cost": 0.65176,
+    "afterCosts": -0.65446,
+    "parts": [
+     -0.69072,
+     -0.59394
+    ]
+   },
+   {
+    "h": 21,
+    "n": 39090,
+    "overSpy": 0.11958,
+    "overLike": -0.13369,
+    "cost": 0.65187,
+    "afterCosts": -0.78556,
+    "parts": [
+     -0.81666,
+     -0.72823
+    ]
+   }
+  ]
+ },
+ "family": {
+  "own": 75,
+  "others": 1646
+ },
+ "features": {
+  "sales": {
+   "days": {
+    "better": {
+     "n": 3128,
+     "jumped": 85.03836,
+     "fell": 58.50384
+    },
+    "worse": {
+     "n": 2255,
+     "jumped": 44.3459,
+     "fell": 66.96231
+    }
+   },
+   "big": {
+    "better": {
+     "n": 449,
+     "rose": 59.24276
+    },
+    "worse": {
+     "n": 251,
+     "rose": 39.84064
+    },
+    "gap": 29.03634,
+    "se": 5.40312,
+    "p": 0,
+    "n": 700,
+    "parts": [
+     31.27318,
+     28.6297
+    ],
+    "months": 59,
+    "q": 0.00008,
+    "word": "tells them apart"
+   },
+   "day": {
+    "better": {
+     "n": 3128,
+     "mean": 0.98593
+    },
+    "worse": {
+     "n": 2255,
+     "mean": -1.30418
+    },
+    "gap": 3.36668,
+    "se": 0.40006,
+    "p": 0,
+    "n": 5383,
+    "parts": [
+     3.23661,
+     3.83755
+    ],
+    "months": 67,
+    "q": 0,
+    "word": "moves the average"
+   },
+   "thereByTheOpen": {
+    "better": {
+     "rises": 0.64148,
+     "falls": 0.60984
+    },
+    "worse": {
+     "rises": 0.57707,
+     "falls": 0.63093
+    }
+   },
+   "left": [
+    {
+     "h": 1,
+     "n": 3098,
+     "overSpy": -0.11928,
+     "overLike": -0.11173,
+     "cost": 0.64066,
+     "afterCosts": -0.75238,
+     "p": 1,
+     "parts": [
+      -0.75288,
+      -0.75148
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 5,
+     "n": 3094,
+     "overSpy": -0.08779,
+     "overLike": 0.06384,
+     "cost": 0.64084,
+     "afterCosts": -0.577,
+     "p": 0.99994,
+     "parts": [
+      -0.63708,
+      -0.46747
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 21,
+     "n": 3033,
+     "overSpy": -0.50755,
+     "overLike": -0.57709,
+     "cost": 0.64078,
+     "afterCosts": -1.21787,
+     "p": 1,
+     "parts": [
+      -1.14428,
+      -1.35665
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    }
+   ],
+   "leftWorse": [
+    {
+     "h": 1,
+     "n": 2223,
+     "overSpy": 0.1059,
+     "overLike": 0.06744,
+     "cost": 0.68129
+    },
+    {
+     "h": 5,
+     "n": 2222,
+     "overSpy": 0.21,
+     "overLike": 0.16348,
+     "cost": 0.68137
+    },
+    {
+     "h": 21,
+     "n": 2177,
+     "overSpy": 0.78861,
+     "overLike": 0.07471,
+     "cost": 0.68052
+    }
+   ]
+  },
+  "pace": {
+   "days": {
+    "better": {
+     "n": 2636,
+     "jumped": 84.97724,
+     "fell": 37.93627
+    },
+    "worse": {
+     "n": 2657,
+     "jumped": 40.27098,
+     "fell": 83.17651
+    }
+   },
+   "big": {
+    "better": {
+     "n": 324,
+     "rose": 69.1358
+    },
+    "worse": {
+     "n": 328,
+     "rose": 32.62195
+    },
+    "gap": 41.51594,
+    "se": 3.70641,
+    "p": 0,
+    "n": 652,
+    "parts": [
+     38.02701,
+     44.00663
+    ],
+    "months": 59,
+    "q": 0,
+    "word": "tells them apart"
+   },
+   "day": {
+    "better": {
+     "n": 2636,
+     "mean": 1.69963
+    },
+    "worse": {
+     "n": 2657,
+     "mean": -1.77215
+    },
+    "gap": 4.25862,
+    "se": 0.34248,
+    "p": 0,
+    "n": 5293,
+    "parts": [
+     3.64489,
+     5.2652
+    ],
+    "months": 67,
+    "q": 0,
+    "word": "moves the average"
+   },
+   "thereByTheOpen": {
+    "better": {
+     "rises": 0.66077,
+     "falls": 0.55406
+    },
+    "worse": {
+     "rises": 0.55334,
+     "falls": 0.67654
+    }
+   },
+   "left": [
+    {
+     "h": 1,
+     "n": 2605,
+     "overSpy": 0.13028,
+     "overLike": 0.06566,
+     "cost": 0.66689,
+     "afterCosts": -0.60123,
+     "p": 1,
+     "parts": [
+      -0.55456,
+      -0.68069
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 5,
+     "n": 2603,
+     "overSpy": 0.21512,
+     "overLike": 0.15877,
+     "cost": 0.66702,
+     "afterCosts": -0.50825,
+     "p": 0.99966,
+     "parts": [
+      -0.54753,
+      -0.44125
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 21,
+     "n": 2549,
+     "overSpy": 0.92078,
+     "overLike": -0.01209,
+     "cost": 0.66703,
+     "afterCosts": -0.67912,
+     "p": 0.98253,
+     "parts": [
+      -0.41359,
+      -1.14847
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    }
+   ],
+   "leftWorse": [
+    {
+     "h": 1,
+     "n": 2634,
+     "overSpy": -0.21629,
+     "overLike": -0.14625,
+     "cost": 0.66913
+    },
+    {
+     "h": 5,
+     "n": 2631,
+     "overSpy": -0.19747,
+     "overLike": -0.0494,
+     "cost": 0.66914
+    },
+    {
+     "h": 21,
+     "n": 2566,
+     "overSpy": -0.71255,
+     "overLike": -0.30302,
+     "cost": 0.66845
+    }
+   ]
+  },
+  "profit": {
+   "days": {
+    "better": {
+     "n": 5925,
+     "jumped": 73.24895,
+     "fell": 44.72574
+    },
+    "worse": {
+     "n": 4516,
+     "jumped": 36.31532,
+     "fell": 68.86625
+    }
+   },
+   "big": {
+    "better": {
+     "n": 699,
+     "rose": 62.0887
+    },
+    "worse": {
+     "n": 475,
+     "rose": 34.52632
+    },
+    "gap": 28.49111,
+    "se": 3.2192,
+    "p": 0,
+    "n": 1174,
+    "parts": [
+     28.68942,
+     28.97781
+    ],
+    "months": 64,
+    "q": 0,
+    "word": "tells them apart"
+   },
+   "day": {
+    "better": {
+     "n": 5925,
+     "mean": 1.06777
+    },
+    "worse": {
+     "n": 4516,
+     "mean": -1.34073
+    },
+    "gap": 2.56952,
+    "se": 0.25608,
+    "p": 0,
+    "n": 10441,
+    "parts": [
+     2.46499,
+     2.74798
+    ],
+    "months": 68,
+    "q": 0,
+    "word": "moves the average"
+   },
+   "thereByTheOpen": {
+    "better": {
+     "rises": 0.59687,
+     "falls": 0.64043
+    },
+    "worse": {
+     "rises": 0.56263,
+     "falls": 0.66399
+    }
+   },
+   "left": [
+    {
+     "h": 1,
+     "n": 5846,
+     "overSpy": -0.06791,
+     "overLike": -0.05833,
+     "cost": 0.6498,
+     "afterCosts": -0.70813,
+     "p": 1,
+     "parts": [
+      -0.74048,
+      -0.67415
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 5,
+     "n": 5836,
+     "overSpy": -0.14086,
+     "overLike": -0.02757,
+     "cost": 0.6498,
+     "afterCosts": -0.67737,
+     "p": 1,
+     "parts": [
+      -0.79899,
+      -0.54925
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 21,
+     "n": 5409,
+     "overSpy": 0.11122,
+     "overLike": -0.27777,
+     "cost": 0.6497,
+     "afterCosts": -0.92747,
+     "p": 0.99998,
+     "parts": [
+      -1.27011,
+      -0.50836
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    }
+   ],
+   "leftWorse": [
+    {
+     "h": 1,
+     "n": 4465,
+     "overSpy": 0.09254,
+     "overLike": 0.10998,
+     "cost": 0.67514
+    },
+    {
+     "h": 5,
+     "n": 4463,
+     "overSpy": 0.01128,
+     "overLike": 0.10087,
+     "cost": 0.67522
+    },
+    {
+     "h": 21,
+     "n": 4181,
+     "overSpy": 0.31624,
+     "overLike": -0.02362,
+     "cost": 0.67574
+    }
+   ]
+  },
+  "margin": {
+   "days": {
+    "better": {
+     "n": 2111,
+     "jumped": 87.63619,
+     "fell": 63.95073
+    },
+    "worse": {
+     "n": 1790,
+     "jumped": 45.2514,
+     "fell": 77.09497
+    }
+   },
+   "big": {
+    "better": {
+     "n": 320,
+     "rose": 57.8125
+    },
+    "worse": {
+     "n": 219,
+     "rose": 36.9863
+    },
+    "gap": 20.90195,
+    "se": 4.64192,
+    "p": 0.00004,
+    "n": 539,
+    "parts": [
+     29.31965,
+     16.18814
+    ],
+    "months": 55,
+    "q": 0.00249,
+    "word": "tells them apart"
+   },
+   "day": {
+    "better": {
+     "n": 2111,
+     "mean": 1.14624
+    },
+    "worse": {
+     "n": 1790,
+     "mean": -1.46034
+    },
+    "gap": 2.7513,
+    "se": 0.34408,
+    "p": 0,
+    "n": 3901,
+    "parts": [
+     2.59157,
+     3.0327
+    ],
+    "months": 68,
+    "q": 0,
+    "word": "moves the average"
+   },
+   "thereByTheOpen": {
+    "better": {
+     "rises": 0.6421,
+     "falls": 0.61313
+    },
+    "worse": {
+     "rises": 0.60928,
+     "falls": 0.68572
+    }
+   },
+   "left": [
+    {
+     "h": 1,
+     "n": 2094,
+     "overSpy": -0.06639,
+     "overLike": -0.07725,
+     "cost": 0.66129,
+     "afterCosts": -0.73854,
+     "p": 1,
+     "parts": [
+      -0.76798,
+      -0.69925
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 5,
+     "n": 2090,
+     "overSpy": -0.16192,
+     "overLike": 0.02796,
+     "cost": 0.6616,
+     "afterCosts": -0.63364,
+     "p": 0.99979,
+     "parts": [
+      -0.85952,
+      -0.33206
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 21,
+     "n": 1945,
+     "overSpy": 0.0516,
+     "overLike": -0.30628,
+     "cost": 0.6617,
+     "afterCosts": -0.96797,
+     "p": 0.99429,
+     "parts": [
+      -1.24542,
+      -0.53162
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    }
+   ],
+   "leftWorse": [
+    {
+     "h": 1,
+     "n": 1771,
+     "overSpy": -0.00075,
+     "overLike": 0.00553,
+     "cost": 0.67688
+    },
+    {
+     "h": 5,
+     "n": 1770,
+     "overSpy": -0.10053,
+     "overLike": -0.05644,
+     "cost": 0.67698
+    },
+    {
+     "h": 21,
+     "n": 1664,
+     "overSpy": 0.668,
+     "overLike": 0.216,
+     "cost": 0.67773
+    }
+   ]
+  },
+  "raised": {
+   "days": {
+    "better": {
+     "n": 3831,
+     "jumped": 80.65779,
+     "fell": 28.97416
+    },
+    "worse": {
+     "n": 19295,
+     "jumped": 44.98575,
+     "fell": 51.30863
+    }
+   },
+   "big": {
+    "better": {
+     "n": 420,
+     "rose": 73.57143
+    },
+    "worse": {
+     "n": 1858,
+     "rose": 46.7169
+    },
+    "gap": 28.77799,
+    "se": 2.69537,
+    "p": 0,
+    "n": 2278,
+    "parts": [
+     26.51841,
+     30.51239
+    ],
+    "months": 68,
+    "q": 0,
+    "word": "tells them apart"
+   },
+   "day": {
+    "better": {
+     "n": 3831,
+     "mean": 2.12805
+    },
+    "worse": {
+     "n": 19295,
+     "mean": -0.19536
+    },
+    "gap": 2.54952,
+    "se": 0.22064,
+    "p": 0,
+    "n": 23126,
+    "parts": [
+     1.9602,
+     3.26031
+    ],
+    "months": 69,
+    "q": 0,
+    "word": "moves the average"
+   },
+   "thereByTheOpen": {
+    "better": {
+     "rises": 0.65681,
+     "falls": 0.6177
+    },
+    "worse": {
+     "rises": 0.55951,
+     "falls": 0.63947
+    }
+   },
+   "left": [
+    {
+     "h": 1,
+     "n": 3786,
+     "overSpy": -0.02384,
+     "overLike": -0.0442,
+     "cost": 0.61021,
+     "afterCosts": -0.65441,
+     "p": 1,
+     "parts": [
+      -0.62115,
+      -0.69193
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 5,
+     "n": 3774,
+     "overSpy": -0.16764,
+     "overLike": -0.02703,
+     "cost": 0.61036,
+     "afterCosts": -0.63739,
+     "p": 1,
+     "parts": [
+      -0.569,
+      -0.71506
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    }
+   ],
+   "leftWorse": [
+    {
+     "h": 1,
+     "n": 19088,
+     "overSpy": 0.01077,
+     "overLike": 0.01153,
+     "cost": 0.67049
+    },
+    {
+     "h": 5,
+     "n": 19062,
+     "overSpy": -0.03658,
+     "overLike": -0.04992,
+     "cost": 0.67055
+    }
+   ]
+  },
+  "cash": {
+   "days": {
+    "better": {
+     "n": 3266,
+     "jumped": 74.40294,
+     "fell": 61.84936
+    },
+    "worse": {
+     "n": 3456,
+     "jumped": 59.02778,
+     "fell": 65.68287
+    }
+   },
+   "big": {
+    "better": {
+     "n": 445,
+     "rose": 54.60674
+    },
+    "worse": {
+     "n": 431,
+     "rose": 47.33179
+    },
+    "gap": 6.42731,
+    "se": 3.35184,
+    "p": 0.05575,
+    "n": 876,
+    "parts": [
+     -2.38763,
+     11.15433
+    ],
+    "months": 62,
+    "q": 1,
+    "word": "does not tell them apart clearly"
+   },
+   "day": {
+    "better": {
+     "n": 3266,
+     "mean": 0.47124
+    },
+    "worse": {
+     "n": 3456,
+     "mean": -0.45674
+    },
+    "gap": 0.90479,
+    "se": 0.25639,
+    "p": 0.00056,
+    "n": 6722,
+    "parts": [
+     0.3266,
+     1.52882
+    ],
+    "months": 68,
+    "q": 0.03706,
+    "word": "does not move it clearly"
+   },
+   "thereByTheOpen": {
+    "better": {
+     "rises": 0.59693,
+     "falls": 0.69776
+    },
+    "worse": {
+     "rises": 0.60307,
+     "falls": 0.62081
+    }
+   },
+   "left": [
+    {
+     "h": 1,
+     "n": 3225,
+     "overSpy": 0.0315,
+     "overLike": 0.02101,
+     "cost": 0.67783,
+     "afterCosts": -0.65682,
+     "p": 1,
+     "parts": [
+      -0.5104,
+      -0.81763
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 5,
+     "n": 3221,
+     "overSpy": -0.10231,
+     "overLike": 0.0161,
+     "cost": 0.67751,
+     "afterCosts": -0.6614,
+     "p": 1,
+     "parts": [
+      -0.60469,
+      -0.72377
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 21,
+     "n": 2989,
+     "overSpy": 0.39576,
+     "overLike": -0.04269,
+     "cost": 0.67723,
+     "afterCosts": -0.71993,
+     "p": 0.98165,
+     "parts": [
+      -0.95424,
+      -0.42124
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    }
+   ],
+   "leftWorse": [
+    {
+     "h": 1,
+     "n": 3415,
+     "overSpy": -0.1216,
+     "overLike": -0.10514,
+     "cost": 0.6746
+    },
+    {
+     "h": 5,
+     "n": 3409,
+     "overSpy": -0.05346,
+     "overLike": 0.04362,
+     "cost": 0.67476
+    },
+    {
+     "h": 21,
+     "n": 3141,
+     "overSpy": 0.16832,
+     "overLike": -0.24458,
+     "cost": 0.67654
+    }
+   ]
+  },
+  "debt": {
+   "days": {
+    "better": {
+     "n": 1071,
+     "jumped": 69.0943,
+     "fell": 46.68534
+    },
+    "worse": {
+     "n": 1028,
+     "jumped": 44.74708,
+     "fell": 69.06615
+    }
+   },
+   "big": {
+    "better": {
+     "n": 124,
+     "rose": 59.67742
+    },
+    "worse": {
+     "n": 117,
+     "rose": 39.31624
+    },
+    "gap": 20.37261,
+    "se": 6.57261,
+    "p": 0.00341,
+    "n": 241,
+    "parts": [
+     10.67474,
+     24.99438
+    ],
+    "months": 44,
+    "q": 0.1835,
+    "word": "does not tell them apart clearly"
+   },
+   "day": {
+    "better": {
+     "n": 1071,
+     "mean": 1.03433
+    },
+    "worse": {
+     "n": 1028,
+     "mean": -1.20211
+    },
+    "gap": 2.38441,
+    "se": 0.4918,
+    "p": 0.00001,
+    "n": 2099,
+    "parts": [
+     1.48615,
+     3.3965
+    ],
+    "months": 66,
+    "q": 0.00058,
+    "word": "moves the average"
+   },
+   "thereByTheOpen": {
+    "better": {
+     "rises": 0.58378,
+     "falls": 0.59944
+    },
+    "worse": {
+     "rises": 0.49511,
+     "falls": 0.65659
+    }
+   },
+   "left": [
+    {
+     "h": 1,
+     "n": 1052,
+     "overSpy": 0.17677,
+     "overLike": 0.15669,
+     "cost": 0.66968,
+     "afterCosts": -0.51298,
+     "p": 0.99995,
+     "parts": [
+      -0.62153,
+      -0.35659
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 5,
+     "n": 1052,
+     "overSpy": 0.4846,
+     "overLike": 0.4222,
+     "cost": 0.66968,
+     "afterCosts": -0.24748,
+     "p": 0.83865,
+     "parts": [
+      -0.43982,
+      0.02965
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 21,
+     "n": 987,
+     "overSpy": 0.88726,
+     "overLike": 0.14508,
+     "cost": 0.66971,
+     "afterCosts": -0.52463,
+     "p": 0.85524,
+     "parts": [
+      -0.6168,
+      -0.37092
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    }
+   ],
+   "leftWorse": [
+    {
+     "h": 1,
+     "n": 1016,
+     "overSpy": -0.2255,
+     "overLike": -0.09742,
+     "cost": 0.65305
+    },
+    {
+     "h": 5,
+     "n": 1014,
+     "overSpy": -0.31732,
+     "overLike": -0.0616,
+     "cost": 0.65335
+    },
+    {
+     "h": 21,
+     "n": 939,
+     "overSpy": 0.49657,
+     "overLike": -0.18329,
+     "cost": 0.65149
+    }
+   ]
+  },
+  "shares": {
+   "days": {
+    "better": {
+     "n": 1565,
+     "jumped": 65.17572,
+     "fell": 68.37061
+    },
+    "worse": {
+     "n": 1487,
+     "jumped": 64.55952,
+     "fell": 58.50706
+    }
+   },
+   "big": {
+    "better": {
+     "n": 209,
+     "rose": 48.80383
+    },
+    "worse": {
+     "n": 183,
+     "rose": 52.45902
+    },
+    "gap": -0.90385,
+    "se": 5.94303,
+    "p": 0.87923,
+    "n": 392,
+    "parts": [
+     4.51871,
+     -1.4275
+    ],
+    "months": 57,
+    "q": 1,
+    "word": "does not tell them apart clearly"
+   },
+   "day": {
+    "better": {
+     "n": 1565,
+     "mean": 0.30277
+    },
+    "worse": {
+     "n": 1487,
+     "mean": 0.20795
+    },
+    "gap": 0.03345,
+    "se": 0.43109,
+    "p": 0.93817,
+    "n": 3052,
+    "parts": [
+     -0.26074,
+     0.23531
+    ],
+    "months": 68,
+    "q": 1,
+    "word": "does not move it clearly"
+   },
+   "thereByTheOpen": {
+    "better": {
+     "rises": 0.61147,
+     "falls": 0.81806
+    },
+    "worse": {
+     "rises": 0.5369,
+     "falls": 0.6197
+    }
+   },
+   "left": [
+    {
+     "h": 1,
+     "n": 1547,
+     "overSpy": 0.28235,
+     "overLike": 0.24635,
+     "cost": 0.62266,
+     "afterCosts": -0.37631,
+     "p": 1,
+     "parts": [
+      -0.37069,
+      -0.38149
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 5,
+     "n": 1541,
+     "overSpy": 0.43699,
+     "overLike": 0.48958,
+     "cost": 0.62313,
+     "afterCosts": -0.13355,
+     "p": 0.74298,
+     "parts": [
+      -0.28044,
+      0.0025
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 21,
+     "n": 1433,
+     "overSpy": 0.59302,
+     "overLike": 0.56759,
+     "cost": 0.62107,
+     "afterCosts": -0.05348,
+     "p": 0.55573,
+     "parts": [
+      -0.88163,
+      0.81613
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    }
+   ],
+   "leftWorse": [
+    {
+     "h": 1,
+     "n": 1459,
+     "overSpy": -0.08598,
+     "overLike": -0.06723,
+     "cost": 0.6842
+    },
+    {
+     "h": 5,
+     "n": 1457,
+     "overSpy": -0.27407,
+     "overLike": -0.21584,
+     "cost": 0.68377
+    },
+    {
+     "h": 21,
+     "n": 1330,
+     "overSpy": 0.56574,
+     "overLike": -0.78645,
+     "cost": 0.68308
+    }
+   ]
+  },
+  "tone": {
+   "days": {
+    "better": {
+     "n": 3619,
+     "jumped": 63.55347,
+     "fell": 37.85576
+    },
+    "worse": {
+     "n": 3420,
+     "jumped": 41.22807,
+     "fell": 69.59064
+    }
+   },
+   "big": {
+    "better": {
+     "n": 367,
+     "rose": 62.6703
+    },
+    "worse": {
+     "n": 379,
+     "rose": 37.20317
+    },
+    "gap": 25.1529,
+    "se": 3.83081,
+    "p": 0,
+    "n": 746,
+    "parts": [
+     25.04467,
+     24.9503
+    ],
+    "months": 67,
+    "q": 0,
+    "word": "tells them apart"
+   },
+   "day": {
+    "better": {
+     "n": 3619,
+     "mean": 1.06763
+    },
+    "worse": {
+     "n": 3420,
+     "mean": -1.03258
+    },
+    "gap": 2.12448,
+    "se": 0.26275,
+    "p": 0,
+    "n": 7039,
+    "parts": [
+     2.02004,
+     2.3133
+    ],
+    "months": 68,
+    "q": 0,
+    "word": "moves the average"
+   },
+   "thereByTheOpen": {
+    "better": {
+     "rises": 0.61492,
+     "falls": 0.63959
+    },
+    "worse": {
+     "rises": 0.50757,
+     "falls": 0.63626
+    }
+   },
+   "left": [
+    {
+     "h": 1,
+     "n": 3582,
+     "overSpy": 0.02056,
+     "overLike": 0.02179,
+     "cost": 0.67302,
+     "afterCosts": -0.65123,
+     "p": 1,
+     "parts": [
+      -0.61382,
+      -0.7241
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 5,
+     "n": 3576,
+     "overSpy": -0.09287,
+     "overLike": -0.05615,
+     "cost": 0.6731,
+     "afterCosts": -0.72925,
+     "p": 1,
+     "parts": [
+      -0.68177,
+      -0.82197
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    }
+   ],
+   "leftWorse": [
+    {
+     "h": 1,
+     "n": 3380,
+     "overSpy": -0.0583,
+     "overLike": -0.10193,
+     "cost": 0.67959
+    },
+    {
+     "h": 5,
+     "n": 3373,
+     "overSpy": -0.14057,
+     "overLike": -0.09176,
+     "cost": 0.67959
+    }
+   ]
+  },
+  "last": {
+   "days": {
+    "better": {
+     "n": 3603,
+     "jumped": 95.19845,
+     "fell": 91.31279
+    },
+    "worse": {
+     "n": 3208,
+     "jumped": 101.93267,
+     "fell": 98.50374
+    }
+   },
+   "big": {
+    "better": {
+     "n": 672,
+     "rose": 51.04167
+    },
+    "worse": {
+     "n": 643,
+     "rose": 50.85537
+    },
+    "gap": 1.80366,
+    "se": 3.10945,
+    "p": 0.56391,
+    "n": 1315,
+    "parts": [
+     -3.27658,
+     5.37262
+    ],
+    "months": 65,
+    "q": 1,
+    "word": "does not tell them apart clearly"
+   },
+   "day": {
+    "better": {
+     "n": 3603,
+     "mean": 0.09704
+    },
+    "worse": {
+     "n": 3208,
+     "mean": 0.17239
+    },
+    "gap": 0.14209,
+    "se": 0.32277,
+    "p": 0.65982,
+    "n": 6811,
+    "parts": [
+     -0.27705,
+     0.49427
+    ],
+    "months": 68,
+    "q": 1,
+    "word": "does not move it clearly"
+   },
+   "thereByTheOpen": {
+    "better": {
+     "rises": 0.65107,
+     "falls": 0.59551
+    },
+    "worse": {
+     "rises": 0.60679,
+     "falls": 0.72196
+    }
+   },
+   "left": [
+    {
+     "h": 1,
+     "n": 3556,
+     "overSpy": -0.12922,
+     "overLike": -0.10719,
+     "cost": 0.66936,
+     "afterCosts": -0.77655,
+     "p": 1,
+     "parts": [
+      -0.8203,
+      -0.73411
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 5,
+     "n": 3548,
+     "overSpy": -0.23189,
+     "overLike": -0.16027,
+     "cost": 0.66953,
+     "afterCosts": -0.82981,
+     "p": 1,
+     "parts": [
+      -0.70077,
+      -0.9554
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 21,
+     "n": 3301,
+     "overSpy": -0.0631,
+     "overLike": -0.45182,
+     "cost": 0.66957,
+     "afterCosts": -1.12139,
+     "p": 0.99999,
+     "parts": [
+      -1.14076,
+      -1.09987
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    }
+   ],
+   "leftWorse": [
+    {
+     "h": 1,
+     "n": 3148,
+     "overSpy": 0.15421,
+     "overLike": 0.11375,
+     "cost": 0.67551
+    },
+    {
+     "h": 5,
+     "n": 3136,
+     "overSpy": -0.25097,
+     "overLike": -0.17216,
+     "cost": 0.6753
+    },
+    {
+     "h": 21,
+     "n": 2927,
+     "overSpy": 0.00109,
+     "overLike": -0.43073,
+     "cost": 0.67612
+    }
+   ]
+  },
+  "sales+profit": {
+   "days": {
+    "better": {
+     "n": 1808,
+     "jumped": 96.23894,
+     "fell": 54.20354
+    },
+    "worse": {
+     "n": 1357,
+     "jumped": 30.95063,
+     "fell": 78.85041
+    }
+   },
+   "big": {
+    "better": {
+     "n": 272,
+     "rose": 63.97059
+    },
+    "worse": {
+     "n": 149,
+     "rose": 28.18792
+    },
+    "gap": 41.90249,
+    "se": 6.80473,
+    "p": 0,
+    "n": 421,
+    "parts": [
+     41.36613,
+     44.81681
+    ],
+    "months": 57,
+    "q": 0.00001,
+    "word": "tells them apart"
+   },
+   "day": {
+    "better": {
+     "n": 1808,
+     "mean": 1.53959
+    },
+    "worse": {
+     "n": 1357,
+     "mean": -2.16773
+    },
+    "gap": 4.68777,
+    "se": 0.51767,
+    "p": 0,
+    "n": 3165,
+    "parts": [
+     4.23516,
+     5.77134
+    ],
+    "months": 66,
+    "q": 0,
+    "word": "moves the average"
+   },
+   "thereByTheOpen": {
+    "better": {
+     "rises": 0.65159,
+     "falls": 0.60373
+    },
+    "worse": {
+     "rises": 0.55085,
+     "falls": 0.62847
+    }
+   },
+   "left": [
+    {
+     "h": 1,
+     "n": 1786,
+     "overSpy": -0.22077,
+     "overLike": -0.20682,
+     "cost": 0.63858,
+     "afterCosts": -0.8454,
+     "p": 1,
+     "parts": [
+      -0.85011,
+      -0.83786
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 5,
+     "n": 1783,
+     "overSpy": -0.32511,
+     "overLike": -0.15129,
+     "cost": 0.63881,
+     "afterCosts": -0.7901,
+     "p": 0.99998,
+     "parts": [
+      -0.87036,
+      -0.66146
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 21,
+     "n": 1754,
+     "overSpy": -0.37777,
+     "overLike": -0.5732,
+     "cost": 0.63854,
+     "afterCosts": -1.21174,
+     "p": 0.99988,
+     "parts": [
+      -1.4505,
+      -0.81789
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    }
+   ],
+   "leftWorse": [
+    {
+     "h": 1,
+     "n": 1343,
+     "overSpy": 0.10089,
+     "overLike": 0.09282,
+     "cost": 0.68894
+    },
+    {
+     "h": 5,
+     "n": 1342,
+     "overSpy": 0.20747,
+     "overLike": 0.19821,
+     "cost": 0.68908
+    },
+    {
+     "h": 21,
+     "n": 1309,
+     "overSpy": 0.83664,
+     "overLike": 0.10554,
+     "cost": 0.68755
+    }
+   ]
+  },
+  "profit+pace": {
+   "days": {
+    "better": {
+     "n": 1395,
+     "jumped": 103.22581,
+     "fell": 27.24014
+    },
+    "worse": {
+     "n": 1149,
+     "jumped": 27.8503,
+     "fell": 94.8651
+    }
+   },
+   "big": {
+    "better": {
+     "n": 182,
+     "rose": 79.12088
+    },
+    "worse": {
+     "n": 141,
+     "rose": 22.69504
+    },
+    "gap": 58.1775,
+    "se": 4.83389,
+    "p": 0,
+    "n": 323,
+    "parts": [
+     58.06251,
+     57.19859
+    ],
+    "months": 49,
+    "q": 0,
+    "word": "tells them apart"
+   },
+   "day": {
+    "better": {
+     "n": 1395,
+     "mean": 2.68809
+    },
+    "worse": {
+     "n": 1149,
+     "mean": -3.01969
+    },
+    "gap": 6.14083,
+    "se": 0.46301,
+    "p": 0,
+    "n": 2544,
+    "parts": [
+     5.33328,
+     7.41871
+    ],
+    "months": 66,
+    "q": 0,
+    "word": "moves the average"
+   },
+   "thereByTheOpen": {
+    "better": {
+     "rises": 0.68984,
+     "falls": 0.56407
+    },
+    "worse": {
+     "rises": 0.49976,
+     "falls": 0.68274
+    }
+   },
+   "left": [
+    {
+     "h": 1,
+     "n": 1376,
+     "overSpy": -0.04883,
+     "overLike": -0.04282,
+     "cost": 0.66552,
+     "afterCosts": -0.70833,
+     "p": 1,
+     "parts": [
+      -0.73413,
+      -0.66534
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 5,
+     "n": 1375,
+     "overSpy": -0.18822,
+     "overLike": -0.11187,
+     "cost": 0.66564,
+     "afterCosts": -0.77751,
+     "p": 0.99996,
+     "parts": [
+      -0.83186,
+      -0.68674
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 21,
+     "n": 1348,
+     "overSpy": 0.39669,
+     "overLike": -0.29009,
+     "cost": 0.66487,
+     "afterCosts": -0.95497,
+     "p": 0.9964,
+     "parts": [
+      -1.02342,
+      -0.83701
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    }
+   ],
+   "leftWorse": [
+    {
+     "h": 1,
+     "n": 1139,
+     "overSpy": -0.03539,
+     "overLike": 0.04882,
+     "cost": 0.68042
+    },
+    {
+     "h": 5,
+     "n": 1138,
+     "overSpy": -0.17545,
+     "overLike": 0.06115,
+     "cost": 0.68058
+    },
+    {
+     "h": 21,
+     "n": 1111,
+     "overSpy": -0.58333,
+     "overLike": -0.02718,
+     "cost": 0.67957
+    }
+   ]
+  },
+  "profit+raised": {
+   "days": {
+    "better": {
+     "n": 838,
+     "jumped": 120.52506,
+     "fell": 31.02625
+    },
+    "worse": {
+     "n": 2616,
+     "jumped": 38.60856,
+     "fell": 73.77676
+    }
+   },
+   "big": {
+    "better": {
+     "n": 127,
+     "rose": 79.52756
+    },
+    "worse": {
+     "n": 294,
+     "rose": 34.35374
+    },
+    "gap": 50.63134,
+    "se": 5.18556,
+    "p": 0,
+    "n": 421,
+    "parts": [
+     42.66802,
+     53.46384
+    ],
+    "months": 53,
+    "q": 0,
+    "word": "tells them apart"
+   },
+   "day": {
+    "better": {
+     "n": 838,
+     "mean": 3.08437
+    },
+    "worse": {
+     "n": 2616,
+     "mean": -1.37753
+    },
+    "gap": 4.8856,
+    "se": 0.47113,
+    "p": 0,
+    "n": 3454,
+    "parts": [
+     3.61567,
+     6.10491
+    ],
+    "months": 68,
+    "q": 0,
+    "word": "moves the average"
+   },
+   "thereByTheOpen": {
+    "better": {
+     "rises": 0.65338,
+     "falls": 0.63174
+    },
+    "worse": {
+     "rises": 0.5411,
+     "falls": 0.66545
+    }
+   },
+   "left": [
+    {
+     "h": 1,
+     "n": 828,
+     "overSpy": -0.14212,
+     "overLike": -0.12822,
+     "cost": 0.60356,
+     "afterCosts": -0.73179,
+     "p": 1,
+     "parts": [
+      -0.73116,
+      -0.73221
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 5,
+     "n": 826,
+     "overSpy": -0.23857,
+     "overLike": 0.11038,
+     "cost": 0.60381,
+     "afterCosts": -0.49343,
+     "p": 0.97798,
+     "parts": [
+      -0.41788,
+      -0.54446
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    }
+   ],
+   "leftWorse": [
+    {
+     "h": 1,
+     "n": 2588,
+     "overSpy": 0.07914,
+     "overLike": 0.12457,
+     "cost": 0.6875
+    },
+    {
+     "h": 5,
+     "n": 2587,
+     "overSpy": -0.04706,
+     "overLike": 0.04047,
+     "cost": 0.68757
+    }
+   ]
+  },
+  "pace+cash": {
+   "days": {
+    "better": {
+     "n": 707,
+     "jumped": 123.05516,
+     "fell": 45.26167
+    },
+    "worse": {
+     "n": 768,
+     "jumped": 48.17708,
+     "fell": 104.16667
+    }
+   },
+   "big": {
+    "better": {
+     "n": 119,
+     "rose": 73.10924
+    },
+    "worse": {
+     "n": 117,
+     "rose": 31.62393
+    },
+    "gap": 42.25254,
+    "se": 6.67081,
+    "p": 0,
+    "n": 236,
+    "parts": [
+     21.70527,
+     55.09929
+    ],
+    "months": 52,
+    "q": 0.00001,
+    "word": "tells them apart"
+   },
+   "day": {
+    "better": {
+     "n": 707,
+     "mean": 2.42667
+    },
+    "worse": {
+     "n": 768,
+     "mean": -2.70358
+    },
+    "gap": 5.60865,
+    "se": 0.6845,
+    "p": 0,
+    "n": 1475,
+    "parts": [
+     3.78981,
+     8.39062
+    ],
+    "months": 65,
+    "q": 0,
+    "word": "moves the average"
+   },
+   "thereByTheOpen": {
+    "better": {
+     "rises": 0.63811,
+     "falls": 0.67074
+    },
+    "worse": {
+     "rises": 0.60618,
+     "falls": 0.63967
+    }
+   },
+   "left": [
+    {
+     "h": 1,
+     "n": 697,
+     "overSpy": 0.10082,
+     "overLike": -0.06603,
+     "cost": 0.67001,
+     "afterCosts": -0.73605,
+     "p": 0.99999,
+     "parts": [
+      -0.54682,
+      -1.00006
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 5,
+     "n": 697,
+     "overSpy": 0.1174,
+     "overLike": -0.09585,
+     "cost": 0.67001,
+     "afterCosts": -0.76586,
+     "p": 0.99622,
+     "parts": [
+      -0.64131,
+      -0.93963
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 21,
+     "n": 675,
+     "overSpy": 1.36846,
+     "overLike": -0.08251,
+     "cost": 0.67074,
+     "afterCosts": -0.75325,
+     "p": 0.88127,
+     "parts": [
+      -0.3689,
+      -1.31921
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    }
+   ],
+   "leftWorse": [
+    {
+     "h": 1,
+     "n": 761,
+     "overSpy": -0.43003,
+     "overLike": -0.29181,
+     "cost": 0.67346
+    },
+    {
+     "h": 5,
+     "n": 760,
+     "overSpy": 0.0634,
+     "overLike": 0.17327,
+     "cost": 0.67368
+    },
+    {
+     "h": 21,
+     "n": 745,
+     "overSpy": -0.32157,
+     "overLike": -0.19875,
+     "cost": 0.67416
+    }
+   ]
+  },
+  "profit+last": {
+   "days": {
+    "better": {
+     "n": 800,
+     "jumped": 141.25,
+     "fell": 85
+    },
+    "worse": {
+     "n": 594,
+     "jumped": 80.80808,
+     "fell": 117.84512
+    }
+   },
+   "big": {
+    "better": {
+     "n": 181,
+     "rose": 62.43094
+    },
+    "worse": {
+     "n": 118,
+     "rose": 40.67797
+    },
+    "gap": 31.11628,
+    "se": 6.53081,
+    "p": 0,
+    "n": 299,
+    "parts": [
+     33.91351,
+     32.69628
+    ],
+    "months": 45,
+    "q": 0.00027,
+    "word": "tells them apart"
+   },
+   "day": {
+    "better": {
+     "n": 800,
+     "mean": 1.55854
+    },
+    "worse": {
+     "n": 594,
+     "mean": -1.53749
+    },
+    "gap": 4.06906,
+    "se": 0.7327,
+    "p": 0,
+    "n": 1394,
+    "parts": [
+     4.3361,
+     3.95051
+    ],
+    "months": 66,
+    "q": 0.00001,
+    "word": "moves the average"
+   },
+   "thereByTheOpen": {
+    "better": {
+     "rises": 0.67552,
+     "falls": 0.62867
+    },
+    "worse": {
+     "rises": 0.5763,
+     "falls": 0.77149
+    }
+   },
+   "left": [
+    {
+     "h": 1,
+     "n": 792,
+     "overSpy": -0.3606,
+     "overLike": -0.28065,
+     "cost": 0.66793,
+     "afterCosts": -0.94858,
+     "p": 1,
+     "parts": [
+      -1.21035,
+      -0.79237
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 5,
+     "n": 791,
+     "overSpy": -0.75075,
+     "overLike": -0.40817,
+     "cost": 0.66814,
+     "afterCosts": -1.07631,
+     "p": 0.99895,
+     "parts": [
+      -1.28281,
+      -0.95283
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 21,
+     "n": 699,
+     "overSpy": 0.23984,
+     "overLike": -0.66707,
+     "cost": 0.66667,
+     "afterCosts": -1.33374,
+     "p": 0.97598,
+     "parts": [
+      -2.76009,
+      -0.28609
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    }
+   ],
+   "leftWorse": [
+    {
+     "h": 1,
+     "n": 583,
+     "overSpy": 0.46492,
+     "overLike": 0.38861,
+     "cost": 0.69211
+    },
+    {
+     "h": 5,
+     "n": 583,
+     "overSpy": -0.23137,
+     "overLike": -0.08336,
+     "cost": 0.69211
+    },
+    {
+     "h": 21,
+     "n": 537,
+     "overSpy": 0.42012,
+     "overLike": 0.59509,
+     "cost": 0.6932
+    }
+   ]
+  }
+ },
+ "rule": {
+  "features": [
+   {
+    "id": "sales",
+    "earlyGap": 31.27318,
+    "weight": 0.08747
+   },
+   {
+    "id": "pace",
+    "earlyGap": 38.02701,
+    "weight": 0.64737
+   },
+   {
+    "id": "profit",
+    "earlyGap": 28.68942,
+    "weight": 0.5361
+   },
+   {
+    "id": "margin",
+    "earlyGap": 29.31965,
+    "weight": 0.09698
+   },
+   {
+    "id": "raised",
+    "earlyGap": 26.51841,
+    "weight": 0.34005
+   },
+   {
+    "id": "tone",
+    "earlyGap": 25.04467,
+    "weight": 0.48415
+   }
+  ],
+  "start": 0.19625,
+  "learnedOn": 1259,
+  "rightOnThose": 62.27164,
+  "later": 1889,
+  "triedOn": 1519,
+  "months": 20,
+  "right": 62.14615,
+  "commonerSide": "a rise",
+  "commoner": 51.28374,
+  "baseAndPastGrowth": 51.67874,
+  "overCommoner": {
+   "gain": 10.86241,
+   "se": 1.47536,
+   "p": 0,
+   "q": 0
+  },
+  "overBase": {
+   "gain": 10.46741,
+   "se": 1.57197,
+   "p": 0
+  },
+  "whenItSaidRise": {
+   "n": 768,
+   "rose": 63.28125
+  },
+  "whenItSaidFall": {
+   "n": 751,
+   "rose": 39.01465
+  },
+  "bestFifth": {
+   "days": 3129,
+   "n": 3129,
+   "jumped": 107.38255,
+   "fell": 43.46437,
+   "left": [
+    {
+     "h": 1,
+     "n": 3051,
+     "overSpy": 0.02304,
+     "overLike": -0.04213,
+     "cost": 0.61046,
+     "afterCosts": -0.65258,
+     "p": 1,
+     "parts": [
+      null,
+      -0.65258
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    },
+    {
+     "h": 5,
+     "n": 3035,
+     "overSpy": -0.05473,
+     "overLike": 0.10363,
+     "cost": 0.61046,
+     "afterCosts": -0.50683,
+     "p": 0.99974,
+     "parts": [
+      null,
+      -0.50683
+     ],
+     "q": 1,
+     "word": "nothing left that pays"
+    }
+   ]
+  },
+  "word": "names the side better than always guessing the commoner one"
+ }
+}
