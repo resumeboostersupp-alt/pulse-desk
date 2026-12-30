@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { sig25 } from "./results.ts";
 import { CELLS } from "./batch.ts";
 import { againLine, cellOf, sig25CellVerdicts, sig25Outcome } from "./said.ts";
-import { LEDGER } from "../test-ledger.ts";
+import { verdictFor } from "../test-ledger.ts";
 
 const full = JSON.parse(readFileSync(new URL("../../../research/sig25/results.json", import.meta.url), "utf8"));
 
@@ -20,8 +20,9 @@ test("the small file the pages read is the stored result, cell by cell", () => {
 test("the ledger says what the cells say, and that one question was scored again", async () => {
   const o = sig25Outcome();
   assert.equal(sig25.cells.some((c) => c.verdict === "passed"), o.verdict === "passed in part");
-  assert.match(o.said, /scored 3 times/);
-  assert.deepEqual(await LEDGER[sig25.registerId].read(), o);
+  assert.match(o.said ?? "", /scored 3 times/);
+  const row = await verdictFor(sig25.registerId, JSON.parse(readFileSync(new URL("../../../research/register.json", import.meta.url), "utf8")).entries);
+  assert.deepEqual([row.verdict, row.said], [o.verdict, o.said]);
   assert.equal(sig25CellVerdicts()["EXT L"], "too few to tell");
 });
 
