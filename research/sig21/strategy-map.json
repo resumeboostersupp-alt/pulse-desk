@@ -1,12 +1,12 @@
 {
- "upTo": "2026-12-30-kpm5-cheap-yes-below",
- "entries": 742,
+ "upTo": "2026-12-30-rise6-long-slow-winners",
+ "entries": 743,
  "strategies": 356,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
-  "described": 95,
+  "described": 96,
   "rule": 175
  },
  "counts": {

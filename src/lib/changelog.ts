@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "What accounts looked like before long, slow rises",
+    changes: [
+      { kind: "feature", text: "A stock's page now shows its own filed accounts beside those of past long, slow winners, and how often the same accounts led nowhere. It is the past, not a forecast." },
+      { kind: "model", text: "We looked at what accounts looked like at the start of long, slow rises since 2013. Companies with rising sales, a profit, cash coming in and few new shares went on to one about 5 times in 100, the same as the rest. This is a first reading, on fewer than half of the companies, and those that have gone are missing." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Bets compared by what they pay on",
     changes: [
       { kind: "feature", text: "Two listings that look alike on Kalshi and Polymarket but pay on different things, such as another last day or another edge, are no longer set side by side as one bet or called cheaper. The difference is named." },
