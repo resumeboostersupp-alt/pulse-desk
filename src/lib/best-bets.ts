@@ -26,6 +26,7 @@
 import { FIELD_RULE, setFresh } from "./mispriced.ts";
 import { FIELD_WHOLE, PAIR_GAP_CEILING } from "./bet-value.ts";
 import { compareRules, sideCost, type VenueQuote } from "./best-price.ts";
+import type { RealCost } from "./real-cost.ts";
 import { outsideView, type OutsideView } from "./bet-outside/outside-view.ts";
 import type { OutsideSummary } from "./bet-outside/outside-read.ts";
 import type { StanceBalance } from "./bet-media/stance.ts";
@@ -293,7 +294,7 @@ export function withSeriesSource<F extends Pick<Fact, "venue" | "eventId" | "id"
 // ------------------------------------------------------------------ rows
 
 export type Tested = { badge: "Untested" | "Passed" | "Did not pass" | "Too few to tell"; testId: string | null; record: string };
-export type Leg = { venue: VenueId; side: "yes" | "no"; id: string; url: string; price: number; fee: number; cost: number; size: number | null; quoteAt: string | null; ageMin: number | null };
+export type Leg = { venue: VenueId; side: "yes" | "no"; id: string; url: string; price: number; fee: number; cost: number; size: number | null; quoteAt: string | null; ageMin: number | null; /** The market's own fee rate (kpm3-c): the shown cost is worked out again for the shares on offer. Absent where it was not carried. */ feeRate?: number | null; /** Set when shown (best-bets-shown.ts). */ real?: RealCost };
 
 export type BestBet = {
   key: string;
@@ -389,7 +390,7 @@ export const REASON_TESTS: Record<ReasonType, string | null> = { "lock-in": null
 
 const legOf = (f: Fact, side: "yes" | "no", now: number): Leg | null => {
   const c = sideCost(quoteOf(f), side);
-  return c ? { venue: f.venue, side, id: f.id, url: f.url, price: c.price, fee: c.fee, cost: c.cost, size: c.size, quoteAt: f.seenAt, ageMin: ageMinutes(f.seenAt, now) } : null;
+  return c ? { venue: f.venue, side, id: f.id, url: f.url, price: c.price, fee: c.fee, cost: c.cost, size: c.size, quoteAt: f.seenAt, ageMin: ageMinutes(f.seenAt, now), feeRate: f.feeRate } : null;
 };
 const quoteOf = (f: Fact): VenueQuote => ({ venue: f.venue, id: f.id, url: f.url, bid: f.bid, ask: f.ask, bidSize: f.bidSize, askSize: f.askSize, feeRate: f.feeRate, settles: f.settles, closesAt: f.closesAt, seenAt: f.seenAt });
 const twoSided = (f: Fact) => f.bid != null && f.ask != null && f.bid > 0 && f.ask < 1 && f.ask > f.bid;
@@ -707,7 +708,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
     const event = f?.event ?? r.title;
     const outcome = f?.outcome ?? "";
     const age = ageMinutes(r.quoteAt, now);
-    const leg: Leg = { venue, side: r.side, id: r.id, url: r.url, price: r.price, fee: r.fee, cost: r.cost, size: r.size, quoteAt: r.quoteAt, ageMin: age };
+    const leg: Leg = { venue, side: r.side, id: r.id, url: r.url, price: r.price, fee: r.fee, cost: r.cost, size: r.size, quoteAt: r.quoteAt, ageMin: age, ...(f ? { feeRate: f.feeRate } : {}) };
     const fam = SPECS[r.family];
     const rel = r.familyState === "passed" ? 1 : 0.25;
     const there = sameBet.get(fk(venue, r.id));

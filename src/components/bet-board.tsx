@@ -13,7 +13,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadBigTrades, loadEventView, loadKalshiExchange, loadMarketBoard, loadMarketBook, loadMarketExtras, loadResolvedRecent, type Failed } from "@/lib/bets-board.functions";
 import { exchangeLine, tradeSummary, type ExchangeState } from "@/lib/kalshi-sources";
 import type { BoardRowOut, EventView, MarketBoard as Board, MarketBook, MarketExtras, ResolvedView } from "@/lib/bets-board.server";
-import { breakEven, costNow, LEARN6_MAX_EDGE, FILTERS, FILTER_NAMES, MIN_DOLLARS, SORTS, SORT_NAMES, SUBJECTS, WITHIN_HOURS, nearDollars, nearSentence, settleLine, type BoardFilter, type Depth } from "@/lib/bets-board";
+import { LEARN6_MAX_EDGE, FILTERS, FILTER_NAMES, MIN_DOLLARS, SORTS, SORT_NAMES, SUBJECTS, WITHIN_HOURS, nearDollars, nearSentence, settleLine, type BoardFilter, type Depth } from "@/lib/bets-board";
 import { loadSeries } from "@/lib/market.functions";
 import { loadIntraday } from "@/lib/intraday.functions";
 import { ladderFor, liveLadderChance, sigmaFromCloses, sigmaFromHourly, type LadderArm, type LadderInput } from "@/lib/pm-edge";
@@ -24,6 +24,8 @@ import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
 import { closesText } from "@/components/ui/bet-format";
+import { RealCostText } from "@/components/real-cost";
+import { bothCostWords } from "@/lib/real-cost";
 import { fmtSigned } from "@/components/ui/format";
 import { BetFacts, BetMoodChip, BetMove } from "@/components/ui/bet-card-line";
 import { ReadAt } from "@/components/ui/read-at";
@@ -236,6 +238,7 @@ function MarketDetail({ row }: { row: BoardRowOut }) {
         <Fact name="Yes bid / ask" value={`${cents(row.bid)} / ${cents(row.ask)}`} />
         <Fact name="Spread" value={cents(row.spread, 1)} />
         <Fact name="Spread after fees" value={cents(row.spreadAfterFees, 1)} note="buy at the ask, sell at the bid, one-contract taker fee each way" />
+        <Fact name="Really costs" value={<RealCostText quote={row} />} note="the price with the fee, for 100 shares or as many as are on offer" />
         <Fact name="Depth at best" value={row.bidSize == null && row.askSize == null ? "–" : `${count(row.bidSize)} / ${count(row.askSize)}`} note={row.venue === "polymarket" ? "Polymarket's list gives no sizes" : "contracts at the bid / ask"} />
         <Fact name="Traded, 24h" value={volText(row)} />
         <Fact name="Open interest" value={oiText} />
@@ -253,7 +256,7 @@ function MarketDetail({ row }: { row: BoardRowOut }) {
       <div className="rounded-lg bg-surface-2/60 px-3 py-2 text-sm">
         {row.other ? (
           <>
-            Same bet on {VENUE[row.other.venue]}: <span className="font-mono">{chanceOf(row.other.price)}</span> ({buyWords(row.other.bid, row.other.ask)}, stored {et(row.other.seenAt)}). {notCompared(pairLegs(row, row.other), Date.now()) ?? <>Gap <span className="font-mono">{pts(row.other.gap)}</span>; holding both sides at the asks ({row.other.way ?? "–"}) {row.other.afterFees == null ? "–" : row.other.afterFees > 0 ? <>pays <span className="font-mono text-up">{cents(row.other.afterFees, 1)}</span> a pair after fees</> : <>costs <span className="font-mono">{cents(-row.other.afterFees, 1)}</span> a pair more than it pays, after fees</>}.</>} <span className="text-muted">Rules may differ.</span>
+            Same bet on {VENUE[row.other.venue]}: <span className="font-mono">{chanceOf(row.other.price)}</span> ({buyWords(row.other.bid, row.other.ask)}, stored {et(row.other.seenAt)}). <RealCostText quote={row.other} lead="Really costs " />. {notCompared(pairLegs(row, row.other), Date.now()) ?? <>Gap <span className="font-mono">{pts(row.other.gap)}</span>; holding both sides at the asks ({row.other.way ?? "–"}) {row.other.afterFees == null ? "–" : row.other.afterFees > 0 ? <>pays <span className="font-mono text-up">{cents(row.other.afterFees, 1)}</span> a pair after fees</> : <>costs <span className="font-mono">{cents(-row.other.afterFees, 1)}</span> a pair more than it pays, after fees</>}.</>} <span className="text-muted">Rules may differ.</span>
             {row.other.url ? <a href={row.other.url} target="_blank" rel="noreferrer" className="ml-1 text-primary underline">Open ↗</a> : null}
           </>
         ) : (
@@ -265,7 +268,7 @@ function MarketDetail({ row }: { row: BoardRowOut }) {
           <p className="text-sm">
             Fee per order at the ask ({cents(row.ask)}):{" "}
             {x?.feeCents ? x.feeCents.map((f) => `${f.contracts} contract${f.contracts === 1 ? "" : "s"} ${f.cents}¢`).join(" · ") : "–"}
-            <span className="block text-xs text-muted">Kalshi's taker fee, 7¢ × price × (1 − price) a contract, rounded up to the cent for each order.</span>
+            <span className="block text-xs text-muted">Kalshi's taker fee, {((row.feeRate ?? 0.07) * 100).toFixed(1).replace(/\.0$/, "")}¢ × price × (1 − price) a contract, rounded up to the cent for each order.</span>
           </p>
           <div>
             <p className="text-xs text-muted">Order book depth (green: Yes bids; red: Yes offers, from No bids turned round)</p>
@@ -385,27 +388,16 @@ function LiquidityChip({ row }: { row: BoardRowOut }) {
 }
 
 /**
- * bets10: what buying one share now costs over the middle of the quote (half the spread plus the taker fee), beside the
- * quote on every board line, so a reader sees when a question costs more than its price's own error has ever paid back
- * (learn6: within LEARN6_MAX_EDGE in every price band). Context only; it names no side.
+ * What each side really costs, beside the quote on every board line (kpm3-c, lib/real-cost.ts); before, it was the cost
+ * over the middle and two break-even chances for ONE contract, which no other surface used. The title keeps the study's
+ * reading (learn6: within LEARN6_MAX_EDGE in every price band). Context only; it names no side.
  */
-const chance1 = (p: number) => `${(100 * Math.min(1, Math.max(0, p))).toFixed(1)}%`;
 function CostNow({ row }: { row: BoardRowOut }) {
-  const c = costNow(row.venue, row.bid, row.ask, row.feeRate);
-  const even = breakEven(row.venue, row.bid, row.ask, row.feeRate);
-  if (!c || !even) return null;
-  const title = `Buying Yes now costs ${cents(c.yes, 1)} a share over the middle of the quote (half the spread plus the taker fee at the ask); No costs ${cents(c.no, 1)}. Held to settlement, a side must win this much more often than its price says before it pays. In the site's study of 2026-12-21 (learn6), sides at every price won within ${cents(LEARN6_MAX_EDGE, 1)} of their marked price.`;
+  if (!bothCostWords(row)) return null;
   return (
-    <>
-      <span title={title}>
-        spread and fee cost <span className="font-mono">{cents(Math.max(c.yes, c.no), 1)}</span>
-      </span>
-      {" · "}
-      <span data-break-even="" title="After the taker fee, held to settlement. Yes only makes money if the true chance is above the first figure, No only if it is below the second. Between them neither side pays. Arithmetic on the quote shown, not a forecast.">
-        breaks even: Yes above <span className="font-mono">{chance1(even.yes)}</span>, No below <span className="font-mono">{chance1(even.no)}</span>
-      </span>
-      {" · "}
-    </>
+    <span title={`Held to settlement, a side only pays if it comes true more often than this cost. In the site's study of 2026-12-21 (learn6), sides at every price won within ${cents(LEARN6_MAX_EDGE, 1)} of their marked price.`}>
+      <RealCostText quote={row} />{" · "}
+    </span>
   );
 }
 
@@ -423,7 +415,7 @@ function PairGap({ row, other }: { row: BoardRowOut; other: NonNullable<BoardRow
 }
 
 /** One market on one line; pressing it opens the detail in place. */
-function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; open: boolean; onToggle: () => void; extra?: ReactNode }) {
+export function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; open: boolean; onToggle: () => void; extra?: ReactNode }) {
   return (
     <li className={open ? "bg-surface-2/40" : ""}>
       {/* tabs31: on a phone the price and verdict sit under the question, not beside it. The verdict badge does not wrap

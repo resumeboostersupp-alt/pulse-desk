@@ -21,6 +21,7 @@ import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
 import { closesText } from "@/components/ui/bet-format";
+import { RealCostText } from "@/components/real-cost";
 import { MediaSection, ReadingChip, SentimentSection } from "@/components/bet-media-sections";
 import { TestLink } from "@/components/ui/site-link";
 import { FEW_SOURCES, coverageChipText, coverageWords, gameWhenText } from "@/lib/plain/say-b";
@@ -282,6 +283,7 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }
               </tbody>
             </table>
             <p className="px-4 text-[12px] text-muted" suppressHydrationWarning>
+              {p.real ? <><RealCostText cost={p.real} lead={`On ${VENUE[card.venue]} it really costs `} />{there?.real ? <>; <RealCostText cost={there.real} lead={`on ${otherVenue}, `} /></> : null}. </> : null}
               Bought on {VENUE[card.venue]} it pays only if its true chance is above {pct(p.breakEven)}{there ? `; on ${otherVenue}, above ${pct(there.cost)}` : ""}.{why ? ` ${why}` : ""}
             </p>
           </div>

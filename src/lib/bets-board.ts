@@ -96,26 +96,6 @@ export function spreadAfterFees(venue: string, bid: number | null, ask: number |
   return spread + takerFeeOne(venue, ask, feeRate) + takerFeeOne(venue, bid, feeRate);
 }
 
-/**
- * bets10: what buying one share now costs over the middle of the quote: the ask's distance above the mid plus the
- * one-contract taker fee at the ask, for Yes; the bid's distance below the mid plus the fee at 1 - bid, for No. Held to
- * settlement, a side must beat its price's own error by this much before it pays. null without a two-sided quote.
- */
-export function costNow(venue: string, bid: number | null, ask: number | null, feeRate: number | null = null): { yes: number; no: number } | null {
-  if (bid == null || ask == null || !(bid > 0 && ask < 1 && ask >= bid)) return null;
-  const half = (ask - bid) / 2;
-  return { yes: half + takerFeeOne(venue, ask, feeRate), no: half + takerFeeOne(venue, 1 - bid, feeRate) };
-}
-
-/**
- * tabs26: the chance at which buying each side now and holding it to settlement neither makes nor loses money after the
- * taker fee: Yes above `yes`, No below `no` (both as the chance of Yes). Between the two, neither side pays.
- */
-export function breakEven(venue: string, bid: number | null, ask: number | null, feeRate: number | null = null): { yes: number; no: number } | null {
-  if (bid == null || ask == null || !(bid > 0 && ask < 1 && ask >= bid)) return null;
-  return { yes: ask + takerFeeOne(venue, ask, feeRate), no: bid - takerFeeOne(venue, 1 - bid, feeRate) };
-}
-
 /** bets10: the learn6 study's widest measured price error (research/learn6/bets-why.json, 2026-12-21): in every price band on both exchanges a side won within this much of its marked price. */
 export const LEARN6_MAX_EDGE = 0.009;
 

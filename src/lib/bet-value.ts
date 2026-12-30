@@ -18,6 +18,7 @@ import { gameDayOf, nyToday } from "./game-day.ts";
 import { sureSide } from "./bets.ts";
 import { setProven } from "./mispriced.ts";
 import { legFee, pairBest, POLY_RATE_CEILING as STRATEGY_POLY_CEILING } from "./bets-strategy.ts";
+import { realCost, type RealCost } from "./real-cost.ts";
 import { dollarsDay, subjectOf, type BoardBet, type OtherSide, type Subject } from "./bets-board.ts";
 import { oldestRead, tooOldToCompare, type QuoteLeg } from "./quote-age.ts";
 
@@ -551,7 +552,9 @@ export type MarketPick = {
   /** When this very price was read: an event's other outcomes can be read an hour apart (kpm1). */
   seenAt?: string | null;
   /** The same side on the other exchange, where the same question is on both: its price, fee, the two together, and when it was read. */
-  there?: { venue: string; ask: number; fee: number; cost: number; seenAt: string | null } | null;
+  there?: { venue: string; ask: number; fee: number; cost: number; seenAt: string | null; real?: RealCost } | null;
+  /** What the side really costs, with the shares it is worked out for (kpm3-c). Absent from a board kept before it. */
+  real?: RealCost | null;
 };
 
 /** What the page may say of the two exchanges' costs for one pick (kpm1): decided when it is shown, by each quote's age then. */
@@ -690,16 +693,18 @@ export function marketPick(rows: CardBet[], exclusive: boolean, otherFor: (r: Ca
   }
   const chance = side === "yes" ? (from.price as number) : 1 - (from.price as number);
   const ask = sideCost(side, from);
-  const fee = ask != null ? feePerShare(from.venue, ask, from.feeRate) : null;
-  const breakEven = ask != null && fee != null ? ask + fee : null;
+  // kpm3-c: the fee for the shares that can be had, as every other surface shows it (real-cost.ts).
+  const real = realCost(from.venue, ask, side === "yes" ? from.askSize : from.bidSize, from.feeRate);
+  const fee = real?.fee ?? null;
+  const breakEven = real?.cost ?? null;
   let there: MarketPick["there"] = null;
   const other = otherFor(from);
   const c = other ? sideCost(side, other) : null;
   if (other && c != null) {
-    const feeThere = feePerShare(other.venue, c, other.feeRate);
-    there = { venue: other.venue, ask: c, fee: feeThere, cost: c + feeThere, seenAt: other.seenAt };
+    const far = realCost(other.venue, c, side === "yes" ? other.askSize : other.bidSize, other.feeRate);
+    if (far) there = { venue: other.venue, ask: c, fee: far.fee, cost: far.cost, seenAt: other.seenAt, real: far };
   }
-  return { label, line, side, marketId: from.id, chance, ask, fee, breakEven, seenAt: from.seenAt, there };
+  return { label, line, side, marketId: from.id, chance, ask, fee, breakEven, seenAt: from.seenAt, there, real };
 }
 
 /** A registered test that, once it has passed, may name a site pick on cards of its kind. */
