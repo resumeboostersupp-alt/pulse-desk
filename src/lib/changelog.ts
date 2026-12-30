@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "A list of big stock rises since 2011, and our stock rules checked against their code",
+    changes: [
+      { kind: "data", text: "We made a first list of big stock rises since late 2011: 16,846 entries for stocks that were easy to trade at the time. One long climb can appear under more than one time span. In a check of 200, 5 belonged to an older company with the same ticker. Rises touching 2023 and 2024 are counted but kept closed for a later check. It does not say why they rose or what to buy." },
+      { kind: "data", text: "That history covers companies that still trade. Those that failed or were bought are almost all missing, so past years look better than they were." },
+      { kind: "data", text: "We checked our stored trading volume against a second source and it did not pass. The new price reader does not hand it out as a checked figure." },
+      { kind: "model", text: "We rebuilt our stock rules from their written descriptions alone and compared them with the code. The BUY, swing, Under $10, squeeze, big-move, Best buys and Undervalued rules do what their tests describe. The check also found several June 2026 sessions missing from the long price history our studies use, which we are now tracing." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Clearer words on the bet tabs",
     changes: [
       { kind: "fix", text: "On Kalshi, Polymarket and Both exchanges, the first line no longer says live prices are being asked for on pages that never ask. It says when the newest stored price was read, and that Questions asks for live ones." },
