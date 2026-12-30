@@ -30,6 +30,18 @@ async function ready(games: unknown[] = [game()]) {
   return sql;
 }
 
+test("the BUYs made after a start are counted by series, with the games, and nothing of how they ended", async () => {
+  const sql = await migratedDb(), start = "2026-12-21T18:00:00.000Z";
+  const { lateBuys } = await import("./late.server.ts");
+  await sql.query("insert into game_start_facts (game, source, starts_at) values ('NFL|26DEC21CARPIT', 'made up', $1)", [start]);
+  for (const [id, min] of [["KXNFLGAME-26DEC21CARPIT-CAR", 40], ["KXNFLRECYDS-26DEC21CARPIT-PITX1-50", 60], ["KXNFLRECYDS-26DEC21CARPIT-PITX1-60", 70], ["KXNFLTOTAL-26DEC21CARPIT-44", -30]] as const)
+    await sql.query("insert into bet_verdicts (venue, id, kind, side, event_id, subject, at, price, fee, cost, edge, reason) values ('kalshi', $1, 'history', 'yes', 'e', 's', $2, 0.5, 0, 0.5, 0.1, '')", [id, new Date(Date.parse(start) + min * 60_000).toISOString()]);
+  const r = await lateBuys(sql, null);
+  assert.deepEqual([r.done, r.rows, r.reached], [true, 3, 1]);
+  assert.deepEqual(r.series, [{ series: "KXNFLRECYDS", rows: 2, games: 1, chanceFromScore: false }, { series: "KXNFLGAME", rows: 1, games: 1, chanceFromScore: true }]);
+  assert.doesNotMatch(JSON.stringify(r), /side|price|result/);
+});
+
 test("off: nothing is asked, read or written", async () => {
   const sql = await migratedDb(), n = net(answer());
   assert.equal((await runScoreStep(sql, board, NOW, n.get)).on, false);

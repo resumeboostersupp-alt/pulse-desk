@@ -280,6 +280,7 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=algo29-on|algo29-off&what=record|show  the BUYs that know the score (NFL, NHL), both off until switched on.
 //                                                  record: keep the scores and write the chances; show: the line under a BUY.
 //   /api/jobs?mode=algo29-status                  read only, counts only: rows, games, BUYs written and how old score and price were.
+//                                                  &what=late: BUY rows on NFL and NHL games made after a known start, by series, with games.
 //   /api/jobs?mode=algo26-starts[&record=<name>][&from=day&to=day]  read only, times only: rows of each forward record on games written over an
 //                                                  hour before the start, within it, after it, or with no start on record.
 //   /api/jobs?mode=algo27-prices[&what=buys][&after=<id>]  read only, times only: every daily price on a Kalshi game (or the boards'
@@ -1830,11 +1831,13 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const sql = await (await import("@/lib/db")).getSql();
             return Response.json(await (await import("@/lib/algo28/says.server")).countStarts(sql, params.get("what"), params.get("after")), { headers: { "cache-control": "no-store" } });
+          }
           if (modeArg === "algo29-on" || modeArg === "algo29-off" || modeArg === "algo29-status") {
             // algo29: the switches and the counts of the BUYs that know the score (algo29/live.server.ts). Never a result.
             const { tickWindowOpen } = await import("@/lib/tick-window");
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const sql = await (await import("@/lib/db")).getSql();
+            if (modeArg === "algo29-status" && params.get("what") === "late") return Response.json(await (await import("@/lib/algo29/late.server")).lateBuys(sql, params.get("after")), { headers: { "cache-control": "no-store" } });
             const { scoreStatus, setScoreSwitch } = await import("@/lib/algo29/live.server");
             return Response.json(modeArg === "algo29-status" ? await scoreStatus(sql) : await setScoreSwitch(sql, params.get("what"), modeArg === "algo29-on"), { headers: { "cache-control": "no-store" } });
           }

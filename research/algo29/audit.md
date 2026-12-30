@@ -56,6 +56,14 @@ So the line under a BUY gives the chance for 10 minutes after the score was read
 - A fresher line (a new score every 10 minutes) would take 6 requests an hour in place of 2, and writes outside the database's window. Not built.
 - A refusal pauses the NHL read for a day.
 
+## Which BUYs this reaches
+
+algo28's stored count of 30 December (22:30 UTC, times and ids only): 6,039 BUY rows on Kalshi games were made after a known start; 3,463 are NFL (1,667 in the first hour, 1,450 in the second, 254 in the third, 92 in the fourth) and 317 are NHL. So the NFL comes first. That count does not say which kind of bet, nor how many games. `/api/jobs?mode=algo29-status&what=late` does, by series: only winner, spread and total bets get a chance from the score, and only winner and total may become a BUY of the new version. A BUY on a player gets the line that it does not know the score.
+
+The NFL chance is proven on past games. What it still waits for live is a score: Polymarket's answers must carry one, and five finished games must show how it is written. With the switch on before a full Sunday, one Sunday can be enough.
+
+Names in algo28's list that are not games, reported and not mended here: the ones ending in EVENT (rates, currencies, coins, silver), ETHABOVE2500BY, BTCHITBY, BTCHIT60K, GRAMMYCOUNT and CCCOUNT.
+
 ## The questions from the coordinator
 
 - ESPN: the reader is switched off (`espnReader` returns nothing) because ESPN refused this site, and its hosts are on the refused list. The site gets no scoreboard answer from it, so there is no NFL score to take from there.
