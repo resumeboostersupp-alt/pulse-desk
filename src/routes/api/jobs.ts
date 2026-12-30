@@ -384,6 +384,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?rise=years                          rows and names a year in each dated store since 2011 (rise/held.server.ts).
 //   /api/jobs?rise=gone                           of the US stocks trading each year, how many stopped since and how many the
 //                                                  history holds: totals only (2026-12-30-rise1-listings-gone-by-year).
+//   /api/jobs?rise=gone-test[&go=1]               rise2-d: does Marketstack serve US companies that are gone? Dry: the twenty
+//                                                  names, what is stored on them, the budget and what all gone companies would
+//                                                  cost. go=1 asks (about 35 requests, never past 80 over all runs, misc share).
 //   /api/jobs?rise=bars[&after=X|&symbols=A,B][&raw=1]   the checked reader (rise/bars.ts): the next US listings after X with
 //                                                  open, high, low, close and volume on today's share basis, refused days and
 //                                                  doubts, gzipped (scripts/rise1-fetch.mjs). Database window only.
@@ -1993,7 +1996,12 @@ export const Route = createFileRoute("/api/jobs")({
               const body = await m.barsPage(sql, (params.get("after") ?? "").slice(0, 20), { ...(symbols.length ? { symbols } : {}), raw: params.get("raw") === "1" });
               return new Response(new Uint8Array(body), { headers: { "content-type": "application/gzip", "cache-control": "no-store" } });
             }
-            return Response.json({ ok: false, error: "rise is one of status, years, gone, bars" }, { status: 400 });
+            if (rise === "gone-test") {
+              // rise2-d: twenty companies that are gone, asked of Marketstack once; dry unless go=1, never past 80 requests.
+              const r = await (await import("@/lib/rise/gone-test.server")).goneTest(sql, { go: params.get("go") === "1", until: Date.now() + 200_000 });
+              return Response.json({ ok: true, ...r }, { headers: { "cache-control": "no-store" } });
+            }
+            return Response.json({ ok: false, error: "rise is one of status, years, gone, gone-test, bars" }, { status: 400 });
           }
           const c5 = params.get("catalysts5");
           if (c5) {

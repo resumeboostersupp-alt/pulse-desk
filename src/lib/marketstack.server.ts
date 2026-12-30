@@ -1139,6 +1139,41 @@ export async function runMarketstack(sql: Sql, opts: { until: number; source: st
 }
 
 // ---------------------------------------------------------------- the probe (at most 8 requests)
+/**
+ * rise2-d (2026-12-30): a few named daily-price requests for a written-down test, on the later tabs' share ("misc"), under
+ * the same counts, stops, pace, pause and claim as every other request. `run` is handed `get`, which makes one request and
+ * answers the parsed body, or why there is none. A test must never switch the site's own reads off: when Marketstack
+ * says "not on this plan" to a name that is gone, the test ends and the mark that would stop every price read is taken off.
+ */
+export type NamedGot = { json: unknown; status: number | null; stop: string | null };
+export async function namedEod(sql: Sql, opts: { max: number; until: number; deps?: MsDeps }, run: (get: (url: string) => Promise<NamedGot>) => Promise<void>): Promise<{ note: string; requests: number; units: number }> {
+  const deps = opts.deps ?? {}, now = deps.now ?? Date.now, no = (note: string) => ({ note, requests: 0, units: 0 });
+  const s = await readState(sql);
+  if (!s || !s.on) return no("marketstack is off");
+  if (s.keyRefused || s.restricted.eod) return no("marketstack's daily prices are stopped: the key or the plan was refused");
+  if (s.pausedUntil && Date.parse(s.pausedUntil) > now()) return no(`paused until ${s.pausedUntil.slice(0, 16)}Z (${s.pauseWhy ?? "refused"})`);
+  const holder = holderName("marketstack rise2-d", now());
+  if (!(await claimRun(sql, { key: CLAIM_KEY, holder, staleMinutes: 7 }))) return no("another marketstack pass holds the claim; ask again in a few minutes");
+  try {
+    const c: Ctx = { sql, s, deps, budget: planBudget(s.plan, s.cost, s.queue), dayCap: await todayCap(sql, s.plan, now()), made: 0, units: 0, max: Math.max(0, Math.floor(opts.max)), lastAt: 0, rateHeaders: {} };
+    let stop: string | null = null;
+    await run(async (url) => {
+      if (!stop && opts.until - now() < STEP_FLOOR_MS) stop = "out of time";
+      if (stop) return { json: null, status: null, stop };
+      const got = await ask(c, "eod", "misc", url);
+      if (got.kind === "ok") return { json: got.json, status: 200, stop: null };
+      if (got.kind === "missing") return { json: null, status: got.status, stop: null };
+      if (got.kind === "restricted") { delete s.restricted.eod; stop = "stopped: Marketstack says a gone name is not on this plan"; }
+      else stop = stopText(got);
+      return { json: null, status: c.last?.status ?? null, stop };
+    });
+    await saveState(sql, s, now());
+    return { note: stop ?? "done", requests: c.made, units: c.units };
+  } finally {
+    await finishRun(sql, holder, CLAIM_KEY).catch(() => undefined);
+  }
+}
+
 export type ProbeStep = { id: string; what: string; ok: boolean; verdict: string; found: Record<string, string | number | boolean | null> };
 export type Probe = { at: string; key: { found: boolean; lookedFor: readonly string[] }; steps: ProbeStep[]; requests: number; rateHeaders: Record<string, string>; onPlan: string[]; notOnPlan: string[]; summary: string };
 
@@ -1189,7 +1224,7 @@ export async function probeMarketstack(sql: Sql, deps: MsDeps = {}): Promise<Pro
   await step("commodities", "one commodity (a later tab's store)", "commodities", urls.commodity(COMMODITIES[0]), 1, (j) => ({ rows: miscRows(j).length, fields: Object.keys(miscRows(j)[0] ?? {}).slice(0, 12).join(",") }));
   // Not asked, on purpose (live findings of 2026-12-12, research/marketstack-terms.md section 9): the EDGAR endpoints
   // (403: not on this plan), the "real-time price" endpoint (it answered with a trade seven months old) and a
-  // delisted ticker (422: not served).
+  // ticker long gone (Lehman Brothers, 2008: 422). That one name does not settle companies gone since 2011: rise2-d asks twenty.
   const onPlan = steps.filter((x) => x.ok).map((x) => x.id);
   const notOnPlan = Object.keys(s.restricted);
   const summary = !key.found
