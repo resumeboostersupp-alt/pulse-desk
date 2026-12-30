@@ -17294,6 +17294,106 @@
       "multipleTesting": "None: a check of a tool. It is not counted as a try at a strategy.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-strat2-bond-line-check'.",
       "entered": "2026-12-30 by the strat2 builder. No result of an open test was read."
+    },
+    {
+      "id": "2026-12-30-strat2-bond-batch",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T16:44Z",
+      "family": "strat2-2026-12-30",
+      "strategyMap": [
+        [
+          "CARRY",
+          "B",
+          "after"
+        ],
+        [
+          "LV",
+          "B",
+          "after"
+        ],
+        [
+          "CAL",
+          "B",
+          "after"
+        ]
+      ],
+      "planItem": "strat2: the draft batch of research/strat1/rounds.md for bonds, amended before any result.",
+      "claim": "FOUR QUESTIONS, ONE BATCH, on Treasury bonds of fixed length. At least one of four published ideas beats holding the same bonds, after costs, on yields from 1962 on.",
+      "questions": {
+        "Q1": "Steep curve: own the ten-year bond for a month when it yields more over bills than it did on average before, else nothing. Against holding the ten-year all the time, and cash.",
+        "Q2": "Roll: each month own the length (2, 5, 10, 20 to 30 years) that gains most if the curve stays as it is. Against the mean of the other lengths, and the chosen length held all the time.",
+        "Q3": "More of the two-year bond, bought partly with borrowed money at the bill rate and half a point a year, so that it swings like the ten-year. Against the ten-year.",
+        "Q4": "The last four days of each month in the long bond, 1962 to June 2002. Against its own usual four days, and cash."
+      },
+      "expected": {
+        "all": "Written before any result. Nothing passes (95%). The correction asks for about four errors, and no published lead here is that large.",
+        "Q1": "Ahead of cash by 1 to 4 points a year held, of always holding by 0 to 2; t under 2 against always holding",
+        "Q2": "Ahead of the mix, because it mostly owns the longest bond; within a point a year of always holding that length",
+        "Q3": "Ahead of the ten-year by 0 to 1.5 points a year; more without the half point",
+        "Q4": "Ahead by 0 to 1 point a year before costs, behind after them"
+      },
+      "why": "Rules on the shape of the curve have never been asked here. Bonds are the one market where decades can be worked out with no failed name missing.",
+      "sources": "The kinds and their studies are in research/strat1/strategies.json: Campbell and Shiller 1989 (steep curve), Ilmanen 1996 (length), Frazzini and Pedersen 2010 (short bonds with borrowed money); for the month end Hartley and Schwarz 2019, as an earlier entry cites it. Only titles and authors were opened, no paper was read. Each question has one setting, written down here and not taken word for word from a paper.",
+      "rules": "research/strat2/batch-rules.md and research/strat2/line-rules.md, as committed with or before this entry.",
+      "data": "The bond lines of 2026-12-30-strat2-bond-line-check, which held on every bar, and cash from 13-week bills. The same rules on SHY, VFITX, IEF, TLT and VUSTX. Nothing after 2026-12-01.",
+      "amended": [
+        "Q2: against the mix alone, the same choices moved to other months by lot say yes 23 times in 100, only because long bonds earned more. The length's own usual move must be beaten too.",
+        "Q1: the yardstick covers every month the rule was asked about, not only up to its last purchase in 2022.",
+        "Q3: the half point on borrowed money is in the judged figure. The opponent is the ten-year, not the 20 to 30-year, because the ten-year has no gap and a fund that matches it.",
+        "Q4: ends in June 2002, the month before the bond fund of the earlier test began."
+      ],
+      "opponents": "Cash, holding the same length, and the same rule on a fund a visitor can buy (its side only). None pays costs.",
+      "costs": "0.1% a round trip on what is traded, shared over a rule's calls. Q3 pays half a point a year on what it borrows.",
+      "test": "The closes bench, unchanged. One month is one case; Student's t, one-sided. A question's p is the largest against its opponents.",
+      "passRule": {
+        "passed": [
+          "t at least 2 against every opponent",
+          "ahead of every opponent in both halves",
+          "ahead of the same opponents in the mean on the real funds",
+          "its p survives Benjamini-Hochberg at 5% over the four and every other test in the register"
+        ],
+        "cannot tell": "Not passed, and against the opponent it did worst with the top of the 95% one-sided range still holds 1 point a year (1/12 of a point a call)",
+        "did not pass": "Everything else: a lead of 1 point a year is ruled out"
+      },
+      "entryVerdict": "Passed in part if any question passes; too few to tell if all four cannot be told; else did not pass.",
+      "power": {
+        "how": "research/strat2/power.json. The error with the decisions moved to other months by lot, 200 times; for Q3 the error of the comparison itself. No lead, sign or t of a rule was printed or looked at.",
+        "smallest lead seen 80 times in 100, points a year held, at twice the error and at the corrected line": {
+          "Q1": [
+            4.4,
+            7.4
+          ],
+          "Q2 against the length itself": [
+            4.5,
+            7.5
+          ],
+          "Q3": [
+            2.1,
+            3.5
+          ],
+          "Q4": [
+            1.9,
+            3.3
+          ]
+        },
+        "stretches": {
+          "Q1": "383 months owned in 15 unbroken runs",
+          "Q2": "605 months, 84 runs of one choice",
+          "Q3": "593 months",
+          "Q4": "485 month ends"
+        },
+        "plainly": "Weak. A true lead of 2 points a year would reach twice its error 24 times in 100 for Q1 and Q2 and about 80 for Q3 and Q4, and would survive the correction 16 times in 100 at best. The batch can rule out large leads. It can hardly prove a small one."
+      },
+      "priorUse": "Long Treasuries 1951 to 1999 were used twice for trend rules (2026-12-01-ten-month-fresh-markets, 2026-12-01-walkforward-family). The last four days on a long bond fund were asked from 2007 on (2026-12-21-learn8-edge-scan) and did not pass; no year after June 2002 is asked again. Bond funds from 2007 were used for four other rules (2026-12-29-sig21-empty-cells-batch). No entry has used the curve to choose a bond.",
+      "seenBefore": "The builder knows how bond yields went over these decades, and that rates rose after 2021. The line check, the counts and the errors were seen. No lead of any question was.",
+      "secondProgram": "The decisions and the made-up line of Q3 are worked out again by a program in another language written from the rules page alone, and the bench's own second program prices the same calls. Both agreed on the decisions before this entry; one month, a perfectly flat curve in October 1989, had split them, and a tie now goes to the shorter length in both.",
+      "leftOut": "The trend (two entries used it). Forward rates, credit, inflation bonds, auctions and Fed days: not in the draft, or no data stored.",
+      "limits": "The line is worked out from quotes, not trades, and a visitor cannot buy it. A visitor cannot borrow at these rates either. Most of these years are one long rise and one long fall of rates.",
+      "meaning": "A pass on past data is not a BUY and changes no rating. It earns a live record, switched off until the owner says so.",
+      "kill": "Each question is scored once; the program refuses a second scoring. No other setting, length or cut is tried on these years by this round.",
+      "multipleTesting": "One family: these four at their p, the edge ledger's cells at theirs, and p = 1 for every other tried entry, counted once for each cell where it had many.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-strat2-bond-batch'.",
+      "entered": "2026-12-30 by the strat2 builder, before any question was scored. No result of an open test was read."
     }
   ]
 }
