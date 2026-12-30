@@ -48,9 +48,16 @@ test("the one scoring: nothing found where nothing was put, found where it was, 
   assert.ok(Math.abs(S.tailT(1.96, 1e6) - 0.025) < 1e-4); assert.ok(Math.abs(S.tailT(2.228, 10) - 0.025) < 1e-4);
 });
 
+test("a missing price is unknown, never a move: null, nought and nothing at all in the open, the high and the low", async () => {
+  const { changesOf, UP, DOWN } = await import("./cause2-days.mjs"), lots = (o, h, l) => { const v = changesOf(o, h, l, 1 / 100), q = v && [0, ...v]; return q ? [UP.open(q), DOWN.open(q), UP.during(q), DOWN.during(q)] : null; };
+  assert.deepEqual(lots(100, 101, 99), [false, false, false, false]); assert.deepEqual(lots(105, 106, 95), [true, false, true, true]); assert.deepEqual(lots(95, 101, 94), [false, true, false, true]);
+  for (const none of [null, undefined, 0, NaN, -1, "105"]) for (const at of [0, 1, 2]) { const p = [105, 106, 95]; p[at] = none; assert.equal(lots(...p), null, `${none} at ${at}`); }
+  assert.equal(changesOf(100, 101, 99, NaN), null);
+});
+
 test("both entries are in the register, and the days drawn hold no closed year and nothing past 1 December", () => {
   const read = (f) => JSON.parse(readFileSync(new URL(`../research/${f}`, import.meta.url), "utf8")), ids = read("register.json").entries.map((e) => e.id);
-  assert.ok(ids.includes("2026-12-30-cause2-when-the-move-began")); assert.ok(ids.includes("2026-12-30-cause2-what-was-left"));
+  assert.ok(ids.includes("2026-12-30-cause2-when-the-move-began")); assert.ok(ids.includes("2026-12-30-cause2-what-was-left")); assert.ok(ids.includes("2026-12-30-cause2-days-drawn-again"));
   const c = read("cause/cause2-clock.json"); assert.equal(c.all.reading, "a batch"); assert.equal(c.minuteOfHour.reduce((p, q) => p + q, 0), c.all.n);
-  const d = read("cause/cause2-days.json"); assert.equal(d.stockDays, 69575); assert.equal(d.units, 4314); assert.match(d.sha256, /^[0-9a-f]{64}$/);
+  const d = read("cause/cause2-days.json"); assert.equal(d.stockDays, 69031); assert.equal(d.units, 4305); assert.equal(d.withdrawn.stockDays, 69575); assert.notEqual(d.sha256, d.withdrawn.sha256); assert.match(d.sha256, /^[0-9a-f]{64}$/);
 });
