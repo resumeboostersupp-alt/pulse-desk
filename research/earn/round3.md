@@ -158,7 +158,7 @@ and is put on the register, with the time of that moment, before the run. Its li
 so no second line is shown there.
 
 **Order.** (1) days, late and right; (2) the late side's counts against the first runs; (3) the batch; (4) the waves'
-entry, then the waves. Not run in this round: the route was not live yet.
+entry, then the waves. Not run in this round: the route was not live yet. **Run on 2026-12-30: see `round4.md`. No answer changed.**
 
 ## 6. What a visitor sees
 

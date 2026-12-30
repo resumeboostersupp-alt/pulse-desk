@@ -146,10 +146,19 @@ test("the plain lines: only on tests the correction names, no verdict in them, a
   const N = await import("./clock-notes.ts"), { readFileSync } = await import("node:fs");
   const entries = JSON.parse(readFileSync(new URL("../../../research/register.json", import.meta.url), "utf8")).entries as Array<{ id: string }>;
   const correction = JSON.stringify(entries.find((e) => e.id === N.CORRECTION_ID));
-  for (const id of [...N.JUDGED, ...N.AGAIN, ...N.RUNNING]) {
+  for (const id of [...N.JUDGED, ...Object.keys(N.AGAIN), ...N.RUNNING]) {
     assert.ok(entries.some((e) => e.id === id) && correction.includes(id), id);
-    assert.ok(N.clockNote(id)!.length < 330, id);
+    assert.ok(N.clockNote(id)!.length < 370, id);
   }
-  assert.ok(entries.some((e) => e.id === N.AGAIN_ID));
+  // earn4: where a test was asked again, the line gives the new answer and names a test that has been scored.
+  const { verdictFor } = await import("../test-ledger.ts");
+  for (const id of Object.keys(N.AGAIN)) {
+    const by = N.askedAgain(id)!;
+    assert.ok(entries.some((e) => e.id === by));
+    assert.equal((await verdictFor(by, entries as never)).verdict, "did not pass", by);
+    assert.equal((await verdictFor(id, entries as never)).verdict, "did not pass", "the first answer stands");
+    assert.match(N.clockNote(id)!, /the answer is the same/);
+  }
+  assert.equal(N.askedAgain("toString"), null);
   for (const id of ["2026-12-28-buys5-filing-day-shift", "2026-12-07-pead-history", "toString"]) assert.equal(N.clockNote(id), null);
 });

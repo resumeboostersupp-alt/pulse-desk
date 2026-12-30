@@ -1,0 +1,119 @@
+{
+ "registerId": "2026-12-30-earn3-company-news-right-clock",
+ "note": "A description, in no test. An event is a session with at least one paper of the kind. Moved: the late clock gave it to the session after. In the test: judged at 21 sessions with like stocks. The session left out: from the last close before the news to the close of the session it first moved, over SPY. Size is without the sign; the same stocks' session before is beside it. Runs of insider forms are made of several papers, so a run can also form differently; only a run standing exactly one session earlier is counted.",
+ "kinds": {
+  "results": {
+   "storedSince2019": 79386,
+   "moved": 2140,
+   "inTheTest": 78045,
+   "movedInTheTest": 685,
+   "ofThoseBoughtOnAnotherDay": 292,
+   "sessionLeftOut": {
+    "n": 685,
+    "meanOverSpy": 0.0038899989988884507,
+    "error": 0.001989549099363069,
+    "meanSize": 0.03581766228449374,
+    "meanSizeSessionBefore": 0.018427677939273506,
+    "tenPercentOrMore": 45
+   }
+  },
+  "agreement": {
+   "storedSince2019": 26309,
+   "moved": 1001,
+   "inTheTest": 11931,
+   "movedInTheTest": 445,
+   "sessionLeftOut": {
+    "n": 445,
+    "meanOverSpy": 0.004441812685045641,
+    "error": 0.0021795554359125553,
+    "meanSize": 0.020763764172046832,
+    "meanSizeSessionBefore": 0.018281328176005845,
+    "tenPercentOrMore": 10
+   }
+  },
+  "deal-closed": {
+   "storedSince2019": 2775,
+   "moved": 133,
+   "inTheTest": 1442,
+   "movedInTheTest": 72,
+   "sessionLeftOut": {
+    "n": 72,
+    "meanOverSpy": 0.001992931662695997,
+    "error": 0.0031949554853624622,
+    "meanSize": 0.01796665507814685,
+    "meanSizeSessionBefore": 0.015135466821011483,
+    "tenPercentOrMore": 2
+   }
+  },
+  "share-sale": {
+   "storedSince2019": 3885,
+   "moved": 78,
+   "inTheTest": 1505,
+   "movedInTheTest": 24,
+   "sessionLeftOut": {
+    "n": 24,
+    "meanOverSpy": 0.020947111651246627,
+    "error": 0.013974031682290366,
+    "meanSize": 0.03700062164787989,
+    "meanSizeSessionBefore": 0.03420988194944521,
+    "tenPercentOrMore": 3
+   }
+  },
+  "chiefs": {
+   "storedSince2019": 41626,
+   "moved": 2347,
+   "inTheTest": 19629,
+   "movedInTheTest": 1047,
+   "sessionLeftOut": {
+    "n": 1047,
+    "meanOverSpy": -0.001311766689046844,
+    "error": 0.0008333699813332847,
+    "meanSize": 0.017029026994928434,
+    "meanSizeSessionBefore": 0.015655977536937336,
+    "tenPercentOrMore": 8
+   }
+  },
+  "other-news": {
+   "storedSince2019": 103287,
+   "moved": 5914,
+   "inTheTest": 36047,
+   "movedInTheTest": 1807,
+   "sessionLeftOut": {
+    "n": 1806,
+    "meanOverSpy": 0.0016555594401150256,
+    "error": 0.0009753830938667083,
+    "meanSize": 0.02316042888272847,
+    "meanSizeSessionBefore": 0.01785412039681623,
+    "tenPercentOrMore": 54
+   }
+  },
+  "passive-stake": {
+   "storedSince2019": 85789,
+   "moved": 29528,
+   "inTheTest": 21692,
+   "movedInTheTest": 7950,
+   "sessionLeftOut": {
+    "n": 7941,
+    "meanOverSpy": -0.0012747470306693227,
+    "error": 0.0006445288872581633,
+    "meanSize": 0.021009125352450773,
+    "meanSizeSessionBefore": 0.02097657307929851,
+    "tenPercentOrMore": 132
+   }
+  },
+  "insider-forms": {
+   "storedSince2019": 100136,
+   "moved": 12654,
+   "inTheTest": 41782,
+   "movedInTheTest": 5388,
+   "sessionLeftOut": {
+    "n": 5383,
+    "meanOverSpy": 0.000650034808051868,
+    "error": 0.0003702244257237927,
+    "meanSize": 0.01633426421963928,
+    "meanSizeSessionBefore": 0.016283229873558354,
+    "tenPercentOrMore": 45
+   }
+  }
+ }
+}

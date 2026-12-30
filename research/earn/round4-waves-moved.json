@@ -1,0 +1,20 @@
+{
+ "registerId": "2026-12-30-earn3-sector-waves-right-clock",
+ "note": "Every wave found, before the rule of three others. Counts only: no price after the day of the news was read.",
+ "up": {
+  "right": 6593,
+  "late": 6556,
+  "same": 6531,
+  "movedOneSessionEarlier": 5,
+  "new": 57,
+  "gone": 20
+ },
+ "down": {
+  "right": 6051,
+  "late": 6034,
+  "same": 6017,
+  "movedOneSessionEarlier": 5,
+  "new": 29,
+  "gone": 12
+ }
+}
