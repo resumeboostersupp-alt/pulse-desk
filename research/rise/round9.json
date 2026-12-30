@@ -1,0 +1,1514 @@
+{
+ "registerId": "2026-12-30-rise9-before-the-rise",
+ "rule": {
+  "seed": 20260109,
+  "block": 5,
+  "past": 63,
+  "short": 21,
+  "week": 5,
+  "horizons": [
+   1,
+   5,
+   21,
+   63
+  ],
+  "move": 0.15,
+  "present": 0.9,
+  "like": 0.05,
+  "priced": 15,
+  "results": 5,
+  "dueFrom": 58,
+  "dueTo": 62,
+  "reports": 100,
+  "forms": 3,
+  "formDays": 10,
+  "stake": 21,
+  "sold": 0.05,
+  "soldTop": 2,
+  "countDays": 63,
+  "fresh": 250,
+  "bands": 20,
+  "least": 100,
+  "lift": 1.25,
+  "each": 1.1,
+  "tilt": 1.15,
+  "looks": 28,
+  "fitTo": "2019-12-31",
+  "testFrom": "2020-01-01",
+  "lastDay": "2026-12-01"
+ },
+ "days": {
+  "fitted": 604207,
+  "examined": 488416,
+  "stocks": 3393,
+  "months": 51,
+  "early": 296193,
+  "late": 192223
+ },
+ "scale": {
+  "mean": [
+   -4.07674,
+   0.00686,
+   0.02233,
+   3.64089,
+   16.8661
+  ],
+  "sd": [
+   0.45622,
+   0.09661,
+   0.1637,
+   0.90752,
+   1.6749
+  ]
+ },
+ "weights": {
+  "1": {
+   "up": [
+    -8.20507,
+    1.24112,
+    -0.02306,
+    -0.00241,
+    -0.14298,
+    -0.19243,
+    -0.13088,
+    0.04553,
+    0.0374,
+    0.02493,
+    0.04037
+   ],
+   "down": [
+    -7.89643,
+    0.93323,
+    -0.01268,
+    -0.01183,
+    -0.02744,
+    -0.09404,
+    -0.09804,
+    0.01606,
+    0.05454,
+    0.06377,
+    -0.04843
+   ]
+  },
+  "5": {
+   "up": [
+    -5.55335,
+    1.39562,
+    -0.0758,
+    0.0116,
+    -0.22349,
+    -0.12164,
+    -0.17994,
+    0.02296,
+    0.04439,
+    0.00523,
+    -0.00121
+   ],
+   "down": [
+    -5.60616,
+    1.36191,
+    -0.03954,
+    -0.01399,
+    -0.12109,
+    -0.05127,
+    -0.18134,
+    0.00532,
+    0.04973,
+    0.03096,
+    -0.05518
+   ]
+  },
+  "21": {
+   "up": [
+    -2.86414,
+    1.19477,
+    -0.12301,
+    0.00887,
+    -0.13413,
+    -0.08786,
+    -0.19474,
+    0.00644,
+    0.04207,
+    0.00746,
+    0.01352
+   ],
+   "down": [
+    -3.00454,
+    1.20883,
+    -0.04055,
+    -0.02101,
+    -0.12169,
+    0.02185,
+    -0.1891,
+    -0.01046,
+    0.03351,
+    0.03378,
+    -0.05221
+   ]
+  },
+  "63": {
+   "up": [
+    -1.03056,
+    0.74188,
+    -0.09704,
+    0.00735,
+    -0.03817,
+    -0.04864,
+    -0.12588,
+    0.01242,
+    0.04209,
+    0.01042,
+    -0.00247
+   ],
+   "down": [
+    -1.48041,
+    0.8107,
+    -0.05425,
+    0.01861,
+    -0.11838,
+    0.02477,
+    -0.09948,
+    -0.00087,
+    0.01906,
+    0.03356,
+    -0.04953
+   ]
+  }
+ },
+ "base": {
+  "1": {
+   "all": {
+    "days": 488416,
+    "rises": 3.00973,
+    "falls": 2.14162
+   },
+   "said": {
+    "rises": 1.76907,
+    "falls": 1.33088
+   },
+   "fifths": [
+    {
+     "days": 97701,
+     "rises": 0.19447,
+     "falls": 0.36847
+    },
+    {
+     "days": 97685,
+     "rises": 0.57327,
+     "falls": 1.01346
+    },
+    {
+     "days": 97682,
+     "rises": 1.0442,
+     "falls": 1.54583
+    },
+    {
+     "days": 97685,
+     "rises": 2.60019,
+     "falls": 2.5183
+    },
+    {
+     "days": 97663,
+     "rises": 10.63862,
+     "falls": 5.263
+    }
+   ],
+   "topTwentieth": {
+    "days": 24397,
+    "rises": 21.51904,
+    "falls": 8.81256
+   },
+   "early": {
+    "days": 296193,
+    "rises": 2.89338,
+    "falls": 2.50512
+   },
+   "late": {
+    "days": 192223,
+    "rises": 3.189,
+    "falls": 1.5815
+   }
+  },
+  "5": {
+   "all": {
+    "days": 488416,
+    "rises": 34.79411,
+    "falls": 26.94424
+   },
+   "said": {
+    "rises": 22.57841,
+    "falls": 17.8691
+   },
+   "fifths": [
+    {
+     "days": 97701,
+     "rises": 2.36436,
+     "falls": 9.66213
+    },
+    {
+     "days": 97685,
+     "rises": 7.87224,
+     "falls": 12.11035
+    },
+    {
+     "days": 97682,
+     "rises": 17.9767,
+     "falls": 15.69378
+    },
+    {
+     "days": 97685,
+     "rises": 41.02984,
+     "falls": 29.25731
+    },
+    {
+     "days": 97663,
+     "rises": 104.74796,
+     "falls": 68.00938
+    }
+   ],
+   "topTwentieth": {
+    "days": 24397,
+    "rises": 160.06066,
+    "falls": 98.37275
+   },
+   "early": {
+    "days": 296193,
+    "rises": 35.51063,
+    "falls": 31.65504
+   },
+   "late": {
+    "days": 192223,
+    "rises": 33.69004,
+    "falls": 19.68547
+   }
+  },
+  "21": {
+   "all": {
+    "days": 488416,
+    "rises": 186.55204,
+    "falls": 147.54635
+   },
+   "said": {
+    "rises": 148.93789,
+    "falls": 126.82904
+   },
+   "fifths": [
+    {
+     "days": 97701,
+     "rises": 39.63112,
+     "falls": 49.67196
+    },
+    {
+     "days": 97685,
+     "rises": 94.10861,
+     "falls": 75.17019
+    },
+    {
+     "days": 97682,
+     "rises": 168.25004,
+     "falls": 118.43533
+    },
+    {
+     "days": 97685,
+     "rises": 256.69243,
+     "falls": 193.5507
+    },
+    {
+     "days": 97663,
+     "rises": 374.14374,
+     "falls": 300.95328
+    }
+   ],
+   "topTwentieth": {
+    "days": 24397,
+    "rises": 432.30725,
+    "falls": 343.85375
+   },
+   "early": {
+    "days": 296193,
+    "rises": 182.79635,
+    "falls": 165.09168
+   },
+   "late": {
+    "days": 192223,
+    "rises": 192.33911,
+    "falls": 120.51107
+   }
+  },
+  "63": {
+   "all": {
+    "days": 488416,
+    "rises": 418.52642,
+    "falls": 336.07212
+   },
+   "said": {
+    "rises": 386.42098,
+    "falls": 304.84276
+   },
+   "fifths": [
+    {
+     "days": 97701,
+     "rises": 210.81668,
+     "falls": 161.31872
+    },
+    {
+     "days": 97685,
+     "rises": 332.68158,
+     "falls": 236.21846
+    },
+    {
+     "days": 97682,
+     "rises": 430.57063,
+     "falls": 323.60107
+    },
+    {
+     "days": 97685,
+     "rises": 519.80345,
+     "falls": 425.17275
+    },
+    {
+     "days": 97663,
+     "rises": 598.83477,
+     "falls": 534.12244
+    }
+   ],
+   "topTwentieth": {
+    "days": 24397,
+    "rises": 641.92319,
+    "falls": 584.90798
+   },
+   "early": {
+    "days": 296193,
+    "rises": 410.01644,
+    "falls": 360.32587
+   },
+   "late": {
+    "days": 192223,
+    "rises": 431.63929,
+    "falls": 298.69995
+   }
+  }
+ },
+ "signs": {
+  "like": {
+   "what": "The 20 stocks that move most like it had risen together in the week before",
+   "known": 437073,
+   "there": 13291,
+   "at": {
+    "1": {
+     "n": 13291,
+     "groups": 47,
+     "rises": 76,
+     "likeRises": 79.65297,
+     "falls": 38,
+     "likeFalls": 67.88118,
+     "per1000": {
+      "rises": 5.71816,
+      "likeRises": 5.993,
+      "falls": 2.85908,
+      "likeFalls": 5.1073
+     },
+     "lift": 0.95414,
+     "liftRange": [
+      0.70734,
+      1.30999
+     ],
+     "p": 0.72892,
+     "parts": [
+      0.8034,
+      1.26289
+     ],
+     "fallLift": 0.5598,
+     "fallRange": [
+      0.38204,
+      1.2742
+     ],
+     "fallP": 0.01159,
+     "fallParts": [
+      0.5012,
+      0.7851
+     ],
+     "tilt": 1.70442,
+     "tiltFrom": 0.70428,
+     "tiltTo": 2.62246,
+     "word": "too few to tell"
+    },
+    "5": {
+     "n": 13291,
+     "groups": 47,
+     "rises": 751,
+     "likeRises": 821.29854,
+     "falls": 784,
+     "likeFalls": 674.33891,
+     "per1000": {
+      "rises": 56.5044,
+      "likeRises": 61.79359,
+      "falls": 58.98728,
+      "likeFalls": 50.73651
+     },
+     "lift": 0.91441,
+     "liftRange": [
+      0.76479,
+      1.08226
+     ],
+     "p": 0.28571,
+     "parts": [
+      0.81816,
+      1.08882
+     ],
+     "fallLift": 1.16262,
+     "fallRange": [
+      0.92617,
+      1.67197
+     ],
+     "fallP": 0.37804,
+     "fallParts": [
+      1.14176,
+      1.2138
+     ],
+     "tilt": 0.7865,
+     "tiltFrom": 0.50739,
+     "tiltTo": 1.0286,
+     "word": "adds nothing we can measure"
+    },
+    "21": {
+     "n": 13291,
+     "groups": 16,
+     "rises": 3777,
+     "likeRises": 3415.88194,
+     "falls": 3084,
+     "likeFalls": 2781.05652,
+     "per1000": {
+      "rises": 284.17726,
+      "likeRises": 257.00714,
+      "falls": 232.03672,
+      "likeFalls": 209.24359
+     },
+     "lift": 1.10572,
+     "liftRange": [
+      1.01191,
+      1.21509
+     ],
+     "p": 0.04962,
+     "parts": [
+      1.04272,
+      1.19445
+     ],
+     "fallLift": 1.10893,
+     "fallRange": [
+      0.95351,
+      1.31674
+     ],
+     "fallP": 0.23435,
+     "fallParts": [
+      1.10598,
+      1.11302
+     ],
+     "tilt": 0.9971,
+     "tiltFrom": 0.79319,
+     "tiltTo": 1.22597,
+     "word": "adds nothing we can measure"
+    },
+    "63": {
+     "n": 13291,
+     "groups": 16,
+     "rises": 7004,
+     "likeRises": 6584.02963,
+     "falls": 5905,
+     "likeFalls": 5627.60235,
+     "per1000": {
+      "rises": 526.97314,
+      "likeRises": 495.37504,
+      "falls": 444.28561,
+      "likeFalls": 423.41452
+     },
+     "lift": 1.06379,
+     "liftRange": [
+      0.98641,
+      1.17302
+     ],
+     "p": 0.20484,
+     "parts": [
+      1.051,
+      1.08123
+     ],
+     "fallLift": 1.04929,
+     "fallRange": [
+      0.928,
+      1.19188
+     ],
+     "fallP": 0.47282,
+     "fallParts": [
+      1.04099,
+      1.05928
+     ],
+     "tilt": 1.01381,
+     "tiltFrom": 0.83325,
+     "tiltTo": 1.25808,
+     "word": "adds nothing we can measure"
+    }
+   },
+   "word": "adds nothing we can measure"
+  },
+  "results": {
+   "what": "Results in the last five sessions",
+   "known": 386698,
+   "there": 33348,
+   "at": {
+    "1": {
+     "n": 33348,
+     "groups": 51,
+     "rises": 112,
+     "likeRises": 116.18821,
+     "falls": 55,
+     "likeFalls": 79.01786,
+     "per1000": {
+      "rises": 3.35852,
+      "likeRises": 3.48411,
+      "falls": 1.64927,
+      "likeFalls": 2.36949
+     },
+     "lift": 0.96395,
+     "liftRange": [
+      0.74396,
+      1.19722
+     ],
+     "p": 0.7552,
+     "parts": [
+      1.24053,
+      0.68013
+     ],
+     "fallLift": 0.69605,
+     "fallRange": [
+      0.45771,
+      0.93046
+     ],
+     "fallP": 0.01555,
+     "fallParts": [
+      0.96134,
+      0.34997
+     ],
+     "tilt": 1.3849,
+     "tiltFrom": 0.99496,
+     "tiltTo": 2.10792,
+     "word": "adds nothing we can measure"
+    },
+    "5": {
+     "n": 33348,
+     "groups": 51,
+     "rises": 1080,
+     "likeRises": 1303.13624,
+     "falls": 816,
+     "likeFalls": 928.04597,
+     "per1000": {
+      "rises": 32.38575,
+      "likeRises": 39.07689,
+      "falls": 24.46923,
+      "likeFalls": 27.82913
+     },
+     "lift": 0.82877,
+     "liftRange": [
+      0.72402,
+      0.95082
+     ],
+     "p": 0.00496,
+     "parts": [
+      0.87338,
+      0.76719
+     ],
+     "fallLift": 0.87927,
+     "fallRange": [
+      0.72643,
+      1.02336
+     ],
+     "fallP": 0.12294,
+     "fallParts": [
+      0.98499,
+      0.68403
+     ],
+     "tilt": 0.94257,
+     "tiltFrom": 0.76175,
+     "tiltTo": 1.20722,
+     "word": "adds nothing we can measure"
+    },
+    "21": {
+     "n": 33348,
+     "groups": 17,
+     "rises": 5672,
+     "likeRises": 6435.26881,
+     "falls": 4702,
+     "likeFalls": 5368.83273,
+     "per1000": {
+      "rises": 170.08516,
+      "likeRises": 192.97316,
+      "falls": 140.99796,
+      "likeFalls": 160.99414
+     },
+     "lift": 0.88139,
+     "liftRange": [
+      0.78978,
+      0.99529
+     ],
+     "p": 0.05127,
+     "parts": [
+      0.95579,
+      0.78178
+     ],
+     "fallLift": 0.8758,
+     "fallRange": [
+      0.76953,
+      0.96341
+     ],
+     "fallP": 0.03153,
+     "fallParts": [
+      0.89229,
+      0.84246
+     ],
+     "tilt": 1.00639,
+     "tiltFrom": 0.85146,
+     "tiltTo": 1.23108,
+     "word": "adds nothing we can measure"
+    },
+    "63": {
+     "n": 33348,
+     "groups": 17,
+     "rises": 13308,
+     "likeRises": 13945.31406,
+     "falls": 11339,
+     "likeFalls": 11610.76219,
+     "per1000": {
+      "rises": 399.06441,
+      "likeRises": 418.17542,
+      "falls": 340.02039,
+      "likeFalls": 348.16967
+     },
+     "lift": 0.9543,
+     "liftRange": [
+      0.91741,
+      0.99211
+     ],
+     "p": 0.03256,
+     "parts": [
+      0.9555,
+      0.95276
+     ],
+     "fallLift": 0.97659,
+     "fallRange": [
+      0.93531,
+      1.0112
+     ],
+     "fallP": 0.2546,
+     "fallParts": [
+      0.99172,
+      0.95106
+     ],
+     "tilt": 0.97717,
+     "tiltFrom": 0.91552,
+     "tiltTo": 1.04651,
+     "word": "adds nothing we can measure"
+    }
+   },
+   "word": "adds nothing we can measure"
+  },
+  "due": {
+   "what": "Results due within five sessions, going by its last ones",
+   "known": 386698,
+   "there": 19874,
+   "at": {
+    "1": {
+     "n": 19874,
+     "groups": 51,
+     "rises": 108,
+     "likeRises": 38.5918,
+     "falls": 105,
+     "likeFalls": 21.83507,
+     "per1000": {
+      "rises": 5.43424,
+      "likeRises": 1.94182,
+      "falls": 5.28328,
+      "likeFalls": 1.09867
+     },
+     "lift": 2.79852,
+     "liftRange": [
+      1.91009,
+      4.05997
+     ],
+     "p": 0.00187,
+     "parts": [
+      2.30376,
+      3.35343
+     ],
+     "fallLift": 4.80878,
+     "fallRange": [
+      2.85681,
+      8.21472
+     ],
+     "fallP": 0.00562,
+     "fallParts": [
+      4.32499,
+      5.33052
+     ],
+     "tilt": 0.58196,
+     "tiltFrom": 0.36503,
+     "tiltTo": 0.88906,
+     "word": "too few to tell"
+    },
+    "5": {
+     "n": 19874,
+     "groups": 51,
+     "rises": 1324,
+     "likeRises": 494.09666,
+     "falls": 949,
+     "likeFalls": 336.72729,
+     "per1000": {
+      "rises": 66.6197,
+      "likeRises": 24.86146,
+      "falls": 47.75083,
+      "likeFalls": 16.94311
+     },
+     "lift": 2.67964,
+     "liftRange": [
+      2.14479,
+      3.28775
+     ],
+     "p": 0,
+     "parts": [
+      2.24841,
+      3.3758
+     ],
+     "fallLift": 2.8183,
+     "fallRange": [
+      2.08761,
+      3.76919
+     ],
+     "fallP": 0.00009,
+     "fallParts": [
+      2.10666,
+      3.9877
+     ],
+     "tilt": 0.9508,
+     "tiltFrom": 0.74285,
+     "tiltTo": 1.19875,
+     "word": "a bigger move, not a direction"
+    },
+    "21": {
+     "n": 19874,
+     "groups": 17,
+     "rises": 4454,
+     "likeRises": 3344.25283,
+     "falls": 3128,
+     "likeFalls": 2707.5008,
+     "per1000": {
+      "rises": 224.11191,
+      "likeRises": 168.27276,
+      "falls": 157.39157,
+      "likeFalls": 136.23331
+     },
+     "lift": 1.33184,
+     "liftRange": [
+      1.24029,
+      1.42828
+     ],
+     "p": 0.00001,
+     "parts": [
+      1.29718,
+      1.38801
+     ],
+     "fallLift": 1.15531,
+     "fallRange": [
+      0.98952,
+      1.37946
+     ],
+     "fallP": 0.14219,
+     "fallParts": [
+      1.0625,
+      1.30704
+     ],
+     "tilt": 1.1528,
+     "tiltFrom": 0.94714,
+     "tiltTo": 1.38088,
+     "word": "a bigger move, not a direction"
+    },
+    "63": {
+     "n": 19874,
+     "groups": 17,
+     "rises": 7930,
+     "likeRises": 7534.60456,
+     "falls": 6813,
+     "likeFalls": 6664.73523,
+     "per1000": {
+      "rises": 399.01379,
+      "likeRises": 379.11868,
+      "falls": 342.8097,
+      "likeFalls": 335.34946
+     },
+     "lift": 1.05248,
+     "liftRange": [
+      1.0046,
+      1.0902
+     ],
+     "p": 0.03276,
+     "parts": [
+      1.03416,
+      1.08067
+     ],
+     "fallLift": 1.02225,
+     "fallRange": [
+      0.96499,
+      1.0853
+     ],
+     "fallP": 0.48536,
+     "fallParts": [
+      1.0104,
+      1.04298
+     ],
+     "tilt": 1.02957,
+     "tiltFrom": 0.93501,
+     "tiltTo": 1.12475,
+     "word": "adds nothing we can measure"
+    }
+   },
+   "word": "a bigger move, not a direction"
+  },
+  "insiders": {
+   "what": "Three or more insider forms in ten sessions",
+   "known": 452819,
+   "there": 87719,
+   "at": {
+    "1": {
+     "n": 87719,
+     "groups": 51,
+     "rises": 298,
+     "likeRises": 276.15991,
+     "falls": 207,
+     "likeFalls": 231.28135,
+     "per1000": {
+      "rises": 3.39721,
+      "likeRises": 3.14823,
+      "falls": 2.35981,
+      "likeFalls": 2.63662
+     },
+     "lift": 1.07908,
+     "liftRange": [
+      0.95262,
+      1.25685
+     ],
+     "p": 0.2962,
+     "parts": [
+      1.01115,
+      1.18016
+     ],
+     "fallLift": 0.89501,
+     "fallRange": [
+      0.4728,
+      1.09188
+     ],
+     "fallP": 0.53625,
+     "fallParts": [
+      1.06213,
+      0.4553
+     ],
+     "tilt": 1.20566,
+     "tiltFrom": 0.91827,
+     "tiltTo": 2.43249,
+     "word": "adds nothing we can measure"
+    },
+    "5": {
+     "n": 87719,
+     "groups": 51,
+     "rises": 3057,
+     "likeRises": 3066.77661,
+     "falls": 2662,
+     "likeFalls": 2772.60505,
+     "per1000": {
+      "rises": 34.84992,
+      "likeRises": 34.96137,
+      "falls": 30.3469,
+      "likeFalls": 31.60781
+     },
+     "lift": 0.99681,
+     "liftRange": [
+      0.93619,
+      1.06293
+     ],
+     "p": 0.92082,
+     "parts": [
+      0.97816,
+      1.02595
+     ],
+     "fallLift": 0.96011,
+     "fallRange": [
+      0.81543,
+      1.06712
+     ],
+     "fallP": 0.5963,
+     "fallParts": [
+      1.03034,
+      0.77402
+     ],
+     "tilt": 1.03823,
+     "tiltFrom": 0.90338,
+     "tiltTo": 1.25353,
+     "word": "adds nothing we can measure"
+    },
+    "21": {
+     "n": 87719,
+     "groups": 17,
+     "rises": 16331,
+     "likeRises": 16301.40193,
+     "falls": 13751,
+     "likeFalls": 13569.37512,
+     "per1000": {
+      "rises": 186.17403,
+      "likeRises": 185.83661,
+      "falls": 156.76193,
+      "likeFalls": 154.6914
+     },
+     "lift": 1.00182,
+     "liftRange": [
+      0.94248,
+      1.06656
+     ],
+     "p": 0.95638,
+     "parts": [
+      0.99007,
+      1.01759
+     ],
+     "fallLift": 1.01338,
+     "fallRange": [
+      0.95981,
+      1.05467
+     ],
+     "fallP": 0.60911,
+     "fallParts": [
+      1.02894,
+      0.98092
+     ],
+     "tilt": 0.98858,
+     "tiltFrom": 0.90057,
+     "tiltTo": 1.10181,
+     "word": "adds nothing we can measure"
+    },
+    "63": {
+     "n": 87719,
+     "groups": 17,
+     "rises": 37446,
+     "likeRises": 36791.40712,
+     "falls": 30795,
+     "likeFalls": 30004.50898,
+     "per1000": {
+      "rises": 426.88585,
+      "likeRises": 419.42347,
+      "falls": 351.06419,
+      "likeFalls": 342.05257
+     },
+     "lift": 1.01779,
+     "liftRange": [
+      0.98556,
+      1.05136
+     ],
+     "p": 0.31277,
+     "parts": [
+      1.02309,
+      1.01072
+     ],
+     "fallLift": 1.02635,
+     "fallRange": [
+      0.99276,
+      1.06326
+     ],
+     "fallP": 0.17732,
+     "fallParts": [
+      1.01579,
+      1.04584
+     ],
+     "tilt": 0.99167,
+     "tiltFrom": 0.93139,
+     "tiltTo": 1.0519,
+     "word": "adds nothing we can measure"
+    }
+   },
+   "word": "adds nothing we can measure"
+  },
+  "activist": {
+   "what": "An activist holder's paper in the last month",
+   "known": 452819,
+   "there": 16552,
+   "at": {
+    "1": {
+     "n": 16552,
+     "groups": 51,
+     "rises": 87,
+     "likeRises": 87.27976,
+     "falls": 49,
+     "likeFalls": 49.632,
+     "per1000": {
+      "rises": 5.25616,
+      "likeRises": 5.27306,
+      "falls": 2.96037,
+      "likeFalls": 2.99855
+     },
+     "lift": 0.99679,
+     "liftRange": [
+      0.78168,
+      1.22504
+     ],
+     "p": 0.97675,
+     "parts": [
+      0.96181,
+      1.03353
+     ],
+     "fallLift": 0.98727,
+     "fallRange": [
+      0.71509,
+      1.44487
+     ],
+     "fallP": 0.94118,
+     "fallParts": [
+      0.8874,
+      1.16155
+     ],
+     "tilt": 1.00965,
+     "tiltFrom": 0.61933,
+     "tiltTo": 1.50964,
+     "word": "too few to tell"
+    },
+    "5": {
+     "n": 16552,
+     "groups": 51,
+     "rises": 878,
+     "likeRises": 901.58624,
+     "falls": 668,
+     "likeFalls": 641.98817,
+     "per1000": {
+      "rises": 53.04495,
+      "likeRises": 54.46993,
+      "falls": 40.35766,
+      "likeFalls": 38.78614
+     },
+     "lift": 0.97384,
+     "liftRange": [
+      0.90068,
+      1.05225
+     ],
+     "p": 0.51331,
+     "parts": [
+      0.98152,
+      0.96436
+     ],
+     "fallLift": 1.04052,
+     "fallRange": [
+      0.9625,
+      1.12028
+     ],
+     "fallP": 0.31972,
+     "fallParts": [
+      1.03497,
+      1.05049
+     ],
+     "tilt": 0.93592,
+     "tiltFrom": 0.84336,
+     "tiltTo": 1.04243,
+     "word": "adds nothing we can measure"
+    },
+    "21": {
+     "n": 16552,
+     "groups": 17,
+     "rises": 4044,
+     "likeRises": 4023.21558,
+     "falls": 3247,
+     "likeFalls": 3207.52874,
+     "per1000": {
+      "rises": 244.32093,
+      "likeRises": 243.06522,
+      "falls": 196.16965,
+      "likeFalls": 193.78497
+     },
+     "lift": 1.00517,
+     "liftRange": [
+      0.97952,
+      1.03196
+     ],
+     "p": 0.72857,
+     "parts": [
+      1.0169,
+      0.99186
+     ],
+     "fallLift": 1.01231,
+     "fallRange": [
+      0.96404,
+      1.05583
+     ],
+     "fallP": 0.60724,
+     "fallParts": [
+      0.99642,
+      1.03989
+     ],
+     "tilt": 0.99295,
+     "tiltFrom": 0.94613,
+     "tiltTo": 1.05479,
+     "word": "adds nothing we can measure"
+    },
+    "63": {
+     "n": 16552,
+     "groups": 17,
+     "rises": 8058,
+     "likeRises": 7973.07758,
+     "falls": 6609,
+     "likeFalls": 6677.3085,
+     "per1000": {
+      "rises": 486.82939,
+      "likeRises": 481.69874,
+      "falls": 399.2871,
+      "likeFalls": 403.414
+     },
+     "lift": 1.01065,
+     "liftRange": [
+      0.98813,
+      1.03484
+     ],
+     "p": 0.39373,
+     "parts": [
+      1.02672,
+      0.99211
+     ],
+     "fallLift": 0.98977,
+     "fallRange": [
+      0.95449,
+      1.02443
+     ],
+     "fallP": 0.58931,
+     "fallParts": [
+      0.97634,
+      1.00986
+     ],
+     "tilt": 1.0211,
+     "tiltFrom": 0.97252,
+     "tiltTo": 1.07947,
+     "word": "adds nothing we can measure"
+    }
+   },
+   "word": "adds nothing we can measure"
+  },
+  "sold": {
+   "what": "5% or more new shares since the quarter before",
+   "known": 339717,
+   "there": 16640,
+   "at": {
+    "1": {
+     "n": 16640,
+     "groups": 51,
+     "rises": 142,
+     "likeRises": 89.87174,
+     "falls": 66,
+     "likeFalls": 48.13579,
+     "per1000": {
+      "rises": 8.53365,
+      "likeRises": 5.40095,
+      "falls": 3.96635,
+      "likeFalls": 2.89278
+     },
+     "lift": 1.58003,
+     "liftRange": [
+      1.28252,
+      1.90661
+     ],
+     "p": 0.00072,
+     "parts": [
+      1.3674,
+      1.84345
+     ],
+     "fallLift": 1.37112,
+     "fallRange": [
+      1.04039,
+      1.74017
+     ],
+     "fallP": 0.024,
+     "fallParts": [
+      1.24963,
+      1.61227
+     ],
+     "tilt": 1.15236,
+     "tiltFrom": 0.85216,
+     "tiltTo": 1.64674,
+     "word": "too few to tell"
+    },
+    "5": {
+     "n": 16640,
+     "groups": 51,
+     "rises": 1302,
+     "likeRises": 994.61047,
+     "falls": 956,
+     "likeFalls": 625.87979,
+     "per1000": {
+      "rises": 78.24519,
+      "likeRises": 59.77226,
+      "falls": 57.45192,
+      "likeFalls": 37.61297
+     },
+     "lift": 1.30906,
+     "liftRange": [
+      1.18588,
+      1.43467
+     ],
+     "p": 0.00001,
+     "parts": [
+      1.24606,
+      1.39299
+     ],
+     "fallLift": 1.52745,
+     "fallRange": [
+      1.37126,
+      1.71184
+     ],
+     "fallP": 0,
+     "fallParts": [
+      1.45589,
+      1.63793
+     ],
+     "tilt": 0.85702,
+     "tiltFrom": 0.7466,
+     "tiltTo": 0.96879,
+     "word": "a bigger move, not a direction"
+    },
+    "21": {
+     "n": 16640,
+     "groups": 17,
+     "rises": 4847,
+     "likeRises": 4255.71813,
+     "falls": 3954,
+     "likeFalls": 3237.92297,
+     "per1000": {
+      "rises": 291.28606,
+      "likeRises": 255.75229,
+      "falls": 237.62019,
+      "likeFalls": 194.58672
+     },
+     "lift": 1.13894,
+     "liftRange": [
+      1.07526,
+      1.21018
+     ],
+     "p": 0.00117,
+     "parts": [
+      1.09668,
+      1.19693
+     ],
+     "fallLift": 1.22115,
+     "fallRange": [
+      1.11385,
+      1.33381
+     ],
+     "fallP": 0.00142,
+     "fallParts": [
+      1.22152,
+      1.22062
+     ],
+     "tilt": 0.93267,
+     "tiltFrom": 0.83601,
+     "tiltTo": 1.05385,
+     "word": "adds nothing we can measure"
+    },
+    "63": {
+     "n": 16640,
+     "groups": 17,
+     "rises": 8459,
+     "likeRises": 8335.38269,
+     "falls": 7466,
+     "likeFalls": 6836.51494,
+     "per1000": {
+      "rises": 508.35337,
+      "likeRises": 500.92444,
+      "falls": 448.67788,
+      "likeFalls": 410.84825
+     },
+     "lift": 1.01483,
+     "liftRange": [
+      0.97747,
+      1.05626
+     ],
+     "p": 0.48111,
+     "parts": [
+      0.98378,
+      1.05955
+     ],
+     "fallLift": 1.09208,
+     "fallRange": [
+      1.02859,
+      1.16936
+     ],
+     "fallP": 0.01746,
+     "fallParts": [
+      1.10092,
+      1.0801
+     ],
+     "tilt": 0.92927,
+     "tiltFrom": 0.84718,
+     "tiltTo": 1.01625,
+     "word": "adds nothing we can measure"
+    }
+   },
+   "word": "a bigger move, not a direction"
+  },
+  "fresh": {
+   "what": "New to the market (a year or less)",
+   "known": 481848,
+   "there": 16020,
+   "at": {
+    "1": {
+     "n": 16020,
+     "groups": 51,
+     "rises": 91,
+     "likeRises": 91.7114,
+     "falls": 76,
+     "likeFalls": 61.30828,
+     "per1000": {
+      "rises": 5.6804,
+      "likeRises": 5.72481,
+      "falls": 4.74407,
+      "likeFalls": 3.82698
+     },
+     "lift": 0.99224,
+     "liftRange": [
+      0.76374,
+      1.23346
+     ],
+     "p": 0.94808,
+     "parts": [
+      1.01003,
+      0.92161
+     ],
+     "fallLift": 1.23964,
+     "fallRange": [
+      0.97011,
+      1.7257
+     ],
+     "fallP": 0.14771,
+     "fallParts": [
+      1.16565,
+      1.79032
+     ],
+     "tilt": 0.80043,
+     "tiltFrom": 0.54596,
+     "tiltTo": 1.06588,
+     "word": "too few to tell"
+    },
+    "5": {
+     "n": 16020,
+     "groups": 51,
+     "rises": 1065,
+     "likeRises": 1009.18747,
+     "falls": 1117,
+     "likeFalls": 862.86235,
+     "per1000": {
+      "rises": 66.4794,
+      "likeRises": 62.99547,
+      "falls": 69.72534,
+      "likeFalls": 53.86157
+     },
+     "lift": 1.0553,
+     "liftRange": [
+      0.95748,
+      1.17895
+     ],
+     "p": 0.32162,
+     "parts": [
+      1.07442,
+      0.95412
+     ],
+     "fallLift": 1.29453,
+     "fallRange": [
+      1.12491,
+      1.45983
+     ],
+     "fallP": 0.00092,
+     "fallParts": [
+      1.26768,
+      1.49919
+     ],
+     "tilt": 0.8152,
+     "tiltFrom": 0.69618,
+     "tiltTo": 0.96958,
+     "word": "a bigger move, not a direction"
+    },
+    "21": {
+     "n": 16020,
+     "groups": 17,
+     "rises": 3990,
+     "likeRises": 4071.29017,
+     "falls": 5464,
+     "likeFalls": 4443.18191,
+     "per1000": {
+      "rises": 249.06367,
+      "likeRises": 254.13796,
+      "falls": 341.07366,
+      "likeFalls": 277.35218
+     },
+     "lift": 0.98003,
+     "liftRange": [
+      0.88997,
+      1.09514
+     ],
+     "p": 0.71521,
+     "parts": [
+      1.00437,
+      0.84568
+     ],
+     "fallLift": 1.22975,
+     "fallRange": [
+      1.15934,
+      1.30455
+     ],
+     "fallP": 0.00002,
+     "fallParts": [
+      1.208,
+      1.40778
+     ],
+     "tilt": 0.79694,
+     "tiltFrom": 0.69938,
+     "tiltTo": 0.92216,
+     "word": "adds nothing we can measure"
+    },
+    "63": {
+     "n": 16020,
+     "groups": 17,
+     "rises": 6933,
+     "likeRises": 7461.68322,
+     "falls": 9632,
+     "likeFalls": 8474.2918,
+     "per1000": {
+      "rises": 432.77154,
+      "likeRises": 465.77299,
+      "falls": 601.24844,
+      "likeFalls": 528.98201
+     },
+     "lift": 0.92915,
+     "liftRange": [
+      0.84593,
+      1.01333
+     ],
+     "p": 0.11933,
+     "parts": [
+      0.94947,
+      0.81421
+     ],
+     "fallLift": 1.13661,
+     "fallRange": [
+      1.08679,
+      1.18885
+     ],
+     "fallP": 0.00011,
+     "fallParts": [
+      1.11707,
+      1.28735
+     ],
+     "tilt": 0.81747,
+     "tiltFrom": 0.71756,
+     "tiltTo": 0.92297,
+     "word": "adds nothing we can measure"
+    }
+   },
+   "word": "a bigger move, not a direction"
+  }
+ }
+}
