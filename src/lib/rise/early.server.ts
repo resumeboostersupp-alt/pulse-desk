@@ -20,6 +20,8 @@ const ROOM_MS = 5_000;
 /** This many companies in a row whose list does not answer end the run: the SEC or the way to it is down, not the companies. */
 const SILENT = 3;
 const TOO_MANY = "too many pages";
+/** earn3: a company whose times do not fit the SEC's hours is marked, never kept with days worked out from them. */
+export const CLOCK_DOUBT = "times outside the SEC's hours";
 
 type Deps = { now?: number; clock?: () => number; contact?: boolean; list?: (cik10: string) => Promise<unknown | null>; page?: (name: string) => Promise<unknown | null>; pace?: () => Promise<void>; cap?: number };
 type Company = { cik: string; first: boolean };
@@ -87,7 +89,7 @@ export async function runEarlyFilings(sql: Sql, until: number, deps: Deps = {}):
   const { SecRefused, secRequest } = await import("../outside/sec-facts.ts");
   const list = deps.list ?? ((c: string) => fetchSubmissions(c)), pace = deps.pace ?? makePacer(250);
   const page = deps.page ?? (async (name: string) => { const r = await secRequest(`https://data.sec.gov/submissions/${name}`); return r ? r.json() : null; });
-  let silent = 0, requests = 0, whole = 0, kept = 0, stop = "";
+  let silent = 0, requests = 0, whole = 0, kept = 0, timed = 0, outside = 0, stop = "";
   const marked: Record<string, number> = {};
   /** One request in its turn. "late" when no time is left; null when it did not answer. A refusal is thrown on. */
   const ask = async (get: () => Promise<unknown | null>): Promise<unknown | null | "late"> => {
@@ -100,19 +102,21 @@ export async function runEarlyFilings(sql: Sql, until: number, deps: Deps = {}):
     for (const cik of due.slice(0, PER_RUN)) {
       const cik10 = cik.padStart(10, "0"), json = await ask(() => list(cik10));
       if (json === "late") { stop = "; out of time"; break; }
-      const pages = json == null ? null : E.olderPages(cik10, json), recent = pages && E.readPage((json as { filings: { recent: unknown } }).filings.recent), want = pages ? E.studyPages(pages) : [];
+      const pages = json == null ? null : E.olderPages(cik10, json), hours: E.Hours = { timed: 0, outside: 0 }, recent = pages && E.readPage((json as { filings: { recent: unknown } }).filings.recent, hours), want = pages ? E.studyPages(pages) : [];
       const rows = [...(recent ?? [])];
       let read = 0, late = false, why: string | null = json == null ? "list not read" : !pages || !recent ? "list not understood" : want.length > MOST_PAGES ? TOO_MANY : null;
       for (const p of why ? [] : want) {
         const got = await ask(() => page(p.name));
         if (got === "late") { late = true; break; }
-        const r = got == null ? null : E.readPage(got);
+        const r = got == null ? null : E.readPage(got, hours);
         if (!r) { why = got == null ? "page not read" : "page not understood"; break; }
         rows.push(...r);
         read++;
       }
       // Out of time inside a company: nothing is written, and it is first again on the next run.
       if (late) { stop = "; out of time"; break; }
+      if (!why && E.clockWrong(hours)) why = CLOCK_DOUBT;
+      timed += hours.timed; outside += hours.outside;
       const body = why ? "" : E.pack(rows), n = why ? 0 : E.distinct(rows).length;
       await sql`
         insert into early_filings (cik, pages_listed, pages_read, tries, why, whole_2019, n, body, read_at, clock)
@@ -130,7 +134,7 @@ export async function runEarlyFilings(sql: Sql, until: number, deps: Deps = {}):
     stop = `; the SEC refused (${e.status}): every SEC reader paused for a day`;
   }
   const bad = Object.entries(marked).map(([k, n]) => `, ${n} marked (${k})`).join("");
-  return say(`${requests} requests, ${whole} companies read in full, ${kept} days and kinds kept${bad}, ${due.length - whole - Object.values(marked).reduce((a, b) => a + b, 0)} left${stop}`);
+  return say(`${requests} requests, ${whole} companies read in full, ${kept} days and kinds kept${bad}, ${outside} of ${timed} times outside the SEC's hours, ${due.length - whole - Object.values(marked).reduce((a, b) => a + b, 0)} left${stop}`);
 }
 
 /**
