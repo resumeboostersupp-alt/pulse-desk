@@ -3,6 +3,7 @@
 import { useServerFn } from "@tanstack/react-start";
 import { Fragment, useEffect, useState } from "react";
 import { MovedWithIt } from "@/components/moved-with";
+import { ResultsDays } from "@/components/results-days";
 import { loadBesideRises, type BesideLoad } from "@/lib/rise-beside.functions";
 import { allBefore, bothWays, ownBefore } from "@/lib/rise/before-words";
 import { ALIKE, foundWords, howOften, saidOf } from "@/lib/rise/beside-words";
@@ -26,7 +27,7 @@ export function BesideRisesTable({ symbol }: { symbol: string }) {
   if (!got) return <p className="text-muted">Loading…</p>;
   if (!got.rises) return <p className="text-muted">{got.unavailable ?? `No long price history of ${symbol} is stored.`}</p>;
   const { rows, to, before } = got.rises, own = ownBefore(symbol, before);
-  if (!rows.length) return <p className="text-muted">{symbol} has not risen 15% or more over SPY in one day since 2019, in the years and prices we can use (to {dayWords(to)}; 2023 and 2024 are left out).</p>;
+  if (!rows.length) return <><p className="text-muted">{symbol} has not risen 15% or more over SPY in one day since 2019, in the years and prices we can use (to {dayWords(to)}; 2023 and 2024 are left out).</p><ResultsDays symbol={symbol} last={got.rises.results} /></>;
   return (
     <div data-testid="beside-rises">
       <p>{saidOf(symbol, rows)}</p>
@@ -59,6 +60,7 @@ export function BesideRisesTable({ symbol }: { symbol: string }) {
         <p className="mt-1">{own ? `${own} ` : ""}{allBefore}</p>
         <p className="mt-1 text-xs text-muted">{bothWays} Checked: rises of stocks at $5 or more since 2019, without 2023 and 2024.</p>
       </div>
+      <ResultsDays symbol={symbol} last={got.rises.results} />
       <p className="mt-1 text-xs text-muted">
         Days on which {symbol} closed 15% or more above the day before, over and above SPY, since 2019 and to {dayWords(to)}. 2023 and 2024 are left out: those years are kept closed for later tests. We look at filings, results, the stock&apos;s industry, its raw material, SPY, how many stocks jumped, and whether the 20 stocks that usually move like it rose too (not for most of January to July 2025, when too few open days came before). We do not hold past headlines, drug trial results or takeover papers, and we do not read what a foreign company filed, so &quot;found nothing&quot; does not mean there was no reason. Something found beside a rise happened at the same time; we do not say it caused it.
       </p>
