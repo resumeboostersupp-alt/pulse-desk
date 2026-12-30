@@ -1,0 +1,50 @@
+{
+ "registerId": "2026-12-30-rise1-big-rises-list",
+ "read": 200,
+ "right": 195,
+ "wrong": 5,
+ "cannotTell": 0,
+ "errorRate": 0.025,
+ "range95": [
+  0.0107,
+  0.0572
+ ],
+ "kinds": {
+  "an earlier company that had the same ticker (the price is real, the company and sector are not today's)": 5,
+  "a wrong price or split": 0
+ },
+ "byWindow": {
+  "1": {
+   "right": 36,
+   "wrong": 4,
+   "cannotTell": 0
+  },
+  "21": {
+   "right": 39,
+   "wrong": 1,
+   "cannotTell": 0
+  },
+  "63": {
+   "right": 40,
+   "wrong": 0,
+   "cannotTell": 0
+  },
+  "252": {
+   "right": 40,
+   "wrong": 0,
+   "cannotTell": 0
+  },
+  "756": {
+   "right": 40,
+   "wrong": 0,
+   "cannotTell": 0
+  }
+ },
+ "besideYahoo": {
+  "bothEndsHeld": 73,
+  "gainApart": 0
+ },
+ "noSecondSource": 127,
+ "reader": "read row by row by the rise1 builder, an AI model, not by a person",
+ "note": "Rows without a second source were judged on their own closes, volumes and stored splits and on general knowledge of the company."
+}
