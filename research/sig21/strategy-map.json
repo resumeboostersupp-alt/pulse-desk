@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-strat2-bond-batch",
- "entries": 750,
+ "upTo": "2026-12-30-strat3-currency-line-check",
+ "entries": 751,
  "strategies": 359,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 97,
-  "rule": 178
+  "rule": 179
  },
  "counts": {
   "passed": 22,

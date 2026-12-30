@@ -2,7 +2,7 @@
 
 Written by scripts/strat1-table.mjs. Verdicts come from the test ledger and the fairness audit, never by hand.
 
-Register up to 2026-12-30-strat2-bond-batch. 18 markets, 189 strategies, 359 register entries placed.
+Register up to 2026-12-30-strat3-currency-line-check. 18 markets, 189 strategies, 359 register entries placed.
 
 A study here is one whose record we opened. 42 were read as far as their summary; for the rest we saw little more than the title and authors, and the list at the end says which. We did not read the full papers, and a study is no proof that a strategy pays today.
 
@@ -36,8 +36,8 @@ The rounds were numbered market by market. We put them in the order of what can 
 | New order | Market | Fair tests | Days still unused | What to do |
 |---|---|---|---|---|
 | strat2 | Bonds and interest rates (was 8) | 4 | Done 2026-12-30. The curve questions have used 1972 to 2026, the month end 1962 to 2002, trend rules 1951 to 1999 | None of four passed; three were too close to call. Ask nothing more on these years. See research/strat2/audit.md. |
-| strat3 | Currencies (was 11) | 3 | Twenty years for interest gaps by month, the dollar's average interest and large traders' positions | Join the stored policy rates to the pairs first, check that line against funds that pay the interest, then three questions at most. Brief: research/strat2/strat3-brief.md. |
-| strat4 | Energy (was 9) | 4 | Daily prices of the first few contracts over decades, public as far as we know, not stored here | A data round first. We have not opened that record, so check that it is there and may be used. The curve questions wait for it. |
+| strat3 | Currencies (was 11) | 3 | Done 2026-12-30, no question asked, so nothing was used up: twenty years for the dollar's average interest and large traders' positions, and carry in calm months | The line with interest in it missed two of its bars. Mend the line under a new entry before asking anything. See research/strat3/audit.md. |
+| strat4 | Energy (was 9) | 4 | Daily prices of the first few contracts over decades, public as far as we know, not stored here | The publisher we know of is the EIA, and the owner has paused it. A data round needs that pause lifted first; else go to strat5. Brief: research/strat3/strat4-brief.md. |
 | strat5 | Metals and farm goods (was 10) | 4 | Gold and silver through funds that hold the metal; positions since 2006 have been used | Metals through the funds. Farm goods only inside one contract, up to about three weeks. |
 | strat6 | Foreign markets (was 6) | 2 | Monthly returns by region with failed companies in them, public, not stored here | A data round first. If the source refuses, drop it. |
 | strat7 | Company facts and stock events together (were 4 and 5) | 7 and 11 | Few | Only after the filing clock is mended. Then only the questions that were waiting for the right hour. |
@@ -559,10 +559,10 @@ Other tests placed in this market (15):
 - When. From Sunday evening to Friday evening New York time, busiest when London and New York are both open.
 - What it costs. The bench takes 0.05% for a round trip. Holding overnight pays or costs the difference between the two interest rates.
 - What a visitor can hold. A currency fund, or a pair at a broker, most often with borrowed money.
-- Data we hold. Daily closes of seven dollar pairs since 2006, from which sixteen more are worked out; policy rates by month; weekly futures positions of large traders.
+- Data we hold. Daily closes of seven dollar pairs since 2006, from which sixteen more are worked out (since about 2010 most of these closes are really the price at the start of their day); policy rates by month; weekly futures positions of large traders.
 - Data we lack. What a broker really pays or takes overnight. Currencies of poorer countries, where the interest gap is largest.
 - Unused days. The sixteen worked-out pairs and the positions have been used once or not at all, but all rest on the same seven pairs and twenty years.
-- What comes next. Good. Prices are clean, costs are small, no name died, and the interest gap can now be put in month by month from stored policy rates.
+- What comes next. First a price record whose clock is known and an interest line that follows a real fund by year. strat3 tried to build that line on 2026-12-30: two of its bars were missed, so it asked no strategy (research/strat3/audit.md).
 
 | Strategy | Study | What we found | Tests here | Note |
 |---|---|---|---|---|
@@ -570,9 +570,9 @@ Other tests placed in this market (15):
 | Own the strongest currencies | [Menkhoff and others, 2012](https://econpapers.repec.org/RePEc:eee:jfinec:v:106:y:2012:i:3:p:660-684) | Fair test, did not pass | 2026-12-29-sig21-empty-cells-batch | Tried on funds only |
 | Follow the trend for a year | [Moskowitz and others, 2012](https://econpapers.repec.org/RePEc:eee:jfinec:v:104:y:2012:i:2:p:228-250) | Tested, but not a fair test, or too weak to tell | 2026-12-20-learn3-asset-trend |  |
 | Buy currencies that are cheap by prices in the shops | [Menkhoff and others, 2017](https://econpapers.repec.org/RePEc:oup:rfinst:v:30:y:2017:i:2:p:416-441.) | Tested, but not a fair test, or too weak to tell | 2026-12-07-sources-worldbank-fx |  |
-| Own carry only when markets are calm | [Brunnermeier and others, 2008](https://econpapers.repec.org/RePEc:nbr:nberwo:14473) | Not tested | - | Carry with interest put in by month was not possible before; it is now |
-| Follow large traders' positions | [Klitgaard and Weir, 2004](https://econpapers.repec.org/RePEc:fip:fednep:y:2004:i:may:p:17-28:n:v.10no.1) | Not tested | - | Positions since 2006 are stored since src22; never asked |
-| Buy the dollar when its average interest is higher | [Lustig and others, 2014](https://econpapers.repec.org/RePEc:eee:jfinec:v:111:y:2014:i:3:p:527-553) | Not tested | - | Policy rates and pairs are stored; never asked |
+| Own carry only when markets are calm | [Brunnermeier and others, 2008](https://econpapers.repec.org/RePEc:nbr:nberwo:14473) | Not tested | - | Never asked. The line with interest in it missed its bars in strat3, so the question waits |
+| Follow large traders' positions | [Klitgaard and Weir, 2004](https://econpapers.repec.org/RePEc:fip:fednep:y:2004:i:may:p:17-28:n:v.10no.1) | Not tested | - | Never asked. Positions since 2006 can be read, with the late weeks of three shutdowns now dated; the line with interest missed its bars in strat3 |
+| Buy the dollar when its average interest is higher | [Lustig and others, 2014](https://econpapers.repec.org/RePEc:eee:jfinec:v:111:y:2014:i:3:p:527-553) | Not tested | - | Never asked. The line with interest in it missed its bars in strat3, so the question waits |
 | Trade the hours when London and New York meet | [Breedon and Ranaldo, 2013](https://econpapers.repec.org/RePEc:mcb:jmoncb:v:45:y:2013:i:5:p:953-965) | Not tested | - | Prices inside the day are not stored |
 | Trade the end-of-month fix | [Melvin and Prins, 2015](https://econpapers.repec.org/RePEc:eee:finmar:v:22:y:2015:i:c:p:50-72) | Not tested | - | Prices around the fix are not stored |
 | Follow chart rules | [Menkhoff and Taylor, 2007](https://econpapers.repec.org/RePEc:aea:jeclit:v:45:y:2007:i:4:p:936-972) | Fair test, did not pass | 2026-12-07-explosive-direction-vote-history<br>2026-12-07-explosive-direction-logit-history |  |
