@@ -1,9 +1,9 @@
 // rise9 (2026-12-30-rise9-before-the-rise): of stock-days drawn by lot, how many were followed by a rise of 15% and how many
 // by a fall of 15%, and does anything seen at the close add to swing, past gain, price and dollars traded.
 //   node --max-old-space-size=2600 --experimental-strip-types scripts/rise9-before.mjs days <list dir> <events dir> <extras.json> <days dir> <part> <parts> <days-N.bin>   what was seen at each drawn close; no later price
-//   node --experimental-strip-types scripts/rise9-before.mjs counts <list dir> <out.json> <days-*.bin ...>                 how many days stand behind each condition; one pooled count of what followed, by no condition
+//   node --experimental-strip-types scripts/rise9-before.mjs counts <list dir> <events dir> <extras.json> <days dir> <out.json> <days-*.bin ...>   how many days stand behind each condition; one pooled count of what followed, by no condition
 //   node ... scripts/rise9-before.mjs score <list dir> <out.json> <days-*.bin ...>                                         the registered run
-//   node ... scripts/rise9-before.mjs trial <none|hidden>                                                                  the same program on a made-up market
+//   node ... scripts/rise9-before.mjs trial <none|hidden> [seed]                                                              the same program on a made-up market
 // Rows stay outside the repository. No request.
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
