@@ -15533,6 +15533,31 @@
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-algo22-catalysts-calendar-rows'.",
       "entered": "2026-12-29 (New York) by the algo22 builder, alone in its commit with its test-ledger line, before its judge exists and before any count or result under it.",
       "strategyMap": "rule"
+    },
+    {
+      "id": "2026-12-29-algo22-explode-next-rows",
+      "registered": "2026-12-29",
+      "registeredAt": "2026-12-30T02:23Z",
+      "family": "algo22-2026-12-29",
+      "planItem": "algo22 brief item 1; research/algo21/audit.md section 4 (tests read at a count with no judge).",
+      "describes": "A CLARIFICATION with no pass or fail of its own: which stored rows the judge of 2026-12-13-catalysts4-explode-next-forward reads. It changes no claim, bar, floor or date.",
+      "expected": "EXPECTED ANSWER, written first: DID NOT PASS. The size score ranked reports on history, so the top fifth should move 25% more often than the rest, but the entry also asks that it does at least as well as the stock's own past moves alone, and the two extra parts of the score were never tested. The count is reached in January 2027 or later.",
+      "words": "The entry: 'A stock is graded once, from its LAST row before its report date'; 'A report whose date moved (no close-to-close window around the stored date, or the stock's next calendar date changed) is counted as date moved and not graded'; 'Judged once, when G >= 400 graded reports and the top fifth holds >= 80 of them, or on 2027-09-30'.",
+      "rows": [
+        "1. One unit per stock and report date: the row that carries the grade. Rows closed as superseded or without closes are not graded reports, though they carry a grading time.",
+        "2. The date changed when the report's last row was not written on the newest list day before the report date. It is counted as date moved and not graded, even where the grader found closes. A stock that lost its score on that day looks the same in the store and is counted with it.",
+        "3. ORDER: the time of the grade (graded_at), equal times by stock and then slot. The judge reads the shortest run from the start that holds 400 graded reports and 80 of the top fifth, once. On 2027-09-30 it reads what there is.",
+        "4. HIT = stored MOVE of 0.25 or more, which is how the entry defines both MOVE and the bar.",
+        "5. TOP FIFTH by score as stored on the row. TOP FIFTH by OWN alone: every row of the same list day, by the stored OWN factor, highest first, the first ceil(list size / 5). Many stocks share one OWN value; equal values go by symbol, as the list itself orders equal scores.",
+        "6. First half: report date at or before the median report date of the units read; second half: after it."
+      ],
+      "arithmetic": "One-sided two-proportion z with the pooled share. 'Higher in each half' needs both groups present in each half. Fewer than 200 graded on the last day: TOO FEW TO TELL.",
+      "alsoReported": "As the entry lists: rows, reports graded, date moved; the 25% and 10% shares by fifth; each factor's own top fifth where the stored factor separates the list; under $10 against $10 and over; that short interest and quiet trading had no history test.",
+      "seenBefore": "The entry, the code, and the site's own count and expected day. No move, yes or no, or share was read.",
+      "kill": "These rows never change under this entry.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-algo22-explode-next-rows'.",
+      "entered": "2026-12-29 (New York) by the algo22 builder, alone in its commit with its test-ledger line, before its judge exists and before any count or result under it.",
+      "strategyMap": "rule"
     }
   ]
 }
