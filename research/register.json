@@ -19180,6 +19180,53 @@
       "display": "Nothing on a page in this round but a line on Data status with counts.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-fund1-what-funds-hold'.",
       "entered": "2026-12-30 by the fund1 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-30-sent1-how-a-voice-source-is-added",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T22:52Z",
+      "family": "sent-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "sent1 (first of twenty rounds of free sentiment; owner 2026-12-30: 'Do 20 rounds of free sentiment', then 'Focus more on stock and asset commentary'). Entered alone in its commit with its test-ledger row, before the code and before one post or speech was read from any new source.",
+      "claim": "How a new source of what people say is added, how the same thing said twice is counted once, how a source's clock is checked, and what is never kept about a person. Descriptive: no price is read beside it, and nothing here can feed a buy or a sell.",
+      "seenBefore": "Terms, robots files and documentation pages only, listed with their day in research/sent/sources.json. No post, comment or speech of a new source. Counts of public posts under ten Mastodon tags have been kept since 2026-12-07; their words never were.",
+      "expected": "Written first. (1) Few people name stocks on the open networks: under 150 posts a day that name a listed company, and most of them about ten large companies. (2) Coins get more posts than stocks, and more of those are written by programs. (3) At least 3 in 10 posts that name a company only pass on a news link. (4) The matcher written for headlines is right on fewer posts than headlines (0.96 for stocks, 1.00 for coins on 2026-12-22): about 8 in 10, worst where a company's name is a common word or a product people use. (5) Posts carry the writer's own minute: no five minutes of the hour hold more than 20 in 100. Speeches carry a day, not a minute.",
+      "adding": {
+        "terms": "The source's own terms and robots file are read on its own page before its first request, and the page, the day and our words for it are written down. Silence on automated reading counts as leave only where the publisher itself offers the interface to programs. Not clear: the owner's question, not a yes. A refusal ends the host, and the same publisher is not asked under another name.",
+        "off": "Every reader is off when it is shipped. A dry read that stores nothing comes first. One pace, one daily cap and one pause a source; a refusal pauses it for a day; no other host or client is tried.",
+        "times": "Each item keeps its own time and the time we read it. The item is used as known only from the time we read it. An own time that lies after our reading, or more than seven days before it, is not believed and the item is left out.",
+        "sources": "In this round only sources read through a published interface or feed: public posts under fixed tags on mastodon.social, public comments and posts in fixed communities of lemmy.world, and speeches and papers of central banks from their own feeds. Another source needs a line of its own in the source list first."
+      },
+      "once": {
+        "item": "The source's own number makes an item one item, however often it is read.",
+        "words": "Two items are the same when their words are equal after links, tags, names, marks and capitals are taken out, there are at least four words, and their own times lie within 24 hours. The earliest read stands; the others are counted as doubles and in no other sum.",
+        "links": "An item that passes on a link with fewer than four words of its own, or whose words are the linked page's title, is counted as a link passed on, not as a voice.",
+        "programs": "An item whose account says it is a program is counted apart and is never a voice.",
+        "voices": "One writer counts once an hour for one subject, however much they write."
+      },
+      "clock": {
+        "why": "On 2026-12-30 the times of a headline archive turned out to be a half-hourly batch: 99 in 100 fell in the same five minutes. A reader's time must not pass for the writer's.",
+        "measure": "For each source, the share of its items' own times in the fullest five minutes of the hour (twelve fixed stretches), and the share that fall exactly on midnight UTC or on one same minute of the day.",
+        "verdict": "At least 100 items: 50 in 100 or more in one stretch, a batch: its times are good to the half hour at best. Under 25 in 100, the writer's own minute. Between, not clear, treated as a batch. Half or more on one same minute of the day: a day only. Under 100 items: not known, treated as a batch.",
+        "use": "No study may time an item closer than its source's verdict allows."
+      },
+      "people": {
+        "read": "Public posts only: nothing behind a sign-in, no private group, no message, no profile.",
+        "kept": "No name, handle, address of a profile or link to a post. Handles and mail addresses inside the words are blanked before the words are stored. The writer becomes a hash with a salt drawn anew each UTC day; the old salt is overwritten, so a writer cannot be followed from one day to the next. The hash is dropped once the hour is counted, at most 48 hours after reading.",
+        "words": "The words are kept at most 72 hours, then deleted by a cleaner that runs whether or not the reader is on. A post its writer deletes is therefore gone here within the same 72 hours. Words are on no page and in no log.",
+        "sums": "Kept for good: for each source, subject and hour, the number of items, voices, links passed on, items by programs and doubles, and how many the site's word rules call good or bad, with the rules' version. A ceiling of rows holds for each table; at the ceiling the reader stops."
+      },
+      "matching": {
+        "matcher": "The matcher the site has (src/lib/sentiment4/entities.ts for companies and coins, src/lib/sentiment-core/relevance.ts for commodities, indexes, currencies and rates), unchanged.",
+        "sample": "For each new source of people's posts at least 200 pairs of an item and the subject given to it, in the order of the SHA-256 of 'sent1 pairs 2026-12-30' and the item's number, are read and judged: about the subject, only names it, or something else. An AI reader's judgement, and called so.",
+        "bar": "A kind of subject (stocks, coins, commodities, indexes, currencies, rates) may be shown or used from a source only with at least 30 pairs judged, 80 in 100 or more about the subject, and a lower end of the 90% range (Wilson) of 70 in 100. Below it, the counts are kept and shown nowhere.",
+        "mend": "The matcher may be mended on these pairs, and is then judged once on 200 fresh ones."
+      },
+      "display": "This round shows only which sources we read, whether they are on and how fresh they are. No new mood figure.",
+      "kill": "If a source's answers are not in the expected shape five times in a row it pauses until its parser is mended.",
+      "multipleTesting": "No test of any strategy, no cell.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-sent1-how-a-voice-source-is-added'.",
+      "entered": "2026-12-30 by the sent1 builder, alone in its commit."
     }
   ]
 }
