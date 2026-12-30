@@ -47,12 +47,12 @@ Asked alone, a year's hold could have shown a lead of 2.8 points. This site corr
 | A profit over twelve months | 76% | 79% | 4.8% | 5.8% |
 | Cash from its business | 86% | 89% | 4.9% | 5.8% |
 | Share count up by 2% or less | 60% | 69% | 4.3% | 6.6% |
-| **All four** | **17%** | **20%** | **5.2%** | **5.3%** |
+| **All four** | **17%** | **21%** | **5.2%** | **5.3%** |
 | Sales up 25% or more | 26% | 19% | 7.0% | 4.9% |
 | Turned from loss to profit | 7% | 5% | 5.6% | 4.9% |
 | Kept 10% or more of sales | 36% | 34% | 5.2% | 5.5% |
 | Kept more of its sales than a year before | 65% | 49% | 6.3% | 4.2% |
-| Long-term debt under 30% | 57% | 58% | 5.3% | 4.4% |
+| Long-term debt under 30% | 58% | 58% | 5.3% | 4.4% |
 
 - **What stands out most is a rising margin**: 65% against 49%, and the winners were ahead at all seven starts. It still points to few: 94 in 100 companies with a rising margin did not go on. It is one of ten marks looked at together, on starts that overlap, so it is a thing to watch in new years and not a finding.
 - **Rising sales** lean the same way in total, but at only three of the seven starts. Sales growth has been judged on this register and is not asked again.
@@ -75,7 +75,7 @@ No. Nothing was found that a record could follow. A three-year hold started now 
 | Written first | Found |
 |---|---|
 | About 5% go on (3% to 8%) | 5.1% |
-| All four marks: 24% of winners, 19% of like stocks | 17% and 20%: the other way round |
+| All four marks: 24% of winners, 19% of like stocks | 17% and 21%: the other way round |
 | A profit: 80% and 76% | 76% and 79%: the other way round |
 | Turned to a profit: 7% and 5% | 7% and 5% |
 | Shares up 2% or less: 70% and 68% | 60% and 69%: the other way round |
