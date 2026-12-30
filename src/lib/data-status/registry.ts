@@ -226,6 +226,17 @@ export const DATASETS: readonly Dataset[] = [
     usedBy: "nothing yet: the accuracy check that would allow display waits for 200 tickers", source: "Marketstack (owner's paid plan)",
   },
   {
+    // cause1 (2026-12-30): past headlines for the study of what makes a stock jump. Counts only are ever shown.
+    id: "cause-news", name: "Past headlines (research only)", what: "Times, tickers and headlines of past news stories around days drawn by lot, for our own study of what makes a stock jump. Never shown.",
+    tables: ["cause_news"], newest: "select max(read_at) as newest from cause_news", rule: { kind: "none", why: "read once and kept; it stops when the drawn days are done" },
+    validity: [
+      { id: "aside", text: "windows set aside because the feed called the request wrong", sql: "select count(*)::int as bad from cause_news where why is not null" },
+      { id: "closed", text: "windows inside 2023 or 2024, which stay closed", sql: "select count(*)::int as bad from cause_news where from_at < '2025-01-01' and to_at >= '2023-01-02'", level: "red" },
+    ],
+    usedBy: "our own research only; on no page", source: "the news feed of the site's market-data key (Alpaca), cause-news.yml, off until switched on",
+    waiting: "built, off: owner decision (/api/jobs?mode=cause-news-on)", waitsOn: "cause-news-mode",
+  },
+  {
     // rise8 (2026-12-30): which 20 stocks move most like each stock, worked out once a week from stored closes.
     id: "like-movers", name: "Stocks that move alike", what: "For each US stock the site lists, the 20 stocks whose daily moves were most like its own over the last year.",
     tables: ["like_movers"], newest: "select max(made_at) as newest from like_movers", rule: { kind: "hours", hours: 400 },

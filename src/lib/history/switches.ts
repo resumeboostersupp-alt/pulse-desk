@@ -18,6 +18,9 @@ export const SWITCHES = {
   "fails-trial": { key: "buys10-fails-trial-mode", name: "One SEC fails-to-deliver file, counted once", step: "fails trial", why: "one read of www.sec.gov, to see whether the file holds prices of companies that no longer trade" },
   // rise3 (src/lib/rise/early.server.ts, migration 0370; research/rise/backfill-plan.md).
   "filings-before-2019": { key: "filings-before-2019-mode", name: "Company filings from 2011 to 2018", step: "filings before 2019", why: "about 6,000 SEC reads once: each company's filing list and the older pages it names" },
+  // cause1 (src/lib/cause/reader.server.ts, migration 0386; research/cause/round1.md).
+  "cause-news": { key: "cause-news-mode", name: "Past headlines, the days drawn by lot", step: "past headlines", why: "about 1,200 to 5,000 requests once to the news feed the site's market-data key reads, 30 a minute, for research only" },
+  "cause-news-days": { key: "cause-news-days-mode", name: "Past headlines, every day", step: "past headlines", why: "whole days, newest first, after the drawn ones; needs the switch above as well" },
   "smalldeals-sample": { key: "smalldeals-sample-mode", name: "Small-company deals labelling sample", step: "small deals sample", why: "about 560 SEC requests once: 225 band filings' papers kept for hand labelling" },
 } as const;
 export type SwitchId = keyof typeof SWITCHES;

@@ -8,6 +8,7 @@ export const WORKFLOW_SCHEDULES: WorkflowSchedule[] = [
   { workflow: "Bets grading", file: "bets-grade.yml", crons: ["2,32 * * * *"] },
   { workflow: "Bets verdicts (bets5)", file: "bets5-verdicts.yml", crons: ["5,35 * * * *"] },
   { workflow: "Bets history backtest (bets7)", file: "bets7-history.yml", crons: ["41 0,6,12,18 * * *"] },
+  { workflow: "Past headlines (cause1)", file: "cause-news.yml", crons: ["4,34 * * * *"] },
   { workflow: "Watch", file: "collect.yml", crons: ["7,37 * * * *"] },
   { workflow: "Crypto developer activity", file: "crypto-dev.yml", crons: ["1 0,6,12,18 * * *"] },
   { workflow: "Standing data check", file: "datacheck.yml", crons: ["4,34 * * * *"] },
