@@ -51,7 +51,7 @@ export const BEST_BARS = Object.freeze({
 const FORECAST: readonly ReasonType[] = ["outside-view", "model-flag", "divergence"];
 export const isForecast = (t: ReasonType) => FORECAST.includes(t);
 
-export type PickLeg = { venue: VenueId; id: string; side: "yes" | "no"; price: number; fee: number; cost: number };
+export type PickLeg = { venue: VenueId; id: string; side: "yes" | "no"; price: number; fee: number; cost: number; /** algo28: when this price was read; absent in rows written before it. */ quoteAt?: string | null };
 export type BestPickDetail = {
   v: 1;
   testId: string;
@@ -66,7 +66,7 @@ export type BestPickDetail = {
   /** The listed side's chance according to the reason, where it implies one. */
   implied: number | null;
   /** The same side's listing on the other exchange, for a price saving. */
-  other: { venue: VenueId; id: string; cost: number } | null;
+  other: { venue: VenueId; id: string; cost: number; quoteAt?: string | null } | null;
   /** False for a row with no single listing to settle (a kept set on one exchange): written, never graded. */
   gradable: boolean;
   stale: boolean;
@@ -77,7 +77,7 @@ export type BestPickDetail = {
 };
 export type BestPickInsert = { subject: string; slot: string; due: string; quoted: number | null; detail: BestPickDetail };
 
-const legOf = (l: BestBet["leg"]): PickLeg => ({ venue: l.venue, id: l.id, side: l.side, price: l.price, fee: l.fee, cost: l.cost });
+const legOf = (l: BestBet["leg"]): PickLeg => ({ venue: l.venue, id: l.id, side: l.side, price: l.price, fee: l.fee, cost: l.cost, quoteAt: l.quoteAt });
 
 /** The UTC day to write, or null: on or after the start day, at or after 14:00 UTC, and not already written. */
 export function bestSnapshotDue(now: number, doneDay: string | null): string | null {
@@ -100,7 +100,7 @@ export function bestPickRows(part: BestBetsPart, day: string, now: number): Best
       // A kept set's leg carries the set's whole outlay in dollars (25137.9 was written here): the price column holds a
       // one-share price only, so a set row writes none; its cost stays in detail.cost (dataaudit2 W7, debug2 B5).
       quoted: gradable && r.leg.price > 0 && r.leg.price < 1 ? r.leg.price : null,
-      detail: { v: 1, testId: BEST_TESTS[r.reason.type], reason: r.reason.type, lean: !!r.lean, rank: r.rank, name: r.name, legs, cost: r.cost, implied: r.implied ?? null, other: r.other?.id ? { venue: r.other.venue, id: r.other.id, cost: r.other.cost } : null, gradable, stale: r.stale, closesAt: r.closesAt, sentence: r.reason.sentence, ...(part.order ? { order: part.order } : {}) },
+      detail: { v: 1, testId: BEST_TESTS[r.reason.type], reason: r.reason.type, lean: !!r.lean, rank: r.rank, name: r.name, legs, cost: r.cost, implied: r.implied ?? null, other: r.other?.id ? { venue: r.other.venue, id: r.other.id, cost: r.other.cost, quoteAt: r.other.quoteAt ?? null } : null, gradable, stale: r.stale, closesAt: r.closesAt, sentence: r.reason.sentence, ...(part.order ? { order: part.order } : {}) },
     };
   });
 }

@@ -95,6 +95,7 @@ test("a Polymarket three-way match gets one read per outcome with margin-free ch
     assert.match(r.url, /^https:\/\/www\.football-data\.co\.uk\//);
   }
   assert.deepEqual(reads.map((r) => r.chanceFor), ["Nottingham Forest FC", "Draw (Hull City AFC vs. Nottingham Forest FC)", "Hull City AFC"]);
+  assert.ok(reads.every((r) => r.startsAt != null && Date.parse(r.startsAt) > NOW), "algo28: the kick-off the file states goes with the line");
   const sum = reads.reduce((a, r) => a + (r.chance ?? 0), 0);
   assert.ok(Math.abs(sum - 1) < 1e-9);
   assert.ok(Math.abs((reads[2].chance ?? 0) - 0.2425) < 0.001);
