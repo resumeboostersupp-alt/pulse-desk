@@ -8,6 +8,7 @@ stock lists; prints counts and every difference from the first list.
   python3 -I scripts/rise1-second.py <closes dir> <list dir> <repo dir>
 """
 import bisect, datetime, glob, gzip, json, re, sys
+from array import array
 from collections import Counter, defaultdict
 
 parts, lists, repo = sys.argv[1:4]
@@ -21,11 +22,10 @@ known = set()
 for f in ("universe-data", "cheap-universe-data"):
     known |= {m.upper().replace("-", ".").replace("/", ".") for m in re.findall(r'\{"s":"([^"]+)"', open(f"{repo}/src/lib/{f}.ts").read().split('"markets":')[-1].split('"pruned":')[0])}
 
-raw, spy = {}, None
-for p in sorted(glob.glob(f"{parts}/c5-*.json.gz")):
-    for x in json.load(gzip.open(p))["symbols"]:
-        if x["s"] == "SPY": spy = x
-        elif not x.get("foreign") and x["src"] == "ms" and x["s"] in known and x["s"] not in raw: raw[x["s"]] = x
+files = sorted(glob.glob(f"{parts}/c5-*.json.gz"))
+def symbols(p): return json.load(gzip.open(p))["symbols"]
+# SPY first, for the calendar; then the stocks part by part, so the raw rows are never all in memory
+spy = next(x for p in files if b'"s":"SPY"' in gzip.open(p).read() for x in symbols(p) if x["s"] == "SPY")
 SHUT = {"2012-10-29", "2012-10-30", "2018-12-05", "2025-01-09",
         # holidays on which the store has a stray SPY row all the same
         "2023-11-23", "2024-03-29", "2026-12-25"}
@@ -34,31 +34,34 @@ pos = {n: i for i, n in enumerate(cal)}
 date = [iso(n) for n in cal]
 sc = [c for n, c in zip(spy["d"], spy["c"]) if n in pos]
 T = len(cal)
-print(f"{len(raw)} stocks, {T} sessions {date[0]} to {date[-1]}", flush=True)
+# SPY's own rows lack these five sessions, on which stocks do have bars. Windows run on SPY's rows; holes and the
+# distance to a split are measured in real sessions, so they need the full calendar.
+full = sorted(cal + [(datetime.date.fromisoformat(d) - EPOCH).days for d in ("2026-04-07", "2026-04-08", "2026-06-09", "2026-06-10", "2026-06-15")])
+fpos = {n: i for i, n in enumerate(full)}
+F_OF = [fpos[n] for n in cal]
 
 def med(a):
     a = sorted(a); n = len(a); return a[n // 2] if n % 2 else (a[n // 2 - 1] + a[n // 2]) / 2
 
-class S: pass
-stocks = []
-for s in sorted(raw):
-    x = raw[s]; o = S(); o.s = s
+class S: __slots__ = ("s", "c", "t", "n", "u", "bad")
+def build(x):
+    o = S(); o.s = x["s"]
     f = 1.0; later = [1.0] * len(x["d"])
     for i in range(len(x["d"]) - 1, -1, -1):
         later[i] = f
         if x["sf"][i] and x["sf"][i] != 1: f *= x["sf"][i]
-    o.c = [0.0] * T; o.t = [0.0] * T; dv = [0.0] * T
-    kept = []                                   # the reader's own days, for the doubts
+    o.c = array('d', bytes(8 * T)); o.t = array('d', bytes(8 * T)); dv = [0.0] * T
+    kept, kc, kv = [], [], []                   # the stock's own days on the full calendar, for the doubts
     for i, n in enumerate(x["d"]):
+        v = x["v"][i] if x["v"] else None
+        if n in fpos: kept.append(fpos[n]); kc.append(x["c"][i]); kv.append(x["c"][i] * v if v and v > 0 else 0)
         k = pos.get(n)
         if k is None: continue
         o.c[k] = x["c"][i]; o.t[k] = float(f"{x['c'][i] * later[i]:.7g}")
-        v = x["v"][i] if x["v"] else None
         if v and v > 0: dv[k] = x["c"][i] * v
-        kept.append(k)
-    o.n = [0] * (T + 1)
+    o.n = array('i', bytes(4 * (T + 1)))
     for k in range(T): o.n[k + 1] = o.n[k] + (o.c[k] > 0)
-    o.u = [0.0] * T
+    o.u = array('d', bytes(8 * T))
     for k in range(14, T):
         a = [z for z in dv[max(0, k - 19):k + 1] if z > 0]
         if len(a) >= 15: o.u[k] = med(a)
@@ -66,18 +69,24 @@ for s in sorted(raw):
     for i, n in enumerate(x["d"]):
         F = x["sf"][i]
         if F and F > 0 and max(F, 1 / F) >= 1.1:
-            sp.append((bisect.bisect_right(cal, n) - 1, max(F, 1 / F)))
+            sp.append((bisect.bisect_right(full, n) - 1, max(F, 1 / F)))
     o.bad = []                                  # (session, kind)
     for q in range(1, len(kept)):
         a, b = kept[q - 1], kept[q]
         if b - a - 1 >= 10: o.bad.append((b, "hole"))
-        r = o.c[b] / o.c[a]; R = max(r, 1 / r)
+        r = kc[q] / kc[q - 1]; R = max(r, 1 / r)
         if R >= 1.1 * .95 and any(abs(k - b) <= 2 and abs(R / F - 1) <= .05 for k, F in sp): o.bad.append((b, "split-size step"))
         if R >= 1.6:
-            u = [dv[k] for k in kept[max(0, q - 20):q] if dv[k] > 0]
-            if not dv[b] or not u or dv[b] < 2 * med(u): o.bad.append((b, "step without trading"))
-    stocks.append(o)
-print("read", flush=True)
+            u = [z for z in kv[max(0, q - 20):q] if z > 0]
+            if not kv[q] or not u or kv[q] < 2 * med(u): o.bad.append((b, "step without trading"))
+    return o
+stocks, seen = [], set()
+for p in files:
+    for x in symbols(p):
+        if x["s"] == "SPY" or x.get("foreign") or x["src"] != "ms" or x["s"] not in known or x["s"] in seen: continue
+        seen.add(x["s"]); stocks.append(build(x))
+stocks.sort(key=lambda o: o.s)
+print(f"{len(stocks)} stocks, {T} sessions {date[0]} to {date[-1]}", flush=True)
 
 def valid(o, a, t, w): return o.c[a] > 0 and o.c[t] > 0 and (w == 1 or o.n[t] - o.n[a + 1] >= .9 * (w - 1))
 def main_at(o, a): return o.t[a] >= 5 and o.u[a] >= 1e6
@@ -124,7 +133,7 @@ for w in W:
                 md = at(n // 2) if n % 2 else (at(n // 2 - 1) + at(n // 2)) / 2
                 if g / md - 1 < LINE[w]: continue
                 nxt[o.s, m] = t + w
-                why = next((kd for k2, kd in o.bad if a - 2 <= k2 <= t + 2), None)
+                why = next((kd for k2, kd in o.bad if F_OF[a] - 2 <= k2 <= F_OF[t] + 2), None)
                 if touch:
                     if not why: cnt[m][w]["held back"] += 1
                 elif why: cnt[m][w]["suspect"] += 1

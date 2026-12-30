@@ -146,8 +146,14 @@ As registered, nothing was removed because of this. Over the whole main list 277
 
 - The "price then" is doubled or worse for some stocks whose split is stored twice (NSP in 2016: $84.92 given, about $42 right). It decides only the $5 line and the price band, not the gain. 61 main-list rises start before a repaired split; at most 7 of them could belong on the other list.
 - Sector is today's, not the sector then.
+- **SPY has no row for five sessions of 2026** (7 and 8 April, 9, 10 and 15 June), though stocks do. As registered, windows run on SPY's rows, so 57 one-session rises on the main list and 46 of smaller names really span two or three sessions.
+- **The last days are thin.** From 15 December 2026 on, fewer and fewer stocks have a bar: 476 of 3,746 on 24 December, because only the most traded names are priced daily while the history download runs. Read the list as complete to 14 December.
 
-SECOND_COUNT
+### Worked out twice
+
+`scripts/rise1-second.py` is a second program in another language that shares no code with the first. Both lists agree row for row, figures included: 16,846 and 22,716 rises, and the same number held back in every window.
+
+It took three runs to get there, and the first list was never changed. The second program first read names the site's lists had dropped and three holidays with a stray SPY row, and was stopped before a result. Its next run matched the whole main list and differed on 22 rows of smaller names: it had measured holes by SPY's rows, which lack five sessions. Measured in real sessions, nothing differs.
 
 The list itself is not in this repository, because the provider's rows may not be passed on. Main list: 16,846 rows, sha256 `21f6da35e4e3cf4ad49fa27c1fa49aba8862ad5843a622293412c8cf83f0c37d`. Smaller names: 22,716 rows, sha256 `5b99c1ba2079052a1cb08982bd38726d2ea1774ab7c1fbcc9915c7e22a39d47e`.
 
@@ -155,7 +161,7 @@ The list itself is not in this repository, because the provider's rows may not b
 
 - Open, high and low: not compared with anything.
 - The two new counts (`?rise=years`, `?rise=gone`) and the paged reader (`?rise=bars`): tested on a made-up database only, never on the live one.
-- The reader's own second implementation covers closes, traded prices, volume and doubts, by way of the list; not open, high and low.
+- The reader's second implementation starts from the site's export, so it covers the doubts and the traded price, not the split repair and refused days that come before the export, and not open, high and low.
 - Why volume was low in late 2025 and 2026.
 - 127 of the 200 hand-checked rises have no second source.
 
