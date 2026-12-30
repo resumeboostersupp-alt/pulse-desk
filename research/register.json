@@ -17394,6 +17394,44 @@
       "multipleTesting": "One family: these four at their p, the edge ledger's cells at theirs, and p = 1 for every other tried entry, counted once for each cell where it had many.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-strat2-bond-batch'.",
       "entered": "2026-12-30 by the strat2 builder, before any question was scored. No result of an open test was read."
+    },
+    {
+      "id": "2026-12-30-earn-filings-readings-forward-right-clock",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T17:16Z",
+      "family": "filings-2026-12-14",
+      "strategyMap": [
+        [
+          "ACC",
+          "L M S",
+          "after"
+        ],
+        [
+          "EARN",
+          "L M S",
+          "after"
+        ],
+        [
+          "EVT",
+          "L M S",
+          "after"
+        ]
+      ],
+      "planItem": "earn4 item 7, begun on the owner's yes of 2026-12-30: 2026-12-14-filings-d1-forward once more beside itself, with each filing's time read as the SEC means it. The small-deals record gets no second version.",
+      "claim": "Word for word that of 2026-12-14-filings-d1-forward: the filing readings (A1's similarity quintile, B1's five flags, B2's guidance class and C1's six quintiles) keep their direction on companies and months after this entry.",
+      "why": "The first record reads the SEC's times 4 to 5 hours late (2026-12-30-earn3-filing-clock-correction). A paper from before 9:30 New York is then entered at the next day's open, so its whole first day is left out. A morning paper is common here. The rule of a record cannot change under it, so the right reading needs a record of its own.",
+      "expected": "Written before any row: no reading passes here that does not pass in the first record (85%). The two differ mostly at 20 sessions, on papers filed before the open.",
+      "changedFromTheFirst": {
+        "only this": "The acceptance time is read as UTC (src/lib/filings/clock.ts trueAcceptedSql). It decides which session an event or a guidance reading is entered on, and which papers count as known at a month's last close.",
+        "unchanged": "Readings, version fl1, horizons, cells, costs, statistics, bars and floors, and when a row is written: the first entry's and its rows addendum's, by name. The first record goes on to its own end by its own rule; no row, bar or date of it is touched."
+      },
+      "data": "FORWARD ONLY. Rows of kind 'filings-fwd-right' in estimates, from the session of 2026-12-31, never rewritten. No row is written for an earlier session, also not one that could be worked out. A paper the site has not read by the time its session's rows are written has no row, as in the first record; on the first day that can happen more often, because the site's SEC readers rest until 15:36 UTC on 2026-12-31.",
+      "test": "As the first entry's, on these rows alone. Rows of the two records are never pooled.",
+      "passRule": "As the first entry's: the bars of the matching history entry, and TOO FEW TO TELL below that entry's minimum. Judged once, on 2028-01-18, about twelve and a half months after its first session as the first record is. Running until then.",
+      "sameNews": "The two records hold mostly the same papers. A pass in both is one finding, not two; a pass in one alone is said with the other's figure beside it.",
+      "multipleTesting": "A try of its own on the register, with the first entry's correction inside it.",
+      "seenBefore": "The history tests of this family and their answers, and how many papers of each kind change their session on the right clock (research/earn/round3.md). Not seen: any price or outcome after a row of the first record, or any row of this one, since none exists.",
+      "display": "Nothing on a page but its line in the list of tests, until it is judged; then beside the first record's answer."
     }
   ]
 }
