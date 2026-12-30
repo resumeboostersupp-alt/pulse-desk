@@ -1,0 +1,33 @@
+name: What funds hold (fund1)
+
+# fund1 (2026-12-30): one quarter's set of 13F reports. The site alone asks the SEC, last in line, and hands this job the
+# file in pieces of 4 MB, 12 a half hour at most; the job unpacks it in memory, packs each report small and posts it back
+# (scripts/fund-holdings.mjs). It ends at once while the site's switch is off (/api/jobs?mode=fund-holdings-on) or when
+# nothing is left. The file and the stock numbers in it are owned by others: they go into no log, artifact or cache.
+on:
+  schedule:
+    - cron: "57 15,21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fund-holdings
+  cancel-in-progress: false
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    # Three or four half hours for the pieces, then one or two for what is posted back.
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Read one quarter in the site's turns
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        # The script reads the site's own ok in every answer and fails when one is not true.
+        run: node --max-old-space-size=10000 --experimental-strip-types scripts/fund-holdings.mjs

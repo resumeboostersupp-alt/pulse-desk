@@ -17,6 +17,7 @@ export const WORKFLOW_SCHEDULES: WorkflowSchedule[] = [
   { workflow: "Database health", file: "db-health.yml", crons: ["50 13 * * *"] },
   { workflow: "Explosive board saved copy", file: "explosive-snapshot.yml", crons: ["40 23 * * 1-5","55 13 * * 1-5"] },
   { workflow: "Filings features", file: "filings-features.yml", crons: ["56,26 * * * *"] },
+  { workflow: "What funds hold (fund1)", file: "fund-holdings.yml", crons: ["57 15,21 * * *"] },
   { workflow: "Daily health", file: "health-daily.yml", crons: ["40 13 * * *"] },
   { workflow: "learn1 ratings", file: "learn1-ratings.yml", crons: ["3 23 * * 1-5","3 13 * * 2-6"] },
   { workflow: "learn2 likely laggards", file: "learn2-laggards.yml", crons: ["33 23 * * 1-5","33 13 * * 2-6"] },
