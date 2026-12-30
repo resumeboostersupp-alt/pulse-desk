@@ -87,9 +87,9 @@ test("a refusal pauses the reads for a day, and the BUY is told its score is not
   assert.equal(n.asked.length, 1);
   assert.equal(await shownLines(sql, NOW), null, "the line has its own switch");
   await setScoreSwitch(sql, "show", true);
-  const l = lineOf(board[0], (await shownLines(sql, NOW + 1800_000))!)!;
+  const l = lineOf(board[0], (await shownLines(sql, NOW + 1800_000))!, true)!;
   assert.deepEqual([l.p, l.why], [null, "the NHL's score could not be read"]);
-  assert.equal(lineOf(board[4], (await shownLines(sql, NOW + 1800_000))!), null, "another league's game");
+  assert.equal(lineOf(board[4], (await shownLines(sql, NOW + 1800_000))!, true), null, "another league's game");
 });
 
 test("every BUY on a running game gets a line, a player's goals too; it never changes the call", async () => {
@@ -97,11 +97,32 @@ test("every BUY on a running game gets a line, a player's goals too; it never ch
   await setScoreSwitch(sql, "show", true);
   const goal = bet("KXNHLGOAL-27JAN09BOSFLA-FLASREINHART13-1", "Sam Reinhart: 1+");
   await runScoreStep(sql, [...board, goal], NOW, net(answer()).get);
-  const kept = (await shownLines(sql, NOW))!, win = lineOf(board[0], kept)!, scorer = lineOf(goal, kept)!;
-  assert.match(scoreWords(win, "yes", NOW), /^With the score \(Bruins 0, Panthers 3, period 2, 10:00 left, read just now\): \d\d% for this side/);
-  assert.match(scoreWords(scorer, "yes", NOW), /^This BUY does not know the score: only an open bet on the winner/);
-  assert.match(scoreWords(lineOf(board[3], kept)!, "yes", NOW), /did not pass on past games/);
+  const kept = (await shownLines(sql, NOW))!, win = lineOf(board[0], kept, true)!, scorer = lineOf(goal, kept, true)!;
+  assert.match(scoreWords(win, "yes", NOW)!, /^Our own chance with the score \(Bruins 0, Panthers 3, period 2, 10:00 left, read just now\): \d\d% for this side.*Untested on live games\.$/);
+  assert.match(scoreWords(scorer, "yes", NOW)!, /^This BUY does not know the score: we have a chance from the score only for the winner and the total/);
+  assert.match(scoreWords(lineOf(board[3], kept, true)!, "yes", NOW)!, /did not hold up on past games/);
+  assert.match(scoreWords(lineOf(board[0], kept, false)!, null, NOW)!, /\d\d% for this outcome/, "a NO BET row shows our chance too");
+  assert.deepEqual([lineOf(goal, kept, false), lineOf(board[3], kept, false)], [null, null], "and says nothing where there is none");
   assert.equal(await shownLines(sql, NOW + 2 * 3600_000), null, "kept lines older than an hour are not shown");
+});
+
+test("before the start: our chance at 0:0, no request, written only in the last 35 minutes, shown only for a kind that passed", async () => {
+  const early = await ready([game({ start: iso(120), state: "FUT" })]), n = net({});
+  await setScoreSwitch(early, "show", true);
+  let r = await runScoreStep(early, board, NOW, n.get);
+  assert.deepEqual([r.requests, r.ahead, r.written], [0, 1, 0], "two hours before: shown, not written");
+  const kept = (await shownLines(early, NOW))!, spread = lineOf(board[3], kept, false)!;
+  assert.match(scoreWords(spread, null, NOW)!, /^Our own chance before the start: \d\d% for this outcome, from past games only, no price and no line-ups\. Untested on live games\.$/);
+  assert.equal(scoreWords(spread, null, NOW + 121 * 60_000), null, "gone once the game has begun");
+  assert.match(scoreWords(spread, "yes", NOW + 121 * 60_000)!, /^This BUY does not know the score/);
+  assert.equal(lineOf(board[0], kept, true), null, "the winner did not pass before the start");
+  const sql = await ready([game({ start: iso(30), state: "FUT" })]);
+  r = await runScoreStep(sql, board, NOW, n.get);
+  assert.deepEqual([r.requests, r.written, n.asked.length], [0, 4, 0]);
+  const rows = await sql.query<any>("select * from score_chances order by id"), win = rows[0];
+  assert.deepEqual([win.phase, win.played, win.home, win.score_at, win.p_before, win.p_pace, win.buy_side], ["before", 0, 0, null, null, null, null]);
+  assert.ok(win.p_plain > 0.5 && win.p_plain < 0.6 && win.p > 0.2 && win.p < 0.8);
+  assert.match(win.why, /did not pass/);
 });
 
 test("with nothing on, the season's earlier results are read a week a run until they are all here", async () => {

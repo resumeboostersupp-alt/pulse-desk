@@ -1,4 +1,4 @@
-# algo29: a BUY on a game that knows the score (30 December 2026)
+# algo29: our own chance for a game, before it starts and with the score (30 December 2026)
 
 Register: 2026-12-30-algo29-score-chance-history, -score-buys-nhl-forward, -score-buys-nfl-forward. Entered first, in a commit of their own (f1b061507), before a play-by-play file was read. The two programs were committed (62fa278c7) before the one run on the seasons kept aside.
 
@@ -35,7 +35,7 @@ Described only, not part of a pass rule; added to the first program after regist
 | 10 minutes | 13%, 14%, 16% | 15%, 15%, 17% |
 | 30 minutes | 36%, 35%, 38% | 41%, 41%, 44% |
 
-So the line under a BUY gives the chance for 10 minutes after the score was read, then says that the BUY does not know the score. A row in the record may use a score up to 20 minutes old, as registered; each row keeps the age.
+So the line on a row gives the chance for 10 minutes after the score was read; after that a BUY says that it does not know the score, and a NO BET says nothing. A row in the record may use a score up to 20 minutes old, as registered; each row keeps the age.
 
 ## Checks
 
@@ -50,17 +50,38 @@ So the line under a BUY gives the chance for 10 minutes after the score was read
 
 - `bets5-verdicts` (twice an hour) gets a last step. For every open Kalshi or Polymarket bet on the winner, spread or total of a running game it writes the chance, both opponents' chances, the score, the clock, when the score was read and when the price was read (`score_chances`), and keeps the state itself (`game_states`).
 - A BUY of 'score-v1' is written only for the winner and the total, and only inside the registered limits. The present BUY, its call and its records are not touched.
-- NHL score: the league's own answer, one request a run and only while an NHL game with an open bet is on: at most 2 an hour, about 12 to 14 on a game night, beside the at most 2 an hour the schedule takes from that host now. Once: up to 15 schedule weeks, one a run with no game on, for this season's results.
+- NHL score: the league's own answer, one request a run and only while an NHL game with an open bet is on: at most 2 an hour, about 12 to 14 on a game night, beside the at most 2 an hour the schedule takes from that host now. Before the start: none. Once: up to 15 schedule weeks, one a run with no game on, for this season's results.
 - NFL score: from Polymarket answers the site already reads. No new request. Used only once five finals show which side comes first and five clocks show which way they run, all alike.
 - Kalshi and Polymarket: no more requests than now.
 - A fresher line (a new score every 10 minutes) would take 6 requests an hour in place of 2, and writes outside the database's window. Not built.
+- Before the start: the chance of all three kinds is worked out for the stored week's games and written in the last 35 minutes, beside the plain share.
 - A refusal pauses the NHL read for a day.
 
-## Which BUYs this reaches
+## Before the start
 
-algo28's stored count of 30 December (22:30 UTC, times and ids only): 6,039 BUY rows on Kalshi games were made after a known start; 3,463 are NFL (1,667 in the first hour, 1,450 in the second, 254 in the third, 92 in the fourth) and 317 are NHL. So the NFL comes first. That count does not say which kind of bet, nor how many games. `/api/jobs?mode=algo29-status&what=late` does, by series: only winner, spread and total bets get a chance from the score, and only winner and total may become a BUY of the new version. A BUY on a player gets the line that it does not know the score.
+Register: 2026-12-30-algo29-before-start-history, -before-start-nhl-forward, -before-start-nfl-forward. Entered (9a91751f9) before the plain shares or this calibration were worked out; the programs were committed before the one real run. The same model at 0:0 with all the time left, nothing fitted again, against the plain share of past games in which the same thing happened. The seasons are the four used above, so they are not fresh for this question; the live record is the real test.
 
-The NFL chance is proven on past games. What it still waits for live is a score: Polymarket's answers must carry one, and five finished games must show how it is written. With the switch on before a full Sunday, one Sunday can be enough.
+| League, bet | Our chance | Plain share | t | Mean gap, worst tenth | Answer |
+| --- | --- | --- | --- | --- | --- |
+| NFL winner | 0.631 | 0.688 | 6.7 | 3.5, 6.7 points | better, does not pass |
+| NFL spread | 0.523 | 0.554 | 4.7 | 6.7, 8.7 points | better, does not pass |
+| NFL total | 0.640 | 0.653 | 3.0 | 2.8, 4.0 points | better, does not pass (mean gap over 2.5) |
+| NHL winner | 0.672 | 0.691 | 8.9 | 2.5, 7.5 points | better, does not pass |
+| NHL spread | 0.542 | 0.559 | 9.9 | 1.6, 4.8 points | passes |
+| NHL total | 0.615 | 0.636 | 6.6 | 3.4, 7.0 points | better, does not pass |
+
+Log loss, lower is better. Each gain is above zero in each season. The bars were those of the first test. Both programs gave the same answers. Expected beforehand: winners and totals to pass, the spreads doubtful; it came out the other way round.
+
+So before the start a page may show our chance for the NHL spread only. The other five are written to the live record, not shown. Loosening the bar after seeing this would have been picking the answer. The way on is a new version whose chances are corrected on 2020 to 2022 and judged on games still to come.
+
+The NFL total here reads 0.640 and 0.648 in the first table: there the loss is a mean over moments of the game that still had the total open, here over the games.
+
+## What a visitor sees, and what makes a BUY
+
+- A visitor sees no BUY on a game today. The rows algo28 counted (6,039 made after a known start; 3,463 NFL, 317 NHL) are what the recorder writes from the first rule, nearly all "history at this price", which the pages have shown as NO BET since 21 December (research/kpm/round151.md). So this round mends no BUY that a visitor saw. It gives some questions a chance of our own.
+- With the switch on, the chance stands as a line on the bet's row, whatever the call, labelled untested: during the game the winner and the total of both leagues, before the start the NHL spread.
+- It makes no BUY on the boards. src/lib/bet-verdict.ts line 369 (`verdictFor`) builds a BUY from three edges only: the other exchange, history at this price, an outside fair value. A chance of our own comes in later, at `withOwn` in src/lib/bets-board.server.ts, and only for a group listed in `OWN_BUY.tests` whose test after fees has a recorded pass (`passOf`, src/lib/buys14/own-buy.ts line 46). Games are not a group there. Once the BUY part of a forward record passes, adding them is an entry of its own.
+- `/api/jobs?mode=algo29-status&what=late` counts the recorder's late rows by kind of bet, with games: times and ids only.
 
 Names in algo28's list that are not games, reported and not mended here: the ones ending in EVENT (rates, currencies, coins, silver), ETHABOVE2500BY, BTCHITBY, BTCHIT60K, GRAMMYCOUNT and CCCOUNT.
 
@@ -80,7 +101,7 @@ Names in algo28's list that are not games, reported and not mended here: the one
 - Hockey players: who scored and who assisted is now kept with each NHL state. Missing is each player's own rate before the game. Goals and points can be next.
 - Football players: no live count of yards or receptions is held anywhere on the site.
 - NBA: no live score is held.
-- The spread: a new version with its own entry, tested on seasons not used here (the running ones).
+- First: chances that are honest before the start and for the spread, as a new version corrected on 2020 to 2022 and judged on games still to come. That is what would let the NFL winner stand on the page before kickoff.
 - Overtime has no chance.
 
 ## Skipped as low value
@@ -95,5 +116,6 @@ Hockey games and goals: SportsDataverse (sportsdataverse-data), CC BY 4.0, repac
 ## Changelog lines
 
 - model: On past seasons, a chance that knows the score and the time left was far better than our view from before the game, for the winner and the total of NFL and NHL games. For the spread it was better too, but not honest enough to use.
-- feature: Built and switched off: a line under a BUY on a running NFL or NHL game that gives the chance with the score, or says that the BUY does not know the score. No BUY is changed or hidden.
-- data: Built and switched off: the score of running NFL and NHL games is kept with the time it was read, so a BUY can be judged against what could be known.
+- feature: Built and switched off: bets on NFL and NHL games can show a chance of our own, labelled untested: with the score during a game, for the winner and the total, and before the start for the NHL spread. No call is changed.
+- model: Before the start, our own chance beat the plain share of past games for the winner, spread and total of both leagues. Only the NHL spread was also well calibrated, so only that one may be shown.
+- data: Built and switched off: the score of running NFL and NHL games is kept with the time it was read, so a chance can be judged against what could be known.

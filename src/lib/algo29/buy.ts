@@ -1,5 +1,5 @@
-// algo29: when a chance that knows the score is written as a BUY of 'score-v1', and the words beside the present BUY. Pure.
-// It never touches the present BUY's call.
+// algo29: when a chance that knows the score is written as a BUY of 'score-v1', and the words of our own chance on a bet's row. Pure.
+// It never touches a call.
 import { feePerShare } from "../bet-value.ts";
 import { fillFor } from "../bets6.ts";
 import { BUY_RULE as R } from "./ids.ts";
@@ -27,17 +27,21 @@ export function buyOf(p: number, q: Quote, scoreAt: number, now: number, passed:
   return { ...best, why: null };
 }
 
-/** What the page is handed for one bet on a running game (kv algo29-lines). `p` null: the score is not known. */
-export type ScoreLine = { league: League; /** other: a player, a half, anything without a chance from the score */ kind: Kind | "other"; p: number | null; before: number | null; home: number | null; away: number | null; homeName: string; awayName: string; clock: string; scoreAt: string | null; passed: boolean; why: string | null };
-/** How long a score may stand beside a BUY before the line says it is too old (audit, "What an old score costs"). */
+/** What the page is handed for one bet on a game (made from kv algo29-lines). `p` null: the score is not known. */
+export type ScoreLine = { league: League; /** other: a player, a half, anything without a chance of ours */ kind: Kind | "other"; /** the game had not begun when the chance was made */ pre: boolean; startsAt: string | null; p: number | null; home: number | null; away: number | null; homeName: string; awayName: string; clock: string; scoreAt: string | null; why: string | null };
+/** How long a score may stand beside a bet before the line says it is too old (audit, "What an old score costs"). */
 export const SHOW_MIN = 10;
 const pct = (p: number) => (p >= 0.995 ? "over 99%" : p < 0.005 ? "under 1%" : `${Math.round(p * 100)}%`);
 
-/** The one line under a BUY. `side`: the side the present BUY is on. */
-export function scoreWords(l: ScoreLine, side: "yes" | "no", now: number): string {
-  if (l.p == null || !l.scoreAt || l.home == null || l.away == null) return `This BUY does not know the score${l.why ? `: ${l.why}` : ""}.`;
+/** The one line on a bet's row. `buy`: the side of the BUY shown, or null under NO BET, where the chance is the listed outcome's. */
+export function scoreWords(l: ScoreLine, buy: "yes" | "no" | null, now: number): string | null {
+  const mine = (p: number) => pct(buy === "no" ? 1 - p : p), whose = buy ? "for this side" : "for this outcome", not = (why: string) => (buy ? `This BUY does not know the score: ${why}.` : null);
+  if (l.pre) {
+    if (now >= Date.parse(l.startsAt ?? "")) return not("the game has just begun");
+    return l.p == null ? null : `Our own chance before the start: ${mine(l.p)} ${whose}, from past games only, no price and no line-ups. Untested on live games.`;
+  }
+  if (l.p == null || !l.scoreAt || l.home == null || l.away == null) return not(l.why ?? "it could not be read");
   const age = Math.floor((now - Date.parse(l.scoreAt)) / 60_000);
-  if (age > SHOW_MIN) return `This BUY does not know the score: it was last read ${age} minutes ago.`;
-  const mine = (p: number) => pct(side === "yes" ? p : 1 - p);
-  return `With the score (${l.awayName} ${l.away}, ${l.homeName} ${l.home}, ${l.clock}, read ${age <= 0 ? "just now" : `${age} min ago`}): ${mine(l.p)} for this side${l.before == null ? "" : `, ${mine(l.before)} before the game`}. ${l.passed ? "Not tested yet on live games." : "This kind of bet did not pass on past games."}`;
+  if (age > SHOW_MIN) return not(`it was last read ${age} minutes ago`);
+  return `Our own chance with the score (${l.awayName} ${l.away}, ${l.homeName} ${l.home}, ${l.clock}, read ${age <= 0 ? "just now" : `${age} min ago`}): ${mine(l.p)} ${whose}. Untested on live games.`;
 }

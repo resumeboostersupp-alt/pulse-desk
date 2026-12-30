@@ -59,11 +59,12 @@ test("a BUY of 'score-v1' needs every registered limit; otherwise the reason is 
   assert.match(f(0.7, { seenAt: null }).why!, /time/);
   assert.equal(f(0.7, { askSize: null }).side, "yes", "no size given: written");
 });
-test("the line beside a BUY gives the chance for that side, or says the BUY does not know the score", () => {
-  const l: ScoreLine = { league: "NHL", kind: "winner", p: 0.7, before: 0.55, home: 3, away: 2, homeName: "Panthers", awayName: "Bruins", clock: "period 3, 8:12 left", scoreAt: at(4), passed: true, why: null };
-  assert.equal(scoreWords(l, "yes", now), "With the score (Bruins 2, Panthers 3, period 3, 8:12 left, read 4 min ago): 70% for this side, 55% before the game. Not tested yet on live games.");
-  assert.match(scoreWords(l, "no", now), /: 30% for this side, 45% before/);
+test("the line on a row gives the chance for that side, or says the BUY does not know the score", () => {
+  const l: ScoreLine = { league: "NHL", kind: "winner", pre: false, startsAt: at(95), p: 0.7, home: 3, away: 2, homeName: "Panthers", awayName: "Bruins", clock: "period 3, 8:12 left", scoreAt: at(4), why: null };
+  assert.equal(scoreWords(l, "yes", now), "Our own chance with the score (Bruins 2, Panthers 3, period 3, 8:12 left, read 4 min ago): 70% for this side. Untested on live games.");
+  assert.match(scoreWords(l, "no", now)!, /: 30% for this side/);
+  assert.match(scoreWords(l, null, now)!, /: 70% for this outcome/);
   assert.equal(scoreWords(l, "yes", now + SHOW_MIN * 60_000), `This BUY does not know the score: it was last read ${SHOW_MIN + 4} minutes ago.`);
   assert.equal(scoreWords({ ...l, p: null, why: "overtime is not part of the test" }, "yes", now), "This BUY does not know the score: overtime is not part of the test.");
-  assert.match(scoreWords({ ...l, passed: false }, "yes", now), /did not pass on past games/);
+  assert.equal(scoreWords({ ...l, p: null, why: "x" }, null, now), null, "under NO BET nothing is said when there is no chance");
 });

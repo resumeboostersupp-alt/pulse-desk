@@ -48,10 +48,11 @@ export function CalledCheapLine({ verdict, venue, className = "" }: { verdict: S
   return paid ? <CheapYesLine venue={venue} side={paid.side} price={paid.price} pair={paid.pair} className={className} /> : null;
 }
 
-/** algo29: under a BUY on a running game, what a chance that knows the score says, or that this BUY does not know it. */
+/** algo29: our own chance on an NFL or NHL game, untested, or that a BUY on a running game does not know the score. */
 function ScoreLineText({ verdict }: { verdict: ShownVerdict }) {
   const now = useAgeClock(verdict.score?.scoreAt ?? verdict.quoteAt ?? null);
-  return verdict.score && now != null ? <span data-with-score className="block text-[11px] text-muted">{scoreWords(verdict.score, verdict.call === "BUY NO" ? "no" : "yes", now)}</span> : null;
+  const words = verdict.score ? scoreWords(verdict.score, verdict.call === "NO BET" ? null : verdict.call === "BUY NO" ? "no" : "yes", now) : null;
+  return words ? <span data-with-score className="block text-[11px] text-muted">{words}</span> : null;
 }
 
 /** The reason line, and for a buy the record line and any liquidity or time flags. */
@@ -66,7 +67,7 @@ export function VerdictLines({ verdict, venue, outcome, className = "" }: { verd
       {/* bets6: the depth behind the BUY, and when its quote was read (amber past the half-hour re-read). */}
       {buy && verdict.fill ? <span className="block text-[11px] text-muted">Depth: {verdict.fill.words}</span> : null}
       {buy && verdict.quoteAt ? <span className="block text-[11px]"><ReadAt at={verdict.quoteAt} every={`${SHOW_RULE.cadenceMin} min`} prefix="Quote read " className="text-[11px]" /></span> : null}
-      {buy && verdict.score ? <ScoreLineText verdict={verdict} /> : null}
+      {verdict.score ? <ScoreLineText verdict={verdict} /> : null}
       {buy && verdict.record ? <span className="block text-[11px] text-muted" title={`Register ${verdict.ruleId ?? VERDICT_ID}`}>{verdict.record}</span> : null}
     </span>
   );

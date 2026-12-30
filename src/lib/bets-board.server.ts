@@ -533,9 +533,9 @@ export function boardVerdicts(s: Stored, ctx: VerdictContext | null, now: number
       const key = `${r.venue}|${r.id}`, v = base.get(key);
       if (v) out.set(key, withOwn(v, r, own, now));
     }
-    // algo29: a line beside the BUY, never a change of it.
+    // algo29: our own chance on a game, as a line on the row; never a change of the call.
     if (scores?.games.length) for (const r of s.rows) {
-      const key = `${r.venue}|${r.id}`, v = out.get(key), score = v && v.call !== "NO BET" ? lineOf(r, scores) : null;
+      const key = `${r.venue}|${r.id}`, v = out.get(key), score = v ? lineOf(r, scores, v.call !== "NO BET") : null;
       if (v && score) out.set(key, { ...v, score });
     }
     ownKept.set(base, out);

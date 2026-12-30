@@ -5,7 +5,8 @@
 --                 says of its score, as written (said). players: NHL goals and assists so far. Kept 200 days (nhl), 430 (poly).
 --   score_chances one row a bet and run: chances for "yes" of the bet, the score, when score and price were read, and whether
 --                 'score-v1' writes it as a BUY (buy_side; why not otherwise). final_*: the game's final score, never a price or
---                 a settlement. early: the game started before the record's first day. Kept 60 days after its judge's day.
+--                 a settlement. phase 'before': written in the last 35 minutes before the start, at 0:0, with the plain share of
+--                 past games beside it (p_plain) and no score time. early: the game started before the record's first day. Kept 60 days after its judge's day.
 create table if not exists game_states (
   game text not null,
   source text not null check (source in ('nhl', 'poly')),
@@ -29,18 +30,20 @@ create table if not exists score_chances (
   game text not null,
   starts_at timestamptz not null,
   early boolean not null,
+  phase text not null check (phase in ('before', 'during')),
   kind text not null check (kind in ('winner', 'spread', 'total')),
   side text not null check (side in ('home', 'away', 'over')),
   line real not null,
   played real not null,
   home smallint not null,
   away smallint not null,
-  source text not null,
-  score_at timestamptz not null,
+  source text,
+  score_at timestamptz,
   price_at timestamptz,
   p real not null,
-  p_before real not null,
-  p_pace real not null,
+  p_before real,
+  p_pace real,
+  p_plain real,
   bid real,
   ask real,
   buy_side text check (buy_side in ('yes', 'no')),
