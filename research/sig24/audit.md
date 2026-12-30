@@ -92,6 +92,16 @@ Two faults were in the second programs, not in the site: the first Explosive run
 
 Not worth another try: averages, new highs, squeezes that break upward, copying Congress, the turn of the month, dividend rises, and sub-groups of the BUY. Each had a fair chance and failed.
 
+### What the pages should tell visitors
+
+The first two change nothing about the figures. They say which group a figure was tested on.
+
+| Page | Says now | What a visitor should be told |
+|---|---|---|
+| Explosive, chance of a 25% move | "Size test passed on history, live check pending" | "This chance was tested on about 2,900 stocks a day. The stocks here were picked first because they already look unusual, and we do not yet know if the chance holds for picked stocks. The live record, judged by 2027-12-31 at the latest, will say. It is a chance of a big move up or down, not of a rise." |
+| Explosive, squeeze watch | "Forecast" with a chance, "passed" | "Tested on every eligible stock, shown for about 250 picked ones. We do not yet know if it holds for them. Against stocks that swing as much, the likeliest squeezes did no better." |
+| Swing, the five setups | "Watching, untested: this family showed no edge after costs on history" | Keep that, and add: "The test took every stock with $20 million a day traded and a year of prices. This list takes companies worth $1 billion or more, on a three-month chart. The rules are the same; the group is not." |
+
 ### The 25 kinds of strategy for stocks, funds and other markets
 
 How each is built. "At the signal's close" means the test bought at the price that made the signal, which nobody can quite do; "next close" is a price anyone could get.
@@ -195,6 +205,7 @@ Five are used or shown without an entry of their own (`withoutEntry` in `strateg
 - The missing sessions' effect on any study but the stock BUY's.
 - Bets, Weather, Props, NFL and Bitcoin 15-minute chances: listed and judged, but no second program was written here.
 - Part b's calls rest on the stored entries and results. Only the shown rules, industry strength and its false-pass check were run again.
+- The squeeze's +25% chance on the page now comes from its third version; the second program followed the second version.
 - What the papers say comes from the register's own notes and general knowledge. No paper was opened.
 - For news, volume and event ideas the number of separate tries is not worked out where the table gives no number.
 - Whether the other copies of the fitting code settle on their real rows.
