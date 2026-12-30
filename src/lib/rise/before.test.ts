@@ -1,7 +1,10 @@
 // rise9: what could be seen at a close (before.ts): the clock of every condition, the draw, the comparison and the words.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import * as F from "./before.ts";
+import * as W from "./before-words.ts";
+import { beforeOf } from "./beside.server.ts";
 const B = F.BEFORE;
 const flat = (n: number, v = 10) => new Float64Array(n).fill(v);
 
@@ -74,4 +77,21 @@ test("the words follow the registered lines, and a condition that brings falls a
   assert.equal(F.wordOf({ ...c, tiltFrom: 0.99 }), "a bigger move, not a direction");
   assert.equal(F.wordOf({ ...c, p: 0.002 }), "adds nothing we can measure"); assert.equal(F.wordOf({ ...c, parts: [1.05, 1.9] }), "adds nothing we can measure"); assert.equal(F.wordOf({ ...c, lift: 1.24 }), "adds nothing we can measure");
   assert.equal(B.looks, F.SIGNS.length * B.horizons.length);
+});
+
+test("the figures on the page are the study's own", () => {
+  const read = (f: string) => JSON.parse(readFileSync(new URL(`../../../research/rise/${f}.json`, import.meta.url), "utf8")), b = read("round9-back"), r = read("round9"), of = (id: string) => b.facts.find((x: { id: string }) => x.id === id);
+  assert.equal(W.ALL.rises, b.rises);
+  for (const k of ["swing", "up", "down", "due"] as const) assert.deepEqual(W.ALL[k], { seen: of(k).shareCompared, usual: of(k).usual });
+  const { rises, likeRises, falls, likeFalls } = r.signs.due.at["5"].per1000; assert.deepEqual(W.ALL.dueDays, { rises, likeRises, falls, likeFalls });
+  assert.ok(Object.values(r.signs).every((s) => (s as { word: string }).word !== "points to a rise"), "the sentence that nothing pointed to a rise");
+  assert.equal(Object.keys(r.signs).length, 7); assert.deepEqual(W.FACTS.slice(3).map((f) => f.id), F.SIGNS.map((s) => s.id)); assert.equal(new Set(W.FACTS.map((f) => f.letter)).size, 10);
+});
+test("a stock's own paragraph: counted, plain, and no advice", () => {
+  assert.equal(W.ownBefore("ABC", null), null);
+  assert.equal(W.ownBefore("ABC", { rises: 5, there: { w: 3, e: 1, u: 2 } }), "At the close before ABC's 5 big rises we could check: it was already among the fifth of stocks that swing the most (3 times), it had risen 15% or more in the month before (twice) and results were due within five sessions, going by its last ones (once).");
+  assert.equal(W.ownBefore("ABC", { rises: 1, there: { e: 1 } }), "At the close before the one big rise of ABC we could check: results were due within five sessions, going by its last ones.");
+  assert.match(W.ownBefore("ABC", { rises: 2, there: {} }) ?? "", /none of the ten things/);
+  const all = beforeOf("AAOI"); assert.ok(all && all.rises > 5 && all.there.w <= all.rises); assert.equal(beforeOf("NOSUCH"), null);
+  for (const t of [W.allBefore, W.bothWays]) assert.doesNotMatch(t, /NaN|undefined|Infinity|\bbuy\b|\bsell\b|signal|likely to/i);
 });
