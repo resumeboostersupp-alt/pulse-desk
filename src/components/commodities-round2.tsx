@@ -17,6 +17,7 @@ import { CPC_PAGE_610, CPC_PAGE_814 } from "@/lib/outside/cpc-outlooks";
 import { Fold } from "@/components/ui/fold";
 import { rollJoinText } from "@/lib/tab-extras";
 import { TabBuyLine } from "@/components/tab-buy-line";
+import { commoditiesColumnTitle } from "@/lib/sig22/shown";
 import { BuysOnlyToggle, SignalCellView, buysOnly, bySignal, useSignalCells } from "@/components/signals-today";
 
 // Commodities tab, round 2 (2026-12-07): the overview table, the release strip, world prices (monthly), spot against
@@ -142,7 +143,7 @@ export function CommodityOverview({ v, onPick }: { v: CommoditiesView; onPick?: 
                 <button type="button" className="min-h-8 hover:text-fg" onClick={() => click("name")}>Market{arrow("name")}</button>
               </th>
               <th className="px-2 py-1 text-right font-normal">Last</th>
-              <th className="px-2 py-1 font-normal" title="BUY or NOT A BUY for the front-month future, from the daily charts the breakout check reads. Sorts BUY first. Not tested yet." aria-sort={sort.key === "signal" ? (sort.dir === "desc" ? "descending" : "ascending") : "none"}>
+              <th className="px-2 py-1 font-normal" title={commoditiesColumnTitle()} aria-sort={sort.key === "signal" ? (sort.dir === "desc" ? "descending" : "ascending") : "none"}>
                 <button type="button" className="min-h-8 whitespace-nowrap hover:text-fg" onClick={() => click("signal")}>Signal{arrow("signal")}</button>
               </th>
               {COLS.map((c) => (

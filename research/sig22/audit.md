@@ -64,7 +64,7 @@ Yes on costs. Not shown on results. Three versions were fixed before any figure.
 - **How large an edge it could have seen:** for an even chance, BUY days had to beat cash by about 177 points a year on coins,
   27 on commodities and 8 on currencies, costs included (invented prices, `power.json`). A smaller edge may exist and would not show.
 
-## Words proposed for the pages (not built, for the integrator)
+## Words proposed for the pages (built in the third part, below)
 
 These pages now say "Rule not tested yet · judged by 2027-06-30" under the verdict, and "This rule is not tested yet." in the
 reading. Both are now wrong on these three kinds of page. The rule has been tested on past prices, and the date was never theirs: the entry behind it
@@ -126,7 +126,7 @@ not 931. A larger count only makes a pass harder, and nothing passed.
 ## After the deploy
 
 - The Tests list shows three new lines, "History: following the BUY shown on coin / commodity / currency pages", each "did not pass" with its figures.
-- Nothing else on the site should change until the page words above are built.
+- The page words change with the third part, below.
 
 ## Not verified
 
@@ -206,3 +206,47 @@ years of prices is too short) and a leader for coins (no published rule names on
 
 - Trying these rules on the 61 Coinbase coins: also today's list only, so it would repeat the same flattery.
 - Commodity and currency cells still open on the map's work list: a handful of separate markets each.
+
+# sig22, third part: the pages say how the rule's test went
+
+Coin, commodity and currency pages said "Rule not tested yet · judged by 2027-06-30". That was the stocks' entry and its date. The
+rule has now been tested in each of the three markets and did not pass, so the pages say that, with the market's own figures. The
+reading, LEANS UP, every verdict code and the stock and fund pages are as they were.
+
+| Market | What its pages now say |
+|---|---|
+| Coins (28 tested) | Tested on past prices: did not pass. June 2018 to December 2026, after costs: following its buy reading +5.1% a year, holding +34.2%, cash +2.6%. Since September 2022 it was behind cash. Coins that died are missing, so holding looks better here than it was. |
+| Commodities (8 tested) | Tested on past prices: did not pass. April 2007 to December 2026, after costs: +1.2% a year, holding −1.5%, cash +1.4%. |
+| Currencies (23 tested) | Tested on past prices: did not pass. September 2007 to December 2026, after costs: −0.2% a year, holding +0.1%, cash 0.0%. Overnight interest is left out, for the pairs and for cash. |
+| Any other coin, future or pair | This market was not in our test. On the ones tested, the rule did not pass. |
+| World stock indexes | No test of this rule on this kind of market. |
+
+Every tested page adds "A daily record of what these pages read will start separately": sig23's record is still off.
+
+The figures come from `research/sig22/results.json` through `scripts/sig22-shown.mjs`, which writes a small file for the pages. A test
+fails when the two differ.
+
+Places that printed the old claim, all changed: the line under the verdict, the reading's sentence and the record line on the Signal card; the
+tag and hover beside LEANS UP in the page header, on the card, in every list and in the market search list; the rows on Today; the first line of the Crypto and
+Commodities tabs ("no test judges this rule on coins yet, so there is no record to show"); the Signal column's title on Commodities;
+the note under the price chart. Rows already stored with the old words are corrected as they are read.
+
+Looked at and left alone: Proof's Tests list already shows the three results. The rating report card says its live rows are "described only", which is still true. The
+"Up or down? Untested for coins" line in the page header is about other figures, not this rule. The assistant tools' ratings are for stocks.
+
+`src/lib/sig22/shown.test.ts` walks all 59 tested markets and five others through each of these texts, for a rising and a falling
+market, and fails on "not tested yet", "untested" or the 2027 date. It also checks that the reading and its code did not move.
+
+## Changelog lines, third part
+
+- Coin, commodity and currency pages now say how their buy reading did on past prices: it did not pass. Each page gives the years, the number of markets, and the result after costs beside holding and beside cash. They used to say "not tested yet".
+
+## After the deploy, third part
+
+- Open BTC-USD, GC=F and EURUSD. Beside LEANS UP (when the reading is up) the tag says "Did not pass"; under the verdict is the market's own line. None of the three says "not tested yet" or "2027-06-30" about this rule.
+- Open ES=F: "This market was not in our test". Open AAPL: its words have not changed.
+- On Today and the Crypto and Commodities tabs, no coin or future row says "Rule not tested yet".
+
+## Not verified, third part
+
+- The pages were not opened in a browser. The tag "Did not pass" is a little longer than "Untested"; look at a narrow phone list and the page header.

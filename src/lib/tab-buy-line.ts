@@ -3,6 +3,7 @@
 // close, and the rule's record. Pure; the component is src/components/tab-buy-line.tsx.
 import { isBuyCode } from "./signals/asset-signal.ts";
 import { ratingWords, verdictWord, type Board } from "./rating-words.ts";
+import { pastOfBoard } from "./sig22/shown.ts";
 
 export type BuyCell = { code: number; rank: number; day: string | null };
 export type BuySummary = { buys: string[]; strong: number; notBuy: number; notRead: number; day: string | null; asked: number };
@@ -38,10 +39,13 @@ export function buySummary(items: readonly BuyItem[], cells: ReadonlyMap<string,
 
 /**
  * The line's record in words, for the market the list holds. tests1: Crypto and Commodities quoted the stock record ("its
- * calls beat SPY 41.2% of the time"); a list now quotes a record of its own market, or says there is none yet.
+ * calls beat SPY 41.2% of the time"); a list now quotes a record of its own market, or says there is none yet. sig22:
+ * coins, commodities and currencies have a finished test on past prices, so their lists say how it went.
  */
 export function buyRecordWords(board: Board): string {
   const w = ratingWords(board, "buy");
+  const past = w.proven ? null : pastOfBoard(board);
+  if (past) return `${w.phrase}. ${past}. A reading, not an order.`;
   return w.proven ? `${w.phrase}: ${w.why}. A reading, not an order.` : `${w.phrase}: ${w.why}${/^no test/.test(w.why) ? ", so there is no record to show" : ""}. A reading, not an order.`;
 }
 

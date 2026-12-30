@@ -7,12 +7,13 @@
 // Two kinds of rule feed the reading, tested ones first:
 //   1. Today's board rules (board.ts SIGNALS) that fire for this market. Each has a registered test and an edge-ledger
 //      row; the card shows that row's record (verdict, cases, effect, horizon, judged date).
-//   2. The indicator rule below (COMPOSITE_ID), written down on 2026-12-14 before any outcome. It shows "not tested yet"
+//   2. The indicator rule below (COMPOSITE_ID), written down on 2026-12-14 before any outcome. On stocks it shows "not tested yet"
 //      until its forward record is judged. Its thresholds are fixed here and in the register entry; never re-tune them.
 //
 // Words: a reading says what the rule says and how it has done. No orders, no sizes.
 import { jumpReason, newestJump } from "../ratings4/newest-jump.ts";
 import { macd, rsi, sma } from "../indicators.ts";
+import { pastRecord, type PastWords } from "../sig22/shown.ts";
 
 export type DayBar = { day: string; close: number; volume?: number | null };
 export type MarketKind = "equity" | "crypto" | "futures" | "fx";
@@ -340,12 +341,18 @@ export type RuleRecord = {
   horizon: string;
   /** The date the result was judged (results file's run date), or null. */
   judged: string | null;
+  /** sig22: a coin, future, index or currency: the words about the rule's own test in that market (sig22/shown.ts). */
+  past?: PastWords;
 };
 
 export const untested = (registerId: string, horizon: string): RuleRecord => ({ registerId, tested: false, verdict: "not tested yet", hit: null, baseHit: null, cases: null, effect: null, horizon, judged: null });
 
+/** sig22: the indicator rule's record for a market: its own past-price test on a coin, future or currency; the stocks' running entry on a stock or fund. */
+export const ruleRecordFor = (kind: MarketKind, id: string): RuleRecord => pastRecord(kind, id, COMPOSITE_ID) ?? untested(COMPOSITE_ID, INDICATOR_HORIZON);
+
 /** The record in one short line: "Tested: no edge after costs · hit 54% vs 54% base · 19,347 cases · 5 sessions · judged 2026-12-06". */
 export function recordLine(r: RuleRecord): string {
+  if (r.past) return r.past.line;
   if (!r.tested) return `Not tested yet · registered before any outcome · horizon ${r.horizon}`;
   const parts = [`Tested: ${r.verdict}`];
   if (r.hit != null) parts.push(`hit ${Math.round(r.hit * 100)}%${r.baseHit != null ? ` vs ${Math.round(r.baseHit * 100)}% base rate` : ""}`);
@@ -409,7 +416,7 @@ export function cardReading(rule: RuleReading | null, firing: readonly FiringRul
     return { reading: "buy", word: READING_WORDS.buy, light: READING_LIGHT.buy, sentence: `"${first.name}" picked it on today's board, and its test passed.`, ruleName: first.name, record: first.record, also: [...others, ...ruleAlso] };
   }
   if (rule && (rule.reading === "buy" || rule.reading === "sell"))
-    return { reading: rule.reading, word: READING_WORDS[rule.reading], light: READING_LIGHT[rule.reading], sentence: `${rule.why} This rule is not tested yet.`, ruleName: INDICATOR_RULE_NAME, record: ruleRecord, also: weakAlso };
+    return { reading: rule.reading, word: READING_WORDS[rule.reading], light: READING_LIGHT[rule.reading], sentence: `${rule.why} ${ruleRecord.past?.sentence ?? "This rule is not tested yet."}`, ruleName: INDICATOR_RULE_NAME, record: ruleRecord, also: weakAlso };
   if (weak.length) {
     const [first, ...rest] = weak;
     return {
@@ -465,19 +472,19 @@ export function assetSignalRows(day: string, reads: ReadonlyArray<{ id: string; 
   const out: SignalLite[] = [];
   for (const r of reads) {
     if ((r.kind !== "crypto" && r.kind !== "futures") || !r.s1) continue;
-    const row = storedRowOf(r.id, r.name, r.barDay || day, r.close, r.s1, spyTail);
+    const row = storedRowOf(r.id, r.name, r.barDay || day, r.close, r.s1, spyTail, r.kind);
     if (row) out.push(row);
   }
   return out;
 }
 
 /** One stored market's row: its facts with SPY's return over the same calendar days, through the indicator rule. Null when the rule does not read it. */
-function storedRowOf(id: string, name: string, asOf: string, close: number, s1: StoredFacts, spyTail: readonly DayBar[]): SignalLite | null {
+function storedRowOf(id: string, name: string, asOf: string, close: number, s1: StoredFacts, spyTail: readonly DayBar[], kind: MarketKind): SignalLite | null {
   const spy = spyTail.length ? returnOver(spyTail, asOf, RULE.strengthDays) : null;
   const f: Facts = { ...s1.facts, benchRet3m: spy, rel3m: spy != null && s1.facts.ret3m != null ? s1.facts.ret3m - spy : null };
   const rule = indicatorRule(f, s1.bars);
   if (!rule) return null;
-  const card = cardReading(rule, []);
+  const card = cardReading(rule, [], ruleRecordFor(kind, id));
   const v = verdictOf(card, rule, f);
   return { s: id, n: name, r: card.reading, score: Math.round(rule.score * 1e4) / 1e4, why: card.sentence, rule: card.ruleName, tested: false, note: v.honesty, close, day: asOf, v: v.code, reason: v.reason };
 }
@@ -508,7 +515,7 @@ export function coinSignalOf(c: { id: string; name: string; bars: readonly DayBa
   const s1 = storedFactsOf({ days: bars.map((b) => b.day), close: bars.map((b) => b.close), volume: bars.map((b) => b.volume ?? 0) }, opts.kind ?? "crypto");
   if (!s1) return { why: `Its daily closes from ${c.source} could not be read.` };
   if (!spy.length || returnOver(spy, last.day, RULE.strengthDays) == null) return { why: "No stored SPY closes reach back 3 months, so the strength part of the rule cannot be read." };
-  const row = storedRowOf(c.id, c.name, last.day, last.close, s1, spy);
+  const row = storedRowOf(c.id, c.name, last.day, last.close, s1, spy, opts.kind ?? "crypto");
   return row ? { row } : { why: `Its daily closes from ${c.source} do not give every part of the rule (trend, RSI, MACD or 3-month strength).` };
 }
 
@@ -609,6 +616,7 @@ export function watchShort(f: Facts): string | null {
 export const INDICATOR_JUDGED_BY = "2027-06-30";
 
 export function honestyLine(r: RuleRecord): string {
+  if (r.past) return r.past.short;
   if (!r.tested) return r.registerId === COMPOSITE_ID ? `Rule not tested yet · judged by ${INDICATOR_JUDGED_BY}` : "Rule not tested yet";
   return `Tested: ${r.verdict}${r.cases ? `, ${r.cases}` : ""}`;
 }

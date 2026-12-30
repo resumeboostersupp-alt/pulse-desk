@@ -36,9 +36,12 @@ test("the first line of Crypto, Commodities and Small deals: BUYs strongest firs
   assert.equal(buySentence(buySummary(["CL=F"], cells), "commodities"), `None of these commodities reads ${W} today; 1 NOT A BUY.`);
   assert.equal(buySentence(buySummary([], cells), "deal stocks"), "No deal stocks listed yet.");
   // tests1: a list quotes a record of its own market or says there is none; Crypto and Commodities quoted the stock record.
-  assert.equal(buyRecordWords("crypto"), "Leans up, not a proven edge: no test judges this rule on coins yet, so there is no record to show. A reading, not an order.");
-  assert.equal(buyRecordWords("futures"), "Leans up, not a proven edge: no test judges this rule on futures yet, so there is no record to show. A reading, not an order.");
-  for (const b of ["crypto", "futures", "fx", "funds"] as const) assert.doesNotMatch(buyRecordWords(b), /SPY|any stock|signals1|\d/, b);
+  // sig22 (2026-12-30): the rule's test on past prices of coins, commodities and currency pairs has finished, so those lists say how it went.
+  assert.match(buyRecordWords("crypto"), /^Leans up, not a proven edge\. Tested on past prices: did not pass \(\d+ coins, .*cash [^)]+\)\. A reading, not an order\.$/);
+  assert.match(buyRecordWords("futures"), /did not pass \(\d+ commodities, /);
+  assert.match(buyRecordWords("fx"), /did not pass \(\d+ currency pairs, /);
+  assert.equal(buyRecordWords("funds"), "Leans up, not a proven edge: no test judges this rule on funds, preferreds or warrants yet, so there is no record to show. A reading, not an order.");
+  for (const b of ["crypto", "futures", "fx", "funds"] as const) assert.doesNotMatch(buyRecordWords(b), /SPY|any stock|signals1/, b);
   assert.match(buyRecordWords("stocks-indicator"), /2026-12-27-buys1-strict-buy-forward/);
 });
 
