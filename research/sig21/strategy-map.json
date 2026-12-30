@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-kpm151-where-buys-go-wrong",
- "entries": 770,
+ "upTo": "2026-12-30-fund1-what-funds-hold",
+ "entries": 771,
  "strategies": 362,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 103,
-  "rule": 189
+  "rule": 190
  },
  "counts": {
   "passed": 22,

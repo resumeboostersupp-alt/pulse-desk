@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "What big investors hold: the ground",
+    changes: [
+      { kind: "data", text: "A reader for what large US fund managers report to the SEC each quarter is built and off. It will read only after all other company filings of the day are done." },
+      { kind: "model", text: "What counts as a fund's buy, sale, new or closed position is fixed before one report was read. No fund is called hedge-fund-like until the rule that says so has been tested." },
+      { kind: "data", text: "Data status has a line for it. No page shows any of this yet." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "How good are these BUYs so far",
     changes: [
       { kind: "feature", text: "Kalshi and Polymarket tabs: a short table, \"How good are these BUYs so far\", says for each kind of BUY how many are on the board, written down and settled, and on which day we will know whether they were right. Until then it says \"too early to say\"." },
