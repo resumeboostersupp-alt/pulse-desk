@@ -15200,6 +15200,26 @@
       "multipleTesting": "No test, no cell.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-src22-dwd-station-forecast-feed'.",
       "entered": "2026-12-30 by the src22 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-30-src22-futures-positions-history-feed",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T01:30Z",
+      "family": "src22-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "src22 (first of twenty source rounds; owner 2026-12-29: 'We need to do 20 rounds of adding all the free sources we can'). A feed change, entered alone in its commit with its test-ledger row, before its code.",
+      "describes": "A new stored history, read by no chance, rule, test or word on the site: the CFTC's weekly count of who holds currency, coin and US interest-rate futures (Traders in Financial Futures, futures only), each week with the moment it was published.",
+      "why": "The strategy map says of crowded positions in currencies, coins and bonds: no history of futures traders' positions is kept where a study can read it. The site reads this report already but keeps only the newest week and its place in the last year. The report carries no publication time; the CFTC's own service does, as the moment each row was created.",
+      "seenBefore": "The list of markets with their first and last weeks, and the creation moments by week, on 2026-12-30. No position was compared with any price or return.",
+      "rule": "From the integrator's switch: one request a page to publicreporting.cftc.gov, at most every 12 hours; the first reads fill the history since 2006, then only the newest ten weeks are asked. For each market and week: open interest, and longs and shorts of dealers, asset managers and leveraged funds. 'Published' is the row's creation moment from the week of 2022-09-13 on; earlier weeks were loaded in bulk that day, so their moment is not known: they are marked so, and a study must count them as known no sooner than seven days after their date. A changed figure is a new row beside the old one.",
+      "limits": "Weekly. Coins only since 2018 (bitcoin), 2021 (ether) and 2025 (Solana and XRP). Open interest here is US-regulated futures alone, not the offshore exchanges that hold most of it.",
+      "expected": "Written first. Every week since September 2022 has one creation moment; in normal weeks it is Friday 15:30 New York; after the shutdown of autumn 2025 it is weeks later. The figures agree exactly with the CFTC's own yearly file.",
+      "mustAlsoReport": "Any study on this history needs an entry of its own, before a return is computed.",
+      "unchanged": "Every chance, rule, test, bar and date, and the pages' own positioning cards.",
+      "passRule": "None: a feed.",
+      "multipleTesting": "No test, no cell.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-src22-futures-positions-history-feed'.",
+      "entered": "2026-12-30 by the src22 builder, alone in its commit."
     }
   ]
 }
