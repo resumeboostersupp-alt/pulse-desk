@@ -10,9 +10,9 @@ import * as K from "../src/lib/rise/kinds.ts";
 import * as L from "../src/lib/rise/like.ts";
 import { touchesHeldBack } from "../src/lib/rise/rises.ts";
 import { filingsFrom, readEvents } from "./rise2-events.mjs";
-import { doubter, goneBy, readMarket, show } from "./rise3-after.mjs";
+import { AGAIN, doubter, goneBy, readMarket, show } from "./rise3-after.mjs";
 
-export const ID = "2026-12-30-rise4-after-company-news";
+export const ID = AGAIN ?? "2026-12-30-rise4-after-company-news";
 const resultsOf = (e) => [...(e?.get("results") ?? []), ...(e?.get("results-calendar") ?? [])];
 
 /** One kind's events at one horizon on the main list outside the held-back years, with like stocks unless `bare`. */

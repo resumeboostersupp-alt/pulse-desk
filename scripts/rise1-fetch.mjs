@@ -6,6 +6,7 @@
 //
 //   SITE=... CRON_SECRET=... node scripts/rise1-fetch.mjs closes <dir>     the live export (closes and volume, body version 4)
 //   SITE=... CRON_SECRET=... node scripts/rise1-fetch.mjs bars <dir>       the checked reader's bars (open, high, low, close, volume)
+//   SITE=... CRON_SECRET=... node scripts/rise1-fetch.mjs days <dir> [late]   earn3: the events by day without a price, on the right clock (or as read before)
 //   SITE=... CRON_SECRET=... node scripts/rise1-fetch.mjs one <file> <query>   one answer of a read-only route
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
@@ -60,6 +61,17 @@ async function closes(dir, r) {
   }
 }
 
+async function days(dir, r, late) {
+  mkdirSync(dir, { recursive: true });
+  for (let part = 0, parts = 1; part < parts; part++) {
+    const path = `${dir}/days-${String(part).padStart(4, "0")}.json.gz`;
+    if (!existsSync(path)) { keep(path, await r.get(`catalysts5=days&part=${part}${late ? "&late=1" : ""}`)); await sleep(300); }
+    const j = open(readFileSync(path));
+    if (j.clock !== (late ? "late" : "right")) throw new Error(`${path} is on the ${j.clock} clock`);
+    parts = j.parts;
+  }
+}
+
 async function bars(dir, r) {
   mkdirSync(dir, { recursive: true });
   const kept = readdirSync(dir).filter((f) => /^bars-\d+\.json\.gz$/.test(f)).sort();
@@ -80,7 +92,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const r = reader({ site: process.env.SITE, secret: process.env.CRON_SECRET });
   if (mode === "closes") await closes(to, r);
   else if (mode === "bars") await bars(to, r);
+  else if (mode === "days") await days(to, r, q === "late");
   else if (mode === "one") keep(to, await r.get(q));
-  else { console.error("usage: rise1-fetch.mjs closes|bars <dir> | one <file> <query>"); process.exit(2); }
+  else { console.error("usage: rise1-fetch.mjs closes|bars|days <dir> | one <file> <query>"); process.exit(2); }
   console.log(`${new Date().toISOString()} done: ${r.seen.calls} calls, ${(r.seen.bytes / 1e6).toFixed(1)} MB moved, ${(r.seen.ms / 1000).toFixed(0)} s of answers`);
 }

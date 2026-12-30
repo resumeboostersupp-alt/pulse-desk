@@ -141,3 +141,15 @@ test("the events by day without a price, on the right clock and as they were rea
   assert.deepEqual([right.length, on(right, "2026-03-06"), on(late, "2026-03-06")], [28, 4, 3]);
   assert.equal(await daysPart(sql, 1), null);
 });
+
+test("the plain lines: only on tests the correction names, no verdict in them, and none on a test that read the right clock", async () => {
+  const N = await import("./clock-notes.ts"), { readFileSync } = await import("node:fs");
+  const entries = JSON.parse(readFileSync(new URL("../../../research/register.json", import.meta.url), "utf8")).entries as Array<{ id: string }>;
+  const correction = JSON.stringify(entries.find((e) => e.id === N.CORRECTION_ID));
+  for (const id of [...N.JUDGED, ...N.AGAIN, ...N.RUNNING]) {
+    assert.ok(entries.some((e) => e.id === id) && correction.includes(id), id);
+    assert.ok(N.clockNote(id)!.length < 330, id);
+  }
+  assert.ok(entries.some((e) => e.id === N.AGAIN_ID));
+  for (const id of ["2026-12-28-buys5-filing-day-shift", "2026-12-07-pead-history", "toString"]) assert.equal(N.clockNote(id), null);
+});
