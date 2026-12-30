@@ -2,15 +2,15 @@
 
 Written by scripts/sig21-map.mjs from the register, the test ledger and the results files. Do not edit by hand.
 
-The register up to 2026-12-30-rise7-after-rises-with-no-cause. Run the script again after new results; the test only fails when a new entry has no place.
+The register up to 2026-12-30-algo26-rows-after-the-start. Run the script again after new results; the test only fails when a new entry has no place.
 
-747 register entries. 358 test a strategy and are on the map; 389 do not:
+748 register entries. 358 test a strategy and are on the map; 390 do not:
 
 - 98: how big a move, how often one comes, or a price range: no side to take
 - 11: a company, a player or a fantasy score, not a price
 - 7: how well a reader or matcher of words works
 - 97: a reading with no pass or fail, or a check of an alarm or an older result
-- 176: a data rule, a change to how an entry is read, or how a page shows something
+- 177: a data rule, a change to how an entry is read, or how a page shows something
 
 ## Counts
 

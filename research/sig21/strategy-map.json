@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-rise7-after-rises-with-no-cause",
- "entries": 747,
+ "upTo": "2026-12-30-algo26-rows-after-the-start",
+ "entries": 748,
  "strategies": 358,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 97,
-  "rule": 176
+  "rule": 177
  },
  "counts": {
   "passed": 22,

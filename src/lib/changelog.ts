@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Bookmaker lines stop at the start of the game",
+    changes: [
+      { kind: "fix", text: "A bookmaker's line from before a game is no longer compared with a price from during it. Within an hour of the start, or once a game has started, the site shows no flag, pick or fair-value call from that line, and says the line is from before the start." },
+      { kind: "model", text: "The test of bookmakers' lines on games counts only flags shown to be written more than an hour before the start. Others stay stored and are counted beside it. The rule was written down before any count or result was read. No pass mark changed." },
+      { kind: "data", text: "The start of the game is now kept with each bookmaker's line, reference and flag." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Big one-day rises and what we found beside them",
     changes: [
       { kind: "feature", text: "A stock's page now lists its big one-day rises since 2019 and what we found beside each: results, a filing, its industry, the market. Where we found nothing it says so, and how often that is the case." },
