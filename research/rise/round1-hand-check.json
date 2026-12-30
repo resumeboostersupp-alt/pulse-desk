@@ -11,7 +11,7 @@
  ],
  "kinds": {
   "an earlier company that had the same ticker (the price is real, the company and sector are not today's)": 5,
-  "a wrong price or split": 0
+  "a gain wrong through a price or split": 0
  },
  "byWindow": {
   "1": {
