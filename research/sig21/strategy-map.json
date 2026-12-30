@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-strat3-currency-line-check",
- "entries": 755,
+ "upTo": "2026-12-30-audit32-coin-close-of-its-day",
+ "entries": 758,
  "strategies": 360,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 99,
-  "rule": 180
+  "rule": 183
  },
  "counts": {
   "passed": 22,
