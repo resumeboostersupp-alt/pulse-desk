@@ -1,5 +1,5 @@
 {
- "upTo": "2026-12-30-rise8-papers-beside-rises",
+ "upTo": "2026-12-30-strat3-currency-line-check",
  "onTheMap": 360,
  "markets": [
   {
@@ -2848,10 +2848,10 @@
    "when": "From Sunday evening to Friday evening New York time, busiest when London and New York are both open.",
    "costs": "The bench takes 0.05% for a round trip. Holding overnight pays or costs the difference between the two interest rates.",
    "hold": "A currency fund, or a pair at a broker, most often with borrowed money.",
-   "held": "Daily closes of seven dollar pairs since 2006, from which sixteen more are worked out; policy rates by month; weekly futures positions of large traders.",
+   "held": "Daily closes of seven dollar pairs since 2006, from which sixteen more are worked out (since about 2010 most of these closes are really the price at the start of their day); policy rates by month; weekly futures positions of large traders.",
    "missing": "What a broker really pays or takes overnight. Currencies of poorer countries, where the interest gap is largest.",
    "unused": "The sixteen worked-out pairs and the positions have been used once or not at all, but all rest on the same seven pairs and twenty years.",
-   "next": "Good. Prices are clean, costs are small, no name died, and the interest gap can now be put in month by month from stored policy rates.",
+   "next": "First a price record whose clock is known and an interest line that follows a real fund by year. strat3 tried to build that line on 2026-12-30: two of its bars were missed, so it asked no strategy (research/strat3/audit.md).",
    "count": {
     "size": 0,
     "fair": 3,
@@ -2916,7 +2916,7 @@
      "source": "brunner",
      "state": "none",
      "tests": [],
-     "note": "Carry with interest put in by month was not possible before; it is now"
+     "note": "Never asked. The line with interest in it missed its bars in strat3, so the question waits"
     },
     {
      "name": "Follow large traders' positions",
@@ -2924,7 +2924,7 @@
      "source": "cotfx",
      "state": "none",
      "tests": [],
-     "note": "Positions since 2006 are stored since src22; never asked"
+     "note": "Never asked. Positions since 2006 can be read, with the late weeks of three shutdowns now dated; the line with interest missed its bars in strat3"
     },
     {
      "name": "Buy the dollar when its average interest is higher",
@@ -2932,7 +2932,7 @@
      "source": "dollarcarry",
      "state": "none",
      "tests": [],
-     "note": "Policy rates and pairs are stored; never asked"
+     "note": "Never asked. The line with interest in it missed its bars in strat3, so the question waits"
     },
     {
      "name": "Trade the hours when London and New York meet",

@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Currencies: what the interest gap pays or costs",
+    changes: [
+      { kind: "feature", text: "Currency pages now say in one plain sentence what the gap between the two countries' interest rates pays or costs someone who holds the pair for a year, with the date of each rate. On dollar pairs it adds that a real dollar fund earned about 0.6 points a year less than such rates say." },
+      { kind: "feature", text: "Pages of Treasury futures now show which bond strategies we tested, what came of each, and what a rise in yields takes off a bond." },
+      { kind: "fix", text: "The Currencies tab said buying the currencies that pay more had not been tested here. It was tested on 1999 to 2025 and did not pass, and the page now says so." },
+      { kind: "fix", text: "Weekly futures positions from the government shutdowns of 2013 and 2018 to 2019 now count as known only once they were published. No test had used them yet." },
+      { kind: "data", text: "We checked a way to work out what holding a currency earns, interest included, against a real dollar fund. It missed two of the marks we had set, so we tried no currency strategy on it." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Stocks that moved with it",
     changes: [
       { kind: "feature", text: "A stock's page and the Spikes list now show which stocks moved with it on a big day, with their moves, and how often such a group is there on an ordinary day." },
