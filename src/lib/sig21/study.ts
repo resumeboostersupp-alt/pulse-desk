@@ -288,4 +288,6 @@ export const MANY: Record<string, number> = {
   "2026-12-30-rise7-after-rises-with-no-cause": 6,
   // Added by strat2, after it was scored.
   "2026-12-30-strat2-bond-batch": 4,
+  // cause6: one group (all first postings of trial results), three holds, both questions.
+  "2026-12-30-cause6-drug-and-device-news": 6,
 };
