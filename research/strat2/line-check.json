@@ -1,0 +1,253 @@
+{
+ "registerId": "2026-12-30-strat2-bond-line-check",
+ "days": 16213,
+ "from": "1962-01-02",
+ "to": "2026-12-01",
+ "programs": {
+  "linesApart": 0,
+  "figuresApart": 0,
+  "first": []
+ },
+ "check": {
+  "funds": {
+   "SHY": {
+    "months": 292,
+    "corr": 0.9874622,
+    "corrHalves": [
+     0.9841368,
+     0.9913407
+    ],
+    "slope": 0.9382591,
+    "slopeHalves": [
+     0.9041321,
+     0.9718382
+    ],
+    "gap": -0.04151723
+   },
+   "VFITX": {
+    "months": 292,
+    "corr": 0.9782206,
+    "corrHalves": [
+     0.9663751,
+     0.9924145
+    ],
+    "slope": 1.06522,
+    "slopeHalves": [
+     1.044303,
+     1.091297
+    ],
+    "gap": 0.2007409
+   },
+   "IEF": {
+    "months": 292,
+    "corr": 0.993564,
+    "corrHalves": [
+     0.9924422,
+     0.9961933
+    ],
+    "slope": 0.9907006,
+    "slopeHalves": [
+     0.9573604,
+     1.032439
+    ],
+    "gap": -0.06358651
+   },
+   "TLT": {
+    "months": 292,
+    "corr": 0.9945024,
+    "corrHalves": [
+     0.996355,
+     0.9931643
+    ],
+    "slope": 1.011859,
+    "slopeHalves": [
+     0.9886819,
+     1.037441
+    ],
+    "gap": -0.2412469
+   }
+  },
+  "tltDaily": {
+   "days": 6075,
+   "same": 0.9610763,
+   "earlier": -0.02589857,
+   "later": 0.02452122
+  },
+  "cash": {
+   "months": 233,
+   "gap": 0.01188696
+  },
+  "before": {
+   "vustx": {
+    "months": 194,
+    "corr": 0.982617,
+    "gap": -0.7433651,
+    "days": 4041,
+    "same": 0.8721548,
+    "earlier": 0.06403201,
+    "later": 0.02865072
+   },
+   "goyal": {
+    "months": 292,
+    "corr": 0.9739155,
+    "gap": 0.003087868
+   },
+   "vfitx": {
+    "months": 129,
+    "corr": 0.9596993,
+    "gap": -0.1317266
+   }
+  },
+  "yields": {
+   "2": {
+    "both": 9234,
+    "same": 9234
+   },
+   "5": {
+    "both": 9234,
+    "same": 9234
+   },
+   "7": {
+    "both": 9234,
+    "same": 9234
+   },
+   "10": {
+    "both": 9234,
+    "same": 9234
+   },
+   "20": {
+    "both": 8295,
+    "same": 8295
+   },
+   "30": {
+    "both": 8240,
+    "same": 8240
+   }
+  }
+ },
+ "yieldDaysApart": {
+  "2": [],
+  "5": [],
+  "7": [],
+  "10": [],
+  "20": [],
+  "30": []
+ },
+ "bars": [
+  {
+   "point": 1,
+   "what": "SHY",
+   "ok": true
+  },
+  {
+   "point": 2,
+   "what": "SHY",
+   "ok": true
+  },
+  {
+   "point": 3,
+   "what": "SHY",
+   "ok": true
+  },
+  {
+   "point": 1,
+   "what": "VFITX",
+   "ok": true
+  },
+  {
+   "point": 2,
+   "what": "VFITX",
+   "ok": true
+  },
+  {
+   "point": 3,
+   "what": "VFITX",
+   "ok": true
+  },
+  {
+   "point": 1,
+   "what": "IEF",
+   "ok": true
+  },
+  {
+   "point": 2,
+   "what": "IEF",
+   "ok": true
+  },
+  {
+   "point": 3,
+   "what": "IEF",
+   "ok": true
+  },
+  {
+   "point": 1,
+   "what": "TLT",
+   "ok": true
+  },
+  {
+   "point": 2,
+   "what": "TLT",
+   "ok": true
+  },
+  {
+   "point": 3,
+   "what": "TLT",
+   "ok": true
+  },
+  {
+   "point": 4,
+   "what": "TLT by day",
+   "ok": true
+  },
+  {
+   "point": 5,
+   "what": "bills",
+   "ok": true
+  },
+  {
+   "point": 6,
+   "what": "VUSTX",
+   "ok": true
+  },
+  {
+   "point": 7,
+   "what": "long bond 1962 to 1986",
+   "ok": true
+  },
+  {
+   "point": 8,
+   "what": "VFITX to 2002",
+   "ok": true
+  },
+  {
+   "point": 9,
+   "what": "2-year yields",
+   "ok": true
+  },
+  {
+   "point": 9,
+   "what": "5-year yields",
+   "ok": true
+  },
+  {
+   "point": 9,
+   "what": "7-year yields",
+   "ok": true
+  },
+  {
+   "point": 9,
+   "what": "10-year yields",
+   "ok": true
+  },
+  {
+   "point": 9,
+   "what": "20-year yields",
+   "ok": true
+  },
+  {
+   "point": 9,
+   "what": "30-year yields",
+   "ok": true
+  }
+ ]
+}
