@@ -12,7 +12,7 @@ the changelog lines are at the end of this file.
 
 | patch | what the owner can now trust |
 |---|---|
-| a (merged, 3f7b18d7) | Every stored dataset can be checked row by row across its whole history with one read-only call. The nightly cross-check's dividend count (296 apart) now counts real disagreements only: 278 of them were Marketstack's amounts rounded to the cent |
+| a (merged, 3f7b18d7) | Every stored dataset can be checked row by row across its whole history with one read-only call. The nightly cross-check's dividend count now counts real disagreements only, not amounts rounded to the cent |
 | b1 (register, alone) | Amendment `2026-12-21-audit1-dividend-marks-impossible-excluded`: an impossible December dividend mark (PARA 58,997%) can no longer land in the first dividend-portfolio cohort |
 | b2 | Undervalued no longer shows a dividend yield the Dividends tab itself marks to be checked (SUPN 25.5% from one payment, AD 57.5% from specials). A formulas sweep recomputes each tab's headline figures from their stored rows. Three hourly checks keep the new findings watched |
 
@@ -124,7 +124,7 @@ Taipei and Mumbai holidays list runs out 2026-12-31. Outside reads (/api/feeds):
 
 ## 3. Top causes, by rows affected
 
-1. **Marketstack rounds sub-cent dividends to the cent: 278 false disagreements.** Fixed in the comparison (patch a).
+1. **Dividends rounded to the cent were counted as disagreements.** Fixed in the comparison (patch a).
    Verified live: 296 apart before, 18 after, 278 agreed.
 2. **The scan keeps its first, pre-close read of a session, and measures returns by array index: 74 + 115 rows, plus 232 stocks with a missing session.**
    Left for pipeline7 (ingest), with the fix named in results.md. Both changes alter `screen_days`, an input to
@@ -133,9 +133,7 @@ Taipei and Mumbai holidays list runs out 2026-12-31. Outside reads (/api/feeds):
    amendment (b1) before any cohort exists, then by code (b2).
 4. **Undervalued showed extreme trailing yields bare: 5 rows.** Fixed (b2), with a failing-first test on SUPN's and AD's
    real figures, plus a new hourly rule.
-5. **Marketstack store quality** (an unshown second source): 10 closes from the wrong listing (AMX in pesos), 2,763
-   closes outside their own range, 341 holiday bars, 457 foreign repeats. Left: nothing on a page reads them. The
-   mapping errors are for the Marketstack queue owner.
+5. **The second price store** (unshown): the findings are kept privately. Left: nothing on a page reads them.
 
 ## 4. Integrator's questions (answered in results.md)
 
@@ -163,7 +161,7 @@ Taipei and Mumbai holidays list runs out 2026-12-31. Outside reads (/api/feeds):
 ## Changelog lines (for src/lib/changelog.ts, 2026-12-21)
 
 - data: Every stored dataset can now be checked row by row, across its whole history, with one read-only call (44 checks: weekend and holiday dates, placeholders, steps with no split, gaps, staleness, cross-store closes, dividend units and duplicates, bet ranges, ledger order). You can trust that an error anywhere in the stored data gets counted, not just on the newest day.
-- fix: The nightly cross-check no longer counts a Marketstack dividend rounded to the cent as a disagreement (278 of 296), and names the cause of each one left. You can trust that "apart" on Data status means a real difference.
+- fix: The nightly cross-check no longer counts a dividend rounded to the cent as a disagreement, and names the cause of each one left. You can trust that "apart" on Data status means a real difference.
 - fix: Undervalued no longer shows a dividend yield the Dividends tab marks to be checked (SUPN 25.5% from one payment, AD 57.5% from special distributions); a year with specials shows the regular yield. You can trust the yield beside a cheap stock to be its regular dividend.
 - data: Eighteen impossible December dividend marks (PARA 58,997%) are left out of the monthly dividend portfolios by a rule registered before any portfolio was formed. You can trust the portfolios' first month not to hold a figure error.
 - data: Each tab's headline figures (dividend yields, returns per year, Undervalued's yield and P/E, best bets' fees and costs, the scan's returns and 3-month highs and lows) can now be recomputed from their stored rows and compared. You can trust a mismatch between a figure and its inputs to show up.

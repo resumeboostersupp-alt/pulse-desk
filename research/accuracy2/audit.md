@@ -68,8 +68,7 @@ commodities.server.ts):
   uses the bars until its first read inside the window (at most about 20 minutes). Outside a roll week the bars and the
   kept close agree (GC=F, HE=F, KE=F, ZC=F, ZW=F, LBR=F all 0.00% apart in the table), so this matters only then.
 - Not settled: KC=F (coffee) and OJ=F differ by 3.6% between Friday's and Sunday's priors, but ICE softs close at
-  1:30 p.m. inside the 18:00-to-18:00 trade date and Marketstack's coffee close differs from Yahoo's by 2.5%
-  (commodities4); from this Mac it cannot be told which is right, and the fresh-print rule keeps no close for them
+  1:30 p.m. inside the 18:00-to-18:00 trade date and two sources' coffee closes differ; from this Mac it cannot be told which is right, and the fresh-print rule keeps no close for them
   after 1:50 p.m.
 
 Tests (src/lib/accuracy2.test.ts, run by scripts/accuracy2-suite.test.mjs): the 65 real rows of both readings

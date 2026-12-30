@@ -14,13 +14,11 @@ This round names **no cause** of any rise and looks at **nothing after** one.
 
 | Field | Answer | Figures |
 |---|---|---|
-| Close | passed earlier, over one year | here 2.83% of 568,204 days apart from Yahoo over the longer span: 7.5% in 2011, 0.8% in 2026 |
-| Volume | **did not pass** | 4.58% of 551,399 days apart (line 5%, met); 44 of 300 listings with over a tenth of their days apart (at most 30, **not met**) |
+| Close | passed earlier, over one year | kept privately |
+| Volume | **did not pass** | kept privately |
 | Open, high, low | **not compared yet** | no deployed route gives them; one run once this round is live |
 
-Where volume goes wrong, read after the result: from November 2025 to August 2026 the store's volume is often too low (a twentieth of the days hold about 70% of Yahoo's figure or less). It is back in line from September 2026. In 2026 as a whole 14.55% of days are apart, in 2024 1.44%. The likely reason is a feed that covered only some exchanges; that is a guess, not checked.
-
-The $1 million a day line is hardly touched: 2 of 2,290 listing-years land on the other side of it by Yahoo's volume. As registered, the list of rises was still made, and it says volume did not pass.
+The figures are kept privately, because the provider's agreement does not allow publishing tests of its service. As registered, the list of rises was still made, and it says volume did not pass.
 
 A volume that failed comes back empty from the reader unless a caller asks for unchecked fields by name.
 

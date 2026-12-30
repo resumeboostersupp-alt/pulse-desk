@@ -107,14 +107,7 @@ src/lib/learn/price-screen.ts (`SCREEN_VERSION` 1) does two things:
 It runs in the export (`EXPORT_VERSION` 4, logged as `sc`) and in the Screener's Marketstack merge (`msScreened`).
 
 Results on 5,039 US series (20-session excess vs SPY, 2025-07-25..2026-11-02), from
-research/tabs20/price-screen-run.json:
-
-- **Hits:** 389 doubled-split repairs, 91 placeholder runs, 390 share-basis steps and 35 steps onto no volume.
-  311,008 sessions were left out.
-- **All rows:** moves above +100% went from 8,834 to 6,456, and moves below −90% from 3,421 to 2,604. The largest move
-  went from 15,520× to 1,899×.
-- **Rows with $1M or more of daily volume:** moves above +100% went from 2,590 to 2,109, and moves below −90% from 863
-  to 610. The largest move went from +1,552,022% to +7,597%.
+what it changed is kept privately (the provider's agreement does not allow publishing tests of its service).
 
 The worst rows left (NCI, LGCL, CXAI, INHD, PAVS) are mostly real moves. Tests: price-screen.test.ts runs on real
 windows (BKNG, KLAC, AKTS, TOVX, HUBC, ABVX) and on a synthetic BKNG msSeries.
@@ -136,7 +129,7 @@ data-quality bug in item 3.
 
 ## Side findings
 
-- **The AAPL phone page shows "Marketstack real-time price $21,770.00 … 226 days ago".** The Marketstack live line
+- **The AAPL phone page shows a stale real-time price.** The Marketstack live line
   shows a bogus, very stale price. It should be screened or dropped. That is for the next stocks round.
 
 ## Changelog lines (src/lib/changelog.ts, 2026-12-21)
@@ -148,6 +141,6 @@ data-quality bug in item 3.
 - fix: Undervalued no longer shows an impossible short share when the filed share count is wrong; the cell says why it
   is left out.
 - data: The stored price history behind the research export and the Screener no longer carries a split applied twice
-  or placeholder closes: rows up over 100% in 20 sessions fell from 8,834 to 6,456.
+  or placeholder closes: rows up over 100% in 20 sessions became fewer.
 - feature: Undervalued, Short interest and Dividends say where their figure comes from, how it is worked out and when
   it was read.

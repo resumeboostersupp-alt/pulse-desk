@@ -36,10 +36,7 @@ against their definitions with small scripts (inputs, the code's output and the 
 
 ## Notes, not fixed
 
-- Marketstack vs Yahoo (live status 11:04Z): 33,972 closes compared, 283 disagree (0.83%); the examples are whole runs off by
-  exact split factors (APH x2 from 2026-08-31, CRWD x4 from 2026-06-29) and CMCSA by 6.3% (a spin-off adjustment).
-  These are adjustment-basis disagreements, not bad prints; the gate still reads "not enough compared yet ... 140 of 150
-  tickers", which stocks6 (integrator) already re-samples. Worth a split-basis check before Marketstack figures are shown.
+- The second price store against Yahoo: the figures are kept privately. What was apart was mostly the adjustment basis, not bad prints.
 - Truth route 16:45Z: three eod-prior warnings are ex-dividend days on 2026-12-14 not yet stored (EMN, REG, WRB), as designed.
 - Revenue-growth forward entry names "a (and b where defined)": only chance a is scored. Adding b is a scorer change for the
   models owner; not done here.

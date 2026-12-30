@@ -6,7 +6,7 @@
 //                (this is not a total return).
 //   v            shares on today's basis, so c x v is the dollars that changed hands that day.
 //   traded       the close as it stood that day (c times every later split). A price floor ("$5 or more then") needs this one.
-// SPLITS. Marketstack's split figures failed their comparison with Yahoo (research/marketstack-accuracy.md), so they are
+// SPLITS. The stored split figures have not passed their comparison (research/marketstack-accuracy.md), so they are
 // never given out as facts. They are used one way only, the way the checked closes use them: the site's registered steps,
 // in order (catalysts5/export.server.ts msSeries: splitAdjusted, cleanAdjusted, repairSplits, screenSeries). What those
 // steps cannot settle is not guessed: it is named in `doubts`, and a caller leaves out a window that holds one.
@@ -21,10 +21,8 @@ export const READER_VERSION = 1;
 export type Field = "open" | "high" | "low" | "volume";
 export type FieldState = "passed" | "failed" | "not checked";
 /**
- * The registered check's answer for each field. Changed only from its results. Volume failed on 2026-12-30: 4.58% of
- * days apart (line 5%), but 44 of 300 listings had over a tenth of their days apart (line 30); research/rise/round1.md.
- * Open, high and low passed the same day: 0.30%, 0.23% and 0.22% of about 542,000 days apart (line 2%), no listing over a
- * tenth; research/rise/round3-fields.json.
+ * The registered check's answer for each field. Changed only from its results. Volume did not pass on
+ * 2026-12-30; open, high and low passed the same day. The figures are kept privately (marketstack-terms.md, section 9(a)).
  */
 export const FIELD_CHECK: Readonly<Record<Field, FieldState>> = { open: "passed", high: "passed", low: "passed", volume: "failed" };
 

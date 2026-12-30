@@ -80,8 +80,7 @@ company-fundamentals endpoints, not fresher prices. Not recommended unless the o
 
 ### A5. Real-time and intraday on this plan
 
-The plan lists real-time and intraday; the 2026-12-12 probe found the real-time price endpoint answering a trade
-seven months old. The probe does not ask either endpoint now. Stage A adds a two-request live probe on the
+The plan lists real-time and intraday. What the 2026-12-12 probe was answered is kept privately. The probe does not ask either endpoint now. Stage A adds a two-request live probe on the
 deployed server (`/api/jobs?marketstack=probe-live`) so the verdict is re-read there, not from this Mac.
 
 ## B. Infrastructure

@@ -5,8 +5,8 @@ pass bars below are fixed in `src/lib/marketstack.ts` (`compareTicker`, `judge`,
 the end is filled from the deployed server once the comparison has run. A Marketstack figure is shown on a page only
 when its field has passed here AND the display switch is on (research/marketstack-terms.md, section 3).
 
-Internal: the provider's agreement bars publishing "the results of any testing" of its service without consent
-(section 9(a)), so this table belongs on the owner's health page and in this folder, not on a public page.
+Method only. The provider's agreement bars publishing "the results of any testing" of its service without consent
+(section 9(a)), so the results are kept privately and never in this repository, which is public.
 
 ## What is compared
 
@@ -56,4 +56,4 @@ their own. The bars are not to be moved after a result is seen: a change is a ne
 ## Results
 
 Not run yet. After the step has stored 200 histories, `/api/jobs?marketstack=status` returns `accuracy.table`; paste
-it here with the date.
+it in the private folder with the date, never here.

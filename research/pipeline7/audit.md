@@ -44,8 +44,8 @@ It does not cover the weather, politics, sports, macro, crypto, currency or futu
 
 ## Left, and why
 
-- **Dividends apart from Marketstack (18 of 2,000).** The tab shows Yahoo's amount; Marketstack's is shown nowhere. UBS and NOAH correct on their next history read; six foreign payers look like net or other-currency amounts; DAC (6 times) and nine others (BAP, AU, ELPC, CBSH, GRFS, EMBJ, RCI, HMC, SCCO) have no confirmed cause and no third stored source to settle them.
-- **Ten wrong Marketstack closes** (AMX, RCI, WEX and others): shown nowhere, and the gap fill refuses a bar that jumps. SITM is a real split, not a wrong listing.
+- **Dividends apart from the second source.** The tab shows Yahoo's amount; the other is shown nowhere. The cases are kept privately.
+- **Closes of the second store that look wrong** (kept privately): shown nowhere, and the gap fill refuses a bar that jumps. SITM is a real split, not a wrong listing.
 - **Move since call:** each estimate kind stores a different outcome shape; no recompute was built.
 - **CBSH's 5% stock dividend (2026-12-01):** only one list holds it, so it is not recorded.
 - **TON-USD:** one bad stored price on 2026-12-02 (0.0015 beside 0.93).

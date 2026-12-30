@@ -20,9 +20,7 @@ etherscan1 and bets9, so the changelog lines are at the end of this file for the
 - Live check macro/all table "Oil and fuel in storage, weekly": 422.5 / 226.3 / 113.3 million barrels with week changes:
   the Macro tab's own reader (api.eia.gov, macro-extra.server.ts) holds EIA's own figures for the newest week.
 - /api/jobs?marketstack=asof&series=commodity: 10 stored rows, all for 2026-12-18 (first stored 2026-12-20; none
-  earlier). Against the tab's closes for the same session: corn 441.25 = 441.25, cotton 91.82 vs 91.81, gasoline
-  2.4526 vs 2.4525, platinum, sugar, wheat equal; soybeans 1,271.25 vs 1,269.00 (0.18%); Brent 90.02 vs 87.80 (2.5%),
-  coffee 286.30 vs 279.30 (2.5%), aluminium 2,744.2 vs 2,814 (COMEX; Marketstack's is likely LME).
+  earlier). Against the tab's closes for the same session: kept privately.
 
 ## Built (ranked by value)
 
@@ -63,8 +61,7 @@ etherscan1 and bets9, so the changelog lines are at the end of this file for the
 ### B1. Every close checked against a second stored source (patch b)
 - commodity-second.ts: each market's last close against Marketstack's stored daily price for the same New York session
   (marketstack_asof, newest ten days, one query in loadCommodities; no outside request). One line under the overview:
-  "Second source: Marketstack's stored price for Dec 18 agrees within 0.5% on 7 of 10 markets; apart: Brent ...,
-  coffee ..., aluminium ...", with the caveat that Marketstack does not name the contract month or exchange. Neither
+  "Second source: a second stored price agrees within 0.5% on N of M markets; apart: ...", with the caveat that the source does not name the contract month or exchange. Neither
   figure is replaced.
 - Cocoa-type rows: a row with a price and no changes says why on the row ("no changes: too few daily closes", or
   "Yahoo's daily closes are off its price").
@@ -115,6 +112,6 @@ etherscan1 and bets9, so the changelog lines are at the end of this file for the
 ## Changelog lines (for src/lib/changelog.ts, one release, kind "fix" unless noted)
 - fix: Commodities › Weekly petroleum shows EIA's own crude, gasoline and distillate stocks again (newest week and its change), from the Macro tab's kept copy of EIA's API, with the week, EIA's publication day, when the site got it and since when EIA has refused; the FRED backup is gone because FRED does not carry these series.
 - fix: Commodities › Every market at a glance: the Curve word now describes the same months as its number (the month a year out), with the next month's shape named only when it reads the other way.
-- feature: Commodities › Every market at a glance checks each last close against Marketstack's stored price for the same session and names the markets more than 0.5% apart.
+- feature: Commodities › Every market at a glance checks each last close against a second stored price for the same session and names the markets more than 0.5% apart.
 - fix: Commodities › gold and silver cards: Spot and future shows Gold-API's spot, labelled as the backup with its read time, while the Pyth stream sends nothing.
 - fix: Commodities: a source that refuses the site says since when on the sources list, and a row with a price but no changes says why.

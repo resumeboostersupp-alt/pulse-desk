@@ -56,7 +56,7 @@ RGC 38 (2025-06-16): it is in both lists with the same day and ratio 38 (Yahoo i
 
 ### Item 5: the 8 rows still held and ABSI, HEPS, NBTX
 
-The 8 rows still held by `remeasure` (p11-rem-re.json) are all three stocks: ABSI 5, NBTX 2, HEPS 1. In each case Marketstack's newest stored bar is 2026-12-11 (read 14:31Z), so the second source does not reach the move. That is a staleness of its own: for these three, Marketstack's daily bars stop 11 days back.
+The 8 rows still held by `remeasure` (p11-rem-re.json) are all three stocks: ABSI 5, NBTX 2, HEPS 1. In each case the second source's stored bars do not reach the move.
 
 - ABSI: 10.28 (12-14) to 6.855 (12-15), -33.3%, then 7.87, 8.88, 8.94, 8.97. The size matches a 3-for-2 (0.6668), but neither list holds a split, and the rebound of +15% and +13% over the next two days does not look like a basis change. Most likely a real fall. Not settled until Marketstack holds 12-14 and 12-15.
 - NBTX: 32.36 (12-17) to 19.70 (12-18), -39.1%, then flat (19.72). The ratio is 0.609, no split size, and nothing is listed. Most likely a real move.

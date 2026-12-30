@@ -182,7 +182,7 @@ export const DATASETS: readonly Dataset[] = [
     coverage: { sql: "select (select count(*) from marketstack_eod where day = (select max(day) from marketstack_eod))::int as n, (select count(*) from marketstack_tickers where us)::int as of", of: "US tickers in Marketstack's directory read so far" },
     validity: [
       { id: "non-positive", text: "closes at or below zero on the newest day", sql: "select count(*)::int as bad from marketstack_eod where day = (select max(day) from marketstack_eod) and not (close > 0)" },
-      { id: "disagrees-with-closes", level: "amber", text: "stocks whose Marketstack close differs from the site's own stored close by more than 2% on the newest day both hold (the nightly comparison of the two sources)", sql: "select count(*)::int as bad from marketstack_eod e join marketstack_queue q on q.ms_symbol = e.symbol join closes_daily c on c.symbol = q.symbol and c.day = e.day where e.day = (select max(c2.day) from closes_daily c2 where c2.day <= (select max(day) from marketstack_eod)) and abs(e.close / c.close - 1) > 0.02" },
+      { id: "disagrees-with-closes", level: "amber", text: "stocks where a second stored close differs from the site's own stored close by more than 2% on the newest day both hold (the nightly comparison of the two sources)", sql: "select count(*)::int as bad from marketstack_eod e join marketstack_queue q on q.ms_symbol = e.symbol join closes_daily c on c.symbol = q.symbol and c.day = e.day where e.day = (select max(c2.day) from closes_daily c2 where c2.day <= (select max(day) from marketstack_eod)) and abs(e.close / c.close - 1) > 0.02" },
     ],
     usedBy: "nothing on a page yet: its own cross-check only", source: "Marketstack (owner's paid Professional plan)",
   },

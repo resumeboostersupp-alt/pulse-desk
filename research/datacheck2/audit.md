@@ -31,8 +31,7 @@ Two register amendments, in their own first commit, before any code: 2026-12-22-
 
 ## 2. ms-div-near-duplicate: 496
 
-- **Cause.** Marketstack lists one payment on two ex-days a session apart, with the same amount: BMW.XETRA 1.9 on
-  2021-05-13 and 05-14, AMGN 1.76 on 2021-02-11 and 02-12, JKHY 0.55 on 2024-05-24 and 05-28. Before T+1 the record day
+- **Cause.** One payment can be stored on two ex-days a session apart, with the same amount (cases kept privately). Before T+1 the record day
   was the session after the ex-day, so the later row is the record day listed again. Yields do not use Marketstack
   (they use Yahoo), but five readers did. They took both rows: the Dividends drawer's payment list, the catalyst
   calendar's ex-dividend days, the nightly dividend comparison (reconcile dividendKind), the accuracy truth table and

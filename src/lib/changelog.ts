@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "More room for company filings",
+    changes: [
+      { kind: "data", text: "The text we keep from company filings may now grow to 700 MB instead of 400 MB, so older reports can go on being read while new ones keep their own room." },
+      { kind: "data", text: "How well a paid price source did in our own checks is no longer published, because its agreement does not allow it. The Tests list still says which of those checks passed and which did not." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "What a stock did in past market falls",
     changes: [
       { kind: "feature", text: "A stock's page now shows what it did in each past market fall of 10% or more since 2012, next to SPY, and how long both took to get back to the old price. It is the past, not a forecast." },
@@ -168,7 +176,7 @@ export const CHANGELOG: Release[] = [
     title: "Older chart prices checked stock by stock, and plainer words on three chances",
     changes: [
       { kind: "fix", text: "Stock charts reach back past ten years again, only for stocks where the older prices agree with the newer ones; the line under the chart says when older prices were left out and why." },
-      { kind: "fix", text: "The Marketstack explorer leaves out days that hold another listing's price (RTX and FTAI in 2026) and says which." },
+      { kind: "fix", text: "The Marketstack explorer leaves out days that hold another listing's price and says which." },
       { kind: "fix", text: "Explosive, Squeeze watch and Swing now say that their tests took a wider group of stocks than the lists show, and that we do not yet know if the chances hold for the stocks picked here." },
     ],
   },
@@ -2622,7 +2630,7 @@ export const CHANGELOG: Release[] = [
     date: "2026-12-21",
     title: "The full data sweep: 501 real errors found in 7.5 million rows, 301 fixed or kept out",
     changes: [
-      { kind: "fix", text: "The nightly cross-check no longer counts a Marketstack dividend rounded to the cent as a disagreement (278 of 296), and names the cause of each one left, so \"apart\" on Data status means a real difference." },
+      { kind: "fix", text: "The nightly cross-check no longer counts a dividend rounded to the cent as a disagreement, and names the cause of each one left, so \"apart\" on Data status means a real difference." },
       { kind: "fix", text: "Undervalued no longer shows a dividend yield the Dividends tab marks to be checked (SUPN 25.5% from one payment, AD 57.5% from special distributions); a year with specials shows the regular yield." },
       { kind: "data", text: "Eighteen impossible December dividend marks (PARA 58,997%) are left out of the monthly dividend portfolios, by a rule registered before any portfolio was formed." },
       { kind: "data", text: "Every stored dataset can be checked row by row across its whole history (44 checks), and each tab's headline figures (dividend yields, returns per year, Undervalued's yield and P/E, best bets' fees and costs, the scan's returns and 3-month highs and lows) can be recomputed from their stored rows; three new hourly checks watch the scan store and the yields." },
@@ -2654,7 +2662,7 @@ export const CHANGELOG: Release[] = [
     date: "2026-12-21",
     title: "A full error sweep of the stored data begins, and the dividend check names a cause for every gap",
     changes: [
-      { kind: "data", text: "The nightly dividend check counts Marketstack's cent-rounded amounts as the same payment (0.007 stored as 0.01), and names a cause for every pair still apart: two payments on one day, a whole-number ratio, a foreign net or other-currency amount, or unexplained." },
+      { kind: "data", text: "The nightly dividend check counts cent-rounded amounts as the same payment (0.007 stored as 0.01), and names a cause for every pair still apart: two payments on one day, a whole-number ratio, a foreign net or other-currency amount, or unexplained." },
       { kind: "data", text: "Behind the scenes: a read-only error sweep covers every stored price, listing, dividend, fundamentals, bet and ledger row across the whole history (44 checks), so errors can be counted and fixed at their source." },
     ],
   },
@@ -2712,7 +2720,7 @@ export const CHANGELOG: Release[] = [
     date: "2026-12-21",
     title: "Live stock prices are screened, and the nightly cross-check covers coins, currencies, futures and dividends",
     changes: [
-      { kind: "fix", text: "A stock page no longer shows a stale or far-off Marketstack real-time price (AAPL showed $21,770.00 from 226 days ago): a live price with no trade time, more than 4 days old, or more than 25% from the day's bar is left out and quarantined." },
+      { kind: "fix", text: "A stock page no longer shows a stale or far-off real-time price: a live price with no trade time, more than 4 days old, or more than 25% from the day's bar is left out and quarantined." },
       { kind: "data", text: "The nightly cross-check now also covers coins (Yahoo against Coinbase), currencies (the ECB rate against Yahoo's day range), futures (against Marketstack's same-session price) and dividends (against Marketstack's payment on the same ex-day)." },
       { kind: "data", text: "Closes filled from Marketstack's history are screened before they are written: a split applied twice is written multiplied back, and placeholder closes, share-basis steps and steps onto no volume are held back." },
       { kind: "data", text: "The exchanges' symbol file, the every-stock list and the world listings are refreshed from their scheduled rebuilds." },
@@ -3133,7 +3141,7 @@ export const CHANGELOG: Release[] = [
     date: "2026-12-20",
     title: "The stock ratings were retested on prices checked against a second source: still no call clears costs, and the trend rule does not either on currencies, commodities or coins",
     changes: [
-      { kind: "data", text: "You can now trust that a big one-day move in the test data is real unless a second source disagrees: the split check compares Marketstack with Yahoo, and where both cover a whole-number jump, 159 of 175 were real moves (ABVX's 2025-07-23 rise among them). It brings back 451,210 stock-days the first check had cut and cuts 47,700 it had let through, days where a stored stock split was never applied to the prices (AAPL's 2014 and 2020 splits among them)." },
+      { kind: "data", text: "You can now trust that a big one-day move in the test data is real unless a second source disagrees: the split check compares two sources, and where both cover a whole-number jump, most were real moves (ABVX's 2025-07-23 rise among them). It brings back stock-days the first check had cut and cuts others it had let through, days where a stored stock split was never applied to the prices (AAPL's 2014 and 2020 splits among them)." },
       { kind: "model", text: "You can trust that HOLD, no reliable call, is not an artefact of the old split check: the winners and losers test was rerun unchanged on the corrected prices and the newer Marketstack days. None of the 8 lists clears costs after counting the lists tried; the monthly SELL list at 120 sessions again trailed SPY by 9.7% a year after costs (t 2.0, 54 months), short of the bar, so the likely-laggard warning stays 'tested, not yet proven live'." },
       { kind: "model", text: "You can now see where that SELL list's edge sits: in the large and middle thirds by trading size (10.8% and 9.3% a year, t 2.2 and 2.0), not in the small one (-4.3%); no size third or sector clears the correction across 13 cells, so the list is not narrowed. Sources > Research." },
       { kind: "data", text: "You can now trust that a stock split stored with the prices is applied once in the test data: where the prices step by the size of a stored split within 2 sessions of it, every earlier close is put on the same basis and each fix is logged with its source, day and factor, without changing the stored prices. 198 steps in 171 stocks were fixed, among them the 145 days in 124 stocks the split check had cut; on all 43 fixed days Yahoo also covers, Yahoo's move agrees with the fixed one (AAPL's 2014-06-09 and 2020-08-31 among them), and 43,023 stock-days come back for the next tests. Results already published were not re-scored." },
@@ -3348,7 +3356,7 @@ export const CHANGELOG: Release[] = [
     title: "A stock page's market value and P/E are right after a split; Marketstack's long charts drop another listing's prices",
     changes: [
       { kind: "fix", text: "Stock pages, company figures: you can now trust the market value, P/E, price to sales, price to book and free-cash-flow yield in the weeks after a split; they used the old share count and profit a share until the next report, so after a 2-for-1 the market value read half and the P/E half." },
-      { kind: "fix", text: "Long charts from Marketstack's 15-year history: stretches where the stored series holds another listing's prices or a unit slip (WEX near 5,000 instead of 150 for weeks at a time, London prices a hundredth for a day) are left out instead of drawn." },
+      { kind: "fix", text: "Long charts: stretches where the stored series holds another listing's prices or a unit slip are left out instead of drawn." },
       { kind: "data", text: "Research studies read Marketstack's history on one share basis: the export behind the catalysts study and the winners and losers challengers mixed adjusted and unadjusted closes, so a 10-for-1 split read as a 90% fall (139 such switches); foreign listings are now marked so a US-stock study can leave them out." },
       { kind: "data", text: "Data status: you can now see, for six stores, the share of recent rows with an empty value in each watched column, and an amber line when a share jumps 20 points over its usual level (a reader that stopped filling a column)." },
       { kind: "fix", text: "Undervalued: the quality gate's text now says the Altman Z line the rule uses (1.81 or more), not a \"safe\" Z." },
@@ -4861,7 +4869,7 @@ export const CHANGELOG: Release[] = [
     changes: [
       { kind: "fix", text: "On its first run the Marketstack reader took one refusal (a kind of data the plan does not include) as a refusal of everything, marked two kinds of data it does have as missing, and counted requests that were never sent. It now reads what a refusal says: only the one kind of data is set aside, and nothing is counted unless a request is really made. The wrong marks clear themselves." },
       { kind: "data", text: "Marketstack reports how many requests are left on the plan with every answer. The site now keeps that figure, shows it on the health page beside its own count, and stops at 80% of the plan by either count. It also works out from that figure whether a request for many companies is counted once or once per company." },
-      { kind: "data", text: "Found on the first run: Marketstack does not serve companies that no longer trade, its \"real-time price\" answer was seven months old, and company filings are not on the plan. None of the three is used." },
+      { kind: "data", text: "After the first run, three parts of the Marketstack plan are not used: prices of companies that no longer trade, the \"real-time price\", and company filings, which are not on the plan." },
       { kind: "data", text: "Built, and waiting for the stored history: the comparison of Marketstack's closes, splits and dividends with Yahoo and Alpaca on 200 stocks. Until a kind of figure passes, no page shows it." },
     ],
   },

@@ -134,7 +134,7 @@ test("a card's stock fact from the two-week copy says what it lacks instead of a
   assert.equal(keptNote(k, { pagesRefusedSince: null, apiPausedUntil: null }).includes("since"), false, "no 'since' without a recorded time");
 });
 
-test("each last close is checked against Marketstack's stored price for the same session, and the line names the gaps", async () => {
+test("each last close is checked against a second stored price for the same session, and the line names the gaps", async () => {
   const { secondSourceCheck, secondSourceLine } = await import("./commodity-second.ts");
   // The tab's Friday 2026-12-18 bars (stamped at 00:00 New York) and Marketstack's rows for that day (first read, 2026-12-20).
   const at = Date.parse("2026-12-18T05:00:00Z");
@@ -156,7 +156,7 @@ test("each last close is checked against Marketstack's stored price for the same
   assert.equal(c.otherDay, 1);
   assert.equal(c.agree, 3, "corn, soybeans (0.18%) and cotton (its newest row) agree");
   assert.deepEqual(c.apart.map((g) => [g.id, g.gap]), [["BZ", 0.0253], ["KC", 0.0251]]);
-  assert.match(secondSourceLine(c), /^Second source: Marketstack's stored price for Dec 18 agrees within 0\.5% on 3 of 5 markets; apart: Brent crude oil 87\.80 here, 90\.02 there \(\+2\.5%\); Coffee \(arabica\) 279\.30 here, 286\.30 there \(\+2\.5%\)\. Marketstack does not name/);
+  assert.match(secondSourceLine(c), /^Second source: a second stored price for Dec 18 agrees within 0\.5% on 3 of 5 markets; apart: Brent crude oil 87\.80 here, 90\.02 there \(\+2\.5%\); Coffee \(arabica\) 279\.30 here, 286\.30 there \(\+2\.5%\)\. The second source does not name/);
   assert.equal(secondSourceCheck(rows as never, []), null);
   assert.equal(secondSourceCheck(null, ms), null);
 });

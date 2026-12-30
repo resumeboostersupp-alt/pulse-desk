@@ -46,8 +46,7 @@ How it was checked:
 - **Gap record rows** (audit1 `family=gap`): last check 16:39:23Z, cross 32 rows open, $8.33 in all, largest outlay
   $99.99, overCap 0; the gap list's pairs 133, gapped 56, mismatches 0; fields 34 checked, eatenOnOne 0.
 - **Dividends** (audit1 `family=dividends`): 5,631 listings, 0 not in US dollars; 90,192 payments, 0 duplicates, 0
-  impossible; 124 payments over 25% of the month's close (73 Marketstack lists the same, 49 Marketstack lists another
-  amount, 2 no second source); 2,129 payers, 0 past their re-read; Marketstack 227,180 rows, 32 date oddities, 0 near
+  impossible; 124 payments over 25% of the month's close (how many a second source confirms is kept privately); 2,129 payers, 0 past their re-read; Marketstack 227,180 rows, 32 date oddities, 0 near
   duplicates; marks: 20 of the month's marks impossible (19 stocks, 1 fund; e.g. PARA trailing yield 589.97 on a close
   of 1.695, ABR 1.024, VISN 3.98), already left out of every arm by 2026-12-21-audit1-dividend-marks-impossible-excluded.
 - **Formulas** (audit1 `family=formulas`): the scan's 5- and 20-session returns and 63-session breakout flags against
@@ -84,8 +83,7 @@ How it was checked:
    month, a gap in months or a sixfold jump returning nothing), price return, yield on cost, the SEC payout ratios and
    the 30% agreement band, the next ex-day estimate (re-judged against today on the page: upcomingEx). The live
    recompute routes agree (0 bad on duplicates, impossible values, staleness; impossible marks excluded by rule). No new
-   defect found. Open: 49 payments over 25% of the month's close that Marketstack lists at another amount (e.g. CMBT
-   2024-05-22 $4.57 against $1.08; ORKA 2024-08-29 $19.356 against $1.61): which source is right is not knowable from
+   defect found. Open: payments over 25% of the month's close that a second source lists at another amount (kept privately): which source is right is not knowable from
    here; the tab's "check the figure" flag covers yields at or over 25%, not a payment that inflates a 10-year return.
 
 ## Fixes with before and after

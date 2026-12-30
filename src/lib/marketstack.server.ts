@@ -1234,9 +1234,8 @@ export async function probeMarketstack(sql: Sql, deps: MsDeps = {}): Promise<Pro
   await step("indexes", "the list of market indexes (a later tab's store)", "indexlist", urls.indexList(), 1, (j) => ({ rows: benchmarkNames(j).length, wanted: benchmarkNames(j).filter((n) => INDEX_WANTED.test(n)).length }));
   await step("commodities", "one commodity (a later tab's store)", "commodities", urls.commodity(COMMODITIES[0]), 1, (j) => ({ rows: miscRows(j).length, fields: Object.keys(miscRows(j)[0] ?? {}).slice(0, 12).join(",") }));
   // Not asked, on purpose (live findings of 2026-12-12, research/marketstack-terms.md section 9): the EDGAR endpoints
-  // (403: not on this plan), the "real-time price" endpoint (it answered with a trade seven months old) and a
-  // ticker long gone (Lehman Brothers, 2008: 422). Settled on 2026-12-30: of twenty US companies gone since 2012, 15 were
-  // refused, 2 came back empty and 1 of 3 answers was full (research/rise/round2-gone-test.json). Not a source for them.
+  // (403: not on this plan), the "real-time price" endpoint and a ticker long gone. The registered test of gone companies did
+  // not pass on 2026-12-30; what was answered is kept privately (research/marketstack-terms.md, section 9(a)).
   const onPlan = steps.filter((x) => x.ok).map((x) => x.id);
   const notOnPlan = Object.keys(s.restricted);
   const summary = !key.found
@@ -1249,7 +1248,7 @@ export async function probeMarketstack(sql: Sql, deps: MsDeps = {}): Promise<Pro
 }
 /**
  * The live endpoints, asked again from the deployed server (infra-a, 2026-12-14; /api/jobs?marketstack=probe-live):
- * the real-time price (`/v2/stockprice`, which answered a trade seven months old on 2026-12-12) and the newest
+ * the real-time price (`/v2/stockprice`) and the newest
  * 15-minute intraday bar, one request each for AAPL, on the probe's share. Facts only are kept (the newest time
  * stamp and its age); no price. Kept apart from the main probe so neither overwrites the other.
  */
@@ -1370,7 +1369,7 @@ export async function marketstackLive(sql: Sql, symbol: string, deps: MsDeps = {
       await quarantine(sql, "ms-live", "Marketstack real-time price (stockprice)", [{ row: { symbol: sym, price: rtRaw.price, at: rtRaw.at, bar: bar?.c ?? null }, reason: `guard live-price: ${screened.why}` }], now);
     }
     const rt0 = screened.keep;
-    // The probe of 2026-12-12 found this endpoint seven months stale and that of 12-14 two hours behind the close: a
+    // How old this endpoint's answers were in the probes is kept privately: a
     // real-time price more than an hour older than the intraday bar is marked so on the page, never passed off as newer.
     const realtime = rt0 ? { ...rt0, behind: Boolean(bar && rt0.at && bar.t - Date.parse(rt0.at) > 3_600_000) } : null;
     const left = screened.text ? { realtimeLeftOut: screened.text } : {};

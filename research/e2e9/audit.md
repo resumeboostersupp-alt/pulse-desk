@@ -31,20 +31,18 @@ How it was checked:
   found why it may never turn (fix 9): the samples reach kv only through a merge the board starts without waiting.
 
 - **Dividends** (audit1 `family=dividends`, 07:00:34Z): 5,631 listings, 90,192 payments, 0 duplicates, 0 impossible,
-  0 stale payers; 124 payments over 25% of their month's close: 73 Marketstack lists the same, **49 Marketstack lists
-  another amount**, 2 no second source. 20 impossible marks (19 stocks, 1 fund), as e2e7.
-- **The 49, sampled** (the route returns 50 of the 124; 14 of them are "another amount"; their stored splits read through
+  0 stale payers; 124 payments over 25% of their month's close (how many a second source confirms is kept privately). 20 impossible marks (19 stocks, 1 fund), as e2e7.
+- **Those at another amount, sampled** (the route returns 50 of the 124; 14 of them are "another amount"; their stored splits read through
   audit1 `symbols` at 07:01:42Z): **13 of the 14 are one payment on two share bases**. Yahoo's amount is on today's
   basis (every later split applied), Marketstack's as paid; put on today's basis with the splits Yahoo's own read lists
   after the ex-day, the two agree within 2% on all 13 (ORKA 1.61 x 12 = 19.32 against 19.356; CBIO 1.43 x 100 = 143;
   QXO 3.27 x 8 = 26.16 against 26.184; VATE x10; NORD x500; SUNE x600,000 over four reverse splits; SLNH x25; VHC x20;
-  TULP x7; CLRO x15 twice; SCNX x25; GYRE x1,575 over three). One disagrees: CMBT 2024-05-22, Yahoo 4.57 against
-  Marketstack 1.08, no split after. So the check's "49 disagree" is mostly its own share-basis mismatch (the same one
+  TULP x7; CLRO x15 twice; SCNX x25; GYRE x1,575 over three). One disagrees: CMBT 2024-05-22, two sources apart, no split after. So the check's "49 disagree" is mostly its own share-basis mismatch (the same one
   pipeline6 fixed in the reconcile's last-payment comparison), not two sources disagreeing: about 3 to 4 of the 49 are
   expected to stay apart after fix 4 (13 of 14 in the sample).
 - **Size inside a shown return (brief item 3)**: of the 14 sampled, 8 sit inside today's 5-year window (Dec 2021 to
-  Nov 2026) and 13 inside the 10-year one; the one genuine disagreement, CMBT, sits inside both. If Marketstack's 1.08
-  were right, CMBT's month would compound (16.91 + 1.08) / (16.91 + 4.57) = 0.838 of what the tab uses: its 5-year total
+  Nov 2026) and 13 inside the 10-year one; the one genuine disagreement, CMBT, sits inside both. If the second source
+  were right, CMBT's month would compound to less than the tab uses: its 5-year total
   return a year x0.965 (about 3 to 4 points a year lower), 10-year x0.982. Which source is right is not knowable from here
   (Euronav's 2024 distributions). The full count is fix 5's route after the deploy.
 - **Commodity spreads (brief item 1, second half)**: the stored Commodities price row (kv feed:commod-prices) is not
@@ -93,7 +91,7 @@ How it was checked:
 | 2 | G1, G2 | Both records keep, on a row with kept rolls laid, kj (how many) and s0 (the event without them); rows without carry neither (explosive-direction-forward.server.ts keptJoinFields; roll-clean-direction.server.ts rollRows) | Not measurable: a record row cannot say whether its event came from a roll | Hand-made: a +2.5% day, vol20 16% with the kept roll (an event) and 32% without: s 1, s0 0, kj 1; the roll-clean edge leg 0.99 joined against 0.90: s 1, s0 0 |
 | 3 | G4 | The Futures tab's row says "earlier roll joined: 2026-12-21 (−4.40%)" (e2e9/kept-rolls-text.ts; market-extra.tsx), as the newest-bar join already does, because its 52-week low and high are on the joined scale | The 52-week low and high differ from Yahoo's raw closes with no word | One line under the market's name, newest first, three named at most |
 | 4 | G2 | The roll-clean record's roll-day test reads the bars' own last step, (1 + d1) x (1 + gap) - 1 when the tab joined the roll (roll-clean-direction.server.ts rollCheck). Registered first: 2026-12-26-e2e9-roll-clean-roll-day-raw-step | Corn 2026-12-14 as the tab hands it after commodities3: barD1 +0.45%, roll false (a checked day, could be an event) | barD1 +4.39%, roll true, never an event; rows without a join unchanged |
-| 5 | G4 | The dividend check compares Marketstack's payment after the splits Yahoo lists after the ex-day as well (audit1/checks.ts div-event-yield; new cause "Marketstack lists the same payment before a later split (a real special)", `later_splits` on each example) | ORKA 19.356 against 1.61 and CMBT 4.57 against 1.08: both "another amount" (49 live) | ORKA the same payment before a later split; CMBT another amount; the 124 stay listed (each is over 25% of its month) |
+| 5 | G4 | The dividend check compares Marketstack's payment after the splits Yahoo lists after the ex-day as well (audit1/checks.ts div-event-yield; new cause "Marketstack lists the same payment before a later split (a real special)", `later_splits` on each example) | ORKA and CMBT: both "another amount" | ORKA the same payment before a later split; CMBT another amount; the 124 stay listed (each is over 25% of its month) |
 | 6 | G4 | Read-only route `family=e2e9&step=div-disagree`: each payment still apart on today's basis, whether its month is inside the window of a shown 5- or 10-year total return, and the return on Marketstack's amount (e2e9/div-disagree.ts) | Not countable | Hand-made: a 4.00 payment on a 10 close inside both windows, 1.00 by Marketstack: the 5-year return a year 6.96% against 1.92% |
 | 7 | G4 | Read-only route `family=e2e9&step=coin-basis`: every Kraken coin on the board's kv copy, its change worked again from the kept half-hourly samples at the copy's read minute (e2e9/coin-basis.ts) | Not checkable from the store | Hand-made: a rolling row agrees to 1e-9, a utc-day row has no sample near 24 hours before; a wrong change is caught |
 | 8 | G1, G2 | Read-only route `family=e2e9&step=kept-joins[&since=]`: the kept roll log, both records' rows with kj and s differing from s0, and each kept roll's roll-clean row marked a roll day (the three entries' expected answers) | Not countable | Hand-made: 2 rows, 1 with kj, 1 changed, 0 s0 without kj; a kept roll's row marked roll |

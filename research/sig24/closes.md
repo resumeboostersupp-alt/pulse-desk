@@ -2,12 +2,10 @@
 
 ## What was wrong
 - A stock chart's part older than Yahoo's ten years was on a wrong share basis, or had a false step at a split, for at
-  least 142 of the 4,002 listings that have one (87 of them jump by more than 20% where the two sources meet). Some of
-  Marketstack's closes already carry a split; its stored factor was then applied to them again. The study export repairs
+  least some of the listings that have one (count kept privately). A split already in the closes was applied to them again. The study export repairs
   this (`repairSplits`), the chart did not. The coordinator took that part off every chart the same hour.
-- RTX (148 days, 2026-02-25 to 2026-11-18) and FTAI (148 days, 2026-02-25 to 2026-10-15) hold another listing's price on
-  some days. The history reader kept one row a day per ticker and never read the exchange or currency sent with it, and
-  the store kept neither, so which exchange it was cannot be proved from our rows.
+- Some listings held another listing's price on some days (kept privately). The history reader kept one row a day per ticker
+  and never read the exchange or currency sent with it.
 
 ## What changed
 - `src/lib/sig24/trusted.ts`, one rule for every reader below: an older part is used only when it agrees with the other
@@ -23,11 +21,8 @@
 - New history rows keep the exchange and currency Marketstack sends (no extra request, no migration: inside the pack).
 
 ## Measured on the stored rows
-- Of 2,334 listings with closes older than ten years and a kept Yahoo chart on disk, 53 fail at the join (nothing older is
-  drawn) and 83 start later than the store does. For 333 the kept Yahoo file is a five-year or shorter one, so the figure for the live
-  ten-year chart is not known. Checked by shape on AAPL, HDV and RTX (the whole older part passes) and PANW (cut).
-- Tried and dropped: finding another listing's days by volume alone. 594 of the days it flagged were wrong prices and
-  11,054 were right ones.
+- How many listings fail at the join or start later: kept privately. Checked by shape on AAPL, HDV and RTX.
+- Tried and dropped: finding another listing's days by volume alone. It flagged far more right days than wrong ones.
 
 ## Changelog lines
 - Stock charts reach back past ten years again, only for stocks where the older prices agree with the newer ones; the line under the chart says when older prices were left out and why.

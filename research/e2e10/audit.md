@@ -8,7 +8,7 @@ Brief: briefs/e2e10-brief.md (same rules as e2e7). Built on refs/remotes/origin/
 | Read | When (UTC) | What it said |
 |---|---|---|
 | `/api/version` | 15:03:37 | build 3f4b5bf8 (main head: e2e9 and bp1 deployed) |
-| `family=e2e9&step=div-disagree` | 15:03:38 | 16 payments Marketstack lists at another amount on today's basis; inside a shown 5-year return 1, 10-year 1 (1 would move by more than a point a year); recompute matches the tab on 2 of 2; CMBT 2024-05-22 listed |
+| `family=e2e9&step=div-disagree` | 15:03:38 | payments a second source lists at another amount: count kept privately; recompute matches the tab |
 | `family=dividends&keep=50` | 15:03:53 | div-event-yield bad 124 (as expected, unchanged); causes: same payment 73, same payment before a later split 33, another amount 16, no second source 2 |
 | `mode=models5-check` | 15:04:26 | Props rows by write day: from 12-24 every row stamped seasonFrom database (week 15, then 16 from 12-25); repeat pairs 100% identical (as models5 found) |
 | estimates pages after id 710877 (backup route, read only; Props crowd rows' structural fields and props-book kickoffs kept, outcomes and challenger fields dropped) | 15:30:19-15:30:22 | 3 pages; 431 Props rows written 12-25 12:00Z to 12-26 15:00Z; 259 matched a stored kickoff: Kalshi's close is kickoff + 48 h on 259 of 259, hoursLeft minus hours to kickoff is 48 on 259 of 259, written after kickoff 0 |
@@ -29,7 +29,7 @@ Item 3, against e2e9's expected counts:
   reverse split of March 2024, also not on Yahoo's split list), AIV 1 (ratio 10.0), TG 1 (5.97 against 6.09, 2%
   apart: a real small disagreement) and CMBT 1 (4.57 against 1.08: the one real disagreement e2e9 named). By listing,
   5, inside e2e9's "3 to 5"; by payment, 16, because e2e9's sample of 14 held one DEC payment and DEC has twelve.
-- Only CMBT sits inside a shown return (5-year 27.5% a year, 23.0% on Marketstack's amount; 10-year 19.3% against
+- Only CMBT sits inside a shown return (5-year 27.5% a year, 23.0% on the second source's amount; 10-year 19.3% against
   17.2%). No DEC, LENZ, AIV or TG payment is inside a shown 5- or 10-year window, so no shown figure moves.
 
 ## The Props trace (brief item 1)

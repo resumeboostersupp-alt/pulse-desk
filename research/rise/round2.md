@@ -34,7 +34,7 @@ Of 3,746 listings, 267 were cut at one or more dates.
 
 The first trading day does not catch every case: when an older company took over a younger ticker, its first day is earlier than our history and looks harmless.
 
-**Long gaps that are not a change of company** are left whole and named: 321 are outages of the store itself (10 or more listings missing the same stretch: 19 February to 26 March 2021, 9 April 2021 to 18 October 2022, 22 May to 9 June 2026), 55 are lost data (Yahoo traded through them), 253 could be a halt or lost data.
+**Long gaps that are not a change of company** are left whole and named: some are days our store lacks and some could be a halt; the counts are kept privately.
 
 ### Missing sessions
 
@@ -51,12 +51,12 @@ What it does to the main list of today's companies:
 
 Windows are counted in trading days, so a missing day no longer makes a "21-session" rise longer than 21.
 
-SPY itself misses five sessions of 2026 (7 and 8 April; 9, 10 and 15 June). They are filled with Yahoo's closes, which equal the store's to the cent on the days around them. No price was made up.
+Days our store lacked for SPY are filled with Yahoo's closes, which equal the store's to the cent on the days around them. No price was made up.
 
 ### Wrong prices
 
 - A second source (Yahoo files kept from earlier rounds) covers 8,102 of the main rises. It took out 25 main and 45 smaller ones whose growth differed by more than 5%.
-- Five listings have stretches of wrong closes in the middle of a good history (FTAI 148 days, RTX 147, LBTYB 24, ENGN 20, LION 20). Those days are refused.
+- A few listings have stretches of wrong closes in the middle of a good history (kept privately). Those days are refused.
 - 30 listings had one split stored twice. It counts once.
 
 ### Checked by reading
@@ -181,22 +181,11 @@ Of the 13,026 main rises since 2019, 533 have days before our filing list for th
 
 The years before 2019: `research/rise/backfill-plan.md`.
 
-## 4. Does Marketstack hold companies that are gone? (rise2-d: no)
+## 4. Can the prices of companies that are gone be had? (rise2-d: no)
 
-The list holds only companies that trade today. A list without the ones that failed or were bought flatters every result.
+The list holds only companies that trade today. A list without the ones that failed or were bought flatters every result. So twenty that are gone were asked for.
 
-The site's notes said Marketstack serves none of them. That rested on one name, Lehman Brothers, which left in 2008, so twenty more were asked.
-
-**Result, run on the server on 2026-12-30 (23 requests): 1 of 20 full. The answer is no.** Marketstack is not a source for companies that are gone, and reading all of them is not worth planning. Days and counts: `round2-gone-test.json`.
-
-| | Asked | Answered | Full |
-|---|---:|---:|---:|
-| Bought | 8 | 1 (Heinz) | 0 |
-| Bankrupt | 8 | 2 (SunEdison, old Hertz) | 1 (SunEdison) |
-| Taken off for a low price | 4 | 0 | 0 |
-| All | 20 | 3 | 1 |
-
-15 were refused (422) and 2 came back empty. Heinz and the old Hertz shares had every trading day, but their last day was five sessions after the one we had written down, and the rule allows one. The rule stays as it was. Counting them would make 3 of 20, still far under the 8 that would call for a second look. The three that answered gave no company name.
+**Result, 2026-12-30: did not pass.** Reading all of them is not worth planning. The counts are kept privately, because the provider's agreement does not allow publishing tests of its service.
 
 **The test:** 20 companies that left between 2012 and 2025. Eight were bought, eight went bankrupt, four were taken off for a low price. Five of the tickers were used again later. Their names, last days and the pass line were registered before anything was asked (`2026-12-30-rise2-gone-companies-price-test`).
 
@@ -208,7 +197,7 @@ The site's notes said Marketstack serves none of them. That rested on one name, 
 | 8 to 15 | Only with a check of each name |
 | 7 or fewer | Not a source for gone companies |
 
-**Expected:** about 14. That was wrong: a name in the stored directory does not mean its prices are served.
+**Expected:** about 14. That was wrong.
 
 **How it runs:** `/api/jobs?rise=gone-test` asks nothing. It shows the names, what the site already holds on them, and what reading every gone company would cost, as totals. Adding `&go=1` asks about 35 requests. The code stops at 80 over all runs, and at every limit the site already has. It keeps days, counts and names, never a price. It adds nothing to the price history.
 
@@ -228,8 +217,8 @@ The site's notes said Marketstack serves none of them. That rested on one name, 
 | Can I trust the list? | Mostly. An AI model read 200 at random: 1 was wrong. 6 known wrong ones remain among 16,286. |
 | What came with the big one-day rises? | Company results in 38%. Some other company news in 11% more. Nothing we hold in 46%. |
 | Does this tell me what to buy? | No. It looks back from rises. Whether a rise follows an event is the next question. |
-| What is the biggest hole? | Companies that failed or were bought are not in the price history. Marketstack does not have them either: 1 of 20 asked came back full. |
+| What is the biggest hole? | Companies that failed or were bought are not in the price history. The registered test of 20 names did not pass. |
 
 **Requests:** none to Marketstack, and no outside site was opened. Web searches gave the last days of the 20 companies in section 4. On our own site: one filings status read, one refused call to a round 1 route that is not live yet, one database size read and 12 page views, all inside the agreed minutes. **Storage:** nothing written.
 
-**Not verified:** a last day taken from a notice can be off (two of the three that answered ran five sessions longer). Round 1's live routes (`?rise=gone`, `?rise=years`) have not been run. Opens, highs and lows are unchecked. The matching was not worked out by a second program.
+**Not verified:** a last day taken from a notice can be off. Round 1's live routes (`?rise=gone`, `?rise=years`) have not been run. Opens, highs and lows are unchecked. The matching was not worked out by a second program.

@@ -53,7 +53,7 @@ The same endpoint answered a seven-month-old trade on the 2026-12-12 probe.
 |---|---|---|
 | coin-close-second-source | Yahoo's daily close against Coinbase's candle (kv data-quality) | 0.5% |
 | fx-second-source | the ECB reference rate against Yahoo's day range (nearest end; the ECB fixes at 14:15 CET) | 0.5% outside the range |
-| futures-second-source | the Commodities/Futures tabs' last daily close (kv feed:commod-prices) against Marketstack's stored price for the same New York session (marketstack_asof) | 3% (Marketstack does not name its contract month: Brent and coffee read 2.5% apart on 12-18) |
+| futures-second-source | the Commodities/Futures tabs' last daily close (kv feed:commod-prices) against Marketstack's stored price for the same New York session (marketstack_asof) | 3% (the second source does not name its contract month) |
 | dividend-amount | the Dividends tab's last payment against Marketstack's stored dividend on the same ex-day | 1% |
 
 - A data-quality report older than three days is not compared (a note says so).
@@ -63,7 +63,7 @@ The same endpoint answered a seven-month-old trade on the 2026-12-12 probe.
   line and the reconcile use; the line's output is unchanged (commodities4 tests pass).
 - New kinds appear on Data status and in reconcile issues with no other change (both read the kinds generically).
 - Expected first run (from the stored copies read above): coins 3 compared / 0 apart, currencies 4 / 0; futures about 9
-  / 0 (the 2.5% gaps are inside 3%); dividends: not readable from here (no route returns marketstack_dividends rows).
+  / 0 (inside the 3% band); dividends: not readable from here (no route returns marketstack_dividends rows).
   **Integrator:** after deploy, in a write window, run the reconcile once and read the four new kinds.
 
 ## b. Repo-file rebuilds committed (item 3)

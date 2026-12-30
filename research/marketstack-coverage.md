@@ -22,9 +22,9 @@ Sources for "on the plan":
 | Endpoint | On the plan | Read | Stored | Shown |
 |---|---|---|---|---|
 | `eod`, `eod/latest` | yes (probe 12-12: 14 rows, adj_close, split_factor, dividend) | yes. Daily for the 469 most traded and 60 foreign listings. The rest of the work list is read in rotation (OTC, then foreign; a fifth of the plan's catch-up share). Each listing's 15-year history is read once. | marketstack_eod, marketstack_bars | shown on the Stocks tab (every listing, each row's close and source), on stock pages (the chart before Yahoo's first day, or the whole chart where Yahoo has none), in a stock's "Marketstack facts" (history stored) and in the Sources Marketstack view |
-| `intraday` (15 min) | yes (probe 12-14: newest bar 2026-12-11 21:00 UTC, current) | yes. On a stock page's request, kept 10 minutes for every viewer (live lane, 2% of the stop) | kv `ms-live:<symbol>`, `ms-15m:<symbol>:<day>` | shown on stock pages (the "Also $X" latest-price line, and the 1-day chart when Yahoo sends no bars) |
+| `intraday` (15 min) | yes (probe 12-14) | yes. On a stock page's request, kept 10 minutes for every viewer (live lane, 2% of the stop) | kv `ms-live:<symbol>`, `ms-15m:<symbol>:<day>` | shown on stock pages (the "Also $X" latest-price line, and the 1-day chart when Yahoo sends no bars) |
 | `intraday` (1 min) | unknown. It is asked first, and a refusal falls back to 15 minutes for the rest of the month. | yes, as above | as above | shown on stock pages (latest-price line, interval named) |
-| `stockprice` (real-time) | yes (probe 12-14: newest trade 2026-12-11 10:44 UTC; the 12-12 probe found it 7 months stale) | yes. Beside the intraday bar, one more unit of the live lane | kv `ms-live:<symbol>` | shown on stock pages (the latest-price line: "Marketstack real-time price", with its trade time, marked when more than an hour older than the intraday bar) |
+| `stockprice` (real-time) | yes (probe 12-14) | yes. Beside the intraday bar, one more unit of the live lane | kv `ms-live:<symbol>` | shown on stock pages (the latest-price line: "Marketstack real-time price", with its trade time, marked when more than an hour older than the intraday bar) |
 | `splits` | yes (probe 12-12) | yes, with each listing's history | marketstack_splits | shown on stock pages ("Marketstack facts: splits") and in the Sources Marketstack view |
 | `dividends` | yes (probe 12-12: pay, record and declaration dates, frequency) | yes, with each listing's history | marketstack_dividends | shown on the Dividends tab (a row's drawer: payment, record and declaration dates), on stock pages ("Marketstack facts: dividends") and in the Sources Marketstack view |
 | `tickerslist` | yes (179,758 tickers, 131,899 on US venues) | yes, once a month | marketstack_tickers, universe_names | shown on the Stocks tab (every listing; search and /s/<symbol> reach all of them) and in the Sources Marketstack view |
@@ -44,14 +44,8 @@ Sources for "on the plan":
 
 ## Figures still being cross-checked
 
-Closes, splits and dividends are checked against Yahoo (and Alpaca for closes) on a sample of 200 tickers. On
-2026-12-14 the check had been judged on 140 tickers, short of the 150 needed. Its results:
-
-- Closes: 0.83% disagreed.
-- Splits: 8 compared, short of the 10 needed.
-- Dividends: 5.05% disagreed.
-
-The sample drift that held it at 140 is fixed in this branch.
+Closes, splits and dividends are checked against other sources on a sample of 200 tickers. The results are kept
+privately, because the provider's agreement does not allow publishing tests of its service (marketstack-terms.md, 9(a)).
 
 As the owner asked, these figures are now shown instead of hidden. Each one carries the label "Marketstack, not yet
 cross-checked". A field that has been compared on enough data and failed its bar stays hidden. The bars in

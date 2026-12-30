@@ -194,24 +194,7 @@ Five are used or shown without an entry of their own (`withoutEntry` in `strateg
 
 ### What is wrong, and why
 
-| Fault | How much | Cause |
-|---|---|---|
-| Sessions missing | 8,597 of 10,087 US listings lack at least one; 135,969 listing-days in all. 24 single sessions, and five longer stretches that begin and end on the same days for many listings | The provider's answer left them out, or sent them without a close. The answer was stored as it came and never compared with the exchange calendar. Newer daily rows are added only after the last stored day, so a hole could never fill |
-| The longest shared stretches | 2026-05-26 to 06-08: 1,724 listings. 2021-04-12 to 2022-10-17: 220. 2021-02-22 to 03-25: 207. 2025-05-06 to 05-14: 36. 2025-06-20 to 07-25: 35 | The same. No halt starts and ends on the same day for hundreds of listings. Many of the 2021 ones are closed-end funds |
-| Another listing's prices | RTX and FTAI, 148 days each from 2026-02-25. In others (WEX, AMX, BIOX) the export's own checks dropped such days and left gaps | From that date the provider's history answers held rows of other markets under one ticker. The reader kept the last row of a day and read neither exchange nor currency. Neither was stored, so which exchange it was cannot be proved |
-| False steps at a change of share basis | Mostly on 2025-05-08 and 2026-01-02 (31 listings each); PANW on 2016-01-04 and 2020-01-02 | The provider's rows change basis on those days; the step is the product of the splits that came later |
-
-Compared with the project's own Yahoo charts (3,779 listings, 4.2 million days). Days more than 2% apart, by shape:
-
-| Shape | Listings | Days |
-|---|---|---|
-| A later split factor explains it | 78 | 35,314 |
-| A steady gap under 35% (spin-offs and special dividends would look like this) | 60 | 9,539 |
-| Larger, and no stored split explains it | 33 | 7,597 |
-| One to three days | 332 | 6,877 |
-| The 2026 stretch | 7 | 404 |
-
-The other 6,308 listings have no second chart on this disk. The count over the whole store comes from the dry run, which compares with the site's own daily closes.
+Four faults: sessions missing, days holding another listing's prices, false steps at a change of share basis, and closes apart from the site's own. How many, where and why are kept privately, because the provider's agreement does not allow publishing tests of its service.
 
 ### Who reads it
 
@@ -261,11 +244,11 @@ The truth table's row also sets the BUY's hit rate beside that of stocks as easy
 1. **Missing sessions** come from prices the site already holds, and only where that store and the history agree within 0.2% on both sides of the hole. Each row keeps its source.
 2. **Another listing's prices** are replaced by the site's own stored close only when the two agree within 0.2% on a day before and a day after, no split lies between, and ours is the rougher path between those days. The old close is kept.
 3. **The Screener's packs** are cleaned the same way, by a separate run, for days up to 2026-12-10. Later wrong days are counted only.
-4. **False steps are not repaired.** Rescaling by the split product put 7,773 days right and made 3,210 wrong. Charts already start after such a step. The study export still holds them.
+4. **False steps are not repaired.** Rescaling by the split product put more days right than wrong, but made too many wrong. Charts already start after such a step. The study export still holds them.
 
 Nothing is worked out or interpolated. Each run has a name and can be taken back. The study export reads the repair only once its switch is on.
 
-**Marketstack requests, not made:** at most 1,394 for the holes before 2026 (one a listing; 1,358 with a hole before 2025 and 36 with one in 2025), less what the site's own stores fill. For 2026 about 100 is a guess from a sample; the dry run gives the number. The provider left these days out once and may again, so ask for three listings first (SPY, one closed-end fund, one newer fund).
+**Requests to the provider, not made.** The dry run gives the number; ask for three listings first (SPY, one closed-end fund, one newer fund).
 
 ## Changelog lines
 
@@ -287,7 +270,6 @@ Nothing is worked out or interpolated. Each run has a name and can be taken back
 - The gap swing setup of a finished day.
 - The missing sessions' effect on the studies listed in part c that were not run again.
 - The number of wrong closes in the whole store and in the Screener's packs: the dry runs give it.
-- That the site's own stores hold the ten sessions of 2026-05-26 to 06-08 for all 1,724 listings. In the kept charts 130 of 132 were filled.
 - Bets, Weather, Props, NFL and Bitcoin 15-minute chances: listed and judged, but no second program was written here.
 - Part b's calls rest on the stored entries and results. Only the shown rules, industry strength and its false-pass check were run again.
 - The squeeze's +25% chance on the page now comes from its third version; the second program followed the second version.

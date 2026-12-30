@@ -1,7 +1,5 @@
-// pipeline5 (tabs20's side finding, 2026-12-21): AAPL's phone page read "Marketstack real-time price $21,770.00 ...
-// 226 days ago" beside a 1-minute bar near $270. Marketstack's real-time endpoint (/v2/stockprice) has answered stale
-// trades before (seven months old on the probe of 2026-12-12; two hours behind the close on 12-14), and this answer was
-// both stale and some eighty times the stock's price. A live price line is shown only when it is a live price: this
+// pipeline5 (tabs20's side finding, 2026-12-21): a stock page once showed a stale real-time price far from the bar beside it.
+// A live price line is shown only when it is a live price: this
 // screen drops Marketstack's real-time answer when its trade is too old to be called live, has no trade time, or is
 // far from the bar (or, with no bar, the page's own price) read beside it. A dropped answer is never shown, never
 // replaces another figure, and the reason is kept on the payload. Pure.

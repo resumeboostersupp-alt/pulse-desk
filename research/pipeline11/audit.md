@@ -119,7 +119,7 @@ SKYD 2-for-1 (10-14), IESC 2-for-1 (08-24) and CBSH 5% (12-01).
 - The 2026-12-21 day move worked by hand from closes_daily (close x adj_factor) equals the scan row's for all ten: MIN +0.50%, SITM -1.60%, SENEB +3.04%, EMBJ +1.08%, KRSA +0.55%, CTVA +0.39%, MSGK +0.79%, SKYD +1.08%, IESC -0.61%, CBSH -0.64%.
 - Scan row against closes_daily over the 15 sessions: a ratio of 1.0000 on every day for nine stocks. SITM reads 3.0000 on its four sessions before the split, the as-traded basis that its recorded split turns into today's. Marketstack against closes_daily: 1.0000 wherever both hold the day, and 3.0000 on SITM's same four sessions.
 - The Screener's shown close, day, 5- and 20-session moves, z, 52-week range, 52-week high and 63-session flags, recomputed: 10 of 10 the same on every column. The reading differs for SITM ("sell" shown, "other" recomputed); this round did not look into it. The volume ratio is blank for all ten, so it could not be compared.
-- Also seen: Marketstack lists IESC's 2-for-1 twice, on 08-14 and 08-24. That is ten days apart, outside the five-day "one split" window. The integrator should check whether Yahoo's list holds one split or two before any Marketstack-only reader uses them.
+- Also seen: one split stored twice, ten days apart, outside the five-day "one split" window. The integrator should check whether Yahoo's list holds one split or two before any Marketstack-only reader uses them.
 
 ## Deliberately skipped (lower value)
 

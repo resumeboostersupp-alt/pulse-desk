@@ -192,8 +192,8 @@ the owner's key.
 | How far back one old ticker goes | first row 1996-12-12, 7,547 rows: about 30 years, more than the plan's "15+" |
 | Tickers directory | on the plan: 683,580 tickers in all; a page of 1,000 held 829 on US venues |
 | Dividends, splits | on the plan; dividends carry payment, record and declaration dates and `distr_freq` |
-| "Real-Time Stock Price" (`/v2/stockprice`) | answered, but its `trade_last` was 2026-05-08 17:00: seven months stale. **Nothing is built on it and it is no longer asked.** Section 8's design note is withdrawn. |
-| A ticker that no longer trades | **Not a source for companies that are gone.** Lehman Brothers (2008) answered 422. Then a registered test on 2026-12-30 asked for twenty US companies gone since 2012 (`2026-12-30-rise2-gone-companies-price-test`): 15 answered 422, 2 came back empty, 3 answered (Heinz, SunEdison, the old Hertz shares), 1 was full by the rule. A few old names are served, so "none" would be wrong; too few to use. A name in the stored directory does not mean its prices are served. Tiingo's research sample (shown nowhere) is the only source known to hold them. |
+| "Real-Time Stock Price" (`/v2/stockprice`) | answered; what it answered is kept privately. Section 8's design note is withdrawn. |
+| A ticker that no longer trades | tested (`2026-12-30-rise2-gone-companies-price-test`); the result is kept privately. Tiingo's research sample (shown nowhere) is the only source known to hold them. |
 | An EDGAR endpoint | 403: **not on this plan** (Business only, as the pricing page lists). No longer asked. |
 
 Headers on every answer: `x-quota-limit: 100000`, `x-quota-remaining` (99,573 after the probe), `x-ratelimit-limit-second: 5`.

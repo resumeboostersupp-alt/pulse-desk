@@ -54,7 +54,7 @@ useful. Fixed; no request rate was raised and no host switched.
    no stale-line fault found. Model, registered tests and the "or below" calibration (said 7.2%, happened 4.1%) untouched.
 7. Standing data check and audit1 families at 06:30Z: 0 new, 11 standing, all known. Better since 12-21: closes-gaps
    232 to 1 (SENEB), closes-vs-screen 74 to 4, screen-ret1 115 to 4. Unchanged and known: universe-impossible 2,207
-   (Marketstack $0.0001 OTC rows), div-event-yield 113, ms-splits-vs-adjustments, f-scan-returns 15 (EMBJ ret20 -75%
+   ($0.0001 OTC rows), div-event-yield 113, ms-splits-vs-adjustments, f-scan-returns 15 (EMBJ ret20 -75%
    against -1.6% from the closes: a scan-side split, datacheck2's item), dropped-days 559 judged / 553 on the line.
 
 ## Dry-run routes after deploy (read-only, in the database window, with the cron secret)

@@ -86,8 +86,8 @@ const shortDay = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateStrin
 
 /** The one line under the overview. Pure. */
 export function secondSourceLine(c: SecondCheck): string {
-  const head = `Second source: Marketstack's stored price for ${shortDay(c.day)} agrees within ${(AGREE * 100).toFixed(1)}% on ${c.agree} of ${c.checked} markets`;
+  const head = `Second source: a second stored price for ${shortDay(c.day)} agrees within ${(AGREE * 100).toFixed(1)}% on ${c.agree} of ${c.checked} markets`;
   if (!c.apart.length) return `${head}.`;
   const list = c.apart.map((g) => `${g.name} ${num(g.ours, g.dp)} here, ${num(g.theirs, g.dp)} there (${signedPct(g.gap)})`).join("; ");
-  return `${head}; apart: ${list}. Marketstack does not name the contract month or exchange it prices, so a gap can be another month, spot or exchange rather than a wrong price.`;
+  return `${head}; apart: ${list}. The second source does not name the contract month or exchange it prices, so a gap can be another month, spot or exchange rather than a wrong price.`;
 }

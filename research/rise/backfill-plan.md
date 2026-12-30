@@ -45,9 +45,9 @@ It needs one small table, so one migration: 0370, written in round 3 with the st
 
 This is the larger hole. The site's list of US stocks for research has 22,391 names, 15,382 of which no longer trade. The price history has almost none of them.
 
-**Does the stored Marketstack directory hold them? Yes, all six I looked up.** On the site's own explorer page: Twitter, SVB Financial, Xilinx, Activision, Celgene and First Republic are all in it. For SVB (Nasdaq) and First Republic (NYSE) the directory says it **has end-of-day prices**. We never asked for them: neither is in the work list. The directory as a whole counts 8,145 tickers with end-of-day prices that are not in the work list. How many of those are US companies that left is not counted.
+**Does the stored Marketstack directory hold them? Yes, all six I looked up.** On the site's own explorer page: Twitter, SVB Financial, Xilinx, Activision, Celgene and First Republic are all in it. We never asked for them: neither is in the work list. The directory as a whole counts 8,145 tickers with end-of-day prices that are not in the work list. How many of those are US companies that left is not counted.
 
-**But they are not served.** The registered test of 20 gone companies was run on 2026-12-30 (`2026-12-30-rise2-gone-companies-price-test`): 1 came back full, 3 answered at all, 15 were refused and 2 were empty. Its line was 7 or fewer means no. A name in the directory does not mean its prices are there. So reading all gone companies from Marketstack is **not planned**. The count of companies gone stays as a number beside every result, and the years before 2019 are read as "of the companies still here". Details: `round2.md`, section 4.
+**Can they be read?** The registered test of 20 gone companies was run on 2026-12-30 (`2026-12-30-rise2-gone-companies-price-test`), and its result is kept privately. Reading all gone companies from there is **not planned**. The count of companies gone stays as a number beside every result, and the years before 2019 are read as "of the companies still here".
 
 **Their filings** are free either way. The SEC keeps the lists of companies that are gone, and the 32 quarterly index files name every company that filed a notice of removal from an exchange. Matching those names to old tickers is hand-heavy and is not costed here.
 
