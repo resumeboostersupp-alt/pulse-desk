@@ -1,12 +1,12 @@
 {
- "upTo": "2026-12-30-rise2-events-at-rises-first-look",
- "entries": 723,
+ "upTo": "2026-12-30-rise2-gone-companies-price-test",
+ "entries": 724,
  "strategies": 350,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
-  "described": 94,
+  "described": 95,
   "rule": 163
  },
  "counts": {
