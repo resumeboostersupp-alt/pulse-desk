@@ -12,7 +12,7 @@ list). Nothing here is registered yet except where an entry id is given. Part 2 
 | Saved Nasdaq earnings calendar | 2008 to 2026-11, 4,758 sessions | all reporters | n/a | NO: dates as finally reported, no "known since" | same export |
 | 22 fund and index series (`below-line-swing-yahoo-*`) | up to 30 years | 22 | funds only | yes | same export |
 | Tiingo research store (server) | 2000 on | 396 of 2,400 planned | survivor-free random sample | yes | deployed server only (no key in Actions); fills 400 names a month |
-| Marketstack 15-year history (server) | 2011 on | 310 of 12,981 | today's listings (delisted not served) | prices yes | deployed server; ETA 2027-01-02 |
+| Marketstack 15-year history (server) | 2011 on | 310 of 12,981 | today's listings (delisted not usable: 1 of 20 asked on 2026-12-30 came back full) | prices yes | deployed server; ETA 2027-01-02 |
 | FINRA short interest and short-sale volume caches | 2021 on | US | n/a | lagged as published | Mac; not yet exported (113 MB) |
 | Feature store (`features_daily`, research/datafound-feature-table.md) | from 2026-12 (forward) plus backfilled macro series | | | known_at stamped | server |
 | Forward records (`estimates`, kv) | since each entry's ship date | | none | yes | server; `/api/jobs?scorecard=1` after this patch |

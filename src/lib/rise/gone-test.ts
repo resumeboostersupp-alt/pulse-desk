@@ -1,5 +1,6 @@
 // rise2-d (2026-12-30-rise2-gone-companies-price-test): twenty US companies that were bought, went bankrupt or were taken off
 // for a low price, written down with their last day before Marketstack was asked, and how its answer is judged. Pure.
+// Run on 2026-12-30: 1 of 20 full, 3 answered, so not a source for gone companies (research/rise/round2-gone-test.json).
 import { isSession, nextSession, previousSession, sessionsBetween, addDays } from "../nyse-calendar.ts";
 
 export type Why = "bought" | "bankrupt" | "low price";

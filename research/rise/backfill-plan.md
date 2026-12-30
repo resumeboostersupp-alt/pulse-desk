@@ -37,7 +37,7 @@ The SEC gives each company one list of its latest filings, and the older ones in
 4. Write the company's row whole, with the count of pages read. A company with a page unread is marked and asked again, never shown as "no filings".
 5. Answer with counts only.
 
-It needs one small table, so one migration. **I have not written it**: the number has to be agreed first.
+It needs one small table, so one migration: 0370, written in round 3 with the step (`round3.md`).
 
 **Check before use:** for 2019, where both exist, the packed kinds must match the stored ones day for day.
 
@@ -47,19 +47,13 @@ This is the larger hole. The site's list of US stocks for research has 22,391 na
 
 **Does the stored Marketstack directory hold them? Yes, all six I looked up.** On the site's own explorer page: Twitter, SVB Financial, Xilinx, Activision, Celgene and First Republic are all in it. For SVB (Nasdaq) and First Republic (NYSE) the directory says it **has end-of-day prices**. We never asked for them: neither is in the work list. The directory as a whole counts 8,145 tickers with end-of-day prices that are not in the work list. How many of those are US companies that left is not counted.
 
-This matters because the site's notes say Marketstack serves no company that is gone. That rests on one ticker (Lehman Brothers, 2008), which was refused. One old name does not settle it for those that left after 2011.
-
-**The next step is a small test, now approved and built, not run: 20 names, about 35 requests, never past 80.** Eight bought, eight bankrupt, four taken off for a low price, 2012 to 2025. The names, their last days and the pass line are registered (`2026-12-30-rise2-gone-companies-price-test`): 16 or more of 20 full is a pass, 8 to 15 means a check of each name, 7 or fewer means no.
-
-**If it passes:** about 7,000 names at two to three requests each, so 14,000 to 20,000 requests. That is a rough figure: the test's dry call now counts it from the stored lists, at one request for each 1,000 days. The site may spend 97,000 a month (78,624 spent in December so far), about 3,200 a day, so this is about a week of the whole allowance. The other price history reads would wait that long. Room: about 110 MB beside the 338 MB held (measured).
-
-**If it fails:** the count of companies gone stays as a number beside every result, from the research list, and the years before 2019 are read as "of the companies still here".
+**But they are not served.** The registered test of 20 gone companies was run on 2026-12-30 (`2026-12-30-rise2-gone-companies-price-test`): 1 came back full, 3 answered at all, 15 were refused and 2 were empty. Its line was 7 or fewer means no. A name in the directory does not mean its prices are there. So reading all gone companies from Marketstack is **not planned**. The count of companies gone stays as a number beside every result, and the years before 2019 are read as "of the companies still here". Details: `round2.md`, section 4.
 
 **Their filings** are free either way. The SEC keeps the lists of companies that are gone, and the 32 quarterly index files name every company that filed a notice of removal from an exchange. Matching those names to old tickers is hand-heavy and is not costed here.
 
 ## Order
 
-1. The 20-name test.
-2. The filing pages for today's companies with a rise before 2019.
-3. The index files, then the companies gone, if the test passes.
+1. The 20-name test: done, the answer is no.
+2. The filing pages for today's companies with a rise before 2019: built in round 3, off.
+3. The index files, for the count of companies taken off an exchange.
 4. Fed days and drug approvals.
