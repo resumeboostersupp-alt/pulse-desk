@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "A correction on the stricter stock BUY, and missing price days are now named",
+    changes: [
+      { kind: "fix", text: "A correction to an earlier note: we said the stricter stock BUY did better than equally tradable stocks on past dates. With missing price days put back, that lead is not clear of chance. It still trailed SPY after costs, and its rating is unchanged." },
+      { kind: "data", text: "The Data health page now names any market day missing from the stored price history, and any stock whose stored closes disagree with our own." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "What stocks did after seven kinds of company news",
     changes: [
       { kind: "model", text: "We checked what stocks did after seven kinds of company news since 2019, such as agreements, closed deals and new chiefs. About half rose and half fell, and none beat similar stocks by enough to pay for the trade. No such news makes a BUY here." },
