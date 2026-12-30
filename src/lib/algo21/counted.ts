@@ -8,7 +8,7 @@
 //   tally         its units are kept elsewhere (a kv tally, a bet table): the page or function named counts them.
 
 export type Per = "row" | "slot" | "subject";
-export type Counted = { id: string; needs: number; unit: string; rows?: { kinds: readonly string[]; per: Per; where?: string; /** rows a unit needs besides, e.g. sessions */ slots?: number; quiet?: number }; tally?: string; /** counted from the daily marks of bets: bets at 2 to 20 in 100, or events */ marks?: "bet" | "event"; /** the round that builds its judge, where it has none */ round?: number };
+export type Counted = { id: string; needs: number; unit: string; rows?: { kinds: readonly string[]; per: Per; where?: string; /** algo22: its grader stamps rows it closes without an answer, so only a row with an answer is graded */ answered?: boolean; /** rows a unit needs besides, e.g. sessions */ slots?: number; quiet?: number }; tally?: string; /** counted from the daily marks of bets: bets at 2 to 20 in 100, or events */ marks?: "bet" | "event"; /** the round that builds its judge, where it has none */ round?: number };
 
 const day = (id: string, kind: string, needs: number, unit = "sessions", round?: number): Counted => ({ id, needs, unit, rows: { kinds: [kind], per: "slot" }, ...(round ? { round } : {}) });
 const row = (id: string, kind: string | readonly string[], needs: number, unit = "rows", slots?: number, round?: number): Counted => ({ id, needs, unit, rows: { kinds: typeof kind === "string" ? [kind] : kind, per: "row", ...(slots ? { slots } : {}) }, ...(round ? { round } : {}) });
@@ -34,9 +34,9 @@ export const COUNTED_LOOKS: readonly Counted[] = [
   own("2026-12-06-nfl-game-anchored-forward", 400, "graded games", "nfl-anchored.ts, shown on NFL", 24),
   own("2026-12-07-sports-exchange-favourites-forward", 30, "graded games a price band", "sports-slate.server.ts; a record, never judged"),
   // Prices of bets.
-  { ...own("2026-12-01-cheap-yes-forward", 300, "settled bets on one exchange", "the daily marks (bet_marks)", 22), marks: "bet" },
+  { ...own("2026-12-01-cheap-yes-forward", 300, "settled bets on one exchange", "the daily marks (bet_marks)"), marks: "bet" },
   own("2026-12-02-outside-forward", 100, "settled blocks a source", "outside-ledger.server.ts, shown on Model"),
-  { ...own("2026-12-02-live-scorecard-tier-test", 1500, "events", "the daily marks (bet_marks)", 22), marks: "event" },
+  { ...own("2026-12-02-live-scorecard-tier-test", 1500, "events", "the daily marks (bet_marks)"), marks: "event" },
   own("2026-12-07-pm-source-vs-mid-forward", 100, "settled events a family", "pm-edge.server.ts, shown on Bets"),
   own("2026-12-06-cross-venue-lead-lag", 2000, "intervals over 30 pairs", "bets-strategy.server.ts"),
   own("2026-12-06-large-trade-imbalance", 200, "events in 30 markets", "bets-strategy.server.ts"),
@@ -58,7 +58,7 @@ export const COUNTED_LOOKS: readonly Counted[] = [
   { id: "2026-12-08-revgrowth-forward", needs: 400, unit: "graded rows over 4 months", rows: { kinds: ["revgrowth-est"], per: "row", slots: 4, quiet: 45 } },
   day("2026-12-12-confluence-forward", "confluence-day", 60), day("2026-12-12-explosive-top10-forward", "explosive-top-day", 60, "sessions", 23), day("2026-12-13-under10-setup-forward", "under10-setup-day", 60, "sessions", 23),
   day("2026-12-13-explosive-fuel-spark-forward", "explosive-spark-day", 60, "sessions", 23), day("2026-12-14-explosive-closes-only", "explosive-closes-day", 60),
-  row("2026-12-13-catalysts4-explode-next-forward", "c4-explode", 400, "graded reports", undefined, 22), row("2026-12-14-catalysts5-calendar-forward", "c5-cal", 1000, "graded events", undefined, 22),
+  { id: "2026-12-13-catalysts4-explode-next-forward", needs: 400, unit: "graded reports", rows: { kinds: ["c4-explode"], per: "row", answered: true }, round: 22 }, { id: "2026-12-14-catalysts5-calendar-forward", needs: 1000, unit: "graded events", rows: { kinds: ["c5-cal"], per: "row", answered: true } },
   day("2026-12-14-signals1-indicator-rule-forward", "signals1-day", 60), day("2026-12-14-learn1-wl-model-forward", "learn1-wl-day", 60), day("2026-12-20-screener2-wide-indicator-forward", "screener2-wide-day", 60),
   day("2026-12-20-screener3-opportunities-forward", "screener3-opps-day", 60), day("2026-12-21-screener4-best-buys-forward", "screener4-best-day", 60), day("2026-12-21-signals1-best-buys-formula-challenger", "learn5-formula-day", 40, "shared sessions", 24),
   day("2026-12-22-ratings4-buy-challengers-forward", "ratings4-challenger-day", 60), row("2026-12-22-ratings5-insider-cluster-forward", "ratings6-insider-cluster", 150, "graded clusters"),

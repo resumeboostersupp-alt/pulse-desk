@@ -762,7 +762,7 @@ export function readingAt(p: Prepared, d: number, r: Reading, spy: { d: string[]
 
 export type SetupRow = { reading: Reading; label: string; population: "earnings" | "all events"; nWith: number; nWithout: number; hitWith: number | null; hitWithout: number | null; ratio: number | null; z: number; p: number; pAdj: number | null; halves: [number | null, number | null]; e5Ratio: number | null; unreadable: number; verdict: "passed" | "did not pass" | "too few to tell" };
 
-function mhRatio(items: Array<{ w: boolean; hit: number; band: number }>): number | null {
+export function mhRatio(items: Array<{ w: boolean; hit: number; band: number }>): number | null {
   let num = 0, den = 0;
   for (const b of [...new Set(items.map((x) => x.band))].sort((a, c) => a - c)) {
     const g = items.filter((x) => x.band === b);

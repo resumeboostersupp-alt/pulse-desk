@@ -415,10 +415,12 @@ export async function forwardTally(sql: Sql): Promise<ForwardTally> {
     const o = asJson<{ move?: number; big?: boolean }>(r.outcome);
     if (!r.graded || o?.move == null) continue;
     t.graded++;
-    if (o.big) t.big++;
+    // algo22: 25% as the entry and the history figure beside it count it (0.25), not the row's own 0.223.
+    const big = o.move >= 0.25;
+    if (big) t.big++;
     const k = (t.byKind[kind] ??= { graded: 0, big: 0 });
     k.graded++;
-    if (o.big) k.big++;
+    if (big) k.big++;
   }
   t.events = ev.size;
   return t;

@@ -9,6 +9,7 @@ import { kalshiFills } from "@/lib/kalshi-fills-results";
 import { ArchiveTests } from "@/components/archive-tests";
 import { AccuracyAudit } from "@/components/bet-accuracy";
 import { CalibrationCurve } from "@/components/accuracy-charts";
+import { cheapLine } from "@/lib/algo22/cheap-line";
 import type { BetRecord } from "@/lib/bets.server";
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
@@ -111,12 +112,8 @@ export function BetForecastTests({ record }: { record: BetRecord | null }) {
             {leanGone && <p className="mt-1 text-xs text-muted">Kept running because it was written down before it started, but no longer a live question: the lean it tracks was shown above to come from how bets were chosen, and this tally has faults of its own, recorded when the outside-sources record replaced it (it picks each bet's mark after the result can be guessed, which over-counts "yes", takes no fee off, and does not group bets on one question).</p>}
             {!record ? (
               <p className="mt-1 text-sm text-muted">Shown on the Kalshi and Polymarket tabs, one exchange at a time.</p>
-            ) : record.cheapYes.settled === 0 ? (
-              <p className="mt-1 text-sm">No scored bet has settled yet. The tally counts bets whose price was written down from {record.cheapYes.since}, so the first results arrive over the coming days. It decides nothing until {record.cheapYes.needed} have settled.</p>
             ) : (
-              <p className="mt-1 text-sm">
-                {record.cheapYes.settled} settled of the {record.cheapYes.needed} needed. Priced {pct(record.cheapYes.said)}, cost {pct(record.cheapYes.asked)} to buy, came true {pct(record.cheapYes.came)}. Result {record.cheapYes.result >= 0 ? "+" : "−"}{Math.abs(record.cheapYes.result * 100).toFixed(1)}¢ a share ({record.cheapYes.t.toFixed(1)} standard errors; three are needed, and bets on one question are not grouped, so the true uncertainty is wider).{record.cheapYes.settled < record.cheapYes.needed ? " Still filling in: this decides nothing yet." : record.cheapYes.t >= 3 ? (leanGone ? " Over the bar its rule set, but for the faults above it is not used." : " Passed.") : " Not usable."}
-              </p>
+              <p className="mt-1 text-sm">{cheapLine(record.cheapYes)}</p>
             )}
           </div>
         </div>

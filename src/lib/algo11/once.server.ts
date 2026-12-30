@@ -19,6 +19,9 @@ export type OnceEntry = {
 export type KeptOnce = { registerId: string; part?: string; checkpoint: 0; date: string; readAt: string; bar: OnceBar; cell: OnceCell; also?: unknown };
 export type OnceRead = { registerId: string; part?: string; counts: Counts; gate: Gate; look: KeptOnce | null };
 
+/** algo22: the date of an entry that names no last day; it is read at its count or not at all. */
+export const NO_LAST_DAY = "9999-12-31";
+
 /** How the reason starts when an entry's rows could not be read. */
 export const UNREAD = "could not be read";
 
@@ -42,7 +45,7 @@ async function readEntry(sql: Sql, e: OnceEntry, today: string, now: number, opt
   const off = e.on != null && !(await e.on());
   const wait = come ? (off ? "due, but its judge is switched off: counts only" : ((await e.waits?.()) ?? null)) : null;
   const open = come && wait == null;
-  const gate: Gate = { checkpoint: come ? 0 : null, date: e.date, target: e.count?.needs ?? null, open, why: open ? "due: read once and kept" : (wait ?? (e.count ? `counts only until ${e.count.needs} ${e.count.unit} (${counts.graded} so far) or ${e.date}${off ? "; its judge is switched off" : ""}` : `counts only until ${e.date}`)) };
+  const gate: Gate = { checkpoint: come ? 0 : null, date: e.date, target: e.count?.needs ?? null, open, why: open ? "due: read once and kept" : (wait ?? (e.count ? `counts only until ${e.count.needs} ${e.count.unit} (${counts.graded} so far)${e.date === NO_LAST_DAY ? "" : ` or ${e.date}`}${off ? "; its judge is switched off" : ""}` : `counts only until ${e.date}`)) };
   const key = `${A.keyPrefix}${e.id}${e.part ? `#${e.part}` : ""}:0`;
   let look = come ? await keptLook<KeptOnce>(sql, key) : null;
   if (!look && open && !opts.dry) look = await keepOnce<KeptOnce>(sql, key, { registerId: e.id, ...(e.part ? { part: e.part } : {}), checkpoint: 0, date: today, readAt: new Date(now).toISOString(), bar: e.bar, cell: await e.cell(), ...(e.also ? { also: await e.also() } : {}) });

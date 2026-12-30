@@ -18,9 +18,9 @@ export async function countedTallies(sql: Sql, list: readonly Counted[] = COUNTE
   if (!mine.length) return new Map();
   // Every kind, unit and filter is written in counted.ts; only the entry's first day is a value.
   const sums = mine.map((c, i) => {
-    const r = c.rows!, u = UNIT[r.per];
-    return `select ${i}::int as i, count(distinct ${u})::int as written, count(distinct ${u}) filter (where graded_at is not null)::int as graded, count(distinct ${u}) filter (where due_at < now())::int as due,
-      count(distinct slot)::int as slots, count(distinct slot) filter (where graded_at is not null)::int as graded_slots, to_char(min(made_at) at time zone 'UTC', 'YYYY-MM-DD') as first, to_char(max(made_at) at time zone 'UTC', 'YYYY-MM-DD') as last, avg(extract(epoch from due_at - made_at))::float8 / 86400 as lag
+    const r = c.rows!, u = UNIT[r.per], done = r.answered ? "hit is not null" : "graded_at is not null";
+    return `select ${i}::int as i, count(distinct ${u})::int as written, count(distinct ${u}) filter (where ${done})::int as graded, count(distinct ${u}) filter (where due_at < now())::int as due,
+      count(distinct slot)::int as slots, count(distinct slot) filter (where ${done})::int as graded_slots, to_char(min(made_at) at time zone 'UTC', 'YYYY-MM-DD') as first, to_char(max(made_at) at time zone 'UTC', 'YYYY-MM-DD') as last, avg(extract(epoch from due_at - made_at))::float8 / 86400 as lag
       from estimates where kind in (${r.kinds.map((k) => `'${k}'`).join(", ")}) and made_at >= $${i + 1}::timestamptz${r.where ? ` and ${r.where}` : ""}`;
   });
   const rows = await sql.query<Record<string, unknown>>(sums.join(" union all "), mine.map((c) => `${c.id.slice(0, 10)}T00:00:00Z`));

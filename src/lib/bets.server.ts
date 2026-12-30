@@ -5,6 +5,9 @@ import { playedSql } from "@/lib/game-day";
 import { spellCities } from "@/lib/bet-media/teams";
 import { rungOf, easierOf, type Rung, quoteOf, kalshiSeriesRate, applySeriesFees, fromKalshi, fromPolymarket, polymarketFeeRate, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
+import type { CheapTally } from "@/lib/algo22/cheap-line";
+import { cheapRule } from "@/lib/algo22/cheap-yes";
+import { keptCheapYes } from "@/lib/algo22/kept.server";
 import { GAP_PAIRS_SQL } from "@/lib/bet-gap-sql";
 import { crossAtSize, crossLegs, fieldAtSets, fieldFee, ladderFee, legFee, LIST_CONTRACTS, pairContracts, sideContracts } from "@/lib/bets-strategy";
 import { ladderLocked } from "@/lib/audit19/ladder-lock";
@@ -1937,7 +1940,7 @@ async function relatedGapsLive(sql: Sql, venueIn?: string, deadline = Date.now()
 }
 
 /** The forward tally of buying "yes" at the asking price on bets priced 2 to 20, from the day after it was written down. */
-export type CheapYesTally = { since: string; settled: number; said: number; asked: number; came: number; result: number; se: number; t: number; needed: number };
+export type CheapYesTally = CheapTally;
 export type BetRecord = { venue: string; logged: number; bets: number; settled: number; waiting: number; since: string | null; bands: SureBand[]; cheapYes: CheapYesTally; /** When these were counted (ISO); absent from a copy kept before tabs26. */ asOf?: string };
 
 /**
@@ -1971,7 +1974,9 @@ export async function betRecord(sql: Sql, venue: string): Promise<BetRecord> {
   const results = scored.map((m) => (m.yes ? 1 : 0) - m.ask);
   const mean = n ? results.reduce((a, b) => a + b, 0) / n : 0;
   const se = n > 1 ? Math.sqrt(results.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1) / n) : 0;
-  const cheapYes: CheapYesTally = { since: "2026-12-02", settled: n, said: n ? scored.reduce((a, m) => a + m.price, 0) / n : 0, asked: n ? scored.reduce((a, m) => a + m.ask, 0) / n : 0, came: n ? scored.filter((m) => m.yes).length / n : 0, result: mean, se, t: se > 0 ? mean / se : 0, needed: 300 };
+  // algo22: past the count the running average is not sent: the test is read once (register 2026-12-29-algo22-cheap-yes-rows).
+  const figures = n && n < cheapRule.needs ? { said: scored.reduce((a, m) => a + m.price, 0) / n, asked: scored.reduce((a, m) => a + m.ask, 0) / n, came: scored.filter((m) => m.yes).length / n, result: mean, t: se > 0 ? mean / se : 0 } : null;
+  const cheapYes: CheapYesTally = { since: cheapRule.since, settled: n, needed: cheapRule.needs, figures, kept: n >= cheapRule.needs ? await keptCheapYes(sql, venue).catch(() => null) : null };
   return { venue, logged: Number(counts?.logged ?? 0), bets: Number(counts?.bets ?? 0), settled: graded.length, waiting: Number(open?.n ?? 0), since: counts?.since ?? null, bands: sureRecord(graded), cheapYes };
 }
 
