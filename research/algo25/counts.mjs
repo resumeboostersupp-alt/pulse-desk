@@ -2,7 +2,7 @@
 // and how wide apart and how one-sided those prices are. Run in Actions only (read only, inside the database window):
 //   node --experimental-strip-types research/algo25/counts.mjs
 // Of a result only "settled yes or no" and when it was stored is kept: which way it settled is dropped on the line that
-// reads it. It also calls the college basketball dry route WITHOUT go=1, which asks the outside source nothing.
+// reads it. (Its first run also asked the dry route for its pairs, without go=1: no answer in 110 seconds, five times.)
 import { easternDay, parseKalshiGame } from "../../src/lib/sports-slate.ts";
 
 const base = `${process.env.SITE}/api/jobs`;
@@ -39,10 +39,6 @@ async function series(name, take) {
   }
   console.log(`${name}: ${rows} rows of the series, ${pages} pages, ${new Date().toISOString()}`);
 }
-
-const dry = await get(`${base}?mode=bp15-cbb-dry`, "dry route");
-if (dry.asked !== 0) throw new Error("the dry route asked something");
-console.log(JSON.stringify({ dryRoute: { asked: dry.asked, budget: dry.budget, pairs: dry.pairs } }, null, 1));
 
 const dayStart = (day) => [4, 5].map((h) => Date.parse(`${day}T0${h}:00:00Z`)).find((t) => easternDay(t) === day && easternDay(t - 1) !== day);
 const games = new Map();
