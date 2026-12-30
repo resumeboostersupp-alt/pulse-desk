@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Company news tests run again on the right clock",
+    changes: [
+      { kind: "model", text: "We ran our tests of what stocks do after company news once more, with the SEC's filing times read right. The answer is the same: neither results nor seven kinds of news were followed by a gain or loss clear enough to act on." },
+      { kind: "model", text: "When one stock of an industry jumps or drops 10% or more on its news, the others move the same way that day, by about a third of a point. By the next open nothing is left to gain. Run again with the right filing times, this now stands." },
+      { kind: "data", text: "We checked all 1.76 million filing days we hold against the corrected clock. 263,364 belonged to the trading day before the one we had, and nothing else about their days changed." },
+      { kind: "fix", text: "The three tests that had used the late times now show the new answer beside the old one, with a link to the new test." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "College basketball: no tested view yet",
     changes: [
       { kind: "feature", text: "Men's college basketball games now say plainly that we have no tested view of the sport. We decided on December 30 not to start a live test this season, because the games left are too few to prove that a forecast of ours beats the price." },

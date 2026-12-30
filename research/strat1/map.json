@@ -1,6 +1,6 @@
 {
- "upTo": "2026-12-30-algo25-no-college-live-test",
- "onTheMap": 356,
+ "upTo": "2026-12-30-earn3-sector-waves-right-clock",
+ "onTheMap": 357,
  "markets": [
   {
    "id": "large",
@@ -1148,11 +1148,11 @@
    "next": "After the filing clock is mended. The live lists already run.",
    "count": {
     "size": 0,
-    "fair": 5,
+    "fair": 7,
     "fragile": 0,
     "unfair": 5,
     "live": 9,
-    "notrun": 8
+    "notrun": 7
    },
    "strategies": [
     {
@@ -1389,7 +1389,12 @@
     ],
     [
      "2026-12-30-earn3-company-news-right-clock",
-     "notrun",
+     "fair",
+     "Earnings, sales growth and report dates"
+    ],
+    [
+     "2026-12-30-earn3-sector-waves-right-clock",
+     "fair",
      "Earnings, sales growth and report dates"
     ],
     [
@@ -1423,11 +1428,11 @@
    "next": "Live records for insiders and Congress. The rest waits for the filing clock.",
    "count": {
     "size": 0,
-    "fair": 9,
+    "fair": 11,
     "fragile": 0,
     "unfair": 5,
     "live": 20,
-    "notrun": 5
+    "notrun": 4
    },
    "strategies": [
     {
@@ -1645,6 +1650,11 @@
      "One market moves first, another follows"
     ],
     [
+     "2026-12-30-earn3-sector-waves-right-clock",
+     "fair",
+     "One market moves first, another follows"
+    ],
+    [
      "2026-12-14-filings-b1-event-flags",
      "notrun",
      "Splits, share sales, spin-offs, dividends and deals"
@@ -1661,7 +1671,7 @@
     ],
     [
      "2026-12-30-earn3-company-news-right-clock",
-     "notrun",
+     "fair",
      "Splits, share sales, spin-offs, dividends and deals; Insiders and members of Congress"
     ],
     [
