@@ -1,6 +1,6 @@
 {
- "upTo": "2026-12-30-rise6-long-slow-winners",
- "onTheMap": 356,
+ "upTo": "2026-12-30-rise7-after-rises-with-no-cause",
+ "onTheMap": 357,
  "markets": [
   {
    "id": "large",
@@ -20,7 +20,7 @@
    "next": "Only a list of stocks as they stood on each past day would open a new test. Until then the live records are the way on.",
    "count": {
     "size": 0,
-    "fair": 28,
+    "fair": 29,
     "fragile": 5,
     "unfair": 21,
     "live": 25,
@@ -425,6 +425,11 @@
      "Buy what just fell; Own the calmest (or the wildest) of the group"
     ],
     [
+     "2026-12-30-rise7-after-rises-with-no-cause",
+     "fair",
+     "Buy what just fell"
+    ],
+    [
      "2026-12-06-explosive-h5-gap-rvol-daily",
      "unfair",
      "After an extreme move, a gap or an after-hours move"
@@ -683,7 +688,7 @@
    "next": "Live records only, until a list of companies as they stood is stored.",
    "count": {
     "size": 0,
-    "fair": 23,
+    "fair": 24,
     "fragile": 5,
     "unfair": 19,
     "live": 18,
@@ -881,6 +886,11 @@
      "2026-12-30-rise5-crash-rebounds",
      "unfair",
      "Buy what just fell; Own the calmest (or the wildest) of the group"
+    ],
+    [
+     "2026-12-30-rise7-after-rises-with-no-cause",
+     "fair",
+     "Buy what just fell"
     ],
     [
      "2026-12-01-lowvar-alpha",

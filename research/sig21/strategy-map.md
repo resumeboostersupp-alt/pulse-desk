@@ -2,14 +2,14 @@
 
 Written by scripts/sig21-map.mjs from the register, the test ledger and the results files. Do not edit by hand.
 
-The register up to 2026-12-30-rise6-long-slow-winners. Run the script again after new results; the test only fails when a new entry has no place.
+The register up to 2026-12-30-rise7-after-rises-with-no-cause. Run the script again after new results; the test only fails when a new entry has no place.
 
-743 register entries. 356 test a strategy and are on the map; 387 do not:
+745 register entries. 357 test a strategy and are on the map; 388 do not:
 
 - 98: how big a move, how often one comes, or a price range: no side to take
 - 11: a company, a player or a fantasy score, not a price
 - 7: how well a reader or matcher of words works
-- 96: a reading with no pass or fail, or a check of an alarm or an older result
+- 97: a reading with no pass or fail, or a check of an alarm or an older result
 - 175: a data rule, a change to how an entry is read, or how a page shows something
 
 ## Counts
@@ -45,7 +45,7 @@ K is Kalshi, P is Polymarket. The number is how many register entries sit in the
 | Breakout or new high | failed 10 | failed 9 | failed 9 | failed 2 | failed 2 | failed 2 | failed 2 | failed 2 | - | - | - | - | - | - | - | - | - | - | - |
 | Quiet stretch, then a break upward | failed 3 | failed 3 | failed 3 | failed 1 | too few 1 | too few 1 | failed 1 | too few 1 | - | - | - | - | - | - | - | - | - | - | - |
 | Buy a dip inside an uptrend | failed 3 | failed 3 | failed 3 | failed 3 | failed 1 | failed 1 | failed 1 | failed 1 | - | - | - | - | - | - | - | - | - | - | - |
-| Buy what just fell | PASS 11 | PASS 9 | failed 7 | failed 1 | failed 1 | failed 1 | failed 1 | no data | - | - | - | - | - | - | - | - | - | - | - |
+| Buy what just fell | PASS 12 | PASS 10 | failed 8 | failed 1 | failed 1 | failed 1 | failed 1 | no data | - | - | - | - | - | - | - | - | - | - | - |
 | Buy the weakest of the past years | PASS 3 | PASS 3 | not run 1 | too few 1 | OPEN | OPEN | no data | no data | - | - | - | - | - | - | - | - | - | - | - |
 | Own the calmest (or the wildest) of the group | PASS 5 | PASS 5 | failed 3 | failed 1 | OPEN | OPEN | failed 1 | no data | - | - | - | - | - | - | - | - | - | - | - |
 | Own less when it swings more | failed 1 | failed 1 | failed 1 | too few 2 | failed 1 | failed 1 | failed 1 | failed 1 | - | - | - | - | - | - | - | - | - | - | - |
@@ -212,9 +212,9 @@ Cases are the most the test had, read from its results file.
 | Buy a dip inside an uptrend | Currencies | tested, no pass after costs | 2026-12-29-sig21-empty-cells-batch (did not pass, after costs, 159 months) |
 | Buy a dip inside an uptrend | Coins | tested, no pass after costs | 2026-12-30-sig22-coin-cells-batch (did not pass, after costs, 91 months) |
 | Buy a dip inside an uptrend | Bonds | tested, no pass after costs | 2026-11-30-fund-entry-exit (did not pass, no costs taken off, 216 months) |
-| Buy what just fell | Large US stocks | passed after costs on past data | 2026-12-02-rule-sweep (passed, after costs, 274 months); 2026-12-06-indicator-direction-baselines (did not pass, forecast score, 749 dates); 2026-12-07-ticker-header-readings-history (did not pass, no costs taken off, 47 months); 2026-12-08-survivor-free-rules-history (not yet run, after costs); 2026-12-08-swing-setups-history (did not pass, after costs, 81592 trades + 209 weeks); 2026-12-08-swing-setups-forward (running, after costs); 2026-12-08-sig-14-weekly-industry-adj-reversal (not yet run, after costs); 2026-12-08-sw2-families-history (did not pass, after costs); 2026-12-09-tiingo-rule-sweep-sample (not yet run, after costs); 2026-12-30-sig25-faulty-ones-again (did not pass, after costs); 2026-12-30-rise5-crash-rebounds (too few to tell, after costs) |
-| Buy what just fell | Mid-size US stocks | passed after costs on past data | 2026-12-02-rule-sweep (passed, after costs, 274 months); 2026-12-07-ticker-header-readings-history (did not pass, no costs taken off, 47 months); 2026-12-08-survivor-free-rules-history (not yet run, after costs); 2026-12-08-swing-setups-history (did not pass, after costs, 81592 trades + 209 weeks); 2026-12-08-swing-setups-forward (running, after costs); 2026-12-08-sw2-families-history (did not pass, after costs); 2026-12-09-tiingo-rule-sweep-sample (not yet run, after costs); 2026-12-30-sig25-faulty-ones-again (did not pass, after costs); 2026-12-30-rise5-crash-rebounds (too few to tell, after costs) |
-| Buy what just fell | Small US stocks | tested, no pass after costs | 2026-12-07-ticker-header-readings-history (did not pass, no costs taken off, 47 months); 2026-12-08-swing-setups-history (did not pass, after costs, 81592 trades + 209 weeks); 2026-12-08-swing-setups-forward (running, after costs); 2026-12-08-sw2-families-history (did not pass, after costs); 2026-12-09-tiingo-rule-sweep-sample (not yet run, after costs); 2026-12-30-sig25-faulty-ones-again (did not pass, after costs); 2026-12-30-rise5-crash-rebounds (too few to tell, after costs) |
+| Buy what just fell | Large US stocks | passed after costs on past data | 2026-12-02-rule-sweep (passed, after costs, 274 months); 2026-12-06-indicator-direction-baselines (did not pass, forecast score, 749 dates); 2026-12-07-ticker-header-readings-history (did not pass, no costs taken off, 47 months); 2026-12-08-survivor-free-rules-history (not yet run, after costs); 2026-12-08-swing-setups-history (did not pass, after costs, 81592 trades + 209 weeks); 2026-12-08-swing-setups-forward (running, after costs); 2026-12-08-sig-14-weekly-industry-adj-reversal (not yet run, after costs); 2026-12-08-sw2-families-history (did not pass, after costs); 2026-12-09-tiingo-rule-sweep-sample (not yet run, after costs); 2026-12-30-sig25-faulty-ones-again (did not pass, after costs); 2026-12-30-rise5-crash-rebounds (too few to tell, after costs); 2026-12-30-rise7-after-rises-with-no-cause (did not pass, after costs) |
+| Buy what just fell | Mid-size US stocks | passed after costs on past data | 2026-12-02-rule-sweep (passed, after costs, 274 months); 2026-12-07-ticker-header-readings-history (did not pass, no costs taken off, 47 months); 2026-12-08-survivor-free-rules-history (not yet run, after costs); 2026-12-08-swing-setups-history (did not pass, after costs, 81592 trades + 209 weeks); 2026-12-08-swing-setups-forward (running, after costs); 2026-12-08-sw2-families-history (did not pass, after costs); 2026-12-09-tiingo-rule-sweep-sample (not yet run, after costs); 2026-12-30-sig25-faulty-ones-again (did not pass, after costs); 2026-12-30-rise5-crash-rebounds (too few to tell, after costs); 2026-12-30-rise7-after-rises-with-no-cause (did not pass, after costs) |
+| Buy what just fell | Small US stocks | tested, no pass after costs | 2026-12-07-ticker-header-readings-history (did not pass, no costs taken off, 47 months); 2026-12-08-swing-setups-history (did not pass, after costs, 81592 trades + 209 weeks); 2026-12-08-swing-setups-forward (running, after costs); 2026-12-08-sw2-families-history (did not pass, after costs); 2026-12-09-tiingo-rule-sweep-sample (not yet run, after costs); 2026-12-30-sig25-faulty-ones-again (did not pass, after costs); 2026-12-30-rise5-crash-rebounds (too few to tell, after costs); 2026-12-30-rise7-after-rises-with-no-cause (did not pass, after costs) |
 | Buy what just fell | Stock funds | tested, no pass after costs | 2026-12-29-sig21-empty-cells-batch (did not pass, after costs, 159 months) |
 | Buy what just fell | Commodities | tested, no pass after costs | 2026-12-29-sig21-empty-cells-batch (did not pass, after costs, 159 months) |
 | Buy what just fell | Currencies | tested, no pass after costs | 2026-12-29-sig21-empty-cells-batch (did not pass, after costs, 159 months) |
