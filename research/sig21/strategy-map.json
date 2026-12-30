@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-sig24-price-history-missing-sessions",
- "entries": 717,
+ "upTo": "2026-12-30-kpm2-lockin-set-rule",
+ "entries": 718,
  "strategies": 350,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 91,
-  "rule": 160
+  "rule": 161
  },
  "counts": {
   "passed": 22,
