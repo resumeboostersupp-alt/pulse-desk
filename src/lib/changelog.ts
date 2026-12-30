@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "What a BUY's record counts from",
+    changes: [
+      { kind: "fix", text: "The past record under a stock BUY now says that it counts from the closing price that made the BUY, a price already gone when the BUY appeared. Read it as how the rule did, not as what you would have made." },
+      { kind: "data", text: "We checked 93 open live tests of what a buy makes against what a person could really do. 19 have a difference that could decide their answer, such as no trading costs or a start before the news. The list is public, and no test or verdict was changed." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "A correction on the stricter stock BUY, and missing price days are now named",
     changes: [
       { kind: "fix", text: "A correction to an earlier note: we said the stricter stock BUY did better than equally tradable stocks on past dates. With missing price days put back, that lead is not clear of chance. It still trailed SPY after costs, and its rating is unchanged." },

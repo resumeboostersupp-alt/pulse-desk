@@ -27,6 +27,8 @@ export type TruthRow = {
   past: Past | null; whyNoPast: string | null;
   /** What a later study found about the past record, from its own stored file. */
   note: string | null;
+  /** Set when the past figures count from a price nobody could still get (research/buytest/round1.md). */
+  priceNote: string | null;
   /** Its live record as the stored report card has it; `enough`: the card's own minimum is met. */
   live: { graded: number; days: number; hit: number | null; net: number | null; t: number | null; asOf: string; enough: boolean } | null;
   /** The live record once it has its minimum graded, else the past one. */
@@ -45,7 +47,11 @@ export function beatsOf(p: Past | null): TruthRow["beats"] {
   return d > 0 && t >= 2 ? "yes" : "no";
 }
 
-type Src = { id: string; surface: string; rule: string; board: Board | null; card: string | null; forward: string | null; judgedBy: string | null; past?: () => Promise<Past | null>; whyNoPast?: string; note?: () => Promise<string | null> };
+type Src = { id: string; surface: string; rule: string; board: Board | null; card: string | null; forward: string | null; judgedBy: string | null; past?: () => Promise<Past | null>; whyNoPast?: string; note?: () => Promise<string | null>;
+  /** The past study counts from the very close its reading was made on: checked in each study's own script. */
+  fromOwnClose?: true; nextClose?: () => Promise<string | null> };
+/** buytest1: one line, no figure of its own. It says what the count starts from, not which way that leans. */
+export const OWN_CLOSE = "counts from the closing price that made the BUY, a price already gone when the BUY appeared";
 
 const learn8 = async (rating: string): Promise<Past | null> => {
   const { learn8Bases } = await import("../learn/learn8-arms.ts");
@@ -85,7 +91,7 @@ const bets = async (cell: "K24" | "P24"): Promise<Past | null> => {
   const h = bets14History as any, c = h?.cells?.find((x: any) => x.cell === cell);
   if (!c) return null;
   // The stored file gives the events and the day it was scored, not the first day read: `from` stays empty.
-  return { n: c.units, unit: "contracts", dates: c.events, from: "", to: String(h.at).slice(0, 10), horizon: "until it settles", hit: null, baseHit: null, net: num(c.meanCents) == null ? null : c.meanCents / 100, baseNet: null, gap: null, gapT: null, meanT: num(c.t), against: "0, after the spread and both fees", registerId: h.registerId, dollars: true, tooFew: (c.reasons as string[] | undefined)?.some((r) => r.startsWith("fewer than")) ?? false };
+  return { n: c.units, unit: "contracts", dates: c.events, from: "", to: String(h.at).slice(0, 10), horizon: "24 hours, or until it settles if sooner", hit: null, baseHit: null, net: num(c.meanCents) == null ? null : c.meanCents / 100, baseNet: null, gap: null, gapT: null, meanT: num(c.t), against: "0, after the spread and both fees", registerId: h.registerId, dollars: true, tooFew: (c.reasons as string[] | undefined)?.some((r) => r.startsWith("fewer than")) ?? false };
 };
 
 const IND = "Close over its 50-day over its 200-day average, MACD above its signal, RSI 40 to 70, stronger than SPY over 3 months";
@@ -105,12 +111,16 @@ const strictNote = async (): Promise<string | null> => {
   return s ? `over every session since December ${every.data.from.slice(0, 4)}: ${signed(every.all.mean)} over SPY. In its test, on later dates only (it ${s.verdict}): ${signed(s.confirmation.spy.mean)} over SPY (t ${s.confirmation.spy.t.toFixed(1)}), ${signed(s.confirmation.any.mean)} over any stock as easy to trade (t ${s.confirmation.any.t.toFixed(1)}). ${NOT_CLEAR}` : null;
 };
 export const SOURCES: readonly Src[] = [
-  { id: "strict", surface: "Stock BUYs on every page", rule: "The older rule by a margin, near the 52-week high, liquid, SPY above its 200-day average", board: "stocks-indicator", card: null, forward: "2026-12-27-buys1-strict-buy-forward", judgedBy: "2030-01-31", past: strictPast, note: strictNote },
-  { id: "signal-card", surface: "Signal card, older rule", rule: IND, board: "stocks-indicator", card: "stocks-indicator-buy", forward: "2026-12-14-signals1-indicator-rule-forward", judgedBy: "2027-06-30", past: signalCard },
-  { id: "signal-card-strong", surface: "Signal card STRONG BUY, older rule", rule: "The same five by a margin", board: "stocks-indicator", card: null, forward: "2026-12-14-signals1-indicator-rule-forward", judgedBy: "2027-06-30", past: () => learn8("Signal card STRONG BUY") },
-  { id: "every-stock", surface: "Every stock, older rule", rule: "The same rule on any US listing", board: "stocks-wide", card: "stocks-wide-buy", forward: "2026-12-20-screener2-wide-indicator-forward", judgedBy: "2027-06-30", past: signalCard },
+  { id: "strict", fromOwnClose: true, surface: "Stock BUYs on every page", rule: "The older rule by a margin, near the 52-week high, liquid, SPY above its 200-day average", board: "stocks-indicator", card: null, forward: "2026-12-27-buys1-strict-buy-forward", judgedBy: "2030-01-31", past: strictPast, note: strictNote },
+  { id: "signal-card", fromOwnClose: true, surface: "Signal card, older rule", rule: IND, board: "stocks-indicator", card: "stocks-indicator-buy", forward: "2026-12-14-signals1-indicator-rule-forward", judgedBy: "2027-06-30", past: signalCard },
+  { id: "signal-card-strong", fromOwnClose: true, surface: "Signal card STRONG BUY, older rule", rule: "The same five by a margin", board: "stocks-indicator", card: null, forward: "2026-12-14-signals1-indicator-rule-forward", judgedBy: "2027-06-30", past: () => learn8("Signal card STRONG BUY") },
+  { id: "every-stock", fromOwnClose: true, surface: "Every stock, older rule", rule: "The same rule on any US listing", board: "stocks-wide", card: "stocks-wide-buy", forward: "2026-12-20-screener2-wide-indicator-forward", judgedBy: "2027-06-30", past: signalCard },
   { id: "best-buys", surface: "Best buys", rule: "The older rule's BUYs, ordered by how many readings agree", board: "stocks-best", card: "stocks-best", forward: "2026-12-21-screener4-best-buys-forward", judgedBy: "2027-06-30", whyNoPast: "its readings (value, insiders) have no dated history; its pool is the older rule's BUY" },
-  { id: "formula", surface: "Best buys, the formula's top ten", rule: "Model chance rank plus the older STRONG BUY, likely laggards out", board: "stocks-best", card: "stocks-formula", forward: "2026-12-20-learn5-best-buy-formula", judgedBy: "2027-09-30", past: async () => {
+  { id: "formula", fromOwnClose: true, nextClose: async () => {
+    const { learn8Ties } = await import("../learn/learn8-arms.ts");
+    const x = (learn8Ties?.horizons as any[] | undefined)?.find((h) => h.h === 20)?.described?.nextClose;
+    return num(x?.mean) == null ? null : `from the next day's close: ${signed(x.mean)} over SPY`;
+  }, surface: "Best buys, the formula's top ten", rule: "Model chance rank plus the older STRONG BUY, likely laggards out", board: "stocks-best", card: "stocks-formula", forward: "2026-12-20-learn5-best-buy-formula", judgedBy: "2027-09-30", past: async () => {
     const { learn8Ties } = await import("../learn/learn8-arms.ts");
     const h = (learn8Ties?.horizons as any[] | undefined)?.find((x) => x.h === 20);
     if (!h) return null;
@@ -126,15 +136,15 @@ export const SOURCES: readonly Src[] = [
   ...([["P", "Pullback in an uptrend"], ["V", "Breakout from a tight range"], ["G", "Gap and hold"], ["M", "Rebound after an extreme fall"], ["RS", "Relative-strength leader"]] as const).map(([k, rule]): Src => ({ id: `swing-${k}`, surface: "Swing setups", rule, board: "stocks-swing", card: "stocks-swing", forward: "2026-12-08-swing-setups-forward", judgedBy: "2027-12-31", past: () => swing(k) })),
   { id: "under10-breakout", surface: "Under $10", rule: "Breakout on heavy volume", board: null, card: null, forward: "2026-12-13-under10-setup-forward", judgedBy: "2027-12-31", past: () => cheap("A") },
   { id: "under10-run", surface: "Under $10", rule: "Strongest 20-session run", board: null, card: null, forward: "2026-12-13-under10-setup-forward", judgedBy: "2027-12-31", past: () => cheap("B") },
-  { id: "picks", surface: "Picks, monthly stocks", rule: "Highest scores of the monthly model", board: null, card: null, forward: "2026-12-08-picks-stocks-monthly-forward", judgedBy: "2029-12-31", past: async () => {
+  { id: "picks", fromOwnClose: true, surface: "Picks, monthly stocks", rule: "Highest scores of the monthly model", board: null, card: null, forward: "2026-12-08-picks-stocks-monthly-forward", judgedBy: "2029-12-31", past: async () => {
     const { picksEngineResults } = await import("../picks-engine-results.ts");
     const b = (picksEngineResults as any)?.buy, w = b?.whole;
     if (!w) return null;
     return { n: w.picks, unit: "picks", dates: w.months, from: w.from, to: w.to, horizon: "1 month", hit: num(w.hitRate), baseHit: null, net: null, baseNet: null, gap: num(w.gap.mean), gapT: num(w.gap.t), meanT: null, against: "the average stock, a month", registerId: (picksEngineResults as any).registerId };
   } },
-  { id: "coins", surface: "Coins", rule: SAME, board: "crypto", card: "assets-crypto-buy", forward: "2026-12-14-signals1-indicator-rule-forward", judgedBy: null, past: () => trend("crypto") },
-  { id: "futures", surface: "Futures", rule: SAME, board: "futures", card: "assets-futures-buy", forward: "2026-12-14-signals1-indicator-rule-forward", judgedBy: null, past: () => trend("commodity") },
-  { id: "fx", surface: "FX", rule: SAME, board: "fx", card: "assets-fx-buy", forward: "2026-12-14-signals1-indicator-rule-forward", judgedBy: null, past: () => trend("fx") },
+  { id: "coins", fromOwnClose: true, surface: "Coins", rule: SAME, board: "crypto", card: "assets-crypto-buy", forward: "2026-12-14-signals1-indicator-rule-forward", judgedBy: null, past: () => trend("crypto") },
+  { id: "futures", fromOwnClose: true, surface: "Futures", rule: SAME, board: "futures", card: "assets-futures-buy", forward: "2026-12-14-signals1-indicator-rule-forward", judgedBy: null, past: () => trend("commodity") },
+  { id: "fx", fromOwnClose: true, surface: "FX", rule: SAME, board: "fx", card: "assets-fx-buy", forward: "2026-12-14-signals1-indicator-rule-forward", judgedBy: null, past: () => trend("fx") },
   { id: "kalshi", surface: "Kalshi, history at this price", rule: "Kept for the record, not shown as a BUY: stance on the first quote seen a day before close", board: "kalshi", card: "bets-kalshi-history", forward: "2026-12-14-bets5-verdict-forward", judgedBy: "2027-06-30", past: () => bets("K24") },
   { id: "polymarket", surface: "Polymarket, history at this price", rule: "Kept for the record, not shown as a BUY: stance on the first quote seen a day before close", board: "polymarket", card: "bets-polymarket-history", forward: "2026-12-14-bets5-verdict-forward", judgedBy: "2027-06-30", past: () => bets("P24") },
   { id: "props", surface: "Props", rule: "Our chance against the price", board: null, card: null, forward: "2026-12-02-props-model-gate", judgedBy: null, whyNoPast: "its exam is sealed until its weeks are played; until then no prop is a BUY" },
@@ -153,7 +163,7 @@ export async function truthTable(card: Pick<ReportCard, "rows"> | null = null, v
   for (const s of SOURCES) {
     const past = s.past ? await s.past() : null;
     const live = liveOf(card?.rows.find((r) => r.id === s.card));
-    out.push({ id: s.id, surface: s.surface, rule: s.rule, board: s.board, forward: s.forward, judgedBy: s.judgedBy, verdict: s.forward ? await ledger(s.forward) : "none", past, whyNoPast: past ? null : (s.whyNoPast ?? "its results file could not be read"), note: s.note ? await s.note() : null, live, ...readOf(past, live) });
+    out.push({ id: s.id, surface: s.surface, rule: s.rule, board: s.board, forward: s.forward, judgedBy: s.judgedBy, verdict: s.forward ? await ledger(s.forward) : "none", past, whyNoPast: past ? null : (s.whyNoPast ?? "its results file could not be read"), note: s.note ? await s.note() : null, priceNote: past && s.fromOwnClose ? [OWN_CLOSE, s.nextClose ? await s.nextClose() : null].filter(Boolean).join("; ") : null, live, ...readOf(past, live) });
   }
   return out;
 }
@@ -168,6 +178,6 @@ export function truthMarkdown(rows: readonly TruthRow[]): string {
     const p = r.past;
     const t = p ? (p.gapT ?? p.meanT) : null;
     const net = p ? (p.dollars ? cents(p.net) : p.net != null ? `${signed(p.net)}${p.baseNet != null ? ` / ${signed(p.baseNet)}` : ""}` : p.hit != null && p.baseHit != null ? "" : `${signed(p.gap)} v base`) : "";
-    return `| ${r.surface} | ${r.rule}${r.note ? `. ${r.note}` : ""} | ${p ? `${p.n.toLocaleString("en-US")} ${p.unit}${p.dates != null && p.unit !== "months" ? ` (${p.dates})` : ""}` : `none: ${r.whyNoPast}`} | ${p ? (p.from ? `${p.from} to ${p.to}` : `to ${p.to}`) : ""} | ${p?.hit != null ? `${pc(p.hit)}${p.baseHit != null ? ` / ${pc(p.baseHit)}` : ""}` : ""} | ${net} | ${t == null ? "" : t.toFixed(1)} | ${r.live ? `${r.live.graded.toLocaleString("en-US")}${r.live.net != null ? `, ${p?.dollars ? cents(r.live.net) : signed(r.live.net)}, t ${r.live.t == null ? "none" : r.live.t.toFixed(1)}` : ""}` : ""} | ${r.judgedBy ?? "never (described only)"} | ${r.beats}${r.beatsFrom === "live" ? " (live)" : ""} |`;
+    return `| ${r.surface} | ${r.rule}${r.note ? `. ${r.note}` : ""}${r.priceNote ? `. ${r.priceNote}` : ""} | ${p ? `${p.n.toLocaleString("en-US")} ${p.unit}${p.dates != null && p.unit !== "months" ? ` (${p.dates})` : ""}` : `none: ${r.whyNoPast}`} | ${p ? (p.from ? `${p.from} to ${p.to}` : `to ${p.to}`) : ""} | ${p?.hit != null ? `${pc(p.hit)}${p.baseHit != null ? ` / ${pc(p.baseHit)}` : ""}` : ""} | ${net} | ${t == null ? "" : t.toFixed(1)} | ${r.live ? `${r.live.graded.toLocaleString("en-US")}${r.live.net != null ? `, ${p?.dollars ? cents(r.live.net) : signed(r.live.net)}, t ${r.live.t == null ? "none" : r.live.t.toFixed(1)}` : ""}` : ""} | ${r.judgedBy ?? "never (described only)"} | ${r.beats}${r.beatsFrom === "live" ? " (live)" : ""} |`;
   })].join("\n");
 }

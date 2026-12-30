@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { beatsOf, SOURCES, truthMarkdown, truthTable, type Past } from "./truth-table.ts";
+import { beatsOf, OWN_CLOSE, SOURCES, truthMarkdown, truthTable, type Past } from "./truth-table.ts";
 import { CARDS } from "../learn/report-card.ts";
 
 const src = readFileSync(new URL("./truth-table.ts", import.meta.url), "utf8");
@@ -81,4 +81,16 @@ test("audit29: the stricter rule the pages call a stock BUY by is the first row,
   assert.match(got.note!, /did not pass/);
   // No row says a list follows the Signal card or Every stock when its record grades the older rule.
   for (const s of SOURCES) assert.doesNotMatch(s.rule, /The Signal card's rule|^Every stock's BUYs/, s.id);
+});
+
+test("buytest1: a past record that counts from the BUY's own close says so, one that waits a session does not, and no reading moves", async () => {
+  const rows = await truthTable(null, async () => "running");
+  assert.deepEqual(rows.filter((r) => r.priceNote).map((r) => r.id), ["strict", "signal-card", "signal-card-strong", "every-stock", "formula", "picks", "coins", "futures", "fx"]);
+  for (const r of rows) if (r.priceNote) assert.ok(r.past && r.priceNote.startsWith(OWN_CLOSE), r.id);
+  const { learn8Ties } = await import("../learn/learn8-arms.ts");
+  const next = learn8Ties!.horizons.find((h: { h: number }) => h.h === 20).described.nextClose.mean as number;
+  const formula = rows.find((r) => r.id === "formula")!;
+  assert.ok(formula.priceNote!.includes(`from the next day's close: +${(next * 100).toFixed(2)}% over SPY`), formula.priceNote!);
+  assert.equal(formula.beats, "yes", "the reading of the record is the one it had");
+  assert.match(truthMarkdown(rows), new RegExp(OWN_CLOSE));
 });

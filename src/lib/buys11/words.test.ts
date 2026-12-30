@@ -28,6 +28,10 @@ test("the record line is buys1's run and the registered dates of the forward tes
   assert.ok(m < 0 && RECORD_LINE.includes(`by ${Math.abs(m * 100).toFixed(2)}% in its test on past dates`), String(m));
   assert.ok(r.bad.all.mean < 0 && RECORD_LINE.includes(`by ${Math.abs(r.bad.all.mean * 100).toFixed(2)}% over every session since December 2012`), String(r.bad.all.mean));
   assert.ok(r.bad.data.from.startsWith("2012-12"));
+  // buytest1: both studies divide by the close the list was read on, so the line says that price was already gone.
+  assert.match(read("scripts/buys1.mjs"), /s\.c\[u\] \/ s\.c\[t\] - s\.spy\[u\] \/ s\.spy\[t\] - cost/);
+  assert.match(read("scripts/buys11.mjs"), /ret = c\[u\] \/ c\[t\] - 1/);
+  assert.ok(RECORD_LINE.includes("Both count from the closing price that made the BUY, a price already gone when the BUY appeared."));
   const reg = JSON.parse(read("research/register.json"));
   const e = (Array.isArray(reg) ? reg : reg.entries).find((x: { id: string }) => x.id === "2026-12-27-buys1-strict-buy-forward");
   assert.ok(JSON.stringify(e).includes("2028-01-31"));

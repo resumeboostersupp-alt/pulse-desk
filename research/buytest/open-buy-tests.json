@@ -1,0 +1,1398 @@
+{
+ "about": "buytest1, 2026-12-30: every open forward test on the site that asks whether a BUY (or its opposite) pays, set against the definition in round1.md. Read from the register entries' rules only; no outcome of an open test was read. Changes nothing in the register.",
+ "asOf": "2026-12-30",
+ "tests": [
+  {
+   "id": "2026-12-27-buys1-strict-buy-forward",
+   "market": "stocks",
+   "firstPrice": "gone close",
+   "held": "20 sessions",
+   "cost": "0.5%, 1% under $5",
+   "against": "SPY; equally tradable stocks beside it",
+   "differs": [
+    "first price is the close it decides on",
+    "names without a later close left out",
+    "cost by price, not by dollars traded"
+   ],
+   "leans": "unclear",
+   "matters": "small"
+  },
+  {
+   "id": "2026-12-28-buys8-strict-buy-stopped-forward",
+   "market": "stocks",
+   "firstPrice": "gone close",
+   "held": "20 sessions",
+   "cost": "0.5%, 1% under $5",
+   "against": "SPY",
+   "differs": [
+    "first price is the close it decides on",
+    "stopped names sold at the last close, which can flatter a bankruptcy"
+   ],
+   "leans": "unclear",
+   "matters": "small"
+  },
+  {
+   "id": "2026-12-28-buys13-steady-buy-forward",
+   "market": "stocks",
+   "firstPrice": "gone close",
+   "held": "20 sessions",
+   "cost": "0.5% on the money that changes companies",
+   "against": "SPY times the list's own swing with it",
+   "differs": [
+    "first price is the close it decides on"
+   ],
+   "leans": "unclear",
+   "matters": "small"
+  },
+  {
+   "id": "2026-12-28-buys7-ten-fastest-forward-60",
+   "market": "stocks",
+   "firstPrice": "gone close",
+   "held": "60 sessions",
+   "cost": "0.5%, 1% under $5",
+   "against": "SPY; up to 200 like companies beside it",
+   "differs": [
+    "first price is the close of the list's session"
+   ],
+   "leans": "unclear",
+   "matters": "small"
+  },
+  {
+   "id": "2026-12-28-buys7-ten-fastest-forward-120",
+   "market": "stocks",
+   "firstPrice": "gone close",
+   "held": "120 sessions",
+   "cost": "0.5%, 1% under $5",
+   "against": "SPY; up to 200 like companies beside it",
+   "differs": [
+    "first price is the close of the list's session"
+   ],
+   "leans": "unclear",
+   "matters": "small"
+  },
+  {
+   "id": "2026-12-14-signals1-indicator-rule-forward",
+   "market": "stocks; coins and futures described",
+   "firstPrice": "gone close",
+   "held": "20 sessions",
+   "cost": "0.2%, 0.5% under $5",
+   "against": "SPY",
+   "differs": [
+    "first price is the close it decides on",
+    "names without a later close left out",
+    "cost lower than the site charges elsewhere"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-22-ratings4-buy-challengers-forward",
+   "market": "stocks",
+   "firstPrice": "gone close",
+   "held": "20 sessions",
+   "cost": "0.2%, 0.5% under $5",
+   "against": "the older rule's own BUYs, each less SPY",
+   "differs": [
+    "first price is the close it decides on",
+    "names without a later close left out"
+   ],
+   "leans": "unclear",
+   "matters": "small"
+  },
+  {
+   "id": "2026-12-20-screener2-wide-indicator-forward",
+   "market": "stocks",
+   "firstPrice": "gone close",
+   "held": "20 sessions",
+   "cost": "0.5%, 1% under $5",
+   "against": "SPY",
+   "differs": [
+    "first price is the close it decides on",
+    "names without a later close left out, on the thinnest stocks",
+    "cost by price, not by dollars traded"
+   ],
+   "leans": "flatters",
+   "matters": "big"
+  },
+  {
+   "id": "2026-12-20-screener3-opportunities-forward",
+   "market": "stocks",
+   "firstPrice": "gone close",
+   "held": "20 sessions",
+   "cost": "0.5%, 1% under $5",
+   "against": "SPY",
+   "differs": [
+    "first price is the close it decides on",
+    "names without both closes left out"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-21-screener4-best-buys-forward",
+   "market": "stocks",
+   "firstPrice": "gone close",
+   "held": "20 sessions",
+   "cost": "0.5%, 1% under $5",
+   "against": "SPY",
+   "differs": [
+    "first price is the close it decides on",
+    "names without both closes left out"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-21-signals1-best-buys-formula-challenger",
+   "market": "stocks",
+   "firstPrice": "gone close",
+   "held": "20 sessions",
+   "cost": "0.5%, 1% under $5",
+   "against": "the Best buys order's own top ten",
+   "differs": [
+    "first price is the close both decide on",
+    "names without a later close left out"
+   ],
+   "leans": "unclear",
+   "matters": "small"
+  },
+  {
+   "id": "2026-12-20-learn5-best-buy-formula",
+   "market": "stocks",
+   "firstPrice": "gone close",
+   "held": "20 and 60 sessions",
+   "cost": "0.5%, 1% under $5",
+   "against": "SPY",
+   "differs": [
+    "first price is the close it decides on"
+   ],
+   "leans": "unclear",
+   "matters": "small"
+  },
+  {
+   "id": "2026-12-21-signals1-indicator-forward",
+   "market": "stocks",
+   "firstPrice": "gone close",
+   "held": "5 sessions",
+   "cost": "0.5%, 1% under $5",
+   "against": "SPY",
+   "differs": [
+    "first price is the close it decides on, and five sessions make one night a larger part",
+    "names without a later close left out"
+   ],
+   "leans": "unclear",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-14-learn1-wl-model-forward",
+   "market": "stocks",
+   "firstPrice": "gone close",
+   "held": "20 sessions",
+   "cost": "0.5%, 1% under $5",
+   "against": "SPY",
+   "differs": [
+    "first price is the close it decides on",
+    "a name with no later close has no result"
+   ],
+   "leans": "unclear",
+   "matters": "small"
+  },
+  {
+   "id": "2026-12-14-value1-value-score-forward",
+   "market": "stocks",
+   "firstPrice": "gone close",
+   "held": "63 sessions",
+   "cost": "0.4%, 1% under $5",
+   "against": "SPY; the sector fund",
+   "differs": [
+    "first price is the close it decides on",
+    "cost not by dollars traded"
+   ],
+   "leans": "unclear",
+   "matters": "small"
+  },
+  {
+   "id": "2026-12-08-picks-stocks-monthly-forward",
+   "market": "stocks",
+   "firstPrice": "month-end close",
+   "held": "one month",
+   "cost": "0.30%",
+   "against": "the average stock",
+   "differs": [
+    "first price is the month-end close it decides on",
+    "SPY is not the opponent"
+   ],
+   "leans": "unclear",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-12-dividend-portfolios-forward",
+   "market": "stocks",
+   "firstPrice": "month-end close",
+   "held": "one month",
+   "cost": "none in its main figure",
+   "against": "every dividend payer; SPY, dividends in",
+   "differs": [
+    "first price is the month-end close it decides on",
+    "no cost in the main figure"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-20-learn2-laggard-forward",
+   "market": "stocks",
+   "firstPrice": "gone close",
+   "held": "120 sessions",
+   "cost": "0.5% to 1% by price and dollars traded",
+   "against": "SPY",
+   "differs": [
+    "first price is the list day's close",
+    "an avoid list, not a BUY"
+   ],
+   "leans": "unclear",
+   "matters": "small"
+  },
+  {
+   "id": "2026-12-22-ratings6-lag-short-forward",
+   "market": "stocks",
+   "firstPrice": "gone close",
+   "held": "120 sessions",
+   "cost": "0.5% to 1%, and 3% a year to borrow",
+   "against": "SPY",
+   "differs": [
+    "first price is the list day's close",
+    "the borrow rate is a guess; hard-to-borrow stocks cost far more"
+   ],
+   "leans": "flatters",
+   "matters": "big"
+  },
+  {
+   "id": "2026-12-12-confluence-forward",
+   "market": "stocks",
+   "firstPrice": "later close",
+   "held": "10 sessions",
+   "cost": "0.5%",
+   "against": "the average of the same day's stocks",
+   "differs": [
+    "SPY is not the opponent"
+   ],
+   "leans": "unclear",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-08-swing-setups-forward",
+   "market": "stocks",
+   "firstPrice": "later close",
+   "held": "5 to 20 sessions",
+   "cost": "0.5%",
+   "against": "SPY over the same days",
+   "differs": [
+    "stop and target taken at closes only, so a fall inside the day or a gap is paid at the close",
+    "cost not by dollars traded"
+   ],
+   "leans": "unclear",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-08-sw2-ensemble-forward",
+   "market": "stocks",
+   "firstPrice": "later close",
+   "held": "up to 20 sessions",
+   "cost": "0.5%",
+   "against": "SPY over the same days",
+   "differs": [
+    "stop and target taken at closes only, so a fall inside the day or a gap is paid at the close",
+    "cost not by dollars traded"
+   ],
+   "leans": "unclear",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-12-sw2-ensemble-forward-v2",
+   "market": "stocks",
+   "firstPrice": "later close",
+   "held": "up to 20 sessions",
+   "cost": "0.5%",
+   "against": "SPY over the same days",
+   "differs": [
+    "stop and target taken at closes only, so a fall inside the day or a gap is paid at the close",
+    "cost not by dollars traded"
+   ],
+   "leans": "unclear",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-14-m9-sw2-ensemble-vol-companion",
+   "market": "stocks",
+   "firstPrice": "later close",
+   "held": "up to 20 sessions",
+   "cost": "0.5%",
+   "against": "stocks that swing as much, same session",
+   "differs": [
+    "stop and target taken at closes only"
+   ],
+   "leans": "unclear",
+   "matters": "small"
+  },
+  {
+   "id": "2026-12-02-cheap-growth-forward",
+   "market": "stocks",
+   "firstPrice": "gone close",
+   "held": "best close within 60 sessions",
+   "cost": "none",
+   "against": "every cheap stock on the same days",
+   "differs": [
+    "counts any close 30% up in the window, which nobody knows to sell at",
+    "no cost, on stocks that cost the most to trade",
+    "no way out is stated"
+   ],
+   "leans": "flatters",
+   "matters": "big"
+  },
+  {
+   "id": "2026-12-07-cheap-accel-forward",
+   "market": "stocks",
+   "firstPrice": "gone close",
+   "held": "best close within 20 or 60 sessions",
+   "cost": "none",
+   "against": "every cheap stock on the same days",
+   "differs": [
+    "counts any close 30% up in the window, which nobody knows to sell at",
+    "no cost"
+   ],
+   "leans": "flatters",
+   "matters": "big"
+  },
+  {
+   "id": "2026-12-13-under10-setup-forward",
+   "market": "stocks",
+   "firstPrice": "gone close",
+   "held": "20 and 60 sessions",
+   "cost": "0.5%, 1% under $2",
+   "against": "the other names on the same list",
+   "differs": [
+    "first price is the close it decides on",
+    "cost not by dollars traded",
+    "SPY is not the opponent"
+   ],
+   "leans": "flatters",
+   "matters": "big"
+  },
+  {
+   "id": "2026-12-14-smalldeals-forward",
+   "market": "stocks",
+   "firstPrice": "later close",
+   "held": "20, 60 and 120 sessions",
+   "cost": "2%, 1% or 0.5% by dollars traded",
+   "against": "the sector fund, or the small-company fund",
+   "differs": [
+    "stopped names sold at the last close, which can flatter a bankruptcy"
+   ],
+   "leans": "flatters",
+   "matters": "small"
+  },
+  {
+   "id": "2026-12-06-explosive-h5-gap-rvol-5min-forward",
+   "market": "stocks",
+   "firstPrice": "open or minute price",
+   "held": "09:35 to the close",
+   "cost": "by dollars traded",
+   "against": "stocks watched the same day",
+   "differs": [
+    "the price five minutes after the open is a trade, not an offer"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-07-after-hours-forward",
+   "market": "stocks",
+   "firstPrice": "open or minute price",
+   "held": "the open to the close",
+   "cost": "by dollars traded",
+   "against": "the same day's average stock",
+   "differs": [
+    "the 09:25 reading leaves five minutes to act",
+    "the opening price is a trade, not an offer"
+   ],
+   "leans": "unclear",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-05-breakout-rules-forward",
+   "market": "stocks, coins, commodities",
+   "firstPrice": "gone close",
+   "held": "60 bars",
+   "cost": "none",
+   "against": "every market of its class",
+   "differs": [
+    "first price is the close it decides on",
+    "no cost",
+    "counts sharp rises, not what a holder made"
+   ],
+   "leans": "flatters",
+   "matters": "big"
+  },
+  {
+   "id": "2026-12-07-buying-windows-forward",
+   "market": "stocks, funds, coins, commodities",
+   "firstPrice": "gone close",
+   "held": "to the window's own end",
+   "cost": "none",
+   "against": "the stock's own usual return",
+   "differs": [
+    "first price is the close the window opened on",
+    "no cost",
+    "the opponent is the stock's past, not the market over the same days"
+   ],
+   "leans": "flatters",
+   "matters": "big"
+  },
+  {
+   "id": "2026-12-07-buying-windows-tiers-forward",
+   "market": "stocks, funds, coins, commodities",
+   "firstPrice": "gone close",
+   "held": "to the window's own end",
+   "cost": "0.5%",
+   "against": "the market's own usual share of rises",
+   "differs": [
+    "first price is the close the window opened on",
+    "counts how often it rose, not by how much"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-06-sentiment-agreement-forward",
+   "market": "stocks",
+   "firstPrice": "later close",
+   "held": "20 sessions",
+   "cost": "none",
+   "against": "every stock graded that day",
+   "differs": [
+    "no cost"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-07-headline-tone-v2-forward",
+   "market": "stocks",
+   "firstPrice": "later close",
+   "held": "20 sessions",
+   "cost": "none",
+   "against": "the third with the worst tone",
+   "differs": [
+    "no cost",
+    "half of the gain is from names one would have to sell short"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-07-news-press-events-forward",
+   "market": "stocks",
+   "firstPrice": "gone close",
+   "held": "1, 5 and 20 sessions",
+   "cost": "none",
+   "against": "the stock's own usual return",
+   "differs": [
+    "news late in the day leaves little or no time before the close it starts from",
+    "no cost",
+    "the opponent is the stock's past, not the market over the same days"
+   ],
+   "leans": "flatters",
+   "matters": "big"
+  },
+  {
+   "id": "2026-12-14-sentiment4-event-study",
+   "market": "stocks",
+   "firstPrice": "price before the news",
+   "held": "1, 5 and 20 sessions",
+   "cost": "0.2%",
+   "against": "SPY",
+   "differs": [
+    "starts at the close before the news, so the jump on the news is counted as earned",
+    "cost low for one stock"
+   ],
+   "leans": "flatters",
+   "matters": "big"
+  },
+  {
+   "id": "2026-12-14-media6-entity-features-forward",
+   "market": "stocks",
+   "firstPrice": "price before the news",
+   "held": "5 sessions",
+   "cost": "0.2%",
+   "against": "SPY",
+   "differs": [
+    "starts at the last close before the reading, so the move overnight is counted as earned",
+    "cost low for one stock"
+   ],
+   "leans": "flatters",
+   "matters": "big"
+  },
+  {
+   "id": "2026-12-12-sentiment3-media-score-forward",
+   "market": "stocks, funds, coins, commodities",
+   "firstPrice": "gone close",
+   "held": "5 and 20 sessions",
+   "cost": "0.2% stocks, 0.4% coins, 0.05% futures",
+   "against": "names with a low score",
+   "differs": [
+    "first price is the close it decides on",
+    "cost low for one stock or a small coin",
+    "half of the gain is from names one would have to sell short"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-12-sentiment3-expert-blend-forward",
+   "market": "stocks, funds, coins, commodities",
+   "firstPrice": "gone close",
+   "held": "5 and 20 sessions",
+   "cost": "0.2% stocks, 0.4% coins, 0.05% futures",
+   "against": "names with a low score",
+   "differs": [
+    "first price is the close it decides on",
+    "cost low for one stock or a small coin",
+    "half of the gain is from names one would have to sell short"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-13-sentiment3-disagreement-forward",
+   "market": "stocks, funds, coins, commodities",
+   "firstPrice": "gone close",
+   "held": "5 and 20 sessions",
+   "cost": "0.2% stocks, 0.4% coins, 0.05% futures",
+   "against": "the market it belongs to",
+   "differs": [
+    "first price is the close it decides on",
+    "cost low for one stock or a small coin",
+    "half of the gain is from names one would have to sell short"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-13-sentiment3-analyst-trend-forward",
+   "market": "stocks",
+   "firstPrice": "gone close",
+   "held": "5 and 20 sessions",
+   "cost": "0.2% stocks, 0.4% coins, 0.05% futures",
+   "against": "names analysts cut",
+   "differs": [
+    "first price is the close it decides on",
+    "cost low for one stock or a small coin",
+    "half of the gain is from names one would have to sell short"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-13-sentiment3-priced-in-forward",
+   "market": "stocks, funds, coins, commodities",
+   "firstPrice": "gone close",
+   "held": "5 and 20 sessions",
+   "cost": "0.2% stocks, 0.4% coins, 0.05% futures",
+   "against": "names whose price had moved",
+   "differs": [
+    "first price is the close it decides on",
+    "cost low for one stock or a small coin",
+    "half of the gain is from names one would have to sell short"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-14-sentiment4-asset-ic",
+   "market": "stocks, funds, coins, commodities",
+   "firstPrice": "gone close",
+   "held": "5 and 20 sessions",
+   "cost": "0.2% on what changes",
+   "against": "names with the lowest score",
+   "differs": [
+    "first price is the close it decides on",
+    "half of the gain is from names one would have to sell short"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-07-drivers-readings-forward",
+   "market": "stocks",
+   "firstPrice": "gone close",
+   "held": "5 and 20 sessions",
+   "cost": "0.5%",
+   "against": "the other rows of the same view",
+   "differs": [
+    "first price is the close it decides on",
+    "cost not by dollars traded, on cheap stocks"
+   ],
+   "leans": "flatters",
+   "matters": "big"
+  },
+  {
+   "id": "2026-12-07-big-calls-forward",
+   "market": "stocks",
+   "firstPrice": "later close",
+   "held": "1, 5 and 20 sessions",
+   "cost": "none",
+   "against": "optionable stocks of the same day",
+   "differs": [
+    "no cost"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-07-unusual-clusters-forward",
+   "market": "stocks",
+   "firstPrice": "later close",
+   "held": "1, 5 and 20 sessions",
+   "cost": "none",
+   "against": "optionable stocks of the same day",
+   "differs": [
+    "no cost"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-07-options-unusual-strikes-forward",
+   "market": "stocks",
+   "firstPrice": "later close",
+   "held": "1, 5 and 20 sessions",
+   "cost": "none",
+   "against": "optionable stocks of the same day",
+   "differs": [
+    "no cost"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-07-options-skew-forward",
+   "market": "stocks",
+   "firstPrice": "later close",
+   "held": "1, 5 and 20 sessions",
+   "cost": "none",
+   "against": "optionable stocks of the same day",
+   "differs": [
+    "no cost"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-02-options-unusual-forward",
+   "market": "stocks",
+   "firstPrice": "gone close",
+   "held": "5 sessions",
+   "cost": "none",
+   "against": "every watched stock of the same day",
+   "differs": [
+    "first price is the close of the day the volume was counted",
+    "no cost"
+   ],
+   "leans": "flatters",
+   "matters": "big"
+  },
+  {
+   "id": "2026-12-08-sig-06-iv-spread",
+   "market": "stocks",
+   "firstPrice": "gone close",
+   "held": "5 sessions",
+   "cost": "0.5% on both sides",
+   "against": "the fifth with the lowest reading",
+   "differs": [
+    "chain read at 15:45, price is that day's close: fair only for someone who orders in those 15 minutes",
+    "half of the gain is from names one would have to sell short"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-07-congress-trades-forward",
+   "market": "stocks",
+   "firstPrice": "later close",
+   "held": "60 sessions",
+   "cost": "0.2%",
+   "against": "SPY",
+   "differs": [
+    "cost low for one stock"
+   ],
+   "leans": "flatters",
+   "matters": "small"
+  },
+  {
+   "id": "2026-12-12-congress-lean-forward",
+   "market": "stocks",
+   "firstPrice": "later close",
+   "held": "21, 63 and 126 sessions",
+   "cost": "0.30%",
+   "against": "SPY",
+   "differs": [
+    "cost low for one stock"
+   ],
+   "leans": "flatters",
+   "matters": "small"
+  },
+  {
+   "id": "2026-12-22-ratings5-insider-cluster-forward",
+   "market": "stocks",
+   "firstPrice": "later close",
+   "held": "20 and 60 sessions",
+   "cost": "0.5% to 1% by price and dollars traded",
+   "against": "SPY; any stock of the same day",
+   "differs": [
+    "a filing read minutes before the close still starts at that close"
+   ],
+   "leans": "flatters",
+   "matters": "small"
+  },
+  {
+   "id": "2026-12-14-filings-d1-forward",
+   "market": "stocks",
+   "firstPrice": "open or minute price",
+   "held": "20, 60 and 120 sessions",
+   "cost": "by its history entry",
+   "against": "stocks alike in size and past gain",
+   "differs": [
+    "the open is a trade, not an offer"
+   ],
+   "leans": "unclear",
+   "matters": "small"
+  },
+  {
+   "id": "2026-12-20-media7-pdufa-runup-forward",
+   "market": "stocks",
+   "firstPrice": "later close",
+   "held": "to the session before the decision",
+   "cost": "1%, 2% under $5",
+   "against": "SPY",
+   "differs": [
+    "a name with a missing close is left out: a halt before a decision is where the loss is"
+   ],
+   "leans": "flatters",
+   "matters": "big"
+  },
+  {
+   "id": "2026-12-24-sig4-si-change-forward",
+   "market": "stocks",
+   "firstPrice": "later close",
+   "held": "20 sessions",
+   "cost": "0.5%, 1% or 2% by price",
+   "against": "stocks that swing as much",
+   "differs": [
+    "an avoid test, not a BUY"
+   ],
+   "leans": "unclear",
+   "matters": "small"
+  },
+  {
+   "id": "2026-12-07-history-signals-forward",
+   "market": "funds",
+   "firstPrice": "later close",
+   "held": "5 and 20 sessions",
+   "cost": "none",
+   "against": "SPY on its other days",
+   "differs": [
+    "no cost",
+    "holiday and January cells need no signal price; the others wait a session"
+   ],
+   "leans": "flatters",
+   "matters": "small"
+  },
+  {
+   "id": "2026-12-07-commodity-shock-headlines-forward",
+   "market": "commodities",
+   "firstPrice": "later close",
+   "held": "5 and 20 closes",
+   "cost": "none",
+   "against": "the commodity's own usual move",
+   "differs": [
+    "the joined contract's jumps are counted as earned",
+    "no cost"
+   ],
+   "leans": "unclear",
+   "matters": "big"
+  },
+  {
+   "id": "2026-12-12-shortage-tightness-forward",
+   "market": "commodities",
+   "firstPrice": "later close",
+   "held": "20 and 60 closes",
+   "cost": "0.1% a side",
+   "against": "commodities with a low level",
+   "differs": [
+    "the joined contract's jumps are counted as earned"
+   ],
+   "leans": "unclear",
+   "matters": "big"
+  },
+  {
+   "id": "2026-12-12-shortage-producers-forward",
+   "market": "stocks",
+   "firstPrice": "later close",
+   "held": "20 and 60 sessions",
+   "cost": "0.4%",
+   "against": "the sector fund",
+   "differs": [
+    "members without a close that day are left out"
+   ],
+   "leans": "unclear",
+   "matters": "small"
+  },
+  {
+   "id": "2026-12-07-explosive-direction-commodity-forward",
+   "market": "commodities",
+   "firstPrice": "gone close",
+   "held": "10 sessions",
+   "cost": "0.10%",
+   "against": "always following the move",
+   "differs": [
+    "first price is the close it decides on",
+    "the joined contract's jumps are counted as earned"
+   ],
+   "leans": "unclear",
+   "matters": "big"
+  },
+  {
+   "id": "2026-12-29-sig23-commodities-page-reading-record",
+   "market": "commodities",
+   "firstPrice": "later close",
+   "held": "while the page reads BUY",
+   "cost": "0.1%",
+   "against": "holding the same futures; cash",
+   "differs": [],
+   "leans": "none",
+   "matters": "none"
+  },
+  {
+   "id": "2026-12-07-crypto-dev-forward",
+   "market": "coins",
+   "firstPrice": "price before the news",
+   "held": "30 and 90 days",
+   "cost": "1.0%",
+   "against": "bitcoin; the other coins",
+   "differs": [
+    "starts at Saturday's close, up to six days before the row is written",
+    "a coin whose price stops is left out"
+   ],
+   "leans": "flatters",
+   "matters": "big"
+  },
+  {
+   "id": "2026-12-29-sig23-coins-page-reading-record",
+   "market": "coins",
+   "firstPrice": "later close",
+   "held": "while the page reads BUY",
+   "cost": "1.0%, 2.0% small coins",
+   "against": "holding the same coins; cash",
+   "differs": [
+    "the 1.0% and 2.0% are not measured"
+   ],
+   "leans": "unclear",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-29-sig23-currencies-page-reading-record",
+   "market": "currencies",
+   "firstPrice": "later close",
+   "held": "while the page reads BUY",
+   "cost": "0.05%, 0.2% or 0.5%",
+   "against": "holding the same pairs; cash",
+   "differs": [
+    "the interest earned or paid overnight on the pair is not counted: no source is stored",
+    "the 0.2% and 0.5% are not measured"
+   ],
+   "leans": "unclear",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-02-outside-forward",
+   "market": "bets",
+   "firstPrice": "quote shown",
+   "held": "to settlement",
+   "cost": "both fees; Kalshi on a 20-share order",
+   "against": "zero",
+   "differs": [
+    "shares on offer at that price not checked",
+    "money tied up until it settles is not charged"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-08-bm-flags-crypto-forward",
+   "market": "bets",
+   "firstPrice": "quote shown",
+   "held": "to settlement",
+   "cost": "fee on 100 shares",
+   "against": "zero",
+   "differs": [
+    "shares on offer at that price not checked",
+    "money tied up until it settles is not charged"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-08-bm-flags-fed-forward",
+   "market": "bets",
+   "firstPrice": "quote shown",
+   "held": "to settlement",
+   "cost": "fee on 100 shares",
+   "against": "zero",
+   "differs": [
+    "shares on offer at that price not checked",
+    "money tied up until it settles is not charged"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-08-bm-flags-econ-forward",
+   "market": "bets",
+   "firstPrice": "quote shown",
+   "held": "to settlement",
+   "cost": "fee on 100 shares",
+   "against": "zero",
+   "differs": [
+    "shares on offer at that price not checked",
+    "money tied up until it settles is not charged"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-08-bm-flags-weather-forward",
+   "market": "bets",
+   "firstPrice": "quote shown",
+   "held": "to settlement",
+   "cost": "fee on 100 shares",
+   "against": "zero",
+   "differs": [
+    "shares on offer at that price not checked",
+    "money tied up until it settles is not charged"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-08-bm-flags-sports-forward",
+   "market": "bets",
+   "firstPrice": "quote shown",
+   "held": "to settlement",
+   "cost": "fee on 100 shares",
+   "against": "zero",
+   "differs": [
+    "shares on offer at that price not checked",
+    "money tied up until it settles is not charged"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-08-picks-bets-forward",
+   "market": "bets",
+   "firstPrice": "quote shown",
+   "held": "to settlement",
+   "cost": "fee on 100 shares",
+   "against": "zero",
+   "differs": [
+    "shares on offer at that price not checked",
+    "money tied up until it settles is not charged",
+    "the quote may be 30 minutes old"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-12-bestbets-lockin-forward",
+   "market": "bets",
+   "firstPrice": "quote shown",
+   "held": "to settlement",
+   "cost": "both fees",
+   "against": "the pair's own cost",
+   "differs": [
+    "shares on offer at that price not checked, and a pair needs both",
+    "the two legs are read at different moments",
+    "money tied up until it settles is not charged"
+   ],
+   "leans": "flatters",
+   "matters": "big"
+  },
+  {
+   "id": "2026-12-12-bestbets-outside-forward",
+   "market": "bets",
+   "firstPrice": "quote shown",
+   "held": "to settlement",
+   "cost": "fee on 100 shares",
+   "against": "zero",
+   "differs": [
+    "shares on offer at that price not checked",
+    "money tied up until it settles is not charged"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-12-bestbets-model-forward",
+   "market": "bets",
+   "firstPrice": "quote shown",
+   "held": "to settlement",
+   "cost": "fee on 100 shares",
+   "against": "zero",
+   "differs": [
+    "shares on offer at that price not checked",
+    "money tied up until it settles is not charged"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-12-bestbets-divergence-forward",
+   "market": "bets",
+   "firstPrice": "quote shown",
+   "held": "to settlement",
+   "cost": "fee on 100 shares",
+   "against": "zero",
+   "differs": [
+    "shares on offer at that price not checked",
+    "money tied up until it settles is not charged"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-14-bets5-verdict-forward",
+   "market": "bets",
+   "firstPrice": "quote shown",
+   "held": "to settlement",
+   "cost": "both fees",
+   "against": "zero",
+   "differs": [
+    "the quote may be 45 minutes old",
+    "money tied up until it settles is not charged",
+    "size checked for the pairs only"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-19-bets6-ladder-forward",
+   "market": "bets",
+   "firstPrice": "quote shown",
+   "held": "to settlement",
+   "cost": "both fees",
+   "against": "the pair's own cost",
+   "differs": [
+    "the two prices may be 45 minutes apart, and the pair needs both",
+    "money tied up until it settles is not charged"
+   ],
+   "leans": "flatters",
+   "matters": "big"
+  },
+  {
+   "id": "2026-12-20-bets8-history-v2-forward",
+   "market": "bets",
+   "firstPrice": "quote shown",
+   "held": "to settlement",
+   "cost": "the exchange's fee",
+   "against": "zero",
+   "differs": [
+    "asks for $25 on offer only",
+    "money tied up until it settles is not charged"
+   ],
+   "leans": "flatters",
+   "matters": "small"
+  },
+  {
+   "id": "2026-12-20-bets8-time-decay-forward",
+   "market": "bets",
+   "firstPrice": "quote shown",
+   "held": "to settlement",
+   "cost": "fee on 100 shares",
+   "against": "zero",
+   "differs": [
+    "asks for $10 on offer only",
+    "money tied up until it settles is not charged"
+   ],
+   "leans": "flatters",
+   "matters": "small"
+  },
+  {
+   "id": "2026-12-08-favourite-longshot-bands-forward",
+   "market": "bets",
+   "firstPrice": "quote shown",
+   "held": "to settlement",
+   "cost": "fee on 100 shares",
+   "against": "zero",
+   "differs": [
+    "shares on offer at that price not checked",
+    "money tied up until it settles is not charged"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-08-late-favourite-drift-forward",
+   "market": "bets",
+   "firstPrice": "quote shown",
+   "held": "about 20 hours, sold at the bid",
+   "cost": "both fees",
+   "against": "zero",
+   "differs": [
+    "shares on offer at that price not checked"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-06-large-trade-imbalance",
+   "market": "bets",
+   "firstPrice": "quote shown",
+   "held": "two hours, sold at the bid",
+   "cost": "both fees on one share",
+   "against": "zero",
+   "differs": [
+    "fee worked out on a one-share order",
+    "shares on offer at that price not checked"
+   ],
+   "leans": "unclear",
+   "matters": "small"
+  },
+  {
+   "id": "2026-12-14-sentiment4-bet-gap",
+   "market": "bets",
+   "firstPrice": "quote shown",
+   "held": "24 hours, 7 days or to settlement",
+   "cost": "both fees",
+   "against": "zero",
+   "differs": [
+    "shares on offer at that price not checked",
+    "money tied up until it settles is not charged"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-23-bets14-stance-first-seen-forward",
+   "market": "bets",
+   "firstPrice": "quote shown",
+   "held": "24 hours, sold at the bid",
+   "cost": "both fees",
+   "against": "zero",
+   "differs": [
+    "first price up to 24 hours after the story, as stored",
+    "shares on offer are reported, not required"
+   ],
+   "leans": "unclear",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-23-weak1-stance-fast-entry-forward",
+   "market": "bets",
+   "firstPrice": "quote shown",
+   "held": "24 hours, sold at the bid",
+   "cost": "both fees",
+   "against": "zero",
+   "differs": [
+    "shares on offer are reported, not required"
+   ],
+   "leans": "unclear",
+   "matters": "small"
+  },
+  {
+   "id": "2026-12-28-bp13-weather-after-fees-forward",
+   "market": "bets",
+   "firstPrice": "quote shown",
+   "held": "to settlement",
+   "cost": "the exchange's fee",
+   "against": "zero",
+   "differs": [
+    "the quote may be 30 minutes old",
+    "shares on offer at that price not checked"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-28-bp13-props-after-fees-forward",
+   "market": "bets",
+   "firstPrice": "quote shown",
+   "held": "to settlement",
+   "cost": "the exchange's fee",
+   "against": "zero",
+   "differs": [
+    "the quote may be 30 minutes old",
+    "shares on offer at that price not checked"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-28-algo9-weather-morning-after-fees-forward",
+   "market": "bets",
+   "firstPrice": "quote shown",
+   "held": "to settlement",
+   "cost": "the exchange's fee",
+   "against": "zero",
+   "differs": [
+    "shares on offer at that price not checked"
+   ],
+   "leans": "flatters",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-06-paper-market-making",
+   "market": "bets",
+   "firstPrice": "resting order",
+   "held": "to settlement",
+   "cost": "the maker's fee",
+   "against": "zero",
+   "differs": [
+    "counted as filled when a trade goes through the price; the place in the line is not known",
+    "fills come more often when the price is about to move against the order"
+   ],
+   "leans": "unclear",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-08-kalshi-dear-maker-tapes-forward",
+   "market": "bets",
+   "firstPrice": "resting order",
+   "held": "to settlement",
+   "cost": "the maker's fee",
+   "against": "zero",
+   "differs": [
+    "counted as filled when a trade goes through the price; the place in the line is not known",
+    "fills come more often when the price is about to move against the order"
+   ],
+   "leans": "unclear",
+   "matters": "some"
+  },
+  {
+   "id": "2026-12-23-weak2-stance-maker-entry-forward",
+   "market": "bets",
+   "firstPrice": "resting order",
+   "held": "24 hours",
+   "cost": "the maker's fee",
+   "against": "zero",
+   "differs": [
+    "counted as filled when a trade goes through the price; the place in the line is not known",
+    "fills come more often when the price is about to move against the order"
+   ],
+   "leans": "unclear",
+   "matters": "some"
+  }
+ ],
+ "leftOut": [
+  {
+   "id": "2026-12-08-survivor-free-rules-history",
+   "why": "a study of past dates, not yet run: it starts from no live day"
+  },
+  {
+   "id": "2026-12-08-sig-10-earnings-announcement-premium",
+   "why": "a study of past dates, not yet run: it starts from no live day"
+  },
+  {
+   "id": "2026-12-08-sig-14-weekly-industry-adj-reversal",
+   "why": "a study of past dates, not yet run: it starts from no live day"
+  },
+  {
+   "id": "2026-12-08-sig-24-dividend-initiations",
+   "why": "a study of past dates, not yet run: it starts from no live day"
+  },
+  {
+   "id": "2026-12-08-sig-11-opportunistic-insider-buys",
+   "why": "a study of past dates, not yet run: it starts from no live day"
+  },
+  {
+   "id": "2026-12-09-tiingo-rule-sweep-sample",
+   "why": "a study of past dates, not yet run: it starts from no live day"
+  },
+  {
+   "id": "2026-12-14-filings-a1-lazy-prices-daily",
+   "why": "a study of past dates, not yet run: it starts from no live day"
+  },
+  {
+   "id": "2026-12-14-filings-a2-lazy-prices-long",
+   "why": "a study of past dates, not yet run: it starts from no live day"
+  },
+  {
+   "id": "2026-12-14-filings-b1-event-flags",
+   "why": "a study of past dates, not yet run: it starts from no live day"
+  },
+  {
+   "id": "2026-12-14-filings-b2-guidance",
+   "why": "a study of past dates, not yet run: it starts from no live day"
+  },
+  {
+   "id": "2026-12-14-filings-c1-fundamental-sorts",
+   "why": "a study of past dates, not yet run: it starts from no live day"
+  },
+  {
+   "id": "2026-12-14-filings-f1-tone",
+   "why": "a study of past dates, not yet run: it starts from no live day"
+  },
+  {
+   "id": "2026-12-14-m7-cheap-arms-survivor-free",
+   "why": "a study of past dates, not yet run: it starts from no live day"
+  },
+  {
+   "id": "2026-12-14-commodity-producer-next-day",
+   "why": "a study of past dates, not yet run: it starts from no live day"
+  },
+  {
+   "id": "2026-12-07-sec-fundamentals-history",
+   "why": "a study of past dates, not yet run: it starts from no live day"
+  },
+  {
+   "id": "2026-12-27-buys2-quality-value-buy",
+   "why": "a study of past dates, not yet run: it starts from no live day"
+  },
+  {
+   "id": "2026-12-13-datafound-j1-filing-reaction",
+   "why": "a study of past dates, not yet run: it starts from no live day"
+  },
+  {
+   "id": "2026-12-23-weak2-stance-maker-entry-history",
+   "why": "a study of past dates, not yet run: it starts from no live day"
+  },
+  {
+   "id": "2026-12-07-crypto-orderflow-forward",
+   "why": "scored on direction only, never as a trade"
+  },
+  {
+   "id": "2026-12-07-attention-accel-forward",
+   "why": "asks how far a stock moves, not which way"
+  },
+  {
+   "id": "2026-12-07-options-ivrank-forward",
+   "why": "asks how far a stock moves, not which way"
+  },
+  {
+   "id": "2026-12-07-props-usage-matchup-forward",
+   "why": "scored as a chance, never as a trade"
+  },
+  {
+   "id": "2026-12-22-outside3-disagreement",
+   "why": "asks how far a price moves, not which way"
+  },
+  {
+   "id": "2026-12-08-sig-16-implied-borrow",
+   "why": "no price rule yet: it waits for data the site does not store"
+  },
+  {
+   "id": "2026-12-08-sig-18-commodity-basis",
+   "why": "no price rule yet: it waits for contract prices the site does not store"
+  }
+ ]
+}
