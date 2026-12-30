@@ -238,6 +238,18 @@ export const DATASETS: readonly Dataset[] = [
     waiting: "built, off: owner decision (/api/jobs?mode=cause-news-on)", waitsOn: "cause-news-mode",
   },
   {
+    // cause3 (2026-12-30): the companies' own news papers for the study of what makes a stock jump. Counts only are ever shown.
+    id: "cause-papers", name: "Companies' own news papers (research only)", what: "Titles and first paragraphs of companies' news papers to the SEC, beside days drawn by lot, for our own study of what makes a stock jump. Never shown.",
+    tables: ["cause_papers"], newest: "select max(read_at) as newest from cause_papers", rule: { kind: "none", why: "read once and kept; it stops when its list is done" },
+    validity: [
+      { id: "closed", text: "papers of 2023 or 2024, which stay closed", sql: "select count(*)::int as bad from cause_papers p join sec_filings f on f.accession = p.accession where f.filed between '2023-01-01' and '2024-12-31'", level: "red" },
+      { id: "clock", text: "papers whose own time is more than a minute from the stored one", sql: "select count(*)::int as bad from cause_papers where abs(off_min) > 1" },
+      { id: "shape", text: "papers set aside because no words were found in them", sql: "select count(*)::int as bad from cause_papers where status = 'aside' and why in ('not in the expected shape', 'no words found in it')" },
+    ],
+    usedBy: "our own research only; on no page", source: "the SEC's own file of each paper, cause-papers.yml, off until switched on; last in line after the other filing readers",
+    waiting: "built, off: owner decision (/api/jobs?mode=cause-papers-on)", waitsOn: "cause-papers-mode",
+  },
+  {
     // rise8 (2026-12-30): which 20 stocks move most like each stock, worked out once a week from stored closes.
     id: "like-movers", name: "Stocks that move alike", what: "For each US stock the site lists, the 20 stocks whose daily moves were most like its own over the last year.",
     tables: ["like_movers"], newest: "select max(made_at) as newest from like_movers", rule: { kind: "hours", hours: 400 },

@@ -406,6 +406,14 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?cause=status|run|clock              cause1: counts; one run of the reader (cause-news.yml); the proof of the times.
 //   /api/jobs?cause=part[&after=UNIT]             cause1: the kept windows WITH headlines, 100 at a time, gzipped, for our own
 //                                                  research only: never into the repository, a log or an artifact.
+//   /api/jobs?mode=cause-papers-on|off            cause3: the companies' own news papers (8-K, not results), read last in line
+//                                                  (off by default).
+//   /api/jobs?papers=status|run                   cause3: counts; one run of the reader (cause-papers.yml).
+//   /api/jobs?papers=enroll&list=drawn[&go=1]     cause3: counts the papers beside the days drawn in cause1 by subject and year;
+//                                                  with go=1 it puts them on the reader's list. No request to the SEC.
+//   POST /api/jobs?papers=enroll&list=all|lot[&go=1]  the same for a list of days sent as text, gzipped (at most 3 MB).
+//   /api/jobs?papers=part[&after=NUMBER]          cause3: the papers read WITH their words, 500 at a time, gzipped, for our own
+//                                                  research only: never into the repository, a log or an artifact.
 //   /api/jobs?rise=status                         rise1: what the 15-year price history holds, by first year and last month, the
 //                                                  work list's state, and the listings that stopped trading. Reads only.
 //   /api/jobs?rise=years                          rows and names a year in each dated store since 2011 (rise/held.server.ts).
@@ -509,6 +517,27 @@ export const Route = createFileRoute("/api/jobs")({
     handlers: {
       POST: async ({ request }) => {
         if (!allowed(request)) return new Response("Not allowed", { status: 401 });
+        if (new URL(request.url).searchParams.get("papers") === "enroll") {
+          // cause3: a list of days (cause1-picks lines, or one session by lot a line), gzipped. Counts; with go=1 it is kept.
+          const { tickWindowOpen } = await import("@/lib/tick-window");
+          if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+          const q = new URL(request.url).searchParams, list = q.get("list");
+          if (list !== "all" && list !== "lot") return Response.json({ ok: false, error: "list is all or lot" }, { status: 400 });
+          const sent = Buffer.from(await request.arrayBuffer());
+          if (sent.length > 3_000_000) return Response.json({ ok: false, error: "at most 3 MB a call" }, { status: 413 });
+          let text = "";
+          try {
+            text = (await import("node:zlib")).gunzipSync(sent, { maxOutputLength: 6_000_000 }).toString("utf8");
+          } catch {
+            return Response.json({ ok: false, error: "the body is not gzipped text" }, { status: 400 });
+          }
+          try {
+            const [{ getSql }, { enroll }] = await Promise.all([import("@/lib/db"), import("@/lib/cause/papers.server")]);
+            return Response.json({ ok: true, ...(await enroll(await getSql(), list, text, q.get("go") === "1")) }, { headers: { "cache-control": "no-store" } });
+          } catch (error) {
+            return Response.json({ ok: false, error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }, { status: 500 });
+          }
+        }
         if (new URL(request.url).searchParams.get("snapshot") === "macro") {
           const { tickWindowOpen } = await import("@/lib/tick-window");
           if (!tickWindowOpen(new Date())) return Response.json({ ok: false, stored: false, why: "outside the database window; send it in the next one" }, { status: 409 });
@@ -852,6 +881,11 @@ export const Route = createFileRoute("/api/jobs")({
             // cause1: past headlines for research (cause/reader.server.ts). Both off by default; the second needs the first.
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]), which = modeArg.startsWith("cause-news-days") ? "cause-news-days" as const : "cause-news" as const;
             return Response.json({ ok: true, [which]: await setSwitch(await getSql(), which, modeArg.endsWith("-on")) });
+          }
+          if (modeArg === "cause-papers-on" || modeArg === "cause-papers-off") {
+            // cause3: the companies' own news papers for research (cause/papers.server.ts). Off by default.
+            const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]);
+            return Response.json({ ok: true, "cause-papers": await setSwitch(await getSql(), "cause-papers", modeArg === "cause-papers-on") });
           }
           if (modeArg === "filings-before-2019-on" || modeArg === "filings-before-2019-off") {
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]);
@@ -2151,6 +2185,18 @@ export const Route = createFileRoute("/api/jobs")({
             if (cause === "clock") return Response.json({ ok: true, ...(await (await import("@/lib/cause/clock.server")).clockCheck(sql, Date.now() + 150_000)) }, noStore);
             if (cause === "part") return new Response(new Uint8Array(await (await import("@/lib/cause/reader.server")).newsPart(sql, (params.get("after") ?? "").slice(0, 40))), { headers: { "content-type": "application/gzip", "cache-control": "no-store" } });
             return Response.json({ ok: false, error: "cause is one of probe, status, run, clock, part" }, { status: 400 });
+          }
+          const papers = params.get("papers");
+          if (papers) {
+            // cause3: the companies' own news papers (research/cause/round3.md). Every answer but part is counts.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const sql = await (await import("@/lib/db")).getSql(), p = await import("@/lib/cause/papers.server"), noStore = { headers: { "cache-control": "no-store" } };
+            if (papers === "status") return Response.json({ ok: true, ...(await p.papersStatus(sql)) }, noStore);
+            if (papers === "run") return Response.json(await p.runPapers(sql), noStore);
+            if (papers === "enroll" && params.get("list") === "drawn") return Response.json({ ok: true, ...(await p.enroll(sql, "drawn", (await import("@/lib/cause/picks")).PICKS, params.get("go") === "1")) }, noStore);
+            if (papers === "part") return new Response(new Uint8Array(await p.papersPart(sql, (params.get("after") ?? "").slice(0, 25))), { headers: { "content-type": "application/gzip", "cache-control": "no-store" } });
+            return Response.json({ ok: false, error: "papers is one of status, run, enroll (list=drawn), part; the lists all and lot are sent by POST" }, { status: 400 });
           }
           const c5 = params.get("catalysts5");
           if (c5) {

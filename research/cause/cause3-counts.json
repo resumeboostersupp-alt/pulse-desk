@@ -1,0 +1,1050 @@
+{
+ "registerId": "2026-12-30-cause3-companies-own-words",
+ "note": "Counts of papers beside days. No price, nothing after a day. Papers are given as at least and at most (see the script's head).",
+ "subjectsRead": [
+  "1.01 agreement",
+  "1.02 agreement ended",
+  "2.01 or 5.01 deal closed, control changed",
+  "7.01 or 8.01 other news"
+ ],
+ "allCompanies": {
+  "2019": {
+   "least": 13552,
+   "most": 18341
+  },
+  "2020": {
+   "least": 17650,
+   "most": 23726
+  },
+  "2021": {
+   "least": 18682,
+   "most": 25763
+  },
+  "2022": {
+   "least": 16110,
+   "most": 22710
+  },
+  "2023": {
+   "least": 17820,
+   "most": 24900
+  },
+  "2024": {
+   "least": 19457,
+   "most": 27420
+  },
+  "2025": {
+   "least": 21868,
+   "most": 30978
+  },
+  "2026": {
+   "least": 23273,
+   "most": 32976
+  }
+ },
+ "scopes": {
+  "drawn": {
+   "moves": 1320,
+   "papersToRead": {
+    "least": 283,
+    "most": 523
+   },
+   "foreignPapersNotRead": 263,
+   "sides": {
+    "jumps": {
+     "2019": {
+      "days": 60,
+      "listHeld": 59,
+      "withNews": 15,
+      "newsWithoutResults": 5,
+      "results": 33,
+      "noPaperAtAll": 17,
+      "foreign6K": 5,
+      "bySubject": {
+       "1.01 agreement": 2,
+       "2.02 results": 33,
+       "7.01 or 8.01 other news": 14,
+       "3.02 private share sale": 1,
+       "5.02 chiefs": 2
+      }
+     },
+     "2020": {
+      "days": 60,
+      "listHeld": 60,
+      "withNews": 10,
+      "newsWithoutResults": 7,
+      "results": 10,
+      "noPaperAtAll": 40,
+      "foreign6K": 2,
+      "bySubject": {
+       "2.02 results": 10,
+       "7.01 or 8.01 other news": 9,
+       "1.01 agreement": 1,
+       "5.02 chiefs": 1
+      }
+     },
+     "2021": {
+      "days": 60,
+      "listHeld": 60,
+      "withNews": 7,
+      "newsWithoutResults": 3,
+      "results": 14,
+      "noPaperAtAll": 39,
+      "foreign6K": 2,
+      "bySubject": {
+       "2.02 results": 14,
+       "7.01 or 8.01 other news": 7,
+       "5.02 chiefs": 3,
+       "1.01 agreement": 2,
+       "3.02 private share sale": 2
+      }
+     },
+     "2022": {
+      "days": 60,
+      "listHeld": 60,
+      "withNews": 8,
+      "newsWithoutResults": 4,
+      "results": 18,
+      "noPaperAtAll": 34,
+      "foreign6K": 4,
+      "bySubject": {
+       "2.02 results": 18,
+       "7.01 or 8.01 other news": 7,
+       "1.01 agreement": 4,
+       "3.02 private share sale": 1,
+       "1.02 agreement ended": 1
+      }
+     },
+     "2025": {
+      "days": 60,
+      "listHeld": 60,
+      "withNews": 11,
+      "newsWithoutResults": 5,
+      "results": 21,
+      "noPaperAtAll": 28,
+      "foreign6K": 5,
+      "bySubject": {
+       "2.02 results": 21,
+       "5.02 chiefs": 1,
+       "7.01 or 8.01 other news": 9,
+       "1.01 agreement": 2
+      }
+     },
+     "2026": {
+      "days": 360,
+      "listHeld": 360,
+      "withNews": 66,
+      "newsWithoutResults": 33,
+      "results": 142,
+      "noPaperAtAll": 170,
+      "foreign6K": 14,
+      "bySubject": {
+       "7.01 or 8.01 other news": 63,
+       "2.02 results": 142,
+       "1.01 agreement": 11,
+       "5.02 chiefs": 11,
+       "3.02 private share sale": 3
+      }
+     },
+     "all years": {
+      "days": 660,
+      "listHeld": 659,
+      "withNews": 117,
+      "newsWithoutResults": 57,
+      "results": 238,
+      "noPaperAtAll": 328,
+      "foreign6K": 32,
+      "bySubject": {
+       "7.01 or 8.01 other news": 109,
+       "2.02 results": 238,
+       "1.01 agreement": 22,
+       "5.02 chiefs": 18,
+       "3.02 private share sale": 7,
+       "1.02 agreement ended": 1
+      }
+     }
+    },
+    "like stocks": {
+     "2019": {
+      "days": 236,
+      "listHeld": 205,
+      "withNews": 12,
+      "newsWithoutResults": 7,
+      "results": 11,
+      "noPaperAtAll": 212,
+      "foreign6K": 4,
+      "bySubject": {
+       "7.01 or 8.01 other news": 12,
+       "2.02 results": 11,
+       "1.01 agreement": 2,
+       "5.02 chiefs": 4,
+       "2.01 or 5.01 deal closed, control changed": 1
+      }
+     },
+     "2020": {
+      "days": 236,
+      "listHeld": 214,
+      "withNews": 10,
+      "newsWithoutResults": 9,
+      "results": 4,
+      "noPaperAtAll": 213,
+      "foreign6K": 7,
+      "bySubject": {
+       "7.01 or 8.01 other news": 8,
+       "1.01 agreement": 2,
+       "3.02 private share sale": 1,
+       "5.02 chiefs": 4,
+       "2.02 results": 4
+      }
+     },
+     "2021": {
+      "days": 204,
+      "listHeld": 197,
+      "withNews": 11,
+      "newsWithoutResults": 10,
+      "results": 7,
+      "noPaperAtAll": 178,
+      "foreign6K": 5,
+      "bySubject": {
+       "5.02 chiefs": 7,
+       "2.02 results": 7,
+       "7.01 or 8.01 other news": 11,
+       "2.01 or 5.01 deal closed, control changed": 1,
+       "1.01 agreement": 2,
+       "1.02 agreement ended": 1
+      }
+     },
+     "2022": {
+      "days": 234,
+      "listHeld": 227,
+      "withNews": 8,
+      "newsWithoutResults": 4,
+      "results": 8,
+      "noPaperAtAll": 217,
+      "foreign6K": 5,
+      "bySubject": {
+       "7.01 or 8.01 other news": 8,
+       "2.02 results": 8,
+       "5.02 chiefs": 1
+      }
+     },
+     "2025": {
+      "days": 220,
+      "listHeld": 217,
+      "withNews": 11,
+      "newsWithoutResults": 9,
+      "results": 13,
+      "noPaperAtAll": 189,
+      "foreign6K": 6,
+      "bySubject": {
+       "2.02 results": 13,
+       "7.01 or 8.01 other news": 8,
+       "1.01 agreement": 3,
+       "5.02 chiefs": 5,
+       "2.01 or 5.01 deal closed, control changed": 1
+      }
+     },
+     "2026": {
+      "days": 1388,
+      "listHeld": 1368,
+      "withNews": 56,
+      "newsWithoutResults": 36,
+      "results": 73,
+      "noPaperAtAll": 1223,
+      "foreign6K": 41,
+      "bySubject": {
+       "7.01 or 8.01 other news": 48,
+       "2.02 results": 73,
+       "1.02 agreement ended": 2,
+       "5.02 chiefs": 24,
+       "1.01 agreement": 10,
+       "3.02 private share sale": 1,
+       "2.01 or 5.01 deal closed, control changed": 1
+      }
+     },
+     "all years": {
+      "days": 2518,
+      "listHeld": 2428,
+      "withNews": 108,
+      "newsWithoutResults": 75,
+      "results": 116,
+      "noPaperAtAll": 2232,
+      "foreign6K": 68,
+      "bySubject": {
+       "7.01 or 8.01 other news": 95,
+       "2.02 results": 116,
+       "1.02 agreement ended": 3,
+       "5.02 chiefs": 45,
+       "1.01 agreement": 19,
+       "3.02 private share sale": 2,
+       "2.01 or 5.01 deal closed, control changed": 4
+      }
+     }
+    },
+    "ordinary days": {
+     "2019": {
+      "days": 235,
+      "listHeld": 202,
+      "withNews": 6,
+      "newsWithoutResults": 6,
+      "results": 7,
+      "noPaperAtAll": 215,
+      "foreign6K": 4,
+      "bySubject": {
+       "7.01 or 8.01 other news": 5,
+       "1.01 agreement": 2,
+       "2.02 results": 7,
+       "5.02 chiefs": 4,
+       "3.02 private share sale": 1
+      }
+     },
+     "2020": {
+      "days": 234,
+      "listHeld": 231,
+      "withNews": 16,
+      "newsWithoutResults": 15,
+      "results": 8,
+      "noPaperAtAll": 202,
+      "foreign6K": 5,
+      "bySubject": {
+       "2.02 results": 8,
+       "7.01 or 8.01 other news": 15,
+       "5.02 chiefs": 7,
+       "1.01 agreement": 4,
+       "3.02 private share sale": 1
+      }
+     },
+     "2021": {
+      "days": 234,
+      "listHeld": 232,
+      "withNews": 13,
+      "newsWithoutResults": 11,
+      "results": 8,
+      "noPaperAtAll": 206,
+      "foreign6K": 8,
+      "bySubject": {
+       "2.02 results": 8,
+       "7.01 or 8.01 other news": 8,
+       "1.01 agreement": 8,
+       "1.02 agreement ended": 1,
+       "3.02 private share sale": 1,
+       "5.02 chiefs": 5
+      }
+     },
+     "2022": {
+      "days": 227,
+      "listHeld": 225,
+      "withNews": 2,
+      "newsWithoutResults": 2,
+      "results": 6,
+      "noPaperAtAll": 211,
+      "foreign6K": 6,
+      "bySubject": {
+       "2.02 results": 6,
+       "5.02 chiefs": 3,
+       "7.01 or 8.01 other news": 2
+      }
+     },
+     "2025": {
+      "days": 219,
+      "listHeld": 217,
+      "withNews": 12,
+      "newsWithoutResults": 10,
+      "results": 6,
+      "noPaperAtAll": 196,
+      "foreign6K": 5,
+      "bySubject": {
+       "7.01 or 8.01 other news": 11,
+       "2.02 results": 6,
+       "3.01 listing notice": 2,
+       "1.01 agreement": 2,
+       "5.02 chiefs": 3
+      }
+     },
+     "2026": {
+      "days": 1317,
+      "listHeld": 1305,
+      "withNews": 49,
+      "newsWithoutResults": 47,
+      "results": 24,
+      "noPaperAtAll": 1210,
+      "foreign6K": 21,
+      "bySubject": {
+       "2.02 results": 24,
+       "5.02 chiefs": 26,
+       "1.01 agreement": 15,
+       "7.01 or 8.01 other news": 40,
+       "2.01 or 5.01 deal closed, control changed": 2,
+       "3.02 private share sale": 2,
+       "1.02 agreement ended": 1
+      }
+     },
+     "all years": {
+      "days": 2466,
+      "listHeld": 2412,
+      "withNews": 98,
+      "newsWithoutResults": 91,
+      "results": 59,
+      "noPaperAtAll": 2240,
+      "foreign6K": 49,
+      "bySubject": {
+       "2.02 results": 59,
+       "5.02 chiefs": 48,
+       "1.01 agreement": 31,
+       "7.01 or 8.01 other news": 81,
+       "2.01 or 5.01 deal closed, control changed": 2,
+       "3.02 private share sale": 5,
+       "1.02 agreement ended": 2,
+       "3.01 listing notice": 2
+      }
+     }
+    },
+    "falls": {
+     "2019": {
+      "days": 60,
+      "listHeld": 49,
+      "withNews": 13,
+      "newsWithoutResults": 6,
+      "results": 25,
+      "noPaperAtAll": 20,
+      "foreign6K": 8,
+      "bySubject": {
+       "2.02 results": 25,
+       "5.02 chiefs": 4,
+       "7.01 or 8.01 other news": 13,
+       "1.01 agreement": 2
+      }
+     },
+     "2020": {
+      "days": 60,
+      "listHeld": 59,
+      "withNews": 5,
+      "newsWithoutResults": 4,
+      "results": 7,
+      "noPaperAtAll": 47,
+      "foreign6K": 2,
+      "bySubject": {
+       "2.02 results": 7,
+       "1.01 agreement": 1,
+       "7.01 or 8.01 other news": 4,
+       "1.02 agreement ended": 1
+      }
+     },
+     "2021": {
+      "days": 60,
+      "listHeld": 59,
+      "withNews": 19,
+      "newsWithoutResults": 11,
+      "results": 24,
+      "noPaperAtAll": 21,
+      "foreign6K": 3,
+      "bySubject": {
+       "2.02 results": 24,
+       "7.01 or 8.01 other news": 18,
+       "1.01 agreement": 1,
+       "5.02 chiefs": 3
+      }
+     },
+     "2022": {
+      "days": 60,
+      "listHeld": 59,
+      "withNews": 10,
+      "newsWithoutResults": 5,
+      "results": 20,
+      "noPaperAtAll": 30,
+      "foreign6K": 5,
+      "bySubject": {
+       "2.02 results": 20,
+       "1.01 agreement": 4,
+       "7.01 or 8.01 other news": 9,
+       "5.02 chiefs": 3,
+       "3.02 private share sale": 1
+      }
+     },
+     "2025": {
+      "days": 60,
+      "listHeld": 59,
+      "withNews": 13,
+      "newsWithoutResults": 3,
+      "results": 28,
+      "noPaperAtAll": 28,
+      "foreign6K": 1,
+      "bySubject": {
+       "2.02 results": 28,
+       "7.01 or 8.01 other news": 12,
+       "5.02 chiefs": 2,
+       "1.01 agreement": 3
+      }
+     },
+     "2026": {
+      "days": 360,
+      "listHeld": 355,
+      "withNews": 73,
+      "newsWithoutResults": 21,
+      "results": 171,
+      "noPaperAtAll": 133,
+      "foreign6K": 34,
+      "bySubject": {
+       "2.02 results": 171,
+       "7.01 or 8.01 other news": 70,
+       "5.02 chiefs": 24,
+       "1.01 agreement": 12,
+       "3.02 private share sale": 3,
+       "1.02 agreement ended": 1
+      }
+     },
+     "all years": {
+      "days": 660,
+      "listHeld": 640,
+      "withNews": 133,
+      "newsWithoutResults": 50,
+      "results": 275,
+      "noPaperAtAll": 279,
+      "foreign6K": 53,
+      "bySubject": {
+       "2.02 results": 275,
+       "7.01 or 8.01 other news": 126,
+       "5.02 chiefs": 36,
+       "1.01 agreement": 23,
+       "3.02 private share sale": 4,
+       "1.02 agreement ended": 2
+      }
+     }
+    }
+   }
+  },
+  "all": {
+   "moves": 11312,
+   "papersToRead": {
+    "least": 2414,
+    "most": 4429
+   },
+   "foreignPapersNotRead": 1766,
+   "sides": {
+    "jumps": {
+     "2019": {
+      "days": 308,
+      "listHeld": 303,
+      "withNews": 62,
+      "newsWithoutResults": 28,
+      "results": 172,
+      "noPaperAtAll": 91,
+      "foreign6K": 16,
+      "bySubject": {
+       "1.01 agreement": 13,
+       "2.02 results": 172,
+       "7.01 or 8.01 other news": 57,
+       "3.02 private share sale": 2,
+       "5.02 chiefs": 15,
+       "1.03 bankruptcy": 1,
+       "3.01 listing notice": 1,
+       "1.02 agreement ended": 1
+      }
+     },
+     "2020": {
+      "days": 1225,
+      "listHeld": 1223,
+      "withNews": 206,
+      "newsWithoutResults": 138,
+      "results": 227,
+      "noPaperAtAll": 790,
+      "foreign6K": 50,
+      "bySubject": {
+       "2.02 results": 227,
+       "7.01 or 8.01 other news": 189,
+       "1.01 agreement": 44,
+       "5.02 chiefs": 50,
+       "3.02 private share sale": 11,
+       "2.01 or 5.01 deal closed, control changed": 1,
+       "1.02 agreement ended": 3,
+       "3.01 listing notice": 2
+      }
+     },
+     "2021": {
+      "days": 864,
+      "listHeld": 864,
+      "withNews": 148,
+      "newsWithoutResults": 91,
+      "results": 189,
+      "noPaperAtAll": 529,
+      "foreign6K": 49,
+      "bySubject": {
+       "2.02 results": 189,
+       "7.01 or 8.01 other news": 139,
+       "5.02 chiefs": 28,
+       "1.01 agreement": 30,
+       "3.02 private share sale": 18,
+       "2.01 or 5.01 deal closed, control changed": 8,
+       "1.02 agreement ended": 2,
+       "3.01 listing notice": 2
+      }
+     },
+     "2022": {
+      "days": 743,
+      "listHeld": 743,
+      "withNews": 119,
+      "newsWithoutResults": 54,
+      "results": 274,
+      "noPaperAtAll": 365,
+      "foreign6K": 43,
+      "bySubject": {
+       "2.02 results": 274,
+       "7.01 or 8.01 other news": 113,
+       "1.01 agreement": 19,
+       "3.02 private share sale": 5,
+       "1.02 agreement ended": 1,
+       "2.01 or 5.01 deal closed, control changed": 3,
+       "5.02 chiefs": 26
+      }
+     },
+     "2025": {
+      "days": 1579,
+      "listHeld": 1579,
+      "withNews": 329,
+      "newsWithoutResults": 164,
+      "results": 569,
+      "noPaperAtAll": 751,
+      "foreign6K": 78,
+      "bySubject": {
+       "2.02 results": 569,
+       "5.02 chiefs": 52,
+       "7.01 or 8.01 other news": 314,
+       "1.01 agreement": 62,
+       "3.02 private share sale": 27,
+       "2.01 or 5.01 deal closed, control changed": 9,
+       "1.02 agreement ended": 6,
+       "3.01 listing notice": 2
+      }
+     },
+     "2026": {
+      "days": 1690,
+      "listHeld": 1689,
+      "withNews": 330,
+      "newsWithoutResults": 150,
+      "results": 602,
+      "noPaperAtAll": 833,
+      "foreign6K": 94,
+      "bySubject": {
+       "7.01 or 8.01 other news": 307,
+       "2.02 results": 602,
+       "1.01 agreement": 60,
+       "5.02 chiefs": 48,
+       "3.02 private share sale": 23,
+       "2.01 or 5.01 deal closed, control changed": 9,
+       "1.02 agreement ended": 5
+      }
+     },
+     "all years": {
+      "days": 6409,
+      "listHeld": 6401,
+      "withNews": 1194,
+      "newsWithoutResults": 625,
+      "results": 2033,
+      "noPaperAtAll": 3359,
+      "foreign6K": 330,
+      "bySubject": {
+       "7.01 or 8.01 other news": 1119,
+       "2.02 results": 2033,
+       "1.01 agreement": 228,
+       "5.02 chiefs": 219,
+       "3.02 private share sale": 86,
+       "2.01 or 5.01 deal closed, control changed": 30,
+       "1.02 agreement ended": 18,
+       "1.03 bankruptcy": 1,
+       "3.01 listing notice": 7
+      }
+     }
+    },
+    "like stocks": {
+     "2019": {
+      "days": 1284,
+      "listHeld": 1129,
+      "withNews": 55,
+      "newsWithoutResults": 34,
+      "results": 74,
+      "noPaperAtAll": 1130,
+      "foreign6K": 32,
+      "bySubject": {
+       "7.01 or 8.01 other news": 47,
+       "2.02 results": 74,
+       "1.01 agreement": 10,
+       "5.02 chiefs": 20,
+       "2.01 or 5.01 deal closed, control changed": 2,
+       "1.02 agreement ended": 2,
+       "3.02 private share sale": 1
+      }
+     },
+     "2020": {
+      "days": 4192,
+      "listHeld": 3841,
+      "withNews": 260,
+      "newsWithoutResults": 229,
+      "results": 111,
+      "noPaperAtAll": 3689,
+      "foreign6K": 103,
+      "bySubject": {
+       "7.01 or 8.01 other news": 230,
+       "1.01 agreement": 44,
+       "3.02 private share sale": 6,
+       "5.02 chiefs": 94,
+       "2.02 results": 111,
+       "1.02 agreement ended": 6,
+       "2.01 or 5.01 deal closed, control changed": 7
+      }
+     },
+     "2021": {
+      "days": 2512,
+      "listHeld": 2418,
+      "withNews": 128,
+      "newsWithoutResults": 103,
+      "results": 85,
+      "noPaperAtAll": 2225,
+      "foreign6K": 65,
+      "bySubject": {
+       "5.02 chiefs": 49,
+       "2.02 results": 85,
+       "7.01 or 8.01 other news": 103,
+       "2.01 or 5.01 deal closed, control changed": 1,
+       "1.01 agreement": 32,
+       "1.02 agreement ended": 5,
+       "3.02 private share sale": 4
+      }
+     },
+     "2022": {
+      "days": 2758,
+      "listHeld": 2657,
+      "withNews": 96,
+      "newsWithoutResults": 69,
+      "results": 142,
+      "noPaperAtAll": 2463,
+      "foreign6K": 63,
+      "bySubject": {
+       "7.01 or 8.01 other news": 85,
+       "2.02 results": 142,
+       "5.02 chiefs": 30,
+       "1.01 agreement": 22,
+       "1.02 agreement ended": 2,
+       "3.02 private share sale": 3,
+       "2.01 or 5.01 deal closed, control changed": 4
+      }
+     },
+     "2025": {
+      "days": 5024,
+      "listHeld": 4944,
+      "withNews": 234,
+      "newsWithoutResults": 158,
+      "results": 257,
+      "noPaperAtAll": 4440,
+      "foreign6K": 123,
+      "bySubject": {
+       "2.02 results": 257,
+       "7.01 or 8.01 other news": 204,
+       "1.01 agreement": 57,
+       "5.02 chiefs": 79,
+       "2.01 or 5.01 deal closed, control changed": 6,
+       "3.02 private share sale": 12,
+       "3.01 listing notice": 2,
+       "1.02 agreement ended": 2
+      }
+     },
+     "2026": {
+      "days": 5560,
+      "listHeld": 5498,
+      "withNews": 259,
+      "newsWithoutResults": 163,
+      "results": 306,
+      "noPaperAtAll": 4916,
+      "foreign6K": 133,
+      "bySubject": {
+       "7.01 or 8.01 other news": 230,
+       "2.02 results": 306,
+       "1.02 agreement ended": 6,
+       "5.02 chiefs": 77,
+       "1.01 agreement": 55,
+       "3.02 private share sale": 14,
+       "2.01 or 5.01 deal closed, control changed": 11
+      }
+     },
+     "all years": {
+      "days": 21330,
+      "listHeld": 20487,
+      "withNews": 1032,
+      "newsWithoutResults": 756,
+      "results": 975,
+      "noPaperAtAll": 18863,
+      "foreign6K": 519,
+      "bySubject": {
+       "7.01 or 8.01 other news": 899,
+       "2.02 results": 975,
+       "1.02 agreement ended": 23,
+       "5.02 chiefs": 349,
+       "1.01 agreement": 220,
+       "3.02 private share sale": 40,
+       "2.01 or 5.01 deal closed, control changed": 31,
+       "3.01 listing notice": 2
+      }
+     }
+    },
+    "ordinary days": {
+     "2019": {
+      "days": 1321,
+      "listHeld": 1150,
+      "withNews": 49,
+      "newsWithoutResults": 41,
+      "results": 36,
+      "noPaperAtAll": 1203,
+      "foreign6K": 28,
+      "bySubject": {
+       "7.01 or 8.01 other news": 36,
+       "1.01 agreement": 18,
+       "2.02 results": 36,
+       "5.02 chiefs": 19,
+       "3.02 private share sale": 5,
+       "2.01 or 5.01 deal closed, control changed": 2
+      }
+     },
+     "2020": {
+      "days": 4164,
+      "listHeld": 4007,
+      "withNews": 201,
+      "newsWithoutResults": 163,
+      "results": 107,
+      "noPaperAtAll": 3784,
+      "foreign6K": 62,
+      "bySubject": {
+       "2.02 results": 107,
+       "7.01 or 8.01 other news": 168,
+       "5.02 chiefs": 73,
+       "1.01 agreement": 57,
+       "3.02 private share sale": 6,
+       "2.01 or 5.01 deal closed, control changed": 3,
+       "1.02 agreement ended": 6,
+       "3.01 listing notice": 1
+      }
+     },
+     "2021": {
+      "days": 2824,
+      "listHeld": 2785,
+      "withNews": 109,
+      "newsWithoutResults": 84,
+      "results": 66,
+      "noPaperAtAll": 2573,
+      "foreign6K": 58,
+      "bySubject": {
+       "2.02 results": 66,
+       "7.01 or 8.01 other news": 91,
+       "1.01 agreement": 32,
+       "1.02 agreement ended": 4,
+       "3.02 private share sale": 14,
+       "5.02 chiefs": 58,
+       "2.01 or 5.01 deal closed, control changed": 2
+      }
+     },
+     "2022": {
+      "days": 2751,
+      "listHeld": 2703,
+      "withNews": 60,
+      "newsWithoutResults": 49,
+      "results": 50,
+      "noPaperAtAll": 2559,
+      "foreign6K": 70,
+      "bySubject": {
+       "2.02 results": 50,
+       "5.02 chiefs": 35,
+       "7.01 or 8.01 other news": 48,
+       "1.01 agreement": 13,
+       "1.02 agreement ended": 5,
+       "3.02 private share sale": 1
+      }
+     },
+     "2025": {
+      "days": 4948,
+      "listHeld": 4895,
+      "withNews": 226,
+      "newsWithoutResults": 191,
+      "results": 122,
+      "noPaperAtAll": 4506,
+      "foreign6K": 78,
+      "bySubject": {
+       "7.01 or 8.01 other news": 199,
+       "2.02 results": 122,
+       "3.01 listing notice": 3,
+       "1.01 agreement": 52,
+       "5.02 chiefs": 98,
+       "3.02 private share sale": 11,
+       "1.02 agreement ended": 4,
+       "2.01 or 5.01 deal closed, control changed": 4
+      }
+     },
+     "2026": {
+      "days": 5145,
+      "listHeld": 5117,
+      "withNews": 200,
+      "newsWithoutResults": 175,
+      "results": 100,
+      "noPaperAtAll": 4745,
+      "foreign6K": 82,
+      "bySubject": {
+       "2.02 results": 100,
+       "5.02 chiefs": 79,
+       "1.01 agreement": 52,
+       "7.01 or 8.01 other news": 168,
+       "2.01 or 5.01 deal closed, control changed": 9,
+       "3.02 private share sale": 6,
+       "1.02 agreement ended": 5
+      }
+     },
+     "all years": {
+      "days": 21153,
+      "listHeld": 20657,
+      "withNews": 845,
+      "newsWithoutResults": 703,
+      "results": 481,
+      "noPaperAtAll": 19370,
+      "foreign6K": 378,
+      "bySubject": {
+       "2.02 results": 481,
+       "5.02 chiefs": 362,
+       "1.01 agreement": 224,
+       "7.01 or 8.01 other news": 710,
+       "2.01 or 5.01 deal closed, control changed": 20,
+       "3.02 private share sale": 43,
+       "1.02 agreement ended": 24,
+       "3.01 listing notice": 4
+      }
+     }
+    },
+    "falls": {
+     "2019": {
+      "days": 365,
+      "listHeld": 317,
+      "withNews": 93,
+      "newsWithoutResults": 35,
+      "results": 188,
+      "noPaperAtAll": 109,
+      "foreign6K": 29,
+      "bySubject": {
+       "2.02 results": 188,
+       "5.02 chiefs": 29,
+       "7.01 or 8.01 other news": 87,
+       "1.01 agreement": 12,
+       "1.03 bankruptcy": 2,
+       "1.02 agreement ended": 1,
+       "3.02 private share sale": 2,
+       "2.01 or 5.01 deal closed, control changed": 2,
+       "3.01 listing notice": 1
+      }
+     },
+     "2020": {
+      "days": 910,
+      "listHeld": 835,
+      "withNews": 122,
+      "newsWithoutResults": 86,
+      "results": 134,
+      "noPaperAtAll": 644,
+      "foreign6K": 40,
+      "bySubject": {
+       "2.02 results": 134,
+       "1.01 agreement": 27,
+       "7.01 or 8.01 other news": 111,
+       "1.02 agreement ended": 2,
+       "5.02 chiefs": 21,
+       "3.02 private share sale": 4,
+       "2.01 or 5.01 deal closed, control changed": 1
+      }
+     },
+     "2021": {
+      "days": 585,
+      "listHeld": 568,
+      "withNews": 130,
+      "newsWithoutResults": 77,
+      "results": 198,
+      "noPaperAtAll": 269,
+      "foreign6K": 37,
+      "bySubject": {
+       "2.02 results": 198,
+       "7.01 or 8.01 other news": 122,
+       "1.01 agreement": 19,
+       "5.02 chiefs": 21,
+       "1.02 agreement ended": 5,
+       "3.02 private share sale": 5
+      }
+     },
+     "2022": {
+      "days": 715,
+      "listHeld": 691,
+      "withNews": 144,
+      "newsWithoutResults": 56,
+      "results": 318,
+      "noPaperAtAll": 287,
+      "foreign6K": 50,
+      "bySubject": {
+       "2.02 results": 318,
+       "1.01 agreement": 20,
+       "7.01 or 8.01 other news": 137,
+       "5.02 chiefs": 32,
+       "3.02 private share sale": 6,
+       "2.01 or 5.01 deal closed, control changed": 2
+      }
+     },
+     "2025": {
+      "days": 1108,
+      "listHeld": 1083,
+      "withNews": 245,
+      "newsWithoutResults": 95,
+      "results": 526,
+      "noPaperAtAll": 402,
+      "foreign6K": 76,
+      "bySubject": {
+       "2.02 results": 526,
+       "7.01 or 8.01 other news": 226,
+       "5.02 chiefs": 63,
+       "1.01 agreement": 45,
+       "2.01 or 5.01 deal closed, control changed": 6,
+       "3.02 private share sale": 8,
+       "1.02 agreement ended": 5,
+       "3.01 listing notice": 1
+      }
+     },
+     "2026": {
+      "days": 1220,
+      "listHeld": 1209,
+      "withNews": 263,
+      "newsWithoutResults": 85,
+      "results": 563,
+      "noPaperAtAll": 471,
+      "foreign6K": 97,
+      "bySubject": {
+       "2.02 results": 563,
+       "7.01 or 8.01 other news": 248,
+       "5.02 chiefs": 79,
+       "1.01 agreement": 42,
+       "3.02 private share sale": 11,
+       "1.02 agreement ended": 7,
+       "2.01 or 5.01 deal closed, control changed": 2
+      }
+     },
+     "all years": {
+      "days": 4903,
+      "listHeld": 4703,
+      "withNews": 997,
+      "newsWithoutResults": 434,
+      "results": 1927,
+      "noPaperAtAll": 2182,
+      "foreign6K": 329,
+      "bySubject": {
+       "2.02 results": 1927,
+       "7.01 or 8.01 other news": 931,
+       "5.02 chiefs": 245,
+       "1.01 agreement": 165,
+       "3.02 private share sale": 36,
+       "1.02 agreement ended": 20,
+       "1.03 bankruptcy": 2,
+       "2.01 or 5.01 deal closed, control changed": 13,
+       "3.01 listing notice": 2
+      }
+     }
+    }
+   }
+  }
+ }
+}
