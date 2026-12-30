@@ -5,7 +5,8 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { buildGraph, tabRoots } from "./reach.mjs";
-import { FEED_RULES } from "../../src/lib/feed-classes.ts";
+import { FEED_RULES as RULES } from "../../src/lib/feed-classes.ts";
+import { PARSERS } from "../../src/lib/parser-versions.ts";
 import { FEED_SOURCES } from "../../src/lib/feed-sources.ts";
 import { feedMaxAgeHours } from "../../src/lib/source-watch.ts";
 import { DATASETS } from "../../src/lib/data-status/registry.ts";
@@ -14,6 +15,8 @@ import { TAB_IDS } from "../../src/lib/nav.ts";
 import { TAB_SOURCES, sourceId } from "../../src/lib/tab-freshness.ts";
 import { verdictFor, verdictState } from "../../src/lib/test-ledger.ts";
 
+// Copies a job of their own keeps have no feed rule; the list of parsers names them.
+const FEED_RULES = [...RULES, ...Object.keys(PARSERS).filter((k) => !RULES.some((r) => r.key === k || (r.prefix && k.startsWith(r.key)))).map((key) => ({ key, cls: "no feed rule: kept by a job of its own", everyMs: NaN }))];
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const at = (p) => `${root}research/src22/${p}`;
 const json = (p) => JSON.parse(readFileSync(p, "utf8"));
@@ -67,7 +70,7 @@ const users = (id) => ({ tabs: tabs.filter((t) => t.inputs.includes(id)).map((t)
 const more = (id) => { const h = hand.inputs[id] ?? {}; return { backup: h.backup ?? "none written down", backupTried: h.tried ?? "no", ...(h.note ? { note: h.note } : {}) }; };
 const inputs = [
   ...FEED_RULES.map((r) => ({
-    id: r.key, kind: "feed", publisher: FEED_SOURCES[r.key.replace(/^feed:/, "").split(":")[0]] ?? r.hosts?.join(", ") ?? "see the reader", hosts: r.hosts ?? [], class: r.cls, everyHours: Math.round(r.everyMs / 36e3) / 100,
+    id: r.key, kind: "feed", publisher: FEED_SOURCES[r.key.replace(/^feed:/, "").split(":")[0]] ?? r.hosts?.join(", ") ?? "see the reader", hosts: r.hosts ?? [], class: r.cls, everyHours: Number.isFinite(r.everyMs) ? Math.round(r.everyMs / 36e3) / 100 : null,
     alarmHours: feedMaxAgeHours(r.key), lastRead: read.get(r.key)?.lastRead ?? null, state: read.get(r.key)?.state ?? null, ...more(r.key), ...users(r.key),
   })),
   ...DATASETS.map((d) => ({ id: `data:${d.id}`, kind: "stored data", name: d.name, publisher: d.source, rule: d.rule, usedBy: d.usedBy, ...(d.waiting ? { waiting: d.waiting } : {}), ...more(`data:${d.id}`), ...users(`data:${d.id}`) })),
