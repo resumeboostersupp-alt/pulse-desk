@@ -376,6 +376,11 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  (sources2 round 2): newest vintage known at or before `before`.
 //   /api/jobs?marketstack=asof&before=ISO[&series=intraday-1min|index|bond|commodity][&ids=A,B]   the stored as-of
 //                                                  series for models: only rows known at or before `before`.
+//   /api/jobs?rise=status                         rise1: what the 15-year price history holds, by first year and last month, the
+//                                                  work list's state, and the listings that stopped trading. Reads only.
+//   /api/jobs?rise=bars[&after=X|&symbols=A,B][&raw=1]   the checked reader (rise/bars.ts): the next US listings after X with
+//                                                  open, high, low, close and volume on today's share basis, refused days and
+//                                                  doubts, gzipped (scripts/rise1-fetch.mjs). Database window only.
 //   /api/jobs?marketstack=display&name=on|research                 whether passed figures may be shown.
 //   /api/jobs?marketstack=clear                   forgets "not on this plan" marks and pauses (after a plan change).
 //   /api/jobs?marketstack=accuracy-again          runs the accuracy comparison again from the start.
@@ -1949,6 +1954,22 @@ export const Route = createFileRoute("/api/jobs")({
             }
             if (rg === "purge") return Response.json({ ok: true, note: await h.purgeRevgrowthStore(sql) });
             return Response.json({ ok: false, error: "revgrowth is one of run, status, results, rows, purge" }, { status: 400 });
+          }
+          const rise = params.get("rise");
+          if (rise) {
+            // rise1: the checked reader of the stored 15-year price history (rise/bars.server.ts), for the project's own
+            // studies. Store reads only, inside the database window; its rows never go to the repository or an artifact.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/rise/bars.server")]);
+            const sql = await getSql();
+            if (rise === "status") return Response.json({ ok: true, ...(await m.barsStatus(sql)) }, { headers: { "cache-control": "no-store" } });
+            if (rise === "bars") {
+              const symbols = (params.get("symbols") ?? "").split(",").map((s) => s.trim().toUpperCase()).filter((s) => /^[A-Z0-9][A-Z0-9.-]{0,19}$/.test(s));
+              const body = await m.barsPage(sql, (params.get("after") ?? "").slice(0, 20), { ...(symbols.length ? { symbols } : {}), raw: params.get("raw") === "1" });
+              return new Response(new Uint8Array(body), { headers: { "content-type": "application/gzip", "cache-control": "no-store" } });
+            }
+            return Response.json({ ok: false, error: "rise is one of status, bars" }, { status: 400 });
           }
           const c5 = params.get("catalysts5");
           if (c5) {
