@@ -106,7 +106,8 @@ Faults of fact, each seen in the code and in those stored lists:
    All four gaps shrank and two vanished. This is a difference between two readings, not a result.
 2. **Best bets prices Kalshi from the slow list.** For 8 of its 15 Kalshi rows the site already held a price from 21:33
    when the list was made at 21:39, and used one from 19:08 or 19:38. The prices themselves had moved by 0.1¢ at most. The
-   larger harm: a pair is only looked at when its two reads are under two hours apart, so all 152 matched pairs of 13:09 were gone at 21:39.
+   larger harm: a pair is only looked at when its two reads are under two hours apart. The Kalshi reads were 2 hours or more
+   behind, which is the likely reason that the 152 matched pairs of 13:09 were 0 at 21:39.
 3. **PredictIt's last trade is taken as a chance read now** (`crowd-sources.ts` takes both kinds `contractChance` gives; that
    function's own note says a last trade can be days old and must not be counted). Its fields of candidates are not made
    to add up to one either.
