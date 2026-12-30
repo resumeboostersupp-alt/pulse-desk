@@ -203,7 +203,7 @@ test("coins are not asked for before 10:00 UTC, when the day's close is often st
   const sql = (await migratedDb()) as Sql;
   await R.setReadingsMode(sql, true, NOW);
   let asked = 0;
-  const deps = { pauseMs: 0, budgetMs: 60_000, pairs: async () => [], spy, fetch: async () => (asked++, json(chart("2027-01-11"))) };
+  const deps = { pauseMs: 0, budgetMs: 60_000, pairs: async () => [], spy, fetch: async () => (asked++, json(chart("2027-01-11", false))) };
   assert.match(await R.collectReadings(sql, { ...deps, now: Date.parse("2027-01-12T09:59:00Z") }), /coins 2027-01-11: asked for from 10:00 UTC/);
   assert.equal(asked, 0);
   await R.collectReadings(sql, { ...deps, now: Date.parse("2027-01-12T10:00:00Z") });
