@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Clearer words on the bet tabs",
+    changes: [
+      { kind: "fix", text: "On Kalshi, Polymarket and Both exchanges, the first line no longer says live prices are being asked for on pages that never ask. It says when the newest stored price was read, and that Questions asks for live ones." },
+      { kind: "fix", text: "A set of bets that locks in less than Treasury bills would earn is no longer marked green or moved to the top. When no set beats Treasury bills, the page says so first." },
+      { kind: "fix", text: "Our record at this price\" now says a result is too close to the price to tell apart, where it said \"about even\" beside a loss." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Kalshi and Polymarket prices show their own age",
     changes: [
       { kind: "fix", text: "On Kalshi, Polymarket and Both exchanges, a price now shows its own age. Before, an event's row could say \"1 min ago\" for a price read over an hour earlier, because another outcome of the same event had just been read." },
