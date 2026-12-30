@@ -26,7 +26,7 @@ import { NowCell } from "@/components/ui/now-cell";
 import { Status } from "@/components/ui/status";
 import { Tooltip } from "@/components/ui/tooltip";
 import { SiteLink, TestLink, TickerLink } from "@/components/ui/site-link";
-import { closesText } from "@/components/ui/bet-format";
+import { whenText } from "@/lib/plain/say-b";
 import { fmtPrice, fmtSigned, fmtSignedPct } from "@/components/ui/format";
 import { trustBadgeOfState } from "@/lib/plain/trust";
 
@@ -93,7 +93,7 @@ function BetLine({ r, record, recorded }: { r: BetRow & { risk: RiskItem[] }; re
         {r.rank != null && <span className="num text-muted">#{r.rank}</span>}
         <strong className={w.firm ? "text-up" : ""}>{w.text}</strong>
         {r.url ? <a className="font-medium underline-offset-2 hover:underline" href={r.url} target="_blank" rel="noreferrer">{r.title}</a> : <span className="font-medium">{r.title}</span>}
-        <span className="text-xs text-muted">{VENUE[r.venue] ?? r.venue} · {closesText(r.closesAt)}</span>
+        <span className="text-xs text-muted">{VENUE[r.venue] ?? r.venue} · {whenText({ venue: r.venue, key: r.eventId, closesAt: r.closesAt, now: Date.now(), title: r.title })}</span>
       </div>
       {r.side && r.cost != null ? (
         <p className="mt-1 text-sm">

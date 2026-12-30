@@ -4,7 +4,7 @@
 // had set aside. Every place that says "lock-in" asks here. A pair nobody checked is not accepted. Pure.
 
 /** What the page's rule check says of a pair: `same` only when it accepts the two listings as one bet. */
-export type PairCheck = { same: boolean; /** What differs, or what cannot be confirmed, in a full sentence. */ words: string };
+export type PairCheck = { same: boolean; /** What differs, or what cannot be confirmed, in a full sentence. */ words: string; /** Set when the two rules pay on different things (bet-terms.ts paysApart): two bets, so not even their prices are set against each other. */ apart?: true };
 
 export const UNCHECKED: PairCheck = { same: false, words: "The two listings' rules have not been set side by side here." };
 export const DEADLINE_WORDS = "The two questions were matched on their words; their rules were not compared.";

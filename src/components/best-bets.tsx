@@ -17,6 +17,7 @@ import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
 import { DetailDrawer } from "@/components/ui/detail-drawer";
+import { RuleMark } from "@/components/bet-terms";
 import { TestLink } from "@/components/ui/site-link";
 import { MediaSection } from "@/components/bet-media-sections";
 import { OutsideViewSection } from "@/components/bet-outside-view";
@@ -47,14 +48,17 @@ function LegLine({ l, lead }: { l: Leg; lead?: string }) {
   );
 }
 
-function Rules({ rules }: { rules: RuleSide[] }) {
+/** What a stored close is, against now: a start is never called a close, and a passed one says so (kpm5). */
+const closeWord = (iso: string, starts: boolean) => (Date.parse(iso) <= Date.now() ? (starts ? "Was due to start" : "Its stated close has passed:") : starts ? "Starts" : "Closes");
+
+function Rules({ rules, starts }: { rules: RuleSide[]; starts?: string[] }) {
   if (!rules.length) return <span className="text-muted">The check that kept this set compared its legs; open each leg on the exchange for its rule.</span>;
   return (
     <>
       {rules.map((r) => (
         <span key={r.venue} className="block">
           {r.words}
-          {r.closesAt ? <span className="text-muted"> Closes {et(r.closesAt)}.</span> : <span className="text-muted"> No close time stored.</span>}
+          {r.closesAt ? <span className="text-muted"> {closeWord(r.closesAt, starts?.includes(r.venue) ?? false)} {et(r.closesAt)}.</span> : <span className="text-muted"> No close time stored.</span>}
           {r.rule ? <span className="block border-l-2 border-border pl-2 text-muted">{VENUE[r.venue]}&apos;s rule begins: “{r.rule}”</span> : null}
         </span>
       ))}
@@ -115,7 +119,7 @@ function RowBody({ r }: { r: BestBet }) {
       <p className="text-xs"><span className="font-medium">If right:</span> {r.payoff.line}</p>
       <p className="text-xs"><span className="font-medium">What would make it wrong:</span> {r.wrongIf}</p>
       <p className="text-xs">
-        <span className="font-medium">How it settles:</span> <Rules rules={r.rules} />
+        <span className="font-medium">How it settles:</span> <Rules rules={r.rules} starts={r.starts} />
         {r.comparable ? <span className={`block ${r.comparable.verdict === "same" ? "text-muted" : "text-warn"}`}>{r.comparable.words}</span> : null}
       </p>
       <p className="text-xs text-muted">
@@ -141,6 +145,7 @@ function Row({ r, onOpen }: { r: BestBet; onOpen: () => void }) {
         <strong>{r.lead}</strong>
         <span className="font-medium">{r.outcome || (r.setLegs.length ? "the whole set" : "this question, yes or no")}</span>
         <span className="detail-only"><Pill tone={r.tested.badge === "Passed" ? "up" : r.tested.badge === "Did not pass" ? "down" : "muted"} dot title={r.tested.record}>{r.tested.badge}</Pill></span>
+        <RuleMark clash={r.clash} />
         {r.stale && <span className="rounded-full border border-warn/50 px-2 py-0.5 text-xs font-medium text-warn">stale quote</span>}
       </div>
       {/* Simple: what it says, what it means, how much to trust it, and what would make it wrong. Detailed: every line, as before. */}
@@ -151,6 +156,8 @@ function Row({ r, onOpen }: { r: BestBet; onOpen: () => void }) {
       <div className="detail-only mt-1 space-y-1">
         <RowBody r={r} />
       </div>
+      {/* kpm5: in full on the row, since a tooltip cannot be read on a phone. */}
+      {r.clash?.length ? <p className="mt-1 text-xs text-warn" data-rule-clash="">{r.clash.join(" ")}</p> : null}
       <CheapLeg r={r} />
       <button type="button" data-best={r.key} aria-haspopup="dialog" onClick={onOpen} className="mt-1 min-h-11 text-xs text-primary hover:underline sm:min-h-8">
         Media, experts against the public, and the outside view of this outcome →

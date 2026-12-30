@@ -38,9 +38,14 @@ export function BetTerms({ venue, terms: read, closesAt, clash, of, url, reading
   );
 }
 
+/** The short mark on a line: the name and the rule that pays say different things (kpm4 on the market's line; kpm5 on every list). The sentences are read in full once the line is opened. */
+export const RuleMark = ({ clash }: { clash: string[] | undefined }) => (clash?.length ? <span className="text-warn" title={clash.join(" ")} data-rule-mark="">· name and rule differ</span> : null);
+
 /** What two exchanges' stored rules show to be different about the same bet. */
-export function PairRules({ diff }: { diff: string[] | undefined }) {
+export function PairRules({ diff, kind }: { diff: string[] | undefined; kind?: "pays" | "rules" | "close" }) {
   if (!diff) return <span className="text-muted">The rules may differ: they could not be set side by side here.</span>;
   if (!diff.length) return <span className="text-muted">No difference was seen in the rules stored for both; that is not proof they settle alike.</span>;
-  return <span className="text-warn" data-pair-diff="">The stored rules differ: {diff.join(" ")}</span>;
+  // kpm5: a later stated close is not another bet; it is said, and not in the colour of a warning about what pays.
+  if (kind === "close") return <span className="text-muted" data-pair-diff="close">No difference was seen in what the two pay on. {diff.join(" ")}</span>;
+  return <span className="text-warn" data-pair-diff={kind ?? ""}>{kind === "pays" ? "These are two different bets" : "The stored rules differ"}: {diff.join(" ")}</span>;
 }

@@ -11,7 +11,8 @@ import { Status } from "@/components/ui/status";
 import { Fold } from "@/components/ui/fold";
 import { BetTerms, PairRules } from "@/components/bet-terms";
 import { closeIsStart, etWords } from "@/lib/plain/bet-terms-words";
-import { breakEven, chancePct, closesText, money, orderFee, stakeFeeRate, storedWhen } from "@/components/ui/bet-format";
+import { whenText } from "@/lib/plain/say-b";
+import { breakEven, chancePct, money, orderFee, stakeFeeRate, stampET, storedWhen } from "@/components/ui/bet-format";
 import { RealCostText } from "@/components/real-cost";
 import { realCosts } from "@/lib/real-cost";
 import { leaderOf } from "@/lib/bets";
@@ -71,7 +72,7 @@ function History({ points: all, label, venue, questionKey, near, mood, closed, e
   const span = Math.max(1, (pts[pts.length - 1].t - pts[0].t) / 1000);
   const lastMs = points.at(-1)!.t * 1000;
   const pct = (v: number) => `${(v * 100).toFixed(v < 0.1 && v > 0 ? 1 : 0)}%`;
-  const dayTime = (t: number) => new Date(t).toLocaleString("en-US", span < 3 * 86400 ? { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" } : { month: "short", day: "numeric" });
+  const dayTime = (t: number) => new Date(t).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", ...(span < 3 * 86400 ? { hour: "numeric", minute: "2-digit" } : {}) });
   // Volume bars: Kalshi's daily candles carry the contracts traded; Polymarket's price history carries none.
   const w = 560;
   const volumes = points.filter((x) => typeof x.v === "number" && x.v >= 0 && x.t >= t0);
@@ -224,7 +225,7 @@ function StoredMarks({ detail }: { detail: BetDetail }) {
                       <td className="py-1 pr-2 text-right">{m.price == null ? "–" : cents(m.price)}</td>
                       <td className="py-1 pr-2 text-right">{m.bid == null ? "–" : cents(m.bid)}</td>
                       <td className="py-1 pr-2 text-right">{m.ask == null ? "–" : cents(m.ask)}</td>
-                      <td className="py-1 text-right" suppressHydrationWarning>{Number.isFinite(t) ? new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "–"}</td>
+                      <td className="py-1 text-right" suppressHydrationWarning>{Number.isFinite(t) ? stampET(m.markedAt) : "–"}</td>
                     </tr>
                   );
                 })}
@@ -276,7 +277,7 @@ export function BetDetailPanel({ venue, questionKey }: { venue: string; question
   return (
     <div className="min-w-0 space-y-4 border-t border-border bg-bg px-3 py-4 sm:px-4">
       <p className="text-sm text-muted" suppressHydrationWarning>
-        {detail.closesAt && !detail.closed ? <span className="text-fg/80">{closesText(detail.closesAt)} ({etWords(detail.closesAt)}, the exchange's stated {closeIsStart(detail.venue, detail.terms, detail.closesAt) ? "end, which is when the event starts" : "time"}). </span> : null}
+        {detail.closesAt && !detail.closed ? <span className="text-fg/80">{whenText({ venue: detail.venue, key: detail.outcomes?.[0]?.id ?? "", closesAt: detail.closesAt, now: Date.now(), title: detail.title, starts: closeIsStart(detail.venue, detail.terms, detail.closesAt) })} ({etWords(detail.closesAt)}, the exchange's stated {closeIsStart(detail.venue, detail.terms, detail.closesAt) ? "end, which is when the event starts" : "time"}). </span> : null}
         {detail.closed ? <span className="text-down">This question has closed; the figures below are its last quotes and nothing is on offer. </span> : null}
         {detail.live ? `Asked of ${VENUE[detail.venue] ?? "the exchange"} at ${quotedAt(detail.at, true)}.` : detail.note || `These are the stored quotes from ${storedSpan(detail)}.`}
         {stale > 0 ? ` ${stale} of the ${outcomes.length} outcomes listed were not in its answer and show a stored quote, marked "stored" with its own time.` : ""}
@@ -290,7 +291,7 @@ export function BetDetailPanel({ venue, questionKey }: { venue: string; question
       </p>
 
       <BetTerms venue={detail.venue} terms={detail.terms} closesAt={outcomes.find((o) => o.outcome === detail.termsOf)?.closesAt ?? detail.closesAt} clash={detail.clash} of={outcomes.length > 1 ? detail.termsOf : undefined} url={detail.url} />
-      {detail.pairDiff ? <p className="text-sm">{outcomes.length > 1 ? `${detail.termsOf} is` : "This is"} also listed on {VENUE[other]}. <PairRules diff={detail.pairDiff} /></p> : null}
+      {detail.pairDiff ? <p className="text-sm">{outcomes.length > 1 ? `${detail.termsOf} is` : "This is"} also listed on {VENUE[other]}. <PairRules diff={detail.pairDiff} kind={detail.pairKind} /></p> : null}
 
       <Prediction detail={detail} questionKey={questionKey} />
 

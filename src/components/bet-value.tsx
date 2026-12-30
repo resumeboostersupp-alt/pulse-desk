@@ -20,11 +20,10 @@ import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
-import { closesText } from "@/components/ui/bet-format";
 import { RealCostText } from "@/components/real-cost";
 import { MediaSection, ReadingChip, SentimentSection } from "@/components/bet-media-sections";
 import { TestLink } from "@/components/ui/site-link";
-import { FEW_SOURCES, coverageChipText, coverageWords, gameWhenText } from "@/lib/plain/say-b";
+import { FEW_SOURCES, coverageChipText, coverageWords, whenText } from "@/lib/plain/say-b";
 import { betHeadline, perDollar } from "@/lib/plain/bet-line";
 import { ViewChip } from "@/components/bet-outside-view";
 import { SORT_WORD, VIEW_SORTS, type ViewRow, type ViewSort } from "@/lib/bet-outside/view-board";
@@ -38,6 +37,7 @@ import { BetFacts, BetMoodChip, BetMove } from "@/components/ui/bet-card-line";
 import { ReadAt } from "@/components/ui/read-at";
 import { MAX_COMPARE_AGE_MIN, legAges, notCompared, sameRead } from "@/lib/quote-age";
 import { VerdictBadge, VerdictLines } from "@/components/bet-verdict";
+import { RuleMark } from "@/components/bet-terms";
 import type { CardVerdict } from "@/lib/bet-value.server";
 import { useCollectorTick } from "@/lib/use-visible-poll";
 
@@ -123,7 +123,7 @@ const DT = "text-[11px] font-semibold uppercase tracking-wider text-muted";
 /** A card with its cross-exchange gaps on old quotes set aside (bet-value.ts currentCard). */
 type ShownCard = ReturnType<typeof currentCard>;
 
-function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }: { card: ShownCard; paths: ValueBoard["paths"]; reading: ValueBoard["readings"][string] | undefined; onEdge?: () => void; showVenue: boolean; luck?: { read: number; beat: number; byLuck: number }; verdict?: CardVerdict | null; ladder?: Ladder }) {
+function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder, clash, starts }: { card: ShownCard; clash?: string[]; /** Its stated end is when the event starts. */ starts?: boolean; paths: ValueBoard["paths"]; reading: ValueBoard["readings"][string] | undefined; onEdge?: () => void; showVenue: boolean; luck?: { read: number; beat: number; byLuck: number }; verdict?: CardVerdict | null; ladder?: Ladder }) {
   const p = card.pick;
   const otherVenue = card.venue === "kalshi" ? "Polymarket" : "Kalshi";
   const anyOther = card.outcomes.some((o) => o.other);
@@ -134,7 +134,9 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }
   // The pick's price on each exchange, with the fee and its own age; which is cheaper is said only while both are recent (kpm1).
   const there = p?.there ?? null;
   const versus = compareVenues(p, card.venue, Date.now());
-  const why = versus.state === "old" ? notCompared(versus.legs, Date.now()) : null;
+  const why = versus.state === "old" ? notCompared(versus.legs, Date.now()) : versus.state === "apart" ? versus.words : null;
+  // kpm5: "cheaper" is only of use when it is the same bet, so what is not confirmed about the two rules stands beside it.
+  const unsure = versus.state === "cheaper" && there?.check && !there.check.same ? there.check.words : null;
   const cheaper = (venue: string) => (versus.state === "cheaper" && versus.venue === venue ? " · cheaper" : "");
   const pays = (c: number | null) => (c != null && c > 0 && c < 1 ? `$${(1 / c).toFixed(2)}` : "–");
   return (
@@ -143,7 +145,7 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }
         <p className="text-xs text-muted" suppressHydrationWarning>
           {card.subject}
           {showVenue ? ` · ${VENUE[card.venue]}` : ""}
-          {card.onBoth ? ` · also on ${otherVenue}` : ""} · <span suppressHydrationWarning>{lower(gameWhenText(card.venue, card.eventId, card.closesAt, Date.now()) ?? closesText(card.closesAt))}</span> · {usd(card.dollarsDay)} traded today{card.openInterest != null ? ` · ${count(card.openInterest)} open interest` : ""}
+          {card.onBoth ? ` · also on ${otherVenue}` : ""} · <span suppressHydrationWarning>{lower(whenText({ venue: card.venue, key: card.eventId, closesAt: card.closesAt, now: Date.now(), title: card.title, starts }))}</span> · {usd(card.dollarsDay)} traded today{card.openInterest != null ? ` · ${count(card.openInterest)} open interest` : ""}
         </p>
         <h3 className="mt-0.5 text-base font-semibold leading-snug">
           {card.url ? (
@@ -177,12 +179,13 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }
             )}
           </div>
           <div className="min-w-0">
-            <dt className={DT}>{versus.state === "old" ? "Cost after fees" : "Cheapest after fees"}</dt>
+            <dt className={DT}>{versus.state === "old" || versus.state === "apart" ? "Cost after fees" : "Cheapest after fees"}</dt>
             <dd className="mt-0.5" suppressHydrationWarning>
               {p && cost != null ? (
                 <>
                   <span className="font-mono">{cents1(versus.state === "cheaper" ? versus.cost : cost)}</span> <span className="text-[12px] text-muted">{versus.state === "same" ? "on both" : `on ${VENUE[versus.state === "cheaper" ? versus.venue : card.venue]}`}</span>
                   {why ? <span className="block text-[12px] text-muted" data-not-compared="">{why}</span> : null}
+                  {unsure ? <span className="block text-[12px] text-warn" data-pair-unsure="">{unsure}</span> : null}
                 </>
               ) : (
                 <span className="text-[13px] text-muted">{p ? "Nobody is selling it right now" : "–"}</span>
@@ -222,6 +225,13 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }
             )}
           </p>
         )}
+        {/* kpm5: what pays is the rule, not the name; said in full here. */}
+        {clash?.length ? (
+          <div className="mt-2 text-[13px] text-warn" data-rule-clash="">
+            {clash.slice(0, 3).map((w) => <p key={w}>{w}</p>)}
+            {clash.length > 3 ? <p>{clash.length - 3} more of its outcomes differ from their rule; open the market to read each.</p> : null}
+          </div>
+        ) : null}
         {ladder ? (
           <LadderRow ladder={ladder} />
         ) : reading?.view ? (
@@ -250,7 +260,7 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }
         {p && cost != null && (
           <div className="-mx-4 overflow-x-auto">
             <table className="w-full min-w-[24rem] text-left text-[13px] tabular-nums">
-              <caption className="px-4 pb-1 text-left text-xs text-muted">{p.label}{p.line ? ` on "${p.line}"` : ""}, one share; read both exchanges' rules before comparing.</caption>
+              <caption className="px-4 pb-1 text-left text-xs text-muted">{p.label}{p.line ? ` on "${p.line}"` : ""}, one share{versus.state === "apart" ? "; the two exchanges list different bets" : "; read both exchanges' rules before comparing"}.</caption>
               <thead className="text-xs text-muted">
                 <tr>
                   <th scope="col" className="px-4 py-1 font-normal">Exchange</th>
@@ -318,7 +328,7 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }
         {card.outcomeCount > card.outcomes.length && <p className="text-xs text-muted">The top {card.outcomes.length} of {card.outcomeCount} {card.exclusive ? "outcomes" : "lines"}; the full list is under "Every open question".</p>}
         <Fold summary="The card in full sentences" hint="the record, the price and the caveats" className="-mx-4">
           <div className="space-y-1.5 text-[13px]" suppressHydrationWarning>
-            {p && betHeadline(p, { exclusive: card.exclusive, when: lower(gameWhenText(card.venue, card.eventId, card.closesAt, Date.now()) ?? closesText(card.closesAt)) }) ? <p>{betHeadline(p, { exclusive: card.exclusive, when: lower(gameWhenText(card.venue, card.eventId, card.closesAt, Date.now()) ?? closesText(card.closesAt)) })}</p> : null}
+            {p && betHeadline(p, { exclusive: card.exclusive, when: lower(whenText({ venue: card.venue, key: card.eventId, closesAt: card.closesAt, now: Date.now(), title: card.title, starts })) }) ? <p>{betHeadline(p, { exclusive: card.exclusive, when: lower(whenText({ venue: card.venue, key: card.eventId, closesAt: card.closesAt, now: Date.now(), title: card.title, starts })) })}</p> : null}
             {p && <p className="text-muted">The market's own favourite, not an edge: buying the favourite has not beaten the price after costs in any test here (edge ledger, 2026-12-08).</p>}
             {p && p.breakEven != null && (
               <p>
@@ -520,7 +530,7 @@ function CoverageChip({ media: m }: { media: ValueBoard["readings"][string]["med
   );
 }
 
-function EventLine({ card, reading, row, showVenue, verdict, ladder }: { card: ShownCard; reading: ValueBoard["readings"][string] | undefined; row?: ViewRow; showVenue: boolean; verdict?: CardVerdict | null; ladder?: Ladder }) {
+function EventLine({ card, reading, row, showVenue, verdict, ladder, clash, starts }: { card: ShownCard; clash?: string[]; /** Its stated end is when the event starts. */ starts?: boolean; reading: ValueBoard["readings"][string] | undefined; row?: ViewRow; showVenue: boolean; verdict?: CardVerdict | null; ladder?: Ladder }) {
   const p = card.pick;
   const move = p ? card.outcomes.find((o) => o.label === p.label)?.changeDay : null;
   return (
@@ -537,6 +547,8 @@ function EventLine({ card, reading, row, showVenue, verdict, ladder }: { card: S
           className="text-xs"
           venue={card.venue}
           eventKey={card.eventId}
+          title={card.title}
+          starts={starts}
           closesAt={card.closesAt}
           dollarsDay={card.dollarsDay}
           showVenue={showVenue}
@@ -549,6 +561,7 @@ function EventLine({ card, reading, row, showVenue, verdict, ladder }: { card: S
               {/* kpm1: a gap left out for its quotes' age says so, with both ages, so it does not read as "no difference". */}
               {card.money.length === 0 && card.aged[0]?.legs ? <span data-not-compared="" title="A gap between the two exchanges showed at the stored prices, but one of them is too old to act on.">{notCompared(card.aged[0].legs, Date.now())}</span> : null}
               {card.site.state === "pick" && <span className="shrink-0 rounded-full border border-up/50 px-1.5 text-[11px] font-medium text-up" title="A registered test passed for this kind of question; open the card for the pick and its test.">site pick</span>}
+              <RuleMark clash={clash} />
               {reading && <CoverageChip media={reading.media} />}
               {reading?.media.mood ? <BetMoodChip mood={{ word: reading.media.mood.word, n: reading.media.mood.n, label: reading.media.mood.label }} /> : null}
               {reading && <span className="hidden shrink-0 min-[1700px]:inline"><ReadingChip reading={reading} /></span>}
@@ -840,14 +853,14 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
                   rowKey={(c) => c.key}
                   title={(c) => c.title}
                   eyebrow={(c) => `${c.subject} · ${VENUE[c.venue]}`}
-                  summary={(c) => <EventLine card={c} reading={board.readings?.[c.key]} row={board.viewRows?.[c.key]} showVenue={venue === "both"} verdict={board.verdicts?.[c.key]} ladder={board.ladders?.[c.key]} />}
-                  detail={(c) => <Card card={c} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} luck={luck} verdict={board.verdicts?.[c.key]} ladder={board.ladders?.[c.key]} />}
+                  summary={(c) => <EventLine card={c} reading={board.readings?.[c.key]} row={board.viewRows?.[c.key]} showVenue={venue === "both"} verdict={board.verdicts?.[c.key]} ladder={board.ladders?.[c.key]} clash={board.clash?.[c.key]} starts={board.starts?.includes(c.key)} />}
+                  detail={(c) => <Card card={c} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} luck={luck} verdict={board.verdicts?.[c.key]} ladder={board.ladders?.[c.key]} clash={board.clash?.[c.key]} starts={board.starts?.includes(c.key)} />}
                 />
               </>
             ) : board.cards.length ? (
               <div className="grid gap-3 xl:grid-cols-2">
                 {cards.map((c) => (
-                  <Card key={c.key} card={c} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} luck={luck} verdict={board.verdicts?.[c.key]} ladder={board.ladders?.[c.key]} />
+                  <Card key={c.key} card={c} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} luck={luck} verdict={board.verdicts?.[c.key]} ladder={board.ladders?.[c.key]} clash={board.clash?.[c.key]} starts={board.starts?.includes(c.key)} />
                 ))}
               </div>
             ) : (

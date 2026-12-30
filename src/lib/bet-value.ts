@@ -553,7 +553,7 @@ export type MarketPick = {
   /** When this very price was read: an event's other outcomes can be read an hour apart (kpm1). */
   seenAt?: string | null;
   /** The same side on the other exchange, where the same question is on both: its price, fee, the two together, and when it was read. */
-  there?: { venue: string; ask: number; fee: number; cost: number; seenAt: string | null; real?: RealCost } | null;
+  there?: { venue: string; ask: number; fee: number; cost: number; seenAt: string | null; real?: RealCost; /** kpm5: the rule check of the two listings. */ check?: PairCheck } | null;
   /** What the side really costs, with the shares it is worked out for (kpm3-c). Absent from a board kept before it. */
   real?: RealCost | null;
 };
@@ -564,11 +564,14 @@ export type VenueCompare =
   | { state: "one" }
   /** A quote is older than the verdicts' limit, or its time is not known: neither is called cheaper. */
   | { state: "old"; legs: QuoteLeg[] }
+  /** The two rules pay on different things (kpm5): neither is the cheaper way to buy the same bet. */
+  | { state: "apart"; words: string }
   | { state: "same"; legs: QuoteLeg[] }
   | { state: "cheaper"; venue: string; cost: number; legs: QuoteLeg[] };
 
 export function compareVenues(p: Pick<MarketPick, "breakEven" | "seenAt" | "there"> | null, venue: string, now: number): VenueCompare {
   if (!p || p.breakEven == null || !p.there) return { state: "one" };
+  if (p.there.check?.apart) return { state: "apart", words: p.there.check.words };
   const legs: QuoteLeg[] = [{ venue, at: p.seenAt }, { venue: p.there.venue, at: p.there.seenAt }];
   if (tooOldToCompare(legs, now)) return { state: "old", legs };
   if (Math.abs(p.there.cost - p.breakEven) <= EPS) return { state: "same", legs };
@@ -669,7 +672,7 @@ export function partialField(rows: Pick<CardBet, "price" | "exclusive">[]): numb
   return cover && !cover.whole ? cover.total : null;
 }
 
-export function marketPick(rows: CardBet[], exclusive: boolean, otherFor: (r: CardBet) => OtherSide | null): MarketPick | null {
+export function marketPick(rows: CardBet[], exclusive: boolean, otherFor: (r: CardBet) => (OtherSide & { check?: PairCheck }) | null): MarketPick | null {
   const priced = rows.filter((r) => r.price != null);
   if (!priced.length) return null;
   if (partialField(rows) != null) return null;
@@ -703,7 +706,7 @@ export function marketPick(rows: CardBet[], exclusive: boolean, otherFor: (r: Ca
   const c = other ? sideCost(side, other) : null;
   if (other && c != null) {
     const far = realCost(other.venue, c, side === "yes" ? other.askSize : other.bidSize, other.feeRate);
-    if (far) there = { venue: other.venue, ask: c, fee: far.fee, cost: far.cost, seenAt: other.seenAt, real: far };
+    if (far) there = { venue: other.venue, ask: c, fee: far.fee, cost: far.cost, seenAt: other.seenAt, real: far, ...(other.check ? { check: other.check } : {}) };
   }
   return { label, line, side, marketId: from.id, chance, ask, fee, breakEven, seenAt: from.seenAt, there, real };
 }
@@ -908,7 +911,7 @@ export function buildCards(rows: CardBet[], opts: { venue: "kalshi" | "polymarke
   // neither moves its event up.
   const shownMoney = new Map(kept.map((c) => [c, c.money.some((m) => gapCurrent(m, opts.now) && worthMore(m)) ? 1 : 0]));
   for (const c of kept) {
-    const d = gameDayOf(c.venue, c.eventId, c.closesAt);
+    const d = gameDayOf(c.venue, c.eventId, c.closesAt, c.title);
     played.set(c, d != null && d < today ? 1 : 0);
   }
   return kept.sort((a, b) => (played.get(a) as number) - (played.get(b) as number) || (shownMoney.get(b) as number) - (shownMoney.get(a) as number) || b.dollarsDay - a.dollarsDay || a.key.localeCompare(b.key));

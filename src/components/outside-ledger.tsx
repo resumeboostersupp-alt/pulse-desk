@@ -1,3 +1,4 @@
+import { stampET } from "@/components/ui/bet-format";
 import { CheapYesLine } from "@/components/cheap-yes-line";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -9,12 +10,7 @@ const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarke
 const pts = (x: number) => (x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0);
 const signed = (x: number) => fmtSignedPct(x, 1);
 const cents = (x: number | null | undefined) => (x == null || !Number.isFinite(Number(x)) ? "–" : `${pts(Number(x))}¢`);
-/** A stored time on the visitor's clock; the stored text itself when it is not a time; "–" when there is none. */
-const when = (iso: string | null | undefined) => {
-  if (typeof iso !== "string" || !iso.trim()) return "–";
-  const t = Date.parse(iso);
-  return Number.isFinite(t) ? new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : iso.trim().slice(0, 40);
-};
+const when = (iso: string | null | undefined) => stampET(iso);
 /** A log-loss score to three places, or "–". */
 const loss = (x: number | null | undefined) => (typeof x === "number" && Number.isFinite(x) ? x.toFixed(3) : "–");
 
@@ -94,7 +90,7 @@ export function OutsideLedger({ only }: { only?: string }) {
                       </span>
                       <CheapYesLine venue={g.venue} side={g.side} price={g.price} className="max-w-sm" />
                       <span className="block text-muted" suppressHydrationWarning>
-                        Read {when(g.at)} · closes {when(g.closesAt)}
+                        Read {when(g.at)} · stated close {when(g.closesAt)}
                       </span>
                     </td>
                     <td className="px-2 py-1.5 text-muted">

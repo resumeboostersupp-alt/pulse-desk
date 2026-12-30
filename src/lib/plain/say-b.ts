@@ -4,7 +4,9 @@
 import { inHundredWords, placeOnly } from "./scale.ts";
 import { trustFor, type Trust, type TrustKind } from "./trust.ts";
 import { dayShort } from "./dates.ts";
-import { gameDayOf, gameState, dayWords } from "../game-day.ts";
+import { TWO_SIDES, gameDayOf, gameStartOf, gameState, dayWords } from "../game-day.ts";
+import { stateWords } from "../bet-card.ts";
+import { closesText } from "../../components/ui/bet-format.ts";
 import type { PlainLine } from "./say.ts";
 
 const fin = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
@@ -217,13 +219,37 @@ export function coverageChipText(n: number | null | undefined): string {
 
 /**
  * When a Kalshi game is decided, in place of its close time (the market stays open about three days after the game):
- * "Game on Dec 15; settles after the result", "Game today (Dec 13); …", "Played Dec 12; waiting for the official
- * result". Null for anything that is not a game, which keeps its close time. `key` is a question key ("e:" or "b:"
- * and the ticker) or a ticker.
+ * "Game on Dec 15; settles after the result", "Game today (Dec 13); …", "Game was on Dec 12; no result stored yet"
+ * (kpm5: it read "Played", which a game put off, or still going past midnight, is not). A start time in the ticker is
+ * said, in New York time. Null for anything that is not a game, which keeps its close time. `key` is a question key
+ * ("e:" or "b:" and the ticker) or a ticker; `title`, where the caller has it, must name two sides.
  */
-export function gameWhenText(venue: string, key: string, closesAt: string | null, nowMs: number): string | null {
-  const day = gameDayOf(venue, key.replace(/^[eb]:/, ""), closesAt);
+export function gameWhenText(venue: string, key: string, closesAt: string | null, nowMs: number, title?: string | null): string | null {
+  const id = key.replace(/^[eb]:/, "");
+  const day = gameDayOf(venue, id, closesAt, title);
   if (!day) return null;
   const state = gameState(day, nowMs);
-  return state === "played" ? `Played ${dayWords(day)}; waiting for the official result` : state === "today" ? `Game today (${dayWords(day)}); settles after the result` : `Game on ${dayWords(day)}; settles after the result`;
+  if (state === "played") return `Game was on ${dayWords(day)}; no result stored yet`;
+  const start = gameStartOf(id);
+  if (start && Date.parse(start) <= nowMs) return `Game was due to start at ${clockET(start)}; settles after the result`;
+  return state === "today" ? `Game today (${dayWords(day)}${start ? `, ${clockET(start)}` : ""}); settles after the result` : `Game on ${dayWords(day)}${start ? `, ${clockET(start)}` : ""}; settles after the result`;
 }
+const clockET = (iso: string) => `${new Date(iso).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })} ET`;
+
+/**
+ * What a row says about when, in one order everywhere (kpm5): an event that starts at its stated end (`starts`, from the
+ * listing's own rules: closeIsStart), a close that has passed, a game's day, else the close. A start is never called an end.
+ */
+export function whenText(o: { venue: string; key: string; closesAt: string | null; now: number; title?: string | null; starts?: boolean }): string {
+  if (o.starts && o.closesAt) {
+    const t = Date.parse(o.closesAt);
+    if (t <= o.now) return `Was due to start ${dayTimeET(o.closesAt)}; settles after the result`;
+    return closesText(o.closesAt, o.now).replace(/^Closes/, "Starts");
+  }
+  // Polymarket gives many games their start as the stated end and others a day or a week later; with no start in the stored
+  // rules the site cannot tell which, so it says so instead of calling it a close.
+  if (o.venue === "polymarket" && o.closesAt && o.title && TWO_SIDES.test(o.title))
+    return Date.parse(o.closesAt) <= o.now ? "Past its stated end; the game may still be on" : `${closesText(o.closesAt, o.now).replace(/^Closes/, "Stated end")} (may be the game's start)`;
+  return stateWords(o.venue, o.closesAt, o.now) ?? gameWhenText(o.venue, o.key, o.closesAt, o.now, o.title) ?? closesText(o.closesAt, o.now);
+}
+const dayTimeET = (iso: string) => `${new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ET`;

@@ -220,8 +220,10 @@ export type Comparable = { verdict: "same" | "differ" | "not comparable"; words:
  * Whether two listings of "the same" question are the same bet, as far as stored facts can show. "same" needs both
  * to name a source, the two names to be one source, and the closes within a day. Anything else names the specific
  * difference. A verdict of "same" is the strongest the stored text allows, and the rule texts are shown beside it.
+ * `pays` (kpm5, bet-terms.ts pairParts): what the two rules pay on differently, in sentences; any of it means two bets,
+ * whatever the sources say. A later close alone is not called another bet: on the pairs read by hand it never was one.
  */
-export function comparable(k: Pick<Fact, "settles" | "closesAt">, p: Pick<Fact, "settles" | "closesAt">): Comparable {
+export function comparable(k: Pick<Fact, "settles" | "closesAt">, p: Pick<Fact, "settles" | "closesAt">, pays: readonly string[] = []): Comparable {
   const r = compareRules(k, p);
   const differences: string[] = [];
   const ks = (k.settles ?? "").trim();
@@ -231,9 +233,9 @@ export function comparable(k: Pick<Fact, "settles" | "closesAt">, p: Pick<Fact, 
   const gap = r.closeGapHours;
   if (gap != null && gap > 24) differences.push(`the two close ${gap >= 48 ? `${Math.round(gap / 24)} days` : `${Math.round(gap)} hours`} apart`);
   if (gap == null) differences.push("one listing has no close time stored");
-  const verdict: Comparable["verdict"] = r.source === "different" || (gap != null && gap > 24) ? "differ" : r.source === "unknown" || gap == null ? "not comparable" : "same";
-  const words = verdict === "same" ? `Same bet as far as the stored rules show: both name ${ks}, and the two close ${gap! < 1 ? "within the hour" : `${Math.round(gap!)} hours apart`}. Read both rules before relying on it.` : verdict === "differ" ? `Not the same bet: ${differences.join("; ")}.` : `Cannot be shown to be the same bet: ${differences.join("; ")}.`;
-  return { verdict, words, differences };
+  const verdict: Comparable["verdict"] = pays.length > 0 || r.source === "different" || (gap != null && gap > 24) ? "differ" : r.source === "unknown" || gap == null ? "not comparable" : "same";
+  const words = verdict === "same" ? `Same bet as far as the stored rules show: both name ${ks}, and the two close ${gap! < 1 ? "within the hour" : `${Math.round(gap!)} hours apart`}. Read both rules before relying on it.` : pays.length ? `Not the same bet. ${pays.join(" ")}${differences.length ? ` Also: ${differences.join("; ")}.` : ""}` : verdict === "differ" ? `${r.source === "different" ? "Not the same bet" : "Not confirmed as the same bet"}: ${differences.join("; ")}.` : `Cannot be shown to be the same bet: ${differences.join("; ")}.`;
+  return { verdict, words, differences: [...pays, ...differences] };
 }
 
 /** Whether a one-winner question's stored outcomes are the whole question (dataaudit M4): shared with the event cards. */
@@ -295,10 +297,10 @@ export function withSeriesSource<F extends Pick<Fact, "venue" | "eventId" | "id"
 
 /** The rule check of a matched pair from a board's own rows, the Kalshi listing first, with Kalshi's series sources (kpm5): the check above, for the boards and cards. */
 export const pairCheckOf =
-  (kept: SeriesSources | null | undefined) =>
+  (kept: SeriesSources | null | undefined, pays?: ReadonlyMap<string, readonly string[]> | null) =>
   (k: { id: string; eventId?: string; settles?: string | null; closesAt?: string | null }, p: { settles?: string | null; closesAt?: string | null }): PairCheck => {
-    const c = comparable(withSeriesSource({ venue: "kalshi", id: k.id, eventId: k.eventId ?? "", settles: k.settles ?? "", closesAt: k.closesAt ?? null }, kept), { settles: p.settles ?? "", closesAt: p.closesAt ?? null });
-    return { same: c.verdict === "same", words: c.words };
+    const c = comparable(withSeriesSource({ venue: "kalshi", id: k.id, eventId: k.eventId ?? "", settles: k.settles ?? "", closesAt: k.closesAt ?? null }, kept), { settles: p.settles ?? "", closesAt: p.closesAt ?? null }, pays?.get(k.id));
+    return { same: c.verdict === "same", words: c.words, ...(pays?.get(k.id)?.length ? { apart: true as const } : {}) };
   };
 
 // ------------------------------------------------------------------ rows
@@ -308,6 +310,10 @@ export type Leg = { venue: VenueId; side: "yes" | "no"; id: string; url: string;
 
 export type BestBet = {
   key: string;
+  /** kpm5: where the listing's name and its rule say different things (rule-marks.server.ts); absent when none was seen. Shown only: no order reads it. */
+  clash?: string[];
+  /** kpm5: the exchanges whose stated end is when the event starts, by the listing's own rules; never called a close. */
+  starts?: VenueId[];
   /** True for a model row whose reference only leans this way: its own range reaches the price. Ranked under every flag. */
   lean?: boolean;
   rank: number;
@@ -410,7 +416,7 @@ const older = (a: number | null, b: number | null) => (a == null || b == null ? 
 export const staleLine = (ageMin: number | null, limit: number = BEST_BETS_RULE.staleMinutes) => (ageMin == null ? "The quote's time is not stored: treat the price as stale." : ageMin > limit ? `Stale: the quote was read ${agoWords(ageMin)}, so this row is ranked lower and the price may be gone.` : null);
 const sizeWords = (l: Leg) => (l.size != null ? `about ${Math.round(l.size).toLocaleString("en-US")} shares at that price` : "size at that price not stored");
 
-export type PairIn = { key: string; kalshi: Fact; polymarket: Fact };
+export type PairIn = { key: string; kalshi: Fact; polymarket: Fact; /** What the two rules pay on differently, in sentences (kpm5); empty or absent when nothing was seen. */ pays?: readonly string[] };
 export type OutsideIn = { venue: VenueId; eventId: string; read: Pick<OutsideSummary, "rows" | "state"> };
 export type MediaIn = { state: string; n7: number; stance: Array<{ outcomeId: string | null; balance: StanceBalance }>; /** When the reading was written (bet_media.at); missing or older than the rule's limit counts as no reading. */ at?: string | null };
 
@@ -444,7 +450,7 @@ const fk = (venue: string, id: string) => `${venue}|${id}`;
 /** A matched pair that may not be listed, with the specific reason; null when the two are the same bet with live books. */
 export function setAsideOf(p: PairIn, now: number): SetAside | null {
   const { kalshi: k, polymarket: q } = p;
-  const cmp = comparable(k, q);
+  const cmp = comparable(k, q, p.pays);
   const ky = sideCost(quoteOf(k), "yes");
   const kn = sideCost(quoteOf(k), "no");
   const py = sideCost(quoteOf(q), "yes");
@@ -540,7 +546,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
     const pairHead = { key: fk(k.venue, k.eventId || k.id), title: k.event };
     headOf.set(fk(k.venue, k.id), pairHead);
     headOf.set(fk(q.venue, q.id), pairHead);
-    const cmp = comparable(k, q);
+    const cmp = comparable(k, q, p.pays);
     const rules = [ruleSide(k), ruleSide(q)];
     const allow = noise(k) + noise(q);
     const age = older(ageMinutes(k.seenAt, now), ageMinutes(q.seenAt, now));

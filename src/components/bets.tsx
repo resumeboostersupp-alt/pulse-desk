@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { leaderOf, listLine, shutLast } from "@/lib/bets";
 import { loadBetGaps, loadBetRecord, loadLiveQuotes, loadQuestionMarks, loadQuestions, type QuestionMarks, type QuestionsResult } from "@/lib/bets.functions";
 import { BetDetailPanel } from "@/components/bet-detail";
+import { RuleMark } from "@/components/bet-terms";
 import { VerdictBadge, VerdictLines } from "@/components/bet-verdict";
 import { BetFacts, BetMoodChip, BetMove } from "@/components/ui/bet-card-line";
 import { short as shortCount } from "@/lib/bet-card";
@@ -95,6 +96,8 @@ export function Question({ row, pending = false, rank, open, onToggle, watched, 
               className="mt-1"
               venue={row.venue}
               eventKey={row.key}
+              title={row.title}
+              starts={row.starts}
               closesAt={row.closesAt}
               volumeDay={row.volumeDay}
               // Kalshi contracts are valued at the price only for a single bet; a field's contracts span many prices.
@@ -106,6 +109,7 @@ export function Question({ row, pending = false, rank, open, onToggle, watched, 
                 <>
                   {typeof row.volume === "number" && Number.isFinite(row.volume) && row.volume > 0 ? <span>· {amount(row.venue, row.volume)} since it opened</span> : null}
                   <BetMoodChip mood={row.mood} />
+                  <RuleMark clash={row.clash} />
                   {shut ? <span className="rounded bg-surface-2 px-1 text-xs text-fg/80" title="The exchange answered the live check and said this outcome is not trading now: a game paused in play, or a market closed before the stored list was re-read. It is moved to the end of the page until it trades again or leaves the list.">{shutWords(row.venue, shutWhy ?? "not trading")}</span> : stored ? <span className="rounded bg-surface-2 px-1 text-xs text-muted" title="The exchange did not give a live price for this question just now">stored price</span> : null}
                 </>
               }
@@ -347,7 +351,7 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra, frame }:
         show(page, lastLive.current);
         if (page.marksPending && page.rows.length) {
           setMarks((m) => ({ reading: true, by: m.by }));
-          fetchMarks({ data: { rows: page.rows.map((row) => ({ venue: row.venue, key: row.key, ids: row.top.slice(0, 1).map((o) => String(o.id)) })) } })
+          fetchMarks({ data: { rows: page.rows.map((row) => ({ venue: row.venue, key: row.key, ids: row.top.map((o) => String(o.id)) })) } })
             .catch(() => null)
             .then((by) => live && setMarks((m) => ({ reading: false, by: by ?? m.by })));
         } else setMarks({ reading: false, by: {} });

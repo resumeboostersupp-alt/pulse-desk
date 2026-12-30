@@ -13,7 +13,7 @@ import { Pill, type PillTone } from "@/components/ui/pill";
 import { Chance } from "@/components/ui/chance";
 import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
-import { closesText } from "@/components/ui/bet-format";
+import { closesText, stampET } from "@/components/ui/bet-format";
 import { BetWrong } from "@/components/bet-wrong";
 import { SegmentedControl } from "@/components/ui/segmented";
 import { FavouriteQuote, lineNow } from "@/components/favourite-quote";
@@ -29,12 +29,7 @@ const closes = (iso: string | null) => {
   return text.charAt(0).toLowerCase() + text.slice(1);
 };
 const signedPct = (x: number) => fmtSignedPct(x, Math.abs(x) < 0.1 ? 1 : 0, "–");
-/** A stored time on the visitor's clock; the stored text itself when it is not a time; "–" when there is none. */
-const stamp = (iso: string | null | undefined) => {
-  if (typeof iso !== "string" || !iso.trim()) return "–";
-  const t = Date.parse(iso);
-  return Number.isFinite(t) ? new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : iso.trim().slice(0, 40);
-};
+const stamp = (iso: string | null | undefined) => stampET(iso);
 /**
  * When the question is decided and when it stops trading, apart where the exchange says they differ (a Kalshi game
  * market closes up to two weeks after the game; "closes in 14 days" on game day read as wrong).
@@ -44,7 +39,7 @@ function whenText(w: PicksBoard["winners"][number], now: number): string {
   const event = w.quote?.close?.eventTime ?? null;
   if (!event) return closes(close);
   const t = Date.parse(event);
-  const head = t <= now ? "the event's time has passed, waiting to settle" : closesText(event, now).replace(/^Closes in/, "event due in");
+  const head = t <= now ? "the event's time has passed; no result stored yet" : closesText(event, now).replace(/^Closes in/, "event due in");
   return `${head} · trading ${closes(close)}`;
 }
 /** The headline return: at the ask after the fee on a 100-contract order (the money line), else the stored figure. */
@@ -223,7 +218,7 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
                           {g.event}
                         </a>
                         <span className="block text-muted" suppressHydrationWarning>
-                          {g.side === "yes" ? "Yes" : "No"} on "{g.outcome}"{only ? "" : ` · ${VENUE[g.venue] ?? g.venue}`} · read {stamp(g.at)} · closes {stamp(g.closesAt)}
+                          {g.side === "yes" ? "Yes" : "No"} on "{g.outcome}"{only ? "" : ` · ${VENUE[g.venue] ?? g.venue}`} · read {stamp(g.at)} · stated close {stamp(g.closesAt)}
                         </span>
                       </td>
                       <td className="py-1 pr-2 text-muted">{g.source}</td>

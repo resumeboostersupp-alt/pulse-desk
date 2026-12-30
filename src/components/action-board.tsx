@@ -195,7 +195,7 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
 
       <div className="grid gap-px border-t border-border bg-border sm:grid-cols-3">
         <GoTile onClick={() => onGo("bets")} eyebrow="Kalshi and Polymarket" title="A prediction on every bet, and prices that disagree">
-          The same bet priced differently on the two exchanges, with how many dollars each gap can lock in. {betsBacktest.paid.length === 0 ? "Buying the favourite did not pay in a test here." : ""}
+          Questions priced differently on the two exchanges, and whether the two rules are one bet. {betsBacktest.paid.length === 0 ? "Buying the favourite did not pay in a test here." : ""}
         </GoTile>
         <GoTile onClick={() => onGo("holdings")} eyebrow="What you hold" title="Each holding against its line">
           Add what you own and the page shows where each stands and the price at which its trend reading would flip.
