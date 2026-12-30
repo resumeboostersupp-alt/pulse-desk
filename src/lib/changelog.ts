@@ -8,6 +8,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-30",
+    title: "What a pass may say, everywhere",
+    changes: [
+      { kind: "fix", text: "Kalshi and Polymarket cards no longer show how a test is doing before it is judged. They show how many bets are graded." },
+      { kind: "fix", text: "A \"passed\" chip now stands only beside what its test judged. A test of how big a move is can no longer mark a list as passed for which way it goes." },
+      { kind: "fix", text: "Best buys says what lifts a name to the top, and both it and Opportunities say that the list being recorded is the older rule's." },
+      { kind: "fix", text: "The Track record names the right yardstick for every model, and says that the weather correction's past test read an older source of station readings." },
+    ],
+  },
+  {
     date: "2026-12-29",
     title: "Every test read again for what was known at the time",
     changes: [
