@@ -17467,6 +17467,85 @@
       ],
       "seenBefore": "Counts of papers by kind and year in the site's export, which the expected answers above lean on. No price or outcome after a row of either record was read.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-earn5-filings-forward-judge-rows' (a clarification; no verdict of its own)."
+    },
+    {
+      "id": "2026-12-30-algo27-prices-during-games",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T18:06Z",
+      "family": "algo27-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "algo27 brief, items 1 and 2: whether a daily bet price from during a game belongs in each test that reads the daily prices, decided from each entry's own words. Alone in its commit with its test-ledger line, before the code, before any count per test and before any result.",
+      "describes": "A CLARIFICATION with no pass or fail of its own. It changes no claim, bar, floor, cost, date, row or verdict of any entry.",
+      "finding": "Kalshi keeps a game's question open for days after the game, so a price a day or more before the close can be from during the game or after it. Every entry that reads the daily prices (bet_marks) was read for what it says about time. None speaks of the start of a game. Each counts its time to the market's own close, or from a news item. So by their own words such a price belongs in every one of them. It is also a price somebody could have paid at that moment: nothing from after the price is in it.",
+      "covers": {
+        "closeWords": [
+          "2026-12-01-cheap-yes-forward",
+          "2026-12-02-live-scorecard-tier-test",
+          "2026-12-08-favourite-longshot-bands-forward",
+          "2026-12-08-sig-08-longshot-by-category-horizon"
+        ],
+        "newsWords": [
+          "2026-12-08-bet-media-forward",
+          "2026-12-09-bet-media-forward-v2",
+          "2026-12-13-bet-media-forward-v3",
+          "2026-12-14-bet-media-forward-v4",
+          "2026-12-14-bet-media-forward-v5",
+          "2026-12-14-bet-media-forward-v6",
+          "2026-12-14-sentiment4-bet-leadlag",
+          "2026-12-14-sentiment4-bet-gap",
+          "2026-12-14-media5-lean-next-move",
+          "2026-12-22-sentiment7-bet-stance-lead-or-follow",
+          "2026-12-23-bets14-stance-first-seen-history",
+          "2026-12-23-bets14-stance-first-seen-forward",
+          "2026-12-23-weak1-stance-fast-entry-history",
+          "2026-12-23-weak1-stance-fast-entry-forward",
+          "2026-12-23-weak2-stance-maker-entry-history",
+          "2026-12-23-weak2-stance-maker-entry-forward"
+        ],
+        "history": [
+          "2026-12-20-bets7-history-v2-backtest",
+          "2026-12-20-bets7-time-decay-backtest",
+          "2026-12-20-bets8-history-v3-backtest",
+          "2026-12-22-outside1-ladder-history",
+          "2026-12-22-outside2-class-history",
+          "2026-12-22-outside3-combination",
+          "2026-12-22-outside3-edge-check",
+          "2026-12-28-algo15-which-contracts-mispriced-history"
+        ],
+        "alreadySaysSo": "2026-12-08-late-favourite-drift-forward: 'a game market can close long after the game, so its exit may already know the result'; Sports is reported separately there. It reads bet_late, not the daily prices.",
+        "secondReadings": [
+          "2026-12-12-bestbets-lockin-forward",
+          "2026-12-12-bestbets-outside-forward",
+          "2026-12-12-bestbets-model-forward",
+          "2026-12-12-bestbets-saving-forward",
+          "2026-12-12-bestbets-divergence-forward",
+          "2026-12-12-bet-outside-view-forward",
+          "2026-12-14-bets5-verdict-forward"
+        ]
+      },
+      "words": {
+        "2026-12-01-cheap-yes-forward": "'For each bet, the last mark at least one day before its close.'",
+        "2026-12-02-live-scorecard-tier-test": "'one event's first mark at least 24 hours before its scheduled close'",
+        "2026-12-08-favourite-longshot-bands-forward": "'one bet, counted once at its last mark written at least one day before its close'",
+        "2026-12-08-sig-08-longshot-by-category-horizon": "'forward quotes in bet_marks at 7 days and 1 day before scheduled close'",
+        "newsWords": "The stored quote at, or a set number of hours or days after, the moment a news item or a mark was stored.",
+        "history": "Hours or days from the price to the stored close."
+      },
+      "rules": [
+        "1. EVERY ROW STAYS in the tests under closeWords, newsWords and history. No judge leaves out a price because a game had started.",
+        "2. THE COUNT IS SAID BESIDE THE VERDICT: how many of a test's daily prices on games were from more than an hour before the start, within the hour, after it, and with no known start. Counted from times and ids only.",
+        "3. WHAT SHOWS A START, FOR THIS COUNT ONLY: the four things in rule 3 of 2026-12-30-algo26-rows-after-the-start, and also a start or a bookmaker's line the site stored for ANOTHER question on the same game (same league, same day and same two teams in the ticker), the time in another Kalshi ticker of that game, the start in the listing's own rules, and the NFL and NHL schedules the site already keeps. Two starts more than three hours apart: not known. Nothing is worked out from a close, from when a result is expected or from another day's game.",
+        "4. The wider list in rule 3 decides nothing. Which flags count in 2026-12-08-bm-flags-sports-forward is still settled by algo26's rule 3 alone, as written.",
+        "5. TESTS ALREADY READ ONCE (under history, and any other under closeWords or newsWords by its day) keep their verdicts. Their entries allow no second reading, so none is made or proposed. If late prices were among their rows, the count is said beside them.",
+        "6. HOW THE SECOND READINGS OF algo26's RULE 6 ARE MADE, for the records under secondReadings. The verdict is worked out first, on all rows, as registered. Then the same reading is made once more on the rows that are left when these go out: a row on a game (a game's Kalshi ticker, or a bet a bookmaker's line was ever stored for) that the four things in algo26's rule 3 do not show to have been written more than an hour before the start. A row with two bets goes out if either is such a game. The first row of a bet or question is picked before any goes out, and no later row takes its place. Until the judge's day only the number of such rows is said, never a result without them.",
+        "7. THE GAP RECORD (2026-12-06-h10-gap-sightings) is not touched by the two hours allowed between two stored quotes. That allowance only picks which pairs are looked at. A gap is written only after both exchanges have been asked again, moments apart, so a gap seen during a game was one."
+      ],
+      "expected": "Written before the full count. Most daily prices taken on the day of a game will still have no known start, because most Kalshi tickers carry only the day and the site did not keep other starts until 2026-12-30. Among prices with a known start, those from after it are probably between 10% and 25%. The second readings will mostly say the same word as the first, or 'too few to tell'.",
+      "seenBefore": "The entries, the code and table definitions, and three counts of times read by the integrator on 2026-12-30: 20 flags on games, all with no known start; 84 references of 2026-12-08 to 12-13, 8 before the start and 76 not known; and of 40,000 daily prices on games (the newest, the read was cut there) 7,767 before, 236 within the hour, 1,387 after and 30,610 not known. Not seen: any count per test, any price, result or running total.",
+      "kill": "These rules never change under this entry.",
+      "display": "No page says less than before. No stake, order or advice.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-algo27-prices-during-games' (a clarification; no verdict of its own).",
+      "entered": "2026-12-30 by the algo27 builder."
     }
   ]
 }
