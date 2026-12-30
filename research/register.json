@@ -18406,6 +18406,75 @@
       "kill": "Fixed here. One scoring. Another number, state, pair, window or line is a new entry.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-cause9-state-when-news-lands'.",
       "entered": "2026-12-30 by the cause9 builder."
+    },
+    {
+      "id": "2026-12-30-cause3-companies-own-words",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T20:00Z",
+      "family": "cause-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "cause3 (what makes a stock jump, timed against the news): the companies' own news papers. Entered alone in its commit with its test-ledger row, before one such paper was read, before the reader was switched on and before any sorting rule was written.",
+      "claim": "How the companies' own news papers (8-K papers on 1.01, 1.02, 2.01, 5.01, 7.01 or 8.01, not on results) are kept, which are read first, how the papers to be labelled are drawn, what the labels are, and what a rule that sorts them must reach. Not a study of moves: no price is read under this entry, and nothing here can feed a buy or a sell.",
+      "expected": "Written first. (1) A press release is found in about 7 of 10 of these papers; the rest say it in the main paper. (2) The file's own minute is the stored minute in at least 99 of 100. (3) The most common kinds are routine and other, together 4 in 10 or more; then product, debt, contract, partner. Trial results, FDA words, takeovers, buybacks and changed forecasts are each under 6 in 100, so several kinds will be too few to judge on the first 300 kept aside. (4) Plain rules on title and first paragraphs reach the bar for buyback, dividend, share sale, chief and takeover (being bought); they miss it for partner against contract, for product, and for the direction of a trial result. (5) Overall the rule and the label agree on about 7 papers in 10, below the bar of 8 in 10, at the first try.",
+      "seenBefore": "Counts only, made the same day from stored filing days: how many of these papers stand beside the days drawn in cause1 and beside all big moves, by subject and year (scripts/cause3-count.mjs). What moved after such papers as one group is known from 2026-12-30-rise4-after-company-news. No word of any paper was read for this entry. The site holds no text of such papers, nor of the results releases, so the program is tried on made-up papers only.",
+      "archive": {
+        "keep": "The paper's number, whether the words are a press release's or the main paper's, its title (at most 240 characters), its first paragraphs (at most 1,100 characters), and how many minutes the file's own time stands from the stored one. The paper's minute is the SEC's own on the right clock (src/lib/filings/clock.ts). Kind, direction and rule version stay empty until the rules have passed.",
+        "where": "The research lane only, behind the cron secret. Words are on no page, in no log, in no run's summary and not in the public repository, but for a short quoted title with its link.",
+        "years": "No paper of 2023 or 2024 is put on the list or read until the round that opens those years (2026-12-30-rise1-held-back-years).",
+        "requests": "One a paper: the filing's single text file, no more of it than needed. Last in line after every other filing reader, at most 30 a run and 900 a UTC day; a refusal stops every SEC reader for a day, and a paper refused with 403 is not asked for again.",
+        "order": "First the papers beside the days drawn by lot in cause1. Then those beside every big one-day move of the open years with its matched days, drawn by the same lot (scripts/cause1-picks.mjs, no number a stretch). Then the lot below."
+      },
+      "lotOfPapers": {
+        "why": "Papers beside big moves are chosen by what the stock did. What usually follows a kind of paper can only be told from papers chosen without looking at the move.",
+        "seed": "cause3 lot 2026-12-30",
+        "rule": "Stock-sessions of the main list ($5 or more, $1 million or more a day at the close before) on which one of these papers could first move the stock and no results paper could; 1,000 for each of 2019, 2020, 2021, 2022, 2025 and 2026 (to 2026-12-24), in the order of the SHA-256 of seed, stock and day. scripts/cause3-lot.mjs."
+      },
+      "corpus": {
+        "when": "Once at least 1,000 papers are read, all papers read by then are fixed as the pool.",
+        "draw": "In the order of the SHA-256 of 'cause3 corpus 2026-12-30' and the paper's number: the first 300 are read and labelled before a rule is written; the next 300 are kept aside. scripts/cause3-labels.mjs.",
+        "more": "For learning only, up to 40 more papers of a kind that has fewer than 15 among the first 300, found by any search in the pool outside the 300 kept aside.",
+        "blind": "The sheet shows title, first paragraphs and subjects. It never shows the list a paper is on, what the stock did, or the rule's answer. The 300 kept aside are labelled before the rule is run on them; the SHA-256 of their labels is committed first.",
+        "reader": "The labels are made by an AI model and are called an AI reader's wherever they are used. 60 of the 300 kept aside are labelled a second time, without sight of the first; if the two agree on fewer than 51 of 60 kinds, the sheet is not clear enough and the test is void."
+      },
+      "kinds": {
+        "one": "Each paper gets one kind: what its title is about; without a title, what its first paragraph tells. If two are told alike, the one higher in this list.",
+        "list": [
+          "takeover-target (the company is to be bought, or has an offer)",
+          "takeover-talk (talk, a review of choices, an offer refused; nothing signed)",
+          "takeover-buyer (the company buys another, or sells or closes a part)",
+          "trial (result of a study in people)",
+          "fda (a decision or word of the FDA or a like office abroad)",
+          "forecast (its own forecast raised, cut, given or withdrawn)",
+          "results (figures of a quarter or a month, first or final)",
+          "share-sale (new shares or what turns into shares)",
+          "buyback",
+          "dividend (also a split)",
+          "debt (loans, notes, repayment, default)",
+          "contract (an order, award or customer)",
+          "partner (licence, joint work)",
+          "chief (chiefs and directors)",
+          "legal (court, settlement, investigation, listing notice)",
+          "product (launch, plant, opening, operating news)",
+          "move-talk (the company speaks of its own share price or trading)",
+          "routine (slides, a conference, a meeting, a vote, a form of words)",
+          "other"
+        ],
+        "direction": "1 good, -1 bad, 0 neither or cannot be told, by the paper's own words and never by the price: given for trial, fda, forecast, results, legal, contract and chief; the other kinds carry none."
+      },
+      "bars": {
+        "code": "src/lib/cause/sort-judge.ts",
+        "kind": "On the 300 kept aside: a kind passes when at least 10 papers are sorted into it, at least 85 in 100 of those are right, the lower end of the 90% range (Wilson) of that share is 70 in 100 or more, and at least 70 in 100 of the papers labelled so are found. Fewer than 10 sorted and fewer than 10 labelled: too few to tell.",
+        "direction": "For trial, fda and forecast: of the papers of a passed kind to which the rule gives 1 or -1, at least 90 in 100 agree with the label and at most 3 in 100 are the other way round; at least 10 such papers.",
+        "all": "The sorter as a whole passes when 80 in 100 of the 300 agree. If not, passed kinds may still be used and every other paper is called 'not sorted'.",
+        "after": "The bars are not changed. A rule that misses may be mended on the learning papers and judged once more on 300 fresh ones; the first answer stays beside it."
+      },
+      "use": "A kind that has not passed is never named in a study. A company's paper often follows its newswire release by minutes, so a paper is 'at or before' the move only by its own minute, and a move that began before it is not called early knowledge.",
+      "limits": "US companies that file 8-Ks; a foreign company's 6-K is counted and not read. Today's companies only. Only the first press release of a paper is read, and only its top. News a company gave without a paper is missing.",
+      "kill": "If five answers in a row are not in the expected shape, the reader stops until its parser is mended. If the file's minute differs from the stored one by more than a minute in more than 2 of 100, no paper is timed to the minute until it is explained.",
+      "multipleTesting": "One bar a kind (19), one for direction in three kinds, one for the whole. No test of any strategy, no cell.",
+      "display": "Nothing on a page but a line on Data status with counts.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-cause3-companies-own-words'.",
+      "entered": "2026-12-30 by the cause3 builder, alone in its commit."
     }
   ]
 }
