@@ -1,0 +1,39 @@
+{
+ "drawn": 160,
+ "move": {
+  "real": 156,
+  "not to be told": 4
+ },
+ "likely": {
+  "cannot say": 61,
+  "an industry or theme moving": 54,
+  "a crowd of small buyers or a squeeze": 18,
+  "drug or trial": 9,
+  "contract, product or partner": 4,
+  "the market turning": 3,
+  "takeover": 3,
+  "other": 3,
+  "coins": 2,
+  "results or outlook not in our lists": 1,
+  "money raised or debt": 1,
+  "analyst or short report": 1
+ },
+ "basis": {
+  "neither": 61,
+  "remembered": 51,
+  "inferred": 48
+ },
+ "likelyWhereRemembered": {
+  "an industry or theme moving": 27,
+  "drug or trial": 5,
+  "contract, product or partner": 4,
+  "takeover": 3,
+  "other": 3,
+  "a crowd of small buyers or a squeeze": 3,
+  "the market turning": 2,
+  "results or outlook not in our lists": 1,
+  "money raised or debt": 1,
+  "analyst or short report": 1,
+  "coins": 1
+ }
+}
