@@ -21,6 +21,7 @@ const STORES: ReadonlyArray<{ id: string; table: string; day: string; what?: str
   { id: "Short interest reports", table: "short_interest_reports", day: "settle_date", what: "symbol" },
   { id: "Dividends (Marketstack, not shown)", table: "marketstack_dividends", day: "ex_day", what: "symbol" },
   { id: "Splits (Marketstack, failed its check)", table: "marketstack_splits", day: "day", what: "symbol" },
+  { id: "News headlines", table: "news_items", day: "published", what: "source" },
   { id: "Economic series", table: "observations", day: "period_start", what: "series_id" },
   { id: "New listings (IPO papers)", table: "ipo_filings", day: "filed" },
   { id: "Listings that left or changed", table: "listing_events", day: "day", what: "symbol" },
