@@ -17,7 +17,7 @@
 //
 // kpm3-a: that queue is one server process's. For Kalshi the request then takes its turn in the site's one line
 // (exchange-queue.ts), the same spacing over every process together, so the figure above is now the whole site's.
-import { lineWritten, siteTurn } from "./exchange-queue.ts";
+import { forVisitor, lineWritten, siteTurn, VISITOR_WAIT_MS } from "./exchange-queue.ts";
 
 export type Share = "lists" | "grading" | "live" | "trades" | "other";
 export const SHARES: readonly Share[] = ["lists", "grading", "live", "trades", "other"];
@@ -149,14 +149,16 @@ export async function takeTurn(url: string, share: Share = "other", maxWaitMs = 
     return true;
   }
   if (!planOf(host)) return true;
-  if (peek(host, share, now) - now > maxWaitMs) {
+  // kpm3-a2: nobody looking at a page waits longer than two seconds for a turn at Kalshi.
+  const most = host === "api.elections.kalshi.com" && forVisitor() ? Math.min(maxWaitMs, VISITOR_WAIT_MS) : maxWaitMs;
+  if (peek(host, share, now) - now > most) {
     count(host, share, "skipped", now);
     return false;
   }
   const { wait } = reserve(host, share, now);
   if (wait > 0) await sleep(wait);
   // kpm3-a: then the whole site's line, which also says when another process has just been turned away.
-  const turn = await siteTurn(host, 1000 / planOf(host)!.ratePerSec, Math.max(0, maxWaitMs - wait), pathShape(url));
+  const turn = await siteTurn(host, 1000 / planOf(host)!.ratePerSec, Math.max(0, most - wait), pathShape(url));
   if (turn.kind === "paused") {
     onPause?.(host, turn.at, turn.until);
     return false;

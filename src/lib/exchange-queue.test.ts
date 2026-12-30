@@ -5,7 +5,7 @@ import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { getJson, forgetRefusals, forgetTurns, isRefusal, pausedFor } from "./bets-guard.ts";
 import { keptCounts, sumCounts, takeTurn } from "./exchange-pacer.ts";
-import { lineWritten, LINE_PREFIX, logRefusal, noteDatabase, PAUSES_KEY, QUIET_AT, refusalKind, refusalPicture, REFUSAL_LOG_KEY, resetLine, sharePause, siteTurn, type LoggedRefusal, type Run } from "./exchange-queue.ts";
+import { lineWritten, LINE_PREFIX, logRefusal, noteDatabase, PAUSES_KEY, QUIET_AT, refusalKind, refusalPicture, REFUSAL_LOG_KEY, resetLine, sharePause, siteTurn, type LoggedRefusal, type Run, TURN_SQL } from "./exchange-queue.ts";
 import { meteredFetch, NetMeter } from "./net-meter.ts";
 import { aliasImports, migratedDb } from "./test-pglite.ts";
 
@@ -20,16 +20,19 @@ beforeEach(() => {
 
 test("processes that ask at once get turns a gap apart, and none is given twice", async () => {
   const sql = await migratedDb();
-  noteDatabase(runOf(sql));
-  const t0 = Date.now();
-  const got = await Promise.all(Array.from({ length: 6 }, async () => {
-    const t = await siteTurn(K, 400, 8000, "/markets?tickers");
-    assert.equal(t.kind, "turn");
-    return Date.now() - t0 + (t.kind === "turn" ? t.wait : 0);
-  }));
-  got.sort((a, b) => a - b);
-  // The clock is read twice, a statement apart: a few tens of milliseconds are the test's, not the line's.
-  for (let i = 1; i < got.length; i++) assert.ok(got[i] - got[i - 1] > 250, `turn ${i} came ${got[i] - got[i - 1]} ms after the one before`);
+  // Judged by the times the row gave out, not by this machine's clock: a busy machine reads its clock late.
+  const slots: number[] = [];
+  const run = runOf(sql);
+  await run(TURN_SQL, [LINE_PREFIX + "warm", 1, 1000, "/warm", "warm"]);
+  noteDatabase((async (text: string, params: unknown[]) => {
+    const rows = (await run(text, params)) as Array<{ slot?: unknown }>;
+    if (rows[0]?.slot != null) slots.push(Number(rows[0].slot));
+    return rows;
+  }) as typeof run);
+  await Promise.all(Array.from({ length: 6 }, () => siteTurn(K, 400, 8000, "/markets?tickers")));
+  slots.sort((a, b) => a - b);
+  assert.equal(slots.length, 6);
+  for (let i = 1; i < slots.length; i++) assert.ok(slots[i] - slots[i - 1] >= 399, `turn ${i} came ${slots[i] - slots[i - 1]} ms after the one before`);
   const [row] = await sql.query<{ value: { turns: Array<[number, string]> } }>(`select value from kv where key = $1`, [LINE_PREFIX + K]);
   const at = row.value.turns.map((t) => t[0]).sort((a, b) => a - b);
   assert.equal(at.length, 6);
@@ -176,4 +179,71 @@ test("a closed-market request holds a hundred, and a fee nobody trades on is rea
   const now = Date.now();
   const ago = (d: number) => new Date(now - d * 86_400_000).toISOString();
   assert.deepEqual([seriesFeeDue(undefined, 0, now), seriesFeeDue(ago(8), 5, now), seriesFeeDue(ago(6), 5, now), seriesFeeDue(ago(8), 0, now), seriesFeeDue(ago(29), 0, now), seriesFeeDue("not a date", 0, now)], [true, true, false, false, true, true]);
+});
+
+const CALLER = Symbol.for("pulse-desk.net-meter.caller");
+test("a page never waits more than two seconds for its turn, nor half a second for the row; a job keeps its own patience", async () => {
+  const sql = await migratedDb();
+  const g = globalThis as unknown as Record<symbol, unknown>;
+  const real = g[CALLER];
+  const timed = async (url: string, max: number) => {
+    const t = performance.now();
+    const went = await takeTurn(url, "other", max);
+    return { went, ms: performance.now() - t };
+  };
+  try {
+    // Somebody else holds the next eight turns: 3.2 seconds of line.
+    noteDatabase(runOf(sql));
+    const line = (ahead: number) => sql.query(`insert into kv (key, value, at) values ($1, jsonb_build_object('next', extract(epoch from clock_timestamp()) * 1000 + $2::float8, 'turns', '[]'::jsonb), now()) on conflict (key) do update set value = excluded.value`, [LINE_PREFIX + K, ahead]);
+    g[CALLER] = () => "page fn abc";
+    await line(60_000);
+    const page = await timed(URL_, 8000);
+    assert.equal(page.went, false, "it is not sent, and the page shows what is stored");
+    assert.ok(page.ms < 2500, `${page.ms}`);
+    // A row that never answers costs a page half a second; then the request goes at its own process's pace.
+    forgetTurns();
+    noteDatabase(() => new Promise(() => undefined));
+    const mute = await timed(URL_, 8000);
+    assert.equal(mute.went, true);
+    assert.ok(mute.ms < 1400, `${mute.ms}`);
+    // Its own process's line counts too: a page's ninth request at once is not sent.
+    forgetTurns();
+    resetLine();
+    const burst = await Promise.all(Array.from({ length: 9 }, () => timed(URL_, 8000)));
+    assert.ok(burst.every((b) => b.ms < 2500));
+    assert.equal(burst.filter((b) => b.went).length, 6);
+    // A job waits as long as it said it would.
+    g[CALLER] = () => "jobs:mode=bets-grade";
+    forgetTurns();
+    noteDatabase(runOf(sql));
+    await line(2600);
+    const job = await timed(URL_, 8000);
+    assert.ok(job.went && job.ms > 2000, `${job.ms}`);
+  } finally {
+    g[CALLER] = real;
+  }
+});
+
+test("the busiest ten minutes counted, all started at one moment, still end inside every run's time", () => {
+  // 0.403 requests a second over ten minutes (2026-12-30 09:30Z) is 242 requests. Here they start together, each process
+  // asking its next one when the last is answered: the lists' run, the three grading calls, the hot quotes, the matched
+  // questions, and eight pages with six each. The line is TURN_SQL's own rule: the next free moment, then 400 ms on.
+  const ANSWER = 300;
+  const grading = [3, 4, 4];
+  const small = [2, 2, ...Array.from({ length: 8 }, () => 6)];
+  const lists = 242 - [...grading, ...small].reduce((a, b) => a + b, 0);
+  let next = 0;
+  const jobs = [{ name: "lists", left: lists, at: 0 }, { name: "grading", left: grading.reduce((a, b) => a + b, 0), at: 0 }, ...small.map((left, i) => ({ name: `small ${i}`, left, at: 0 }))];
+  const end: Record<string, number> = {};
+  while (jobs.some((j) => j.left > 0)) {
+    const j = jobs.filter((x) => x.left > 0).sort((a, b) => a.at - b.at)[0];
+    const turn = Math.max(next, j.at);
+    next = turn + 400;
+    j.at = turn + ANSWER;
+    if (--j.left === 0) end[j.name] = j.at / 1000;
+  }
+  assert.ok(next / 1000 < 100, `the line is empty after ${next / 1000} s of 600`);
+  // One grading call may take 50 s (GRADE_JOB_MS); the three together must end before :07, five minutes after :02.
+  assert.ok(end.grading < 50, `${end.grading}`);
+  assert.ok(end.lists < 120, `${end.lists}`);
 });

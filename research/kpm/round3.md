@@ -35,6 +35,21 @@ customers of the host, so a refusal can be about someone else's requests. The ne
 The page never waits on a sleeping database for a turn: a process that has not used the database in the last minute keeps
 its own pace, as before, and those requests are counted as `alone`.
 
+**What a turn costs the database** (kpm3-a2). One statement and one row rewritten a request: about 7,500 rewrites a day at
+today's requests. In an in-memory copy of the database each wrote about 1 KB of log, so 7 to 8 MB a day, and the row held
+under 1 KB at its fullest. The row's changing columns are in no index. How long the statement takes on the live database
+was not measured.
+
+**Nobody waits long at a page** (kpm3-a2). A request made for an open page waits at most 2 seconds for its turn, plus at
+most half a second for the row to answer. Before this, a page could wait 3 to 8 seconds. Past the limit the request is not
+sent and the page shows what is stored. The cost: when one page asks for more than six things at once, the seventh and
+later are not sent. The health page counts them as `skippedDay`, which was 0 on 2026-12-30.
+
+**The half-hourly runs still fit** (kpm3-a2). The busiest ten minutes of the day averaged 0.403 requests a second, 242 in
+all. At 0.4 seconds apart those take 97 of the 600 seconds. Worked out with all of them starting at one moment, and 0.3
+seconds assumed for each answer: 29.5 seconds for the grading, against 50 for each of its three calls, and 97 for the
+lists. This is arithmetic, not a timed run.
+
 **One day of the new record will show** the status of each refusal and how many requests the whole site had sent in the ten
 seconds before. If refusals keep coming with 12 or fewer in those ten seconds, our pace is not the cause and slowing down
 more would not help. What would then be left is a choice for the owner: signed requests with the site's own Kalshi key.
