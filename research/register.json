@@ -16421,6 +16421,65 @@
       "kill": "One scoring. No group, line or horizon is added after it; a cell that fails is not tried again on these dates.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise5-sector-waves'.",
       "entered": "2026-12-30 by the rise5 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-30-rise5-crash-rebounds",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T12:27Z",
+      "family": "rise-2026-12-30",
+      "strategyMap": [
+        [
+          "REV",
+          "L M S",
+          "after"
+        ],
+        [
+          "LV",
+          "L M S",
+          "after"
+        ]
+      ],
+      "planItem": "rise5 (program round 27, crashes and rebounds). Entered alone in its commit with its test-ledger row. Before it, only SPY's own closes were read for the dates, the stocks on each date were counted, and a spread was measured on ordinary days outside any fall (research/rise/round5-falls.json). No stock's price after a turn was read.",
+      "claim": "After a market fall of 10% or more, which stocks led the way back, what could be seen about them on the day of the turn, and did what held in the falls before 2020 hold in the next ones (2020, 2022, 2025)?",
+      "expected": "Written before any stock's price after a turn was read. Learned on 2015-16 and 2018: stocks that had fallen most, or swung most, lead the way back a little (place correlation 0.05 to 0.15). In the later falls the same traits lead after March 2020 and April 2025 and lose after the false turns of March and June 2022, so no trait is ahead in all three (75%). Verdict: too few to tell (90%), holds up (2%). Half or more of the leaders' gain from the lowest close is gone by the first open after the turn (60%). The leaders of one way back do not lead the next (correlation under 0.15).",
+      "seenBefore": "What follows a fall of the market as a whole is judged: 2026-12-07-history-extremes (falls to 10%, 20% and 30% since 1926). Buying single stocks after an extreme fall of their own over five sessions is judged and failed: 2026-12-08-swing-setups-history. One-month losers, five-year losers and calm or wild stocks at all times are judged (REV, LTR and LV on the strategy map). The site's stricter BUY around sharp rebounds is described in 2026-12-28-buys11-strict-buy-bad-stretches. None asks which stocks lead a market's way back, or whether the answer carries to the next fall. The builder knows from general reading that beaten-down, wild stocks led in spring 2020.",
+      "cannotTell": {
+        "2011": "Our prices begin on 2011-12-27, after the low of October 2011. That fall is not in the study.",
+        "2022 after the last low": "The low of 12 October 2022 is followed by the closed year 2023: 21 sessions after the turn of 25 October can be read, 63 cannot. The closed years are not opened for this.",
+        "the fall of autumn 2026": "Its turns of 1 and 24 December 2026 are too new.",
+        "company accounts": "Not used: round 28's."
+      },
+      "data": "rise2's board of today's companies with rise3's checked opens, 2011-12-27 to 2026-12-14. No request.",
+      "fall": "By SPY's closes: opens at the first close 10% under the highest close of 252 sessions, ends at the first close back at that high. A turn is the first close 7% over the lowest close so far; the next turn needs a new lowest close first. A turn can be known that evening; the lowest close cannot. False turns count like true ones. Falls (high to low): 2015-05 to 2016-02 -14%, 2018-01 to 2018-04 -10%, 2018-09 to 2018-12 -20%, 2020-02 to 2020-03 -34%, 2022-01 to 2022-10 -25%, 2025-02 to 2025-04 -19%.",
+      "traits": [
+        "change from the market's high day to its lowest close so far",
+        "change from that lowest close to the turn",
+        "usual daily move in the 60 sessions to the high",
+        "dollars traded a day at the turn",
+        "price of a share at the turn",
+        "gain in the 252 sessions to the high",
+        "sessions from its own lowest close to the turn",
+        "gain in the 63 sessions from the lowest close of the fall before (not readable for 2015, nor for 2025, whose fall before ended in the closed year 2023)"
+      ],
+      "stage1": "LEARN on the three falls before 2020 (five turns): for each trait, the correlation of places (Spearman) with the gain of the 63 sessions from the next open, before costs, over all main-list stocks; the mean of a fall's turns, then the falls side by side. A trait is chosen when its direction is the same in every fall that can be read (two at least) and its mean is 0.03 or more; the three strongest at most. The result is committed before stage 2.",
+      "stage2": "JUDGE once on the falls of 2020, 2022 and 2025: at each turn the fifth of the main list at the learned end of each chosen trait, bought through the shared bench (2026-12-30-buytest2-bench-check-v2, unchanged) seven hours after the close of the turn, sold at the close of the 21st and 63rd session, costs by price and dollars traded. Also every main-list stock, as a cell of its own. Windows that touch 2023 or 2024 are left out. A past price of 2024 may be read as what was known of a stock in 2025; none is shown.",
+      "test": {
+        "judged": "(up to three traits and 'every stock') x two horizons: 8 at most, one-sided: the mean after costs over SPY, the bench's error and t.",
+        "correction": "Benjamini-Hochberg over these cells, the edge ledger's own and p = 1 for every other entry tried on the register, once for each cell where it had many (registerPs)."
+      },
+      "passRule": {
+        "holds up": "corrected p at most 0.05; over SPY after costs in each later fall; ahead of the bench's like stocks; and, for a trait, ahead of the average main-list stock in each of the three later falls",
+        "too few to tell": "not that, and the bench counts fewer than 10 separate stretches",
+        "else": "did not hold up"
+      },
+      "power": "Low, and it cannot be mended: three later falls with six or seven turns. On ordinary days the fifth that swings most ends 63 sessions 11 points apart from SPY, either side. With about four separate stretches a mean lead under about 18 points cannot be told from luck even when asked alone, and hardly any could pass the correction. So this can turn an idea down, or call it open; a pass is close to impossible. Ahead of the average stock in three falls of three comes by luck one time in eight for each trait.",
+      "lookingBack": "After stage 2, once: from each lowest close (known only afterwards) 63 sessions on, for 2022 to its last session before 2023: the top tenth by gain, how far they had fallen, the share back at the old level, the share of their gain gone by the first open after the turn, sectors, and whether the leaders of one way back led the next. It describes and decides nothing.",
+      "meaning": "Nothing here can become a BUY. A cell that holds up would be a candidate for a live record at the next fall.",
+      "survivors": "Matters most here. Only companies still listed in December 2026 are held. Those that went under in or after a crash are missing, and they are among those that had fallen most and swung most. So every gain after a turn reads too high, most of all for the most beaten-down; a finding that they led cannot be trusted by itself, a finding that they did not can. More are missing the older the fall.",
+      "kill": "One learning, one judging, one look back. No trait, line or date is added after them.",
+      "multipleTesting": "See test.correction.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise5-crash-rebounds'.",
+      "entered": "2026-12-30 by the rise5 builder, alone in its commit."
     }
   ]
 }
