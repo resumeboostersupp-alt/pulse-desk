@@ -15973,6 +15973,82 @@
       "src/lib/rise/gone-test.server.ts"
      ],
      "note": "research/rise/round2.md"
+    },
+    {
+     "id": "2026-12-30-rise3-after-results",
+     "registered": "2026-12-30",
+     "registeredAt": "2026-12-30T08:40Z",
+     "family": "rise-2026-12-30",
+     "strategyMap": [
+      [
+       "EARN",
+       "L M S",
+       "after"
+      ]
+     ],
+     "planItem": "rise3 item b (program round 11). Entered alone in its commit with its test-ledger row. Before it, only the events and their like stocks were counted (research/rise/round3-counts.json); no price after any of them was read.",
+     "claim": "Question B for company results: of ALL results days held for US main-list stocks, not only those with a rise, how many stocks rose and how many fell after the first open at which the results were surely public, against SPY and against like stocks, and whether any of 14 groups named here goes on rising, or falling, by more than like stocks.",
+     "expected": "Written before any figure after an event: nothing holds up as a rise (90%). About 50% of stocks end higher than like stocks after 1 and 5 sessions, 48% after 63. The mean gain over like stocks over 21 sessions is within 0.3 points of zero before costs, so buying loses about its cost. Of stocks that ended 20% or more ahead of SPY 21 sessions on, about 60% of that gain was gone at the open. A move of 20% or more either way in 21 sessions is a little more common than at like stocks, on both sides alike. The likeliest thing to hold up is a fall: stocks that had already fallen 10%, or cheap ones (15%).",
+     "seenBefore": "Earlier judged tests of what follows results, cited and not scored again: 2026-12-02-entry-after-earnings-gap, 2026-12-07-pead-history, 2026-12-13-catalysts4-after-the-news and 2026-12-20-learn3-event-family (EARN) found nothing to buy; buys5 counted five failures and advised against more. New here: the years 2012 to 2018, entry at a checked open and not at a close, like stocks on the same days, falls counted beside rises, and all results days in one table. The builder knew those answers when this was written.",
+     "data": {
+      "prices": "The stored 15-year history, today's companies only (2026-12-30-rise2-big-rises-list-v3, the kept board), 2011-12-27 to 2026-12-24. Opens from the checked reader; they passed 2026-12-30-rise1-bar-fields-against-yahoo on 2026-12-30 (0.30% of 541,122 days apart, line 2%). Dividends are not added back, for the stock, its like stocks and SPY alike.",
+      "results": "Two sources joined: Nasdaq's results calendar kept from earlier rounds (a day, no hour) for 2012 to 2026, and results filings (8-K item 2.02) from 2019, each under the first session it could move. A calendar day and a filing within 10 sessions are one event.",
+      "stocks": "On the main list at the last close before the results: $5 or more as traded, $1M or more a day in the middle of 20 sessions. Volume did not pass its check; it is used here only for that line, for the three size groups, for cost and for matching."
+     },
+     "when": {
+      "rule": "Filing one session after the calendar day: public after that day's close; the last close before is the calendar day's, the entry is the next open. Filing on the calendar day: the last close before is the day before, the entry is the open of the session after (the hour is not in the copy used, so the same morning's open is not claimed). Any other pair, or a filing alone: by the filing, entry at the open of the session after it. A calendar day alone: last close before it, entry at the open of the session after it.",
+      "repeats": "An event whose last close before comes within 20 sessions of the one before is dropped, so an early figure counts and the full report after it does not."
+     },
+     "outcome": "From the entry's open to the close of the 1st, 5th, 21st and 63rd session, the entry's own session counted first. Beside it the same for SPY and the mean of the stock's like stocks (at least three). A window is left out, and counted, when it touches 2023 or 2024 from the last close before on, ends after 2026-12-14 (the stored days thin out then), lacks a price at either end, or holds a stored doubt. The held-back years are not opened: no gain in them is worked out. Facts known before an event of early 2025 (its earlier gain, its usual swing) do read 2024 prices, as in round 2.",
+     "likeStocks": "2026-12-30-rise2-matched-controls-and-power, rule B, unchanged: chosen at the last close before the results; same sector, like dollar volume and swing; no results of their own within 20 sessions either side. An event without three is shown against SPY only and is in no test.",
+     "groups": {
+      "known at the entry's open": "Move over SPY from the last close before to the entry's open; dollars traded a day; price as traded; gain over SPY of the 63 sessions before.",
+      "fourteen": [
+       "all results",
+       "had fallen 10% or more by that open",
+       "had fallen 3% to 10%",
+       "had moved less than 3%",
+       "had risen 3% to 10%",
+       "had risen 10% or more",
+       "trades $1M to $10M a day",
+       "$10M to $100M",
+       "$100M or more",
+       "price $5 to $10",
+       "price $10 or more",
+       "up 20% or more on SPY in the 63 sessions before",
+       "within 20%",
+       "down 20% or more"
+      ],
+      "beat or miss": "Held only for about 600 large companies and their last four reports, nearly all of 2026. Shown as a count and a mean, in no test: one year of reports cannot pass a rule that needs both halves."
+     },
+     "test": {
+      "judged": "14 groups at 21 and 63 sessions, each asked two one-sided questions: 56 cells. 1 and 5 sessions are shown and not judged.",
+      "buy": "The gain over the like stocks less the round-trip cost (costRT: 0.5%, 0.75% under $20M a day, 1% under $5M a day); the like stocks pay nothing.",
+      "stayAway": "The gain over the like stocks below zero, no cost.",
+      "clip": "Each gain over like stocks, and over SPY, is held inside the 0.5% and 99.5% points of all events at that horizon, so one stock cannot carry a mean.",
+      "t": "Mean over events; whole months of entry move together, and months up to 2 (21 sessions) or 4 (63) apart may too (Bartlett weights). One-sided p from the normal.",
+      "correction": "Benjamini-Hochberg over the 56 cells, the edge ledger's own cells and p = 1 for every other entry tried on the register, counted once for each cell where it had many (scripts/sig21.mjs registerPs)."
+     },
+     "passRule": {
+      "holds up as a rise": "corrected p at most 0.05; and in BOTH halves (2012 to 2018; 2019 to 2022 with 2025 and 2026) the mean over like stocks and the mean over SPY are each above the mean cost; and the mean without the clip is above the cost too",
+      "holds up as a fall": "corrected p at most 0.05; and in both halves both means are below zero; and so is the mean without the clip",
+      "too few to tell": "fewer than 500 events or 24 months in either half",
+      "else": "did not hold up"
+     },
+     "lastCheck": "Only for a cell that holds up: the same stocks entered on a day drawn at random in the same calendar year (100 draws, seed 20261230). More than 5 draws as good: the results day adds nothing and the cell does not hold up.",
+     "meaning": "A cell that holds up as a rise is a candidate for a live record, never a BUY. The halves also differ in their source of dates (calendar alone against calendar with filings), which is stated.",
+     "alsoShown": [
+      "For every group and horizon: events, share that rose, share ahead of SPY and of like stocks, mean and middle gain over each",
+      "Big moves side by side: 20% or more ahead of SPY, and 20% or more behind, at the end of the window, for the stocks and for their like stocks",
+      "How much was gone: of the stocks that ended 20% or more ahead of SPY from the last close before to the close 21 sessions on, the part of the summed log gain over SPY already there at the entry's open; the same for those 20% or more behind",
+      "The soonest open: where the filing came on the calendar day, the same from that same morning's open, which is before the news for some. A best case, in no test"
+     ],
+     "missingCompanies": "The history has almost no company that is gone. Bound, for all results and for any cell that holds up: the results days of gone companies are estimated year by year from the site's own count of exchange-listed stocks trading each 1 July (stopped since, against held today); each gone company is given 12 results days (three years), and x% of gone companies are taken to have fallen to nothing within the window after their last results, all else as the companies we hold. Shown for x of 10, 25 and 50, with the x at which the mean over like stocks reaches zero if it is above. Three years is an assumption, on the harsh side for older companies.",
+     "secondImplementation": "The merged events, the outcomes and the t of every judged cell are worked out again by a second program in another language that shares no code.",
+     "kill": "Run once. No other line, group, horizon or entry is tried on these dates by this study.",
+     "multipleTesting": "56 cells, corrected over the whole register as above.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise3-after-results'.",
+     "entered": "2026-12-30 by the rise3 builder, alone in its commit."
     }
   ]
 }
