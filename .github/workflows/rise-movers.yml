@@ -1,0 +1,44 @@
+name: Stocks that move alike (rise8)
+
+# rise8 (2026-12-30): once a week the site works out, from closes it already stores, which 20 stocks have moved most like
+# each stock (/api/jobs?rise=movers&go=1), so that a page can say "these stocks moved with it" without working anything
+# out. One row of about 200 KB a week, at most 60 kept. No outside source is asked. Saturday, after Friday's closes and
+# the whole-universe read's catch-up rounds are stored. A missed week is no harm: the list before it is used for 45 days.
+on:
+  schedule:
+    - cron: "1 15 * * 6"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rise-movers
+  cancel-in-progress: false
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    # Up to 30 minutes' wait for the window, one call, slack.
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            scripts
+      - name: Work the list out while the database window is open (one call)
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          waited=$(bash scripts/wait-db-window.sh 0 5)
+          echo "waited ${waited}s for the window, now $(date -u +%H:%M:%S)"
+          code=$(curl -sS -o run.json -w "%{http_code}" --max-time 240 -A "github-actions-rise-movers" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?rise=movers&go=1" || echo 000)
+          echo "HTTP $code"; head -c 1000 run.json 2>/dev/null; echo
+          {
+            echo "## Stocks that move alike"
+            echo "- HTTP $code: to $(jq -r '.to // "?"' run.json 2>/dev/null), $(jq -r '.withLikeMovers // 0' run.json 2>/dev/null) stocks, $(jq -r '.bytes // 0' run.json 2>/dev/null) bytes $(jq -r '.why // ""' run.json 2>/dev/null)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          # This run exists to store the list: an answer that stored nothing fails it.
+          if [ "$code" != "200" ] || [ "$(jq -r '.stored' run.json)" != "true" ]; then echo "::error::the list was not stored"; exit 1; fi
