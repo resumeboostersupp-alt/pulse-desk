@@ -19099,6 +19099,69 @@
       "kill": "No cut, bar, unit or date changes after a row is read; a change is a new entry.",
       "display": "Until a kind's judge has spoken, the boards say how many BUYs are written and settled, that right and wrong are not read yet, and the day. No stake, order or advice.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-kpm151-where-buys-go-wrong': descriptive record."
+    },
+    {
+      "id": "2026-12-30-kpm156-outside-view-v2-forward",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T22:46Z",
+      "family": "kpm156-2026-12-30",
+      "strategyMap": [
+        [
+          "OUT",
+          "ke km kp ko pe pm pp po sp w pr",
+          "after"
+        ]
+      ],
+      "planItem": "kpm156 brief, points 1 to 5: the outside view on the newest chance and the newest price (version 2), beside version 1. Entered before its code, alone in its commit.",
+      "expected": "Written first. Version 2's chance is a little closer to the outcome than version 1's, because it is newer; most of version 1's wide gaps on coin questions shrink or go. Version 2's leans, bought at the asking price with the fee, still do not make money: a gap that is left after a fresh look is more often a difference in wording or a thin source than something the price missed.",
+      "claim": "On Kalshi and Polymarket outcomes that an outside source prices as the same question, the outside view worked out from the newest chance the site holds (version 2) (A) is a better forecast than version 1's, which reads the day's first chance; and (B) where version 2 leans, taking that side at the asking price of the same moment, with the fee, held to settlement, makes money.",
+      "why": "On 2026-12-30 at 21:39Z all 40 rows of Best bets rested on version 1. Its coin chances were the day's first ones. Four could be set beside the newest: all four gaps shrank and two were gone.",
+      "versionOne": "2026-12-12-bet-outside-view-forward and 2026-12-12-bestbets-outside-forward keep their rule, their inputs, their rows, their judge and their day (2027-06-30). Version 1's list is still worked out and its rows still written while version 2 is shown. No version 2 row is pooled with theirs. If version 2 is shown, the page says that the record is of the older version.",
+      "rule": {
+        "weights": "Version 1's, unchanged: kind, recency, liquidity, one figure a source, the least weight, the disagreement line, the cost to act (outside-view.ts OUTSIDE_VIEW_RULE).",
+        "chance": "Reference (rates, prices, weather, games, coins): the newest one kept (kv bet-models-live refs, by listing and family), at its source's own time. The other exchange: its newest price held, at the time it was read, and only where the rule check calls the two one bet. Crowds: their stored figure at its own time.",
+        "predictIt": "Counted only when it is the middle of a two-sided quote no more than 10 cents wide. A last trade is said beside, never counted. In a market with several candidates, every candidate's figure (middle, else last trade) is added up; each counted chance is divided by that sum, and the sum is said. A field with a candidate that has no figure at all, or that adds to under 0.85, is not counted.",
+        "price": "The newest bid and ask held for the listing from any stored read.",
+        "together": "A source counts only when its time and the price's are no more than 60 minutes apart. An outcome none of whose sources is that close has no fresh chance: it is shown with its older chance, says so, stands below those that have one, and is not in this record.",
+        "list": "The list's other rules (gap less cost, less spread, less what the quote's age can move; order; four a question) are version 1's, on the same newest prices."
+      },
+      "data": "FORWARD ONLY, from the first run that writes a row, whether or not version 2 is shown. Once per UTC day, at the first run of version 2's job at or after 14:00 UTC (it runs each half hour, after the re-reads): for every outcome with a version 2 chance, at one moment, version 1's chance worked out from its own inputs (absent where it has none), version 2's chance, the newest bid and ask with their time and the fee rate, each version's lean (its wording 'lean higher' or 'lean lower' against that same bid and ask), the sources with their times, and the close. A question (event on one exchange) is written on the first day it has such an outcome, and once more on the first later day one of its outcomes has a version 2 lean if none of its earlier rows had one. Rows are never rewritten. How a listing ended: bet_results, as stored for other records; nothing new is asked of an exchange. A listing with no stored result is left out and counted.",
+      "test": {
+        "A": "Same outcomes, same moment. Per outcome (chance1 - y)^2 less (chance2 - y)^2, y = 1 if it won; the plain mean over a question's outcomes on its first day is one unit. Rows without a version 1 chance are left out of A and counted.",
+        "B": "Per version 2 lean 1 if the side won else 0, less the ask (or 1 less the bid) and the fee on 100 shares' rate at that same moment; the plain mean over a question's leans on the first day it has any is one unit.",
+        "errors": "Units closing on one UTC date are one group (bet-value.ts groupedMean)."
+      },
+      "passRule": "Judged once, on 2027-06-30, on questions closing by 2027-06-15 with a stored result by 2027-06-29. Each cell on its own: a mean above zero by 2.24 grouped standard errors (0.05 on both sides over two cells), above zero in each half (questions split at the median close date, that date in the later half), at least 300 questions for A and 150 for B, and at least 30 close dates. Fewer: too few to tell. Anything else: no. Every row stays labelled untested until B passes.",
+      "mustAlsoReport": [
+        "rows, questions, rows with no version 1 chance, rows with no result",
+        "version 1's leans at the same prices, scored the same way",
+        "A and B by kind of source and by exchange, described only",
+        "both versions' Brier score beside the price's",
+        "the share of outcomes with an outside source whose chance and price are within 60 minutes, by day"
+      ],
+      "measure": "Fixed now, no outcome needed: the share of listed outside-view rows whose chance and price are within 60 minutes. About 0 of 7 coin rows on 2026-12-30; the aim is 95 in 100.",
+      "seenBefore": "kpm151's ages and its four shrinking gaps; the code. No row's outcome. Entry 2026-12-30-kpm5-cheap-yes-below is known to quote a running figure of version 1's record; the builder did not look it up, and the bars here are taken from version 1's entries.",
+      "multipleTesting": "Two cells in one family, each at 2.24 errors; the entry then counts as one in the whole-register correction with its smaller p doubled.",
+      "kill": "No weight, limit, unit, bar or day changes after a row is written; a change is version 3 and a new entry.",
+      "display": "Version 2 is shown only while its switch is on; it is off when the code is deployed. No stake, order or advice.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-kpm156-outside-view-v2-forward': running."
+    },
+    {
+      "id": "2026-12-30-kpm156-outside-chance-reading-places",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T22:46Z",
+      "family": "kpm156-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "kpm156, part 1: better places within the same number of requests to Kalshi. Entered before its code and before its switch is on. No rule, threshold, bar, cell, judge date or grade changes.",
+      "expected": "Written first. Kalshi listings with an outside chance are read about once an hour or oftener instead of once in three hours or more; some gaps on Best bets turn out to be old prices and go. More of these listings become young enough for the boards' 45 minutes. No BUY is promised.",
+      "amends": "Which Kalshi listings two re-reads ask about: 2026-12-30-kpm1-matched-pair-quotes (the matched questions) and 2026-12-30-kpm2-reading-plan (the places freed in the most-traded re-read).",
+      "defect": "The matched re-read sends two requests of up to 100 tickers for about 141 to 156 questions, so some 44 places in the second go unused each half hour. The plan fills its places by money traded, close and move, and knows nothing of which listings have an outside chance, though only those can be judged against one. Best bets rests on them, and most of its Kalshi prices were over 45 minutes old with both switches on.",
+      "rule": "While the switch is on: (1) the last request the matched re-read would send anyway is filled up to 100 tickers with open Kalshi listings that have an outside chance (the kept references first, then listings an outside reading prices as the same question), the longest unread first, none read in the last 25 minutes, none known to be over; (2) in the plan's places a listing with an outside chance weighs three times as much. The added quotes are kept only with the reading plan's own (kv bets-plan-quotes), so both need the reading plan's switch on as well.",
+      "requests": "None added: no request is sent that would not have been sent, and none is made larger than 100 tickers. Both jobs give way after a refusal as before.",
+      "notAffected": "The matched questions are asked exactly as before and kept where they were. The added quotes are not written to bets, bet_snaps or bets-pair-quotes, so no registered record's input changes. In the plan's places the other listings give way; those quotes too reach only the lists visitors see.",
+      "effective": "Runs while the switch is on. It is off when the code is deployed.",
+      "lookahead": "None: each quote carries the moment it was read.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-kpm156-outside-chance-reading-places': descriptive record."
     }
   ]
 }
