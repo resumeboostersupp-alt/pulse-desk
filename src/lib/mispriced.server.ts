@@ -1,7 +1,7 @@
 // The board "Where the market is wrong, and where it has been", assembled for one exchange tab. Three parts, strongest
 // evidence first, each with its own time budget: one that fails says so, and the others still show. Never throws.
 import type { Sql } from "@/lib/db";
-import { CATCH_ALL, fromGapLog, disagreeRows, lockedHeadline, restStated, setFresh, setProven, sortLocked, withCash, type DisagreeRow, type LockedRow } from "@/lib/mispriced";
+import { CATCH_ALL, fromGapLog, disagreeRows, lockedHeadline, restCovers, restStated, setFresh, setProven, sortLocked, withCash, type DisagreeRow, type LockedRow } from "@/lib/mispriced";
 import { atlasRates, auditRates, upsetTally, type GradedLastMark, type UpsetTally, type VenueRates } from "@/lib/upsets";
 
 export type Part<T> = { ok: true; data: T } | { ok: false; failed: string };
@@ -143,12 +143,20 @@ export type CatchAllRules = { ok: true; labelled: number; withRule: number; acce
  */
 export async function catchAllRules(sql: Sql): Promise<CatchAllRules> {
   const rows = (await sql.query(
-    `select b.outcome, r.rule from bets b left join bet_rules r on r.venue = b.venue and r.id = b.id
+    `select b.id, b.event_id, b.outcome, r.rule from bets b left join bet_rules r on r.venue = b.venue and r.id = b.id
       where b.venue = 'kalshi' and b.exclusive and (b.closes_at is null or b.closes_at > now()) and b.outcome ~* '^(other|others|any other|another|someone else|anyone else|the field|field|none of|not listed)'`,
-  )) as Array<{ outcome: string | null; rule: string | null }>;
+  )) as Array<{ id: string; event_id: string; outcome: string | null; rule: string | null }>;
   const labelled = rows.filter((r) => CATCH_ALL.test(String(r.outcome ?? "").trim()));
   const ruled = labelled.filter((r) => String(r.rule ?? "").trim());
-  const yes = ruled.filter((r) => restStated("kalshi", { rules_primary: r.rule }));
+  // kpm3-b: three wordings are judged beside the other outcomes stored for the same question.
+  const beside = ruled.length
+    ? ((await sql.query(`select b.id, b.event_id, b.outcome, r.rule from bets b left join bet_rules r on r.venue = b.venue and r.id = b.id where b.venue = 'kalshi' and b.event_id = any($1::text[])`, [[...new Set(ruled.map((r) => r.event_id))]])) as typeof rows)
+    : [];
+  const covers = (r: (typeof rows)[number]) => {
+    const all = beside.filter((o) => o.event_id === r.event_id).map((o) => ({ id: o.id, label: String(o.outcome ?? ""), rule: String(o.rule ?? "") }));
+    return restCovers({ id: r.id, label: String(r.outcome ?? ""), rule: String(r.rule ?? "") }, all, all.map((o) => o.id));
+  };
+  const yes = ruled.filter((r) => restStated("kalshi", { rules_primary: r.rule }) || covers(r));
   const no = ruled.filter((r) => !yes.includes(r));
   const wordings = (list: typeof ruled) => {
     const n = new Map<string, number>();

@@ -386,3 +386,56 @@ plainTest("a kept set is judged again when it is read: by the rule that made it,
   assert.equal(setFresh("2026-12-30 06:20", now), true, "UTC without its zone");
   assert.equal(setFresh("", now), false);
 });
+
+import { restCovers, type NamedOutcome } from "./mispriced.ts";
+// The four wordings read on the live site at 09:01 UTC on 2026-12-30; the named outcomes' own rules are made up.
+const CFP = "wins the 2026-27 College Football National Championship";
+const conf = (names: string[], clause = CFP): NamedOutcome[] => names.map((n) => ({ id: n, label: n, rule: `If a team from the ${n} ${clause}, then the market resolves to Yes.` }));
+const covers = (rule: string, listed: NamedOutcome[], ours = [...listed.map((o) => o.id), "OTHER"]) => {
+  const rest = { id: "OTHER", label: "Other", rule };
+  return restCovers(rest, [...listed, rest], ours);
+};
+plainTest("a conference catch-all covers the rest only when each conference it names is in the set and settles on the same title", () => {
+  const four = ["Big Ten", "SEC", "ACC", "Big 12"];
+  const rule = `If an Independent or a team from any conference other than the Big Ten, SEC, ACC, and Big 12 ${CFP}, then the market resolves to Yes.`;
+  assert.equal(covers(rule, conf(four)), true);
+  assert.equal(covers(rule, conf([...four, "American"])), true, "one more in the set leaves nobody out");
+  assert.equal(covers(rule, conf(["Big Ten", "SEC", "ACC"])), false, "the Big 12 is named and not listed");
+  assert.equal(covers(rule, conf(four), ["Big Ten", "SEC", "ACC", "OTHER"]), false, "listed by the exchange, not in the set");
+  assert.equal(covers(rule, conf(four), four), false, "the catch-all itself is not in the set");
+  assert.equal(covers(rule.replace("an Independent or ", ""), conf(four)), false, "a team of no conference would win nothing");
+  assert.equal(covers(rule.replace("to Yes", "to No"), conf(four)), false);
+  assert.equal(covers(rule, [...conf(["Big Ten", "SEC", "ACC"]), ...conf(["Big 12"], "wins the 2026-27 Big 12 Championship")]), false, "another title");
+  assert.equal(covers(rule, [...conf(["Big Ten", "SEC", "ACC"]), ...conf(["Big 12"], `${CFP} by 10 or more points`)]), false, "the same title and a condition more");
+  assert.equal(covers(rule.replace(", and Big 12", ", Big 12, and any conference without a title game"), conf(four)), false);
+});
+plainTest("any team outside the named conferences, the same way", () => {
+  const D1 = "wins the DI men's college basketball national championship in the 2026-27 season";
+  const five = ["Big East", "Big Ten", "Big 12", "ACC", "SEC"];
+  const rule = `If any men's basketball team outside the Big East, Big Ten, Big 12, ACC, and SEC ${D1}, then the market resolves to Yes.`;
+  assert.equal(covers(rule, conf(five, D1)), true);
+  assert.equal(covers(rule.replace("men's", "men\u2019s"), conf(five, D1)), true, "a curly apostrophe");
+  assert.equal(covers(rule, conf(five.slice(1), D1)), false);
+  assert.equal(covers(rule, conf(five, D1.replace("men's", "women's"))), false);
+  assert.equal(covers(rule.replace("any men's basketball team outside", "a men's basketball team ranked outside"), conf(five, D1)), false);
+  assert.equal(covers(rule.replace("If any", "If the top seed loses and any"), conf(five, D1)), false);
+});
+plainTest("none of the people named in this event: every one listed must be in the set, for the same act by the same date", () => {
+  const act = "impeached by the U.S. House of Representatives after Issuance and before Jan 1, 2028 (ET)";
+  const who = (name: string, a = act): NamedOutcome => ({ id: name, label: name, rule: `If ${name} is the first official ${a}, then the market resolves to Yes.` });
+  const rule = `If none of the officials named in this event is ${act}, then the market resolves to Yes.`;
+  assert.equal(covers(rule, [who("A"), who("B")]), true);
+  assert.equal(covers(rule, [who("A"), who("B")], ["A", "OTHER"]), false, "B is named in the event and not in the set");
+  assert.equal(covers(rule, [who("A"), who("B", act.replace("2028", "2027"))]), false, "B by an earlier date: between the two dates nothing pays");
+  assert.equal(covers(rule, [who("A"), who("B", act.replace("impeached", "convicted"))]), false);
+  assert.equal(covers(rule, [who("A"), { ...who("B"), rule: who("B").rule.replace("is the first official", "is not") }]), false, "B pays when it does not happen");
+  assert.equal(covers(rule, [who("A"), { ...who("B"), rule: who("C").rule }]), false, "B's rule speaks of someone else");
+  assert.equal(covers(rule, []), false);
+  assert.equal(covers(rule.replace("named in this event", "in the cabinet"), [who("A")]), false);
+  assert.equal(covers(rule.replace("none", "one"), [who("A")]), false);
+});
+plainTest("a name is still not a promise", () => {
+  const rule = "If a model by Other is the first to hit 1550 on Text Arena before Jan 1, 2027, then the market resolves to Yes.";
+  assert.equal(covers(rule, [{ id: "X", label: "X", rule: rule.replace("Other", "X") }]), false);
+  assert.equal(restStated("kalshi", { rules_primary: rule }), false);
+});
