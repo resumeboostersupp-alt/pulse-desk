@@ -59,6 +59,20 @@ test("the weekly job is dry unless asked, and will not keep a list that is far t
   assert.equal(r.stored, false); assert.equal((await sql.query<{ n: number }>("select count(*)::int as n from like_movers", []))[0].n, 0);
 });
 
+test("the job reads the stored packs and keeps one small row, as of an earlier close when asked", async () => {
+  const sql = await migratedDb(), { writePacks } = await import("../screener-every.server.ts"), l = lots(11), many = [...names.keys()].filter((s) => /^[A-Z]+$/.test(s) && s !== "SPY").slice(0, 2_100), d = days.slice(-280), g = d.map(() => 0.02 * l.normal());
+  const flat = days.map(() => 500), pack = gzipSync(JSON.stringify({ symbol: "SPY", d: days, o: flat, h: flat, l: flat, c: flat, vol: flat.map(() => 1e8), sf: flat.map(() => 1), adj: flat }));
+  await sql.query("insert into marketstack_bars (symbol, first_day, last_day, n, body) values ('SPY', $1::date, $2::date, $3, decode($4, 'base64'))", [days[0], days[T - 1], T, pack.toString("base64")]);
+  await writePacks(sql, many.map((symbol, i) => { let p = 40; return { symbol, longRead: null, reseed: false, pack: { d, c: d.map((_, t) => (p *= Math.exp((i < 40 ? g[t] : 0.02 * l.normal()) + 0.01 * l.normal()))), v: d.map(() => 1e6) } }; }));
+  const dry = await V.buildMovers(sql, { go: false, until: Date.now() + 60_000 });
+  assert.equal(dry.dry, true, JSON.stringify(dry)); assert.equal(dry.to, days[T - 1]); assert.ok((dry.withLikeMovers as number) >= 2_000 && (dry.bytes as number) < 200_000);
+  const kept = await V.buildMovers(sql, { go: true, to: days[T - 6], until: Date.now() + 60_000 });
+  assert.equal(kept.stored, true); assert.equal(kept.to, days[T - 6]);
+  V.forgetMovers();
+  const b = await V.listBefore(sql, days[T - 5]); assert.equal(b?.to, days[T - 6]); assert.equal(await V.listBefore(sql, days[T - 6]), null);
+  const at = (s: string) => b!.body.s.indexOf(s), group = new Set(many.slice(0, 40).map(at)); assert.ok(b!.body.m[at(many[7])].filter((j) => group.has(j)).length >= 18);
+});
+
 test("the study's days and shares on the page are the stored count's own", () => {
   const c = JSON.parse(readFileSync(new URL("../../../research/rise/round8-moved-with.json", import.meta.url), "utf8"));
   for (const l of ["main", "small"] as const) assert.deepEqual(W.GROUPS[l], { rises: c[l].measured, group: c[l].group, usual: c[l].lines.ordinary.y });
