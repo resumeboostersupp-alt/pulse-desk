@@ -73,7 +73,7 @@ test("One rule for a link that is a row's title: phone-only, at least 44 px, and
   const phone = css.slice(css.indexOf("/* ux2 C: a link standing alone"), css.indexOf("main .row-title {") + 200);
   assert.match(phone, /@media \(max-width: 639px\), \(pointer: coarse\) \{/);
   assert.match(phone, /main \.row-title \{\n\s*display: flex;\n\s*align-items: center;\n\s*min-height: 2\.75rem;/);
-  const uses: Array<[string, number]> = [["bet-value.tsx", 2], ["bet-wrong.tsx", 2], ["bet-picks.tsx", 1], ["outside-ledger.tsx", 1], ["bets-strategy.tsx", 1], ["shortages.tsx", 1]];
+  const uses: Array<[string, number]> = [["bet-value.tsx", 2], ["bet-wrong.tsx", 3], ["bet-picks.tsx", 1], ["outside-ledger.tsx", 1], ["bets-strategy.tsx", 1], ["shortages.tsx", 1]];
   for (const [f, n] of uses) assert.equal((comp(f).match(/className="row-title /g) ?? []).length, n, f);
   // The card title keeps its words and arrow in one inner span, so the flex row does not split them.
   assert.match(comp("bet-value.tsx"), /className="row-title hover:text-primary hover:underline">\n\s*<span>\{card\.title\} <span aria-hidden="true" className="text-xs text-muted">↗<\/span><\/span>/);

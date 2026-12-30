@@ -77,10 +77,10 @@ test("Bets: a lock-in set says what it is worth for the time the money is tied u
   assert.equal(quick.beatsBills, true);
   assert.equal(lockWorth({ profit: 5, outlay: 100, days: null, cash: null }).text, "locks in $5.00 on $100 after fees (5.0%; when it pays is not known)");
   assert.equal(lockWorth({ profit: 5, outlay: 100 }).beatsBills, null, "rows kept before this change carry no days");
-  const ops = opportunities({ rows: [], matched: new Set(), cells: [], locks: [{ kind: "deadline", venue: "kalshi", title: "T", legs: [], profit: 452, outlay: 87_638, checkedAt: "2026-12-20T20:30:00Z", url: "", days: 740, cash: 7_000 }], hourAgo: new Map(), venue: "both", now: Date.parse("2026-12-20T21:00:00Z") });
+  const ops = opportunities({ rows: [], matched: new Set(), cells: [], locks: [{ kind: "threshold", venue: "kalshi", title: "T", legs: [], profit: 452, outlay: 87_638, checkedAt: "2026-12-20T20:30:00Z", url: "", days: 740, cash: 7_000 }], hourAgo: new Map(), venue: "both", now: Date.parse("2026-12-20T21:00:00Z") });
   assert.equal(ops[0].detail, slow.text, "the Opportunities board shows the same words");
   const server = read("./bet-value.server.ts");
-  assert.match(server, /days: num\(r\.days\), cash: num\(r\.cash\) \}\);/, "related-question sets keep the regular check's days and bill estimate");
+  assert.match(server, /days: num\(r\.days\), cash: num\(r\.cash\)/, "related-question sets keep the regular check's days and bill estimate");
   assert.match(server, /days: num\(g\.years\) != null \? \(num\(g\.years\) as number\) \* 365 : null, cash: num\(live\.cash\) \}\);/, "and so do cross-exchange pairs");
 });
 
