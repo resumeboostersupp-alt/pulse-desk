@@ -1,0 +1,941 @@
+{
+ "registerId": "2026-12-30-sig25-faulty-ones-again",
+ "family": {
+  "m": 1182,
+  "batch": 10,
+  "register": 1172
+ },
+ "days": [
+  "2012-12-31",
+  "2021-11-30"
+ ],
+ "cells": [
+  {
+   "id": "VM1",
+   "hold": 21,
+   "calls": 151085,
+   "notPriced": {
+    "doubt: step without trading": 67,
+    "doubt: split-size step": 14,
+    "doubt: hole": 26
+   },
+   "judged": {
+    "days": 82,
+    "mean": -0.00546261,
+    "error": 0.00293007,
+    "degrees": 49.9394,
+    "t": -1.86433,
+    "p": 0.965921,
+    "calls": 150978,
+    "middle": -0.00145335,
+    "shareAhead": 0.44635,
+    "worstTenth": -0.0479541
+   },
+   "early": {
+    "days": 41,
+    "mean": -0.00160069,
+    "error": 0.0013085,
+    "degrees": 24.0896,
+    "t": -1.2233,
+    "p": 0.883476,
+    "calls": 70039,
+    "middle": -0.000662794,
+    "shareAhead": 0.466997,
+    "worstTenth": -0.0357159
+   },
+   "late": {
+    "days": 41,
+    "mean": -0.00932454,
+    "error": 0.00570913,
+    "degrees": 24.8615,
+    "t": -1.63327,
+    "p": 0.942492,
+    "calls": 80939,
+    "middle": -0.00248448,
+    "shareAhead": 0.428483,
+    "worstTenth": -0.0598998
+   },
+   "halfAt": 1637,
+   "callsHalf": [
+    70039,
+    80939
+   ],
+   "twoSided": false,
+   "besides": {
+    "before costs": {
+     "days": 82,
+     "mean": -0.00458406,
+     "error": 0.00292527,
+     "degrees": 49.9394,
+     "t": -1.56705,
+     "p": 0.938291,
+     "calls": 150978,
+     "middle": -0.000641811,
+     "shareAhead": 0.47134,
+     "worstTenth": -0.0470351
+    }
+   },
+   "goneCost": null,
+   "more": {
+    "mean weight": 1.09532,
+    "mean cost a month": 0.000874844
+   },
+   "span": [
+    "2012-12-31",
+    "2021-11-30"
+   ],
+   "cut": "2018-06-29",
+   "p": 0.965921,
+   "adjusted": 1,
+   "low": -0.0103732,
+   "high": -0.000551975,
+   "worthwhile": 0.0025,
+   "verdict": "did not pass",
+   "fails": [
+    "not twice its error",
+    "not ahead in both halves",
+    "does not survive the correction"
+   ],
+   "lostShare": null,
+   "adjustedInBatch": 0.999974
+  },
+  {
+   "id": "VML",
+   "hold": 3,
+   "calls": 1166,
+   "notPriced": {},
+   "judged": {
+    "days": 1166,
+    "mean": 0.0000159318,
+    "error": 0.000758782,
+    "degrees": 232.44,
+    "t": 0.0209965,
+    "p": 0.491633,
+    "calls": 1166,
+    "middle": 0.000798073,
+    "shareAhead": 0.548885,
+    "worstTenth": -0.0185222
+   },
+   "early": {
+    "days": 583,
+    "mean": 0.00109629,
+    "error": 0.00108595,
+    "degrees": 115.84,
+    "t": 1.00952,
+    "p": 0.157415,
+    "calls": 583,
+    "middle": 0.00129213,
+    "shareAhead": 0.571184,
+    "worstTenth": -0.0147133
+   },
+   "late": {
+    "days": 583,
+    "mean": -0.00106443,
+    "error": 0.00109159,
+    "degrees": 115.84,
+    "t": -0.975112,
+    "p": 0.834232,
+    "calls": 583,
+    "middle": 0.00045419,
+    "shareAhead": 0.526587,
+    "worstTenth": -0.0219026
+   },
+   "halfAt": 619,
+   "callsHalf": [
+    583,
+    583
+   ],
+   "twoSided": false,
+   "besides": {
+    "before costs": {
+     "days": 1166,
+     "mean": 0.0000972933,
+     "error": 0.000757108,
+     "degrees": 232.44,
+     "t": 0.128506,
+     "p": 0.44893,
+     "calls": 1166,
+     "middle": 0.000881343,
+     "shareAhead": 0.552316,
+     "worstTenth": -0.0185222
+    }
+   },
+   "goneCost": null,
+   "more": {
+    "mean weight": 1.26692,
+    "mean cost a month": 0.0000813615
+   },
+   "span": [
+    "192607",
+    "202609"
+   ],
+   "cut": "197802",
+   "p": 0.491633,
+   "adjusted": 1,
+   "low": -0.00123715,
+   "high": 0.00126901,
+   "worthwhile": 0.0025,
+   "verdict": "did not pass",
+   "fails": [
+    "not twice its error",
+    "not ahead in both halves",
+    "does not survive the correction"
+   ],
+   "lostShare": null,
+   "adjustedInBatch": 0.999974
+  },
+  {
+   "id": "VMM",
+   "hold": 3,
+   "calls": 1166,
+   "notPriced": {},
+   "judged": {
+    "days": 1166,
+    "mean": -0.0016338,
+    "error": 0.00107332,
+    "degrees": 232.44,
+    "t": -1.5222,
+    "p": 0.935341,
+    "calls": 1166,
+    "middle": 0.000844652,
+    "shareAhead": 0.530017,
+    "worstTenth": -0.027057
+   },
+   "early": {
+    "days": 583,
+    "mean": -0.0000433287,
+    "error": 0.00173748,
+    "degrees": 115.84,
+    "t": -0.0249377,
+    "p": 0.509926,
+    "calls": 583,
+    "middle": 0.00243853,
+    "shareAhead": 0.572899,
+    "worstTenth": -0.0254958
+   },
+   "late": {
+    "days": 583,
+    "mean": -0.00322427,
+    "error": 0.0013554,
+    "degrees": 115.84,
+    "t": -2.37883,
+    "p": 0.990499,
+    "calls": 583,
+    "middle": -0.000384393,
+    "shareAhead": 0.487136,
+    "worstTenth": -0.0314456
+   },
+   "halfAt": 619,
+   "callsHalf": [
+    583,
+    583
+   ],
+   "twoSided": false,
+   "besides": {
+    "before costs": {
+     "days": 1166,
+     "mean": -0.00144716,
+     "error": 0.00106863,
+     "degrees": 232.44,
+     "t": -1.35423,
+     "p": 0.91151,
+     "calls": 1166,
+     "middle": 0.00100858,
+     "shareAhead": 0.535163,
+     "worstTenth": -0.027057
+    }
+   },
+   "goneCost": null,
+   "more": {
+    "mean weight": 1.25954,
+    "mean cost a month": 0.000186642
+   },
+   "span": [
+    "192607",
+    "202609"
+   ],
+   "cut": "197802",
+   "p": 0.935341,
+   "adjusted": 1,
+   "low": -0.00340632,
+   "high": 0.000138713,
+   "worthwhile": 0.0025,
+   "verdict": "did not pass",
+   "fails": [
+    "not twice its error",
+    "not ahead in both halves",
+    "does not survive the correction"
+   ],
+   "lostShare": null,
+   "adjustedInBatch": 0.999974
+  },
+  {
+   "id": "VMS",
+   "hold": 3,
+   "calls": 1166,
+   "notPriced": {},
+   "judged": {
+    "days": 1166,
+    "mean": -0.00214884,
+    "error": 0.00141967,
+    "degrees": 232.44,
+    "t": -1.51361,
+    "p": 0.934259,
+    "calls": 1166,
+    "middle": 0.000276754,
+    "shareAhead": 0.51458,
+    "worstTenth": -0.0294607
+   },
+   "early": {
+    "days": 583,
+    "mean": -0.00110741,
+    "error": 0.0024386,
+    "degrees": 115.84,
+    "t": -0.454118,
+    "p": 0.674703,
+    "calls": 583,
+    "middle": 0.00149792,
+    "shareAhead": 0.557461,
+    "worstTenth": -0.0281121
+   },
+   "late": {
+    "days": 583,
+    "mean": -0.00319027,
+    "error": 0.00150488,
+    "degrees": 115.84,
+    "t": -2.11994,
+    "p": 0.981927,
+    "calls": 583,
+    "middle": -0.000804206,
+    "shareAhead": 0.471698,
+    "worstTenth": -0.0302752
+   },
+   "halfAt": 619,
+   "callsHalf": [
+    583,
+    583
+   ],
+   "twoSided": false,
+   "besides": {
+    "before costs": {
+     "days": 1166,
+     "mean": -0.00170877,
+     "error": 0.00140964,
+     "degrees": 232.44,
+     "t": -1.21221,
+     "p": 0.886668,
+     "calls": 1166,
+     "middle": 0.000545872,
+     "shareAhead": 0.52916,
+     "worstTenth": -0.0289106
+    }
+   },
+   "goneCost": null,
+   "more": {
+    "mean weight": 1.26677,
+    "mean cost a month": 0.000440066
+   },
+   "span": [
+    "192607",
+    "202609"
+   ],
+   "cut": "197802",
+   "p": 0.934259,
+   "adjusted": 1,
+   "low": -0.00449334,
+   "high": 0.00019566,
+   "worthwhile": 0.0025,
+   "verdict": "did not pass",
+   "fails": [
+    "not twice its error",
+    "not ahead in both halves",
+    "does not survive the correction"
+   ],
+   "lostShare": null,
+   "adjustedInBatch": 0.999974
+  },
+  {
+   "id": "MAX",
+   "hold": 21,
+   "calls": 20541,
+   "notPriced": {
+    "no like names": 1130,
+    "doubt: step without trading": 10,
+    "doubt: split-size step": 1
+   },
+   "judged": {
+    "days": 107,
+    "mean": 0.000934077,
+    "error": 0.00156765,
+    "degrees": 65.1792,
+    "t": 0.595846,
+    "p": 0.276671,
+    "calls": 19400,
+    "middle": 0.00720198,
+    "shareAhead": 0.525464,
+    "worstTenth": -0.163023
+   },
+   "early": {
+    "days": 53,
+    "mean": 0.000755566,
+    "error": 0.00211604,
+    "degrees": 31.2874,
+    "t": 0.357066,
+    "p": 0.36172,
+    "calls": 8618,
+    "middle": 0.00410254,
+    "shareAhead": 0.516709,
+    "worstTenth": -0.147784
+   },
+   "late": {
+    "days": 54,
+    "mean": 0.00110928,
+    "error": 0.00233221,
+    "degrees": 32.907,
+    "t": 0.475637,
+    "p": 0.318738,
+    "calls": 10782,
+    "middle": 0.00961893,
+    "shareAhead": 0.532462,
+    "worstTenth": -0.175435
+   },
+   "halfAt": 1364,
+   "callsHalf": [
+    8618,
+    10782
+   ],
+   "twoSided": false,
+   "besides": {
+    "SPY over the flagged": {
+     "days": 107,
+     "mean": -0.00274183,
+     "error": 0.00454588,
+     "degrees": 65.1792,
+     "t": -0.603145,
+     "p": 0.725747,
+     "calls": 20530,
+     "middle": 0.00734162,
+     "shareAhead": 0.528982,
+     "worstTenth": -0.167406
+    }
+   },
+   "goneCost": null,
+   "more": {
+    "mean gain of the flagged": 0.0142027
+   },
+   "span": [
+    "2012-12-31",
+    "2021-11-30"
+   ],
+   "cut": "2017-05-31",
+   "p": 0.276671,
+   "adjusted": 1,
+   "low": -0.00168166,
+   "high": 0.00354981,
+   "worthwhile": 0.01,
+   "verdict": "cannot tell",
+   "fails": [
+    "not twice its error",
+    "not behind SPY as well",
+    "does not survive the correction"
+   ],
+   "lostShare": 0.00220122,
+   "adjustedInBatch": 0.999974
+  },
+  {
+   "id": "STOP",
+   "hold": 60,
+   "calls": 20068,
+   "notPriced": {
+    "doubt: step without trading": 41,
+    "doubt: split-size step": 4,
+    "doubt: hole": 2
+   },
+   "judged": {
+    "days": 105,
+    "mean": -0.0235613,
+    "error": 0.00782716,
+    "degrees": 20.1612,
+    "t": -3.0102,
+    "p": 0.996564,
+    "calls": 20021,
+    "middle": 0,
+    "shareAhead": 0.242445,
+    "worstTenth": -0.202152
+   },
+   "early": {
+    "days": 52,
+    "mean": -0.0167588,
+    "error": 0.00761059,
+    "degrees": 9.64567,
+    "t": -2.20203,
+    "p": 0.973392,
+    "calls": 8980,
+    "middle": 0,
+    "shareAhead": 0.220379,
+    "worstTenth": -0.175265
+   },
+   "late": {
+    "days": 53,
+    "mean": -0.0302356,
+    "error": 0.0136844,
+    "degrees": 9.76245,
+    "t": -2.20949,
+    "p": 0.973882,
+    "calls": 11041,
+    "middle": 0,
+    "shareAhead": 0.260393,
+    "worstTenth": -0.223712
+   },
+   "halfAt": 1342,
+   "callsHalf": [
+    8980,
+    11041
+   ],
+   "twoSided": false,
+   "besides": {
+    "the same stocks kept, over SPY after costs": {
+     "days": 105,
+     "mean": 0.020254,
+     "error": 0.0172548,
+     "degrees": 20.1612,
+     "t": 1.17382,
+     "p": 0.127073,
+     "calls": 20021,
+     "middle": -0.021208,
+     "shareAhead": 0.46661,
+     "worstTenth": -0.316479
+    }
+   },
+   "goneCost": null,
+   "more": {
+    "mean with it": 0.0282349,
+    "mean without": 0.0523323,
+    "middle with it": -0.154239,
+    "middle without": 0.010469,
+    "share sold early": 0.523001,
+    "mean sessions held": 39.5856,
+    "random days as good, of 100": 100
+   },
+   "span": [
+    "2012-12-31",
+    "2021-11-30"
+   ],
+   "cut": "2017-04-28",
+   "p": 0.996564,
+   "adjusted": 1,
+   "low": -0.0370557,
+   "high": -0.0100669,
+   "worthwhile": 0.01,
+   "verdict": "did not pass",
+   "fails": [
+    "not twice its error",
+    "not ahead in both halves",
+    "the middle trade does worse",
+    "a sale on a day drawn by lot does as well",
+    "does not survive the correction"
+   ],
+   "lostShare": 0.0461361,
+   "adjustedInBatch": 0.999974
+  },
+  {
+   "id": "BRACKET",
+   "hold": 60,
+   "calls": 20068,
+   "notPriced": {
+    "doubt: step without trading": 41,
+    "doubt: split-size step": 4,
+    "doubt: hole": 2
+   },
+   "judged": {
+    "days": 105,
+    "mean": -0.0230421,
+    "error": 0.00960297,
+    "degrees": 20.1612,
+    "t": -2.39947,
+    "p": 0.986903,
+    "calls": 20021,
+    "middle": 0,
+    "shareAhead": 0.257729,
+    "worstTenth": -0.20311
+   },
+   "early": {
+    "days": 52,
+    "mean": -0.01171,
+    "error": 0.00641614,
+    "degrees": 9.64567,
+    "t": -1.82509,
+    "p": 0.950471,
+    "calls": 8980,
+    "middle": 0,
+    "shareAhead": 0.218931,
+    "worstTenth": -0.148774
+   },
+   "late": {
+    "days": 53,
+    "mean": -0.0341603,
+    "error": 0.0177325,
+    "degrees": 9.76245,
+    "t": -1.92642,
+    "p": 0.958183,
+    "calls": 11041,
+    "middle": 0,
+    "shareAhead": 0.289285,
+    "worstTenth": -0.248179
+   },
+   "halfAt": 1342,
+   "callsHalf": [
+    8980,
+    11041
+   ],
+   "twoSided": false,
+   "besides": {
+    "the same stocks kept, over SPY after costs": {
+     "days": 105,
+     "mean": 0.020254,
+     "error": 0.0172548,
+     "degrees": 20.1612,
+     "t": 1.17382,
+     "p": 0.127073,
+     "calls": 20021,
+     "middle": -0.021208,
+     "shareAhead": 0.46661,
+     "worstTenth": -0.316479
+    }
+   },
+   "goneCost": null,
+   "more": {
+    "mean with it": 0.0283946,
+    "mean without": 0.0523323,
+    "middle with it": -0.0356033,
+    "middle without": 0.010469,
+    "share sold early": 0.534689,
+    "mean sessions held": 42.2693,
+    "random days as good, of 100": 100
+   },
+   "span": [
+    "2012-12-31",
+    "2021-11-30"
+   ],
+   "cut": "2017-04-28",
+   "p": 0.986903,
+   "adjusted": 1,
+   "low": -0.0395981,
+   "high": -0.00648609,
+   "worthwhile": 0.01,
+   "verdict": "did not pass",
+   "fails": [
+    "not twice its error",
+    "not ahead in both halves",
+    "the middle trade does worse",
+    "a sale on a day drawn by lot does as well",
+    "does not survive the correction"
+   ],
+   "lostShare": 0.05281,
+   "adjustedInBatch": 0.999974
+  },
+  {
+   "id": "BOUNCE",
+   "hold": 10,
+   "calls": 22157,
+   "notPriced": {
+    "no like names": 223,
+    "doubt: step without trading": 21
+   },
+   "judged": {
+    "days": 1891,
+    "mean": -0.00612075,
+    "error": 0.00145432,
+    "degrees": 112.43,
+    "t": -4.20866,
+    "p": 0.999974,
+    "calls": 22136,
+    "middle": -0.00983605,
+    "shareAhead": 0.428262,
+    "worstTenth": -0.0850193
+   },
+   "early": {
+    "days": 945,
+    "mean": -0.00595,
+    "error": 0.0021365,
+    "degrees": 56.2049,
+    "t": -2.78493,
+    "p": 0.996358,
+    "calls": 9143,
+    "middle": -0.0072828,
+    "shareAhead": 0.439681,
+    "worstTenth": -0.0733463
+   },
+   "late": {
+    "days": 946,
+    "mean": -0.00629133,
+    "error": 0.00198901,
+    "degrees": 55.5543,
+    "t": -3.16305,
+    "p": 0.998735,
+    "calls": 12993,
+    "middle": -0.0123192,
+    "shareAhead": 0.420226,
+    "worstTenth": -0.0930392
+   },
+   "halfAt": 1359,
+   "callsHalf": [
+    9143,
+    12993
+   ],
+   "twoSided": false,
+   "besides": {
+    "over SPY before costs": {
+     "days": 1891,
+     "mean": -0.00111586,
+     "error": 0.00146243,
+     "degrees": 112.43,
+     "t": -0.763021,
+     "p": 0.776476,
+     "calls": 22136,
+     "middle": -0.00483338,
+     "shareAhead": 0.463905,
+     "worstTenth": -0.0803807
+    },
+    "over like names after costs": {
+     "days": 1877,
+     "mean": -0.00578078,
+     "error": 0.00109548,
+     "degrees": 112.113,
+     "t": -5.27692,
+     "p": 1,
+     "calls": 21913,
+     "middle": -0.00912865,
+     "shareAhead": 0.428741,
+     "worstTenth": -0.0835219
+    }
+   },
+   "goneCost": null,
+   "more": {
+    "mean cost of a round trip": 0.005,
+    "share ahead of SPY": 0.428262
+   },
+   "span": [
+    "2012-12-31",
+    "2021-11-30"
+   ],
+   "cut": "2017-05-23",
+   "p": 0.999974,
+   "adjusted": 1,
+   "low": -0.00853278,
+   "high": -0.00370873,
+   "worthwhile": 0.01,
+   "verdict": "did not pass",
+   "fails": [
+    "not twice its error",
+    "not ahead in both halves",
+    "not ahead of like names",
+    "gone at a cost of 1%",
+    "does not survive the correction"
+   ],
+   "lostShare": null,
+   "adjustedInBatch": 0.999974
+  },
+  {
+   "id": "STRONG",
+   "hold": 20,
+   "calls": 4539,
+   "notPriced": {
+    "no like names": 112,
+    "doubt: step without trading": 1
+   },
+   "judged": {
+    "days": 107,
+    "mean": -0.005307,
+    "error": 0.00302891,
+    "degrees": 83.8074,
+    "t": -1.75211,
+    "p": 0.958294,
+    "calls": 4538,
+    "middle": -0.0285789,
+    "shareAhead": 0.424196,
+    "worstTenth": -0.116879
+   },
+   "early": {
+    "days": 53,
+    "mean": -0.00737845,
+    "error": 0.00315171,
+    "degrees": 40.9254,
+    "t": -2.3411,
+    "p": 0.98791,
+    "calls": 2184,
+    "middle": -0.0301348,
+    "shareAhead": 0.40522,
+    "worstTenth": -0.100923
+   },
+   "late": {
+    "days": 54,
+    "mean": -0.00327391,
+    "error": 0.00516088,
+    "degrees": 41.8824,
+    "t": -0.63437,
+    "p": 0.735355,
+    "calls": 2354,
+    "middle": -0.0253137,
+    "shareAhead": 0.441801,
+    "worstTenth": -0.13285
+   },
+   "halfAt": 1364,
+   "callsHalf": [
+    2184,
+    2354
+   ],
+   "twoSided": false,
+   "besides": {
+    "over SPY before costs": {
+     "days": 107,
+     "mean": -0.000279224,
+     "error": 0.00304456,
+     "degrees": 83.8074,
+     "t": -0.0917124,
+     "p": 0.536427,
+     "calls": 4538,
+     "middle": -0.0236343,
+     "shareAhead": 0.434773,
+     "worstTenth": -0.112364
+    },
+    "over like names after costs": {
+     "days": 107,
+     "mean": -0.00576873,
+     "error": 0.00252266,
+     "degrees": 83.8074,
+     "t": -2.28677,
+     "p": 0.987634,
+     "calls": 4426,
+     "middle": -0.017507,
+     "shareAhead": 0.429282,
+     "worstTenth": -0.12152
+    }
+   },
+   "goneCost": null,
+   "more": {
+    "mean cost of a round trip": 0.005,
+    "share ahead of SPY": 0.424196
+   },
+   "span": [
+    "2012-12-31",
+    "2021-11-30"
+   ],
+   "cut": "2017-05-31",
+   "p": 0.958294,
+   "adjusted": 1,
+   "low": -0.0103448,
+   "high": -0.000269189,
+   "worthwhile": 0.01,
+   "verdict": "did not pass",
+   "fails": [
+    "not twice its error",
+    "not ahead in both halves",
+    "not ahead of like names",
+    "gone at a cost of 1%",
+    "does not survive the correction"
+   ],
+   "lostShare": null,
+   "adjustedInBatch": 0.999974
+  },
+  {
+   "id": "AGE",
+   "hold": 21,
+   "calls": 73718,
+   "notPriced": {
+    "a month with under five in a group": 4,
+    "doubt: split-size step": 11,
+    "doubt: step without trading": 7,
+    "could not be bought": 1,
+    "doubt: hole": 7
+   },
+   "judged": {
+    "days": 103,
+    "mean": -0.00441624,
+    "error": 0.00253901,
+    "degrees": 63.297,
+    "t": -1.73935,
+    "p": 0.956583,
+    "calls": 103,
+    "middle": -0.00116373,
+    "shareAhead": 0.466019,
+    "worstTenth": -0.0330745
+   },
+   "early": {
+    "days": 51,
+    "mean": -0.00161659,
+    "error": 0.00273659,
+    "degrees": 31.1111,
+    "t": -0.590734,
+    "p": 0.720517,
+    "calls": 51,
+    "middle": 0.000681038,
+    "shareAhead": 0.509804,
+    "worstTenth": -0.0235322
+   },
+   "late": {
+    "days": 52,
+    "mean": -0.00716204,
+    "error": 0.00429475,
+    "degrees": 31.9756,
+    "t": -1.66763,
+    "p": 0.947422,
+    "calls": 52,
+    "middle": -0.00304382,
+    "shareAhead": 0.423077,
+    "worstTenth": -0.040189
+   },
+   "halfAt": 1406,
+   "callsHalf": [
+    7366,
+    9238
+   ],
+   "twoSided": true,
+   "besides": {
+    "new trends over SPY before costs": {
+     "days": 103,
+     "mean": -0.00429487,
+     "error": 0.00276123,
+     "degrees": 63.297,
+     "t": -1.55542,
+     "p": 0.937584,
+     "calls": 103,
+     "middle": -0.00260361,
+     "shareAhead": 0.446602,
+     "worstTenth": -0.0374541
+    },
+    "old trends over SPY before costs": {
+     "days": 103,
+     "mean": 0.000119459,
+     "error": 0.00227772,
+     "degrees": 63.297,
+     "t": 0.0524466,
+     "p": 0.479169,
+     "calls": 103,
+     "middle": -0.00155858,
+     "shareAhead": 0.485437,
+     "worstTenth": -0.0264427
+    }
+   },
+   "goneCost": null,
+   "more": {},
+   "span": [
+    "2012-12-31",
+    "2021-11-30"
+   ],
+   "cut": "2017-07-31",
+   "p": 0.086834,
+   "adjusted": 1,
+   "low": -0.00865457,
+   "high": -0.0001779,
+   "worthwhile": 0.01,
+   "verdict": "did not pass",
+   "fails": [
+    "not twice its error",
+    "does not survive the correction"
+   ],
+   "lostShare": null,
+   "adjustedInBatch": 0.86834
+  }
+ ]
+}

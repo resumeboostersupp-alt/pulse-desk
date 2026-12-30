@@ -106,11 +106,11 @@ export const wildest = (g: Ground, t: number, all: readonly number[]): number[] 
 
 /** The month ends one stock has stood above the mean of its last ten month-end closes, counted back; null where not held. */
 export function trendAge(g: Ground, i: number, m: number): number | null {
-  const c = g.N[i].c, need = SET.age.months + SET.age.old - 1, k = g.monthEnds;
+  const c = g.N[i].c, need = SET.age.months + SET.age.old, k = g.monthEnds;
   if (m + 1 < need) return null;
   for (let j = m - need + 1; j <= m; j++) if (!(c[k[j]] > 0)) return null;
   let age = 0;
-  for (let j = m; j > m - SET.age.old; j--) { let s = 0; for (let q = 0; q < SET.age.months; q++) s += c[k[j - q]]; if (!(c[k[j]] > s / SET.age.months)) break; age++; }
+  for (let j = m; j > m - SET.age.old; j--) { let s = 0; for (let q = 0; q < SET.age.months; q++) s += c[k[j - q]]; /* a tie is not above, whatever the last digit of the sum says */ if (!(c[k[j]] > (s / SET.age.months) * (1 + 1e-9))) break; age++; }
   return age;
 }
 /** The strongest stocks of the strongest sectors by 63 sessions; a sector's strength is the mean of its own stocks. */

@@ -89,9 +89,6 @@ export const WORK: readonly Work[] = [
   { cell: "LEAD X", looks: 150, cost: 0.1, fresh: 1, note: "no published rule with fixed settings chosen" },
   { cell: "MODEL X", looks: 150, cost: 0.1, fresh: 1, note: "models failed on stocks with far more cases" },
   { cell: "MODEL B", looks: 100, cost: 0.05, fresh: 1, note: "models failed on stocks with far more cases" },
-  { cell: "VM L", looks: 100, cost: 0.5, fresh: 1, note: "large stocks move together: close to the void test on stock funds" },
-  { cell: "VM M", looks: 100, cost: 0.5, fresh: 1, note: "as large stocks" },
-  { cell: "VM S", looks: 100, cost: 1, fresh: 1, note: "as large stocks, dearer to trade" },
   { cell: "LEAD K", looks: 100, cost: 1, fresh: 2, note: "no published rule to copy; choosing a leader now would be a search" },
   { cell: "LV C", looks: 100, cost: 0.2, fresh: 1, note: "calm and wild commodities differ by kind, not by chance" },
   { cell: "LV X", looks: 60, cost: 0.1, fresh: 1, note: "six currencies" },
@@ -117,6 +114,7 @@ export const SINCE: Record<string, string> = {
 export const CELL_VERDICTS: Record<string, () => Promise<Record<string, Verdict> | null>> = {
   "2026-12-29-sig21-empty-cells-batch": async () => (await import("./ledger.ts")).sig21CellVerdicts(),
   "2026-12-30-sig22-coin-cells-batch": async () => (await import("../sig22/ledger.ts")).coinCellVerdicts(),
+  "2026-12-30-sig25-faulty-ones-again": async () => (await import("../sig25/said.ts")).sig25CellVerdicts(),
 };
 
 type Entry = RegisterEntry & { strategyMap?: unknown };

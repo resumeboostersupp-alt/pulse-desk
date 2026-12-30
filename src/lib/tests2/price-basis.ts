@@ -17,7 +17,7 @@ const of = (basis: Basis, why: string, files: string): Array<[string, { basis: B
 export const PRICE_BASIS: Record<string, { basis: Basis; why: string }> = Object.fromEntries([
   ...of("as traded", "the $1 to $10 group chosen on the day's own prices (2026-12-29-tests2-under-ten-band-on-traded-prices)", "tests2/under10-traded-results"),
   ...of("as traded", "its $5 rule undoes later splits", "picks-engine-results picks-models-results"),
-  ...of("as traded", "its $5 floor is the traded close", "buys3/results buys5/results buys11/results"),
+  ...of("as traded", "its $5 floor is the traded close", "buys3/results buys5/results buys11/results sig25/results"),
   ...of("later splits", "the $1 and $10 lines; the pages show the rerun in tests2/under10-traded.ts and read only the verdicts here", "cheap-stocks-results m6-next-open-results m7-vol-matched-results"),
   ...of("later splits", "a $5 floor on the learn panel's closes, which stand on today's share count (2026-12-27-buys2-traded-close-addendum says why that is wrong)", "buys1/results"),
   ...of("later splits", "a $1 floor and a 1% cost under $5, on closes on today's share count", "buys4/results learn/learn2-results learn/learn3-results learn/learn3-c-results learn/learn5-results learn/learn5-robust-results learn/learn6-results learn/learn8-results learn/wl-model-results learn/wl-challenger-results models5-b-results"),

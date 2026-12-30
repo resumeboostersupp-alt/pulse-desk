@@ -18,6 +18,7 @@ import { TestLink, TickerLink } from "@/components/ui/site-link";
 import { fmtPrice, fmtSignedPct } from "@/components/ui/format";
 import { loadSwing2, type Swing2Answer } from "@/lib/swing2.functions";
 import { swing2Results } from "@/lib/swing2-results";
+import { againLine } from "@/lib/sig25/said";
 import { swingHistory } from "@/lib/swing-results";
 import { CHECKLIST_ID, ENGINES, ENSEMBLE_FORWARD_ID, ENSEMBLE_ID, FAMILIES2, FAMILIES_ID, FEATURES, FLAGSHIP_ID, HORIZONS_ID, HORIZON_TARGETS, R2, checklistBand, family2Of, type Family2Id } from "@/lib/swing2";
 import { JUDGE_SESSIONS, regimeWords, type Cand2, type Tally2 } from "@/lib/swing2-live";
@@ -443,7 +444,7 @@ export function Swing2Families() {
           <tbody>
             {arms.map((f) => (
               <tr key={f.id}>
-                <td className="min-w-72"><span className="font-medium">{f.n ? `${f.n}. ` : ""}{f.name}</span><span className="block text-xs text-muted">{f.rule}; hold {f.hold} sessions</span></td>
+                <td className="min-w-72"><span className="font-medium">{f.n ? `${f.n}. ` : ""}{f.name}</span><span className="block text-xs text-muted">{f.rule}; hold {f.hold} sessions</span>{(f.id === "F4" || f.id === "F5") && <span className="block text-xs text-muted">{againLine(f.id === "F4" ? "BOUNCE" : "STRONG")}</span>}</td>
                 <td className="whitespace-nowrap"><Pill tone={tone(f.verdict)} dot>{words(f.verdict)}</Pill></td>
                 <td className="num text-right">{f.full.trades.toLocaleString("en-US")}</td>
                 <td className="num text-right">{pct(f.full.winRate)}</td>

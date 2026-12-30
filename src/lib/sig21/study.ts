@@ -277,4 +277,6 @@ export const MANY: Record<string, number> = {
   "2026-12-29-sig21-empty-cells-batch": 20, "2026-12-30-sig22-pages-buy-coins-history": 4, "2026-12-30-sig22-pages-buy-commodities-history": 4, "2026-12-30-sig22-pages-buy-currencies-history": 4,
   // Added by rise4: rise3's own 56 cells and its own 196.
   "2026-12-30-rise3-after-results": 56, "2026-12-30-rise4-after-company-news": 196,
+  // Added by sig25, after it was scored.
+  "2026-12-30-sig25-faulty-ones-again": 10,
 };
