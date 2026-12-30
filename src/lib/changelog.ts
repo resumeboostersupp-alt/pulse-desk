@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "More game start times known",
+    changes: [
+      { kind: "fix", text: "The site now knows that a touchdown, player-points or period question is on the same game as the winner question, so it can say more often whether a stored price is from before or during the game." },
+      { kind: "feature", text: "Game start times are kept from whole lists the site already reads: bookmakers, football fixtures, college schedules and the NFL season file." },
+      { kind: "fix", text: "Football odds from Football-Data now carry the kick-off time, so they can still be compared with the price on the day of the match." },
+      { kind: "data", text: "Each new BUY keeps when its prices were read, so their age can be counted." },
+      { kind: "data", text: "When a game is put off, the new start replaces the old one only if it was announced before the old start." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "When a big move begins: the minute reader",
     changes: [
       { kind: "feature", text: "A reader of past minute prices was built for our own research into what makes a stock jump. It is off, and no price is kept." },
