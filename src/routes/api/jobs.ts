@@ -387,6 +387,10 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?rise=gone-test[&go=1]               rise2-d: does Marketstack serve US companies that are gone? Dry: the twenty
 //                                                  names, what is stored on them, the budget and what all gone companies would
 //                                                  cost. go=1 asks (about 35 requests, never past 80 over all runs, misc share).
+//   /api/jobs?rise=early                          rise3-a: the filings from 2011 to 2018: how many companies, how many read, what is
+//                                                  left. Counts only, no request.
+//   /api/jobs?rise=early-check                    rise3-a: for 2019, whether the packed days and kinds match the stored filings.
+//   /api/jobs?mode=filings-before-2019-on|off     rise3-a: switches that reading (off by default; about 6,000 SEC requests once).
 //   /api/jobs?rise=bars[&after=X|&symbols=A,B][&raw=1]   the checked reader (rise/bars.ts): the next US listings after X with
 //                                                  open, high, low, close and volume on today's share basis, refused days and
 //                                                  doubts, gzipped (scripts/rise1-fetch.mjs). Database window only.
@@ -805,6 +809,10 @@ export const Route = createFileRoute("/api/jobs")({
           if (modeArg === "filings-history-on" || modeArg === "filings-history-off") {
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]);
             return Response.json({ ok: true, "filings-history": await setSwitch(await getSql(), "filings-history", modeArg === "filings-history-on") });
+          }
+          if (modeArg === "filings-before-2019-on" || modeArg === "filings-before-2019-off") {
+            const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]);
+            return Response.json({ ok: true, "filings-before-2019": await setSwitch(await getSql(), "filings-before-2019", modeArg === "filings-before-2019-on") });
           }
           const fl = params.get("filings");
           if (fl) {
@@ -1991,6 +1999,8 @@ export const Route = createFileRoute("/api/jobs")({
             if (rise === "status") return Response.json({ ok: true, ...(await m.barsStatus(sql)) }, { headers: { "cache-control": "no-store" } });
             if (rise === "years") return Response.json({ ok: true, stores: await (await import("@/lib/rise/held.server")).yearsHeld(sql) }, { headers: { "cache-control": "no-store" } });
             if (rise === "gone") return Response.json({ ok: true, years: await (await import("@/lib/rise/held.server")).goneByYear(sql) }, { headers: { "cache-control": "no-store" } });
+            if (rise === "early") return Response.json({ ok: true, dry: true, ...(await (await import("@/lib/rise/early.server")).earlyStatus(sql)) }, { headers: { "cache-control": "no-store" } });
+            if (rise === "early-check") return Response.json({ ok: true, ...(await (await import("@/lib/rise/early.server")).check2019(sql)) }, { headers: { "cache-control": "no-store" } });
             if (rise === "bars") {
               const symbols = (params.get("symbols") ?? "").split(",").map((s) => s.trim().toUpperCase()).filter((s) => /^[A-Z0-9][A-Z0-9.-]{0,19}$/.test(s));
               const body = await m.barsPage(sql, (params.get("after") ?? "").slice(0, 20), { ...(symbols.length ? { symbols } : {}), raw: params.get("raw") === "1" });
@@ -2001,7 +2011,7 @@ export const Route = createFileRoute("/api/jobs")({
               const r = await (await import("@/lib/rise/gone-test.server")).goneTest(sql, { go: params.get("go") === "1", until: Date.now() + 200_000 });
               return Response.json({ ok: true, ...r }, { headers: { "cache-control": "no-store" } });
             }
-            return Response.json({ ok: false, error: "rise is one of status, years, gone, gone-test, bars" }, { status: 400 });
+            return Response.json({ ok: false, error: "rise is one of status, years, gone, gone-test, early, early-check, bars" }, { status: 400 });
           }
           const c5 = params.get("catalysts5");
           if (c5) {
