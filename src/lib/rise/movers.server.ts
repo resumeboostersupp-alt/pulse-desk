@@ -9,10 +9,11 @@ import { MOVED } from "./moved-days.ts";
 import { DAY0 } from "./beside-words.ts";
 import type { MovedWith } from "./moved-words.ts";
 import { middle, START, usualDollars } from "./rises.ts";
+import { COIN_FUND, GOODS } from "./causes.ts";
 import { THEME, companyOf, movesOf, nearest } from "./themes.ts";
 
 export const dot = (s: string): string => s.toUpperCase().replace(/[-/]/g, ".");
-const SESSIONS = 312, KEEP = 60, OLD_DAYS = 45, DAY_MS = 86_400_000;
+const SESSIONS = 312, KEEP = 60, OLD_DAYS = 45, TAIL = 60, DAY_MS = 86_400_000;
 type Body = { s: string[]; f: string; l: string; m: number[][] };
 
 /** Every listed stock's name and industry, by the site's own lists. */
@@ -32,33 +33,91 @@ export function listOf(lanes: readonly Lane[], spy: Float64Array, names: Readonl
   return { s: lanes.map((l) => l.s), f: f.join(""), l: may.map((m) => (m ? "1" : "0")).join(""), m: lanes.map((_, i) => nearest(x, i, a)?.ids ?? []) };
 }
 
-/** Works the list out; stores it only with `go`. Says its size either way. `to`: as it stood at an earlier close, for the days before the first weekly run. */
+type Closed = Map<string, number>;
+/** One series of closes with the days it lacks from a second store, only while the two agree on the newest days both hold (one share basis). */
+export function filled(first: Closed, second: Closed): Closed {
+  const both = [...second.keys()].filter((d) => first.has(d)).sort().slice(-10);
+  if (!both.length || both.some((d) => Math.abs((first.get(d) as number) / (second.get(d) as number) - 1) > 0.01)) return first;
+  const out = new Map(first);
+  for (const [d, c] of second) if (!out.has(d)) out.set(d, c);
+  return out;
+}
+/** The nightly scan's closes on today's share basis (closes_daily; it stores no volume). */
+async function dailyCloses(sql: Sql, symbols: readonly string[], from: string): Promise<Map<string, Closed>> {
+  const rows = await sql.query<{ symbol: string; d: string[]; c: number[] }>("select symbol, array_agg(day::text order by day) as d, array_agg((close * adj_factor)::float8 order by day) as c from closes_daily where symbol = any($1::text[]) and day >= $2::date group by symbol", [symbols, from]);
+  return new Map(rows.map((r) => [String(r.symbol), new Map(r.d.map((d, k) => [String(d).slice(0, 10), Number(r.c[k])]))]));
+}
+/** SPY from every store that holds it: the long history can end days before the newest session. */
+async function spyCloses(sql: Sql, long: Closed): Promise<Closed> {
+  const [{ readPacks }, daily] = await Promise.all([import("../screener-every.server.ts"), dailyCloses(sql, ["SPY"], "2011-01-01")]), p = (await readPacks(sql, ["SPY"])).get("SPY")?.pack;
+  return [daily.get("SPY") ?? new Map(), new Map((p?.d ?? []).map((d, k) => [d, (p as { c: number[] }).c[k]] as const))].reduce<Closed>((x, y) => (x.size ? filled(x, y) : y), long);
+}
+
+/**
+ * Works the list out; stores it only with `go`. Says its size either way, and why stocks fell out. `to`: as it stood at an
+ * earlier close, for the days before the first weekly run. Where the figures are (rise8b, 2026-12-30):
+ *   closes   universe_bars for the listings read long; closes_daily for the nightly scan's stocks, whose packs start 2026-12-18.
+ *   volumes  packs since that day; marketstack_eod for the most traded; the long histories (marketstack_bars) before it.
+ */
 export async function buildMovers(sql: Sql, o: { go: boolean; until: number; to?: string | null; /** Stocks a list must cover to be kept; tests only. */ least?: number; now?: () => number }): Promise<Record<string, unknown>> {
-  const now = o.now ?? Date.now, t0 = now(), spyAll = await closesOf(sql, "SPY");
-  if (!spyAll || spyAll.d.length < SESSIONS) return { stored: false, why: "no stored history of SPY" };
-  const { readPacks } = await import("../screener-every.server.ts"), { packParts } = await import("../screener-every.ts"), names = await listed(), end = o.to ? spyAll.d.filter((d) => d <= (o.to as string)).length : spyAll.d.length;
-  let days = spyAll.d.slice(Math.max(0, end - SESSIONS), end), spy = Float64Array.from(spyAll.c.slice(Math.max(0, end - SESSIONS), end));
-  const at = new Map(days.map((d, i) => [d, i])), lanes: Lane[] = [], have = new Int32Array(days.length);
+  const now = o.now ?? Date.now, t0 = now(), long = await closesOf(sql, "SPY"), spyAll = await spyCloses(sql, new Map((long?.d ?? []).map((d, k) => [d, (long as { c: number[] }).c[k]])));
+  let days = [...spyAll.keys()].filter((d) => !o.to || d <= o.to).sort().slice(-SESSIONS);
+  if (days.length < SESSIONS) return { stored: false, why: "no stored history of SPY that is long enough", sessions: days.length };
+  const { readPacks } = await import("../screener-every.server.ts"), { packParts } = await import("../screener-every.ts"), names = await listed();
+  const at = new Map(days.map((d, i) => [d, i])), by = new Map<string, Lane>(), from = { packs: 0, dailyCloses: 0 };
   const all = (await sql.query<{ symbol: string }>("select symbol from universe_bars order by symbol", [])).map((r) => String(r.symbol)).filter((s) => names.has(dot(s)));
+  const count = (l: Lane) => l.c.reduce((n, x) => n + (x > 0 ? 1 : 0), 0), late = (what: string) => ({ stored: false, why: `out of time: ${what}` });
   for (let i = 0; i < all.length; i += 500) {
-    if (now() > o.until) return { stored: false, why: `out of time after ${i} of ${all.length} price packs` };
-    for (const [symbol, p] of await readPacks(sql, all.slice(i, i + 500))) {
-      const c = new Float64Array(days.length).fill(Number.NaN), v = new Float64Array(days.length).fill(Number.NaN);
-      for (const b of packParts(p.pack).bars) { const t = at.get(b.day); if (t !== undefined && b.close > 0) { c[t] = b.close; v[t] = b.volume ?? Number.NaN; have[t]++; } }
-      lanes.push({ s: dot(symbol), c, v });
+    if (now() > o.until) return late(`${i} of ${all.length} price packs read`);
+    const part = all.slice(i, i + 500), daily = await dailyCloses(sql, part, days[0]);
+    for (const [symbol, p] of await readPacks(sql, part)) {
+      const bars = packParts(p.pack).bars, own: Closed = new Map(bars.filter((b) => b.close > 0).map((b) => [b.day, b.close])), other = daily.get(symbol) ?? new Map<string, number>();
+      const inside = (m: Closed) => [...m.keys()].filter((d) => at.has(d)).length, scan = inside(other) > inside(own), c = new Float64Array(days.length).fill(Number.NaN), v = new Float64Array(days.length).fill(Number.NaN);
+      for (const [d, x] of scan ? filled(other, own) : filled(own, other)) { const t = at.get(d); if (t !== undefined && x > 0) c[t] = x; }
+      // a volume in shares of the close used here, from the dollars of its own row, so a split between two stores cannot matter
+      for (const b of bars) { const t = at.get(b.day); if (t !== undefined && c[t] > 0 && b.volume != null && b.close > 0) v[t] = (b.close * b.volume) / c[t]; }
+      const lane = { s: dot(symbol), c, v }, had = by.get(lane.s);
+      if (had && count(had) >= count(lane)) continue;
+      by.set(lane.s, lane);
+      if (scan) from.dailyCloses++; else from.packs++;
     }
   }
+  const lanes = [...by.values()], have = new Int32Array(days.length);
+  for (const l of lanes) for (let t = 0; t < days.length; t++) if (l.c[t] > 0) have[t]++;
   // the last session most of the stocks have a close for: a half-read evening is not used
   let a = days.length - 1; while (a > 0 && have[a] < 0.9 * have[Math.max(0, a - 5)]) a--;
-  days = days.slice(0, a + 1); spy = spy.slice(0, a + 1);
-  const cut = lanes.map((l) => ({ s: l.s, c: l.c.slice(0, a + 1), v: l.v.slice(0, a + 1) })), missing = cut.filter((l) => l.c[a] >= START.price && !Number.isFinite(usualDollars(l.c, l.v)[a]));
+  days = days.slice(0, a + 1);
   if (days.length < 150) return { stored: false, why: "fewer than 150 sessions to that day" };
-  if (missing.length) { // packs without enough volumes: the end-of-day store
-    const { storedDollarVolumes } = await import("../sig1/dollar-volume.server.ts"), dv = await storedDollarVolumes(sql, missing.map((l) => l.s), days.slice(-START.usual));
-    for (const l of missing) { const d = dv.get(l.s)?.dv; if (d != null && d > 0) for (let t = Math.max(0, a - START.usual + 1); t <= a; t++) l.v[t] = d / l.c[t]; }
+  const spy = Float64Array.from(days, (d) => spyAll.get(d) as number), cut = lanes.map((l) => ({ s: l.s, c: l.c.slice(0, a + 1), v: l.v.slice(0, a + 1) }));
+  const lacking = () => cut.filter((l) => l.c[a] >= START.price && !Number.isFinite(usualDollars(l.c, l.v)[a])), first = Math.max(0, a - START.usual + 1);
+  const put = (l: Lane | undefined, day: string, dollars: number) => { const t = at.get(day); if (l && t !== undefined && t >= first && t <= a && l.c[t] > 0 && !(l.v[t] > 0) && dollars > 0) l.v[t] = dollars / l.c[t]; };
+  const lacked = [lacking()];
+  if (lacked[0].length) {
+    const of = new Map(lacked[0].map((l) => [l.s, l]));
+    for (const r of await sql.query<{ symbol: string; day: string; usd: number }>("select symbol, day::text as day, (close * volume)::float8 as usd from marketstack_eod where symbol = any($1::text[]) and day between $2::date and $3::date and volume > 0", [[...of.keys()], days[first], days[a]])) put(of.get(String(r.symbol)), String(r.day).slice(0, 10), Number(r.usd));
+    lacked.push(lacking());
+    const want = lacked[1];
+    for (let i = 0; i < want.length; i += 100) {
+      if (now() > o.until) return late(`${i} of ${want.length} long histories read for volumes`);
+      const part = new Map(want.slice(i, i + 100).map((l) => [l.s, l]));
+      for (const r of await sql.query<{ symbol: string; b: string }>("select symbol, encode(body, 'base64') as b from marketstack_bars where symbol = any($1::text[]) and last_day >= $2::date", [[...part.keys()], days[first]])) {
+        const p = JSON.parse(gunzipSync(Buffer.from(r.b, "base64")).toString("utf8")) as { d: string[]; c: number[]; vol: Array<number | null> };
+        for (let k = p.d.length - 1; k >= 0 && p.d[k] >= days[first]; k--) put(part.get(String(r.symbol)), p.d[k], p.c[k] * (p.vol[k] ?? 0));
+      }
+    }
+    lacked.push(lacking());
   }
-  const body = listOf(cut, spy, names), buf = gzipSync(Buffer.from(JSON.stringify(body), "utf8")), whole = body.m.filter((m) => m.length).length, day = days[a];
-  const said = { to: day, stocks: body.s.length, withLikeMovers: whole, mayStand: [...body.l].filter((x) => x === "1").length, volumesFromTheOtherStore: missing.length, bytes: buf.length, seconds: Math.round((now() - t0) / 1000), example: Object.fromEntries(["NVDA", "OKLO", "XOM"].map((s) => [s, (body.m[body.s.indexOf(s)] ?? []).slice(0, 8).map((j) => body.s[j])])) };
+  const none = lacked[lacked.length - 1], body = listOf(cut, spy, names), buf = gzipSync(Buffer.from(JSON.stringify(body), "utf8")), whole = body.m.filter((m) => m.length).length, day = days[a], priced = cut.filter((l) => l.c[a] > 0).length, five = cut.filter((l) => l.c[a] >= START.price).length, may = [...body.l].filter((x) => x === "1").length;
+  const few = cut.filter((l) => l.c.subarray(Math.max(0, a - THEME.window)).filter((x) => x > 0).length <= THEME.least).length;
+  const said = {
+    to: day, stocks: body.s.length, withLikeMovers: whole, mayStand: may, closesFrom: from,
+    volumes: { fromPacks: five - lacked[0].length, withDailyStore: lacked[0].length - (lacked[1]?.length ?? 0), withLongHistory: (lacked[1]?.length ?? 0) - (lacked[2]?.length ?? 0) },
+    /** Why a stock may not stand among another's 20, each stock counted once. */
+    mayNotStand: { noCloseThatDay: cut.length - priced, under5Dollars: priced - five, volumeOnFewerThan15Of20: none.length, under1MillionADay: five - none.length - may, volumeExamples: none.slice(0, 12).map((l) => l.s) },
+    /** Why a stock has no 20 of its own. */
+    noListOfItsOwn: { fewerThan100Closes: few, other: body.s.length - whole - few },
+    bytes: buf.length, seconds: Math.round((now() - t0) / 1000), example: Object.fromEntries(["NVDA", "OKLO", "XOM"].map((s) => [s, (body.m[body.s.indexOf(s)] ?? []).slice(0, 8).map((j) => body.s[j])])),
+  };
   // a list far shorter than the site's own would silently answer "not known" for the rest
   if (whole < (o.least ?? 2_000)) return { stored: false, why: "too few stocks could be measured", ...said };
   if (!o.go) return { stored: false, dry: true, ...said };
@@ -86,11 +145,37 @@ export async function listBefore(sql: Sql, day: string): Promise<{ to: string; b
 
 export type DayMove = { symbol: string; g: number; p: number; usd: number };
 const daysKept = new Map<string, { at: number; rows: DayMove[] }>();
-/** Every stock's move between two stored closes, a split of the second day taken out. Kept for ten minutes. */
+type Tail = Map<string, { c: number; usd: number }>;
+let tails: { at: number; of: Map<string, Tail> } | null = null;
+const FUNDS = [...Object.values(GOODS).flat(), COIN_FUND, "SPY"];
+/** Every stock a page may ask about, in both spellings the stores use (BRK.B, BRK-B). */
+const asked = async (): Promise<string[]> => [...new Set([...(await listed()).keys(), ...FUNDS].flatMap((s) => [s, s.replace(/\./g, "-")]))];
+/** Each listed stock's newest sessions from the stored packs (all of them since 2026-12-18), read once for every day asked. */
+async function packTails(sql: Sql, now: number): Promise<Map<string, Tail>> {
+  if (tails && now - tails.at < 600_000) return tails.of;
+  const [{ readPacks }, { packParts }, want] = await Promise.all([import("../screener-every.server.ts"), import("../screener-every.ts"), asked()]), of = new Map<string, Tail>();
+  for (let i = 0; i < want.length; i += 1_000) for (const [s, p] of await readPacks(sql, want.slice(i, i + 1_000))) of.set(dot(s), new Map(packParts(p.pack).bars.slice(-TAIL).map((b) => [b.day, { c: b.close, usd: b.close * (b.volume ?? 0) }])));
+  tails = { at: now, of };
+  return of;
+}
+/**
+ * Every listed stock's move between two stored closes. The scan's stocks from closes_daily, whose factor takes a split out;
+ * the rest from the packs, unless a split is recorded that day; what is left from Marketstack's daily rows, which hold only
+ * the most traded names after every session (612 listings on 2026-12-29). Kept for ten minutes.
+ */
 export async function movesBetween(sql: Sql, a: string, t: string, now = Date.now()): Promise<DayMove[]> {
   const k = `${a}|${t}`, had = daysKept.get(k);
   if (had && now - had.at < 600_000) return had.rows;
-  const rows = await sql<DayMove>`select y.symbol, (y.close * coalesce(nullif(y.split_factor, 0), 1) / x.close - 1)::float8 as g, x.close::float8 as p, (x.close * coalesce(x.volume, 0))::float8 as usd from marketstack_eod x join marketstack_eod y on y.symbol = x.symbol and y.day = ${t}::date where x.day = ${a}::date and x.close > 0 and y.close > 0`;
+  const [packs, eod, splits] = await Promise.all([
+    packTails(sql, now),
+    sql<DayMove>`select y.symbol, (y.close * coalesce(nullif(y.split_factor, 0), 1) / x.close - 1)::float8 as g, x.close::float8 as p, (x.close * coalesce(x.volume, 0))::float8 as usd from marketstack_eod x join marketstack_eod y on y.symbol = x.symbol and y.day = ${t}::date where x.day = ${a}::date and x.close > 0 and y.close > 0`,
+    sql<{ symbol: string }>`select symbol from price_adjustments where effective > ${a}::date and effective <= ${t}::date`,
+  ]);
+  const daily = await sql.query<{ symbol: string; g: number; p: number }>("select x.symbol, (y.close * y.adj_factor / (x.close * x.adj_factor) - 1)::float8 as g, (x.close * x.adj_factor)::float8 as p from closes_daily x join closes_daily y on y.symbol = x.symbol and y.day = $3::date where x.symbol = any($1::text[]) and x.day = $2::date", [await asked(), a, t]);
+  const split = new Set(splits.map((r) => dot(String(r.symbol)))), of = new Map<string, DayMove>(eod.map((r) => [dot(r.symbol), { ...r, symbol: dot(r.symbol) }]));
+  for (const [s, x] of packs) { const p = x.get(a), q = x.get(t); if (p && q && !split.has(s)) of.set(s, { symbol: s, g: q.c / p.c - 1, p: p.c, usd: p.usd || (of.get(s)?.usd ?? 0) }); }
+  for (const r of daily) { const s = dot(String(r.symbol)); of.set(s, { symbol: s, g: Number(r.g), p: Number(r.p), usd: packs.get(s)?.get(a)?.usd || (of.get(s)?.usd ?? 0) }); }
+  const rows = [...of.values()];
   if (daysKept.size >= 12) daysKept.clear();
   daysKept.set(k, { at: now, rows });
   return rows;
@@ -126,7 +211,8 @@ export async function movedWith(sql: Sql, symbol: string, day: string | null): P
     const rows = await Promise.all(past.names.map(async (x) => { const c = await closesOf(sql, x), t = c?.d.indexOf(day) ?? -1; return row(x, c && t > 0 && sessionNumber(day) - sessionNumber(c.d[t - 1]) === 1 ? c.c[t] / c.c[t - 1] - 1 : null); }));
     return { state: "group", day, rose: past.rose, over: null, rows };
   }
-  const [t] = await sql<{ t: string; a: string | null }>`select y.day::text as t, (select max(x.day)::text from marketstack_eod x where x.symbol = 'SPY' and x.day < y.day) as a from marketstack_eod y where y.symbol = 'SPY' and (${day}::date is null or y.day = ${day}::date) order by y.day desc limit 1`;
+  // the sessions SPY has a close for, in any of the three stores (its row in marketstack_eod can be days old)
+  const held = await sql<{ d: string }>`select day::text as d from marketstack_eod where symbol = 'SPY' union select day::text from closes_daily where symbol = 'SPY'`, all = [...new Set([...held.map((r) => String(r.d).slice(0, 10)), ...((await packTails(sql, Date.now())).get("SPY")?.keys() ?? [])])].sort(), k = day ? all.indexOf(day) : all.length - 1, t = k < 0 ? null : { t: all[k], a: all[k - 1] ?? null };
   if (!t?.a || sessionNumber(t.t) - sessionNumber(t.a) !== 1) return { state: "no prices", day, rose: 0, over: null, rows: [] };
   const list = await listBefore(sql, t.t);
   if (!list) return { state: "no list", day: t.t, rose: 0, over: null, rows: [] };
@@ -137,4 +223,4 @@ export async function movedWith(sql: Sql, symbol: string, day: string | null): P
   return { state: r.up ? "group" : "none", day: t.t, rose: r.rose.length, over: r.over, rows: r.up ? r.rose.slice(0, THEME.shown).map((x) => row(x, g.get(x) ?? null)) : [] };
 }
 /** Tests only. */
-export const forgetMovers = (): void => { kept.clear(); daysKept.clear(); };
+export const forgetMovers = (): void => { kept.clear(); daysKept.clear(); tails = null; };

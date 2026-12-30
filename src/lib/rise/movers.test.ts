@@ -74,6 +74,42 @@ test("the job reads the stored packs and keeps one small row, as of an earlier c
   const at = (s: string) => b!.body.s.indexOf(s), group = new Set(many.slice(0, 40).map(at)); assert.ok(b!.body.m[at(many[7])].filter((j) => group.has(j)).length >= 18);
 });
 
+test("stores shaped as on the site: scan stocks with a week of packs, closes and volumes in other stores, SPY's history old", async () => {
+  const sql = await migratedDb(), { writePacks } = await import("../screener-every.server.ts"), l = lots(21), many = [...names.keys()].filter((s) => /^[A-Z]+$/.test(s) && s !== "SPY").slice(0, 300), g = days.map(() => 0.02 * l.normal());
+  const C = many.map((_, i) => { let p = 40; return days.map((_, t) => (p *= Math.exp((i < 40 ? g[t] : 0.02 * l.normal()) + 0.01 * l.normal()))); }), up = T - 1;
+  many.forEach((_, i) => { C[i][up] = C[i][up - 1] * (i < 40 ? 1.08 : 1); });
+  const SPLIT = 5, CHEAP = 50, THIN = 51, NOVOL = 52, YOUNG = 53, scan = (i: number) => i < 200, vol = (i: number) => (i === THIN ? 100 : 1e6);
+  C[CHEAP] = C[CHEAP].map((x) => x / 100);
+  // a 2-for-1 split six sessions ago: each older store row is on the old shares, closes_daily with its factor
+  const old = (i: number, t: number) => (i === SPLIT && t < T - 6 ? 2 : 1), first = (i: number) => (i === YOUNG ? T - 60 : 0);
+  await writePacks(sql, many.map((symbol, i) => { const from = scan(i) ? T - 7 : Math.max(first(i), T - 280), d = days.slice(from); return { symbol, longRead: null, reseed: false, pack: { d, c: C[i].slice(from), v: d.map((_, k) => (from + k >= T - 7 ? vol(i) : null)) } }; }));
+  for (let i = 0; i < 200; i++) await sql.query("insert into closes_daily (symbol, day, close, volume, adj_factor, source) select $1, x.d::date, x.c, null, x.f, 'test' from unnest($2::text[], $3::float8[], $4::float8[]) as x(d, c, f)", [many[i], days.slice(first(i)), days.slice(first(i)).map((_, k) => C[i][first(i) + k] * old(i, first(i) + k)), days.slice(first(i)).map((_, k) => 1 / old(i, first(i) + k))]);
+  await sql.query("insert into closes_daily (symbol, day, close, source) select 'SPY', x::date, 500, 'test' from unnest($1::text[]) as x", [days.slice(-280)]);
+  const bars = async (symbol: string, i: number | null, to: number) => { const d = days.slice(0, to), c = d.map((_, t) => (i == null ? 500 : C[i][t] * old(i, t))); await sql.query("insert into marketstack_bars (symbol, first_day, last_day, n, body) values ($1, $2::date, $3::date, $4, decode($5, 'base64'))", [symbol, d[0], d[to - 1], to, gzipSync(JSON.stringify({ symbol, d, o: c, h: c, l: c, c, vol: d.map((_, t) => (i == null ? 1e8 : vol(i) / old(i, t))), sf: d.map(() => 1), adj: c })).toString("base64")]); };
+  await bars("SPY", null, T - 3);
+  for (let i = 0; i < 300; i++) if (i >= 30 && i !== NOVOL) await bars(many[i], i, T - 12); // the most traded 30 are read after every session instead
+  await sql.query("insert into marketstack_eod (symbol, day, close, volume, split_factor, dividend) select x.s, x.d::date, x.c, x.v, 1, 0 from jsonb_to_recordset($1::jsonb) as x(s text, d text, c float8, v float8)", [JSON.stringify(many.slice(0, 30).flatMap((s, i) => days.slice(-20).map((d, k) => ({ s, d, c: C[i][T - 20 + k] * old(i, T - 20 + k), v: 1e6 / old(i, T - 20 + k) }))))]);
+  const r = await V.buildMovers(sql, { go: false, least: 250, until: Date.now() + 300_000 });
+  assert.equal(r.dry, true, JSON.stringify(r)); assert.equal(r.to, days[T - 1], "the newest session, not the end of SPY's long history");
+  assert.deepEqual([r.stocks, r.withLikeMovers, r.mayStand], [300, 299, 297], JSON.stringify(r));
+  assert.deepEqual(r.closesFrom, { packs: 100, dailyCloses: 200 }); assert.deepEqual(r.volumes, { fromPacks: 0, withDailyStore: 30, withLongHistory: 268 });
+  assert.deepEqual(r.mayNotStand, { noCloseThatDay: 0, under5Dollars: 1, volumeOnFewerThan15Of20: 1, under1MillionADay: 1, volumeExamples: [many[NOVOL]] });
+  assert.deepEqual(r.noListOfItsOwn, { fewerThan100Closes: 1, other: 0 });
+  assert.equal((await V.buildMovers(sql, { go: true, least: 250, to: days[T - 2], until: Date.now() + 300_000 })).stored, true);
+  V.forgetMovers();
+  // the newest day on the page: SPY and most stocks have no row in marketstack_eod for it
+  const b = (await V.listBefore(sql, days[T - 1]))!.body, ids = b.m[b.s.indexOf(many[SPLIT])]; assert.ok(ids.filter((j) => many.indexOf(b.s[j]) < 40).length >= 18, "a split between the stores does not hide its group");
+  const m = await V.movedWith(sql, many[SPLIT], null); assert.deepEqual([m.state, m.day, m.rows.length], ["group", days[T - 1], 6]); assert.ok(m.rose >= 18 && Math.abs((m.rows[0].move as number) - 0.08) < 1e-9);
+  assert.equal((await V.movedWith(sql, many[100], days[T - 1])).state, "none");
+  const over = (await V.movesBetween(sql, days[T - 7], days[T - 6])).find((x) => x.symbol === many[SPLIT])!; assert.ok(Math.abs(over.g - (C[SPLIT][T - 6] / C[SPLIT][T - 7] - 1)) < 1e-9, "the day of the split is not a fall");
+  await sql.query("insert into price_adjustments (symbol, effective, factor) values ($1, $2::date, 0.5)", [many[250], days[T - 1]]); V.forgetMovers();
+  assert.equal((await V.movesBetween(sql, days[T - 2], days[T - 1])).some((x) => x.symbol === many[250]), false, "a pack across a recorded split is not read");
+});
+test("closes from a second store are only added while the two agree", () => {
+  const m = (o: Record<string, number>) => new Map(Object.entries(o));
+  assert.equal(V.filled(m({ a: 10, b: 11 }), m({ b: 11, c: 12 })).get("c"), 12); assert.equal(V.filled(m({ a: 10, b: 11 }), m({ b: 22, c: 24 })).has("c"), false); assert.equal(V.filled(m({ a: 10 }), m({ c: 12 })).has("c"), false);
+});
+
 test("the study's days and shares on the page are the stored count's own", () => {
   const c = JSON.parse(readFileSync(new URL("../../../research/rise/round8-moved-with.json", import.meta.url), "utf8"));
   for (const l of ["main", "small"] as const) assert.deepEqual(W.GROUPS[l], { rises: c[l].measured, group: c[l].group, usual: c[l].lines.ordinary.y });
