@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Old tests that were not fair, asked again: none passed",
+    changes: [
+      { kind: "data", text: "We read all 70 old results that had not been a fair test and asked again those our prices can now answer: ten questions, on 2013 to 2021 for stocks. None passed, so no rating changed and there is nothing new to buy." },
+      { kind: "model", text: "Selling a jumpy stock at 15% under your price made 2.8% a trade over 60 sessions, against 5.2% for keeping it. Only companies that still trade today are counted, which is kind to keeping. You can read this beside the old test of selling rules." },
+      { kind: "model", text: "Two of the swing setups, the bounce after a sharp fall and the strongest stocks in the strongest sectors, ended 0.6 and 0.5 points behind SPY a trade after costs. Their rows on Swing setups now say so." },
+      { kind: "model", text: "Owning less of a stock after a wild month did not pay, and stocks that had just turned up did no better than those long in a rise. For stocks that just jumped, the page now says we cannot tell whether to stay away." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "One fair way to test a BUY, and a caution on 19 live tests",
     changes: [
       { kind: "feature", text: "19 live tests in the Tests list now say how far their way of counting is from what a person could really have done. Three count the best price in the weeks after, which on past trades looks 13 to 25 points too good. No test was changed." },

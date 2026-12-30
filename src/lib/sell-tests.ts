@@ -21,6 +21,7 @@ import { portfolioComovement } from "./portfolio-comovement-results.ts";
 import { levelsFill } from "./levels-fill-results.ts";
 import { levelsWait } from "./levels-wait-results.ts";
 import { stockFundRange } from "./stock-fund-range-results.ts";
+import { SIG25_ID, againLine, cellOf } from "./sig25/said.ts";
 import { stockRanges } from "./stock-ranges-results.ts";
 
 const pct = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
@@ -89,8 +90,14 @@ export const SELL_TESTS: Array<{ id: string; asked: string; found: string; pass:
   {
     id: trendAge.registerId,
     asked: "Does it matter whether a fund is bought at the start of an uptrend or months into one?",
-    found: `No difference larger than ${pct(Math.max(...trendAge.halves.map((h) => h.smallestDetectable)), 1)} a month was found, and the same exit applies either way.`,
+    found: `No difference larger than ${pct(Math.max(...trendAge.halves.map((h) => h.smallestDetectable)), 1)} a month was found, and the same exit applies either way. ${againLine("AGE")}`,
     pass: trendAge.pass === true,
+  },
+  {
+    id: SIG25_ID,
+    asked: "Is it better to sell a stock once it falls 15% under what you paid, or 20% under with a sale at +50%? And does owning less after a wild month pay?",
+    found: `${againLine("STOP")} Owning less after a wild month: ${againLine("VM1").replace(/^No\. /, "")}`,
+    pass: ["STOP", "BRACKET", "VM1"].some((id) => cellOf(id).verdict === "passed"),
   },
   {
     id: volShare.registerId,

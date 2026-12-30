@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadExplosiveForwardBoard, type ExplosiveForwardLoad, type Tally } from "@/lib/explosive.functions";
+import { againLine } from "@/lib/sig25/said";
 import { explosiveCorrection, explosiveH1, explosiveH5Daily, explosiveH6, explosiveH8History } from "@/lib/explosive-results";
 import type { HResult, HRow } from "@/lib/explosive-results-types";
 import { LABEL_WORDS } from "@/lib/explosive-rules";
@@ -109,6 +110,7 @@ function HistoryCard({ h, r }: { h: string; r: HResult }) {
         <span className="text-xs text-muted">History test</span>
       </div>
       <p className="text-sm">{r.headline}</p>
+      {h === "H6" && <p className="text-sm">{againLine("MAX")}</p>}
       <p className="text-xs text-muted">
         Flagged: {r.firing} Hit rate counts {r.event}. After costs: {r.trade}. Primary: {r.primary.label} {signed(r.primary.effect)}, p {pval(r.primary.p)}, adjusted across the four history tests {pval(k >= 0 ? explosiveCorrection.bh[k] : null)} (BH), {pval(k >= 0 ? explosiveCorrection.holm[k] : null)} (Holm). Early half {signed(r.early.effect)} ({r.early.from ?? dash} to {r.early.to ?? dash}), late half {signed(r.late.effect)} ({r.late.from ?? dash} to {r.late.to ?? dash}). {r.verdictWhy}
       </p>
