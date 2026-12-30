@@ -88,6 +88,7 @@ test("positions: every figure as published, the moment it came out, and none for
   const bulk = parseCot([{ ...WEEKS[0], report_date_as_yyyy_mm_dd: "2008-12-09T00:00:00.000", ":created_at": "2022-09-13T14:16:09.004Z", ":updated_at": "2022-09-13T14:16:09.004Z" }])!.rows[0];
   assert.equal(bulk.publishedAt, null);
   assert.equal(new Date(knownFrom(bulk)).toISOString(), "2008-12-16T00:00:00.000Z");
+  for (const [day, from] of [["2013-10-01", "2013-11-09"], ["2013-11-05", "2013-11-12"], ["2018-12-18", "2018-12-25"], ["2018-12-31", "2019-03-09"]]) assert.equal(new Date(knownFrom({ day, publishedAt: null })).toISOString().slice(0, 10), from, `the shutdown weeks came out late: ${day}`);
   const fixed = parseCot([{ ...WEEKS[0], ":updated_at": "2026-12-20T15:00:00.000Z" }])!.rows[0];
   assert.equal(fixed.publishedAt, "2026-12-20T15:00:00.000Z", "a corrected row is known from its correction");
   assert.deepEqual(parseCot([{ ...WEEKS[0], open_interest_all: "" }]), { rows: [], left: 1 });

@@ -2589,7 +2589,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
                           chartBars={seriesHere?.bars ?? (seriesError && !loadingSeries ? [] : null)}
                           chartSource={seriesHere?.onlySource ? `this page's daily chart (${seriesHere.onlySource})` : selected.kind === "crypto" ? "this page's daily chart (the coin's exchange candles or Yahoo Finance)" : "this page's daily chart (Yahoo Finance)"}
                         />
-                        <StrategiesFound kind={selected.kind} id={selected.id} />
+                        <StrategiesFound kind={selected.kind} id={selected.id} feed={selected.feed} />
                         </>
                       ) : block === "facts" ? (
                         <TickerStrip

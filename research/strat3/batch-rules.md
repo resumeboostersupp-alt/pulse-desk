@@ -1,4 +1,6 @@
-# Three questions on currencies: the rules, exactly
+# Three questions on currencies: a draft. NOT REGISTERED, NOT RUN
+
+The line check failed on two bars, so nothing below was asked and no gain of any rule was worked out. Kept so that a later round need not write it again. The programs named below were written and are kept outside the repository.
 
 Written 2026-12-30, before any question met a result. Days, G, P and rates are those of line-rules.md. Program one: `src/lib/strat3/batch.ts`. Program two:
 `research/strat3/second/batch.py`, from this page alone. Prices are taken by the closes bench (research/strat1/closes-rules.md), unchanged.

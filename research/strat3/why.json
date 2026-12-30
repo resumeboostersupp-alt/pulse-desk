@@ -1,0 +1,408 @@
+{
+ "of": "2026-12-30-strat3-currency-line-check",
+ "note": "Looked at after the check failed. No bar and no verdict changes.",
+ "unit": "points; fund: UUP plus its fee less price and bills; policy and market: the interest the basket's rates say",
+ "years": [
+  {
+   "year": 2008,
+   "fund": -2.004,
+   "fundOnTheIndexClose": -1.699,
+   "policy": -1.292,
+   "market": -1.238
+  },
+  {
+   "year": 2009,
+   "fund": -1.646,
+   "fundOnTheIndexClose": -1.796,
+   "policy": -0.844,
+   "market": -0.328
+  },
+  {
+   "year": 2010,
+   "fund": -2.317,
+   "fundOnTheIndexClose": -2.183,
+   "policy": -0.604,
+   "market": -0.19
+  },
+  {
+   "year": 2011,
+   "fund": -1.878,
+   "fundOnTheIndexClose": -2.092,
+   "policy": -0.837,
+   "market": -0.59
+  },
+  {
+   "year": 2012,
+   "fund": -1.935,
+   "fundOnTheIndexClose": -1.809,
+   "policy": -0.618,
+   "market": -0.189
+  },
+  {
+   "year": 2013,
+   "fund": -0.967,
+   "fundOnTheIndexClose": -0.975,
+   "policy": -0.414,
+   "market": -0.115
+  },
+  {
+   "year": 2014,
+   "fund": -0.489,
+   "fundOnTheIndexClose": -0.519,
+   "policy": -0.158,
+   "market": -0.049
+  },
+  {
+   "year": 2015,
+   "fund": -1.413,
+   "fundOnTheIndexClose": -1.374,
+   "policy": 0.005,
+   "market": 0.132
+  },
+  {
+   "year": 2016,
+   "fund": 0.105,
+   "fundOnTheIndexClose": -0.184,
+   "policy": 0.318,
+   "market": 0.554
+  },
+  {
+   "year": 2017,
+   "fund": 0.615,
+   "fundOnTheIndexClose": 0.856,
+   "policy": 0.904,
+   "market": 1.177
+  },
+  {
+   "year": 2018,
+   "fund": 1.339,
+   "fundOnTheIndexClose": 1.302,
+   "policy": 1.629,
+   "market": 1.911
+  },
+  {
+   "year": 2019,
+   "fund": 2.409,
+   "fundOnTheIndexClose": 2.448,
+   "policy": 1.989,
+   "market": 2.296
+  },
+  {
+   "year": 2020,
+   "fund": 0.494,
+   "fundOnTheIndexClose": 0.429,
+   "policy": 0.453,
+   "market": 0.638
+  },
+  {
+   "year": 2021,
+   "fund": 0.078,
+   "fundOnTheIndexClose": 0.23,
+   "policy": 0.131,
+   "market": null
+  },
+  {
+   "year": 2022,
+   "fund": -0.189,
+   "fundOnTheIndexClose": -0.199,
+   "policy": 0.97,
+   "market": null
+  },
+  {
+   "year": 2023,
+   "fund": 1.573,
+   "fundOnTheIndexClose": 1.335,
+   "policy": 1.724,
+   "market": null
+  },
+  {
+   "year": 2024,
+   "fund": 1.307,
+   "fundOnTheIndexClose": 1.487,
+   "policy": 1.606,
+   "market": null
+  },
+  {
+   "year": 2025,
+   "fund": 1.326,
+   "fundOnTheIndexClose": 1.388,
+   "policy": 2.018,
+   "market": null
+  }
+ ],
+ "noonAgainstPolicy": {
+  "years": 18,
+  "rms": 0.80474,
+  "half": 0.71441,
+  "mean": -0.58733,
+  "corr": 0.94402,
+  "slope": 1.2788
+ },
+ "indexCloseAgainstPolicy": {
+  "years": 18,
+  "rms": 0.7964,
+  "half": 0.70991,
+  "mean": -0.57417,
+  "corr": 0.94125,
+  "slope": 1.2685
+ },
+ "sameYearsPolicy": {
+  "years": 13,
+  "rms": 0.85385,
+  "half": 0.763,
+  "mean": -0.62515,
+  "corr": 0.95256,
+  "slope": 1.4132
+ },
+ "sameYearsMarket": {
+  "years": 13,
+  "rms": 1.0931,
+  "half": 0.763,
+  "mean": -0.89269,
+  "corr": 0.92872,
+  "slope": 1.3696
+ },
+ "pairs": {
+  "EUR": {
+   "rmsOfGap": 0.569,
+   "swingOfMonth": 2.612,
+   "largest": [
+    [
+     "2011-11",
+     -2.232
+    ],
+    [
+     "2012-06",
+     -1.923
+    ],
+    [
+     "2016-07",
+     -1.632
+    ],
+    [
+     "2015-07",
+     -1.392
+    ]
+   ],
+   "corrWithoutThem": 0.98007
+  },
+  "JPY": {
+   "rmsOfGap": 0.781,
+   "swingOfMonth": 2.753,
+   "largest": [
+    [
+     "2011-11",
+     -3.35
+    ],
+    [
+     "2016-08",
+     2.85
+    ],
+    [
+     "2016-02",
+     -2.582
+    ],
+    [
+     "2011-10",
+     2.546
+    ]
+   ],
+   "corrWithoutThem": 0.96724
+  },
+  "GBP": {
+   "rmsOfGap": 0.584,
+   "swingOfMonth": 2.52,
+   "largest": [
+    [
+     "2016-07",
+     -2.47
+    ],
+    [
+     "2011-01",
+     -2.107
+    ],
+    [
+     "2010-10",
+     -1.98
+    ],
+    [
+     "2016-02",
+     -1.658
+    ]
+   ],
+   "corrWithoutThem": 0.9783
+  },
+  "CHF": {
+   "rmsOfGap": 0.658,
+   "swingOfMonth": 2.803,
+   "largest": [
+    [
+     "2011-07",
+     -2.775
+    ],
+    [
+     "2011-09",
+     2.414
+    ],
+    [
+     "2009-01",
+     -2.047
+    ],
+    [
+     "2011-11",
+     -2
+    ]
+   ],
+   "corrWithoutThem": 0.97429
+  },
+  "CAD": {
+   "rmsOfGap": 0.552,
+   "swingOfMonth": 2.51,
+   "largest": [
+    [
+     "2012-06",
+     -1.88
+    ],
+    [
+     "2010-11",
+     1.627
+    ],
+    [
+     "2018-09",
+     -1.548
+    ],
+    [
+     "2017-09",
+     1.489
+    ]
+   ],
+   "corrWithoutThem": 0.97916
+  },
+  "AUD": {
+   "rmsOfGap": 0.696,
+   "swingOfMonth": 3.516,
+   "largest": [
+    [
+     "2011-11",
+     -2.693
+    ],
+    [
+     "2012-06",
+     -2.028
+    ],
+    [
+     "2021-03",
+     -1.933
+    ],
+    [
+     "2012-07",
+     1.846
+    ]
+   ],
+   "corrWithoutThem": 0.98327
+  },
+  "NZD": {
+   "rmsOfGap": 0.767,
+   "swingOfMonth": 3.755,
+   "largest": [
+    [
+     "2010-10",
+     -2.607
+    ],
+    [
+     "2011-11",
+     -2.528
+    ],
+    [
+     "2015-09",
+     -2.336
+    ],
+    [
+     "2010-11",
+     2.025
+    ]
+   ],
+   "corrWithoutThem": 0.98219
+  }
+ },
+ "clock": [
+  {
+   "from": "2007",
+   "to": "2009",
+   "days": 5410,
+   "closeAtItsOwnOpen": 0.059889,
+   "withTheSameDay": 0.68642,
+   "withTheDayBefore": -0.048293
+  },
+  {
+   "from": "2010",
+   "to": "2012",
+   "days": 5462,
+   "closeAtItsOwnOpen": 0.60326,
+   "withTheSameDay": 0.3341,
+   "withTheDayBefore": 0.6123
+  },
+  {
+   "from": "2013",
+   "to": "2016",
+   "days": 7301,
+   "closeAtItsOwnOpen": 0.7399,
+   "withTheSameDay": 0.21865,
+   "withTheDayBefore": 0.77553
+  },
+  {
+   "from": "2017",
+   "to": "2020",
+   "days": 7287,
+   "closeAtItsOwnOpen": 0.7571,
+   "withTheSameDay": 0.24293,
+   "withTheDayBefore": 0.76004
+  },
+  {
+   "from": "2021",
+   "to": "2023",
+   "days": 5467,
+   "closeAtItsOwnOpen": 0.89208,
+   "withTheSameDay": 0.16824,
+   "withTheDayBefore": 0.82146
+  },
+  {
+   "from": "2024",
+   "to": "2026",
+   "days": 5306,
+   "closeAtItsOwnOpen": 0.89333,
+   "withTheSameDay": 0.23796,
+   "withTheDayBefore": 0.72624
+  }
+ ],
+ "moved": {
+  "EUR": {
+   "asDated": 0.96728,
+   "asTheDayBefore": 0.9857
+  },
+  "JPY": {
+   "asDated": 0.94798,
+   "asTheDayBefore": 0.99008
+  },
+  "GBP": {
+   "asDated": 0.96673,
+   "asTheDayBefore": 0.98591
+  },
+  "CHF": {
+   "asDated": 0.96468,
+   "asTheDayBefore": 0.9895
+  },
+  "CAD": {
+   "asDated": 0.96657,
+   "asTheDayBefore": 0.96973
+  },
+  "AUD": {
+   "asDated": 0.97413,
+   "asTheDayBefore": 0.99017
+  },
+  "NZD": {
+   "asDated": 0.97209,
+   "asTheDayBefore": 0.99095
+  }
+ }
+}
