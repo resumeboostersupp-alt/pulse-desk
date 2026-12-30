@@ -19517,6 +19517,164 @@
       "display": "With the switch on, our chance stands on the row of the bet, before the start and with the score during the game, whatever the call (BUY or NO BET), labelled untested, and only for a kind that passed its history test. For the during-game record this widens where the line stands (its entry spoke of the present BUY); nothing else of that entry changes.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-algo29-before-start-nfl-forward'.",
       "entered": "2026-12-30 by the algo29 builder, before any figure of the history entry."
+    },
+    {
+      "id": "2026-12-30-earn6-company-trends",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T23:55Z",
+      "family": "earn6-2026-12-30",
+      "strategyMap": "described",
+      "planItem": "earn6, trends in company documents, the ground (owner, 2026-12-30). Entered alone in its commit with its test-ledger row, before the programs were written and before one turn was counted. Only how many quarters have a figure had been looked at.",
+      "claim": "Descriptive only. It fixes what a trend in one company's reported figures is, when it is known, how often such a turn turns back (noise), and when an industry's companies are said to turn the same way. No price is read, no gain is worked out, and nothing here feeds a buy or a sell.",
+      "expected": "Written first. (1) Of all quarters with enough history, 4 to 8 in 100 show sales growth turning up and as many turning down; margin, cash, debt and share count 1 to 5 in 100 each way. (2) 25 to 45 in 100 turns have lost at least half of their move within two quarters: a turn is noisy news. (3) With each company's own quarterly changes put in a random order there are fewer turns, and more of them turn back. (4) 5 to 15 in 100 industry-quarters show most companies moving the same way, against at most 2 in 100 with industries dealt out by lot; 2020 and 2021 hold most of them. (5) The two programs differ at first in edge cases (dates, ties, gaps) and agree after the faults are found.",
+      "asFirstFiled": {
+        "quarter": "One quarter of one company is its period end. Each figure of that quarter is the first one on file for it, and it is known from the day it was filed. A later restatement of the same quarter never replaces it.",
+        "yearEarlier": "A year-earlier figure is that quarter's own first-filed figure, from the period end 355 to 375 days before. If a company has since recast it, growth can be wrong; that is a stated weakness, not mended here.",
+        "missing": "A figure not on file is unknown. It is never zero and never carried forward. A quarter without it breaks the run.",
+        "run": "Quarters follow each other when their ends are 75 to 105 days apart.",
+        "season": "Flows are twelve-month sums and compared with the twelve months a year earlier, so a season is set against the same season."
+      },
+      "readings": {
+        "sales": {
+          "what": "twelve-month sales against a year earlier, under one heading that both quarters have (the largest such heading)",
+          "needs": "year-earlier sales of at least $10 million",
+          "cap": "growth above 100% counts as 100%",
+          "move": 0.05
+        },
+        "margin": {
+          "what": "twelve-month net profit over twelve-month sales (largest heading)",
+          "needs": "sales of at least $10 million",
+          "cap": "-100% to 100%",
+          "move": 0.02
+        },
+        "cash": {
+          "what": "months of cash left: cash and short-term investments over a twelve-month cash burn",
+          "needs": "cash used in operations over twelve months; a company not burning cash has no reading",
+          "cap": "60 months",
+          "move": 3
+        },
+        "debt": {
+          "what": "long-term debt over all assets",
+          "needs": "both on file",
+          "cap": "none",
+          "move": 0.03
+        },
+        "shares": {
+          "what": "share count against a year earlier",
+          "needs": "a ratio from 0.6 to 1.9 that is not within 0.02 of 1.5; anything else may be a split and is unknown",
+          "cap": "none",
+          "move": 0.02
+        },
+        "stock": {
+          "what": "growth of inventories less growth of sales, both against a year earlier",
+          "needs": "year-earlier inventories of at least 2% of sales",
+          "cap": "100 points each way",
+          "move": 0.1
+        },
+        "owed": {
+          "what": "growth of money owed by customers less growth of sales",
+          "needs": "year-earlier receivables of at least 2% of sales",
+          "cap": "100 points each way",
+          "move": 0.1
+        },
+        "due": {
+          "what": "debt due within a year over cash and short-term investments",
+          "needs": "both on file and cash above zero",
+          "cap": "5",
+          "move": 0.25
+        },
+        "capex": {
+          "what": "twelve-month spending on plant and equipment against a year earlier",
+          "needs": "year-earlier spending of at least 1% of sales",
+          "cap": "200%",
+          "move": 0.2
+        },
+        "heldNow": "sales and margin: the site's history of filed figures (2,011 companies when this was entered). cash, debt and shares: the measures stored with each report from 2018 on (4,319 companies). stock, owed, due and capex are held nowhere as first filed; they are defined here and counted only when the store has them."
+      },
+      "turn": {
+        "up": "At quarter t, with x the reading: x(t) > x(t-1) > x(t-2); x(t-2) is no higher than any of the four quarters before it, all of them known; the highest reading in the run within the ten quarters before the low is at least one move above x(t-2); and x(t) is at least one move above x(t-2). So a turn spans 7 to 13 quarters.",
+        "down": "The mirror image.",
+        "knownFrom": "the latest filing day among the readings used",
+        "fresh": "the turn is at the company's newest quarter and that report was filed within the last 120 days"
+      },
+      "noise": {
+        "turnedBack": "within the next two quarters x has given back at least half of the move from x(t-2) to x(t)",
+        "allGone": "it has given back all of it",
+        "judged": "only when both next quarters are known",
+        "beside": "the same count after each run's quarterly changes are put in a random order (seed 20261230, 20 times)"
+      },
+      "across": {
+        "quarter": "the calendar quarter that holds the day 45 days before the period end",
+        "moving": "up when x(t) - x(t-2) is at least half a move, down when at most minus half a move, else level; all three quarters known",
+        "filingSeason": "on an as-of day only companies whose report for the quarter is filed count. Expected are the companies of the industry with a reading for the quarter before, filed by that day",
+        "shown": "at least 10 companies filed, at least half of the expected ones filed, up less down at least 30 in 100 either way, and at least 20 in 100 beyond all companies of other industries that have filed for the same quarter, the same way",
+        "asOf": "history is read 75 days after the quarter's end; the same quarter at 45 and at 150 days says how often the filing season alone made or hid a trend",
+        "luck": "industries dealt out by lot among the companies of the quarter, 200 times, same rule",
+        "since": "the first of the unbroken line of quarters that pass the rule in the same direction",
+        "industries": "today's industry of today's listed companies; companies that have left the market are missing"
+      },
+      "years": {
+        "open": "turns known in 2012 to 2022, 2025 and 2026; the measures from 2018 start with 2019 or later",
+        "heldBack": "2023 and 2024 are held back from every study of gains. Although no gain is studied here, no turn known in them is counted, listed or judged, and no industry-quarter read in them is shown. Their figures are used only as the past inside a reading of 2025 or later",
+        "edges": "a turn known after 2022-06-30 and before 2023 is counted but not judged for turning back"
+      },
+      "check": "Two programs written apart, in two languages. On made-up companies with turns put in by hand both must find exactly those. On 200 real companies drawn by lot (seed 20261230) every reading must agree to one part in a million and every turn exactly. Any difference is traced and named.",
+      "display": "A page may show a turn as a fact with its figures, dates and papers, and must say that no trend has been tested against prices. No score, no colour for good or bad, no BUY.",
+      "kill": "A changed definition is a new dated entry. A reading whose turns turn back as often as in the random order is shown as 'mostly noise' or not at all.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-earn6-company-trends'.",
+      "entered": "2026-12-30 by the earn6 builder."
+    },
+    {
+      "id": "2026-12-30-earn6-document-words",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T23:55Z",
+      "family": "earn6-2026-12-30",
+      "strategyMap": "reader",
+      "planItem": "earn6 item 5, the reader of words for yearly and quarterly reports, built and off. Entered before its finders were written and before one passage was drawn.",
+      "claim": "Descriptive only. It fixes how a report is compared with the last four of the same company, what is kept, and how often a finder must be right before a page may use it. No price is read.",
+      "expected": "Written first. Going concern and layoffs reach the bar; customers named, backlog and supply are near it; demand, prices and hiring miss it on the first try, because the same words are used in warnings about what could happen.",
+      "compare": "Sentences of the risk section, of management's discussion and of the business section, with figures and dates taken out, against the last four reports of the company. Added: in none of the four. Dropped: in the newest of them and not now. A quarterly report is set against the last four reports of either kind; with fewer than two earlier reports read, nothing is said.",
+      "subjects": [
+        "demand",
+        "prices",
+        "hiring",
+        "layoffs",
+        "backlog",
+        "supply",
+        "customers",
+        "going-concern"
+      ],
+      "happened": "A finder counts a sentence only when it says that something happened or is so. A sentence about what could, may or might happen is kept apart as a warning and never counted as news.",
+      "kept": "counts and shares per section, up to 12 short passages of at most 300 characters a report, and for the newest four reports of a company short hashes of its sentences. Never a whole text.",
+      "corpus": {
+        "lot": "300 passages by lot (seed 20261230) from the reader's own papers: 30 found by each of the eight subjects and 60 that no finder took, at most two of a company, none filed in 2023 or 2024",
+        "labels": "two blind readings of the sheet by an AI reader that sees neither the finder nor its answer; where they differ the passage counts as unclear and is named",
+        "halves": "150 to work on, 150 kept for the one judging"
+      },
+      "bar": "On the half kept apart, for each subject: right at least 85 times in 100 of what it takes, at least 70 in 100 of what is there found, with at least 12 passages of that subject by the labels. Fewer: too few to tell. Below the bar the subject stays off every page.",
+      "forecastLabel": "The stored label 'forecast cut' (version fl1) was right 24 times in 109 (2026-12-30, cause5). From this entry on no page or list may use the stored labels raised, cut or reaffirmed; only the company's own sentence is shown. It is mended as a new version, written on passages of its own (300 forecast sentences of results papers, drawn as above, half kept apart), under the same bar; the registered checks that read fl1 are not touched.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-earn6-document-words'.",
+      "entered": "2026-12-30 by the earn6 builder."
+    },
+    {
+      "id": "2026-12-30-earn6-filing-reaction-right-clock",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T23:55Z",
+      "family": "earn6-2026-12-30",
+      "strategyMap": "described",
+      "planItem": "earn6 item 6: 2026-12-13-datafound-j1-filing-reaction (J1) on the SEC's time read right. J1 was never scored.",
+      "claim": "The SEC's own time of a results filing (8-K item 2.02), read as the UTC it is, places the filing on the session that holds the news.",
+      "expected": "All three parts pass by a wide margin (95%).",
+      "whyNew": "J1's rows were placed with the SEC's time read 4 to 5 hours late (found in earn2, mended in earn3). J1's own kill rule asks for a new dated entry when the join is wrong. This is that entry.",
+      "lateRows": "Decided by J1's kill rule, without scoring it: the rows of filing_reactions on the late reading (clock 1) are marked as not aligned. No study may read them. They stay as they are, as J1's record; J1 itself keeps its entry and its line.",
+      "data": "Results filings in filing_reactions with a listed security, joined to sec_filings by accession; the session is worked out again from the SEC's own text (accepted_raw), never from the stored session. Filed 2019 to 2022, 2025 and 2026; 2023 and 2024 are left out. If more than 6,000 qualify, the 6,000 with the lowest md5 of the accession.",
+      "test": "Per filing, size is the absolute close-to-close move less SPY's. A1: size on its session less size on the session before. A2: the same for filings taken after the close of a session. A3: filings whose session differs between the right and the late reading: size on the right session less size on the late one.",
+      "passRule": "Each part alone: above zero in at least 60 of 100, sign test below 0.001, with at least 300 filings for A1 and 100 for A2 and A3. Fewer: too few to tell.",
+      "runs": "Once, by /api/jobs?datafound=j1-right on the site; the answer is stored and given back afterwards. /api/jobs?datafound=j1-right-stored only reads it.",
+      "kill": "If A1 or A2 fails with enough filings, every row of filing_reactions is marked as not aligned.",
+      "display": "Data status only: 'the filing-time join is aligned' or 'not aligned'.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-earn6-filing-reaction-right-clock'.",
+      "entered": "2026-12-30 by the earn6 builder, before any figure."
     }
   ]
 }
