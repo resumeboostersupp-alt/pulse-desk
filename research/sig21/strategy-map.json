@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-strat1-closes-bench-check",
- "entries": 740,
+ "upTo": "2026-12-30-kpm5-lockin-pairs-unchecked",
+ "entries": 741,
  "strategies": 356,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 95,
-  "rule": 173
+  "rule": 174
  },
  "counts": {
   "passed": 22,

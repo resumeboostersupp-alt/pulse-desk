@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Lock-ins only where both sides are the same bet",
+    changes: [
+      { kind: "fix", text: "Best bets was wrong to list pairs across Kalshi and Polymarket as \"true lock-ins\". On 30 December all 21 were pairs our own rule check had not accepted as the same bet, so both sides could have lost. They are off the ranked list and named apart, each with its reason." },
+      { kind: "fix", text: "Today's opportunities, the event cards, the market boards and the list of provably wrong prices now follow the same rule. A gap between two listings we cannot confirm as one bet is never called a lock-in or a BUY, and the reason stands beside it." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "What people try in each market",
     changes: [
       { kind: "feature", text: "Coin, currency and commodity pages now have a short block: what people try in that market, and how far each was tested here. None is proven to make money after costs." },
