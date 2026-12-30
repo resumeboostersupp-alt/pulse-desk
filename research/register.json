@@ -16961,6 +16961,27 @@
       "multipleTesting": "None: a check of a tool. It is not counted as a try at a strategy.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-strat1-closes-bench-check'.",
       "entered": "2026-12-30 by the strat1 builder. No result of an open test was read."
+    },
+    {
+      "id": "2026-12-30-kpm5-lockin-pairs-unchecked",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T13:46Z",
+      "family": "kpm5-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "kpm5 (Kalshi and Polymarket tabs, round 5): correction of pairs across the two exchanges listed as true lock-ins without the rule check. Entered before its code. No study is scored again.",
+      "claim": "None about prices. The Best bets list called a pair a true lock-in when the page's own rule check had set the same pair aside.",
+      "amends": "2026-12-12-bestbets-lockin-forward. The list it writes down is also the one the other four best-bets records choose from (2026-12-12-bestbets-outside-forward and the entries for model flags, price savings and divergences), see 'otherRecords'.",
+      "defect": "That entry registers a lock-in as Yes on one exchange plus No on the other with both listings naming the same settlement source and closing within 24 hours of each other. Pairs the list finds itself are checked so. Pairs the regular gap check had kept at live prices came in by another way and were never checked. In the stored list read on 2026-12-30 at about 13:35 UTC all 21 lock-ins had come in that way, and the same list had set each of the 21 questions aside: 16 because no source is stored for one listing, 4 for a dead or idle book, 1 because the sources and closing dates differ.",
+      "rule": "From the deploy that carries this entry's code, a pair across the two exchanges kept by the regular check is a lock-in only when the page's rule check accepts that pair as the same bet (src/lib/best-bets.ts setAsideOf, unchanged). A pair of questions on one exchange that differ only in their deadline, matched on their words, is not a lock-in either, since its rules are not compared. A pair that was not checked counts as not accepted. This is the registered claim, now kept; no limit, order or weight moves.",
+      "record": "Rows already written stay as they are. Rows before and after are told apart by the time they were made (the first record made after the deploy is the first under this rule). A kept pair is written without its listings' ids, so it was always marked as not gradable and could never enter the verdict of 2026-12-12-bestbets-lockin-forward; its count of rows written does hold them. A reader of that count reports the two parts apart.",
+      "otherRecords": "The record takes the top 20 rows of the list. While 21 unchecked pairs stood first, no row for any other reason could be written on such a day. From the deploy such rows can be written again, so the number of rows a day for the other four reasons may rise. Their rules, bars and judge dates do not change; rows before and after are not to be read as one steady rate.",
+      "alsoShown": "The same check now stands behind the call on the market boards and event cards: where it does not accept a pair, the market is judged without its other exchange and the reason is said, so a visitor no longer sees a BUY that rests on such a pair. The records behind that call (2026-12-19 bets5, bets6 and later) go on writing the registered rule unchanged, such pairs included (src/lib/bets-board.server.ts recordVerdicts). Added 2026-12-30 at about 14:05 UTC, before the deploy.",
+      "notAffected": "Every bar, judge date, grade and figure. The gap record (2026-12-06-h10-gap-sightings and gap_log) goes on writing the same pairs by its own rule.",
+      "limits": "No written row was read for this entry, and no outcome was used in it. Disclosed: the stored list that showed the fault also carries the page's public summary lines, so the builder saw them on 2026-12-30 (lock-ins: 82 first listings, none settled; outside view: 89 first listings, 26 settled, with their tally). The correction restates the registered claim and does not depend on them. How many written rows are such pairs is not known here. That a pair is not accepted does not say its two listings pay on different things: for most of the 21 the site only lacks a stored source.",
+      "effective": "From the deploy that carries this entry's code.",
+      "passRule": "None: a correction.",
+      "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-kpm5-lockin-pairs-unchecked': descriptive record."
     }
   ]
 }
