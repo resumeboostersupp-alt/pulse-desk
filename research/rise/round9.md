@@ -1,6 +1,6 @@
 # Round 9: before the rise, first of two rounds (2026-12-30)
 
-**Short answer.** No. Nothing we could see at the close before pointed to a rise of 15% rather than a fall. How much a stock swings, and how far it has already moved, say most of what can be said, and they say it for falls too. We tested seven more things. Four add nothing we can measure. Three (results due, many new shares, new to the market) come before bigger moves, but falls grew at least as much as rises did.
+**Short answer.** No. Nothing we could see at the close before pointed to a rise of 15% rather than a fall. How much a stock swings, and how far it has already moved, say most of what can be said, and they say it for falls too. We tested seven more things. Four add nothing we can measure. Three (results due, many new shares, new to the market) come before bigger moves, and within five sessions falls grew as much as rises or more.
 
 In numbers: of 1,000 ordinary days of stocks at $5 or more, 35 were followed by a rise of 15% within five sessions and 27 by a fall of 15%. With results due it was 67 and 48; on like days without results due, 25 and 17.
 
@@ -110,7 +110,7 @@ Within one session, for completeness:
 
 In words:
 
-- **Results due** is the clearest of all: about 2.7 times the rises and 2.8 times the falls of like days within five sessions. It says that something will happen, not what.
+- **Results due** is the clearest of all: about 2.7 times the rises and 2.8 times the falls of like days within five sessions. It says that something will happen, not what. Within 21 sessions the rises stand out a little more than the falls (1.33 against 1.16 times). That was the nearest any condition came to a direction, and it can still be chance: the low end of the range of the gap is 0.95, and the line asked for more than 1.
 - **Many new shares**: 78 rises against 60, and 57 falls against 38. More falls than rises were added.
 - **New to the market**: falls 70 against 54; rises no more than on like days.
 - **Results just out**: the opposite of results due. Fewer rises than on like days (0.83 times within five sessions); the line for this was not set beforehand, so it is only noted.
@@ -167,7 +167,7 @@ This looks back from rises. It cannot say how often a rise follows; section 4 do
 
 ## 8. For round 2: the final list, to be registered there
 
-**Not registered here.** Round 2 opens 2023 and 2024 once. It should ask these four things, all within five sessions, with nothing fitted again (weights in `research/rise/round9.json`, rules in `src/lib/rise/before.ts`), and nothing else:
+**Not registered here.** Round 2 opens 2023 and 2024 once. It should ask these four things, within five sessions, with nothing fitted again (weights in `research/rise/round9.json`, rules in `src/lib/rise/before.ts`), and nothing else:
 
 | Statement | Success in 2023 and 2024, said now |
 |---|---|
@@ -176,7 +176,7 @@ This looks back from rises. It cannot say how often a rise follows; section 4 do
 | Many new shares bring a bigger move, both ways | Rises at least 1.1 and falls at least 1.25 times like days, p below 0.05/6 each (here 1.31 and 1.53) |
 | New to the market brings falls | Falls at least 1.15 times like days, p below 0.05/6 (here 1.29); rises not above 1.15 |
 
-And the sentence a visitor reads, "none of these points to a rise rather than a fall", holds when for none of the three the rises' multiple is 1.15 times the falls' or more with the low end of its range above 1. If one is, the sentence comes off the page and the finding is reported as new, from one pair of years, not as proof.
+And the sentence a visitor reads, "none of these points to a rise rather than a fall", holds when for none of the three the rises' multiple is 1.15 times the falls' or more with the low end of its range above 1; for results due this is asked within 21 sessions too, because it came nearest there. If one is, the sentence comes off the page and the finding is reported as new, from one pair of years, not as proof.
 
 Round 2 has 24 months instead of 51. Count the days behind each condition first; whatever has fewer than 100 expected rises or falls is said to be undecided. New listings were rare in 2023 and 2024: expect that one to be undecided. The four conditions that added nothing are not on the list and should not be tried again with other numbers.
 
