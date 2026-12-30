@@ -15259,6 +15259,31 @@
       "multipleTesting": "No test, no cell.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-src22-futures-positions-history-feed'.",
       "entered": "2026-12-30 by the src22 builder, alone in its commit."
+    },
+    {
+     "id": "2026-12-30-rise1-held-back-years",
+     "registered": "2026-12-30",
+     "registeredAt": "2026-12-30T03:50Z",
+     "family": "rise-2026-12-30",
+     "strategyMap": "rule",
+     "planItem": "rise1 (what made stocks go up, 2011 to now). Entered alone in its commit with its test-ledger row, before any rise is counted in any year.",
+     "claim": "Descriptive only, with no pass or fail. The years 2023 and 2024 are held back from the whole study of what made stocks go up, until round 38 opens them once.",
+     "block": {
+      "from": "2023-01-01",
+      "to": "2024-12-31"
+     },
+     "rule": [
+      "1. A rise is held back when any session of its window, from the close it is measured from to the close it is measured to, falls in the block. A three-year rise that ends in 2026 is therefore held back too.",
+      "2. Of held-back rises only the number is given, one number for each window length. No name, day, size, sector, cause or example of one is printed, stored, looked at or checked by hand.",
+      "3. No threshold, cause, group or rule of rounds 1 to 37 is chosen from anything in the block. Counts of what the site holds (names, bars, filings) and the price reader's own checks against a second source may cover it: they say nothing about rises.",
+      "4. Round 38 opens the block once, with what it will test already registered."
+     ],
+     "why": "Two whole ordinary years, after the filings store begins (2019), so that events can be looked for in them. The crash years 2011, 2015, 2018, 2020 and 2022 have a round of their own and must stay open. The newest two years are not used because earlier rounds have already looked at their moves by name.",
+     "limits": "The block is new to this study, not to the site: earlier registered tests (earnings moves 2010 to 2026, the stock models) used these years as part of longer ones. It guards what this study picks, not what those did. Holding back every rise that touches the block leaves three-year rises open only where they end by 2022.",
+     "kill": "The block is never moved, shortened or opened early. Anything that breaks rule 2 is written down in the round's audit and the block is then no longer called unseen.",
+     "multipleTesting": "No test, no cell.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-rise1-held-back-years'.",
+     "entered": "2026-12-30 by the rise1 builder, alone in its commit."
     }
   ]
 }
