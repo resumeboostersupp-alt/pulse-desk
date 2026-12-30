@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "What came with big stock rises, and two bet tests read",
+    changes: [
+      { kind: "fix", text: "The list of big stock rises since 2011 no longer mixes in an earlier company that used the same ticker, and marks rises that cross a day with no stored price." },
+      { kind: "data", text: "We looked at what we hold around big one-day stock rises since 2019. A filing or other stored event came with 49% of them, against 12% for similar stocks that did not rise. We found nothing in what we hold for 46%. This describes the past; it does not say an event leads to a rise." },
+      { kind: "data", text: "Two bet tests reached their count and were read once. Cheap \"yes\" bets, 300 on each exchange, cost about 12 cents and came true 6% of the time on Kalshi and 7% on Polymarket, so the idea is not usable. Prices of thinly quoted bets were not found to be less accurate." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "Kalshi and Polymarket prices, each with its own time, and only what a share costs",
     changes: [
       { kind: "fix", text: "In Questions on Kalshi and Polymarket, each row now shows when its own price was read. Before, every row showed the newest time in the whole list, so a price hours old could say it was minutes old." },
