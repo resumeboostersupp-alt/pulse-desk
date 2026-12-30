@@ -1,6 +1,7 @@
 """sig24: squeeze-v2's history test, second implementation, from the words of 2026-12-07-squeeze-setup-history and
 2026-12-07-squeeze-v2-history alone. SIG24_FINRA names the folder of kept FINRA short-interest reports.
-usage: squeeze.py [lookahead|lookback|sign]   (a chance, not a trade: there is no cost to skip)"""
+usage: squeeze.py [lookahead|lookback|sign]   (a chance, not a trade: there is no cost to skip)
+SIG24_MONTHS=site counts the 12 earlier months by the longest window, as the site does."""
 import sys, os, json, glob, bisect, math
 from collections import defaultdict
 from bars import stocks, spy, CACHE
@@ -86,10 +87,13 @@ def rows(bad=None):
     return out, ses
 
 def run(bad=None):
+    site = os.environ.get("SIG24_MONTHS") == "site"
     R, ses = rows(bad); at = {d: i for i, d in enumerate(ses)}
     months = sorted({r[0][:7] for r in R}); res = {"rows": len(R), "from": R[0][0], "to": R[-1][0]}
     for ti, (name, (h, _)) in enumerate(TARGETS.items()):
-        data = [(r[0][:7], ses[at[r[0]] + h], r[1], r[2], r[3][ti]) for r in R]
+        data = [(r[0][:7], ses[at[r[0]] + h], r[1], r[2], r[3][ti], r[0]) for r in R]
+        # words: 12 earlier months whose windows have ended; the site counts them by the 20-session window for every target
+        ends = {r[0]: ses[at[r[0]] + (20 if site else h)] for r in R}
         cells, one, n, k = defaultdict(lambda: [0, 0]), defaultdict(lambda: [0, 0]), 0, 0
         order = sorted(range(len(data)), key=lambda i: data[i][1]); ptr = 0; w = w1 = None
         gains, cal, seen = [], defaultdict(lambda: [0, 0]), 0
@@ -97,13 +101,13 @@ def run(bad=None):
         for x in data: bm[x[0]].append(x)
         for M in months:
             while ptr < len(order) and data[order[ptr]][1] < M + "-01":
-                _, _, v, s, y = data[order[ptr]]; ptr += 1
+                _, _, v, s, y, _ = data[order[ptr]]; ptr += 1
                 for q in (cells[v], one[(s,)]): q[0] += 1; q[1] += y
                 n += 1; k += y
-            if len({m for m in months if m < M and any(x[1] < M + "-01" for x in bm[m][:1])}) < 12: continue
+            if len({m for m in months if m < M and any(ends[x[5]] < M + "-01" for x in bm[m][:1])}) < 12: continue
             w = logit(cells, w); w1 = logit(one, w1, 1e-6); base = k / n; a = [0.0] * 3
             memo = {}
-            for _, _, v, s, y in bm[M]:
+            for _, _, v, s, y, _ in bm[M]:
                 p = memo.get(v)
                 if p is None: p = memo[v] = sig(w[0] + sum(q * z for q, z in zip(w[1:], v)))
                 p1 = sig(w1[0] + w1[1] * s)

@@ -125,7 +125,7 @@ bets7-time-decay-backtest|F|46 kinds had enough, none paid after the fee
 bets8-history-v3-backtest|U|Too few trades at every span
 buys1-signal-buy-why|F|47 ways of splitting it, none helped
 buys1-strict-buy-history|F|Behind SPY by 0.26%. Ahead of equally tradable stocks (t 2.0), which is not its bar
-buys2-revenue-acceleration-buy|U|Too few companies with four clean quarters. Ahead at 60 sessions (t 2.1)
+buys2-revenue-acceleration-buy|F|32 stretches at 60 sessions gave it an 84% chance to show. Behind SPY at every span; ahead of similar stocks at 60 sessions (t 2.1)
 buys4-laggard-veto-history|F|Seen clearly and too small to matter: 0.19% over 120 sessions
 buys4-no-call-history|U|10% chance to see half a point
 buys3-long-hold-liquid|F|Seven of eight cells had a fair chance
