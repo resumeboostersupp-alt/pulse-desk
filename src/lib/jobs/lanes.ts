@@ -238,6 +238,8 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "algo engine": { lane: "house", hosts: [] },
   "filing reactions": { lane: "house", hosts: [] },
   "sec filings": { lane: "stocks", hosts: ["data.sec.gov"] },
+  // rise3: after "sec filings" in the same lane, so the two never ask the SEC at once.
+  "filings before 2019": { lane: "stocks", hosts: ["data.sec.gov"] },
   "fails to deliver": { lane: "stocks", hosts: ["www.sec.gov"] },
   // smalldeals stage B.
   "small deals": { lane: "stocks", hosts: ["data.sec.gov", "www.sec.gov"] },

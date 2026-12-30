@@ -1805,6 +1805,8 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // fails-to-deliver files (one half-month file a run, the last 12 months). Both OFF until the owner decides
     // (/api/jobs?mode=sec-filings-on, mode=ftd-on). Nothing is asked without the contact header.
     "sec filings": async (until) => (await import("@/lib/history/sec-filings.server")).runSecBackfill(sql, Math.min(until, Date.now() + 15_000)),
+    // rise3: the filings from 2011 to 2018 as days and kinds, one packed row a company. OFF (mode=filings-before-2019-on).
+    "filings before 2019": async (until) => (await import("@/lib/rise/early.server")).runEarlyFilings(sql, Math.min(until, Date.now() + 30_000)),
     "fails to deliver": async (until) => (await import("@/lib/history/ftd.server")).runFtd(sql, Math.min(until, Date.now() + 40_000)),
     // Small-company deals (smalldeals stage B, smalldeals/reader.server.ts): the day's EDGAR index, band companies' deal
     // filings read and classified (OFF: /api/jobs?mode=smalldeals-on), the one-off labelling sample (OFF:

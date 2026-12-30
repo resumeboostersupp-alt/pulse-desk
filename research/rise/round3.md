@@ -102,11 +102,37 @@ Buying at an open needs opens one can trust. The check registered in round 1 was
 
 A second program in another language made the results days, the like stocks and all 28 pairs of figures again: every one of the 96,609 is the same.
 
+## The filings before 2019 (rise3-a): built, off, nothing asked yet
+
+The step follows `backfill-plan.md`. It reads each company's SEC filing list, then only the older pages that touch 2011 to 2018, and keeps the day and the kind of each filing. No filing text and no filing number is kept.
+
+| | |
+|---|---|
+| Where it is kept | A table of its own, `early_filings` (migration 0370), one packed row a company |
+| Who goes first | The 782 names on round 2's main list with a rise that ended before 2019 |
+| Requests | About 6,000 in all, one each 250 ms. This is the plan's sum, not a count: how many older pages a company has is known only after its list is read |
+| A run | At most 120 companies or 30 seconds, in the stocks lane, right after the site's other SEC list reader |
+| If the SEC refuses | Every SEC reader on the site stops for a day, as today |
+| Not read in full | The company is marked with the reason, holds nothing, and is asked again after three days, four times at most |
+| Left out | A company with more than 15 older pages (likely banks that file every day). It is marked "too many pages" |
+| Room | The plan says about 8 MB. The step stops at 40 MB |
+
+**The calls, in this order.** All need the site's own key, and the reads work only at minutes :00 to :09 and :30 to :39.
+
+1. Deploy. Migration 0370 runs with the build.
+2. `/api/jobs?rise=early`: the dry call. It asks the SEC nothing. Check that `companies` is near 2,500, that `firstList.companies` is near 782, and that `contactSet` is true.
+3. `/api/jobs?mode=filings-before-2019-on`: starts it. `...-off` stops it.
+4. `/api/jobs?rise=early` again after a day: how many are read, how many are marked and why.
+5. `/api/jobs?rise=early-check`: for 2019, where the site holds filings already, the days and kinds must match. **No study may use the rows until `matches` is true, or each difference is explained.** A company that files very often may differ because the site's own store holds only its newest 1,000 filings.
+
+**Not seen from here:** a real older page. Its columns are taken to be those of the first list. If they are not, the company is marked "page not understood" and nothing wrong is stored.
+
 ## Changelog lines
 
 - model: We followed 96,609 company results since 2012 to see whether stocks rise after them. They did not do better than similar stocks by enough to pay for the trade, whatever the first reaction was. Do not buy or sell only because results came out.
 - model: After results a big move is a little more likely, but a big fall is about as common as a big rise: 3.0% against 3.8% of stocks within 21 trading days.
 - data: The stored opening, high and low prices since 2011 passed a check against a second source, so tests can now buy at the next morning's open instead of a price nobody could get.
+- feature: The site can now read which kinds of company filings came out on which day from 2011 to 2018, so the big rises of those years can be matched to their news. It is off until you switch it on, and it stops for a day if the SEC says no.
 
 ## For the owner
 
@@ -117,3 +143,4 @@ A second program in another language made the results days, the like stocks and 
 | Did the gain come before anyone could act? | Only 28% of the big gains did. But big falls also came later, and nothing told them apart. |
 | Could the missing failed companies change this? | They can only be shown to make it worse: one in ten falling to nothing turns the small lead into a loss. Companies bought out would help, and are not counted. |
 | Is there anything to follow live? | No. |
+| What needs your yes? | Switching on the reading of the SEC filings before 2019: about 6,000 requests, once. |

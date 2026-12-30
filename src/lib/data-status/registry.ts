@@ -286,6 +286,14 @@ export const DATASETS: readonly Dataset[] = [
     usedBy: "the J1 filing-reaction store; nothing on a page yet", source: "SEC EDGAR filing lists the site's existing readers already fetch; the backfill of the other listed companies is built, off: owner decision",
   },
   {
+    id: "early-filings", name: "SEC filings, 2011 to 2018", what: "The day and the kind of each listed company's filings before 2019, one packed row a company. A company not read in full is marked, never shown as one with no filings.",
+    tables: ["early_filings"], newest: "select max(read_at) as newest from early_filings", rule: { kind: "none", why: "past years, read once" },
+    coverage: { sql: "select count(*) filter (where why is null)::int as n, count(*)::int as of from early_filings", of: "companies asked so far, read in full" },
+    validity: [{ id: "marked-with-body", text: "companies marked as not read in full that still hold filings", sql: "select count(*)::int as bad from early_filings where why is not null and (n > 0 or body <> '')" }],
+    usedBy: "nothing yet: the study of what made stocks go up reads it once the 2019 check passes", source: "SEC EDGAR filing lists and their older pages",
+    waiting: "the reader is off until the owner switches it on (/api/jobs?mode=filings-before-2019-on; about 6,000 SEC requests once)", waitsOn: "filings-before-2019-mode",
+  },
+  {
     id: "insider-trades", name: "Insider trade history (Form 4)", what: "Every insider purchase and sale the site has read, kept past the 12 newest per company.",
     tables: ["insider_trades"], newest: "select max(first_seen) as newest from insider_trades", rule: { kind: "hours", hours: 72 },
     nulls: { from: "from insider_trades where first_seen > now() - interval '30 days'", columns: ["trade_day", "price", "shares", "owned_after"], window: "trades read in the last 30 days" },
