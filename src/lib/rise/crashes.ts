@@ -1,5 +1,5 @@
 // rise5 item 27 (2026-12-30-rise5-crash-rebounds): the market's falls of 10% or more, the day each turned as one could
-// have seen it, and what was known about a stock that day. The stock page reads the same falls (inFall). Pure.
+// have seen it, and what was known about a stock that day. The stock page reads the same falls (in-falls.ts). Pure.
 import * as L from "./like.ts";
 
 export const CRASH = { fall: 0.1, turn: 0.07, high: 252, top: 0.2, carry: 0.03, picks: 3, horizons: [21, 63] } as const;
