@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-kpm2-lockin-set-rule",
- "entries": 718,
+ "upTo": "2026-12-30-rise2-events-at-rises-first-look",
+ "entries": 723,
  "strategies": 350,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
-  "described": 91,
-  "rule": 161
+  "described": 94,
+  "rule": 163
  },
  "counts": {
   "passed": 22,
@@ -6838,7 +6838,7 @@
     [
      "2026-12-01-cheap-yes-forward",
      "after",
-     "running"
+     "did not pass"
     ],
     [
      "2026-12-02-kalshi-longshot-fills",
@@ -6899,7 +6899,7 @@
     [
      "2026-12-01-cheap-yes-forward",
      "after",
-     "running"
+     "did not pass"
     ],
     [
      "2026-12-02-kalshi-longshot-fills",
@@ -6960,7 +6960,7 @@
     [
      "2026-12-01-cheap-yes-forward",
      "after",
-     "running"
+     "did not pass"
     ],
     [
      "2026-12-02-kalshi-longshot-fills",
@@ -7021,7 +7021,7 @@
     [
      "2026-12-01-cheap-yes-forward",
      "after",
-     "running"
+     "did not pass"
     ],
     [
      "2026-12-02-kalshi-longshot-fills",
@@ -7087,7 +7087,7 @@
     [
      "2026-12-01-cheap-yes-forward",
      "after",
-     "running"
+     "did not pass"
     ],
     [
      "2026-12-02-archive-discover-confirm",
@@ -7148,7 +7148,7 @@
     [
      "2026-12-01-cheap-yes-forward",
      "after",
-     "running"
+     "did not pass"
     ],
     [
      "2026-12-02-archive-discover-confirm",
@@ -7209,7 +7209,7 @@
     [
      "2026-12-01-cheap-yes-forward",
      "after",
-     "running"
+     "did not pass"
     ],
     [
      "2026-12-02-archive-discover-confirm",
@@ -7270,7 +7270,7 @@
     [
      "2026-12-01-cheap-yes-forward",
      "after",
-     "running"
+     "did not pass"
     ],
     [
      "2026-12-02-archive-discover-confirm",
@@ -7331,7 +7331,7 @@
     [
      "2026-12-01-cheap-yes-forward",
      "after",
-     "running"
+     "did not pass"
     ],
     [
      "2026-12-02-kalshi-longshot-fills",
@@ -7392,7 +7392,7 @@
     [
      "2026-12-01-cheap-yes-forward",
      "after",
-     "running"
+     "did not pass"
     ],
     [
      "2026-12-02-kalshi-longshot-fills",
@@ -7448,7 +7448,7 @@
     [
      "2026-12-01-cheap-yes-forward",
      "after",
-     "running"
+     "did not pass"
     ],
     [
      "2026-12-14-bets5-verdict-forward",
@@ -7539,7 +7539,7 @@
     [
      "2026-12-02-live-scorecard-tier-test",
      "score",
-     "not yet run"
+     "did not pass"
     ],
     [
      "2026-12-08-sig-08-longshot-by-category-horizon",
@@ -7585,7 +7585,7 @@
     [
      "2026-12-02-live-scorecard-tier-test",
      "score",
-     "not yet run"
+     "did not pass"
     ],
     [
      "2026-12-08-sig-08-longshot-by-category-horizon",
@@ -7631,7 +7631,7 @@
     [
      "2026-12-02-live-scorecard-tier-test",
      "score",
-     "not yet run"
+     "did not pass"
     ],
     [
      "2026-12-08-sig-08-longshot-by-category-horizon",
@@ -7677,7 +7677,7 @@
     [
      "2026-12-02-live-scorecard-tier-test",
      "score",
-     "not yet run"
+     "did not pass"
     ],
     [
      "2026-12-08-sig-08-longshot-by-category-horizon",
@@ -7733,7 +7733,7 @@
     [
      "2026-12-02-live-scorecard-tier-test",
      "score",
-     "not yet run"
+     "did not pass"
     ],
     [
      "2026-12-22-outside1-ladder-history",
@@ -7784,7 +7784,7 @@
     [
      "2026-12-02-live-scorecard-tier-test",
      "score",
-     "not yet run"
+     "did not pass"
     ],
     [
      "2026-12-22-outside1-ladder-history",
@@ -7835,7 +7835,7 @@
     [
      "2026-12-02-live-scorecard-tier-test",
      "score",
-     "not yet run"
+     "did not pass"
     ],
     [
      "2026-12-22-outside1-ladder-history",
@@ -7886,7 +7886,7 @@
     [
      "2026-12-02-live-scorecard-tier-test",
      "score",
-     "not yet run"
+     "did not pass"
     ],
     [
      "2026-12-22-outside1-ladder-history",
@@ -7937,7 +7937,7 @@
     [
      "2026-12-02-live-scorecard-tier-test",
      "score",
-     "not yet run"
+     "did not pass"
     ],
     [
      "2026-12-08-sig-08-longshot-by-category-horizon",
@@ -7973,7 +7973,7 @@
     [
      "2026-12-02-live-scorecard-tier-test",
      "score",
-     "not yet run"
+     "did not pass"
     ],
     [
      "2026-12-08-sig-08-longshot-by-category-horizon",
@@ -8009,7 +8009,7 @@
     [
      "2026-12-02-live-scorecard-tier-test",
      "score",
-     "not yet run"
+     "did not pass"
     ],
     [
      "2026-12-22-outside1-ladder-history",

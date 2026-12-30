@@ -69,7 +69,8 @@ test("the cross-asset verdicts follow their files' own per-part verdicts", async
   for (const id of ["2026-12-02-xasset-swing-within", "2026-12-02-xasset-flip-recal"]) assert.equal((await verdictFor(id, register)).verdict, "void");
   for (const id of ["2026-12-02-xasset-comovement-record", "2026-12-02-archive-calibration-atlas"]) assert.equal((await verdictFor(id, register)).verdict, "descriptive record");
   for (const id of ["2026-12-02-options-implied-swing", "2026-12-02-portfolio-comovement"]) assert.equal((await verdictFor(id, register)).verdict, "did not pass");
-  for (const id of ["2026-12-01-cheap-yes-forward", "2026-12-02-outside-forward"]) assert.equal((await verdictFor(id, register)).verdict, "running");
+  assert.equal((await verdictFor("2026-12-02-outside-forward", register)).verdict, "running");
+  for (const id of ["2026-12-01-cheap-yes-forward", "2026-12-02-live-scorecard-tier-test"]) assert.equal((await verdictFor(id, register)).verdict, "did not pass");
   assert.equal((await verdictFor("2026-11-30-pullback-repeat", register)).verdict, "withdrawn");
 });
 

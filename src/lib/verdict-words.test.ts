@@ -88,13 +88,23 @@ const BEFORE: Record<string, Verdict> = {
   "2026-12-02-earnings-beat": "passed"
 };
 /** Tests that read "running" before only because "not yet run" did not exist (M10). Their state is open either way. */
-const NOT_YET_RUN = ["2026-12-02-live-scorecard-tier-test", "2026-12-02-our-pick-rule", "2026-12-02-mortgage-treasury-conditional", "2026-12-02-gas-weekly-3day", "2026-12-02-weather-forward-nbm", "2026-12-02-options-unusual-forward"];
+const NOT_YET_RUN = ["2026-12-02-our-pick-rule", "2026-12-02-mortgage-treasury-conditional", "2026-12-02-gas-weekly-3day", "2026-12-02-weather-forward-nbm", "2026-12-02-options-unusual-forward"];
+
+/** Forward tests that have reached their count since, and were read once by their judge. */
+const READ_SINCE: Record<string, string> = {
+  "2026-12-01-cheap-yes-forward": "did not pass", // read 2026-12-30
+  "2026-12-02-live-scorecard-tier-test": "did not pass", // read 2026-12-30
+};
 
 test("no test's pass-or-fail state changed when the ledger moved onto the shared word lists", async () => {
   for (const e of register) {
     const after = (await verdictFor(e.id, register)).verdict;
     const before = BEFORE[e.id];
     if (before === undefined) continue; // registered after this check was written
+    if (READ_SINCE[e.id]) {
+      assert.equal(after, READ_SINCE[e.id], e.id);
+      continue;
+    }
     assert.equal(verdictState(after), verdictState(before), `${e.id}: ${before} became ${after}`);
     if (NOT_YET_RUN.includes(e.id)) assert.equal(after, "not yet run", e.id);
     else assert.equal(after, before, e.id);
