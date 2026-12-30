@@ -17086,6 +17086,67 @@
       "display": "One line on men's college basketball games, on the Other sports tab and on a game's own question, and one line in the Tests list.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-algo25-no-college-live-test'.",
       "entered": "2026-12-30 by the algo25 builder, alone in its commit with its test-ledger line."
+    },
+    {
+      "id": "2026-12-30-earn3-sector-waves-right-clock",
+      "registered": "2026-12-30",
+      "registeredAt": "2026-12-30T15:40Z",
+      "family": "rise-2026-12-30",
+      "strategyMap": [
+        [
+          "LEAD",
+          "L M S",
+          "after"
+        ],
+        [
+          "EARN",
+          "L M S",
+          "after"
+        ]
+      ],
+      "planItem": "earn3, for rise5: 2026-12-30-rise5-sector-waves run once more with the filing days worked out on the right clock. Entered alone in its commit with its test-ledger row, before any right day is joined to a price in this study.",
+      "claim": "Question B: of ALL times one US main-list stock jumped, or dropped, 10% or more over SPY on its results or company news, did the other stocks of its industry follow over the next 1, 5 and 20 sessions, from the next open one could buy at, by more than like stocks of the same sector in other industries, and by more than SPY after costs?",
+      "why": "7,864 of the 13,682 jumps and drops of the first run (57%) are dated with a filing's time, and those times were read 4 to 5 hours late (2026-12-30-earn3-filing-clock-correction). A paper from the middle of the day was given to the next session, so some waves were missed, some were a day late and so was the buy, and 'no news of its own' was asked of the wrong day for some followers. The first entry says 'one scoring': its verdict, figures and files stay, and this is a new entry with its own cost in tries.",
+      "expected": "Written before any figure: nothing holds up as a rise (92%); something holds up as a fall (10%). More waves are found than in the first run, by 3 to 20%, because moves on the day of a mid-day paper are now seen on their own day. On the day itself the others still move the same way, 0.3 to 0.45 points over like stocks after a jump and as much the other way after a drop. From the next open the mean lead over like stocks of the first group stays within 0.1 points at 1 session, 0.2 at 5 and 0.5 at 20. The likeliest surprise is a small lead at 1 session after a jump (more than 0.05 points, 15%), because the late waves missed their first morning; it would be far under the cost of about 0.65.",
+      "seenBefore": "Every figure of the first run on the late clock, by the one who wrote this. The builder of the first run counted that 1,451 news filings have a move of 10% or more on the session before the one given to them; no result was split by how a jump was dated. So this is not a fresh look at these years: a cell that holds up here and did not there is a lead that depends on one session, to be tried forward, never a BUY.",
+      "changedFromTheFirst": {
+        "only this": "The day of each filing in the stored lists: the first session the paper could move by its true acceptance time, from /api/jobs?catalysts5=days (events by day, no price). It moves the waves, the followers' and the like stocks' 'no news of its own', and nothing else.",
+        "unchanged": "Everything else in the first entry: wave, followers, like stocks, bench, costs, seven groups, three horizons, both questions, halves, lines, held-back years 2023 and 2024 (not opened), last day 2026-12-14. Same programs, told only which entry they run for."
+      },
+      "data": {
+        "prices": "The price files kept from the first runs (rise2's board with rise3's checked opens, 2011-12-27 to 2026-12-14), taken before the study export began to read the repaired price history on 2026-12-30 at 14:02Z. They do not hold that repair. No price is fetched.",
+        "news": "Results as rise3 dates them (calendar and filings, one a company within 20 sessions); company news since 2019: other news (8-K 7.01, 8.01), agreements (1.01), closed deals or change of control (2.01, 5.01), not within a session of results. No text is read. A move on the day happened with the news; no cause is claimed.",
+        "industry": "The site's own industry for each listed company, 150 names, as it is TODAY, for all years. Industries differ in size from 1 to 275 stocks and some are loose groups.",
+        "stocks": "Main list: $5 or more and $1 million or more a day, for the first stock at the last close before its news, for all others at the close of the day."
+      },
+      "control": "The days as they were read before (late=1) are put through the same programs. If the late side's number of waves, up or down, is more than 2% from the first run's (6,175 and 5,665 in round5-waves-counts.json), the reason is found and said before the right side is scored. The late side is in no test and changes no verdict; the change reported for the clock is right against late on the same store.",
+      "test": {
+        "judged": "2 ways x 7 groups x 3 horizons, each asked two one-sided questions: 84.",
+        "buy": "Result after costs less the like stocks' mean.",
+        "stayAway": "Result before costs less the like stocks' mean, below zero.",
+        "error": "The bench's: one decision day is one case, days whose holds overlap move together, Student's t.",
+        "correction": "Benjamini-Hochberg over the 84, the edge ledger's own cells and p = 1 for every other entry tried on the register, once for each cell where it had many (registerPs)."
+      },
+      "power": "As the first run's: errors of about 0.02 points at 1 session, 0.05 at 5 and 0.13 at 20 on ordinary days (round5-waves-power.json). An edge worth trading would be seen.",
+      "passRule": {
+        "halves": "z before 2019; z from 2019 on.",
+        "holds up as a rise": "corrected p at most 0.05, and in BOTH halves the mean after costs is above like stocks' and above SPY's",
+        "holds up as a fall": "corrected p at most 0.05, and in both halves the mean before costs is below like stocks' and below SPY's",
+        "too few to tell": "fewer than 500 trades or 100 days in either half",
+        "else": "did not hold up"
+      },
+      "meaning": "A cell that holds up as a rise is a candidate for a live record, never a BUY.",
+      "alsoShown": [
+        "Looking back at the day itself: the others' move over their like stocks from the last close before the news to the close of z, and from that close to the next open, so that one can see how much was gone before anyone could buy",
+        "For every cell the shares that rose, fell, ended ahead of SPY and of like stocks",
+        "How many waves are new, gone or moved to another session against the late side"
+      ],
+      "survivors": "Today's companies only. Followers that failed or were bought later are missing on both sides, so the lead over like stocks leans little either way; the share that rose leans too high. After a drop the leaning is worse: an industry whose members went under is seen through those that lived, so 'others recovered after a drop' would look too good.",
+      "secondImplementation": "scripts/rise5-second.py waves, as before: every wave of every third session.",
+      "kill": "One scoring. No other clock, group, line or horizon is tried on these dates by this study.",
+      "multipleTesting": "84 cells, corrected over the whole register; the first run counts there as 84 tries.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-earn3-sector-waves-right-clock'.",
+      "entered": "2026-12-30 by the earn4 builder, 15:40Z, from the text the earn3 builder drafted; claim, expected answer, bars and rules unchanged. The drafter knew the first run's results. At this moment no filing day on the right clock had been joined to any price, in this study or in 2026-12-30-earn3-company-news-right-clock, and none of the right days had been fetched."
     }
   ]
 }

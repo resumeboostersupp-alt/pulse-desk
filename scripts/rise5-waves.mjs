@@ -19,8 +19,10 @@ import { universe } from "../src/lib/universe-data.ts";
 import { cheapUniverse } from "../src/lib/cheap-universe-data.ts";
 import { boardWorld, NIGHT } from "./buytest2-lib.mjs";
 import { readEvents } from "./rise2-events.mjs";
+import { AGAIN } from "./rise3-after.mjs";
 
-export const ID = "2026-12-30-rise5-sector-waves";
+/** RISE_RUN=earn3: the same program for the run that reads the filing times right (2026-12-30-earn3-sector-waves-right-clock). */
+export const ID = AGAIN ? "2026-12-30-earn3-sector-waves-right-clock" : "2026-12-30-rise5-sector-waves";
 export const NEWS = ["other-news", "agreement", "deal-closed"];
 const tally = () => { const n = {}; return [n, (k, by = 1) => { n[k] = (n[k] ?? 0) + by; }]; };
 const mean = (a) => (a.length ? a.reduce((p, q) => p + q, 0) / a.length : null), part = (a, f) => (a.length ? a.filter(f).length / a.length : null);
