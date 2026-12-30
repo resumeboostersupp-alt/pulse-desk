@@ -6,7 +6,7 @@ Program rounds 24 (sector waves) and 27 (crashes and rebounds). Round 28 (long s
 
 ## 1. The short answer
 
-**Sector waves: the others do move, the same day, and then it is over.** When a stock moves 10% or more on its results or news, the other stocks of its industry move the same way that day by about a third of a point more than similar stocks. From the next open, the first price one can get, there is nothing left: 0.00 points after one session, and no more than 0.05 after 5 or 20. A round trip costs about 0.65.
+**Sector waves: provisional, because some days are wrong.** After this study was run, the site's stored filing times were found to be four hours late in summer and five in winter. More than half of the jumps here are dated with such a time (see "The late filing times" below). The study has to be run again before anyone relies on it. As run: the others move the same day, and then it is over. When a stock moves 10% or more on its results or news, the other stocks of its industry move the same way that day by about a third of a point more than similar stocks. From the next open, the first price one can get, there is nothing left: 0.00 points after one session, and no more than 0.05 after 5 or 20. A round trip costs about 0.65.
 
 **Crashes: what led one way back did not lead the next.** Of eight things one could see on the day the market turned, one pointed the same way in all three falls before 2020, weakly, and it did not carry over. Three later falls are too few for a verdict, and that cannot be mended.
 
@@ -16,6 +16,16 @@ Neither feeds a BUY.
 
 Entry: `2026-12-30-rise5-sector-waves`, written before any price after the news was read. It covers **all** times one or more main-list stocks ($5 or more, $1 million or more a day) moved 10% or more over SPY on results or company news, 2012 to 2026, 2023 and 2024 closed: 6,143 jumps and 5,636 drops. Bought: every other main-list stock of the industry with no news of its own, at the next open, through the shared bench. Beside each: up to five like stocks of the same sector in other industries.
 
+### The late filing times
+
+Found on 2026-12-30, after the run. The stored times read UTC as New York time, so they are never early. A paper from the middle of the day looks as if it came after the close, and is given to the next session.
+
+- **7,864 of the 13,682 jumps and drops (57%) are dated with a filing's time**: 1,666 by a news filing, 5,806 by the results calendar together with a filing, 392 by a results filing alone. The other 5,818 are dated by the calendar alone, which does not use these times.
+- It shows. Of 72,693 news filings, 2,475 have a move of 10% or more on the session given to them, and 1,451 have one on the session *before*. For 1,135 of those the study saw no jump at all. Some of these moves really came before the paper; how many cannot be told from the dates.
+- **What it does here.** Nothing was bought before it could be known. But some waves are missing, some are placed a day late, so that the buy came a day later than one could have bought, and the check that a follower had no news of its own looks at the wrong day for some. Which way that moves the result is not known. It could hide a gain on the first morning.
+- **What was not done.** The study was not run again. That needs a new entry, with the same rules and the session worked out from the raw time as UTC. No result was split by how the jump was dated, so that the new run is not steered by it.
+- The crash study and the stock page's new part use no filing times.
+
 ### The day itself (looking back)
 
 | | After a jump | After a drop |
@@ -24,7 +34,7 @@ Entry: `2026-12-30-rise5-sector-waves`, written before any price after the news 
 | Moved the same way | 54% | 54% |
 | From that close to the next open | +0.01 (error 0.01) | +0.02 (error 0.01) |
 
-So all of the wave we can measure came before anyone could act on it.
+So, as run, all of the wave we can measure came before anyone could act on it.
 
 **After a jump**, lead over like stocks in points, before costs (after the next open):
 
@@ -138,7 +148,7 @@ Nothing held, so none is drafted. SPY is in a fall now (its lowest close so far:
 - Dividends are left out for all alike.
 - 2023 and 2024 stay closed, so the way back from October 2022 is seen for 55 sessions only.
 
-**Worked out twice.** A second program in another language, sharing no code, made the waves, the others, their like stocks and every result again for each third session (115,201 stocks, 342,117 results), and 282 figures of the crash study. Nothing differs. Both start from the same stored prices and the same list of news days. The means' errors come from the shared bench, checked in its own round.
+**Worked out twice.** A second program in another language, sharing no code, made the waves, the others, their like stocks and every result again for each third session (115,201 stocks, 342,117 results), and 282 figures of the crash study. Nothing differs. Both start from the same stored prices and the same list of news days, so the second program could not find the late filing times. The means' errors come from the shared bench, checked in its own round.
 
 Files: `round5-waves-counts.json`, `round5-waves-power.json`, `round5-falls.json` (before the entries), `round5-waves-results.json`, `round5-crashes-learned.json`, `round5-crashes-judged.json`, `round5-crashes-look.json`.
 
@@ -158,15 +168,16 @@ For whoever next changes the bench: a study with dated events has to price its o
 ## Changelog lines
 
 - feature: A stock's page now shows what it did in each past market fall of 10% or more since 2012, next to SPY, and how long both took to get back to the old price. It is the past, not a forecast.
-- model: When one stock jumps or drops 10% or more on its news, others in its industry move the same way that day, by about a third of a point. From the next morning nothing is left to gain: we followed 11,779 such moves since 2012. No such move makes a BUY here.
 - model: We looked at which stocks led the way back after six market falls since 2015. What marked the leaders after one fall did not mark them after the next, so there is no rule to follow. Companies that failed are missing, which makes every way back look better than it was.
+
+The line on sector waves is held back until the study has been run again.
 
 ## For the owner
 
 | Question | Answer |
 |---|---|
-| If one stock jumps on good news, should I buy the others like it? | No. They move the same day, by about 0.3 points, and then no more than similar stocks. |
-| Did the gain come before anyone could act? | For sector waves, all of it. |
+| If one stock jumps on good news, should I buy the others like it? | Not on this evidence: they moved the same day, by about 0.3 points, and then no more than similar stocks. Provisional: some filing days were wrong, and it must be run again. |
+| Did the gain come before anyone could act? | For sector waves it looks so. Provisional, for the same reason. |
 | After a crash, which stocks come back best? | Often those that had fallen most, but not each time, and we cannot see the ones that failed. |
 | Can one see the leaders on the day? | Nothing we tried worked in all falls. |
 | Is a 7% bounce a sign that the fall is over? | Not in 2022: after each of the three bounces we can follow, SPY was lower three months later. |
