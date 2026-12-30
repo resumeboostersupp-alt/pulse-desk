@@ -15582,6 +15582,32 @@
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-algo22-props-usage-matchup-rows'.",
       "entered": "2026-12-29 (New York) by the algo22 builder, alone in its commit with its test-ledger line, before its judge exists and before any count or result under it.",
       "strategyMap": "rule"
+    },
+    {
+      "id": "2026-12-29-algo22-nfl-role-news-rows",
+      "registered": "2026-12-29",
+      "registeredAt": "2026-12-30T02:23Z",
+      "family": "algo22-2026-12-29",
+      "planItem": "algo22 brief item 1; research/algo21/audit.md section 4 (tests read at a count with no judge).",
+      "describes": "A CLARIFICATION with no pass or fail of its own: which stored rows the judge of 2026-12-07-nfl-role-news-forward reads. It changes no claim, bar, floor or date.",
+      "expected": "EXPECTED ANSWER, written first: part (a) TOO FEW TO TELL or DID NOT PASS, part (b) TOO FEW TO TELL. One of the two sources stopped on 2026-12-28 (2026-12-28-src21-role-news-source-stop-amendment), so 150 coach events before the last date are unlikely.",
+      "words": "The entry: 'Judged once at 150 graded coach-attributed events or after the 2027 regular season's week 8, whichever comes first'; 'an event with fewer than 3 controls is dropped and counted'; 'an item counts only if the site stored it before the game's kickoff'; the placebo 'on the forward events (each moved to another of the player's graded games in the store)'.",
+      "rows": [
+        "1. An event is a stored forward row with a coach, coordinator, position coach or general manager as speaker, stored before kickoff, and graded (rows given up as ungraded are counted apart). Two headlines on one player's one game are two events, as stored; the number of separate player-games is reported beside them.",
+        "2. ORDER: the time of the grade, equal times by the md5 of the item's address. The first 150 are read, once. The entry's 'after the 2027 regular season's week 8' is the date the site already holds for those words (afterWeek(2027, 8) in src/lib, used by the props tests of 2026-12-02). On that date what there is.",
+        "3. Part (a) uses those events that have at least 3 controls; the others are dropped and counted. Under 40 graded events: TOO FEW TO TELL.",
+        "4. Part (b) uses the prop units stored on those events by the grader, settled yes or no; a unit named by two headlines counts once for the same claimed side. Under 100: TOO FEW TO TELL.",
+        "5. Halves: events by kickoff, equal kickoffs by game and then the item's md5, split at the middle.",
+        "6. Weeks cluster by season and week, because the record runs over two seasons."
+      ],
+      "gap": "THE PLACEBO MAY NOT BE POSSIBLE. It moves each event to another graded game of the player 'in the store', but the store keeps each player's last six games of the current season only. An event is moved to a stored game of that player and team other than its own, with two or more games before it and no written role headline that week, as the history script does; an event with no such game sits out that draw. When fewer than 40 events can be moved, the placebo says nothing, no verdict is given for (a), and it stays open with that reason. No other placebo is put in its place.",
+      "arithmetic": "(a) mean excess snap share, clustered t of 1.96 or more, exact binomial p below 0.05 with more than half positive, both halves above 0; placebo 200 draws, seed 20261207, more than 20 passing: VOID. (b) mean signed result against the price, clustered by game, t of 1.96 or more over 100 units or more.",
+      "alsoReported": "As the entry lists: items by claim, coach and reporter events, graded and given up; reporter claims beside coach claims; the raw change before controls; events with a prop unit. Events stored before and after the source stopped, counted apart as the amendment asks.",
+      "seenBefore": "The two entries and the code. No stored item, event, grade or count.",
+      "kill": "These rows never change under this entry.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-29-algo22-nfl-role-news-rows'.",
+      "entered": "2026-12-29 (New York) by the algo22 builder, alone in its commit with its test-ledger line, before its judge exists and before any count or result under it.",
+      "strategyMap": "rule"
     }
   ]
 }
