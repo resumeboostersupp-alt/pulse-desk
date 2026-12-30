@@ -1,0 +1,87 @@
+{
+ "about": "Invented prices only: no real price is read. none: no pattern; trends: each coin drifts for months at a time.",
+ "none": {
+  "SQ": {
+   "worlds": 60,
+   "averageTAfterCosts": -0.56,
+   "pointsAMonthBeforeCosts": 0.01,
+   "standardErrorPointsAMonth": 0.14,
+   "costPointsAMonth": 0.07,
+   "readingsOver2": 0
+  },
+  "DIP": {
+   "worlds": 60,
+   "averageTAfterCosts": -1.32,
+   "pointsAMonthBeforeCosts": -0.05,
+   "standardErrorPointsAMonth": 0.25,
+   "costPointsAMonth": 0.29,
+   "readingsOver2": 0
+  },
+  "REV": {
+   "worlds": 60,
+   "averageTAfterCosts": -1.13,
+   "pointsAMonthBeforeCosts": 0.01,
+   "standardErrorPointsAMonth": 0.58,
+   "costPointsAMonth": 0.65,
+   "readingsOver2": 0
+  },
+  "VM": {
+   "worlds": 60,
+   "averageTAfterCosts": -0.16,
+   "pointsAMonthBeforeCosts": 0.04,
+   "standardErrorPointsAMonth": 0.95,
+   "costPointsAMonth": 0.19,
+   "readingsOver2": 2
+  },
+  "LV": {
+   "worlds": 60,
+   "averageTAfterCosts": -0.33,
+   "pointsAMonthBeforeCosts": -0.15,
+   "standardErrorPointsAMonth": 0.57,
+   "costPointsAMonth": 0.04,
+   "readingsOver2": 0
+  }
+ },
+ "trends": {
+  "SQ": {
+   "worlds": 15,
+   "averageTAfterCosts": 9.51,
+   "pointsAMonthBeforeCosts": 5.47,
+   "standardErrorPointsAMonth": 0.58,
+   "costPointsAMonth": 0.07,
+   "readingsOver2": 15
+  },
+  "DIP": {
+   "worlds": 15,
+   "averageTAfterCosts": -5.9,
+   "pointsAMonthBeforeCosts": -2.21,
+   "standardErrorPointsAMonth": 0.42,
+   "costPointsAMonth": 0.23,
+   "readingsOver2": 0
+  },
+  "REV": {
+   "worlds": 15,
+   "averageTAfterCosts": -27.21,
+   "pointsAMonthBeforeCosts": -43.2,
+   "standardErrorPointsAMonth": 1.62,
+   "costPointsAMonth": 0.34,
+   "readingsOver2": 0
+  },
+  "VM": {
+   "worlds": 15,
+   "averageTAfterCosts": -0.86,
+   "pointsAMonthBeforeCosts": -0.99,
+   "standardErrorPointsAMonth": 1.38,
+   "costPointsAMonth": 0.19,
+   "readingsOver2": 0
+  },
+  "LV": {
+   "worlds": 15,
+   "averageTAfterCosts": -0.01,
+   "pointsAMonthBeforeCosts": 0.12,
+   "standardErrorPointsAMonth": 2.55,
+   "costPointsAMonth": 0.04,
+   "readingsOver2": 0
+  }
+ }
+}

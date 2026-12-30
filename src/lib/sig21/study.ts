@@ -6,7 +6,8 @@ import { nw } from "../learn/learn2.ts";
 import { normCdf } from "../multiple-testing.ts";
 
 export const BATCH_ID = "2026-12-29-sig21-empty-cells-batch";
-export type Group = "F" | "C" | "X" | "B";
+/** K, the coins, came with sig22 (2026-12-30-sig22-coin-cells-batch); the twenty cells of this batch are unchanged. */
+export type Group = "F" | "C" | "X" | "B" | "K";
 export type RuleId = "SQ" | "REV" | "VM" | "XM" | "LV" | "LEAD" | "BUY" | "DIP" | "FLOW";
 export const CELLS: ReadonlyArray<readonly [RuleId, Group]> = [
   ["BUY", "F"], ["BUY", "C"], ["BUY", "X"], ["BUY", "B"], ["SQ", "F"], ["SQ", "C"], ["SQ", "X"], ["SQ", "B"], ["REV", "F"], ["REV", "C"], ["REV", "X"],
@@ -14,13 +15,13 @@ export const CELLS: ReadonlyArray<readonly [RuleId, Group]> = [
 ];
 export const SET = {
   /** Round-trip cost by group, as a share of the amount traded; half is charged on each side. */
-  roundTrip: { F: 0.001, C: 0.002, X: 0.001, B: 0.0005 } as Record<Group, number>,
+  roundTrip: { F: 0.001, C: 0.002, X: 0.001, B: 0.0005, K: 0.01 } as Record<Group, number>,
   /** Yearly cost of borrowing a fund sold short. */
   borrow: 0.005,
   /** Fewest funds that must be ready before a cell starts. */
-  minFunds: { F: 10, C: 5, X: 4, B: 3 } as Record<Group, number>,
+  minFunds: { F: 10, C: 5, X: 4, B: 3, K: 8 } as Record<Group, number>,
   /** Sessions of a timing rule's own past weights needed before its average weight is used as the control. */
-  settle: 252, end: "2026-12-01", minCloses: 1000, maxMove: 0.6, minMonths: 60, minEntriesPerHalf: 40, nwLag: 2, draws: 1000, seed: 20261229, controlShare: 0.95,
+  settle: 252, end: "2026-12-01", minCloses: 1000, maxMove: 0.6, maxMoveCoins: 10, minMonths: 60, minEntriesPerHalf: 40, nwLag: 2, draws: 1000, seed: 20261229, controlShare: 0.95,
   bb: { n: 20, k: 2, look: 125, within: 5 }, rsi2: { n: 2, below: 10, up: 200, out: 5 }, flow: { look: 50, top: 5, hold: 20 }, buy: { hold: 20, bars: 800 },
   vm: { minMonths: 24, cap: 1.5 }, mom: 252, rev: 21, vol: 756,
 } as const;
@@ -45,8 +46,9 @@ export function panelOf(group: Group, funds: Record<string, Fund>, spy: Fund, ca
     const x = lay(funds[id], funds[id].c, true);
     // A one-day move beyond maxMove is taken as a bad print or an unmarked split: the fund's return that day is nothing.
     let k = 1;
+    const most = group === "K" ? SET.maxMoveCoins : SET.maxMove;
     const out = x.slice();
-    for (let i = 1; i < x.length; i++) { if (Number.isFinite(x[i - 1]) && Math.abs(x[i] / x[i - 1] - 1) > SET.maxMove) { k *= x[i - 1] / x[i]; dropped++; } out[i] = x[i] * k; }
+    for (let i = 1; i < x.length; i++) { if (Number.isFinite(x[i - 1]) && Math.abs(x[i] / x[i - 1] - 1) > most) { k *= x[i - 1] / x[i]; dropped++; } out[i] = x[i] * k; }
     return out;
   });
   const s = lay(spy, spy.c, true);
@@ -271,4 +273,6 @@ export const MANY: Record<string, number> = {
   "2026-12-20-bets7-history-v2-backtest": 5, "2026-12-20-bets7-time-decay-backtest": 60, "2026-12-27-buys1-signal-buy-why": 47,
   "2026-12-27-buys2-revenue-acceleration-buy": 3, "2026-12-27-buys3-long-hold-liquid": 4, "2026-12-27-buys4-laggard-veto-history": 2,
   "2026-12-28-buys5-filing-day-shift": 6, "2026-12-28-algo15-which-contracts-mispriced-history": 12,
+  // Added by sig22, after sig21 was scored (its own count, 919, stands as printed).
+  "2026-12-29-sig21-empty-cells-batch": 20, "2026-12-30-sig22-pages-buy-coins-history": 4, "2026-12-30-sig22-pages-buy-commodities-history": 4, "2026-12-30-sig22-pages-buy-currencies-history": 4,
 };
