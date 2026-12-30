@@ -773,6 +773,8 @@ async function stepHistory(c: Ctx, until: number, maxTickers: number): Promise<s
     }
     const bars = read.bars.map((b) => ({ ...b, symbol: row.symbol }));
     await storePack(sql, row.symbol, bars, read.bytes);
+    // sig24: the answer is held against the exchange calendar as it is stored; the health page names a session many lack.
+    if (row.scope === "us") await (await import("./sig24/history-fills.server.ts")).noteGaps(sql, row.symbol, bars.map((b) => b.day));
     // The two event lists, one request each; a list that is not offered or does not answer leaves the daily rows' own factors.
     const sp = await ask(c, "splits", "history", urls.splits(read.asked, from));
     const dv = sp.kind === "ok" || sp.kind === "missing" || sp.kind === "restricted" ? await ask(c, "dividends", "history", urls.dividends(read.asked, from)) : sp;
