@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-fund1-what-funds-hold",
- "entries": 771,
+ "upTo": "2026-12-30-sent1-how-a-voice-source-is-added",
+ "entries": 772,
  "strategies": 362,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 103,
-  "rule": 190
+  "rule": 191
  },
  "counts": {
   "passed": 22,

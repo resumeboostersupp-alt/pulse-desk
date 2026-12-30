@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-30",
+    title: "Where our sentiment comes from",
+    changes: [
+      { kind: "feature", text: "The Sentiment tab now shows where our sentiment comes from: each source, whether it is on, and when it was last read." },
+      { kind: "data", text: "Three new readers are built and wait to be switched on: public posts on Mastodon, comments on Lemmy, and speeches by central banks. No names are kept and the words are deleted within three days." },
+      { kind: "data", text: "We checked whether posts are really about the stock they seem to name. Coins passed (45 of 54). Stocks did not (88 of 117), so stock counts from posts are shown nowhere yet." },
+    ],
+  },
+  {
+    date: "2026-12-30",
     title: "What big investors hold: the ground",
     changes: [
       { kind: "data", text: "A reader for what large US fund managers report to the SEC each quarter is built and off. It will read only after all other company filings of the day are done." },
