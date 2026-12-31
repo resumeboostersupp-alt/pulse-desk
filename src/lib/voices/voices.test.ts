@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { FEED_RULES } from "../feed-classes.ts";
 import { FEED_MAX_AGE_HOURS } from "../source-watch.ts";
 import { migratedDb } from "../test-pglite.ts";
-import { bankOf, bisSpeeches, blank, clockOf, fedSpeeches, htmlWords, lemmyItems, markdownWords, mastodonItems, plain, toStore, type VoiceItem } from "./items.ts";
+import { bankOf, bankWriting, bisSpeeches, blank, clockOf, fedSpeeches, htmlWords, lemmyItems, markdownWords, mastodonItems, plain, toStore, type VoiceItem } from "./items.ts";
 import { KNOWN } from "./known-names.ts";
 import { makeMatcher, sentencePart, subjectsOf } from "./match.ts";
 import { COMMUNITIES, TAGS, TAGS_A_RUN, turn } from "./places.ts";
@@ -143,6 +143,24 @@ test("speeches keep the bank, the title and the day; the speaker's name goes", (
   assert.equal(bisSpeeches("<html>no</html>"), null);
 });
 
+const NOTE = (host: string, title: string, at: string) => `<rss><channel><item><title><![CDATA[${title}]]></title><link>https://${host}/a/one.html</link><pubDate>${at}</pubDate><description>By A. Writer</description></item></channel></rss>`;
+test("the banks' economists: title, minute and link of an article from the bank's own host; no writer", () => {
+  const got = bankWriting(NOTE("www.ecb.europa.eu", "Why do prices differ?", "Tue, 29 Dec 2026 09:03:00 GMT"), "ecb-blog")!;
+  assert.deepEqual(got.map((s) => [s.source, s.at, s.day, s.who, s.title]), [["ecb-blog", "2026-12-29T09:03:00.000Z", "2026-12-29", "European Central Bank, its blog", "Why do prices differ?"]]);
+  assert.doesNotMatch(JSON.stringify(got), /Writer/);
+  assert.deepEqual(bankWriting(NOTE("elsewhere.example", "x", "Tue, 29 Dec 2026 09:03:00 GMT"), "liberty"), []);
+  assert.equal(bankWriting("<html>no</html>", "liberty"), null);
+});
+test("one feed that does not answer leaves the other two; a refusal stops the run", async () => {
+  const sql = (await migratedDb()) as Sql, page = (url: string) => new Response(NOTE(new URL(url).host, "A note", "Tue, 29 Dec 2026 09:03:00 GMT"));
+  await setVoices(sql, "writing", true, NOW);
+  await warmVoices(sql, "writing", { fetch: (async (u: RequestInfo | URL) => (String(u).includes("feds_notes") ? new Response("gone", { status: 404 }) : page(String(u)))) as typeof fetch, now: NOW });
+  assert.equal(Number((await checkVoices(sql, NOW)).speeches.n), 2);
+  let asked = 0;
+  const d = (await dryVoices("writing", { fetch: (async () => { asked++; return new Response("no", { status: 403 }); }) as typeof fetch, now: NOW })) as { ok: boolean; refused?: number };
+  assert.deepEqual([d.ok, d.refused, asked], [false, 403, 1]);
+});
+
 function net(over: (url: string) => Response | null = () => null) {
   const asked: string[] = [];
   const f = (async (u: RequestInfo | URL) => {
@@ -201,7 +219,7 @@ test("the dry read prints counts and no words, and keeps nothing", async () => {
 
 test("the feeds stand in the feed rules on their own hosts, and the ceilings are set", () => {
   const of = (k: string) => FEED_RULES.find((r) => r.key === k)!.hosts;
-  assert.deepEqual(FEEDS.map((f) => of(KEY[f])), [["mastodon.social"], ["lemmy.world"], ["www.bis.org", "www.federalreserve.gov"]]);
+  assert.deepEqual(FEEDS.map((f) => of(KEY[f])), [["mastodon.social"], ["lemmy.world"], ["www.bis.org", "www.federalreserve.gov"], ["libertystreeteconomics.newyorkfed.org", "www.federalreserve.gov", "www.ecb.europa.eu"]]);
   assert.ok(CEILING.voice_items <= 40_000 && CEILING.voice_hours <= 400_000);
 });
 

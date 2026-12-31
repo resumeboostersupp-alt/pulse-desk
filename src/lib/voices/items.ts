@@ -115,7 +115,15 @@ export const minuteOfDay = (iso: string): number => { const d = new Date(iso); r
 
 // ------------------------------------------------------------------ central banks' speeches
 
-export type Speech = { source: "bis" | "fed"; id: string; day: string; /** The minute the publisher gives, or null when it gives a day only. */ at: string | null; who: string; title: string; link: string };
+/** sent3 (2026-12-31): what the banks' own economists write, beside what their heads say. */
+export const WRITING = {
+  liberty: { who: "Federal Reserve Bank of New York, its economists", host: "libertystreeteconomics.newyorkfed.org", url: "https://libertystreeteconomics.newyorkfed.org/feed/" },
+  "feds-notes": { who: "Federal Reserve Board, its economists", host: "www.federalreserve.gov", url: "https://www.federalreserve.gov/feeds/feds_notes.xml" },
+  "ecb-blog": { who: "European Central Bank, its blog", host: "www.ecb.europa.eu", url: "https://www.ecb.europa.eu/rss/blog.html" },
+} as const;
+export type WritingSource = keyof typeof WRITING;
+
+export type Speech = { source: "bis" | "fed" | WritingSource; id: string; day: string; /** The minute the publisher gives, or null when it gives a day only. */ at: string | null; who: string; title: string; link: string };
 const tagText = (x: string, name: string): string => tidy((new RegExp(`<${name}\\b[^>]*>([\\s\\S]*?)</${name}>`, "i").exec(x)?.[1] ?? "").replace(/<!\[CDATA\[|\]\]>/g, "")).replace(/<[^>]+>/g, "").trim();
 /** The bank a speech is from, out of "Speech by Mr X, Governor of the Bank of Y, at ...": the bank, not the speaker. */
 export function bankOf(description: string): string {
@@ -142,5 +150,17 @@ export function fedSpeeches(xml: string): Speech[] | null {
     if (!/^https:\/\/www\.federalreserve\.gov\//.test(link) || !title || !Number.isFinite(t)) return [];
     const at = new Date(t).toISOString();
     return [{ source: "fed" as const, id: hash("fed", link), day: at.slice(0, 10), at, who: "Federal Reserve Board", title: title.slice(0, 240), link }];
+  });
+}
+/** One of the banks' feeds of articles: title, minute and link; the writers' names are not read. Null when it is no feed. */
+export function bankWriting(xml: string, source: WritingSource): Speech[] | null {
+  const items = xml.match(/<item\b[\s\S]*?<\/item>/g);
+  if (!items) return null;
+  const { who, host } = WRITING[source];
+  return items.flatMap((x) => {
+    const link = tagText(x, "link"), title = tagText(x, "title"), t = Date.parse(tagText(x, "pubDate") || tagText(x, "dc:date"));
+    if (!link.startsWith(`https://${host}/`) || !title || !Number.isFinite(t)) return [];
+    const at = new Date(t).toISOString();
+    return [{ source, id: hash(source, link), day: at.slice(0, 10), at, who, title: title.slice(0, 240), link }];
   });
 }

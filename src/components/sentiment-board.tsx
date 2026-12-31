@@ -12,6 +12,8 @@ import { macroEntity } from "@/lib/sentiment-core/relevance";
 import { toneGate } from "@/lib/sentiment-core/measured";
 import { ReadFailed } from "@/components/ui/states";
 import { SentimentWhere } from "@/components/sentiment-where";
+import { MostViews } from "@/components/most-views";
+import { loadViews, type ViewsBoard } from "@/lib/views/views.functions";
 
 /** sentiment7 (no-lean rule): the line a board row shows in place of its media score when its market's headline matching is under the bar, or null. */
 const noToneOf = (symbol: string, cls: S3Class): string | null => {
@@ -19,24 +21,25 @@ const noToneOf = (symbol: string, cls: S3Class): string | null => {
   return g.shown ? null : g.line;
 };
 
-type Load = { board: S3BoardView | null; unavailable: string | null };
+type Load = { board: S3BoardView | null; unavailable: string | null; /** sent3: read together, so the page does not move when it arrives. */ views?: Pick<ViewsBoard, "at" | "rows"> | null };
 let shared: Promise<Load> | null = null;
 let sharedAt = 0;
 
 function useBoard(): Load | null {
   const load = useServerFn(loadSentiment3Board);
+  const views = useServerFn(loadViews);
   const [state, setState] = useState<Load | null>(null);
   useEffect(() => {
     let live = true;
     if (!shared || Date.now() - sharedAt > 10 * 60_000) {
       sharedAt = Date.now();
-      shared = load().catch(() => ({ board: null, unavailable: "The page could not reach the server." }));
+      shared = Promise.all([load(), views().then((v) => v.board, () => null)]).then(([b, v]) => ({ ...b, views: v })).catch(() => ({ board: null, unavailable: "The page could not reach the server." }));
     }
     void shared.then((r) => live && setState(r));
     return () => {
       live = false;
     };
-  }, [load]);
+  }, [load, views]);
   return state;
 }
 
@@ -129,6 +132,7 @@ export function SentimentBoard({ list, onOpen }: { list: BoardList; onOpen?: (sy
         {filter === "disagree" && !mediaShown && <p className="mt-1 text-xs text-muted" data-s3-not-judged>Not judged for this list: the media lean is not worded yet, so no disagreement is called.</p>}
         {filter === "turning" && <p className="mt-1 text-xs text-muted">Experts at +{S3_RULE.turnLevel} or more, up {S3_RULE.turnChange} or more on the record five sessions earlier.</p>}
         {filter === "spike" && <p className="mt-1 text-xs text-muted">{S3_RULE.spikeMin} or more counted stories in 7 days, and at least {S3_RULE.spikeTimes} times the weekly rate of the 30 days before.</p>}
+        <MostViews board={state.views ?? null} list={list} onOpen={onOpen} known={list === "under10" ? new Set(b.rows.filter((r) => r.under10).map((r) => r.symbol)) : undefined} />
       </header>
       {/* tabs38: the four figure columns right-aligned (scores, change, coverage), so a column's figures line up. */}
       <div className="mt-2 overflow-x-auto">

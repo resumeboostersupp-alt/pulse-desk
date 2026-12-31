@@ -10,6 +10,7 @@ export const WHERE: readonly Where[] = [
   { kind: "People talking", name: "Lemmy comments", gives: "the same, from a discussion site", copy: "feed:voices-lemmy", late: 24, mode: "voices-lemmy-mode" },
   { kind: "People talking", name: "Mastodon counts", gives: "how many posts carry a few market tags", copy: "feed:sentiment-mastodon", late: 72 },
   { kind: "Central banks", name: "Speeches", gives: "titles of speeches by central banks around the world", copy: "feed:voices-speeches", late: 24, mode: "voices-speeches-mode" },
+  { kind: "Central banks", name: "Their economists", gives: "titles of articles by the New York Fed, the Federal Reserve and the ECB", copy: "feed:voices-writing", late: 48, mode: "voices-writing-mode" },
   { kind: "Surveys", name: "University of Michigan", gives: "how US consumers feel, twice a month", copy: "feed:sweep2-umich", late: 72 },
   { kind: "Surveys", name: "New York Fed", gives: "how many households expect higher stock prices", copy: "feed:sentiment-sce", late: 960 },
   { kind: "What traders hold", name: "Futures positions (CFTC)", gives: "who holds futures, each week", copy: "feed:macro-cftc-tff", late: 72 },

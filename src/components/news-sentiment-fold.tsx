@@ -7,6 +7,7 @@ import { loadSentiment3, type S3View } from "@/lib/sentiment3.functions";
 import { MEDIA_TEST_ID } from "@/lib/sentiment3";
 import { Fold } from "@/components/ui/fold";
 import { NewsSentimentLine } from "@/components/news-sentiment-line";
+import { OutsideViews } from "@/components/outside-views";
 import { Media6Features } from "@/components/media6-features";
 import { viewEvidence } from "@/lib/sentiment5/score";
 
@@ -33,6 +34,7 @@ function Body({ symbol, kind, name }: { symbol: string; kind: "futures" | "fx" |
   const noTone = m.tone && !m.tone.shown ? m.tone.line : null;
   return (
     <div data-news-sentiment-fold>
+      {state.view?.views && <div className="mb-2"><OutsideViews part={state.view.views} /></div>}
       <NewsSentimentLine score={m.score.score} moves={m.moves} spread={m.spread} worded={m.gate.shown} testId={MEDIA_TEST_ID} compact evidence={state.view ? viewEvidence(state.view) : null} noTone={noTone} />
       {!noTone && <Media6Features features={state.view?.features} compact />}
       {m.stopped && <p className="mt-1 text-xs text-muted" data-news-stopped>{m.stopped}</p>}

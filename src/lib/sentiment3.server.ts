@@ -9,7 +9,7 @@
 //   kv feed:commod-cftc, feed:macro-cftc-tff, feed:hyperliquid-funding, feed:tftc-etf-flows, feed:okx-positioning
 // A reader that is stale or has nothing is named with its age on the block; it is never silently dropped.
 import type { Sql } from "@/lib/db";
-import { fundUnderlying, macroEntity, macroId, macroWords, outletOf, STANCE_MEASURED, RELEVANCE_MEASURED, type ExpertPart } from "./sentiment-core/index.ts";
+import { fundEntity, fundUnderlying, macroEntity, macroId, macroWords, outletOf, STANCE_MEASURED, RELEVANCE_MEASURED, type ExpertPart } from "./sentiment-core/index.ts";
 import { buildView, classOf, type BuildIn, type StoreMix, cotPart, entityFor, etfPart, fundingPart, insiderPart, optionsPart, shortPart, type RawHeadline, type ReaderState, type S3Kind, type S3View } from "./sentiment3.ts";
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
@@ -66,6 +66,19 @@ export async function sentiment3For(sql: Sql, ask: S3Ask, now = Date.now()): Pro
   return view;
 }
 
+/** sent3: the page's view with the outside views read out of the same headlines (src/lib/views). The daily records never carry it. */
+async function withViews(input: BuildIn): Promise<S3View> {
+  const view = buildView(input);
+  try {
+    const [{ saidOf }, { viewsPart }, { readerResults }] = await Promise.all([import("./views/said.ts"), import("./views/part.ts"), import("./views/reader-results.ts")]);
+    const e = input.kind === "equity" && input.fund ? fundEntity(input.symbol, input.name) : entityFor(input.kind, input.symbol, input.name);
+    view.views = e ? viewsPart(input.raw.flatMap((r) => saidOf(r, e, input.symbol) ?? []), input.now, readerResults.classes) : null;
+  } catch {
+    view.views = null;
+  }
+  return view;
+}
+
 async function sentiment3View(sql: Sql, ask: S3Ask, now = Date.now()): Promise<S3View | null> {
   const symbol = String(ask.symbol ?? "").trim().toUpperCase();
   const kind = ask.kind;
@@ -102,9 +115,9 @@ async function sentiment3View(sql: Sql, ask: S3Ask, now = Date.now()): Promise<S
       const seen = new Set(built.raw.map((r) => r.url));
       for (const r of toRaw(rows, names)) if (!seen.has(r.url)) { seen.add(r.url); built.raw.push(r); }
       built.lookedFor = `${symbol} holds ${holds.short}, so this reads the stored headlines of the last ${WINDOW_DAYS} days whose title names ${holds.short} (as that market's own page does) and the stories tagged ${symbol}. The news store is built for companies and coins, so coverage of ${holds.short} is whatever those feeds happened to carry.`;
-      return buildView({ ...built, fund: row, reader: ask.reader });
+      return withViews({ ...built, fund: row, reader: ask.reader });
     }
-    return buildView({ ...built, reader: ask.reader });
+    return withViews({ ...built, reader: ask.reader });
   } else if (kind === "crypto") {
     const coin = symbol.replace(/^X:/, "").replace(/[-/]?(USD|USDT|USDC)$/, "");
     const [rows, funding, etf, okx, tff] = await Promise.all([
@@ -164,7 +177,7 @@ async function sentiment3View(sql: Sql, ask: S3Ask, now = Date.now()): Promise<S
     notRead.push("Analyst and bank research notes, and central bankers' words as a stance: not read. Agency figures (EIA, USDA) are on this page's other cards as figures, not as opinion.");
     lookedFor = entity ? `Stored headlines of the last ${WINDOW_DAYS} days whose title names ${entity.short}${entity.cls === "commodity" ? ", plus the supply-shock headlines stored for it" : ""}. The news store is built for companies and coins, so coverage of ${entity.short} is whatever those feeds happened to carry.` : `The site has no list of names for ${symbol}, so no stored headline can be matched to it.`;
   }
-  return buildView({ symbol, kind, name, raw, experts, crowd, notRead, readers, lookedFor, now, mix, reader: ask.reader });
+  return withViews({ symbol, kind, name, raw, experts, crowd, notRead, readers, lookedFor, now, mix, reader: ask.reader });
 }
 
 /**
