@@ -9,6 +9,7 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import * as X from "../src/lib/trends/across.ts";
+import { quartersFromFigures } from "../src/lib/trends/figures.ts";
 import * as D from "../src/lib/trends/readings.ts";
 import * as R from "../src/lib/trends/rule.ts";
 
@@ -18,16 +19,19 @@ const lines = function* (dir, kind) { for (const f of readdirSync(dir).filter((f
 
 /** cik -> { symbol, quarters }: the two exports, and the figures no store holds yet (fx, made-up companies only), joined by period end. */
 export function companies(dir, only = null) {
-  const out = new Map(), at = (o) => { const k = String(o.cik); if (only && !only.has(k)) return null; if (!out.has(k)) out.set(k, { symbol: o.symbol ?? null, history: [], measures: [], extra: [] }); return out.get(k); };
+  const out = new Map(), at = (o) => { const k = String(o.cik); if (only && !only.has(k)) return null; if (!out.has(k)) out.set(k, { symbol: o.symbol ?? null, history: [], measures: [], extra: [], kept: [] }); return out.get(k); };
   for (const o of lines(dir, "fh")) at(o)?.history.push(...o.rows);
   for (const o of lines(dir, "fl")) if (o.kind === "periodic") at(o)?.measures.push({ filed: o.filed, end: o.f.xbrl_end ?? null, runway_months: o.f.runway_months, debt_assets: o.f.debt_assets, share_chg_12m: o.f.share_chg_12m });
   for (const o of lines(dir, "fx")) at(o)?.extra.push(...o.rows);
+  for (const o of lines(dir, "ft")) at(o)?.kept.push(...o.rows); // the site's ?trends=part, as scripts/earn7-figures.mjs saves it
   for (const c of out.values()) {
     const by = new Map();
     for (const q of [...D.quartersFromHistory(c.history, NI), ...D.quartersFromMeasures(c.measures)]) by.set(q.end, { ...by.get(q.end), ...q });
     for (const [day, end, name, v] of c.extra.sort((a, b) => (a[0] < b[0] ? -1 : 1))) { const q = by.get(end) ?? { end }; q[name] ??= [v, day]; by.set(end, q); }
+    // as the site joins them (store.server.ts, joined): the older stores stand first, the kept figures fill what they lack
+    for (const f of quartersFromFigures(c.kept)) { const q = by.get(f.end) ?? { end: f.end }; for (const [k, v] of Object.entries(f)) if (k === "sales" ? !Object.keys(q.sales ?? {}).length : q[k] == null) q[k] = v; by.set(f.end, q); }
     c.quarters = [...by.values()].sort((a, b) => (a.end < b.end ? -1 : 1));
-    delete c.history; delete c.measures; delete c.extra;
+    delete c.history; delete c.measures; delete c.extra; delete c.kept;
   }
   return out;
 }
@@ -67,10 +71,10 @@ function tallyOf(runs, move, into, byYear, byWay) {
 }
 const rates = (g) => ({ ...g, upIn100: rd((100 * g.up) / g.quarters, 2), downIn100: rd((100 * g.down) / g.quarters, 2), backIn100: rd((100 * g.half) / g.judged, 1), allBackIn100: rd((100 * g.all) / g.judged, 1) });
 
-export function count(cos, asOf, industryOf) {
+export function count(cos, asOf, industryOf, only = D.READINGS.filter((k) => !D.NOT_HELD_YET.includes(k))) {
   const rand = R.dice(R.TURN.seed), out = {}, steps = {};
   for (const k of D.READINGS) {
-    if (D.NOT_HELD_YET.includes(k)) continue;
+    if (!only.includes(k)) continue;
     const move = D.MOVE[k], real = blank(), chance = blank(), byYear = {}, byWay = { up: blank(), down: blank() }, fresh = { reported: 0, up: 0, down: 0 }; let firms = 0; steps[k] = [];
     for (const [cik, c] of cos) {
       const runs = R.runsOf(D.seriesOf(k, c.quarters)); if (!runs.length) continue; firms++;

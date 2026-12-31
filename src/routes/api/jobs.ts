@@ -539,6 +539,7 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?filings=status                     where the reader stands; touches no outside host.
 //   /api/jobs?filings=inventory                  earn1: papers by kind and year, how late new ones are, sentences kept, room and
 //                                                  requests left; store only, no outside host, no price.
+//   /api/jobs?filings=forms                      earn7: papers of each form and 8-K item by year, and how many were opened; store only.
 //   /api/jobs?filings=forward                    the session's forward-record rows (after 17:00 New York, window only).
 //   /api/jobs?filings=export&part=N              one part of the scoring export (gzipped JSON lines; 404 past the end).
 //   /api/jobs?mode=filings-history-on|filings-history-off   company figures back to 2009 (filings/history.ts; off by default).
@@ -1023,6 +1024,7 @@ export const Route = createFileRoute("/api/jobs")({
               return new Response(new Uint8Array(body), { headers: { "content-type": "application/gzip", "cache-control": "no-store" } });
             }
             if (fl === "inventory") return Response.json({ ok: true, ...(await (await import("@/lib/filings/inventory.server")).filingsInventory(sql, Date.now())) }, { headers: { "cache-control": "no-store" } });
+            if (fl === "forms") return Response.json({ ok: true, ...(await (await import("@/lib/filings/forms.server")).formsByYear(sql)) }, { headers: { "cache-control": "no-store" } });
             if (fl === "new-dry") return Response.json({ ok: true, ...(await (await import("@/lib/filings/new.server")).newDry(sql, Date.now())) }, { headers: { "cache-control": "no-store" } });
             if (fl === "history-dry") return Response.json({ ok: true, ...(await f.historyDry(sql)) }, { headers: { "cache-control": "no-store" } });
             if (fl === "history") {
@@ -1038,7 +1040,7 @@ export const Route = createFileRoute("/api/jobs")({
               if (!run.body) return Response.json({ ok: true, ran: false, why: run.why, stop: run.stop, refused: run.refused }, { headers: { "cache-control": "no-store" } });
               return new Response(new Uint8Array(run.body), { headers: { "content-type": "application/gzip", "cache-control": "no-store", "x-filings-served": String(run.served), "x-filings-stop": encodeURIComponent(run.stop), "x-filings-refused": run.refused ? "1" : "0" } });
             }
-            return Response.json({ ok: false, error: "filings is one of new, docs, facts, status, inventory, new-dry, export, forward, history-dry, history" }, { status: 400 });
+            return Response.json({ ok: false, error: "filings is one of new, docs, facts, status, inventory, forms, new-dry, export, forward, history-dry, history" }, { status: 400 });
           }
           if (modeArg === "save-snapshot") {
             const part = params.get("part");

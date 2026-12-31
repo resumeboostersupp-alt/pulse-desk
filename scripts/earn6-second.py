@@ -1,6 +1,6 @@
 """earn6, the second program (register 2026-12-30-earn6-company-trends): the readings and turns of each company, written apart from
 src/lib/trends/ from the register's words alone. No request, no price.
-  python3 -I scripts/earn6-second.py <dir with fh-*.jsonl.gz and fl-*.jsonl.gz> <out.json> [file with one cik a line]
+  python3 -I scripts/earn6-second.py <dir with fh-*, fl-* and, once figures are kept, ft-*.jsonl.gz (the site's ?trends=part)> <out.json> [file with one cik a line]
 """
 import datetime, glob, gzip, json, math, sys
 
@@ -18,7 +18,10 @@ def opened(day):
     return y >= 2012 and y not in (2023, 2024)
 
 
-def first_filed(history, measures, extra):
+FIGURES = "profit capex inventory receivables dueSoon cashHeld burn debt shares".split()  # the order of the kept figures (?trends=part)
+
+
+def first_filed(history, measures, extra, kept=()):
     """end -> {figure: (value, day)}: the first value on file for that quarter, in order of filing."""
     q = {}
 
@@ -41,6 +44,14 @@ def first_filed(history, measures, extra):
     for day, end, name, v in sorted(extra):
         q.setdefault(end, {})
         keep(end, name, v, day)
+    # The kept figures come last: they only fill what the two older stores do not hold for that quarter (sales as a whole).
+    for day, end, sales, values in sorted(kept, key=lambda r: r[1]):
+        q.setdefault(end, {})
+        if not any(k.startswith("sales:") for k in q[end]):
+            for tag, v in sales.items():
+                keep(end, "sales:" + tag, v, day)
+        for name, v in zip(FIGURES, values):
+            keep(end, name, v, day)
     return q
 
 
@@ -126,7 +137,7 @@ def turns(line, size):
 def main(folder, out, only=None):
     want = set(open(only).read().split()) if only else None
     firms = {}
-    for kind in ("fh", "fl", "fx"):
+    for kind in ("fh", "fl", "fx", "ft"):
         for path in sorted(glob.glob(f"{folder}/{kind}-*.jsonl.gz")):
             with gzip.open(path, "rt") as f:
                 for text in f:
@@ -136,14 +147,14 @@ def main(folder, out, only=None):
                         continue
                     if kind == "fl" and o["kind"] != "periodic":
                         continue
-                    c = firms.setdefault(cik, {"fh": [], "fl": [], "fx": []})
+                    c = firms.setdefault(cik, {"fh": [], "fl": [], "fx": [], "ft": []})
                     if kind == "fl":
                         c["fl"].append({"filed": o["filed"], "f": o["f"]})
                     else:
                         c[kind] += o["rows"]
     result = {}
     for cik, c in firms.items():
-        r = readings(first_filed(c["fh"], c["fl"], c["fx"]))
+        r = readings(first_filed(c["fh"], c["fl"], c["fx"], c["ft"]))
         result[cik] = {k: {"line": [p for p in r[k] if p[1] is not None], "turns": turns(r[k], SIZE[k])} for k in SIZE}
     with open(out, "w") as f:
         json.dump(result, f)
