@@ -1,12 +1,12 @@
 {
- "upTo": "2026-12-31-kpm173-old-prices-and-unused-chances",
- "entries": 837,
+ "upTo": "2026-12-31-tests3d-bollinger-squeeze-tests-on-traded-prices",
+ "entries": 839,
  "strategies": 387,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 14,
-  "described": 115,
+  "described": 117,
   "rule": 212
  },
  "counts": {

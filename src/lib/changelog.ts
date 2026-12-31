@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Past stock tests: the fit fault and two more families",
+    changes: [
+      { kind: "fix", text: "The math behind some past squeeze tests failed in a few months and gave nearly every stock a chance of zero. We ran those tests again with a steadier method. No result changed, and the chances shown today were never touched by the fault." },
+      { kind: "fix", text: "The past test of a 25% move either way was the worst hit: its math failed in 31 of 44 months. Run again, it does better but still does not pass, so no chance is shown." },
+      { kind: "fix", text: "The squeeze tests were run again on prices as they really traded. Every test that passed still passes, and every one that failed still fails. The pages now show both figures." },
+      { kind: "fix", text: "The tight Bollinger band tests were run again on prices as they really traded. Moves after a quiet spell were still 26% to 31% larger than usual, and buying the break upward still did not beat SPY." },
+      { kind: "data", text: "Ten past studies can not be run again, because the price file they read was not kept. Our records now say so." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Best bets: fresher Kalshi prices",
     changes: [
       { kind: "fix", text: "Once switched on, older Kalshi prices on Best bets are read again in empty places of requests we already send. We ask Kalshi nothing more. A price that is still old says so." },
