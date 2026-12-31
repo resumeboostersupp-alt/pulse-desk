@@ -1,12 +1,12 @@
 {
- "upTo": "2026-12-31-card8-nfl-cards-rule",
- "entries": 815,
+ "upTo": "2026-12-31-algo34-price-after-buy-counts",
+ "entries": 816,
  "strategies": 382,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 12,
-  "described": 106,
+  "described": 107,
   "rule": 206
  },
  "counts": {

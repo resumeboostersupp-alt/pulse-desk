@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Counting prices after our BUYs",
+    changes: [
+      { kind: "data", text: "We checked whether we can soon tell if prices move toward our BUYs after we show them. Not soon: with so few new BUYs a day it takes from 3 months to over a year. We now count them by kind, and build the test only where an answer is in reach." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Our own football chance, version two",
     changes: [
       { kind: "model", text: "A second version of our own chance for NFL games, from past scores only. It uses the margins games really end with, such as 3 and 7 points. It is not tested yet, so no page shows it." },
