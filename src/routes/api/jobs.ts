@@ -379,6 +379,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=voices-on|voices-off&feed=...  sent1: the switch of that source (off until its dry read is clean).
 //   /api/jobs?mode=voices-lot&feed=mastodon|lemmy[&seed=]  sent1: 200 pairs of a post's words and its subject, for our own
 //                                                  hand reading only: never into the repository, a log or an artifact.
+//   /api/jobs?mode=fear-lines-dry                 sent4: the lines of fear and big traders' bets as the page would show them, and
+//                                                  the markets without a price before; read only.
+//   /api/jobs?mode=fear-lines-on|fear-lines-off   sent4: show them on the Sentiment tab (off by default).
 //   /api/jobs?mode=voices-check                   sent1: read only, counts only: what is held, the clock check, the privacy rule.
 //   /api/jobs?mode=src22-dry&feed=stations|positions&dry=1   one read of a new source; stores nothing.
 //   /api/jobs?mode=src22-on|src22-off&feed=...    the switch of that source (off until its dry read is clean).
@@ -1085,6 +1088,12 @@ export const Route = createFileRoute("/api/jobs")({
             // earn11: signs of trouble in company papers, and the stricter labels on doubt and weak controls. Off by default.
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]), which = modeArg.startsWith("company-signs-said") ? "company-signs-said" as const : modeArg.startsWith("company-signs") ? "company-signs" as const : modeArg.startsWith("report-said") ? "report-said" as const : "filing-label-strict" as const;
             return Response.json({ ok: true, [which]: await setSwitch(await getSql(), which, modeArg.endsWith("-on")) });
+          }
+          if (modeArg === "fear-lines-dry" || modeArg === "fear-lines-on" || modeArg === "fear-lines-off") {
+            // sent4: fear and big traders' bets, one line a market, on the Sentiment tab. Off by default; stores nothing.
+            const { getSql } = await import("@/lib/db");
+            if (modeArg === "fear-lines-dry") return Response.json({ ok: true, ...(await (await import("@/lib/sent4/lines.server")).buildLines(await getSql())) }, { headers: { "cache-control": "no-store" } });
+            return Response.json({ ok: true, "fear-lines": await (await import("@/lib/history/switches")).setSwitch(await getSql(), "fear-lines", modeArg === "fear-lines-on") });
           }
           if (modeArg === "filings-before-2019-on" || modeArg === "filings-before-2019-off") {
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]);

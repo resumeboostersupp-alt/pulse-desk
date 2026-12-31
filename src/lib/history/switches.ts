@@ -36,6 +36,8 @@ export const SWITCHES = {
   // earn12 (src/lib/trends/signs.server.ts, src/lib/trends/picked.server.ts; research/earn/round12.md).
   "company-signs-said": { key: "company-signs-said-mode", name: "What companies write about doubt and weak controls", step: "turns in company reports", why: "no request: two more facts on Worth checking in company papers, each with the company's sentence; right 98 and 92 times in 100 on sentences kept apart; the labels on lists use the same finders; under 1 MB; feeds no BUY" },
   "report-said": { key: "report-said-mode", name: "The sentence that states it, picked from each new report", step: "filings", why: "no request: one row a company from reports the filings reader reads anyway, at most 4 MB, gone after 400 days; shown nowhere until its own test" },
+  // sent4 (src/lib/sent4/lines.server.ts; research/sent/round4.md).
+  "fear-lines": { key: "fear-lines-mode", name: "Fear and big traders' bets, market by market", step: "none, read with the Sentiment tab", why: "no request and nothing stored: one line a market on the Sentiment tab, worked out from kept readings; feeds no BUY" },
   // cause2 (src/lib/cause/minutes.server.ts, migration 0391; research/cause/round2.md).
   "cause-minutes": { key: "cause-minutes-mode", name: "Past minute prices, the days drawn by lot", step: "minute prices", why: "about 6,000 requests once to the price feed the site's market-data key reads, 30 a minute and never beside the past headlines, for research only; no price is stored" },
   "cause-news-days": { key: "cause-news-days-mode", name: "Past headlines, every day", step: "past headlines", why: "whole days, newest first, after the drawn ones; needs the switch above as well" },
