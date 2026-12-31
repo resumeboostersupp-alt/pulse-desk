@@ -7,5 +7,12 @@
   "scripts/earn12-weak4.mjs": "de9c825f7a3358723fd5de35e187e0067c27d66b5309f98ede457cc4128244f4",
   "scripts/earn12-read.mjs": "96cfbbc2d6ab32cad938577fbef28e9e903a68a3b3d80c9aa95b600f26ea576c",
   "scripts/earn11-signs.mjs": "55825043fd4eac87233bf9c05d2fa39fe82f2e86eb4d0103014f87ee5da3fede"
+ },
+ "sealed": "2026-12-31T15:13:02.772Z",
+ "lot": "e5a701eea87357d20e0622cea5c16fa373e5c7adc4dd34e813f45e93e5bf90f8",
+ "labels": {
+  "a.txt": "64f9f4bfec1dec0bdfa2168789792d4c2d4f66eb16d5d7aed8c9a3e1cd9ee664",
+  "b.txt": "014b00ed86bf8182864147fee79103d7938dccbf9b3d0a610ae6e5a84239d930",
+  "c.txt": "3a026dabd1e06897669adb46e3cf17a0363b8dffb6022334740b254894078f29"
  }
 }
