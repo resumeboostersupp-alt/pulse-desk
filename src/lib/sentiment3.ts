@@ -96,8 +96,6 @@ export type S3View = {
   measured: { stance: string; relevance: string };
   /** Limits of the whole store, said on every page: what share of stored news is companies' own voice, and what is not read at all. */
   limits: string[];
-  /** sent3: views of outsiders in the last seven days (src/lib/views/part.ts); null when none may be shown, absent on the daily records. */
-  views?: import("./views/part.ts").ViewsPart | null;
   /** media6: the asset's newest stored sentiment features (entity_sentiment_features), or null/absent when none are stored. */
   features?: S3Features | null;
 };

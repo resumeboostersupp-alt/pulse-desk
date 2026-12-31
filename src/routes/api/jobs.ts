@@ -315,8 +315,6 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=voices-on|voices-off&feed=...  sent1: the switch of that source (off until its dry read is clean).
 //   /api/jobs?mode=voices-lot&feed=mastodon|lemmy[&seed=]  sent1: 200 pairs of a post's words and its subject, for our own
 //                                                  hand reading only: never into the repository, a log or an artifact.
-//   /api/jobs?mode=views-board                    sent3: works out whose views the stored headlines carry and keeps the list.
-//   /api/jobs?mode=views-check                    sent3: read only, counts only: views by source and kind, the list's state.
 //   /api/jobs?mode=voices-check                   sent1: read only, counts only: what is held, the clock check, the privacy rule.
 //   /api/jobs?mode=src22-dry&feed=stations|positions&dry=1   one read of a new source; stores nothing.
 //   /api/jobs?mode=src22-on|src22-off&feed=...    the switch of that source (off until its dry read is clean).
@@ -1858,14 +1856,6 @@ export const Route = createFileRoute("/api/jobs")({
             const noStore = { headers: { "cache-control": "no-store" } };
             if (modeArg !== "src21-compare") return Response.json(await m.setCompare(await getSql(), modeArg === "src21-compare-on"), noStore);
             return Response.json(await (params.get("dry") === "1" ? m.compareDry(await getSql()) : m.compareKept(await getSql())), noStore);
-          }
-          if (modeArg === "views-board" || modeArg === "views-check") {
-            // sent3 (2026-12-31): the store's own headlines; no outside host.
-            const { tickWindowOpen } = await import("@/lib/tick-window");
-            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
-            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/views/board.server")]);
-            const sql = await getSql();
-            return Response.json(modeArg === "views-board" ? await m.keepViewsBoard(sql, Date.now()) : await m.checkViews(sql), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "voices-dry" || modeArg === "voices-on" || modeArg === "voices-off" || modeArg === "voices-check" || modeArg === "voices-lot") {
             // sent1 (2026-12-30): public posts, public comments and central banks' speeches. No page, chance or test reads them.

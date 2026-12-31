@@ -44,5 +44,4 @@ export const WORKFLOW_SCHEDULES: WorkflowSchedule[] = [
   { workflow: "Under $10 saved copy", file: "under-10-snapshot.yml", crons: ["15 22 * * 1-5","45 13 * * 1-5","15 17 * * 1-5"] },
   { workflow: "Every stock", file: "universe.yml", crons: ["1,31 * * * *"] },
   { workflow: "Undervalued forward test", file: "value1-grade.yml", crons: ["3 23 * * *"] },
-  { workflow: "Whose views the headlines carry (sent3)", file: "views-board.yml", crons: ["31 10 * * *","31 22 * * *"] },
 ];
