@@ -21533,6 +21533,76 @@
       "display": "Nothing on a visitor's page. One row on the health page while the log is on.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm171-listings-that-leave' (descriptive record).",
       "entered": "2026-12-31 by the kpm171 builder."
+    },
+    {
+      "id": "2026-12-31-earn8-number-trends",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T07:33Z",
+      "family": "earn8-2026-12-31",
+      "strategyMap": "reader",
+      "planItem": "earn8, number trends in one company's filings (owner, 2026-12-30: \"analyze all related corporate docs that signal trends\"). Entered alone in its commit, before the finder was written, before a company-quarter was drawn and before one was read. Only how many quarters hold which figure had been counted.",
+      "claim": "Descriptive only. It fixes what counts as a trend over 5 to 9 quarter-ends in one company's own reported figures, how a one-time item, a merger, a changed year end or a corrected figure is kept from looking like one, and how often the finder must agree with readers who do not know it before a page may show a kind. No price is read, no gain is worked out, nothing feeds a buy or a sell.",
+      "expected": "Written first. 6 to 8 of the 10 kinds that can be judged now pass. Share count both ways, cash running low and sales growing more slowly are the surest. First profit and first loss are the weakest: whether one quarter made it is a matter of opinion. Two or three kinds end as too few to tell. The readers agree with each other in 85 to 95 of 100 answers.",
+      "held": {
+        "from": "the site's own exports of 2026-12-30 kept outside the repository: first-filed figures of 2,013 companies back to 2009 (filing_history) and the measures stored with each report from 2018 on (filing_features). No request to anybody.",
+        "now": [
+          "12-month sales by heading",
+          "12-month net profit",
+          "12-month cash from the business",
+          "gross profit over assets, from which gross margin is worked out: assets = 2 x (profit - cash from the business) / accruals x (1 + asset growth) / (2 + asset growth)",
+          "share count",
+          "book value",
+          "months of cash"
+        ],
+        "notHeld": "operating profit, inventories, money owed by customers, debt due within a year, spending on plant. The site keeps the last four (and, by this round's switch, the first) from files it already downloads. Their rules are fixed here; they are judged in part two."
+      },
+      "quarters": {
+        "line": "Quarter-ends 75 to 105 days apart. A longer or shorter gap (a changed year end, a missing report) ends the line: nothing is said across it.",
+        "value": "the figure first filed for that quarter-end, known from the day it was filed; missing stays missing",
+        "season": "flows are 12-month sums, so a step from one quarter-end to the next is that quarter against the same quarter a year before",
+        "steady": "of the four steps from t-4 to t at least three go the way of the trend, the last two among them",
+        "lone": "one step makes more than 70 in 100 of the whole change from t-4 to t",
+        "leftOut": "banks, insurers, lenders, brokers, investment managers, funds, trusts, real estate trusts and shell companies, by the industry on the site's lists; and companies with no industry there"
+      },
+      "kinds": {
+        "sales-faster": "G = 12-month sales over those of a year before, less 1; one heading for all nine quarter-ends (the largest at t), at least $10 million a year before, G above 100% counts as 100%. G(t) above 0, G(t) - G(t-4) at least 0.05, steady.",
+        "sales-slower": "G(t-4) above 0, G(t) - G(t-4) at most -0.05, steady downwards",
+        "gross-better / gross-worse": "gross margin over 12 months, sales at least $10 million: changed by at least 0.02 from t-4 to t, steady, not lone",
+        "first-profit": "12-month net profit above zero at t, crossed at t or t-1, at or below zero at each of the four quarter-ends before the crossing",
+        "first-loss": "the mirror image: below zero at t, above zero before",
+        "cash-low": "12-month cash from the business below zero at t, t-1, t-2 and t-3; under 12 months of cash left at t; and at least 3 months fewer than at t-4, or no burn at t-4",
+        "cash-turned": "12-month cash from the business above zero at t, crossed at t or t-1, at or below zero at each of the four quarter-ends before",
+        "shares-more": "share count up at least 5% from t-4 to t, steady, not lone",
+        "shares-fewer": "share count down at least 2%, steady, not lone",
+        "waiting: operating-better / operating-worse": "as gross margin, with operating profit over sales",
+        "waiting: goods-up / goods-down": "growth of inventories in a year less growth of sales: at least 0.10 at t and t-1 and under 0.10 at t-4; or at most -0.10 at t and t-1 with sales growing, and above -0.10 at t-4. Inventories a year before at least 2% of sales.",
+        "waiting: owed-up / owed-down": "the same with money owed by customers",
+        "waiting: due-over / due-under": "debt due within a year above cash and short-term investments at t and t-1 and not at t-4; or the other way round",
+        "waiting: plant-more / plant-less": "12-month spending on plant up or down at least 20% in a year, steady; at least 1% of sales a year before"
+      },
+      "caught": {
+        "merger, sale of a part, one large order": "the newest quarter's sales growth against the same quarter a year before (the step over a quarter of the year-earlier 12 months) differs by more than 0.30 from the quarter before it, anywhere in the last four steps: no sales or gross line",
+        "one-time item": "first-profit, first-loss: lone, and cash from the business does not go along (profit: it is not above zero or is lower than at t-4; loss: it is above zero and at least 0.8 of that at t-4) or is not known. cash-turned: lone, and net profit is not better than at t-4. gross, shares: lone.",
+        "changed year end": "the line ends",
+        "corrected figure": "a later paper gives sales, net profit or book value of one of the nine quarter-ends more than 1% differently, filed by the day the trend is known: no sales, gross, profit or loss line",
+        "split or joined shares": "a step of the share count above 1.45 or below 0.7 times: no share line",
+        "notCaught": "a year-earlier figure recast only inside a later report's comparison column is not seen, because the store keeps one quarter-end a paper"
+      },
+      "corpus": {
+        "unit": "one company at one quarter-end t with nine unbroken quarter-ends t-8 to t and net profit known at all nine; the newest filing day among them is in 2012 to 2022, 2025 or 2026. 2023 and 2024 stay closed. At most one unit a company.",
+        "draw": "360 units by lot, seed 20261231, from the list in order of company number and quarter-end, in this order: 40 each where, within the last three quarter-ends, 12-month profit crossed zero upwards, crossed it downwards, 12-month cash from the business crossed upwards, and where months of cash are under 15 and fewer than at t-4; 16 each where G rose or fell by 0.03 or more in a year; 18 each where gross margin rose or fell by 0.01 or more; 18 each where the share count rose by 3% or more or fell by 1% or more; then 96 from all. The nets are wider than the rules, so that the finder cannot choose its own cases.",
+        "halves": "of each group the first sixth (rounded down) is to work on; the rest, at least 300, is kept apart",
+        "sheet": "no name, no ticker, no industry, no date: nine rows of figures and a number. The readers get the sheet and the question in plain words, not the rules' code nor the finder's answers.",
+        "question": "For sales growth, gross margin, profit, cash and share count: U, D, N (nothing worth telling), X (something moved, but one quarter, a merger, a one-time item or a break in the figures made it, so it is no trend), or - (not enough figures).",
+        "readers": "two AI readers started fresh, blind to each other; where they differ a third, blind to both, decides by majority; three different answers: unclear, left out and counted",
+        "seal": "the answers of the part kept apart, the lot and the finder's code are fixed by their fingerprints in a commit before the one judging"
+      },
+      "bar": "On the part kept apart, each kind on its own: right at least 90 in 100 of what it takes; finds at least 70 in 100 of what the readers see; at least 12 taken and 12 there. Fewer: too few to tell. The 95% low end is told beside it. Judged once. Before that the finder may be mended on the part to work on only, and every change from the rules above is listed in the round's note.",
+      "page": "A kind below the bar or with too few stays off every page. If only good kinds or only bad kinds pass, none is shown until one of the other side has passed. A mended kind needs a new version, a new lot and a new entry. At most three lines a company, no score, no rank; every line names the quarter, the figures and the report. The page says that no such trend has been shown to lead to a rise (2026-12-31-earn7-do-turns-pay: nothing clear).",
+      "partTwo": "The five waiting pairs are judged the same way and by the same bar on a lot of their own (seed 20261232, 40 units each way from nets of half the size, 60 from all, a sixth to work on) once the kept figures hold 1,000 companies. Scale and wording of the sheet are the same.",
+      "kill": "No number here is changed after the lot is drawn. Whether trends pay is not asked here; that is round 14's one test.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-earn8-number-trends'.",
+      "entered": "2026-12-31 by the earn8 builder, alone in its commit."
     }
   ]
 }
