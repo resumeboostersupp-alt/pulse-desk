@@ -43,6 +43,20 @@ async function insertMs(sql: Awaited<ReturnType<typeof migratedDb>>, rows: Array
 }
 const liveShape = (rows: Array<[string, string, number, number]>) => rows.map((r): [string, string, number, number | null] => [r[0], r[1], r[2], null]);
 
+// lag1 (register 2026-12-31-lag1-laggard-lists-companies-only): the daily list of US securities as the store keeps it:
+// 3,000 other stocks, and the named ones with their mark, their name and the SEC's industry code.
+type Listing = [symbol: string, mark: string, name: string, code: string | null];
+async function insertMaster(sql: Awaited<ReturnType<typeof migratedDb>>, builtOn: string, named: Listing[], others = 3000) {
+  await sql`insert into securities (security_id, kind, name, cik, first_seen, last_seen) select 'US-Z' || i, 's', 'Other ' || i, null, '2026-12-13', ${builtOn}::date from generate_series(1, ${others}::int) i`;
+  await sql`insert into security_ids (security_id, scheme, value, valid_from) select 'US-Z' || i, 'yahoo', 'Z' || i, '2020-01-01' from generate_series(1, ${others}::int) i`;
+  const c = (k: number) => named.map((r) => r[k]);
+  await sql`insert into securities (security_id, kind, name, cik, first_seen, last_seen) select 'US-' || t.s, t.k, t.n, t.i::text, '2026-12-13', ${builtOn}::date from unnest(${c(0)}::text[], ${c(1)}::text[], ${c(2)}::text[]) with ordinality as t(s, k, n, i)`;
+  await sql`insert into security_ids (security_id, scheme, value, valid_from) select 'US-' || s, 'yahoo', s, '2020-01-01' from unnest(${c(0)}::text[]) as t(s)`;
+  const sic = Object.fromEntries(named.map((r, i) => [String(i + 1), [r[3], null]]).filter((r) => (r[1] as unknown[])[0] !== ""));
+  await sql`insert into kv (key, value, at) values ('sec-filings-backfill', ${JSON.stringify({ read: {}, sic })}::jsonb, now()), ('security-master', ${JSON.stringify({ day: builtOn })}::jsonb, now())`;
+}
+const T = (n: number): Listing[] => Array.from({ length: n }, (_, j) => [`T${String(j).padStart(3, "0")}`, j % 9 ? "s" : "a", `Company ${j} Inc.`, "3674"]);
+
 test("the list: none before January 2027, then the month's first session's list, written once", async () => {
   const sql = await migratedDb();
   const first = "2027-01-04";
@@ -50,6 +64,7 @@ test("the list: none before January 2027, then the month's first session's list,
   const rows: Array<[string, string, number, number]> = [];
   days.forEach((d, i) => rows.push(["SPY", d, 400 * 1.0003 ** i, 5e7]));
   const N = 330;
+  await insertMaster(sql, first, T(N));
   for (let j = 0; j < N; j++) {
     const drift = (j - N / 2) / N / 100; // j = 0 falls hardest
     days.forEach((d, i) => rows.push([`T${String(j).padStart(3, "0")}`, d, 30 * Math.exp(drift * i) * (1 + ((i * 7 + j) % 5) * 0.002), 2e5]));
@@ -116,10 +131,12 @@ test("sig1: with the live store's shape (no volume in closes_daily) and no other
   days.forEach((d, i) => rows.push(["SPY", d, 400 * 1.0003 ** i, 5e7]));
   for (let j = 0; j < 330; j++) days.forEach((d, i) => rows.push([`T${String(j).padStart(3, "0")}`, d, 30 * (1 + ((i * 7 + j) % 5) * 0.002), 2e5]));
   await insertCloses(sql, liveShape(rows));
+  await insertMaster(sql, first, T(330));
   const none = await L.runLaggards(sql, { model: MODEL });
   assert.match(none.note, /only 0 eligible names/);
   // That month is recorded as skipped (written once); the next month reads Marketstack's volumes.
   const feb = "2027-02-01";
+  await sql`update kv set value = '{"day":"2027-02-01"}'::jsonb where key = 'security-master'`;
   const more = [...sessionsTo(feb, 25).filter((d) => d > first), nextSession(feb)];
   const rows2: Array<[string, string, number, number]> = [];
   more.forEach((d, i) => { rows2.push(["SPY", d, 410 * 1.0003 ** i, 5e7]); for (let j = 0; j < 330; j++) rows2.push([`T${String(j).padStart(3, "0")}`, d, 30 * (1 + ((i * 3 + j) % 5) * 0.002), 2e5]); });
@@ -132,4 +149,68 @@ test("sig1: with the live store's shape (no volume in closes_daily) and no other
   const run = await L.runLaggards(sql, { model: MODEL });
   assert.equal(run.ok, true, run.note);
   assert.match(run.note, /only 130 eligible names|of 130 eligible/);
+});
+
+// lag1: 330 companies that move, and beside them listings that hardly move or fall steadily, which trail SPY by nature.
+const FIRST = "2027-01-04";
+const OUT: Listing[] = [
+  ...Array.from({ length: 60 }, (_, j): Listing => [`BND${j}`, "f", `Bond Fund ${j} ETF`, null]),
+  ["PFDA", "p", "Company 1 Inc. 6% Preferred", "3674"], ["RGTIW", "s", "Company 2, Inc.", "3674"], ["CEFX", "s", "General Holders Investors, Inc.", null],
+  ["SPCX", "s", "Harbor Capital Corp XII", "6770"], ["ACQX", "s", "Harbor Acquisition Corp.", "3674"], ["ROYX", "s", "Old Basin Royalty Trust", "6792"], ["NEWX", "s", "Never Read Inc.", ""],
+];
+async function market(others: Listing[], listed: Listing[], o: { builtOn?: string; stocks?: number } = {}) {
+  const sql = await migratedDb();
+  const days = [...sessionsTo(FIRST, 280), nextSession(FIRST)], rows: Array<[string, string, number, number]> = [];
+  days.forEach((d, i) => rows.push(["SPY", d, 400 * 1.0003 ** i, 5e7]));
+  for (let j = 0; j < 330; j++) days.forEach((d, i) => rows.push([`T${String(j).padStart(3, "0")}`, d, 30 * Math.exp(((j - 165) / 330 / 100) * i) * (1 + ((i * 7 + j) % 5) * 0.002), 2e5]));
+  others.forEach(([s], j) => days.forEach((d, i) => rows.push([s, d, 30 * Math.exp(-0.006 * i) * (1 + ((i * 3 + j) % 5) * 0.002), 2e6])));
+  await insertCloses(sql, liveShape(rows));
+  await insertMs(sql, rows.filter((r) => r[1] > "2026-11-20"));
+  await insertMaster(sql, o.builtOn ?? FIRST, [...T(330), ...listed], o.stocks);
+  return sql;
+}
+type Stored = { eligible: number; rows: unknown[][]; placebo: unknown[][]; pool: { registerId: string; before: number; companies: number; left: Record<string, number> } };
+const stored = async (sql: Awaited<ReturnType<typeof migratedDb>>) => (await sql<{ detail: Stored }>`select detail from estimates where kind = ${G.LIST_KIND}`).map((r) => r.detail);
+
+test("lag1: funds, a preferred share, a warrant, a blank check and unknown listings never reach a list or its placebo; the companies' scores do not change", async () => {
+  const plain = await market([], []);
+  assert.equal((await L.runLaggards(plain, { model: MODEL })).ok, true);
+  // One listing (GONE) is not on the list of securities at all.
+  const sql = await market([...OUT, ["GONE", "s", "", null]], OUT);
+  const counts = await L.poolCounts(sql, { model: MODEL });
+  assert.ok(counts.ok);
+  assert.deepEqual([counts.day, counts.sound, counts.pool, counts.listed], [FIRST, true, { before: 398, after: 330 }, { before: 39, after: 33, stay: 0, leave: 39 }]);
+  assert.equal(counts.byKind.fund.pool, 60);
+  assert.deepEqual(await stored(sql), [], "the counts write nothing");
+  const run = await L.runLaggards(sql, { model: MODEL });
+  assert.equal(run.ok, true, run.note);
+  const [a] = await stored(plain), [b] = await stored(sql);
+  assert.deepEqual([b.rows, b.placebo, b.eligible], [a.rows, a.placebo, 330]);
+  assert.ok([...b.rows, ...b.placebo].every((r) => /^T\d{3}$/.test(String(r[0]))));
+  assert.deepEqual(b.pool, { registerId: "2026-12-31-lag1-laggard-lists-companies-only", before: 398, companies: 330, left: { fund: 60, "blank check": 2, preferred: 1, warrant: 1, "no industry code": 1, trust: 1, "nothing known": 1, "not on the list of securities": 1 } });
+});
+
+test("lag1: an old, short or missing list of securities means no list and nothing stored; the next run with a sound one writes it", async () => {
+  const sql = await market(OUT, OUT, { builtOn: "2026-12-29" });
+  const old = await L.runLaggards(sql, { model: MODEL });
+  assert.equal(old.ok, false);
+  assert.match(old.note, /no list for 2027-01-04 yet: our list of US securities was last built on 2026-12-29.*tried again at the next run/);
+  await sql`delete from kv where key = 'security-master'`;
+  assert.match((await L.runLaggards(sql, { model: MODEL })).note, /could not be read/);
+  await sql`insert into kv (key, value, at) values ('security-master', '{"day":"2027-01-05"}'::jsonb, now())`;
+  await sql`update security_ids set valid_to = '2027-01-04' where value like 'Z%'`;
+  assert.match((await L.runLaggards(sql, { model: MODEL })).note, /holds only 3\d\d stocks for that day/);
+  // No industry code kept: the kind of company is not known, so no list either.
+  await sql`update security_ids set valid_to = null`;
+  await sql`update kv set value = '{"sic":{}}'::jsonb where key = 'sec-filings-backfill'`;
+  assert.match((await L.runLaggards(sql, { model: MODEL })).note, /known for only 0 of/);
+  assert.deepEqual(await stored(sql), [], "not even a skipped day is stored");
+  // Revenue in the company's own kept figures is enough where its filing list was not read.
+  await sql`insert into kv (key, value, at) select 'sec-fundamentals:T' || lpad(i::text, 3, '0'), '{"data":{"ttm":{"revenue":5000000}}}'::jsonb, now() from generate_series(0, 329) i`;
+  // A stock that has left the exchanges since the list day is still in.
+  await sql`update security_ids set valid_to = '2027-01-05' where value = 'T000'`;
+  const run = await L.runLaggards(sql, { model: MODEL });
+  assert.equal(run.ok, true, run.note);
+  assert.match(run.note, /33 of 330 eligible names, companies only/);
+  assert.ok((await stored(sql))[0].rows.some((r) => r[0] === "T000"));
 });

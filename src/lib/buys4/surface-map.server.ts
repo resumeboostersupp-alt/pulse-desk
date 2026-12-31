@@ -52,7 +52,8 @@ async function listFor(sql: Sql, fresh: boolean, model?: Frozen): Promise<{ list
   // as the monthly job: a session is read once the next one is stored, so every stock's close for it is in
   const day = String(spy[spy.length - 2].day).slice(0, 10);
   const { listOf } = await import("../learn/laggard.server.ts");
-  const { rows, got } = await listOf(sql, day, spy, frozen as Frozen);
+  const { rows, got, why } = await listOf(sql, day, spy, frozen as Frozen);
+  if (why) return none(`no list for ${day}: ${why}`);
   if (!got) return none(`only ${rows.length} eligible names on ${day}`);
   return { list: { day, source: "worked out now, not stored", names: got.list.length, eligible: got.eligible }, symbols: new Set(got.list.map((r) => page(r[0]))), why: null };
 }
