@@ -8,7 +8,7 @@ import { filingFlags } from "../filings/view.server.ts";
 import { VERSION } from "../filings/define.ts";
 import { setSwitch } from "../history/switches.ts";
 import { META_KEY, NUMBERS_KEY } from "./numbers.server.ts";
-import { buildSigns, readSign, readSignsMeta, readStockSigns, sentenceLot, signsHeld, signsStatus } from "./signs.server.ts";
+import { buildSigns, readSign, readSignsMeta, readStockSigns, sentenceLot, sentencesHeld, signsHeld, signsStatus } from "./signs.server.ts";
 
 const NOW = Date.parse("2026-12-31T12:00:00Z"), acc = (n: number) => `0000000001-26-${String(n).padStart(6, "0")}`;
 const queue = (sql: Sql, n: number, cik: string, form: string, filed: string, period: string | null = null) => sql`insert into filing_queue (accession, cik, form, kind, filed, report_date, pass) values (${acc(n)}, ${cik}, ${form}, 'event', ${filed}::date, ${period}::date, 1)`;
@@ -55,6 +55,7 @@ test("the companies' own sentences: only while their switch is on, only what the
   for (const [n, arm, cik, quote] of [[50, "GC_NEW", "12", doubt], [50, "MW_NEW", "12", weak], [52, "MW_NEW", "13", "assessing the risk that a material weakness exists"]] as const) await sql`insert into filing_events (accession, arm, cik, quote) values (${acc(n)}, ${arm}, ${cik}, ${quote})`;
   await setSwitch(sql, "company-signs", true); await numbers(sql);
   assert.equal((await buildSigns(sql, { now: NOW })).bySign.doubt, 0, "off by default"); assert.deepEqual((await buildSigns(sql, { now: NOW, dry: true, said: true })).bySign, { withdrawn: 1, late: 1, "cash-low": 0, doubt: 1, weak: 1 });
+  await sql`update filing_companies set pass1_done = true where cik = '12'`; const why = await sentencesHeld(sql, NOW); assert.deepEqual([why.backYearsRead, why.doubt, why.weak], [1, { stored: 1, aboutAnother: 0, taken: 1 }, { stored: 2, aboutAnother: 0, taken: 1 }], "earn13: stored, and taken by the finder");
   await setSwitch(sql, "company-signs-said", true); assert.equal((await readSignsMeta(sql))?.bySign.weak, 0, "not worked out yet"); await buildSigns(sql, { now: NOW });
   const s = (await readStockSigns(sql, "IBM"))!.stock.signs, of = (k: string) => s.find((x) => x.kind === k); assert.equal(s.length, 2); const d = of("doubt"), w = of("weak"); assert.ok(d?.kind === "doubt" && w?.kind === "weak");
   assert.equal(d.quote, doubt); assert.deepEqual([d.after?.day, d.again, w.after, w.again?.day], ["2026-11-01", null, null, "2026-11-01"]); assert.match(d.paper.url ?? "", /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/12\//);

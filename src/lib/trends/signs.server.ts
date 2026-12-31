@@ -125,9 +125,23 @@ export async function signsHeld(sql: Sql, now = Date.now()) {
   const spread = (kinds: readonly string[]) => { const n = new Map<string, number>(); for (const k of kinds) for (const c of by[k] ?? []) n.set(c, (n.get(c) ?? 0) + 1); const v = [...n.values()]; return { one: v.filter((x) => x === 1).length, two: v.filter((x) => x === 2).length, threeOrMore: v.filter((x) => x > 2).length }; };
   return { from, asOf, followed: who.size, companies: Object.fromEntries(Object.entries(by).map(([k, s]) => [k, s.size])), papers, onThePage: spread(["late notice", "figures withdrawn (4.02)", "cash low"]), allKinds: spread(Object.keys(by)) };
 }
+/** earn13: why the two counts of sentences are as they are. Of the followed companies: how many have all their back years read (a stored sentence
+ *  needs the report before it), how many hold a stored sentence, and how many of those the finder takes. Counts only. */
+export async function sentencesHeld(sql: Sql, now = Date.now()) {
+  const asOf = new Date(now).toISOString().slice(0, 10), from = back(asOf, DAYS), who = await firms(sql), of = () => ({ stored: new Set<string>(), aboutAnother: new Set<string>(), taken: new Set<string>() }), by = { doubt: of(), weak: of() };
+  const done = await sql<{ cik: string }>`select cik from filing_companies where pass1_done`;
+  for (const r of await sql<{ cik: string; arm: string; quote: string }>`select e.cik, e.arm, e.quote from filing_events e join filing_queue q on q.accession = e.accession
+    where e.arm in ('GC_NEW', 'MW_NEW') and e.quote is not null and q.filed > ${from}::date and q.filed <= ${asOf}::date`) {
+    const f = who.get(r.cik), k = r.arm === "GC_NEW" ? "doubt" as const : "weak" as const; if (!f) continue;
+    by[k].stored.add(r.cik);
+    if (k === "doubt" ? statesDoubt(r.quote) : statesWeakness(r.quote)) by[k][k === "doubt" && aboutAnother(r.quote, f.name) ? "aboutAnother" : "taken"].add(r.cik);
+  }
+  const n = (x: ReturnType<typeof of>) => ({ stored: x.stored.size, aboutAnother: x.aboutAnother.size, taken: x.taken.size });
+  return { followed: who.size, backYearsRead: done.filter((r) => who.has(r.cik)).length, doubt: n(by.doubt), weak: n(by.weak) };
+}
 export async function signsStatus(sql: Sql, now = Date.now()) {
   const [m] = await sql<{ value: unknown }>`select value from kv where key = ${SIGNS_META}`, [b] = await sql<{ b: number | null }>`select sum(pg_column_size(value))::float8 as b from kv where key in (${SIGNS_META}, ${SIGNS_KEY})`;
-  return { on: await on(sql), saidOn: await saidOn(sql), picked: await pickedHeld(sql), numbersOn: (await numbersMeta(sql)) != null, bytes: Number(b?.b ?? 0), built: m ? asJson<SignsMeta>(m.value) : null, listed: LISTED_SIGNS, held: await signsHeld(sql, now) };
+  return { on: await on(sql), saidOn: await saidOn(sql), sentences: await sentencesHeld(sql, now), picked: await pickedHeld(sql), numbersOn: (await numbersMeta(sql)) != null, bytes: Number(b?.b ?? 0), built: m ? asJson<SignsMeta>(m.value) : null, listed: LISTED_SIGNS, held: await signsHeld(sql, now) };
 }
 /** Part two of the register entry: stored sentences on doubt or weak controls, one a company, in the lot's own order; gzipped by the route.
  *  The companies of round 7 are taken out where they are known, outside the site. Papers of 2023 and 2024 are not read. */

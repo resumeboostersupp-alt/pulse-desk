@@ -525,6 +525,10 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?numbers=industries                  earn9: how many companies can be read, by industry, now and a year before. Counts only.
 //   /api/jobs?numbers=names[&year=YYYY][&after=]  earn10: how many kept report sentences of one year name another listed company, and
 //                                                  beside which words. Counts only; writes nothing; 2023 and 2024 are refused.
+//   /api/jobs?numbers=names&lot=1[&year=YYYY][&after=]  earn13: those sentences themselves, each with the first company it names, gzipped,
+//                                                  for their readers; when `next` is not null ask again with after=.
+//   /api/jobs?numbers=names-kept[&lot=1]          earn13: counts of the sentences kept from whole reports; lot=1 gives them, gzipped (from 2027-04-15).
+//   /api/jobs?mode=report-names-on|off            earn13: keep the few sentences of each new report that name another listed company (off); shown nowhere.
 //   /api/jobs?signs=status|build[&dry=1]          earn11: counts of late notices, withdrawn figures and the like by company; "Signs of
 //                                                trouble in its papers", worked out from the store (numbers=build does it too).
 //   /api/jobs?signs=lot&sign=doubt|weak           earn11: stored sentences for the readers of part two, gzipped.
@@ -1096,9 +1100,9 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]), which = modeArg.startsWith("number-figures") ? "number-figures" as const : "number-trends" as const;
             return Response.json({ ok: true, [which]: await setSwitch(await getSql(), which, modeArg.endsWith("-on")) });
           }
-          if (modeArg === "company-signs-on" || modeArg === "company-signs-off" || modeArg === "company-signs-said-on" || modeArg === "company-signs-said-off" || modeArg === "report-said-on" || modeArg === "report-said-off" || modeArg === "filing-label-strict-on" || modeArg === "filing-label-strict-off") {
+          if (modeArg === "company-signs-on" || modeArg === "company-signs-off" || modeArg === "company-signs-said-on" || modeArg === "company-signs-said-off" || modeArg === "report-said-on" || modeArg === "report-said-off" || modeArg === "report-names-on" || modeArg === "report-names-off" || modeArg === "filing-label-strict-on" || modeArg === "filing-label-strict-off") {
             // earn11: signs of trouble in company papers, and the stricter labels on doubt and weak controls. Off by default.
-            const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]), which = modeArg.startsWith("company-signs-said") ? "company-signs-said" as const : modeArg.startsWith("company-signs") ? "company-signs" as const : modeArg.startsWith("report-said") ? "report-said" as const : "filing-label-strict" as const;
+            const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]), which = modeArg.startsWith("company-signs-said") ? "company-signs-said" as const : modeArg.startsWith("company-signs") ? "company-signs" as const : modeArg.startsWith("report-said") ? "report-said" as const : modeArg.startsWith("report-names") ? "report-names" as const : "filing-label-strict" as const;
             return Response.json({ ok: true, [which]: await setSwitch(await getSql(), which, modeArg.endsWith("-on")) });
           }
           if (modeArg === "fear-lines-dry" || modeArg === "fear-lines-on" || modeArg === "fear-lines-off") {
@@ -2800,11 +2804,20 @@ export const Route = createFileRoute("/api/jobs")({
               }
               if (numbers === "part") return packed(await m.morePart(sql, after));
               if (numbers === "industries") return Response.json({ ok: true, ...(await m.industriesHeld(sql)) }, noStore);
+              if (numbers === "names" && params.get("lot") === "1") {
+                // earn13: the sentences themselves, for the readers of who names whom; saved outside the repository.
+                const lot = await (await import("@/lib/trends/who-names.server")).namesLot(sql, { year: Number(params.get("year") ?? new Date().getUTCFullYear()), after });
+                return lot ? packed(lot) : Response.json({ ok: false, error: "year is 2019 to 2022, or 2025 and later: 2023 and 2024 are held back" }, { status: 400 });
+              }
+              if (numbers === "names-kept") {
+                const k = await import("@/lib/trends/report-names.server");
+                return params.get("lot") === "1" ? packed(await k.keptLot(sql)) : Response.json({ ok: true, ...(await k.namesKept(sql)) }, noStore);
+              }
               if (numbers === "names") {
                 const held = await (await import("@/lib/trends/who-names.server")).namesHeld(sql, { year: Number(params.get("year") ?? new Date().getUTCFullYear()), after });
                 return held ? Response.json({ ok: true, ...held }, noStore) : Response.json({ ok: false, error: "year is 2019 to 2022, or 2025 and later: 2023 and 2024 are held back" }, { status: 400 });
               }
-              return Response.json({ ok: false, error: "numbers is one of status, build (dry=1), part, industries, names (year=)" }, { status: 400 });
+              return Response.json({ ok: false, error: "numbers is one of status, build (dry=1), part, industries, names (year=, lot=1), names-kept (lot=1)" }, { status: 400 });
             }
             if (signs) {
               // earn11: signs of trouble in company papers (research/earn/round11.md). Store only.
