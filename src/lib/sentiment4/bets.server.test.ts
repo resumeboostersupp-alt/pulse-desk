@@ -34,6 +34,15 @@ test("pending: stamps each media story's first sighting once, leaves the officia
   assert.match(p.pairs[0].pro, /^Marine Le Pen will win/);
   assert.equal(p.byCategory.Politics, 4);
   assert.equal(p.marks, 1, "13:02 UTC: the day's forward mark is written");
+  // audit35: the mark keeps the bet's own quote with its time; the card's mood does not. The seed's bet was "seen" by the
+  // real clock, which is after this test's NOW, so it is set to twenty minutes before first and the mark written again.
+  await sql.query(`delete from bet_mood_marks`);
+  await sql.query(`update bets set seen_at = $1::timestamptz where event_id = 'FR27'`, [new Date(NOW - H / 3).toISOString()]);
+  await pendingPairs(sql, NOW);
+  const [{ entry }] = (await sql.query(`select mood->'entry' as entry from bet_mood_marks where outcome_id = 'LEPEN'`)) as Array<{ entry: { bid: number; ask: number; at: string } }>;
+  const [bet] = (await sql.query(`select bid, ask from bets where id = 'LEPEN'`)) as Array<{ bid: number; ask: number }>;
+  assert.deepEqual([entry.bid, entry.ask, Date.parse(entry.at)], [bet!.bid, bet!.ask, NOW - H / 3]);
+  assert.equal(JSON.stringify((await sql.query(`select mood from bet_mood`))).includes('"entry"'), false);
   const again = await pendingPairs(sql, NOW + 2 * H);
   assert.equal(again.stamped, 0, "first_seen is never moved");
   assert.equal(again.marks, 0, "one mark a day");
