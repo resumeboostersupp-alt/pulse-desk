@@ -1407,6 +1407,15 @@ export const Route = createFileRoute("/api/jobs")({
             if (modeArg !== "card-days") await know.setKnow(sql, modeArg === "card-days-on");
             return Response.json(await know.knowStatus(sql), { headers: { "cache-control": "no-store" } });
           }
+          if (modeArg === "card-winter" || modeArg === "card-winter-on" || modeArg === "card-winter-off") {
+            // card18 (2026-12-31-card18-practice-size-seasons): the switch for what made-up winters did to a made-up $100, and its words. No row of a card is read, no amount is changed.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, winter] = await Promise.all([import("@/lib/db"), import("@/lib/card18/winter.server")]);
+            const sql = await getSql();
+            if (modeArg !== "card-winter") await winter.setWinter(sql, modeArg === "card-winter-on");
+            return Response.json(await winter.winterStatus(sql), { headers: { "cache-control": "no-store" } });
+          }
           if (modeArg === "btc15-buys-status" || modeArg === "btc15-buys-on" || modeArg === "btc15-buys-off") {
             // card5 (2026-12-31-card5-btc15-after-fees-forward): counts and the switch. The rows are written by the collector's btc step.
             const { tickWindowOpen } = await import("@/lib/tick-window");

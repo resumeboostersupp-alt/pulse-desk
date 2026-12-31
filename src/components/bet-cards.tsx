@@ -15,6 +15,7 @@ import { NBA_CARDS_ID } from "@/lib/card7/ids";
 import { LINE_CARDS_ID } from "@/lib/card2/ids";
 import { WX_CARDS_ID } from "@/lib/card13/ids";
 import { KNOW_LABEL, knowOf, knowWords } from "@/lib/card15/know";
+import { madeUpRun, RUN_LABEL, runCaption, runChance, togetherWords, WINTER_LABEL, winterWords } from "@/lib/card18/winter";
 import { coinPage } from "@/lib/card1/words";
 import type { CardsView } from "@/lib/kpm157/store.server";
 import { ABOUT, buyWords, lookLine, lookTitle, oneOpen, soonestFirst } from "@/lib/card11/look";
@@ -65,6 +66,46 @@ function OneLook({ cards, now }: { cards: readonly Card[]; now: number }) {
   );
 }
 
+/** card18: one made-up run of 50 bets, in order: a full box is a loss. */
+function RunPicture({ card }: { card: Card }) {
+  const run = madeUpRun(runChance(card));
+  return run && (
+    <div className="space-y-1 pt-1" data-run-picture="">
+      <div className="grid w-fit grid-cols-[repeat(25,0.5rem)] gap-0.5" aria-hidden="true">
+        {run.won.map((w, i) => <span key={i} className={`size-2 rounded-[2px] border border-muted ${w ? "" : "bg-muted"}`} />)}
+      </div>
+      <p>{runCaption(run)}</p>
+    </div>
+  );
+}
+
+/** What stands behind "Show me more"; built when the fold is first opened. */
+export function CardMore({ card, view, mine, now }: { card: Card; view: CardsView; mine: Practice | null; now: number }) {
+  return (
+    <dl className="space-y-2 px-3 pb-3 text-sm">
+      {moreOf(card, now, card.coin ? (view.coinsSoFar ?? null) : isNba(card.kind) ? (view.nbaSoFar ?? null) : card.weather ? (view.wxSoFar ?? null) : card.line ? (view.linesSoFar ?? null) : view.soFar, mine).map((m) => (
+        <div key={m.label}>
+          <dt className="font-medium">{m.label}</dt>
+          <dd className="text-muted">{m.text}{view.winter && m.label === RUN_LABEL && <RunPicture card={card} />}</dd>
+        </div>
+      ))}
+      {view.winter && (
+        <div data-winter="">
+          <dt className="font-medium">{WINTER_LABEL}</dt>
+          <dd className="text-muted">{winterWords(card.kind)}</dd>
+        </div>
+      )}
+      {view.know && (
+        <div data-know="">
+          <dt className="font-medium">{KNOW_LABEL}</dt>
+          <dd className="text-muted">{knowWords(knowOf(card.kind))}</dd>
+        </div>
+      )}
+      <div><TestLink id={card.coin ? COIN_CARDS_ID : isNba(card.kind) ? NBA_CARDS_ID : card.weather ? WX_CARDS_ID : card.line ? LINE_CARDS_ID : CARDS_ID}>How these cards are tested</TestLink></div>
+    </dl>
+  );
+}
+
 export function BetCard({ card, view, mine, now }: { card: Card; view: CardsView; mine: Practice | null; now: number }) {
   const w = closedCard(card, mine);
   return (
@@ -80,21 +121,7 @@ export function BetCard({ card, view, mine, now }: { card: Card; view: CardsView
         </dl>
       </div>
       <Fold lazy summary="Show me more" className="border-t border-border">
-        <dl className="space-y-2 px-3 pb-3 text-sm">
-          {moreOf(card, now, card.coin ? (view.coinsSoFar ?? null) : isNba(card.kind) ? (view.nbaSoFar ?? null) : card.weather ? (view.wxSoFar ?? null) : card.line ? (view.linesSoFar ?? null) : view.soFar, mine).map((m) => (
-            <div key={m.label}>
-              <dt className="font-medium">{m.label}</dt>
-              <dd className="text-muted">{m.text}</dd>
-            </div>
-          ))}
-          {view.know && (
-            <div data-know="">
-              <dt className="font-medium">{KNOW_LABEL}</dt>
-              <dd className="text-muted">{knowWords(knowOf(card.kind))}</dd>
-            </div>
-          )}
-          <div><TestLink id={card.coin ? COIN_CARDS_ID : isNba(card.kind) ? NBA_CARDS_ID : card.weather ? WX_CARDS_ID : card.line ? LINE_CARDS_ID : CARDS_ID}>How these cards are tested</TestLink></div>
-        </dl>
+        <CardMore card={card} view={view} mine={mine} now={now} />
       </Fold>
     </li>
   );
@@ -117,7 +144,7 @@ export function BetCardsPart({ view, venue, now }: { view: CardsView; venue?: "k
   const past = view.past.filter((c) => !venue || c.venue === venue), budget = amount(mine.budget), bets = view.cards.some((c) => c.state === "BET");
   // Worked out over every card, so that the caps for one game and one day hold across both exchanges.
   const amounts = useMemo(() => (budget == null ? null : visitorAmounts(view.cards, budget, amount(mine.loss))), [view.cards, budget, mine.loss]);
-  const other = venue === "kalshi" ? "Polymarket" : "Kalshi";
+  const other = venue === "kalshi" ? "Polymarket" : "Kalshi", together = view.winter ? togetherWords(open) : null;
   return (
     <Panel label={TITLE}>
       <PanelHeader title={TITLE} />
@@ -139,6 +166,7 @@ export function BetCardsPart({ view, venue, now }: { view: CardsView; venue?: "k
             <p className="text-muted">{view.when}</p>
           </div>
         )}
+        {together && list.length > 0 && <p className="text-sm text-muted" data-together="">{together}</p>}
         {past.length > 0 && (
           <Fold lazy summary={`Shown earlier (${past.length})`}>
             <ul className="grid items-start gap-3 pt-2 md:grid-cols-2">{past.map((c) => <BetCard key={c.key} card={c} view={view} mine={null} now={now} />)}</ul>

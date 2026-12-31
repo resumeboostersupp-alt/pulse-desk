@@ -16,6 +16,7 @@ export const RESULTS_FILES: Record<string, () => Promise<Record<string, unknown>
   "src/lib/trends/numbers-results.ts": () => import("./trends/numbers-results.ts"),
   "src/lib/trends/earn7-results.ts": () => import("./trends/earn7-results.ts"),
   "src/lib/trends/turn-results.ts": () => import("./trends/turn-results.ts"),
+  "src/lib/card18/season-results.ts": () => import("./card18/season-results.ts"),
   "src/lib/card8/nfl-v2-fit-results.ts": () => import("./card8/nfl-v2-fit-results.ts"),
   "src/lib/card13/weather-high-results.ts": () => import("./card13/weather-high-results.ts"),
   "src/lib/card10/mlb-before-start-results.ts": () => import("./card10/mlb-before-start-results.ts"),
