@@ -14,18 +14,20 @@ export const RULE = {
   practice: 100, rowsPerDay: 200,
 } as const;
 
-export type Part = "spread-before" | "winner-live" | "total-live" | "long-shot";
-export type OpenKind = { kind: "nhl-spread-before" | "nhl-winner-live" | "nhl-total-live"; part: Exclude<Part, "long-shot">; live: boolean; /** half the width of our range */ half: number; name: string };
+export type Part = "spread-before" | "winner-live" | "total-live" | "long-shot" | "coin-day" | "coin-long-shot";
+export type OpenKind = { kind: "nhl-spread-before" | "nhl-winner-live" | "nhl-total-live" | "coin-day"; part: Exclude<Part, "long-shot" | "coin-long-shot">; /** its part at 20 cents or less */ longShot: "long-shot" | "coin-long-shot"; live: boolean; /** half the width of our range */ half: number; name: string };
 export const OPEN: readonly OpenKind[] = [
-  { kind: "nhl-spread-before", part: "spread-before", live: false, half: 0.08, name: "Hockey, winning by how much, before the game" },
-  { kind: "nhl-winner-live", part: "winner-live", live: true, half: 0.05, name: "Hockey, who wins, during the game" },
-  { kind: "nhl-total-live", part: "total-live", live: true, half: 0.06, name: "Hockey, goals in all, during the game" },
+  { kind: "nhl-spread-before", part: "spread-before", longShot: "long-shot", live: false, half: 0.08, name: "Hockey, winning by how much, before the game" },
+  { kind: "nhl-winner-live", part: "winner-live", longShot: "long-shot", live: true, half: 0.05, name: "Hockey, who wins, during the game" },
+  { kind: "nhl-total-live", part: "total-live", longShot: "long-shot", live: true, half: 0.06, name: "Hockey, goals in all, during the game" },
 ];
+/** card1 (register 2026-12-31-card1-coin-cards-rule): daily Bitcoin and Ether bets, behind a switch of their own (card1/coins.server.ts). */
+export const COIN_KIND: OpenKind = { kind: "coin-day", part: "coin-day", longShot: "coin-long-shot", live: false, half: 0.08, name: "Bitcoin and Ether, 8 to 24 hours before the end" };
 export type CardKind = OpenKind["kind"];
-export const openKind = (kind: string): OpenKind | null => OPEN.find((k) => k.kind === kind) ?? null;
+export const openKind = (kind: string): OpenKind | null => [...OPEN, COIN_KIND].find((k) => k.kind === kind) ?? null;
 
 /** A part that has passed its own test, with the entry that says so. None has. */
-export const PASSED: Readonly<Record<Part, { entry: string; on: string } | null>> = { "spread-before": null, "winner-live": null, "total-live": null, "long-shot": null };
+export const PASSED: Readonly<Record<Part, { entry: string; on: string } | null>> = { "spread-before": null, "winner-live": null, "total-live": null, "long-shot": null, "coin-day": null, "coin-long-shot": null };
 
 export const CLOSED = {
   weather: { name: "Weather", why: "Two running tests say that this chance is shown nowhere, and nowhere as a bet.", entries: ["2026-12-28-algo6-weather-joint-forward", "2026-12-28-algo5-weather-width-forward", "2026-12-28-algo5-weather-which-model-forward", "2026-12-28-bp13-weather-after-fees-forward", "2026-12-28-buys14-own-chance-buy-shown"] },
@@ -34,7 +36,7 @@ export const CLOSED = {
   gamesNotPassed: { name: "Hockey bets of other kinds", why: "Our chance for this kind was not honest enough on past seasons.", entries: ["2026-12-30-algo29-score-chance-history", "2026-12-30-algo29-before-start-history"] },
   boardBuys: { name: "BUYs on the boards", why: "Their test says that the page names no amount for them. They stay on the boards.", entries: ["2026-12-14-bets5-verdict-forward", "2026-12-19-bets6-ladder-forward"] },
   leans: { name: "Leans in Best bets", why: "Their test says that no order or amount is named.", entries: ["2026-12-12-bet-outside-view-forward", "2026-12-30-kpm156-outside-view-v2-forward"] },
-  coins: { name: "Coins", why: "Our own chance for them is new and still being checked. Cards for them come next.", entries: [] },
+  coins: { name: "Other coin bets", why: "Only the daily Bitcoin and Ether bets may have a card, and only while that part is switched on.", entries: ["2026-12-31-card1-coin-cards-rule"] },
 } as const;
 export type ClosedKind = keyof typeof CLOSED;
 

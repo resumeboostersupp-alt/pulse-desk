@@ -67,6 +67,17 @@ jobs:
           done
           wait
           for lane in grade stocks feeds bets house; do head -c 600 "lane-$lane.json" 2>/dev/null; echo; done
+      # card1 (2026-12-31): the practice cards for daily Bitcoin and Ether bets, here because the lanes above have just stored the
+      # coin's price and the bets' prices together. Off until switched on; stored rows only. Its failure is a warning.
+      - name: Make the coin cards from the prices just stored
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          code=$(curl -sS -o coin-cards.json -w "%{http_code}" --max-time 45 -A "github-actions-watch" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=coin-cards-make" || echo 000)
+          echo "HTTP $code"; head -c 800 coin-cards.json 2>/dev/null; echo
+          case "$code" in 200|409) ;; *) echo "::warning::coin-cards-make answered HTTP $code" ;; esac
       - name: Keep the record of which data sources are answering current
         run: |
           curl -sS -o /dev/null --max-time 150 "https://pulse-desk-kappa-two.vercel.app/api/sources?quiet=1" || true

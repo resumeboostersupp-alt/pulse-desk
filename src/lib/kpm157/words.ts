@@ -2,6 +2,7 @@
 // below and words.test.ts holds every card to it. Pure.
 import { dayWords, orderCost, pays, type Card, type Practice, type State } from "./card.ts";
 import { openKind, RULE } from "./kinds.ts";
+import { checkFirst, coinMore } from "../card1/words.ts";
 
 export const TITLE = "What to bet on";
 export const HELP = { name: "National Problem Gambling Helpline (US)", phone: "1-800-697-3738", tel: "tel:+18006973738", url: "https://www.ncpgambling.org/help-treatment/" } as const;
@@ -34,20 +35,20 @@ export function usualLosingRun(p: number, n = 50): number {
 export type Closed = { state: State; note: string | null; what: string; pay: string; amount: string; why: string };
 export function closedCard(c: Card, mine: Practice | null = null): Closed {
   const need = c.price + c.fee, t = inTen(c.chance, need), a = c.practice;
-  const amount = c.state === "PASS" ? `$0. Leave this one now. The practice bet was ${usd(a.cost)} out of a made-up $${RULE.practice}.`
-    : c.state === "DONE" ? `$0. It is over. The practice bet was ${usd(a.cost)} out of a made-up $${RULE.practice}.`
+  const amount = c.state === "PASS" ? `$0. Skip this one now, and you can lose $0. If you made the practice bet before, you can still lose all ${usd(a.cost)} of it.`
+    : c.state === "DONE" ? `$0. It is over, so you can lose $0 more. The practice bet was ${usd(a.cost)} out of a made-up $${RULE.practice}.`
     : c.state === "BET" ? (mine == null ? "Type your budget above to see an amount." : mine.shares > 0 ? `${usd(mine.cost)} at most. You can lose all of it.` : "$0. Your budget or loss limit leaves no room.")
     : `$0 of real money: not proven yet. For practice: ${usd(a.cost)} out of a made-up $${RULE.practice}. You can lose all ${usd(a.cost)}.`;
   return {
-    state: c.state, note: c.stateWhy ?? (c.score && (c.state === "BET" || c.state === "PRACTICE ONLY") ? `Game on: ${c.score}. A new score ends this card.` : null), what: `${c.what} ${c.state === "PASS" || c.state === "DONE" ? "The pick was" : "Pick"} ${c.pick} on ${venueName(c.venue)}.`,
+    state: c.state, note: c.stateWhy ?? (c.score && (c.state === "BET" || c.state === "PRACTICE ONLY") ? `Game on: ${c.score}. A new score ends this card.` : c.coin && (c.state === "BET" || c.state === "PRACTICE ONLY") ? checkFirst(c.coin) : null), what: `${c.what} ${c.state === "PASS" || c.state === "DONE" ? "The pick was" : "Pick"} ${c.pick} on ${venueName(c.venue)}.`,
     pay: c.state === "PASS" ? `Nothing now. Before, we said up to ${cents(c.limit)} a share, when it cost ${cents(c.price)}.`
       : c.state === "DONE" ? `Nothing now. We had said up to ${cents(c.limit)} a share, when it cost ${cents(c.price)}.`
       : `${cents(c.limit)} a share. It was ${cents(c.price)} when we looked. A share pays $1 if you are right and $0 if you are wrong.`,
-    amount, why: c.state === "PASS" ? "What we said before no longer holds. A new look may bring a new card." : c.state === "DONE" ? "The game is over, so there is nothing left to pick." : `We think this pick is right about ${say(t.a)} in ${t.of}. At this price it must be right about ${say(t.b)} in ${t.of} to break even.`,
+    amount, why: c.state === "PASS" ? "What we said before no longer holds. A new look may bring a new card." : c.state === "DONE" ? `${c.coin ? "The time is up" : "The game is over"}, so there is nothing left to pick.` : `We think this pick is right about ${say(t.a)} in ${t.of}. At this price it must be right about ${say(t.b)} in ${t.of} just to get your money back.`,
   };
 }
 
-const clock = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " New York time";
+export const clock = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " New York time";
 export type More = { label: string; text: string };
 export type SoFar = { cards: number; games: number; over: number };
 /** Everything behind "Show me more". */
@@ -55,19 +56,20 @@ export function moreOf(c: Card, now: number, soFar: SoFar | null, mine: Practice
   const a = c.state === "BET" && mine?.shares ? mine : c.practice, live = openKind(c.kind)?.live === true, t = inTen(c.near, c.far), run = usualLosingRun(c.chance);
   const lose = timesOf(1 - c.chance, 10), hours = c.endsAt ? (Date.parse(c.endsAt) - now) / 3600_000 : null;
   const tied = hours == null ? "Until the game is over and the exchange pays." : hours > 24 * 365 ? `More than a year. The money is stuck until then unless you sell.` : hours > 24 * 60 ? `About ${Math.round(hours / 730)} months. The money is stuck until then unless you sell.` : hours > 36 ? `About ${Math.round(hours / 24)} days.` : "Less than two days.";
-  const made = c.state === "BET" && mine?.shares ? "" : "Made-up money: ";
+  const made = c.state === "BET" && mine?.shares ? "" : "Made-up money: ", coin = c.coin ? coinMore(c, c.coin) : null;
   return [
     { label: "If you are wrong", text: `${made}you lose ${usd(a.cost)}. That is ${a.shares} ${a.shares === 1 ? "share" : "shares"}, fee included.` },
     { label: "If you are right", text: `${made}you win ${usd(a.win)} on top of your ${usd(a.cost)}. The fee is already taken off.` },
     ...(pays(c) >= RULE.payout - 1e-9 ? [{ label: "Big payout, small chance", text: `It pays about ${Math.floor(pays(c) * 10) / 10} times the cost. Expect it to lose about ${say(lose)} in 10.` }] : []),
-    { label: "How sure are we", text: `Not very. The true number could be anywhere from ${Math.min(t.a, t.b)} to ${Math.max(t.a, t.b)} times in ${t.of}. We use the worst end to set the most to pay.` },
-    { label: "What it rests on", text: live ? `The score when we looked (${c.score ?? "not known"}), the time left, and how good each team has been. We do not know who is hurt or who is in goal.` : "How good each team has been, who plays at home, and thousands of past games. We do not know who is hurt or who is in goal." },
-    { label: "When we looked", text: `Price: ${clock(c.priceAt)}.${c.scoreAt ? ` Score: ${clock(c.scoreAt)}.` : ""} This card is good until ${clock(c.goodUntil)}${live ? ", or until the score changes" : ""}.` },
-    { label: "When it is decided", text: c.endsAt ? `Around ${clock(c.endsAt)}.` : "When the game is over." },
+    { label: "How sure are we", text: `Not very. The true number could be anywhere from ${Math.min(t.a, t.b)} to ${Math.max(t.a, t.b)} times in ${t.of}. We use the worst end to set the most to pay.${coin ? ` ${coin.lean}` : ""}` },
+    ...(coin ? [{ label: "Who decides", text: coin.decides }] : []),
+    { label: "What it rests on", text: coin ? coin.rests : live ? `The score when we looked (${c.score ?? "not known"}), the time left, and how good each team has been. We do not know who is hurt or who is in goal.` : "How good each team has been, who plays at home, and thousands of past games. We do not know who is hurt or who is in goal." },
+    { label: "When we looked", text: coin ? coin.looked : `Price: ${clock(c.priceAt)}.${c.scoreAt ? ` Score: ${clock(c.scoreAt)}.` : ""} This card is good until ${clock(c.goodUntil)}${live ? ", or until the score changes" : ""}.` },
+    { label: "When it is decided", text: c.endsAt ? `${coin ? "At" : "Around"} ${clock(c.endsAt)}.` : "When the game is over." },
     { label: "How long your money is tied up", text: tied },
     { label: "A losing run is normal", text: `Say you make 50 bets like this one, and our number is right. You should still expect about ${run} losses in a row at some point.` },
-    { label: "What would change our mind", text: `A price above ${cents(c.limit)}${live ? ", or a new score" : ", or news about a player"}.` },
-    { label: "How we have done so far", text: soFar == null ? "No count yet." : `${soFar.cards} practice ${soFar.cards === 1 ? "card" : "cards"} on ${soFar.games} ${soFar.games === 1 ? "game" : "games"}; ${soFar.over} are over. How they ended is counted once, on ${dayWords("2027-07-01")}, so that nobody stops at a lucky moment.` },
+    { label: "What would change our mind", text: coin ? coin.change : `A price above ${cents(c.limit)}${live ? ", or a new score" : ", or news about a player"}.` },
+    { label: "How we have done so far", text: soFar == null ? "No count yet." : coin ? coin.soFar(soFar) : `${soFar.cards} practice ${soFar.cards === 1 ? "card" : "cards"} on ${soFar.games} ${soFar.games === 1 ? "game" : "games"}; ${soFar.over} are over. How they ended is counted once, on ${dayWords("2027-07-01")}, so that nobody stops at a lucky moment.` },
   ];
 }
 

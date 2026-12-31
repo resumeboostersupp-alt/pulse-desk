@@ -15,12 +15,12 @@ test("closed card: a state word and four short lines, with the amount that can b
   assert.equal(c.what, "Will the Bears win by 2 goals or more? Pick YES on Kalshi.");
   assert.match(c.pay, /^54¢ a share\. It was 50¢ when we looked\. A share pays \$1 if you are right and \$0 if you are wrong\.$/);
   assert.match(c.amount, /^\$0 of real money: not proven yet\. For practice: \$\d\.\d\d out of a made-up \$100\. You can lose all \$\d\.\d\d\.$/);
-  assert.match(c.why, /^We think this pick is right about 13 times in 20\. At this price it must be right about 11 times in 20 to break even\.$/);
+  assert.match(c.why, /^We think this pick is right about 13 times in 20\. At this price it must be right about 11 times in 20 just to get your money back\.$/);
 });
 
 test("a card that is off names no price to pay now, so its lines cannot argue with its state word", () => {
   const c = closedCard({ ...all()[0], state: "PASS", stateWhy: "The price is now too high." });
-  assert.deepEqual([c.pay, c.amount], ["Nothing now. Before, we said up to 54¢ a share, when it cost 50¢.", "$0. Leave this one now. The practice bet was $3.11 out of a made-up $100."]);
+  assert.deepEqual([c.pay, c.amount], ["Nothing now. Before, we said up to 54¢ a share, when it cost 50¢.", "$0. Skip this one now, and you can lose $0. If you made the practice bet before, you can still lose all $3.11 of it."]);
   assert.doesNotMatch(c.why, /times in/);
 });
 

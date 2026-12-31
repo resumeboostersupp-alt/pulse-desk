@@ -87,7 +87,7 @@ test("what became of a card: PASS above the limit, DONE without a result until i
   assert.deepEqual([dear.state, dear.stateWhy], ["PASS", "The price is now too high."]);
   assert.equal(laterState(c, T0 + 51 * 60_000, null, day, false, null).state, "PASS", "nine minutes to the start");
   const over = T0 + 300 * 60_000;
-  assert.deepEqual([laterState(c, over, null, day, false, true).state, laterState(c, over, null, day, false, true).stateWhy], ["DONE", "Over. Result shown on July 1, 2027."], "a stored result is not told before its day");
+  assert.deepEqual([laterState(c, over, null, day, false, true).state, laterState(c, over, null, day, false, true).stateWhy], ["DONE", "Over. We will show how these cards did on July 1, 2027."], "a stored result is not told before its day");
   assert.equal(laterState(c, over, null, day, true, true).stateWhy, "The pick was right.");
   assert.equal(laterState(c, over, null, day, true, null).stateWhy, "Over. No result is stored yet.");
   const live = made(madeUpLive());
