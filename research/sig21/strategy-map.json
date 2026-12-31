@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-31-card3-long-waits-last",
- "entries": 809,
+ "upTo": "2026-12-31-algo30-devig-two-way-reading",
+ "entries": 811,
  "strategies": 380,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 12,
   "described": 106,
-  "rule": 202
+  "rule": 204
  },
  "counts": {
   "passed": 22,
@@ -17,13 +17,13 @@
   "saving": 2,
   "undecided": 10,
   "running": 38,
-  "notrun": 2,
+  "notrun": 1,
   "open": 14,
-  "nodata": 21,
+  "nodata": 22,
   "nosense": 331,
   "cells": 608,
   "tested": 202,
-  "empty": 366
+  "empty": 367
  },
  "samples": {
   "2026-11-30-fund-entry-exit": "216 months",
@@ -2717,12 +2717,13 @@
   },
   {
    "cell": "CARRY C",
-   "state": "notrun",
+   "state": "nodata",
+   "why": "past prices for later delivery are not kept, so the one test written down was closed without a run",
    "tests": [
     [
      "2026-12-08-sig-18-commodity-basis",
      "before",
-     "not yet run"
+     "will not be run"
     ]
    ]
   },
@@ -9256,12 +9257,12 @@
     [
      "2026-12-08-sig-20-fed-futures-vs-kalshi",
      "score",
-     "not yet run"
+     "will not be run"
     ],
     [
      "2026-12-08-sig-22-cpi-nowcast-vs-kalshi",
      "score",
-     "not yet run"
+     "will not be run"
     ],
     [
      "2026-12-08-bm-flags-fed-forward",
@@ -9829,7 +9830,7 @@
     [
      "2026-12-12-devig-two-way-history",
      "score",
-     "not yet run"
+     "did not pass"
     ],
     [
      "2026-12-12-bet-outside-view-forward",

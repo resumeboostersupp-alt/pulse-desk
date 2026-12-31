@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "What works, what does not, and when we will know",
+    changes: [
+      { kind: "feature", text: "The Tests page now starts with the plain answer: nothing here has yet been shown to make money after costs on new days. Below it: the next answers by day, what follows from a yes or a no, and how good our own guesses were." },
+      { kind: "model", text: "Tested on 5,280 past NFL games: a second way of taking the bookmaker's cut out of the odds was not better than the plain one. The extra figure beside those lines is gone. The figure we score is the same." },
+      { kind: "fix", text: "Three tests that needed data we do not have now say they will not be run, and why. They count as neither passed nor failed." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Fresh coin prices, long waits last",
     changes: [
       { kind: "feature", text: "Prices for Bitcoin and Ether bets close to their end can now be read just before the coin price is stored, in places that stood empty. No request was added. It starts when it is switched on." },

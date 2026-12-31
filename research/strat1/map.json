@@ -1,5 +1,5 @@
 {
- "upTo": "2026-12-31-card3-long-waits-last",
+ "upTo": "2026-12-31-algo30-devig-two-way-reading",
  "onTheMap": 380,
  "markets": [
   {
@@ -4658,11 +4658,11 @@
    "next": "Live records run on every part. Wait for a season's worth.",
    "count": {
     "size": 6,
-    "fair": 18,
+    "fair": 19,
     "fragile": 2,
     "unfair": 9,
     "live": 67,
-    "notrun": 7
+    "notrun": 6
    },
    "strategies": [
     {
@@ -4836,7 +4836,7 @@
       ],
       [
        "2026-12-12-devig-two-way-history",
-       "notrun"
+       "fair"
       ]
      ],
      "note": "Asks which way is most accurate, not whether it pays. No study opened"
