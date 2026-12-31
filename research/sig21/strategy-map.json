@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-31-earn11-signs-of-trouble",
- "entries": 842,
- "strategies": 388,
+ "upTo": "2026-12-31-wx2-three-weather-tests-will-not-be-run",
+ "entries": 846,
+ "strategies": 390,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 15,
-  "described": 117,
-  "rule": 213
+  "described": 118,
+  "rule": 214
  },
  "counts": {
   "passed": 23,
@@ -10419,12 +10419,12 @@
     [
      "2026-12-08-sig-01-weather-prob-vs-price",
      "score",
-     "not yet run"
+     "will not be run"
     ],
     [
      "2026-12-08-sig-13-weather-intraday-observed",
      "score",
-     "not yet run"
+     "will not be run"
     ],
     [
      "2026-12-08-bm-flags-weather-forward",
@@ -10434,7 +10434,7 @@
     [
      "2026-12-08-s4-weather-observed-in-reference",
      "score",
-     "not yet run"
+     "will not be run"
     ],
     [
      "2026-12-08-s4-nbm-percentiles",
@@ -10608,6 +10608,16 @@
     ],
     [
      "2026-12-31-wx1-weather-high-source-forward",
+     "score",
+     "running"
+    ],
+    [
+     "2026-12-31-wx2-weather-afternoon-price-forward",
+     "score",
+     "running"
+    ],
+    [
+     "2026-12-31-wx2-weather-observed-own-forward",
      "score",
      "running"
     ]

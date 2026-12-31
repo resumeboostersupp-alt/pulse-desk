@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Weather tests say what they were marked by",
+    changes: [
+      { kind: "fix", text: "Our weather pages no longer say that bets are settled from the National Weather Service's report. Kalshi's rules for a day's high or low now name The Weather Company. We take the two numbers to be the same, and have not proved it." },
+      { kind: "feature", text: "Two new weather tests. One asks if our afternoon chance is closer than Kalshi's price. The other asks if the day's highest reading so far makes our own chance better. Both are marked by how Kalshi settled the bets, on June 30, 2027." },
+      { kind: "data", text: "Three old weather tests will not be run, because what they needed was never stored. They count as neither passed nor failed." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Five readings get a program, and the price after a BUY is kept",
     changes: [
       { kind: "feature", text: "Every test that a person has to start now has one button-press call. It shows counts first, scores once, and refuses while another test still needs the same bets." },

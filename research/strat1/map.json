@@ -1,6 +1,6 @@
 {
- "upTo": "2026-12-31-earn11-signs-of-trouble",
- "onTheMap": 388,
+ "upTo": "2026-12-31-wx2-three-weather-tests-will-not-be-run",
+ "onTheMap": 390,
  "markets": [
   {
    "id": "large",
@@ -5295,7 +5295,7 @@
     "fair": 10,
     "fragile": 5,
     "unfair": 5,
-    "live": 55,
+    "live": 57,
     "notrun": 11
    },
    "strategies": [
@@ -5777,6 +5777,16 @@
     ],
     [
      "2026-12-31-wx1-weather-high-source-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-31-wx2-weather-afternoon-price-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-31-wx2-weather-observed-own-forward",
      "live",
      "Our own forecast against the price"
     ],
