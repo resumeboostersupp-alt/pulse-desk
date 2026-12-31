@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "A tab for hedge funds and other big investors",
+    changes: [
+      { kind: "feature", text: "A new page, Hedge funds and other big investors, is ready for what large managers of US stocks report they hold each quarter. It says that nothing has been read yet, and fills once the first quarter is in." },
+      { kind: "model", text: "What managers bought and sold between two quarter ends is worked out by two separate programs, and shown only when both agree. We call nobody a hedge fund until the rule for it has been judged." },
+      { kind: "fix", text: "The reader of the quarterly fund reports looks up a file's new address when the SEC has moved it." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Ready to read our first bet tests",
     changes: [
       { kind: "fix", text: "From the day a test of our bets has been read, our pages would have said some wrong things about it. For one, that no more tests are due. We found this with made-up numbers, before the first real answer, and fixed it." },
