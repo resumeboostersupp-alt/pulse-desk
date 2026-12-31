@@ -20024,6 +20024,147 @@
       "kill": "If by lot more than 2 in 100 pass, no industry is shown at all.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-30-earn6-industry-rule-stricter'.",
       "entered": "2026-12-30 by the earn6 builder, before the stricter rule was counted."
+    },
+    {
+      "id": "2026-12-31-kpm159-bet-card-rule",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T00:14Z",
+      "family": "kpm157-2026-12-31",
+      "strategyMap": "rule",
+      "planItem": "The owner, 2026-12-30: 'You need to tell me what to bet on and how much'; 'You need to make it very easy to understand as well'; 'Give me bets that will win big and tell me how much to bet as well'. Entered before the card's code.",
+      "describes": "DESCRIPTIVE, no pass or fail: which chances may stand on a bet card, what a card says, how the amount is worked out, and what it may never say.",
+      "expected": "Written first. Most days show no card or one to five, all for hockey, all PRACTICE ONLY. Many cards will be bets that the exchange prices better than we do. No kind earns the word BET before July 2027, and most likely none does then.",
+      "mayShow": {
+        "open": {
+          "NHL spread before the start": "2026-12-30-algo29-before-start-nhl-forward lets our chance stand by the bet, labelled untested, for a kind that passed its history test. It says nothing against a practice card; this entry adds the card as a second place.",
+          "NHL winner and total during the game": "2026-12-30-algo29-score-buys-nhl-forward, the same, with 'not tested yet' beside it.",
+          "condition": "Only while algo29's own two switches (record, show) are on. A card changes no row, call or result of those records."
+        },
+        "closed": {
+          "Weather, our own chance and its two challengers": "2026-12-28-algo6-weather-joint-forward, 2026-12-28-algo5-weather-width-forward and 2026-12-28-algo5-weather-which-model-forward say 'Shown nowhere'. 2026-12-28-bp13-weather-after-fees-forward says 'Shown nowhere as a bet'. 2026-12-28-buys14-own-chance-buy-shown: until a pass no page changes in any way.",
+          "Player props, our own chance and the shape": "2026-12-28-algo6-props-shape-forward ('Shown nowhere'), 2026-12-28-bp13-props-after-fees-forward ('Shown nowhere as a bet'), buys14 as above.",
+          "NFL winner": "2026-12-05-nfl-game-model-history: its picks failed, and then 'no pick of that kind is shown'. Our chance during a game starts from that model.",
+          "NFL total during the game": "The same entry: nothing from that model is shown 'with a stake size'.",
+          "NFL and NHL kinds that did not pass on past games": "2026-12-30-algo29-score-chance-history and 2026-12-30-algo29-before-start-history: not shown at all.",
+          "BUYs from an outside chance, and pairs": "2026-12-14-bets5-verdict-forward: 'the page never sizes anything'. The bm-flags entries: 'never a stake'. They stay BUYs on the boards without an amount.",
+          "Leans in Best bets": "2026-12-12-bet-outside-view-forward: 'names no order or size'. 2026-12-30-kpm156-outside-view-v2-forward: no stake.",
+          "Past results at this price": "No BUY since 2026-12-21; its study did not pass.",
+          "Coins": "No chance of our own yet. Opens by an entry of its own."
+        },
+        "change": "A kind moves from closed to open only by a new entry. No setting, key or date does it."
+      },
+      "rule": {
+        "chance": "Our chance with a range: NHL spread before the start 8 points either way, winner during the game 5, total during the game 6. Each is the worst miss of its tenths on past seasons plus 3 points, at least 5, rounded up to a whole point. The near end is the end closest to the price.",
+        "payUpTo": "The highest whole cent at which the near end still leaves 2 cents after the fee (the dearer of the standard and the listed fee). Never from the middle of the range.",
+        "card": "All of: a kind on the open list; bid and ask, at most 10 cents apart; the asking price at or under 'pay up to', and from 2 to 95 cents; the price at most 45 minutes old before a game (the page's own limit) and 20 during one, no more than 15 from the score; the score at most 10 minutes old; more than 10 minutes to the start for a bet before the start; $25 fits at the size listed. Otherwise no card, with one plain reason.",
+        "oneEvent": "Bets on one game, on either exchange, hang together: at most one card at a time, the one with the most room at the near end.",
+        "amount": "A quarter of the Kelly amount, worked out from the near end and the real cost with the fee, never the middle: budget x (near end - cost) / (1 - cost) / 4. Then the least of that and the caps: 5% of the budget a bet (1% for a long shot), 5% an event, 15% a day in New York time, and what is left of the day's loss limit. Whole shares, rounded down, never more than rest at the price. No share fits: no card, or for a visitor's own budget $0.",
+        "longShots": "A price of 2 to 20 cents. A kind of their own with a test of their own; no other kind's pass opens them.",
+        "bigPayouts": "A view of the cards that pay 3 times the cost or more, ordered by room at the near end, never by payout. Each says how often it is expected to lose.",
+        "keeps": "A card keeps the practice size of its first showing."
+      },
+      "states": {
+        "BET": "The kind's own part of 2026-12-31-kpm159-practice-cards-forward has passed and a new entry has put that pass on the list. None today.",
+        "PRACTICE ONLY": "Everything else. The amount is out of a made-up $100 and real money reads $0. No setting changes this.",
+        "PASS": "A card shown before whose price is now above the limit, or that our chance no longer supports.",
+        "DONE": "The event is over. Right or wrong is said only when the result is stored and no running test holds the contract; until then 'over, result shown on <day>'."
+      },
+      "words": "No link or button that places a bet. No promise. Never 'will win'. Code words and method names stay off the card. One line under the list: general maths, the same for everybody, not advice for you; you can lose what you bet; the venue's rules on age and place; where to get help with gambling.",
+      "visitor": "A budget and a daily loss limit may be typed. They stay on the device, are never sent and never stored by us.",
+      "ownerWords": "The owner's words replace the site's older habit of naming no amount for this one feature. They do not edit any frozen entry: where one forbids it, there is no card.",
+      "unchanged": "Every running entry, record, judge, bar and day. bets5, bets6, best bets, algo29 and kpm156 write what they wrote before.",
+      "multipleTesting": "No tested part.",
+      "display": "A part 'What to bet on' at the top of the Kalshi, Polymarket, Both and Best bets pages, while its switch is on. Off when the code is deployed.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm159-bet-card-rule' (descriptive record).",
+      "storage": "One new table for both records. At most 200 new rows a New York day (about 2 kB each, so 12 MB a month at the very most; 1 to 3 MB expected). A row met by the ceiling is not shown as a card, and is counted. Rows are deleted 90 days after 2027-07-01."
+    },
+    {
+      "id": "2026-12-31-kpm159-practice-cards-forward",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T00:14Z",
+      "family": "kpm157-2026-12-31",
+      "strategyMap": [
+        [
+          "OWN",
+          "sp",
+          "after"
+        ]
+      ],
+      "planItem": "The practice record of the bet card. Entered before its code and before any card.",
+      "claim": "For each kind of card: buying the named side at the price shown, with the fee, and holding it to the end makes money.",
+      "expected": "Written first. DID NOT PASS for all four parts, or too few for the long shots: a loss of 1 to 6 cents a share. The exchange knows goalkeepers, injuries and the last goal; we do not. The practice budget ends below where it began.",
+      "rows": {
+        "from": "The first run after the switch is turned on. A card is written before it is shown and before its event ends; its first showing is never changed.",
+        "kept": "Words, side, price and its time, limit, chance with its range and time, size at the price, practice size, state of the game, first and last seen, and the first price stored 1 to 60 minutes later.",
+        "leftOut": "Cards on events closing after 2027-06-15, and voided or missing results, are left out and counted."
+      },
+      "parts": {
+        "spread-before": "NHL spread before the start, price over 20 cents",
+        "winner-live": "NHL winner during the game, price over 20 cents",
+        "total-live": "NHL total during the game, price over 20 cents",
+        "long-shot": "every NHL card at 2 to 20 cents"
+      },
+      "test": "One game is one case in each part: the plain mean over its cards of 1 or 0 less the price shown and the fee, a share. The day of the game is the group for the error.",
+      "passRule": "Judged once on 2027-07-01, each part on its own: at least 100 games on at least 20 days, a mean above zero with t at least 2.5 (four parts), and above zero in each half by day. For spread-before also a mean above zero for those who bought at the first price stored 1 to 60 minutes later, where it was still at or under the limit. Fewer: too few to tell. Anything else: did not pass.",
+      "judgeOn": "2027-07-01, once, on cards whose event closed by 2027-06-15 and whose result is stored by 2027-06-30",
+      "mustAlsoReport": [
+        "the practice budget of $100 as a curve in order of closing, its end and its worst fall",
+        "the same with $1 on every card",
+        "the share that came true beside the mean price and beside the mean chance",
+        "cards written, over, without a result; cards not written because the day's ceiling was met"
+      ],
+      "heldBack": "Until the day only counts are shown, here and on the page. No result of a card is shown to anyone.",
+      "heldBy": "The NHL contracts are also held by 2026-12-14-bets5-verdict-forward (2027-06-30) and the four algo29 records (NHL 2027-05-01); our day comes after them. Tests that may hold some of the same contracts past our day and are not waited for: 2026-12-08-sig-05-sportsbook-consensus-vs-exchange (2027-09-30), 2026-12-08-sig-08-longshot-by-category-horizon, 2026-12-08-sig-23-crypto-threshold-options-implied, 2026-12-07-pm-source-vs-mid-forward and 2026-12-08-kalshi-dear-maker-tapes-forward (each 2027-12-31). Their formulas and days are frozen and they ask another question (a bookmaker's line, a yearly slope, an outside source against the middle of the price, a resting order). Our reading says nothing about them and changes nothing in them.",
+      "meaning": "A pass says that this kind of card made money after fees in these months. It is no promise and no advice. The word BET still needs a new entry.",
+      "multipleTesting": "Four parts at t 2.5 each (one-sided about 0.006, 0.025 over four); one entry in the whole-register count.",
+      "kill": "A change of a range, limit, cap, unit, bar or day is a new version with a new entry. Later kinds of card get entries of their own.",
+      "judge": "src/lib/kpm157/judge.server.ts, called by /api/jobs?mode=looks",
+      "display": "'Not tested yet' on every card. The record so far as counts.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm159-practice-cards-forward': running."
+    },
+    {
+      "id": "2026-12-31-kpm157-shown-buys-forward",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T00:14Z",
+      "family": "kpm157-2026-12-31",
+      "strategyMap": [
+        [
+          "OUT",
+          "ke km kp ko pe pm pp po sp",
+          "after"
+        ]
+      ],
+      "planItem": "kpm157: keep every BUY exactly as the visitor saw it. The older record keeps the first rule's largest gap, which is often not what the page shows (research/kpm/round151.md, section 4). Entered before its code and before any row.",
+      "claim": "The BUYs as shown on the Kalshi and Polymarket boards, and the leans of Best bets below its first 20, make money after fees when bought at the price shown and held to the end.",
+      "expected": "Written first. Too few to tell for pairs, ladders and outside chances: there was no BUY on either board on 2026-12-30. Leans: DID NOT PASS, a small loss.",
+      "rows": {
+        "from": "The first run of its step after it is switched on.",
+        "what": "Every BUY a visitor's boards hold at that run (visitor's board, with our own chances where they have passed), and each lean on the shown Best bets list from place 21 on. One row for each bet, side and kind, at its first showing. A later showing changes only when it was last seen.",
+        "kept": "The words, every gap behind it, the chance with its source and time, the price and its time, the size, whether the game had begun, and the first price stored 1 to 60 minutes later.",
+        "never": "Nothing is asked of an exchange. The records of bets5, bets6, best bets and algo29 go on untouched and no row is pooled with theirs."
+      },
+      "parts": {
+        "fair": "outside chance",
+        "cross": "both sides across the two exchanges",
+        "ladder": "an easier question cheaper than a harder one",
+        "leans": "Best bets from place 21 on"
+      },
+      "test": "One game or question is one case: the plain mean over its rows of what it paid less what it cost with the fee. A pair counts both legs, once. The closing day is the group for the error.",
+      "passRule": "Judged once on 2027-07-01, each part on its own: at least 100 questions on at least 20 closing days, a mean above zero with t at least 2.5, and above zero in each half by day. Fewer: too few to tell. Anything else: did not pass.",
+      "judgeOn": "2027-07-01, once, on rows closed by 2027-06-15 with a result stored by 2027-06-30",
+      "leftOut": "Weather, player props and NFL games are written down and counted, not judged here: other tests hold them until 2027-12-31, 2028-02-16 and 2028-02-20. So is a BUY from our own chance, which has its own tests.",
+      "heldBy": "bets5, bets6, bm-flags, best bets and both outside views are read on 2027-06-30; our day comes after. Tests that may hold some of the same contracts past our day and are not waited for: 2026-12-08-sig-05-sportsbook-consensus-vs-exchange (2027-09-30), 2026-12-08-sig-08-longshot-by-category-horizon, 2026-12-08-sig-23-crypto-threshold-options-implied, 2026-12-07-pm-source-vs-mid-forward and 2026-12-08-kalshi-dear-maker-tapes-forward (each 2027-12-31). Their formulas and days are frozen and they ask another question (a bookmaker's line, a yearly slope, an outside source against the middle of the price, a resting order). Our reading says nothing about them and changes nothing in them.",
+      "mustAlsoReport": [
+        "the same at the first price stored 1 to 60 minutes later",
+        "rows, questions, rows without a result, rows left out by reason",
+        "how long a BUY stayed up"
+      ],
+      "heldBack": "Until the day only counts are shown.",
+      "multipleTesting": "Four parts at t 2.5 each; one entry in the whole-register count.",
+      "kill": "A change of what is written, a unit, a bar or the day is a new entry.",
+      "judge": "src/lib/kpm157/judge.server.ts, called by /api/jobs?mode=looks",
+      "display": "None beyond counts.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm157-shown-buys-forward': running."
     }
   ]
 }
