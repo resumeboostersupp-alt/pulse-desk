@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-31-tests3d-bollinger-squeeze-tests-on-traded-prices",
- "entries": 839,
+ "upTo": "2026-12-31-card18-practice-size-seasons",
+ "entries": 840,
  "strategies": 387,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 14,
   "described": 117,
-  "rule": 212
+  "rule": 213
  },
  "counts": {
   "passed": 23,

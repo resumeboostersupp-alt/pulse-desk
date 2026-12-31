@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "How much: what a winter of practice bets could do",
+    changes: [
+      { kind: "data", text: "We tested our practice amounts on thousands of made-up winters. If our numbers are right, a made-up $100 almost never fell by half. If they are no better than the price, it often did, so these amounts are for practice only." },
+      { kind: "feature", text: "\"Show me more\" on a practice card can now show what a whole winter of such bets could do, and a small picture of a normal losing run. (Only once the switch is on.)" },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Past stock tests: the fit fault and two more families",
     changes: [
       { kind: "fix", text: "The math behind some past squeeze tests failed in a few months and gave nearly every stock a chance of zero. We ran those tests again with a steadier method. No result changed, and the chances shown today were never touched by the fault." },
