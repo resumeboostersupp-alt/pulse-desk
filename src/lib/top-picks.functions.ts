@@ -30,9 +30,17 @@ export const loadTopPicks = createServerFn({ method: "GET" }).handler(async (): 
     const [{ readShut }, { openPicks }] = await Promise.all([import("@/lib/shut-markets.server"), import("@/lib/shut-markets")]);
     // kpm156: version 2 of the outside view, in version 1's place, only while its switch is on. The kept picture, and the
     // record written from it, stay version 1's.
-    const two = await import("@/lib/kpm156/view2.server").then((m) => m.shownView2(sql)).catch(() => null);
+    // kpm164: these are read at once, and one row a bet at the newest prices held is made from version 2's list, only while
+    // that switch is on too. The stored list stays as it is: the record of the leans shown (kpm157) reads that one.
+    const [two, added, shut] = await Promise.all([
+      import("@/lib/kpm156/view2.server").then((m) => m.shownView2(sql)).catch(() => null),
+      import("@/lib/kpm164/one.server").then((m) => m.addedOn(sql)).catch(() => null),
+      readShut(sql),
+    ]);
     const best = two ? { ...two, records: read.view.best?.records } : read.view.best;
-    return { view: openPicks(best ? { ...read.view, best: heldSets(best, Date.now()) } : read.view, await readShut(sql)), unavailable: null };
+    const held = best ? heldSets(best, Date.now()) : null;
+    const shown = held && two && added ? await import("@/lib/kpm164/one.server").then((m) => m.oneShown(sql, held, added, shut)).catch(() => held) : held;
+    return { view: openPicks(shown ? { ...read.view, best: shown } : read.view, shut), unavailable: null };
   } catch (error) {
     return { view: null, unavailable: plainUnavailable(error, "The database did not answer.", "top-picks.functions.ts") };
   }

@@ -36,6 +36,7 @@ import { sameContract, type Picked } from "./kpm156/newest.ts";
 import type { StanceBalance } from "./bet-media/stance.ts";
 import type { BetRow } from "./top-picks.ts";
 import { SPECS } from "./bet-models/types.ts";
+import type { OneRow } from "./kpm164/one-row.ts";
 
 export const BEST_BETS_VERSION = 1;
 export type ReasonType = "lock-in" | "outside-view" | "model-flag" | "price-saving" | "divergence";
@@ -367,6 +368,8 @@ export type BestBet = {
   setLegs: string[];
   /** The listing the bet drawer opens. */
   drawer: { venue: VenueId; id: string };
+  /** kpm164: set when shown, while its switch is on (kpm164/one-row.ts). No stored list or record holds it. */
+  one?: OneRow;
 };
 
 export type SetAside = {
@@ -408,7 +411,7 @@ export type BestBetsHeader = {
 
 /** One reason's forward record as the page shows it (best-bets-record.ts ReasonRecord, kept loose here so this file imports nothing from it). */
 export type ReasonRecordView = { type: ReasonType; testId: string; state: "collecting" | "passed" | "no edge" | "too few"; judgeOn: string; written: number; first: number; graded: number; voided: number; hits: number; hitRate: number | null; mean: number | null; se: number | null; line: string };
-export type BestBetsPart = { v: 1; /** kpm156: 2 on a list made on the newest chance and price; absent on version 1's. */ view?: 2; /** kpm156: outcomes whose only outside figure is not counted, and why. */ notCounted?: Array<{ name: string; why: string }>; /** kpm5: BEST_ORDER; absent on a list made under the first order. */ order?: number; at: string; rows: BestBet[]; total: number; setAside: SetAside[]; header: BestBetsHeader; note: string | null; records?: ReasonRecordView[]; /** kpm5: kept pairs under $1 that are not lock-ins. Absent on a list kept before it. */ notLockIns?: NotLockIn[]; /** kpm2-b: keys of rows with a leg its exchange has said is not trading, worked out when the page is read; never stored. */ notTrading?: string[] };
+export type BestBetsPart = { v: 1; /** kpm156: 2 on a list made on the newest chance and price; absent on version 1's. */ view?: 2; /** kpm156: outcomes whose only outside figure is not counted, and why. */ notCounted?: Array<{ name: string; why: string }>; /** kpm164: when the additions this shown list was made with were worked out; absent on every stored list. */ one?: string; /** kpm5: BEST_ORDER; absent on a list made under the first order. */ order?: number; at: string; rows: BestBet[]; total: number; setAside: SetAside[]; header: BestBetsHeader; note: string | null; records?: ReasonRecordView[]; /** kpm5: kept pairs under $1 that are not lock-ins. Absent on a list kept before it. */ notLockIns?: NotLockIn[]; /** kpm2-b: keys of rows with a leg its exchange has said is not trading, worked out when the page is read; never stored. */ notTrading?: string[] };
 
 type Cand = Omit<BestBet, "rank" | "also" | "tested" | "lead"> & { merge: string; contract?: string };
 
@@ -477,7 +480,7 @@ export function mediaStale(m: Pick<MediaIn, "at">, now: number): boolean {
 /** A kept pair that adds to under $1 but is not called a lock-in, with what differs or cannot be confirmed (kpm5). */
 export type NotLockIn = { key: string; name: string; why: string };
 
-export type LockIn = { /** The rule check of a pair of questions; absent = not checked, so not a lock-in. */ check?: PairCheck | null; kind: string; venue: string; title: string; legs: Array<{ event: string; url: string }>; labels?: string[]; rule?: number | null; profit: number; outlay: number; checkedAt: string; url: string ; /** card3: days from the check to the last leg's close (bet-value.ts KeptLock). */ days?: number | null };
+export type LockIn = { /** The rule check of a pair of questions; absent = not checked, so not a lock-in. */ check?: PairCheck | null; kind: string; venue: string; title: string; legs: Array<{ event: string; url: string }>; labels?: string[]; rule?: number | null; profit: number; outlay: number; checkedAt: string; url: string ; /** card3: days from the check to the last leg's close (bet-value.ts KeptLock). */ days?: number | null; /** kpm164: a pair's two listings, and the exchange its Yes was bought on (bet-value.ts KeptLock). */ pair?: { kalshi: string; polymarket: string }; yesOn?: VenueId };
 export type Paths = ReadonlyMap<string, ReadonlyArray<readonly [number, number]>>;
 
 export type BestBetsInput = {
@@ -497,6 +500,8 @@ export type BestBetsInput = {
     pick: (rows: ReadonlyArray<OutsideRow>, f: Fact, other: Fact | undefined) => Picked;
     /** Every outcome looked at, with version 1's rows for it: what the forward record is written from. */
     seen?: (x: { f: Fact; rowsOne: ReadonlyArray<OutsideRow>; picked: Picked; view: OutsideView }) => void;
+    /** kpm164: a listing named in another row (`of`, that row's key), with the row it would have had. Told only: the list is the same with or without it. */
+    twin?: (x: { of: string; row: BestBet }) => void;
   };
 };
 
@@ -882,8 +887,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
   }
 
   // ---- one row per outcome and side: the strongest reason stands, the others are listed under it
-  const tier = (t: ReasonType) => R.order.indexOf(t);
-  const sorted = [...cands].sort((a, b) => tier(a.reason.type) - tier(b.reason.type) || Number(!!a.lean) - Number(!!b.lean) || Number(!!a.noFresh) - Number(!!b.noFresh) || b.score - a.score || (a.key < b.key ? -1 : 1));
+  const sorted = [...cands].sort(byPlace);
   const seen = new Map<string, BestBet>();
   const kept: BestBet[] = [];
   const perEvent = new Map<string, number>();
@@ -902,13 +906,14 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
     if (twin) {
       (twin.twins ??= []).push({ venue: c.leg.venue, id: c.leg.id, cost: c.leg.cost, quoteAt: c.leg.quoteAt, url: c.leg.url });
       seen.set(c.merge, twin);
+      input.newest?.twin?.({ of: twin.key, row: rowOf(c) });
       continue;
     }
     if (c.lean) leans += 1;
     else if (c.noFresh) noFresh += 1;
     else counts[c.reason.type] += 1;
-    const { merge: _merge, contract, ...rest } = c;
-    const row: BestBet = { ...rest, rank: 0, also: [], tested: testedOf(c), lead: leadOf(c) };
+    const { contract } = c;
+    const row = rowOf(c);
     seen.set(c.merge, row);
     const n = perEvent.get(c.eventKey) ?? 0;
     if (n >= R.perEvent) continue;
@@ -942,12 +947,21 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
   return { v: 1, ...(input.newest ? { view: 2 as const, ...(notCounted.length ? { notCounted } : {}) } : {}), order: BEST_ORDER, at: new Date(now).toISOString(), rows, total: kept.length, setAside: [...setAside].sort((a, b) => (b.pairAfterFees ?? -1) - (a.pairAfterFees ?? -1) || (a.key < b.key ? -1 : 1)), header, note: null, ...(notLockIns.length ? { notLockIns } : {}) };
 }
 
+/** The list's order: the reason, leans under flags, gaps with no fresh chance under the others, then the score. */
+export function byPlace(a: Pick<BestBet, "reason" | "lean" | "noFresh" | "score" | "key">, b: Pick<BestBet, "reason" | "lean" | "noFresh" | "score" | "key">): number {
+  const tier = (t: ReasonType) => BEST_BETS_RULE.order.indexOf(t);
+  return tier(a.reason.type) - tier(b.reason.type) || Number(!!a.lean) - Number(!!b.lean) || Number(!!a.noFresh) - Number(!!b.noFresh) || b.score - a.score || (a.key < b.key ? -1 : 1);
+}
+function rowOf({ merge: _merge, contract: _contract, ...rest }: Cand): BestBet {
+  return { ...rest, rank: 0, also: [], tested: testedOf(rest), lead: leadOf(rest) };
+}
+
 /** The part with nothing in it and a line saying why, for a picture built when the stored rows could not be read. */
 export function emptyBestBets(now: number, note: string): BestBetsPart {
   return { ...buildBestBets({ pairs: [], flags: [], outside: [], moved: [], media: new Map(), locks: [], facts: new Map(), paths: new Map() }, now), note };
 }
 
-function testedOf(c: Cand): Tested {
+function testedOf(c: Pick<Cand, "reason">): Tested {
   const t = c.reason.type;
   if (t === "lock-in") return untested(t, REASON_TESTS[t], "The sum is arithmetic on quotes; whether lock-ins listed here could be filled and settled as one bet is not yet recorded.");
   if (t === "outside-view") return untested(t, REASON_TESTS[t], "The outside view's own forward test is judged once on 2027-06-30.");
@@ -957,7 +971,7 @@ function testedOf(c: Cand): Tested {
 }
 
 /** What the row may say first. Firm wording only once its reason's test has passed; today none has. */
-function leadOf(c: Cand): string {
+function leadOf(c: Pick<Cand, "reason" | "leg">): string {
   if (c.reason.type === "lock-in") return "Lock-in as listed (untested)";
   if (c.reason.type === "price-saving") return `Cheapest ${c.leg.side === "yes" ? "Yes" : "No"}: ${VENUE[c.leg.venue]}`;
   return `Our lean: ${c.leg.side === "yes" ? "Yes" : "No"} (untested)`;

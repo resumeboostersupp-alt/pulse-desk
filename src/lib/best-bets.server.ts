@@ -113,7 +113,7 @@ export const seriesSources = (sql: Sql): Promise<SeriesSources | null> =>
   safe((sql.query(`select value from kv where key = $1`, [SERIES_SOURCES_KEY]) as Promise<Array<Record<string, unknown>>>).then((r) => asJson<SeriesSources>(r[0]?.value) ?? null), null as SeriesSources | null);
 
 /** kpm156: what version 2 of the outside view lays over the same stored rows. Absent: version 1, as it always was. */
-export type NewestIn = { reads: ReadonlyMap<string, HotQuote>; pick: NonNullable<BestBetsInput["newest"]>["pick"]; /** `oldPair`: whether version 1's own reader sets this listing beside the other exchange's. */ seen?: (x: Parameters<NonNullable<NonNullable<BestBetsInput["newest"]>["seen"]>>[0] & { oldPair: boolean }) => void };
+export type NewestIn = { reads: ReadonlyMap<string, HotQuote>; pick: NonNullable<BestBetsInput["newest"]>["pick"]; /** `oldPair`: whether version 1's own reader sets this listing beside the other exchange's. */ seen?: (x: Parameters<NonNullable<NonNullable<BestBetsInput["newest"]>["seen"]>>[0] & { oldPair: boolean }) => void; /** kpm164: told, never asked: the pairs and kept sets the list was made from, and each listing it named in another's row. */ made?: (x: { pairs: readonly PairIn[]; locks: readonly LockIn[] }) => void; twin?: NonNullable<BestBetsInput["newest"]>["twin"] };
 const together = (a: string | null, b: string | null, now: number): boolean => {
   const [x, y] = [Date.parse(a ?? ""), Date.parse(b ?? "")];
   return now - x < PAIR_HOURS * 3600_000 && now - y < PAIR_HOURS * 3600_000 && Math.abs(x - y) < PAIR_APART_SEC * 1000;
@@ -184,7 +184,8 @@ export async function buildBest(sql: Sql, flags: readonly BetRow[], now: number,
       else paths.set(k, [[t, v]]);
     }
   }
-  const part = buildBestBets({ pairs, flags, outside, moved, media, locks, facts, paths, ...(two ? { newest: { pick: two.pick, ...(two.seen ? { seen: (x) => two.seen!({ ...x, oldPair: oldPairs.has(`${x.f.venue}|${x.f.id}`) }) } : {}) } } : {}) }, now);
+  two?.made?.({ pairs, locks });
+  const part = buildBestBets({ pairs, flags, outside, moved, media, locks, facts, paths, ...(two ? { newest: { pick: two.pick, ...(two.twin ? { twin: two.twin } : {}), ...(two.seen ? { seen: (x) => two.seen!({ ...x, oldPair: oldPairs.has(`${x.f.venue}|${x.f.id}`) }) } : {}) } } : {}) }, now);
   // The picture keeps the widest set-aside pairs; the header carries the count of all of them.
   const marks = await ruleMarks(sql, part.rows.flatMap((r) => [r.leg, ...(r.second ? [r.second] : [])]));
   // kpm151: the outside view reads the day's first chance and the list's own price; where the site already held newer ones
