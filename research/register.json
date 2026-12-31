@@ -21919,6 +21919,37 @@
       "multipleTesting": "No new cell: months already judged, the same rules.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-tests3c-big-moves-and-squeeze-on-traded-prices'.",
       "entered": "2026-12-31 by the tests3-c builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-lag1-laggard-lists-companies-only",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T09:42Z",
+      "family": "lag1-2026-12-31",
+      "strategyMap": "rule",
+      "planItem": "Round lag1. Entered alone, before its code and before any list exists. Found by tests3-c on 2026-12-31 (research/tests/round3c.md).",
+      "amends": "Who can be on the lists of 2026-12-20-learn2-laggard-forward, and so of 2026-12-22-ratings6-lag-short-forward, which reads the same lists and their stored placebo names. Both entries stay as they are written. No list had been written when this was entered: the first is the list of the session of 2027-01-04, written once the session after it is stored.",
+      "defect": "Both entries speak of eligible US stocks. The code that makes the list leaves out SPY and listings on foreign exchanges, and nothing else. Bond funds, cash funds and share funds stay in. Many of them trail SPY almost by nature, so a list full of them could pass without showing any skill.",
+      "rule": "From the first list on, only companies' shares can be on a list. A listing is let in when all of these hold: (1) our own daily list of US securities (tables securities and security_ids, built from the exchanges' symbol files) held it on the list day as a common stock or an American depositary share; (2) it is not one of the kinds left out below; (3) the SEC's industry code for the company is kept here and is not a fund code, or, where its SEC filing list has not been read yet, the company's own SEC figures kept here show revenue. Everything else is left out and counted by kind. A listing whose kind is not known is left out, never let in.",
+      "kinds": {
+        "in": "Common stock, every class of it. American depositary shares of a company. Shares of property companies (REITs) and units of operating partnerships: they run a business and report revenue.",
+        "out": "Funds and exchange-traded notes. Preferred shares, warrants, units, rights and debt. Closed-end funds, and lenders set up as such funds (business development companies): by the exchange's mark, by the name, or because the SEC keeps no industry code for them. Blank-check companies: by the name, or SEC code 6770. Trusts that only pass money on, such as royalty trusts and commodity trusts. Paper backed by another company's debt.",
+        "codes": "SEC industry codes left out: 6722 and 6726 (funds), 6221 (commodity pools), 6189 (asset-backed paper), 6770 (blank checks); 6792 and 6795 only when the name says trust.",
+        "noCode": "A company whose SEC filing list was read and holds no industry code is left out, whatever its figures say.",
+        "mark": "A five-letter symbol ending in W, R, U, P, O, N or M is a warrant, right, unit or preferred share by Nasdaq's own spelling, and is left out also where the daily list calls it a stock."
+      },
+      "samePool": "The filter comes before the ranks. The ranks, the industry averages, the 300 names a list needs, the top tenth and the placebo names all come from the companies alone.",
+      "failSafe": "No list is written, and the next run tries again, when any of these holds: our list of US securities was last built more than 5 days before the list day; it holds fewer than 3,000 stocks and depositary shares for that day; the industry code or revenue is known for fewer than half of its stocks with enough history and trading; or fewer than 300 companies are left where there were 300 or more names before the filter. Such a day is not recorded as skipped, and the job's note gives the reason. If no run of the month has a sound source, the month has no list. A month with a sound source and under 300 eligible names is recorded as skipped, as before.",
+      "howJudgesKnow": "The two judges are not changed and need no new step. No list was written before this rule, so every list they read follows it. Each stored list also carries this entry's id and the counts by kind (detail.pool), so anyone can check it. The placebo names are stored in the same row, from the same companies. A stored list without this id would be a fault to report before judging.",
+      "unchanged": "The frozen model lg-1, its inputs, scores, thresholds and costs, the 300 names, the top tenth, the dates, the 120 sessions, grading, both bars, both judges and every older entry. Nothing is fitted or scored again.",
+      "modelsOwnData": "The code that made the model's data left out foreign listings only, so funds could be in the fit and in the published past figure. That stays as it is: this entry changes the live lists, not the model.",
+      "lookahead": "The kind of listing is read as our list held it on the list day, so a stock that stopped trading since is still in. The industry code and revenue are read as kept when the list is written, one session later or more: they say what a company is, not how its price moved. No later price or outcome is read.",
+      "alreadyKnown": "The tests3-c note, which says that nearly all names on a list drawn from saved prices are bond funds and funds like them. No count from the live site was read.",
+      "expected": "Written first. Of the listed tenth, 70% to 98% leave, most likely about nine in ten, nearly all of them funds. The pool falls by a third to two thirds. The new tenth holds more companies than before, since companies take the places of funds. A pass of either forward test becomes less likely: the easy part of trailing SPY is gone.",
+      "seenByVisitors": "No BUY changes on the day this is deployed, because no list is in force. From the first list on, the older rules (the stricter BUY, the best-buy formula, the marks) read the list as they were built to. They will meet more companies and no funds.",
+      "multipleTesting": "No new test and no new cell.",
+      "effective": "From the first list on. Not behind a switch.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-lag1-laggard-lists-companies-only'.",
+      "entered": "2026-12-31 by the lag1 builder, alone in its commit."
     }
   ]
 }
