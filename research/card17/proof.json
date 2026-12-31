@@ -1,0 +1,114 @@
+{
+ "delay": {
+  "2024-25": {
+   "matches": 380,
+   "within2days": 0.4,
+   "within7days": 0.753,
+   "medianDays": 2.9,
+   "worstDays": 33.9,
+   "noChangeSince": 0
+  },
+  "2025-26": {
+   "matches": 380,
+   "within2days": 0.174,
+   "within7days": 0.439,
+   "medianDays": 9.6,
+   "worstDays": 80.6,
+   "noChangeSince": 0
+  },
+  "2026-27": {
+   "matches": 170,
+   "within2days": 0.153,
+   "within7days": 0.353,
+   "medianDays": 30.6,
+   "worstDays": 51.6,
+   "noChangeSince": 50
+  }
+ },
+ "leagues": {
+  "Premier League": {
+   "matches": 380,
+   "datedBy28Dec": 170,
+   "withResult": 50,
+   "lastResult": "2026-09-20"
+  },
+  "Championship": {
+   "matches": 552,
+   "datedBy28Dec": 276,
+   "withResult": 95,
+   "lastResult": "2026-09-20"
+  },
+  "Bundesliga": {
+   "matches": 306,
+   "datedBy28Dec": 126,
+   "withResult": 36,
+   "lastResult": "2026-09-20"
+  },
+  "La Liga": {
+   "matches": 380,
+   "datedBy28Dec": 170,
+   "withResult": 69,
+   "lastResult": "2026-09-20"
+  },
+  "Serie A": {
+   "matches": 380,
+   "datedBy28Dec": 160,
+   "withResult": 50,
+   "lastResult": "2026-09-20"
+  },
+  "Ligue 1": {
+   "matches": 306,
+   "datedBy28Dec": 126,
+   "withResult": 45,
+   "lastResult": "2026-09-20"
+  },
+  "Eredivisie": {
+   "matches": 306,
+   "datedBy28Dec": 152,
+   "withResult": 63,
+   "lastResult": "2026-09-20"
+  },
+  "Liga Portugal": {
+   "matches": 306,
+   "datedBy28Dec": 144,
+   "withResult": 62,
+   "lastResult": "2026-09-20"
+  }
+ },
+ "week": {
+  "matchesASeason": 2916,
+  "weeksWithMatches": 39,
+  "median": 78,
+  "average": 71.1
+ },
+ "first": {
+  "all eight leagues, 15 in 100": {
+   "cardsADay": 1.52,
+   "2c": null,
+   "4c": "2030-11-27",
+   "6c": "2028-11-17",
+   "on 8 Jan 2028 at 4c": 0.162
+  },
+  "all eight, half the cards": {
+   "cardsADay": 0.76,
+   "2c": null,
+   "4c": "2034-04-06",
+   "6c": "2030-04-27",
+   "on 8 Jan 2028 at 4c": 0.078
+  },
+  "all eight, 30 in 100": {
+   "cardsADay": 3.05,
+   "2c": "2034-11-27",
+   "4c": "2029-02-17",
+   "6c": "2028-01-27",
+   "on 8 Jan 2028 at 4c": 0.341
+  },
+  "20 matches a week, 15 in 100": {
+   "cardsADay": 0.43,
+   "2c": null,
+   "4c": null,
+   "6c": "2032-10-17",
+   "on 8 Jan 2028 at 4c": 0.011
+  }
+ }
+}
