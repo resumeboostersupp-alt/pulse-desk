@@ -11,6 +11,7 @@
 // MAX_ANSWER_BYTES). The raw text is never stored. The Actions job computes the registered features and posts them back
 // (storeBatch). Pass 1 reads filings from 2018 on, company by company; pass 2 then reads 2001 to 2018.
 import { cleanPicked, type PickedRow } from "../trends/picked.ts";
+import { cleanNames, type NamesRow } from "../trends/report-names.ts";
 import { gzipSync } from "node:zlib";
 import { HISTORY_ASKED_TWICE, HISTORY_VERSION, HISTORY_WITH_SALES, cleanHistory, storedVersion, type HistoryRow } from "./history.ts";
 import { trueAccepted, trueAcceptedSql } from "./clock.ts";
@@ -518,6 +519,8 @@ export type StoreBatch = {
   history: Array<{ cik: string; rows: HistoryRow[] }>;
   /** earn12: the sentence that states doubt or weak controls, picked from the whole report (src/lib/trends/picked.ts); kept only while its switch is on. */
   said?: PickedRow[];
+  /** earn13: the few sentences that name another listed company (src/lib/trends/report-names.ts); kept only while its switch is on. */
+  names?: NamesRow[];
 };
 
 const ACC = /^\d{10}-\d{2}-\d{6}$/;
@@ -549,6 +552,7 @@ export function cleanBatch(raw: unknown): StoreBatch | null {
       return rows ? [{ cik: String(Number(x.cik)), rows }] : [];
     }),
     said: cleanPicked(arr<unknown>((b as { said?: unknown }).said)),
+    names: cleanNames(arr<unknown>((b as { names?: unknown }).names)),
   };
   return out;
 }
@@ -609,7 +613,8 @@ export async function storeBatch(sql: Sql, b: StoreBatch): Promise<Record<string
       history++;
     }
   const said = b.said?.length ? await (await import("../trends/picked.server.ts")).keepPicked(sql, b.said) : 0;
-  return { features, sections, changes, events, docs, ...(history ? { history } : {}), ...(said ? { said } : {}) };
+  const names = b.names?.length ? await (await import("../trends/report-names.server.ts")).keepNames(sql, b.names) : 0;
+  return { features, sections, changes, events, docs, ...(history ? { history } : {}), ...(said ? { said } : {}), ...(names ? { names } : {}) };
 }
 
 // ---------------------------------------------------------------- figures back to 2009 (buys2)

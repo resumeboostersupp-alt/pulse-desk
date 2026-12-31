@@ -22,6 +22,9 @@ import { guidanceClass } from "../src/lib/filings/guidance.ts";
 import { HISTORY_VERSION, cleanHistory, historyRows } from "../src/lib/filings/history.ts";
 import { measuresAt } from "../src/lib/filings/xbrl.ts";
 import { pickSaid } from "../src/lib/trends/picked.ts";
+import { pickNames } from "../src/lib/trends/report-names.ts";
+import { names as listedNames, plain } from "../src/lib/trends/store.server.ts";
+import { nameList } from "../src/lib/trends/who-names.ts";
 import { LM_PAGE, dictionaryLink, downloadUrl, parseLmDictionary, toneFeatures } from "../src/lib/filings/tone.ts";
 
 const BASE = process.env.SITE_BASE ?? "https://pulse-desk-kappa-two.vercel.app";
@@ -130,11 +133,11 @@ async function post(batch) {
 }
 
 function emptyBatch() {
-  return { version: VERSION, docs: [], features: [], sections: [], changes: [], events: [], history: [], said: [] };
+  return { version: VERSION, docs: [], features: [], sections: [], changes: [], events: [], history: [], said: [], names: [] };
 }
 /** Splits a batch so each post stays well under the site's 2 MB limit. */
 async function flush(b) {
-  const keys = ["docs", "features", "sections", "changes", "events", "history", "said"];
+  const keys = ["docs", "features", "sections", "changes", "events", "history", "said", "names"];
   let part = emptyBatch();
   let size = 0;
   for (const k of keys) {
@@ -154,6 +157,8 @@ async function flush(b) {
 
 /** earn2: the note reader.server.ts EARLY looks for: the paper is read once more in its company's order. */
 const EARLY = "read ahead of its turn";
+/** earn13: the names of listed companies to look for in a report; read once a run from the repository's own lists. */
+let LISTED = null;
 /** earn2: last year's paper, sent just before the new one: its sentence sets, to compare with when the state lacks them. Never kept in the state. */
 const lastYear = new Map(); // cik -> papers
 const memText = new Map(); // accession -> section texts of papers read this run (for changed sentences)
@@ -276,6 +281,12 @@ function processDoc(d, b, now) {
   // earn12: the sentence that states it, picked from the whole report, beside the registered events above, which stay as they are.
   // The site keeps it only while its own switch is on. A report read ahead of its turn is read again in its turn.
   if (!d.early && daysBetween(d.filed, now) <= CHANGES_WITHIN_DAYS) b.said.push({ accession: d.accession, cik: d.cik, form: d.form, filed: d.filed, ...pickSaid(d.text) });
+  // earn13: the few sentences that name another listed company. They need no earlier paper, so a report read ahead of its turn is not
+  // waited for. The site keeps them only while its own switch is on.
+  if (LISTED && daysBetween(d.filed, now) <= CHANGES_WITHIN_DAYS) {
+    const named = pickNames(d.text, LISTED, plain(d.symbol ?? ""), d.form);
+    if (named.said.length) b.names.push({ accession: d.accession, cik: d.cik, form: d.form, filed: d.filed, ...named });
+  }
   b.features.push({ accession: d.accession, cik: d.cik, entry_session: entry, f });
   b.sections.push({ accession: d.accession, section: "DOC", words: f.words_doc, sentences: docSet.size, sha: sha(d.text) });
   for (const [k, v] of Object.entries(secs)) b.sections.push({ accession: d.accession, section: k, words: words(v), sentences: secSets[k].size, sha: sha(v) });
@@ -331,6 +342,7 @@ async function main() {
   }
   const now = process.env.FILINGS_TEST_TODAY ?? new Date().toISOString().slice(0, 10);
   await loadDictionary();
+  LISTED = nameList([...(await listedNames())].map(([s, v]) => [s, v.name]));
   say(DICT ? `tone word lists: ${toneInfo.words} words (${toneInfo.source}, sha ${toneInfo.sha})` : toneInfo.note);
   // earn2: new papers first, until none waits (one quick "off" answer while that switch is off); then one facts call, then
   // the companies' back years until the window closes

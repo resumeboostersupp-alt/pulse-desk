@@ -36,6 +36,8 @@ export const SWITCHES = {
   // earn12 (src/lib/trends/signs.server.ts, src/lib/trends/picked.server.ts; research/earn/round12.md).
   "company-signs-said": { key: "company-signs-said-mode", name: "What companies write about doubt and weak controls", step: "turns in company reports", why: "no request: two more facts on Worth checking in company papers, each with the company's sentence; right 98 and 92 times in 100 on sentences kept apart; the labels on lists use the same finders; under 1 MB; feeds no BUY" },
   "report-said": { key: "report-said-mode", name: "The sentence that states it, picked from each new report", step: "filings", why: "no request: one row a company from reports the filings reader reads anyway, at most 4 MB, gone after 400 days; shown nowhere until its own test" },
+  // earn13 (src/lib/trends/report-names.server.ts, migration 0421; research/earn/round13.md).
+  "report-names": { key: "report-names-mode", name: "Sentences that name another listed company, from each new report", step: "filings", why: "no request: at most five sentences of a yearly and two of a quarterly report the filings reader reads anyway, at most 20 MB, gone after 400 days; shown nowhere until its own test" },
   // sent4 (src/lib/sent4/lines.server.ts; research/sent/round4.md).
   "fear-lines": { key: "fear-lines-mode", name: "Fear and big traders' bets, market by market", step: "none, read with the Sentiment tab", why: "no request and nothing stored: one line a market on the Sentiment tab, worked out from kept readings; feeds no BUY" },
   // sent5 (src/lib/sent5/keep.server.ts, src/lib/sent4/lines.server.ts; research/sent/round5.md).

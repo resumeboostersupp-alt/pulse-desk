@@ -337,6 +337,16 @@ export const DATASETS: readonly Dataset[] = [
     waiting: "built, off: owner decision (/api/jobs?mode=report-said-on)", waitsOn: "report-said-mode",
   },
   {
+    id: "report-names", name: "Sentences that name another listed company, from each new report", what: "For each company's newest yearly and newest quarterly report, the few sentences that name another listed company, such as a customer, a supplier, a partner or a rival. Kept for a test that is read from 15 April 2027, and shown nowhere before. At most 20 MB; a row goes after 400 days.",
+    tables: ["report_names"], newest: "select max(at) as newest from report_names", rule: { kind: "hours", hours: 24 * 14 },
+    validity: [
+      { id: "closed", text: "reports filed in 2023 or 2024, which stay closed", sql: "select count(*)::int as bad from report_names where filed between '2023-01-01' and '2024-12-31'", level: "red" },
+      { id: "whole", text: "reports with more than five sentences or one over 400 characters", sql: "select count(*)::int as bad from report_names where jsonb_array_length(said) > 5 or exists (select 1 from jsonb_array_elements(said) s where length(s->>2) > 400)", level: "red" },
+    ],
+    usedBy: "the test of who names whom only", source: "the reports the filings reader reads anyway (filings-features.yml); no request of its own",
+    waiting: "built, off: owner decision (/api/jobs?mode=report-names-on)", waitsOn: "report-names-mode",
+  },
+  {
     id: "report-words", name: "Words of yearly and quarterly reports", what: "How much of each report is new against the company's last four, and short passages about demand, prices, hiring, layoffs, backlog, supply, customers and going-concern doubt. Its finders are not tested yet, so nothing of it is shown.",
     tables: ["report_words"], kv: ["report-words"], newest: "select max(read_at) as newest from report_words", rule: { kind: "hours", hours: 96 },
     validity: [
