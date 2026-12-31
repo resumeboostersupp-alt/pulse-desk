@@ -141,6 +141,7 @@ const STATE_ROW: Array<{ state: VerdictState; label: string; color: string }> = 
   { state: "too few", label: "Too few", color: "var(--color-muted)" },
   { state: "void", label: "Void", color: "var(--color-muted)" },
   { state: "record", label: "Record", color: "var(--color-fg)" },
+  { state: "closed", label: "Not run", color: "var(--color-muted)" },
   { state: "open", label: "Open", color: "var(--color-muted)" },
 ];
 

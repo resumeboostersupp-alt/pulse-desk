@@ -1,0 +1,1003 @@
+{
+ "about": "Made by research/algo30/count.ts from the register, the ledger and the map. No stored row.",
+ "today": "2026-12-31",
+ "verdicts": {
+  "did not pass": 146,
+  "withdrawn": 1,
+  "too few to tell": 19,
+  "void": 14,
+  "running": 281,
+  "passed": 26,
+  "descriptive record": 211,
+  "passed in part": 38,
+  "not yet run": 67,
+  "will not be run": 3
+ },
+ "words": {
+  "lead": "Nothing here has yet been shown to make money after costs on new days.",
+  "lines": [
+   "Tests on new days: 197 running, 2 with an answer. None of those passed.",
+   "Tests on past days: 64 passed, in full or in part. 13 showed a better chance, 9 a gain after costs, each with a weak spot found since. 31 showed how big a move may be. The rest were checks.",
+   "A good chance is not yet a gain: the price may be just as good, and the fee comes on top."
+  ]
+ },
+ "count": {
+  "tests": 806,
+  "states": {
+   "pass": 26,
+   "part": 38,
+   "fail": 146,
+   "too few": 19,
+   "void": 15,
+   "record": 211,
+   "open": 348,
+   "closed": 3
+  },
+  "past": {
+   "money": 9,
+   "chance": 13,
+   "size of moves": 31,
+   "other": 11
+  },
+  "live": {
+   "money": 0,
+   "chance": 0,
+   "size of moves": 0,
+   "other": 0
+  },
+  "liveJudged": 2,
+  "liveOpen": 197,
+  "areas": [
+   {
+    "area": "Stocks and funds",
+    "past": {
+     "chance": 0,
+     "money": 5
+    },
+    "live": {
+     "chance": 0,
+     "money": 0
+    }
+   },
+   {
+    "area": "Commodities",
+    "past": {
+     "chance": 0,
+     "money": 2
+    },
+    "live": {
+     "chance": 0,
+     "money": 0
+    }
+   },
+   {
+    "area": "Currencies",
+    "past": {
+     "chance": 0,
+     "money": 0
+    },
+    "live": {
+     "chance": 0,
+     "money": 0
+    }
+   },
+   {
+    "area": "Bonds",
+    "past": {
+     "chance": 0,
+     "money": 0
+    },
+    "live": {
+     "chance": 0,
+     "money": 0
+    }
+   },
+   {
+    "area": "Coins",
+    "past": {
+     "chance": 0,
+     "money": 1
+    },
+    "live": {
+     "chance": 0,
+     "money": 0
+    }
+   },
+   {
+    "area": "Kalshi",
+    "past": {
+     "chance": 1,
+     "money": 1
+    },
+    "live": {
+     "chance": 0,
+     "money": 0
+    }
+   },
+   {
+    "area": "Polymarket",
+    "past": {
+     "chance": 1,
+     "money": 0
+    },
+    "live": {
+     "chance": 0,
+     "money": 0
+    }
+   },
+   {
+    "area": "Sports",
+    "past": {
+     "chance": 4,
+     "money": 1
+    },
+    "live": {
+     "chance": 0,
+     "money": 0
+    }
+   },
+   {
+    "area": "Weather",
+    "past": {
+     "chance": 6,
+     "money": 1
+    },
+    "live": {
+     "chance": 0,
+     "money": 0
+    }
+   },
+   {
+    "area": "Player props",
+    "past": {
+     "chance": 2,
+     "money": 0
+    },
+    "live": {
+     "chance": 0,
+     "money": 0
+    }
+   }
+  ]
+ },
+ "guesses": {
+  "total": {
+   "name": "All",
+   "guesses": 79,
+   "right": 69,
+   "said": 80,
+   "came": 87
+  },
+  "tens": [
+   {
+    "name": "50 to 59",
+    "guesses": 7,
+    "right": 5,
+    "said": 51,
+    "came": 71
+   },
+   {
+    "name": "60 to 69",
+    "guesses": 7,
+    "right": 5,
+    "said": 64,
+    "came": 71
+   },
+   {
+    "name": "70 to 79",
+    "guesses": 19,
+    "right": 14,
+    "said": 75,
+    "came": 74
+   },
+   {
+    "name": "80 to 89",
+    "guesses": 16,
+    "right": 15,
+    "said": 83,
+    "came": 94
+   },
+   {
+    "name": "90 or more",
+    "guesses": 30,
+    "right": 30,
+    "said": 93,
+    "came": 100
+   }
+  ],
+  "areas": [
+   {
+    "name": "Stocks",
+    "guesses": 25,
+    "right": 24,
+    "said": 85,
+    "came": 96
+   },
+   {
+    "name": "Commodities, currencies and bonds",
+    "guesses": 10,
+    "right": 10,
+    "said": 90,
+    "came": 100
+   },
+   {
+    "name": "Coins",
+    "guesses": 14,
+    "right": 12,
+    "said": 75,
+    "came": 86
+   },
+   {
+    "name": "Sports",
+    "guesses": 30,
+    "right": 23,
+    "said": 76,
+    "came": 77
+   }
+  ]
+ },
+ "next": [
+  {
+   "day": "2027-06-30",
+   "ask": "Is our 15-minute Bitcoin chance closer than Kalshi's price?",
+   "yes": "The Bitcoin card says so, with the count.",
+   "no": "The card says it was not.",
+   "main": true,
+   "money": false,
+   "ids": [
+    "2026-12-26-bp4-btc15-exchange-quote-forward"
+   ],
+   "count": "Once 500 cases are in",
+   "again": null
+  },
+  {
+   "day": "2027-01-08",
+   "ask": "Does late news about players make our football chances worse than the price?",
+   "yes": "Faster news is worth looking for.",
+   "no": "We work on other things first.",
+   "main": false,
+   "money": false,
+   "ids": [
+    "2026-12-27-bp9-props-late-news-worth-forward"
+   ],
+   "count": null,
+   "again": "2027-01-15"
+  },
+  {
+   "day": "2027-01-13",
+   "ask": "Are our football chances better when they count a teammate who may not play?",
+   "yes": "They may use it, if the test of player roles passes too.",
+   "no": "Nothing changes on the site.",
+   "main": false,
+   "money": false,
+   "ids": [
+    "2026-12-27-bp8-props-role-questionable-forward"
+   ],
+   "count": null,
+   "again": "2027-01-28"
+  },
+  {
+   "day": "2027-01-18",
+   "ask": "Does the US weather service's own mix of forecasts give better chances in more cities?",
+   "yes": "A second test, on our Weather page's own cities, decides about the page.",
+   "no": "Nothing changes on the site.",
+   "main": false,
+   "money": false,
+   "ids": [
+    "2026-12-27-src7-weather-more-stations-nbm-forward"
+   ],
+   "count": null,
+   "again": "2027-02-08"
+  },
+  {
+   "day": "2027-01-20",
+   "ask": "Do weather prices later move our way?",
+   "yes": "An early sign of where to look. No chance changes.",
+   "no": "Nothing changes on the site.",
+   "main": false,
+   "money": false,
+   "ids": [
+    "2026-12-27-algo3-clv-leads-weather-forward"
+   ],
+   "count": null,
+   "again": null
+  },
+  {
+   "day": "2027-01-27",
+   "ask": "Do football player prices later move our way?",
+   "yes": "An early sign of where to look. No chance changes.",
+   "no": "Nothing changes on the site.",
+   "main": false,
+   "money": false,
+   "ids": [
+    "2026-12-27-algo3-clv-leads-props-forward"
+   ],
+   "count": null,
+   "again": null
+  },
+  {
+   "day": "2027-02-15",
+   "ask": "Do three small changes make our weather chances better?",
+   "yes": "It may be used on the site, after one more yes from us.",
+   "no": "They are dropped.",
+   "main": false,
+   "money": false,
+   "ids": [
+    "2026-12-24-models1-weather-nws-blend-forward",
+    "2026-12-24-weak3-weather-sharpened-forward",
+    "2026-12-24-weak4-weather-observed-today-forward"
+   ],
+   "count": null,
+   "again": null
+  },
+  {
+   "day": "2027-02-16",
+   "ask": "Are our football chances better with a player's role, bookmakers' lines or a count of throws?",
+   "yes": "It may be used on the site, after one more yes from us.",
+   "no": "They are dropped.",
+   "main": false,
+   "money": false,
+   "ids": [
+    "2026-12-26-bp2-props-role-forward",
+    "2026-12-26-bp3-props-book-forward",
+    "2026-12-26-bp3-props-count-forward"
+   ],
+   "count": null,
+   "again": null
+  },
+  {
+   "day": "2027-02-17",
+   "ask": "Do our football player chances beat the price after fees?",
+   "yes": "We may ask to make them a BUY. No amount yet.",
+   "no": "They stay off the BUY list.",
+   "main": true,
+   "money": false,
+   "ids": [
+    "2026-12-28-bp13-props-after-fees-forward"
+   ],
+   "count": null,
+   "again": "2027-11-17"
+  },
+  {
+   "day": "2027-03-15",
+   "ask": "Does the US weather service's own mix of forecasts make our weather chances better?",
+   "yes": "It may be used on the site, after one more yes from us.",
+   "no": "Nothing changes on the site.",
+   "main": false,
+   "money": false,
+   "ids": [
+    "2026-12-26-bp5-weather-nbm-centre-forward"
+   ],
+   "count": null,
+   "again": null
+  },
+  {
+   "day": "2027-03-31",
+   "ask": "Do our weather chances beat the price after fees?",
+   "yes": "We may ask to make them a BUY. No amount yet.",
+   "no": "They stay off the BUY list.",
+   "main": true,
+   "money": false,
+   "ids": [
+    "2026-12-28-bp13-weather-after-fees-forward",
+    "2026-12-28-algo9-weather-morning-after-fees-forward"
+   ],
+   "count": null,
+   "again": "2027-06-30"
+  },
+  {
+   "day": "2027-04-20",
+   "ask": "Do our Bitcoin and Ether chances beat the price after fees?",
+   "yes": "We may ask to make them a BUY. No amount yet.",
+   "no": "They stay marked untested.",
+   "main": true,
+   "money": false,
+   "ids": [
+    "2026-12-30-kpm158-coins-own-chance-forward"
+   ],
+   "count": null,
+   "again": "2027-07-20"
+  },
+  {
+   "day": "2027-05-01",
+   "ask": "Do our hockey chances beat the price after fees, before and during a game?",
+   "yes": "They lose the words 'not tested yet'.",
+   "no": "They say they did not pass.",
+   "main": true,
+   "money": false,
+   "ids": [
+    "2026-12-30-algo29-score-buys-nhl-forward",
+    "2026-12-30-algo29-before-start-nhl-forward"
+   ],
+   "count": null,
+   "again": null
+  },
+  {
+   "day": "2027-05-15",
+   "ask": "Does following bookmakers' lines on games beat the price after fees?",
+   "yes": "That kind of BUY may lose the words 'not tested yet'.",
+   "no": "It says it did not pass.",
+   "main": true,
+   "money": false,
+   "ids": [
+    "2026-12-31-kpm166-game-lines-forward"
+   ],
+   "count": null,
+   "again": "2027-09-15"
+  },
+  {
+   "day": "2027-06-30",
+   "ask": "Do the BUYs on Kalshi and Polymarket make money after fees?",
+   "yes": "That kind of BUY loses the words 'not tested yet'.",
+   "no": "It says it did not pass.",
+   "main": true,
+   "money": false,
+   "ids": [
+    "2026-12-14-bets5-verdict-forward",
+    "2026-12-12-bestbets-model-forward",
+    "2026-12-12-bestbets-outside-forward"
+   ],
+   "count": null,
+   "again": null
+  },
+  {
+   "day": "2027-06-30",
+   "ask": "Do our stock BUYs do better than the whole market after costs?",
+   "yes": "That kind of BUY counts as tested.",
+   "no": "It says it did not pass.",
+   "main": true,
+   "money": false,
+   "ids": [
+    "2026-12-14-learn1-wl-model-forward",
+    "2026-12-14-signals1-indicator-rule-forward",
+    "2026-12-21-screener4-best-buys-forward"
+   ],
+   "count": null,
+   "again": null
+  },
+  {
+   "day": "2027-07-01",
+   "ask": "Do the practice bets on hockey make money after fees?",
+   "yes": "That kind may show an amount of money.",
+   "no": "It stays practice only, at $0.",
+   "main": true,
+   "money": true,
+   "ids": [
+    "2026-12-31-kpm159-practice-cards-forward"
+   ],
+   "count": null,
+   "again": null
+  },
+  {
+   "day": "2028-01-08",
+   "ask": "Do the practice bets on Bitcoin and Ether make money after fees?",
+   "yes": "That kind may show an amount of money.",
+   "no": "It stays practice only, at $0.",
+   "main": true,
+   "money": true,
+   "ids": [
+    "2026-12-31-card1-coin-cards-forward"
+   ],
+   "count": null,
+   "again": null
+  },
+  {
+   "day": "2028-07-01",
+   "ask": "Do the practice bets on NBA games make money after fees?",
+   "yes": "That kind may show an amount of money.",
+   "no": "It stays practice only, at $0.",
+   "main": true,
+   "money": true,
+   "ids": [
+    "2026-12-31-card7-nba-cards-forward"
+   ],
+   "count": null,
+   "again": null
+  }
+ ],
+ "passes": [
+  {
+   "id": "2026-12-02-weather-bias-correction",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "chance",
+   "areas": [
+    "Weather"
+   ]
+  },
+  {
+   "id": "2026-12-02-swing-size-forecast",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-02-range-calibration",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-02-xasset-comovement-discover-confirm",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-02-xasset-swing-within-v2",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-02-levels-wait-or-now",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "other",
+   "areas": [
+    "Bonds"
+   ]
+  },
+  {
+   "id": "2026-12-02-stock-fund-range-repair",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-02-devig-method",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "chance",
+   "areas": [
+    "Sports"
+   ]
+  },
+  {
+   "id": "2026-12-02-cheap-stock-jump",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-02-entry-all-at-once-or-spread",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "other",
+   "areas": [
+    "Stocks and funds"
+   ]
+  },
+  {
+   "id": "2026-12-02-exploder-anatomy",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-02-price-target-12m",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-02-rule-sweep",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "money",
+   "areas": [
+    "Stocks and funds"
+   ]
+  },
+  {
+   "id": "2026-12-02-earnings-beat",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "other",
+   "areas": []
+  },
+  {
+   "id": "2026-12-05-options-lean-history",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "other",
+   "areas": [
+    "Stocks and funds"
+   ]
+  },
+  {
+   "id": "2026-12-05-breakout-rules-history",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-06-h9-maker-taker-split",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "money",
+   "areas": [
+    "Kalshi",
+    "Sports",
+    "Weather"
+   ]
+  },
+  {
+   "id": "2026-12-07-catalyst-range-coverage",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-07-squeeze-setup-history",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-07-crypto-drivers-history",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-07-catalyst-size-history",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-07-squeeze-v2-history",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-07-sentiment-gauges-history",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "other",
+   "areas": [
+    "Stocks and funds"
+   ]
+  },
+  {
+   "id": "2026-12-07-combined-passed-signals-history",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-07-crypto-dev-history",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "money",
+   "areas": [
+    "Coins"
+   ]
+  },
+  {
+   "id": "2026-12-07-explosive-v3-history",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-07-explosive-assets-history",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-07-squeeze-rebuilt-history",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-07-explosive-direction-logit-history",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "money",
+   "areas": [
+    "Commodities"
+   ]
+  },
+  {
+   "id": "2026-12-07-history-extremes",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "money",
+   "areas": [
+    "Stocks and funds"
+   ]
+  },
+  {
+   "id": "2026-12-07-history-seasonality",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "money",
+   "areas": [
+    "Stocks and funds"
+   ]
+  },
+  {
+   "id": "2026-12-07-squeeze-rebuilt-placebo-v2",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-08-squeeze-v3-direction-history",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-08-explosive4-stocks-history",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-08-sw2-horizons-history",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-08-revgrowth-c-next-quarter-range-history",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "other",
+   "areas": []
+  },
+  {
+   "id": "2026-12-12-m5-conformal-stocks-history",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-12-m5-conformal-assets-history",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-13-m5-vol-panel-history",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-13-m5-regime-history",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-13-m5-commodity-hp-history",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "money",
+   "areas": [
+    "Commodities"
+   ]
+  },
+  {
+   "id": "2026-12-13-catalysts4-event-study",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-14-bb-squeeze-expansion-history",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-14-m6-next-open-rescore",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-14-m7-cheap-arms-vol-matched",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-14-m9-explosive4-earnings-short-ablation",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "size of moves",
+   "areas": []
+  },
+  {
+   "id": "2026-12-20-media7-scorer-v4",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "other",
+   "areas": []
+  },
+  {
+   "id": "2026-12-20-learn5-best-buy-formula",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "money",
+   "areas": [
+    "Stocks and funds"
+   ]
+  },
+  {
+   "id": "2026-12-21-learn8-formula-fair-ties",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "money",
+   "areas": [
+    "Stocks and funds"
+   ]
+  },
+  {
+   "id": "2026-12-28-algo5-input-census-history",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "chance",
+   "areas": [
+    "Weather"
+   ]
+  },
+  {
+   "id": "2026-12-28-algo6-weather-joint-history",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "chance",
+   "areas": [
+    "Weather"
+   ]
+  },
+  {
+   "id": "2026-12-28-algo6-weather-ranges-history",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "chance",
+   "areas": [
+    "Weather"
+   ]
+  },
+  {
+   "id": "2026-12-28-algo6-props-shape-history",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "chance",
+   "areas": [
+    "Player props"
+   ]
+  },
+  {
+   "id": "2026-12-28-algo7-weather-run-age-history",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "chance",
+   "areas": [
+    "Weather"
+   ]
+  },
+  {
+   "id": "2026-12-28-algo7-props-line-refresh-history",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "chance",
+   "areas": [
+    "Player props"
+   ]
+  },
+  {
+   "id": "2026-12-28-algo8-weather-morning-write-history",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "chance",
+   "areas": [
+    "Weather"
+   ]
+  },
+  {
+   "id": "2026-12-30-rise1-bar-fields-against-yahoo",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "other",
+   "areas": []
+  },
+  {
+   "id": "2026-12-30-buytest2-bench-check-v2",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "other",
+   "areas": []
+  },
+  {
+   "id": "2026-12-30-strat1-closes-bench-check",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "other",
+   "areas": []
+  },
+  {
+   "id": "2026-12-30-strat2-bond-line-check",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "other",
+   "areas": []
+  },
+  {
+   "id": "2026-12-30-algo29-score-chance-history",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "chance",
+   "areas": [
+    "Sports"
+   ]
+  },
+  {
+   "id": "2026-12-30-algo29-before-start-history",
+   "verdict": "passed in part",
+   "days": "past",
+   "kind": "chance",
+   "areas": [
+    "Sports"
+   ]
+  },
+  {
+   "id": "2026-12-30-kpm158-coins-own-chance-history",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "chance",
+   "areas": [
+    "Kalshi",
+    "Polymarket"
+   ]
+  },
+  {
+   "id": "2026-12-31-card7-nba-before-start-history",
+   "verdict": "passed",
+   "days": "past",
+   "kind": "chance",
+   "areas": [
+    "Sports"
+   ]
+  }
+ ]
+}

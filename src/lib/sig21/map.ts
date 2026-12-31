@@ -41,6 +41,7 @@ export const EMPTY: readonly Why[] = [
   ["SUP", "F B", "nosense", "a fund's shares are made and cancelled on demand"],
   ["CARRY", "S", "nodata", "the dividends kept for a study are not split by company size, and small payers are few"],
   ["CARRY", "F B", "nodata", "no dated record of what each fund paid, or of bond yields, is kept where a study can read it"],
+  ["CARRY", "C", "nodata", "past prices for later delivery are not kept, so the one test written down was closed without a run"],
   ["CARRY", "K", "nodata", "no funding-rate history is kept where a study can read it"],
   ["POS", "F", "nodata", "short interest is kept for companies; its cover of funds has not been checked"],
   ["POS", "X K B", "nodata", "no history of futures traders' positions is kept where a study can read it"],
@@ -130,7 +131,7 @@ export function placementOf(e: Entry): Placement {
 const PASS: readonly Verdict[] = ["passed", "passed in part"];
 const NONE: readonly Verdict[] = ["void", "too few to tell", "withdrawn"];
 export function stateOf(tests: readonly CellTest[]): State | null {
-  const real = tests.filter((t) => t.verdict !== "descriptive record" && t.verdict !== "see results file");
+  const real = tests.filter((t) => t.verdict !== "descriptive record" && t.verdict !== "see results file" && t.verdict !== "will not be run");
   if (!real.length) return null;
   const has = (ms: readonly Measure[], vs: readonly Verdict[]) => real.some((t) => ms.includes(t.measure) && vs.includes(t.verdict));
   if (has(["after"], PASS)) return "passed";

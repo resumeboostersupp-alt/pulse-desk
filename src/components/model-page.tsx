@@ -479,7 +479,7 @@ const BUCKETS: Array<{ id: Bucket | "all"; label: string }> = [
   { id: "part", label: "Passed in part" },
   { id: "failed", label: "Did not pass" },
   { id: "too few", label: "Too few to tell" },
-  { id: "void", label: "Void or withdrawn" },
+  { id: "void", label: "Void, withdrawn or closed" },
   { id: "record", label: "Records" },
   { id: "open", label: "Running" },
   { id: "unrun", label: "Not yet run" },
@@ -495,6 +495,7 @@ const VERDICT_PILL: Record<Verdict, { bucket: Bucket; tone: PillTone; label: str
   "descriptive record": { bucket: "record", tone: "accent", label: "Record, no pass or fail" },
   running: { bucket: "open", tone: "muted", label: "Running" },
   "not yet run": { bucket: "unrun", tone: "muted", label: "Not yet run" },
+  "will not be run": { bucket: "void", tone: "muted", label: "Will not be run" },
   "see results file": { bucket: "open", tone: "muted", label: "Not settled yet" },
 };
 const VERDICT_MEANING: Partial<Record<Verdict, string>> = {
@@ -503,6 +504,7 @@ const VERDICT_MEANING: Partial<Record<Verdict, string>> = {
   withdrawn: "A later entry found a fault in its measure and withdrew its result.",
   "descriptive record": "Published whatever it shows: a record with no pass or fail.",
   running: "A forward record: it fills over time and decides nothing until its count is reached.",
+  "will not be run": "Closed without a run, because what it needs is not held. Neither a pass nor a fail; it still counts as a try where many tests are corrected for.",
   "not yet run": "Written down, with its pass rule, before any data was read; it has not been run yet, so it has decided nothing.",
 };
 
@@ -525,6 +527,7 @@ function ledgerSummary(tests: RegisteredTest[]): string {
     of("descriptive record").length ? `${plural(of("descriptive record").length, "is a descriptive record", "are descriptive records")} with no pass or fail` : "",
     of("running").length ? `${plural(of("running").length, "is a forward record", "are forward records")} still running` : "",
     of("not yet run").length ? `${plural(of("not yet run").length, "is written down but not yet run", "are written down but not yet run")}` : "",
+    of("will not be run").length ? `${of("will not be run").length} will not be run` : "",
     of("see results file").length ? `${of("see results file").length} cannot be settled from ${of("see results file").length === 1 ? "its file" : "their files"}` : "",
   ].filter(Boolean);
   const parts = [

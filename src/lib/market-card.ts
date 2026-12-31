@@ -596,6 +596,7 @@ export function verdictPill(verdict: string): { tone: Tone; text: string } {
     case "withdrawn": return { tone: "muted", text: "Withdrawn" };
     case "descriptive record": return { tone: "muted", text: "A record, no verdict" };
     case "running": return { tone: "muted", text: "Running, not yet decided" };
+    case "will not be run": return { tone: "muted", text: "Will not be run" };
     case "not yet run": return { tone: "muted", text: "Not yet run" };
     default: return { tone: "muted", text: "See the Tests page" };
   }

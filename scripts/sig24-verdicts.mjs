@@ -232,7 +232,7 @@ export async function build() {
   for (const e of entries) {
     if (!strategy.has(e.id)) continue;
     const v = (await verdictFor(e.id, all)).verdict, short = e.id.slice(11), h = hand.get(short);
-    if (["running", "not yet run", "descriptive record", "see results file"].includes(v)) { out.push({ id: e.id, strategy: strategy.get(e.id), ledger: v, call: "untested", why: v === "running" ? "Its test is running" : v === "not yet run" ? "Written down, not run" : "A record without a pass or fail" }); continue; }
+    if (["running", "not yet run", "will not be run", "descriptive record", "see results file"].includes(v)) { out.push({ id: e.id, strategy: strategy.get(e.id), ledger: v, call: "untested", why: v === "running" ? "Its test is running" : v === "not yet run" ? "Written down, not run" : "A record without a pass or fail" }); continue; }
     if (!h) { missing.push(`${e.id} (${v})`); continue; }
     used.add(short);
     const row = { id: e.id, strategy: strategy.get(e.id), ledger: v, call: WORDS[h.call], why: h.why };
