@@ -8,6 +8,7 @@ import { NBA_FIRST, nbaMore } from "../card7/words.ts";
 import { NFL_FIRST, nflMore } from "../card8/words.ts";
 import { MLB_FIRST, mlbMore } from "../card10/words.ts";
 import { LINE_FIRST, lineMore, lineWhy } from "../card2/words.ts";
+import { pastShare, wxFirst, wxMore, wxWhy } from "../card13/words.ts";
 
 export const TITLE = "What to bet on";
 export const HELP = { name: "National Problem Gambling Helpline (US)", phone: "1-800-697-3738", tel: "tel:+18006973738", url: "https://www.ncpgambling.org/help-treatment/" } as const;
@@ -45,11 +46,11 @@ export function closedCard(c: Card, mine: Practice | null = null): Closed {
     : c.state === "BET" ? (mine == null ? "This kind made money in its test, so it may be real money. It can still lose. To see an amount, open \"Your budget and loss limit\" below." : mine.shares > 0 ? `${usd(mine.cost)} of real money at most. You can lose all of it.` : "$0. Your budget or loss limit leaves no room.")
     : `$0 of real money: not proven yet. For practice, buy nothing: write down ${usd(a.cost)} out of a made-up $${RULE.practice}. You can lose all ${usd(a.cost)}.`;
   return {
-    state: c.state, note: (c.state === "PASS" && c.stateWhy ? `Skip this one. ${c.stateWhy}` : c.stateWhy) ?? (c.score && (c.state === "BET" || c.state === "PRACTICE ONLY") ? `Game on: ${c.score}. This card is good only at this score.` : c.coin && (c.state === "BET" || c.state === "PRACTICE ONLY") ? checkFirst(c.coin) : isNba(c.kind) && (c.state === "BET" || c.state === "PRACTICE ONLY") ? NBA_FIRST : isNfl(c.kind) && (c.state === "BET" || c.state === "PRACTICE ONLY") ? NFL_FIRST : isMlb(c.kind) && (c.state === "BET" || c.state === "PRACTICE ONLY") ? MLB_FIRST : c.line && (c.state === "BET" || c.state === "PRACTICE ONLY") ? LINE_FIRST : null), what: `${c.what} ${c.state === "PASS" || c.state === "DONE" ? "The pick was" : "Pick"} ${c.pick} on ${venueName(c.venue)}.`,
+    state: c.state, note: (c.state === "PASS" && c.stateWhy ? `Skip this one. ${c.stateWhy}` : c.stateWhy) ?? (c.score && (c.state === "BET" || c.state === "PRACTICE ONLY") ? `Game on: ${c.score}. This card is good only at this score.` : c.coin && (c.state === "BET" || c.state === "PRACTICE ONLY") ? checkFirst(c.coin) : isNba(c.kind) && (c.state === "BET" || c.state === "PRACTICE ONLY") ? NBA_FIRST : isNfl(c.kind) && (c.state === "BET" || c.state === "PRACTICE ONLY") ? NFL_FIRST : isMlb(c.kind) && (c.state === "BET" || c.state === "PRACTICE ONLY") ? MLB_FIRST : c.line && (c.state === "BET" || c.state === "PRACTICE ONLY") ? LINE_FIRST : c.weather && (c.state === "BET" || c.state === "PRACTICE ONLY") ? wxFirst(c.weather) : null), what: `${c.what} ${c.state === "PASS" || c.state === "DONE" ? "The pick was" : "Pick"} ${c.pick} on ${venueName(c.venue)}.`,
     pay: c.state === "PASS" ? `Nothing now. Before, we said up to ${cents(c.limit)} a share, when it cost ${cents(c.price)}.`
       : c.state === "DONE" ? `Nothing now. We had said up to ${cents(c.limit)} a share, when it cost ${cents(c.price)}.`
       : `${cents(c.limit)} a share. It was ${cents(c.price)} at ${clockWords(Date.parse(c.priceAt))} (New York). A share pays $1 if right, $0 if wrong.`,
-    amount, why: c.state === "PASS" ? "What we said before no longer holds. A new look may bring a new card." : c.state === "DONE" ? `${c.coin ? "The time is up" : "The game is over"}, so there is nothing left to pick.` : `${c.line ? lineWhy(say(t.a), t.of) : `We think this pick is right about ${say(t.a)} in ${t.of}.`} At ${cents(c.price)} plus the fee, it must be right about ${say(t.b)} in ${t.of} to get your money back.${t.a / t.of < 0.5 ? " It is more likely wrong than right, but the price is low." : ""}`,
+    amount, why: c.state === "PASS" ? "What we said before no longer holds. A new look may bring a new card." : c.state === "DONE" ? `${c.coin ? "The time is up" : c.weather ? "The day is over" : "The game is over"}, so there is nothing left to pick.` : c.weather ? wxWhy(say(timesOf(need, 100)), c.price) : `${c.line ? lineWhy(say(t.a), t.of) : `We think this pick is right about ${say(t.a)} in ${t.of}.`} At ${cents(c.price)} plus the fee, it must be right about ${say(t.b)} in ${t.of} to get your money back.${t.a / t.of < 0.5 ? " It is more likely wrong than right, but the price is low." : ""}`,
   };
 }
 
@@ -58,24 +59,24 @@ export type More = { label: string; text: string };
 export type SoFar = { cards: number; games: number; over: number };
 /** Everything behind "Show me more". */
 export function moreOf(c: Card, now: number, soFar: SoFar | null, mine: Practice | null = null): More[] {
-  const a = c.state === "BET" && mine?.shares ? mine : c.practice, live = openKind(c.kind)?.live === true, t = inTen(c.near, c.far), run = usualLosingRun(c.chance);
-  const lose = timesOf(1 - c.chance, 10), hours = c.endsAt ? (Date.parse(c.endsAt) - now) / 3600_000 : null;
+  const a = c.state === "BET" && mine?.shares ? mine : c.practice, live = openKind(c.kind)?.live === true, t = inTen(c.near, c.far), right = c.weather ? pastShare(c.price) : c.chance, run = usualLosingRun(right);
+  const lose = timesOf(1 - right, 10), hours = c.endsAt ? (Date.parse(c.endsAt) - now) / 3600_000 : null;
   const tied = hours == null ? "Until the game is over and the exchange pays." : hours > 24 * 365 ? `More than a year. The money is stuck until then unless you sell.` : hours > 24 * 60 ? `About ${Math.round(hours / 730)} months. The money is stuck until then unless you sell.` : hours > 36 ? `About ${Math.round(hours / 24)} days.` : "Less than two days.";
-  const made = c.state === "BET" && mine?.shares ? "" : "Made-up money: ", coin = c.coin ? coinMore(c, c.coin) : null, nba = isNba(c.kind) ? nbaMore(cents(c.limit)) : isNfl(c.kind) ? nflMore(cents(c.limit)) : isMlb(c.kind) ? mlbMore(cents(c.limit)) : null, line = c.line ? lineMore(c, c.line) : null;
+  const made = c.state === "BET" && mine?.shares ? "" : "Made-up money: ", coin = c.coin ? coinMore(c, c.coin) : null, nba = isNba(c.kind) ? nbaMore(cents(c.limit)) : isNfl(c.kind) ? nflMore(cents(c.limit)) : isMlb(c.kind) ? mlbMore(cents(c.limit)) : null, line = c.line ? lineMore(c, c.line) : null, wx = c.weather ? wxMore(c, c.weather) : null;
   return [
     { label: "If you are wrong", text: `${made}you lose ${usd(a.cost)}. That is ${a.shares} ${a.shares === 1 ? "share" : "shares"}, fee included.` },
     { label: "If you are right", text: `${made}you win ${usd(a.win)} on top of your ${usd(a.cost)}. The fee is already taken off.` },
     ...(pays(c) >= RULE.payout - 1e-9 ? [{ label: "Big payout, small chance", text: `It pays about ${Math.floor(pays(c) * 10) / 10} times the cost. Expect it to lose about ${say(lose)} in 10.` }] : []),
-    { label: "How sure are we", text: `Not very. The true number could be anywhere from ${Math.min(t.a, t.b)} to ${Math.max(t.a, t.b)} times in ${t.of}. We use the worst end to set the most to pay.${coin || nba || line ? ` ${(coin ?? nba ?? line)!.lean}` : ""}` },
+    { label: "How sure are we", text: wx ? wx.sure : `Not very. The true number could be anywhere from ${Math.min(t.a, t.b)} to ${Math.max(t.a, t.b)} times in ${t.of}. We use the worst end to set the most to pay.${coin || nba || line ? ` ${(coin ?? nba ?? line)!.lean}` : ""}` },
     ...(c.state === "PRACTICE ONLY" ? [{ label: "What \"not proven yet\" means", text: "Nobody has shown that cards like this one make money. So we put $0 of real money on it and only keep count." }] : []),
-    ...(coin ? [{ label: "Who decides", text: coin.decides }] : []),
-    { label: "What it rests on", text: coin ? coin.rests : nba ? nba.rests : line ? line.rests : live ? `The score when we looked (${c.score ?? "not known"}), the time left, and how good each team has been. We do not know who is hurt or who is in goal.` : "How good each team has been, who plays at home, and thousands of past games. We do not know who is hurt or who is in goal." },
-    { label: "When we looked", text: coin ? coin.looked : line ? line.looked : `Price: ${clock(c.priceAt)}.${c.scoreAt ? ` Score: ${clock(c.scoreAt)}.` : ""} This card is good until ${clock(c.goodUntil)}${live ? ", or until the score changes" : ""}.` },
-    { label: "When it is decided", text: c.endsAt ? `${coin ? "At" : "Around"} ${clock(c.endsAt)}.` : "When the game is over." },
+    ...(coin ? [{ label: "Who decides", text: coin.decides }] : wx ? [{ label: "What is measured", text: wx.decides }] : []),
+    { label: "What it rests on", text: coin ? coin.rests : wx ? wx.rests : nba ? nba.rests : line ? line.rests : live ? `The score when we looked (${c.score ?? "not known"}), the time left, and how good each team has been. We do not know who is hurt or who is in goal.` : "How good each team has been, who plays at home, and thousands of past games. We do not know who is hurt or who is in goal." },
+    { label: "When we looked", text: coin ? coin.looked : wx ? wx.looked : line ? line.looked : `Price: ${clock(c.priceAt)}.${c.scoreAt ? ` Score: ${clock(c.scoreAt)}.` : ""} This card is good until ${clock(c.goodUntil)}${live ? ", or until the score changes" : ""}.` },
+    { label: "When it is decided", text: wx ? wx.ends : c.endsAt ? `${coin ? "At" : "Around"} ${clock(c.endsAt)}.` : "When the game is over." },
     { label: "How long your money is tied up", text: tied },
-    { label: "A losing run is normal", text: `Say you make 50 bets like this one, and our number is right. You should still expect about ${run} losses in a row at some point.` },
-    { label: "What would change our mind", text: coin ? coin.change : nba ? nba.change : `A price above ${cents(c.limit)}${live ? ", or a new score" : ", or news about a player"}.` },
-    { label: "How we have done so far", text: soFar == null ? "No count yet." : coin ? coin.soFar(soFar) : nba ? nba.soFar(soFar) : line ? line.soFar(soFar) : `${soFar.cards} practice ${soFar.cards === 1 ? "card" : "cards"} on ${soFar.games} ${soFar.games === 1 ? "game" : "games"}; ${soFar.over} are over. How they ended is counted once, on ${dayWords("2027-07-01")}, so that nobody stops at a lucky moment.` },
+    { label: "A losing run is normal", text: wx ? `Say you make 50 bets like this one, and they do as well as the past ones. You should still expect about ${run} losses in a row at some point.` : `Say you make 50 bets like this one, and our number is right. You should still expect about ${run} losses in a row at some point.` },
+    { label: "What would change our mind", text: coin ? coin.change : wx ? wx.change : nba ? nba.change : `A price above ${cents(c.limit)}${live ? ", or a new score" : ", or news about a player"}.` },
+    { label: "How we have done so far", text: soFar == null ? "No count yet." : coin ? coin.soFar(soFar) : wx ? wx.soFar(soFar) : nba ? nba.soFar(soFar) : line ? line.soFar(soFar) : `${soFar.cards} practice ${soFar.cards === 1 ? "card" : "cards"} on ${soFar.games} ${soFar.games === 1 ? "game" : "games"}; ${soFar.over} are over. How they ended is counted once, on ${dayWords("2027-07-01")}, so that nobody stops at a lucky moment.` },
   ];
 }
 

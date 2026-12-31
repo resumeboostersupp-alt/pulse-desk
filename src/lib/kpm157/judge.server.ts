@@ -11,10 +11,11 @@ import type { OnceEntry } from "../algo11/once.server.ts";
 import { hasColumn } from "../game-start.server.ts";
 import { KINDS, mayRead, type BuyRow, type Kind, type StartState } from "../kpm151/row.ts";
 import { feeOf } from "./card.ts";
-import { BUYS_ID, CARDS_ID, COIN_KIND, JUDGE, LINE_KIND, MLB_KINDS, NBA_KINDS, NFL_KINDS, type Part } from "./kinds.ts";
+import { BUYS_ID, CARDS_ID, COIN_KIND, JUDGE, LINE_KIND, MLB_KINDS, NBA_KINDS, NFL_KINDS, WX_KIND, type Part } from "./kinds.ts";
 import { LINE_CARDS_ID, LINE_JUDGE } from "../card2/ids.ts";
 import { COIN_CARDS_ID, COIN_JUDGE } from "../card1/ids.ts";
 import { NBA_CARDS_ID, NBA_JUDGE } from "../card7/ids.ts";
+import { WX_CARDS_ID, WX_JUDGE } from "../card13/ids.ts";
 
 type Other = { venue: string; id: string; side: "yes" | "no"; cost: number };
 export type Row = {
@@ -89,13 +90,15 @@ const FROM = `from bet_shown s left join bet_results r on r.venue = s.venue and 
 const NBA_SQL = `(${NBA_KINDS.map((k) => `'${k.kind}'`).join(", ")})`;
 const PART: Record<string, string> = {
   "spread-before": "s.what = 'card' and s.words->>'part' = 'spread-before'", "winner-live": "s.what = 'card' and s.words->>'part' = 'winner-live'", "total-live": "s.what = 'card' and s.words->>'part' = 'total-live'", "long-shot": "s.what = 'card' and s.words->>'part' = 'long-shot'",
-  fair: "s.what = 'buy' and s.kind = 'fair'", cross: "s.what = 'buy' and s.kind = 'cross'", ladder: "s.what = 'buy' and s.kind = 'ladder'", leans: "s.what = 'lean'", cards: `s.what = 'card' and s.kind <> '${COIN_KIND.kind}' and s.kind not in ${NBA_SQL} and s.kind not in (${[...NFL_KINDS, ...MLB_KINDS].map((k) => `'${k.kind}'`).join(", ")}) and s.kind <> '${LINE_KIND.kind}'`,
+  fair: "s.what = 'buy' and s.kind = 'fair'", cross: "s.what = 'buy' and s.kind = 'cross'", ladder: "s.what = 'buy' and s.kind = 'ladder'", leans: "s.what = 'lean'", cards: `s.what = 'card' and s.kind <> '${COIN_KIND.kind}' and s.kind not in ${NBA_SQL} and s.kind not in (${[...NFL_KINDS, ...MLB_KINDS].map((k) => `'${k.kind}'`).join(", ")}) and s.kind <> '${LINE_KIND.kind}' and s.kind <> '${WX_KIND.kind}'`,
   // card1 (register 2026-12-31-card1-coin-cards-forward).
   "coin-day": "s.what = 'card' and s.words->>'part' = 'coin-day'", "coin-long-shot": "s.what = 'card' and s.words->>'part' = 'coin-long-shot'", "coin-cards": `s.what = 'card' and s.kind = '${COIN_KIND.kind}'`,
   // card7 (register 2026-12-31-card7-nba-cards-forward).
   ...Object.fromEntries(["nba-winner", "nba-spread", "nba-total", "nba-long-shot"].map((p) => [p, `s.what = 'card' and s.words->>'part' = '${p}'`])), "nba-cards": `s.what = 'card' and s.kind in ${NBA_SQL}`,
   // card2 (register 2026-12-31-card2-line-cards-forward).
   "line-winner": "s.what = 'card' and s.words->>'part' = 'line-winner'", "line-long-shot": "s.what = 'card' and s.words->>'part' = 'line-long-shot'", "line-cards": `s.what = 'card' and s.kind = '${LINE_KIND.kind}'`,
+  // card13 (register 2026-12-31-card13-weather-cards-forward): every weather card is a long shot.
+  "wx-long-shot": `s.what = 'card' and s.kind = '${WX_KIND.kind}'`,
 };
 /** What another test holds past our day is written down and counted, not judged. */
 const SCOPE = "s.unit_day <= $2::date and s.held_until < $1::date";
@@ -104,13 +107,13 @@ const SELECT = `select s.what, s.venue, s.id, s.side, s.kind, s.words->>'part' a
 const tidy = (r: Record<string, unknown>): Row => ({ ...(r as Row), edges: (typeof r.edges === "string" ? JSON.parse(r.edges) : r.edges) ?? [], first_at: new Date(r.first_at as string).toISOString(), ends_at: r.ends_at == null ? null : new Date(r.ends_at as string).toISOString(), closes_at: r.closes_at == null ? null : new Date(r.closes_at as string).toISOString(), price_at: r.price_at == null ? null : new Date(r.price_at as string).toISOString() });
 
 export function cardJudges(sql: Sql, _now: number): OnceEntry[] {
-  const argsOf = (part: string) => (part.startsWith("coin-") ? [COIN_JUDGE.on, COIN_JUDGE.eventBy] : part.startsWith("nba-") ? [NBA_JUDGE.on, NBA_JUDGE.eventBy] : part.startsWith("line-") ? [LINE_JUDGE.on, LINE_JUDGE.eventBy] : [JUDGE.on, JUDGE.eventBy]);
+  const argsOf = (part: string) => (part.startsWith("coin-") ? [COIN_JUDGE.on, COIN_JUDGE.eventBy] : part.startsWith("nba-") ? [NBA_JUDGE.on, NBA_JUDGE.eventBy] : part.startsWith("line-") ? [LINE_JUDGE.on, LINE_JUDGE.eventBy] : part.startsWith("wx-") ? [WX_JUDGE.on, WX_JUDGE.eventBy] : [JUDGE.on, JUDGE.eventBy]);
   const rows = async (part: string) => ((await sql.query(`${SELECT} where ${PART[part]} and ${SCOPE}`, argsOf(part))) as Array<Record<string, unknown>>).map(tidy);
   const counts = (part: string) => async (): Promise<Counts> => {
     if (!(await hasColumn(sql, "bet_shown", "got_at"))) return { units: 0, graded: 0, dueDays: 0, note: "its table is not there yet" };
     // Whether a result is stored, never which.
     const [c] = (await sql.query(`select count(distinct s.unit)::int as units, count(distinct s.unit) filter (where r.venue is not null)::int as graded, count(distinct s.unit_day) filter (where r.venue is not null)::int as days from bet_shown s left join bet_results r on r.venue = s.venue and r.id = s.id and r.checked_at < $1::date where ${PART[part]} and ${SCOPE}`, argsOf(part))) as Array<{ units: number; graded: number; days: number }>;
-    return { units: Number(c.units), graded: Number(c.graded), dueDays: Number(c.days), note: part === "leans" || part in { fair: 1, cross: 1, ladder: 1 } ? "units are questions" : part.startsWith("coin-") ? "units are a coin and a settling minute" : "units are games" };
+    return { units: Number(c.units), graded: Number(c.graded), dueDays: Number(c.days), note: part === "leans" || part in { fair: 1, cross: 1, ladder: 1 } ? "units are questions" : part.startsWith("coin-") ? "units are a coin and a settling minute" : part.startsWith("wx-") ? "units are a city's day" : "units are games" };
   };
   const one = (id: string, part: string): OnceEntry => ({
     id, part, date: JUDGE.on, bar: "own", counts: counts(part), cell: async () => cellOf(await rows(part), part === "spread-before"),
@@ -124,12 +127,16 @@ export function cardJudges(sql: Sql, _now: number): OnceEntry[] {
     id: LINE_CARDS_ID, part, date: LINE_JUDGE.on, bar: "own", counts: counts(part), cell: async () => cellOf(await rows(part), true, LINE_JUDGE),
     also: async () => ({ ...report(await rows(part)), ...(part === "line-winner" ? { everyCard: practiceCurve(await rows("line-cards")) } : {}) }),
   });
+  const wx: OnceEntry = {
+    id: WX_CARDS_ID, part: "wx-long-shot", date: WX_JUDGE.on, bar: "own", counts: counts("wx-long-shot"), cell: async () => cellOf(await rows("wx-long-shot"), true, WX_JUDGE),
+    also: async () => { const all = await rows("wx-long-shot"); return { ...report(all), everyCard: practiceCurve(all) }; },
+  };
   const nba = (part: string): OnceEntry => ({
     id: NBA_CARDS_ID, part, date: NBA_JUDGE.on, bar: "own", counts: counts(part), cell: async () => cellOf(await rows(part), true, NBA_JUDGE),
     also: async () => ({ ...report(await rows(part)), ...(part === "nba-winner" ? { everyCard: practiceCurve(await rows("nba-cards")) } : {}) }),
   });
   const cards: Part[] = ["spread-before", "winner-live", "total-live", "long-shot"];
-  return [...cards.map((p) => one(CARDS_ID, p)), ...["fair", "cross", "ladder", "leans"].map((p) => one(BUYS_ID, p)), coin("coin-day"), coin("coin-long-shot"), ...["nba-winner", "nba-spread", "nba-total", "nba-long-shot"].map(nba), line("line-winner"), line("line-long-shot")];
+  return [...cards.map((p) => one(CARDS_ID, p)), ...["fair", "cross", "ladder", "leans"].map((p) => one(BUYS_ID, p)), coin("coin-day"), coin("coin-long-shot"), ...["nba-winner", "nba-spread", "nba-total", "nba-long-shot"].map(nba), line("line-winner"), line("line-long-shot"), wx];
 }
 
 // ------------------------------------------------------------------ kpm151's map

@@ -5,6 +5,7 @@ import { legFee } from "../bets-strategy.ts";
 import { openKind, PASSED, RULE, type CardKind, type Part } from "./kinds.ts";
 import type { CoinFacts } from "../card1/ids.ts";
 import type { LineFacts } from "../card2/ids.ts";
+import type { WxFacts } from "../card13/ids.ts";
 
 export type Side = "yes" | "no";
 export type State = "BET" | "PRACTICE ONLY" | "PASS" | "DONE";
@@ -24,6 +25,8 @@ export type CardIn = {
   coin?: CoinFacts;
   /** card2: a chance taken from the bookmakers. */
   line?: LineFacts;
+  /** card13: a bet on the day's high. */
+  weather?: WxFacts;
 };
 export type Practice = { shares: number; cost: number; win: number };
 export type Card = {
@@ -38,6 +41,8 @@ export type Card = {
   coin?: CoinFacts;
   /** card2: the chance is the bookmakers', not ours. */
   line?: LineFacts;
+  /** card13: which place, day and degrees, and what the official forecast said. */
+  weather?: WxFacts;
   /** card11: the boards had a BUY on the same event when the card was made. */
   boardBuy?: boolean;
 };
@@ -64,6 +69,8 @@ export const WHY = {
   early: "The game is more than a day away.",
   boardBuy: "The boards call this one a BUY. Its own test names no amount, so it gets no card.",
   oldLine: "The bookmakers' odds we hold are too old.",
+  notCheap: "The best pick for this city costs more than 20 cents. Weather picks like that did not pass.",
+  evening: "We make weather cards only in the evening before the day.",
   recordFull: "We can write down no more cards today, and show none that is not written down.",
 } as const;
 

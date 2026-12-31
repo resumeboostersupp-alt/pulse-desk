@@ -108,6 +108,7 @@ export const SINCE: Record<string, string> = {
   "2026-12-07-crypto-dev-history": "One coin made most of it, over 15 weeks; it does not survive the correction over the whole register.",
   "2026-12-20-learn5-best-buy-formula": "A later attack found it fragile: +0.36% on 2016 to 2024 dates it had not seen. Its live record decides.",
   "2026-12-21-learn8-formula-fair-ties": "Held at 20 sessions, not at 60; the later attack on the same formula found it fragile.",
+  "2026-12-31-card13-weather-high-history": "Long shots at 2 to 20 cents only, just over the bar (t 2.37), and nearly all of it in the second half; dearer picks made nothing, and it does not survive the correction over the whole register. A forward record decides.",
   "2026-12-06-h9-maker-taker-split": "Only since May 2025, at 91 to 99 cents, and only for resting orders; over the whole archive it lost 0.5% per dollar. A forward record decides.",
 };
 

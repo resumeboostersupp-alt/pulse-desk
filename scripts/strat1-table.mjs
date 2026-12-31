@@ -11,6 +11,8 @@ import { bondVerdict } from "../src/lib/strat2/said.ts";
 const ROOT = fileURLToPath(new URL("../", import.meta.url)), read = (p) => JSON.parse(readFileSync(ROOT + p, "utf8"));
 /** Tests registered after the fairness audit of 2026-12-29 and priced on the shared bench or against like stocks. Their own files say what they could not see. */
 export const FAIR_SINCE = new Set(["2026-12-30-rise3-after-results", "2026-12-30-rise4-after-company-news", "2026-12-30-sig25-faulty-ones-again"]);
+/** Passed in part after that audit, on past data only and just over the bar. card13: weather long shots at t 2.37, all of it in the second half; the dearer cards of the same test did not pass. */
+export const FRAGILE_SINCE = new Set(["2026-12-31-card13-weather-high-history"]);
 /** algo29: a chance for a running game that held up against two plain opponents on seasons kept aside; it says nothing about a price. */
 export const NO_PRICE_SINCE = new Set(["2026-12-30-algo29-score-chance-history", "2026-12-30-algo29-before-start-history", /* kpm158: a coin's chance against a plain curve on its own past prices */ "2026-12-30-kpm158-coins-own-chance-history", /* card7: an NBA chance against two plain ones */ "2026-12-31-card7-nba-before-start-history", /* card10: a baseball chance against the plain share; one kind of three passed */ "2026-12-31-card10-mlb-before-start-history"]);
 /** A batch whose questions belong to different strategies: the strategy names its own part ("part": "Q1") and gets that part's verdict. */
@@ -27,7 +29,7 @@ export async function build(entries = read("research/register.json").entries, ha
   const kinds = new Map(), kindOf = async (id) => {
     if (kinds.has(id)) return kinds.get(id);
     const call = audit.get(id), verdict = (await verdictFor(id, entries)).verdict;
-    const k = FAIR_SINCE.has(id) || call === "fair test and failed" || (call !== "not a fair test" && call !== "fragile pass" && verdict === "did not pass") ? "fair" : call === "pass that holds, not about profit" || NO_PRICE_SINCE.has(id) ? "size" : call === "fragile pass" ? "fragile" : call === "not a fair test" || verdict === "too few to tell" ? "unfair" : verdict === "running" ? "live" : verdict === "not yet run" || verdict === "will not be run" ? "notrun" : `? ${verdict}`;
+    const k = FAIR_SINCE.has(id) || call === "fair test and failed" || (call !== "not a fair test" && call !== "fragile pass" && verdict === "did not pass") ? "fair" : call === "pass that holds, not about profit" || NO_PRICE_SINCE.has(id) ? "size" : call === "fragile pass" || FRAGILE_SINCE.has(id) ? "fragile" : call === "not a fair test" || verdict === "too few to tell" ? "unfair" : verdict === "running" ? "live" : verdict === "not yet run" || verdict === "will not be run" ? "notrun" : `? ${verdict}`;
     if (k.startsWith("?")) wrong.push(`${id}: no word for the verdict ${verdict}`);
     kinds.set(id, k); return k;
   };
