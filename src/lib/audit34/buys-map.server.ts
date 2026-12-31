@@ -65,7 +65,7 @@ export async function readBuys(sql: Sql, now: number, kinds: readonly Kind[] = K
     const starts = r.starts == null ? null : String(r.starts), facts = bookFacts(books.get(venue)!, venue, id), quoted = ms(r.quote_at);
     const subj = r.part === "props" ? "Player props" : subject;
     buys.push({
-      kind, part: r.part == null ? null : String(r.part), venue, unit: event, subject, price, costWritten: cost + (pair ? otherCost! : 0), costGot: one == null || two == null ? null : one + two, chance: num(r.chance), at, closeAt,
+      kind, part: r.part == null ? null : String(r.part), venue: venue as BuyRow["venue"], unit: event, subject, price, costWritten: cost + (pair ? otherCost! : 0), costGot: one == null || two == null ? null : one + two, chance: num(r.chance), at, closeAt,
       ageMin: quoted == null ? null : (at - quoted) / 60_000, start: subject === "Sports" ? (START[startState(starts ? { ...facts, stated: [...(facts.stated ?? []), starts] } : facts, at)] ?? "start not known") : "not a game",
       legs: [{ venue, id, side }, ...(pair && other ? [other] : [])], sorts: [sortOf({ id, subject: subj, event: words }), ...(other ? [sortOf({ id: other.id, subject: subj, event: words })] : [])],
     });
