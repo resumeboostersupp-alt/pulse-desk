@@ -22,3 +22,6 @@ export type ViewRead = {
 };
 /** What a page counts: a view of the asset by somebody other than the company. */
 export const isOutsideView = (r: ViewRead): boolean => r.holds === "view" && r.speaker !== "company";
+
+/** One class judged on headlines kept apart: how often the reader was right when it said so, and whether that reached the bar. */
+export type ClassScore = { n: number; right: number; low: number | null; passed: boolean; labelled: number; found: number };

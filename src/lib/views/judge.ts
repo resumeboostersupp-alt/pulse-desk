@@ -1,6 +1,5 @@
 // sent3: how often the reader of views is right, class by class (register 2026-12-31-sent3-who-says-what-and-why, "bar"). Pure.
-import { isOutsideView, REASONS, SPEAKERS, type ViewRead } from "./types.ts";
-import type { ClassScore } from "./part.ts";
+import { isOutsideView, REASONS, SPEAKERS, type ClassScore, type ViewRead } from "./types.ts";
 
 export const FIELDS = ["holds", "speaker", "direction", "reason", "span", "sure"] as const;
 export type Label = Pick<ViewRead, (typeof FIELDS)[number]>;

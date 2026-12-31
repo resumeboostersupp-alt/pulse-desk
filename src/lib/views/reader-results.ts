@@ -1,5 +1,5 @@
 // Written by scripts/sent3-judge.mjs from the sealed half, once. Do not edit by hand.
-import type { ClassScore } from "./part.ts";
+import type { ClassScore } from "./types.ts";
 export const readerResults: { registerId: string; pairs: number; classes: Record<string, ClassScore> } = {
  "registerId": "2026-12-31-sent3-who-says-what-v2",
  "pairs": 318,
