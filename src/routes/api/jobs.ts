@@ -286,6 +286,10 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=kpm158-on|kpm158-off&what=record|show  our own chance on daily Bitcoin and Ether questions, both off until switched
 //                                                  on. record: work out and keep the chances; show: the sentence on a bet.
 //   /api/jobs?mode=kpm158-status                  read only, counts only: questions read, left out and why, chances and their age, rows, MB.
+//   /api/jobs?mode=kpm166-on|kpm166-off&what=record|show|call  the bookmakers' line on every game of the lists the site reads anyway, all off
+//                                                  until switched on. record: keep, match and write the lines; show: the sentence on a
+//                                                  bet; call: the outside kind of BUY from such a line, under the present rule.
+//   /api/jobs?mode=kpm166-status                  read only, counts only: questions at each gate, lists, leagues, rows, MB.
 //   /api/jobs?mode=algo26-starts[&record=<name>][&from=day&to=day]  read only, times only: rows of each forward record on games written over an
 //                                                  hour before the start, within it, after it, or with no start on record.
 //   /api/jobs?mode=algo27-prices[&what=buys][&after=<id>]  read only, times only: every daily price on a Kalshi game (or the boards'
@@ -1938,6 +1942,14 @@ export const Route = createFileRoute("/api/jobs")({
             const sql = await (await import("@/lib/db")).getSql();
             const { coinStatus, setCoinSwitch } = await import("@/lib/kpm158/live.server");
             return Response.json(modeArg === "kpm158-status" ? await coinStatus(sql) : await setCoinSwitch(sql, params.get("what"), modeArg === "kpm158-on"), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "kpm166-on" || modeArg === "kpm166-off" || modeArg === "kpm166-status") {
+            // kpm166: the switches and the counts of the bookmakers' lines (kpm166/lines.server.ts). Never a result.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const sql = await (await import("@/lib/db")).getSql();
+            const { lineStatus, setLineSwitch } = await import("@/lib/kpm166/lines.server");
+            return Response.json(modeArg === "kpm166-status" ? await lineStatus(sql) : await setLineSwitch(sql, params.get("what"), modeArg === "kpm166-on"), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "algo21-on" || modeArg === "algo21-off") {
             // The learning engine, round 21: the switch of a judge built off (algo21/switch.server.ts).

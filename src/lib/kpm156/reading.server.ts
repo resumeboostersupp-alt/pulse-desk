@@ -29,14 +29,17 @@ export async function chanceListings(sql: Sql, now = Date.now(), whatever = fals
   const [{ liveKept }, { newestAll }] = await Promise.all([import("@/lib/bet-models/reference.server"), import("@/lib/bets-board.server")]);
   // kpm158: questions with our own coin chance want a fresh price too; none while its switch is off or its step fails.
   const coins = import("@/lib/kpm158/live.server").then((m) => m.coinKalshiIds(sql, now)).catch(() => [] as string[]);
-  const [live, outside, newest, ours] = await Promise.all([
+  // kpm166: so do games with a bookmakers' line, before their start; none while that recording is off.
+  const games = import("@/lib/kpm166/lines.server").then((m) => m.lineKalshiIds(sql, now)).catch(() => [] as string[]);
+  const [live, outside, newest, ours, lined] = await Promise.all([
     liveKept(sql, now),
     sql.query(`select distinct p->>'outcomeId' as id from bet_outside o, jsonb_array_elements(o.read->'rows') r, jsonb_array_elements(r->'pairs') p where o.venue = 'kalshi' and o.read->>'state' = 'same' and r->>'relation' = 'same' limit 2000`) as unknown as Promise<Array<{ id: unknown }>>,
     newestAll(sql),
     coins,
+    games,
   ]);
   const kept = new Set((live?.refs ?? []).filter((r) => r.venue === "kalshi").map((r) => r.id));
-  const ids = [...new Set([...kept, ...outside.map((r) => String(r.id)), ...ours])];
+  const ids = [...new Set([...kept, ...outside.map((r) => String(r.id)), ...ours, ...lined])];
   if (!ids.length) return [];
   const rows = (await sql.query(`select id, seen_at from bets where venue = 'kalshi' and id = any($1::text[]) and (closes_at is null or closes_at > now())`, [ids])) as Array<{ id: unknown; seen_at: unknown }>;
   return rows.map((r) => {

@@ -85,6 +85,8 @@ export type ShownVerdict = Verdict & {
   score?: import("./algo29/buy.ts").ScoreLine;
   /** kpm158: our own chance on a daily Bitcoin or Ether question, as one sentence on the bet; it never changes the call. */
   coin?: import("./kpm158/show.ts").CoinLine;
+  /** kpm166: the bookmakers' chance on a game's question, as one sentence on the bet; an outside chance, never our own. */
+  line?: import("./kpm166/show.ts").LineOnBet;
   ruleId?: string;
 };
 

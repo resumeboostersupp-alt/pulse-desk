@@ -201,7 +201,10 @@ export async function runVerdictJob(sql: Sql, opts: { now?: number } = {}): Prom
   // the price (2026-12-30-kpm158-coins-own-chance-forward). Off until switched on; asks nobody; never fails this job.
   const withCoins = await import("./kpm158/live.server.ts").then((m) => m.runCoinStep(sql, s.rows, Date.now())).then((r) => (r.on ? ` ${r.note}.` : "")).catch((e: unknown) => ` our coin chance (kpm158): not run (${e instanceof Error ? e.message.slice(0, 120) : "error"}).`);
   await import("./kpm158/coin-buy.server.ts").then((m) => m.keepCoinClose(sql, now)).catch(() => null);
-  const note = `bets5 verdicts: ${buys} buys on the board, ${written} newly written (${Number(total) || 0} in all); ${graded} graded (${voided} void). ${shownRecord.line} Ladder (bets6): ${ladder.line}. ${fwd.length} bets8 forward picks this run. History v2 (bets8): ${forward["history-v2"].line}. Time decay (bets8): ${forward.decay.line}. ${polls.note}.${ownClosed.length ? ` Our own forecasts (buys14): ${ownClosed.join("; ")}.` : ""}${withScore}${withCoins}`;
+  // kpm166: the bookmakers' lines the outside pass has kept, set beside the open winner questions, and once a question written
+  // beside the price (2026-12-31-kpm166-game-lines-forward). Off until switched on; asks nobody; never fails this job.
+  const withLines = await import("./kpm166/lines.server.ts").then(async (m) => ((await m.lineSwitch(sql)).record ? m.runLineStep(sql, Date.now(), await import("./bets-board.server").then((b) => b.newestAll(sql))) : null)).then((r) => (r?.on ? ` ${r.note}.` : "")).catch((e: unknown) => ` bookmakers' lines (kpm166): not run (${e instanceof Error ? e.message.slice(0, 120) : "error"}).`);
+  const note = `bets5 verdicts: ${buys} buys on the board, ${written} newly written (${Number(total) || 0} in all); ${graded} graded (${voided} void). ${shownRecord.line} Ladder (bets6): ${ladder.line}. ${fwd.length} bets8 forward picks this run. History v2 (bets8): ${forward["history-v2"].line}. Time decay (bets8): ${forward.decay.line}. ${polls.note}.${ownClosed.length ? ` Our own forecasts (buys14): ${ownClosed.join("; ")}.` : ""}${withScore}${withCoins}${withLines}`;
   return { ran: true, written, buys, graded, voided, judged, note };
 }
 

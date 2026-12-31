@@ -144,6 +144,8 @@ export async function markOutside(sql: Sql, deadline = Date.now() + 30000): Prom
   });
   // algo28: the lists just read name every game of their league; their starts are kept, not only the one asked about. No request.
   if (end - Date.now() > 3000) await import("@/lib/algo28/lists.server").then((m) => m.keepHeldStarts(sql)).catch(() => 0);
+  // kpm166: and the bookmakers' line on every game of those lists, not only the one asked about. No request; off until switched on.
+  if (end - Date.now() > 2000) await import("@/lib/kpm166/lines.server").then((m) => m.keepLines(sql)).catch(() => 0);
   const secs = Math.round((Date.now() - started) / 1000);
   return `outside: asked about ${asked} question${asked === 1 ? "" : "s"} of ${picked.length} due in ${secs}s, wrote ${written} mark${written === 1 ? "" : "s"}${done.skipped ? `, ${done.skipped} left for later (exchange refused)` : ""}${pre ? `; Kalshi ${kalshiKeys.length} question${kalshiKeys.length === 1 ? "" : "s"} in ${pre.requests} batched request${pre.requests === 1 ? "" : "s"}` : ""}`;
 }

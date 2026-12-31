@@ -4,6 +4,7 @@
 // judge the picture are in src/lib/bets-health.ts.
 import type { Sql } from "@/lib/db";
 import { coinTable } from "@/lib/kpm158/table.server";
+import { lineTables } from "@/lib/kpm166/table.server";
 import { COUNTS_KEY_PREFIX, isKeptCounts, sumCounts } from "@/lib/exchange-pacer";
 import { REFUSAL_LOG_KEY, refusalPicture } from "@/lib/exchange-queue";
 import { parseKept, isCover, keptPause, keyHost, overdueSql, BEST_BET_LEGS_SQL, FIELD_RULE_SQL, BET_FIELDS_STATE_KEY, fieldsFresh, isBetFieldsState } from "@/lib/bets-guard";
@@ -185,7 +186,7 @@ async function listRows(sql: Sql, nowMs: number, failed: string[]): Promise<{ ro
  * (audit15) so the backlog route (audit13/grading-backlog.server.ts) can read health's own "on us" figure beside its
  * rows and say whether the two agree.
  */
-export function waitingSql(/** kpm158: the table of our own coin chances is there (migration 0397) */ coins = true): string {
+export function waitingSql(/** kpm158: the table of our own coin chances is there (migration 0397) */ coins = true, /** kpm166: the bookmakers' lines written beside a price (migration 0400) */ gameLines = true): string {
   return `select t.venue, count(*)::int as n, count(*) filter (where t.closed < now() - interval '1 day')::int as over_day, extract(epoch from (now() - min(t.closed))) / 3600 as oldest_hours,
            count(*) filter (where ${overdueSql("c", "t.closed")})::int as on_us,
            count(*) filter (where c.asked_at is not null and not ${overdueSql("c", "t.closed")})::int as on_exchange,
@@ -207,6 +208,7 @@ export function waitingSql(/** kpm158: the table of our own coin chances is ther
                    -- polish1: the Kalshi 91-99c maker test's markets are in gradeBets's queue too (bets13, maker_markets).
                    union all select 'kalshi', ticker, close_at from maker_markets where close_at > now() - interval '${WAIT_WINDOW_DAYS} days'
                    ${coins ? `union all select venue, id, closes_at from coin_chances where closes_at > now() - interval '${WAIT_WINDOW_DAYS} days'` : ""}
+                   ${gameLines ? `union all select venue, id, closes_at from game_line_marks where closes_at > now() - interval '${WAIT_WINDOW_DAYS} days'` : ""}
                    -- audit16: the two sources gradeBets takes that this count left out (gradeBets's own SQL, bets.server.ts):
                    -- the bets a family member tracks by hand, and both legs (and the other listing) of a written best bet.
                    union all select venue, id, closes_at from tracked_bets where closes_at > now() - interval '${WAIT_WINDOW_DAYS} days'
@@ -265,7 +267,7 @@ export async function betsPicture(sql: Sql): Promise<BetsPicture> {
         // Polymarket market whose end date moved later is no longer counted as waiting; and the wait is split by the
         // grading queue's memory (bet_grade_checks): on us (never asked, or not asked again in time; alert after an
         // hour) or on the exchange (asked in time, it has not settled the market yet).
-        waitingSql(await coinTable(sql)),
+        waitingSql(await coinTable(sql), await lineTables(sql)),
       ),
       // Marks are written only for bets closing over six hours later, so every mark written today (and most of the
       // recent days') closes after yesterday: the closes_at index bounds the read without losing any of today's.
