@@ -21854,6 +21854,58 @@
       "display": "Nothing on a visitor's page. One row on the health page.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm174-half-hours-without-kalshi' (descriptive record).",
       "entered": "2026-12-31 by the kpm174 builder."
+    },
+    {
+      "id": "2026-12-31-earn9-trends-across-companies",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T09:37Z",
+      "family": "earn9-2026-12-31",
+      "strategyMap": "reader",
+      "planItem": "earn9, trends across companies (owner, 2026-12-30: \"analyze all related corporate docs that signal trends\"). Entered alone in its commit, before the program was written and before one trend was counted by industry.",
+      "seenFirst": "How many companies can be READ, by industry, quarter and kind; and, from earn8, how many of all companies show each kind today (974 read: slower sales 102, keeps more 109, fewer shares 154, more shares 109, cash low 28). Nobody has looked at how many show a trend in any industry, nor in any earlier quarter. Those counts were used to work out the smallest wave the rule can see.",
+      "claim": "Descriptive only. It fixes when a page may say that one of the five trends that passed in 2026-12-31-earn8-number-trends has become clearly more common among the companies of one industry. No price is read, no gain is worked out, nothing feeds a buy or a sell.",
+      "expected": "Written first. (1) 1 to 4 of 100 looked-at cells (an industry, a kind, a quarter) pass; in the newest quarter none to two. (2) With industries dealt out by lot at most 3 in 100 quarters have a line, below the 5 the correction allows, because counts of companies are whole numbers. (3) The two readers say yes to at least 9 in 10 of the lines, but also to some cells the rule leaves out, so that finding 70 in 100 is an even chance. (4) Fewer than 12 separate lines in all is possible: one in three. All bars met together: 40 in 100.",
+      "held": {
+        "from": "the site's own exports of 2026-12-30 kept outside the repository, the same as in earn8. No request to anybody. A dry run of the site on the same day read the same 974 companies.",
+        "count": "1,161 companies of 119 industries after banks, insurers, funds and those with no industry are left out. In the newest quarter 14 industries have 15 companies read for cash, 13 for share count, 11 for sales, 9 for gross margin. Asked of the same quarter a year before as well, 1,064 cells in 34 quarters.",
+        "goOn": "The round goes on if at least 10 industries have 15 companies read now and a year before in at least three of the five kinds. They do: cash 14, more shares 11, fewer shares 11, sales 11, gross margin 8."
+      },
+      "kinds": [
+        "cash-low",
+        "sales-slower",
+        "gross-better",
+        "shares-fewer",
+        "shares-more"
+      ],
+      "cell": {
+        "quarter": "the calendar quarter that holds the day 45 days before the quarter-end (as in 2026-12-30-earn6-company-trends)",
+        "asOf": "75 days after the quarter's end; for the newest quarter the day of the count, if earlier. The quarter a year before is read at the same number of days after its own end, so the filing season is at the same point. Both days must lie outside 2023 and 2024.",
+        "read": "a company counts once: at its last quarter-end of that quarter, if nine unbroken quarter-ends are known, all filed by the as-of day, and the finder says the kind can be read. For cash running low a company that burns cash but whose months of cash are not known is not read. Figures and finder are those of earn8, version 1, unchanged.",
+        "shows": "the finder finds the kind there",
+        "industry": "today's industry on the site's lists. Companies that have left the market are missing.",
+        "lookedAt": "at least 15 companies of the industry read in the quarter, at least 15 of them read a year before too, and at least half of those read in the quarter before have filed"
+      },
+      "rule": {
+        "size": "all of: at least 5 companies show it; at least 20 in 100 of those read; at least 10 points more than in the same industry a year before; at least 10 points more than among all other companies read; and the rise is at least 10 points greater than theirs",
+        "luckLevel": "P1: the chance that as many companies drawn at random, without replacement, from all read in that quarter would hold at least as many that show it",
+        "luckRise": "P2: among companies read in both years, each is +1 (shows it now, not then), -1 (then, not now) or 0. The chance that as many drawn at random from all of them would sum to at least the industry's sum",
+        "correction": "P = the larger of P1 and P2. Holm's step-down at 0.05 over every industry and kind looked at in that quarter, passed or not. A year holds four such looks, so by luck alone at most one line in about five years is expected.",
+        "direction": "Only a rise is told. A trend becoming rarer is not looked at.",
+        "smallest": "With 56 cells looked at, an industry of 15 needs about half of its companies to show slower sales or fewer shares (8 or 9 of 15), one of 38 about 4 in 10, one of 70 about 3 in 10. The rule will miss small waves; a missing line does not mean that nothing moves."
+      },
+      "checks": {
+        "byLot": "Industries are dealt out by lot among the 1,161 companies, each company keeping its whole history, 200 times (seed 20261233), and the whole count is done again. BAR: on average at most 5 in 100 quarters have any line, and the real count has at least 5 times as many lines as the mean by lot.",
+        "season": "Told, no bar: how many of the lines still stand when the same quarter is read 45 and 150 days after its end.",
+        "second": "The rule is written a second time, in Python, from these words, on the same readings. Every line and every P must agree (to 1e-9) before the readers see anything.",
+        "readers": "Lines of the same industry and kind in quarters that follow each other are one run. One line of each run, by lot, up to 20 runs by lot; and as many cells without a line: half by lot from those that meet every size condition but not the luck bar (or all there are), the rest by lot from all others with at least 3 companies that show it. Mixed, numbered, with no industry, kind, date or hint. Two AI readers started fresh, one after the other, blind to each other and to this rule, see for each: how many read and showing, now and a year before, in the group and outside it, and how many started and stopped showing it. Question: has this become clearly more common in this group, more than a year ago, more than elsewhere, and by more than luck would give a group of this size? Yes or no. Where they differ a third, as blind, decides. The draw and the answers are fixed by fingerprints before they are laid beside the rule, once.",
+        "bar": "Right at least 90 in 100 of the lines shown to them; finds at least 70 in 100 of what they say yes to; at least 12 lines (separate runs) and 12 yes. Fewer: too few to tell."
+      },
+      "page": "Only if every bar is met: a short list in Company documents behind its own switch, off: industry, kind, 'N of M companies read, a year ago N of M', the same for all other companies, and links to each company's line. No score, no rank, no call. It says that no such wave has been shown to move a price, and that a missing line proves nothing. If a bar is missed or there are too few, no page is built and the note says so.",
+      "whoFirst": "Within one industry the day filed says which company's report showed it first. Who follows as a supplier or a customer cannot be said: no list of suppliers or customers is held, and none is made up.",
+      "words": "Only the finder of job cuts has passed (2026-12-31-earn7-kept-sentences-lot), on long new sentences the site keeps. Only how many companies have such sentences is counted, by industry. No job-cut wave is counted here; that needs an entry of its own.",
+      "kill": "No number here is changed after the count. A mended rule is a new entry, judged on quarters it has not seen.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-earn9-trends-across-companies'.",
+      "entered": "2026-12-31 by the earn9 builder, alone in its commit."
     }
   ]
 }
