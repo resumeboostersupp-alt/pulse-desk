@@ -1,6 +1,6 @@
 {
- "upTo": "2026-12-31-sent3-who-says-what-v2",
- "onTheMap": 373,
+ "upTo": "2026-12-31-card1-coin-cards-forward",
+ "onTheMap": 374,
  "markets": [
   {
    "id": "large",
@@ -3736,7 +3736,7 @@
     "fair": 18,
     "fragile": 1,
     "unfair": 8,
-    "live": 45,
+    "live": 46,
     "notrun": 10
    },
    "strategies": [
@@ -4212,6 +4212,11 @@
     ],
     [
      "2026-12-30-kpm158-coins-own-chance-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-31-card1-coin-cards-forward",
      "live",
      "Our own forecast against the price"
     ],

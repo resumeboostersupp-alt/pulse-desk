@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Practice cards for Bitcoin and Ether",
+    changes: [
+      { kind: "feature", text: "Practice cards for daily Bitcoin and Ether bets with 8 to 24 hours left. Each names the coin price to check first, because coins move faster than we look. Untested, so real money reads $0." },
+      { kind: "fix", text: "A card we no longer stand behind now says that you can lose $0 by skipping it, and what a practice bet made earlier can still lose." },
+      { kind: "fix", text: "When there is nothing to bet on, the page gives the reason and the next look on lines of their own. Opening one card no longer stretches the one beside it." },
+      { kind: "fix", text: "The results of bets shown on cards are now always fetched, so that every card can be judged on its day." },
+      { kind: "data", text: "Coin cards are written down as shown and judged once, on January 8, 2028." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Commentary reader missed its bar; central bank articles",
     changes: [
       { kind: "model", text: "We tested a reader that finds who has an opinion on a stock or coin, and why. It was right 69 times in 100 and needed 80, so we do not show it." },

@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-31-sent3-who-says-what-v2",
- "entries": 794,
- "strategies": 373,
+ "upTo": "2026-12-31-card1-coin-cards-forward",
+ "entries": 796,
+ "strategies": 374,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 10,
   "described": 106,
-  "rule": 196
+  "rule": 197
  },
  "counts": {
   "passed": 22,
@@ -10119,6 +10119,11 @@
      "2026-12-30-kpm158-coins-own-chance-forward",
      "score",
      "running"
+    ],
+    [
+     "2026-12-31-card1-coin-cards-forward",
+     "after",
+     "running"
     ]
    ]
   },
@@ -10206,6 +10211,11 @@
     [
      "2026-12-30-kpm158-coins-own-chance-forward",
      "score",
+     "running"
+    ],
+    [
+     "2026-12-31-card1-coin-cards-forward",
+     "after",
      "running"
     ]
    ]
