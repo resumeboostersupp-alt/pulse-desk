@@ -21,6 +21,16 @@ export type EtfFlows = {
 
 const num = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) ? x : typeof x === "string" && x.trim() !== "" && Number.isFinite(Number(x)) ? Number(x) : null);
 
+/** Every day of the tracker's file as [day, money in less money out], oldest first (sent5: the store keeps a longer past than the 30 days below). Pure. */
+export function tftcNets(json: unknown): Array<[string, number]> {
+  const days = (json as { days?: unknown } | null)?.days;
+  if (!Array.isArray(days)) return [];
+  return (days as Array<Record<string, unknown> | null>).flatMap((d): Array<[string, number]> => {
+    const net = num(d?.netFlowUsd) ?? num(d?.vendorNetFlowUsd);
+    return d && typeof d.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && net != null ? [[d.date, Math.round(net)]] : [];
+  }).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+}
+
 /** The tracker's data.json. Null when it has no days. Pure. */
 export function parseTftc(json: unknown): EtfFlows | null {
   const o = json as { days?: unknown; updatedThrough?: unknown; attribution?: unknown } | null;

@@ -388,7 +388,7 @@ export const DATASETS: readonly Dataset[] = [
     id: "pit-store", name: "Point-in-time series", what: "Sector, country, coin and currency closes, rates, funding and positioning, each value with when it was known.",
     tables: ["observations", "series"], newest: "select max(fetched_at) as newest from observations", rule: { kind: "hours", hours: 30 },
     validity: [{ id: "future-known", text: "values known after they were fetched", sql: "select count(*)::int as bad from observations where known_at > fetched_at + interval '1 hour' and fetched_at > now() - interval '3 days'" }],
-    usedBy: "chart markers (funding, rate changes, COT extremes) and the feature store; the series catalogue is read by nothing", source: "Yahoo, Deribit, BIS, OFR, CFTC, FRED vintages",
+    usedBy: "chart markers (funding, rate changes, COT extremes), the feature store and, when switched on, the lines on households, bitcoin fund money and the coins' options gauge; the series catalogue is read by nothing", source: "Yahoo, Deribit, BIS, OFR, CFTC, FRED vintages, TFTC, New York Fed",
   },
   {
     id: "features-daily", name: "Feature store (models4)", what: "Fifteen computed cross-asset features a day.",

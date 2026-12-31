@@ -5,8 +5,11 @@ import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { ReadFailed } from "@/components/ui/states";
 import { loadFearLines } from "@/lib/sent4/lines.functions";
+import { MORE_CREDIT, MORE_NOT_HELD } from "@/lib/sent5/words";
 import { CREDIT, MOVE_SAID, NO_SIGNAL, NOT_HELD, RULE_SAID, TITLE, type Line } from "@/lib/sent4/lines";
 
+/** Drawn only with the lines of sent5, which have a switch of their own. */
+const MORE = new Set<Line["kind"]>(["survey", "flows", "swing"]);
 type Got = { lines: Line[] | null; unavailable: string | null };
 
 export function FearLines() {
@@ -23,7 +26,7 @@ export function FearLines() {
 }
 
 export function FearLinesBody({ lines }: { lines: readonly Line[] }) {
-  const odd = lines.filter((l) => l.step === "more" || l.step === "less"), usual = lines.filter((l) => l.step === "usual"), none = lines.filter((l) => l.step == null);
+  const odd = lines.filter((l) => l.step === "more" || l.step === "less"), usual = lines.filter((l) => l.step === "usual"), none = lines.filter((l) => l.step == null), more = lines.some((l) => MORE.has(l.kind));
   return (
     <section className="mt-3 rounded-xl border border-border bg-bg px-4 py-3 text-sm" data-fear-lines>
       <h4 className="font-medium">{TITLE}</h4>
@@ -39,9 +42,9 @@ export function FearLinesBody({ lines }: { lines: readonly Line[] }) {
       <Fold summary="What we cannot say, and where this comes from" className="mt-3" inset>
         <div className="space-y-2 text-xs text-muted">
           {none.map((l) => <p key={l.id}>{l.said}</p>)}
-          <p>{NOT_HELD}</p>
+          <p>{more ? MORE_NOT_HELD : NOT_HELD}</p>
           <p>{MOVE_SAID}</p>
-          <p>{CREDIT}</p>
+          <p>{CREDIT}{more ? ` ${MORE_CREDIT}` : ""}</p>
         </div>
       </Fold>
     </section>

@@ -52,12 +52,12 @@ export function shareOf(ws: readonly Week[]): number {
   const col = (k: 0 | 1 | 2) => ranks(ws.map((w) => w.moves[k]));
   return Math.max(0, 100 * adjustedR2(ws.map((w) => w.place), [col(0), col(1), col(2)]));
 }
-/** The middle 95 in 100 of the share over draws of whole 26-week blocks. */
-export function shareRange(ws: readonly Week[]): [number, number] {
+/** The middle 95 in 100 of the share over draws of whole blocks: 26 weeks, or what a series read less often asks for. */
+export function shareRange(ws: readonly Week[], block: number = COUNT.block): [number, number] {
   const rnd = mulberry32(COUNT.seed), out: number[] = [];
   for (let d = 0; d < COUNT.draws; d++) {
     const pick: Week[] = [];
-    while (pick.length < ws.length) { const s = Math.floor(rnd() * Math.max(1, ws.length - COUNT.block + 1)); pick.push(...ws.slice(s, s + COUNT.block)); }
+    while (pick.length < ws.length) { const s = Math.floor(rnd() * Math.max(1, ws.length - block + 1)); pick.push(...ws.slice(s, s + block)); }
     out.push(shareOf(pick.slice(0, ws.length)));
   }
   out.sort((a, b) => a - b);
@@ -76,10 +76,10 @@ export function spells(ws: readonly Week[]): number {
   return n;
 }
 export type Counted = { market: string; kind: Kind; weeks: number; first: string; last: string; share: number | null; low: number | null; high: number | null; earlier: number | null; later: number | null; corr28: number | null; unusual: number; unusualAfterMove: number; spellsYear: number; moveSd: number };
-export function countMarket(market: string, kind: Kind, ws: readonly Week[]): Counted {
-  const enough = ws.length >= COUNT.minWeeks, half = Math.floor(ws.length / 2), r = (x: number) => Math.round(x * 10) / 10;
+export function countMarket(market: string, kind: Kind, ws: readonly Week[], { min = COUNT.minWeeks, block = COUNT.block }: { min?: number; block?: number } = {}): Counted {
+  const enough = ws.length >= min, half = Math.floor(ws.length / 2), r = (x: number) => Math.round(x * 10) / 10;
   const odd = ws.filter((w) => stepOf(w.place) !== "usual"), way = kind === "fear" ? -1 : 1;
-  const [low, high] = enough ? shareRange(ws) : [null, null];
+  const [low, high] = enough ? shareRange(ws, block) : [null, null];
   const years = ws.length ? (dayMs(ws.at(-1)!.day) - dayMs(ws[0]!.day)) / (365.25 * 86_400_000) : 0;
   return {
     market, kind, weeks: ws.length, first: ws[0]?.day ?? "", last: ws.at(-1)?.day ?? "",

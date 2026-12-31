@@ -2,7 +2,8 @@
 // 2026-12-31-sent4-fear-and-positions-by-market). Pure; the page and the count of the past use the same arithmetic.
 // Descriptive only: nothing here feeds a buy, a lean or a score, and no price after a reading is ever read.
 export const SENT4_ID = "2026-12-31-sent4-fear-and-positions-by-market";
-export type Kind = "fear" | "positions" | "funding";
+/** survey, flows and swing: sent5 (register 2026-12-31-sent5-surveys-flows-and-uncounted-lines). */
+export type Kind = "fear" | "positions" | "funding" | "survey" | "flows" | "swing";
 export type DayValue = readonly [day: string, value: number];
 
 /** The entry's numbers. A change is a new entry. */
@@ -11,6 +12,10 @@ export const RULE = Object.freeze({
   fear: { window: 756, min: 252, maxAgeDays: 6 },
   positions: { window: 156, min: 104, maxAgeDays: 14 },
   funding: { window: 365, min: 180, maxAgeDays: 3, mean: 7 },
+  // sent5's own numbers. The survey's age runs from the first day of its month, as on the Options tab.
+  survey: { window: 120, min: 24, maxAgeDays: 75 },
+  flows: { window: 365, min: 120, maxAgeDays: 6, days: 5 },
+  swing: { window: 365, min: 180, maxAgeDays: 3, mean: 7 },
   moveDays: 28, priceWithinDays: 5,
 });
 
@@ -27,6 +32,13 @@ export function placeOf(earlier: readonly number[], x: number, min: number): num
 export type Step = "more" | "usual" | "less";
 export const stepOf = (place: number): Step => (place >= RULE.more ? "more" : place <= RULE.less ? "less" : "usual");
 
+/** The sum of each five kept trading days in a row, dated to the last of them. */
+export function fiveDaySums(xs: readonly DayValue[]): DayValue[] {
+  const n = RULE.flows.days;
+  return xs.slice(n - 1).map((x, i): DayValue => [x[0], xs.slice(i, i + n).reduce((a, y) => a + y[1], 0)]);
+}
+/** The last day of a month written YYYY-MM. */
+export const monthEnd = (month: string): string => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
 /** The mean of each day and the six before it; a day with a gap among the seven has none. */
 export function weekMeans(xs: readonly DayValue[]): DayValue[] {
   const n = RULE.funding.mean, out: DayValue[] = [];
