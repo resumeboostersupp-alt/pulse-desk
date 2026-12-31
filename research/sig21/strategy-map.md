@@ -2,15 +2,15 @@
 
 Written by scripts/sig21-map.mjs from the register, the test ledger and the results files. Do not edit by hand.
 
-The register up to 2026-12-31-card10-mlb-cards-rule. Run the script again after new results; the test only fails when a new entry has no place.
+The register up to 2026-12-31-kpm164-one-row-best-price. Run the script again after new results; the test only fails when a new entry has no place.
 
-819 register entries. 384 test a strategy and are on the map; 435 do not:
+820 register entries. 384 test a strategy and are on the map; 436 do not:
 
 - 98: how big a move, how often one comes, or a price range: no side to take
 - 11: a company, a player or a fantasy score, not a price
 - 12: how well a reader or matcher of words works
 - 107: a reading with no pass or fail, or a check of an alarm or an older result
-- 207: a data rule, a change to how an entry is read, or how a page shows something
+- 208: a data rule, a change to how an entry is read, or how a page shows something
 
 ## Counts
 

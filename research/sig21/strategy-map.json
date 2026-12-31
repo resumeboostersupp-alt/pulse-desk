@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-31-card10-mlb-cards-rule",
- "entries": 819,
+ "upTo": "2026-12-31-kpm164-one-row-best-price",
+ "entries": 820,
  "strategies": 384,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 12,
   "described": 107,
-  "rule": 207
+  "rule": 208
  },
  "counts": {
   "passed": 22,
