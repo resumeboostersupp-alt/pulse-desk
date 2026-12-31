@@ -20743,6 +20743,66 @@
       "display": "'Not proven yet' on every card.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card7-nba-cards-forward'.",
       "entered": "2026-12-31 by the card7 builder."
+    },
+    {
+      "id": "2026-12-31-algo30-three-tests-will-not-be-run",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T03:36Z",
+      "family": "algo30-2026-12-31",
+      "strategyMap": "rule",
+      "planItem": "algo30 brief item 4: the coordinator decided to close, as 'will not be run', the entries that earn7 named as run by nobody, each one only after a check of its own.",
+      "describes": "Descriptive only, with no pass or fail. A dated decision about tests that no program runs. It changes no word of any entry and gives none of them a verdict.",
+      "check": "A test is closed only if all three hold: it needs something that is not held, no program scores it, and no running family of tests waits for it.",
+      "closed": [
+        {
+          "id": "2026-12-08-sig-18-commodity-basis",
+          "why": "It needs months of past prices of the later delivery months. The site keeps only today's, so it would need 60 months forward from a store that was never built. No program scores it."
+        },
+        {
+          "id": "2026-12-08-sig-20-fed-futures-vs-kalshi",
+          "why": "It needs at least 40 Fed meetings, about eight a year. The futures' chance beside the price before past meetings is not held, and what is kept began in December 2026. No program scores it. The same comparison goes on in 2026-12-08-bm-flags-fed-forward."
+        },
+        {
+          "id": "2026-12-08-sig-22-cpi-nowcast-vs-kalshi",
+          "why": "It needs 36 monthly releases, so about three years, and the forecast's past is held only since the site began to store it. No program scores it. The same comparison goes on in 2026-12-08-bm-flags-econ-forward."
+        }
+      ],
+      "notClosed": [
+        {
+          "id": "2026-12-06-explosive-h4-dealer-delta-forward",
+          "why": "It fails the check. A nightly program names it, it is one of five tests of one running family, and its own words end it on 2027-12-31 if the open interest it needs was never stored. It stays open."
+        },
+        {
+          "id": "2026-12-19-learn1-wl-challenger-value-ranking",
+          "why": "It fails the check: nothing it needs is missing. It is a list of which inputs were expected to matter, to be set beside the measured importance, and that measurement is stored. The comparison is made instead, as a description."
+        }
+      ],
+      "countsAs": "Neither a pass nor a fail. In the family signals-2026-12-08 each of the three still counts as p = 1, as that family's own rule says of an entry not scored. In the whole-register correction each still counts as an idea that was tried, at p = 1, as 2026-12-14-m6-register-wide-fdr says of every entry that is not withdrawn, void or a plain record. So closing makes no other test easier to pass.",
+      "reopen": "Asking one of these questions again is a new entry, written before its data is read.",
+      "seenBefore": "No result of any of the three exists and none was read."
+    },
+    {
+      "id": "2026-12-31-algo30-devig-two-way-reading",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T03:36Z",
+      "family": "algo30-2026-12-31",
+      "strategyMap": "rule",
+      "planItem": "algo30 brief item 4: build and run 2026-12-12-devig-two-way-history. Written before either program exists and before one result is joined to one line for this question.",
+      "describes": "Descriptive only, with no pass or fail of its own. It fixes what 2026-12-12-devig-two-way-history leaves open. Every rule, bar, floor and band of that entry stands as registered.",
+      "expected": "Written first. The power method is better on average over the whole file: 65%. It PASSES, with t of 2 or more in both halves: 20%. The likeliest answer is DID NOT PASS, because the two methods differ by about a point only on lopsided games, and there are few of those.",
+      "fixed": {
+        "copy": "The copy of nflverse's games file the site's history work already holds, read 2026-12-28T01:19Z, sha256 of the compressed file 9578044427d4d4c1ed3e2ced25d17366b49d19e42e718db647b97675d58cb291. It is read once, as it stands; no new read is made.",
+        "lastSeason": "2025 is the last finished season. The 2026 season is running and is left out whole, and counted.",
+        "order": "By gameday, then gametime, then game_id, each as text. With n games used the first half is the first floor(n / 2).",
+        "winner": "The home side won when home_score is above away_score. The file's own result field must agree with the two scores in sign, or the game is left out and counted.",
+        "line": "American odds of at least 100 either way; anything else is unreadable. The chance is 100 / (odds + 100) for a plus line and -odds / (-odds + 100) for a minus line.",
+        "clusters": "Season and week. The variance of the mean is G / (G - 1) times the sum of the squared cluster sums of (d - mean), over n squared. A week cut by the middle game is a cluster in each half.",
+        "bands": "By the plain chance of the favourite: 0.5 up to 0.6, 0.6 up to 0.7, 0.7 up to 0.8, 0.8 and over; the lower edge belongs to the band.",
+        "codeCheck": "As registered: a difference above 0.002 on any game whose plain home chance is within 0.02 of one half voids the run.",
+        "programs": "Two programs written apart, one in TypeScript using src/lib/bet-models/devig.ts and one in Python with its own arithmetic. Both are tried on made-up games first. They must agree on every count and to nine decimals on every mean, or no result is kept until the fault is found and told."
+      },
+      "seenBefore": "Counted before this entry: 5,295 games of the seasons 2006 to 2025 carry both lines (seasons and lines only, no scores). Earlier work (2026-12-05-nfl-game-model-history) scored the plain chances of the seasons 2018 to 2025 against results for another question; the power method was never set beside them.",
+      "onThePage": "On a pass the words beside the figure say so, and changing which figure is scored is a later change of its own. On a fail or too few, the two-way readers stay on plain scaling; on a fail the figure shown beside is taken down, as the entry says."
     }
   ]
 }
