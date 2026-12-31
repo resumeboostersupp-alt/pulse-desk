@@ -1,12 +1,12 @@
 {
- "upTo": "2026-12-31-earn12-weak-controls-ws4",
- "entries": 851,
+ "upTo": "2026-12-31-sent4-fear-and-positions-by-market",
+ "entries": 852,
  "strategies": 390,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 18,
-  "described": 120,
+  "described": 121,
   "rule": 214
  },
  "counts": {

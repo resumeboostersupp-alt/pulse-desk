@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Fear and positions, market by market",
+    changes: [
+      { kind: "feature", text: "The Sentiment tab can say, market by market, whether traders are more nervous or more hopeful than usual, how old that is and what the price did before." },
+      { kind: "model", text: "We counted how much of such a reading is only the price move before it: from about 25 in 100 for natural gas to 64 in 100 for corn. So it is no reason to buy or sell." },
+      { kind: "fix", text: "The place of hedge funds' S&P 500 bets on the Options tab now reads \"2nd\" and \"22nd\", not \"2th\" and \"22th\"." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "When will we know if a kind of card can be trusted",
     changes: [
       { kind: "feature", text: "Under the bet cards you can now see on which day we check each kind of card, how many bets we have counted, and how many we need. It does not say if the bets win or lose. (Only once the switch is on.)" },
