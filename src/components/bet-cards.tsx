@@ -50,10 +50,10 @@ function OneLook({ cards, now }: { cards: readonly Card[]; now: number }) {
       {cards.length > 1 && <ul className="divide-y divide-border rounded-xl border border-border">
         {cards.map((c) => { const l = lookLine(c, now), id = anchorOf(c); return (
           <li key={c.key}>
-            <a href={`#${id}`} onClick={(e) => go(e, id)} className="grid min-h-11 gap-x-3 gap-y-1 px-3 py-2 no-underline hover:bg-surface-2 sm:grid-cols-[8.5rem_1fr_auto] sm:items-center">
+            <a href={`#${id}`} onClick={(e) => go(e, id)} className="grid min-h-11 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 px-3 py-2 no-underline hover:bg-surface-2 sm:grid-cols-[8.75rem_1fr_auto]">
               <span><Pill tone={TONE[c.state]} dot>{l.state}</Pill></span>
-              <span className="min-w-0 break-words text-fg">{l.pick}</span>
-              <span className="text-muted">{l.pay}</span>
+              <span className="text-right text-muted sm:order-last">{l.ends}</span>
+              <span className="col-span-2 min-w-0 break-words text-fg sm:col-span-1">{l.pick} <span className="whitespace-nowrap font-medium">{l.pay}</span></span>
             </a>
           </li>
         ); })}

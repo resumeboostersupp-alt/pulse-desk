@@ -88,7 +88,7 @@ test("a card ends 40 minutes after its coin price, when it is too late, and when
   const late = hoursOn(13.5), again = madeCoin({ past: madePast(50_600, late), seenAt: new Date(late - MIN).toISOString() }, late);
   assert.equal(laterState(c, late, coinIn(again), day, false, null, coinMaker([again])).stateWhy, "Too late: under 8 hours are left, and coins move too fast.");
   const over = laterState(c, hoursOn(22), null, day, false, true);
-  assert.deepEqual([over.state, over.stateWhy], ["DONE", "Over. We will show how these cards did on January 8, 2028."]);
+  assert.deepEqual([over.state, over.stateWhy], ["DONE", "Over. On January 8, 2028 we will show how these cards did."]);
 });
 
 test("the question in plain words, and the clock", () => {

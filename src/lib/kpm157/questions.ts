@@ -2,7 +2,7 @@
 import type { BoardBet } from "../bets-board.ts";
 import type { KeptGame, KeptLines } from "../algo29/show.ts";
 import type { Ask } from "../algo29/score-chance.ts";
-import { askOf } from "../algo29/state.ts";
+import { askOf, gameOf } from "../algo29/state.ts";
 import type { CardIn } from "./card.ts";
 import { openKind, type ClosedKind } from "./kinds.ts";
 
@@ -49,6 +49,11 @@ export function questionsOf(rows: readonly BoardBet[], kept: KeptLines | null): 
     });
   }
   return { list, closed };
+}
+/** card11: hockey games on which the boards have a BUY now, whatever it asks, under the name a card's game has. */
+export function gamesWithBuy(rows: readonly BoardBet[], buys: ReadonlySet<string>, kept: KeptLines | null): Set<string> {
+  const games = (kept?.games ?? []).map((g) => g.g).filter((g) => g.league === "NHL");
+  return new Set(games.length ? rows.filter((r) => buys.has(`${r.venue}|${r.id}`)).flatMap((r) => { const g = gameOf(r, games); return g ? [`NHL|${g.day}|${g.away}|${g.home}`] : []; }) : []);
 }
 /** The next hockey game with a chance of ours; null when none is known. */
 export function nextGame(kept: KeptLines | null, now: number): string | null {

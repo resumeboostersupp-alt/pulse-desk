@@ -3,7 +3,7 @@
 import type { SoFar } from "../kpm157/words.ts";
 
 /** The note beside the state word: the one thing to look up before anything else. */
-export const MLB_FIRST = "Check first: who pitches. We do not know who pitches, and the price does.";
+export const MLB_FIRST = "Check first: who pitches. We do not know who pitches, so our chance leaves that out.";
 /** `day`: when the cards are counted, in words; the opening entry names it. */
 export function mlbMore(limit: string, day: string | null = null) {
   return {

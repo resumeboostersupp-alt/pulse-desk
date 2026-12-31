@@ -8,15 +8,15 @@ import { agoWords, lookedWords, nextLook, type Look } from "./empty.ts";
 
 const NOW = Date.parse("2027-01-12T03:23:00Z"), at = "2027-01-12T03:11:00Z";
 const look = (none: Look["none"], cards = 0): Look => ({ at, cards, none, checked: cards + Object.values(none).reduce((a, b) => a + b, 0) });
-const say = (none: Look["none"], cards = 0) => lookedWords(look(none, cards), "coin", NOW);
+const say = (none: Look["none"], cards = 0) => lookedWords(look(none, cards), "Bitcoin and Ether", NOW);
 
 test("the day this was built for: too dear first, then the largest reason, the rest counted", () => {
   assert.equal(say({ oldPrice: 93, hours: 46, extreme: 20, tooDear: 14, noPrice: 9 }),
-    "We checked 182 coin bets 12 minutes ago. 14 cost more than we think they are worth, and for 93 our prices were too old. The other 75 failed our other checks.");
-  assert.equal(say({ tooDear: 8 }), "We checked 8 coin bets 12 minutes ago. All of them cost more than we think they are worth.");
-  assert.equal(say({ tooDear: 1 }), "We checked 1 coin bet 12 minutes ago. It costs more than we think it is worth.");
-  assert.equal(say({ tooDear: 2, hours: 5, wide: 1 }), "We checked 8 coin bets 12 minutes ago. 2 cost more than we think they are worth, and 5 end too soon or too late. For 1 nobody offers a fair price.");
-  assert.equal(say({ tooDear: 2 }, 1), "We checked 3 coin bets 12 minutes ago. 2 cost more than we think they are worth. The card we had is no longer good.");
+    "We checked 182 Bitcoin and Ether bets 12 minutes ago. 14 cost more than we think they are worth, and for 93 our prices were too old. The other 75 failed our other checks.");
+  assert.equal(say({ tooDear: 8 }), "We checked 8 Bitcoin and Ether bets 12 minutes ago. All of them cost more than we think they are worth.");
+  assert.equal(say({ tooDear: 1 }), "We checked 1 Bitcoin or Ether bet 12 minutes ago. It costs more than we think it is worth.");
+  assert.equal(say({ tooDear: 2, hours: 5, wide: 1 }), "We checked 8 Bitcoin and Ether bets 12 minutes ago. 2 cost more than we think they are worth, and 5 end too soon or too late. For 1 nobody offers a fair price.");
+  assert.equal(say({ tooDear: 2 }, 1), "We checked 3 Bitcoin and Ether bets 12 minutes ago. 2 cost more than we think they are worth. The card we had is no longer good.");
 });
 
 test("whatever the counts, every bet is counted once and every sentence is short and easy", () => {
@@ -26,7 +26,7 @@ test("whatever the counts, every bet is counted once and every sentence is short
     all.forEach((w, k) => { const n = (i * (k + 3) * 7 + k * k) % 11; if (n > 5) none[w] = n * (1 + (i % 9)); });
     const cards = i % 4 === 0 ? i % 3 : 0, l = look(none, cards);
     if (!l.checked) continue;
-    const text = lookedWords(l, i % 2 ? "coin" : "hockey", NOW), [, ...rest] = text.split(". ");
+    const text = lookedWords(l, i % 2 ? "Bitcoin and Ether" : "hockey", NOW), [, ...rest] = text.split(". ");
     const said = rest.join(". ").match(/\d+/g)?.map(Number).reduce((a, b) => a + b, 0) ?? 0;
     if (!text.includes("All of them") && !text.includes("all of them") && l.checked > 1) assert.equal(said + cards, l.checked, text);
     assert.deepEqual(hardWords(text), [], text);
