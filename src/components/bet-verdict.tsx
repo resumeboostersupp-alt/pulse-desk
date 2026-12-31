@@ -9,6 +9,7 @@ import { calledPrice } from "@/lib/algo23/cheap-line";
 import { scoreWords } from "@/lib/algo29/buy";
 import { coinWords } from "@/lib/kpm158/show";
 import { lineWords } from "@/lib/kpm166/show";
+import { callWaitWords } from "@/lib/card3/wait";
 import { CheapYesLine } from "@/components/cheap-yes-line";
 
 const TONE = {
@@ -71,6 +72,12 @@ function GameLineText({ verdict }: { verdict: ShownVerdict }) {
   return words ? <span data-bookmakers-line className="block text-[11px] text-muted">{words}</span> : null;
 }
 
+/** card3: two bets bought together: what $100 becomes, when it is paid and the gain a year. */
+function WaitLine({ verdict }: { verdict: ShownVerdict }) {
+  const now = useAgeClock(verdict.quoteAt ?? null), words = callWaitWords(verdict, now);
+  return words ? <span data-wait className="block font-medium text-fg" suppressHydrationWarning>{words}</span> : null;
+}
+
 /** The reason line, and for a buy the record line and any liquidity or time flags. */
 export function VerdictLines({ verdict, venue, outcome, className = "" }: { verdict: ShownVerdict | null | undefined; venue: string; /** The outcome a question's verdict names (question cards). */ outcome?: string | null; className?: string }) {
   if (!verdict) return null;
@@ -79,6 +86,7 @@ export function VerdictLines({ verdict, venue, outcome, className = "" }: { verd
     <span className={`block text-xs ${className}`}>
       <span className={buy ? "text-fg" : "text-muted"}>{buy ? (outcome ? <span className="font-medium">{outcome}: </span> : "") : "No bet: "}{verdict.reason}</span>
       {buy && verdict.flags.length ? <span className="text-muted"> · {verdict.flags.join(" · ")}</span> : null}
+      {buy && verdict.wait ? <WaitLine verdict={verdict} /> : null}
       <CalledCheapLine verdict={verdict} venue={venue} className="text-[11px]" />
       {/* bets6: the depth behind the BUY, and when its quote was read (amber past the half-hour re-read). */}
       {buy && verdict.fill ? <span className="block text-[11px] text-muted">Depth: {verdict.fill.words}</span> : null}

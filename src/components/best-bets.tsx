@@ -10,7 +10,7 @@ import { loadBestBetDrawer, type BestBetDrawer } from "@/lib/best-bets.functions
 import { BEST_BETS_RULE, BEST_SHOWN_FIRST, REASON_LABEL, REASON_WHAT, glanceCost, groupByEvent, priceLine, cheapOrderLine, rankingText, shownBestRows, type BestBet, type BestBetsPart, type Leg, type ReasonType, type RuleSide, type SetAside } from "@/lib/best-bets";
 import { useMinute } from "@/lib/use-minute";
 import { V2_ID } from "@/lib/kpm156/newest";
-import { shownBest } from "@/lib/best-bets-shown";
+import { shownBest, rowWaitWords } from "@/lib/best-bets-shown";
 import { MAX_COMPARE_AGE_MIN, quoteMinutes } from "@/lib/quote-age";
 import { RealCostText } from "@/components/real-cost";
 import { Section } from "@/components/ui/section";
@@ -143,7 +143,7 @@ const CheapLeg = ({ r }: { r: BestBet }) => (r.setLegs.length ? null : <CheapYes
 const plainOf = (r: BestBet) =>
   plainBestBet({ name: r.name, side: r.leg.side, venue: VENUE[r.leg.venue], cost: r.cost, second: r.second ? { venue: VENUE[r.second.venue], side: r.second.side } : null, implied: r.implied ?? null, reasonLabel: r.reason.label, reasonSentence: r.reason.sentence, reasonWhat: REASON_WHAT[r.reason.type], badge: r.tested.badge, record: r.tested.record, testId: r.tested.testId, stale: r.stale, set: r.setLegs.length ? { outlay: r.cost, pays: r.cost + (r.payoff.perShare ?? 0) } : null });
 
-function Row({ r, onOpen }: { r: BestBet; onOpen: () => void }) {
+function Row({ r, now, onOpen }: { r: BestBet; now: number; onOpen: () => void }) {
   return (
     <li className="border-t border-border px-4 py-3 first:border-t-0">
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -165,6 +165,7 @@ function Row({ r, onOpen }: { r: BestBet; onOpen: () => void }) {
       </div>
       {/* kpm5: in full on the row, since a tooltip cannot be read on a phone. */}
       {r.clash?.length ? <p className="mt-1 text-xs text-warn" data-rule-clash="">{r.clash.join(" ")}</p> : null}
+      {rowWaitWords(r, now) ? <p className="mt-1 text-sm font-medium" data-wait="">{rowWaitWords(r, now)}</p> : null}
       <CheapLeg r={r} />
       <button type="button" data-best={r.key} aria-haspopup="dialog" onClick={onOpen} className="mt-1 min-h-11 text-xs text-primary hover:underline sm:min-h-8">
         Media, experts against the public, and the outside view of this outcome →
@@ -233,7 +234,7 @@ export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
       flush
       title="Best bets right now"
       at={part.at}
-      what={<>One ranked list across Kalshi and Polymarket. Every row is a single outcome named in full, the side and exchange with the best price after fees, and the reason it is here, built only from stored figures. Lock-ins first, then outcomes where outside sources differ from the price by more than it costs to act, then the site&apos;s own model flags, then plain price savings. Every reason is untested until its registered test passes, and says so.</>}
+      what={<>One ranked list across Kalshi and Polymarket. Every row is a single outcome named in full, the side and exchange with the best price after fees, and the reason it is here, built only from stored figures. Lock-ins that pay within 90 days first, then outcomes where outside sources differ from the price by more than it costs to act, then the site&apos;s own model flags, then plain price savings, and last the lock-ins that keep your money for longer. Every reason is untested until its registered test passes, and says so.</>}
     >
       <div className="px-4 pt-3">
         <p className="text-sm font-medium">{h.line}</p>
@@ -248,6 +249,7 @@ export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
           ))}
         </dl>
         {part.rows.length > 0 && cheapOrderLine(part) ? <p className="mt-2 text-xs" data-cheap-order="">{cheapOrderLine(part)}</p> : null}
+        {shown.long > 0 && <p className="mt-2 text-xs" data-long-waits="">{shown.long === 1 ? "1 lock-in keeps" : `${shown.long} lock-ins keep`} your money for more than 90 days for a small gain. {shown.long === 1 ? "It stands" : "They stand"} at the end of the list, with the gain a year.</p>}
         <p className="mt-2 text-xs text-muted">
           {h.pairs} matched {h.pairs === 1 ? "question" : "questions"} read; in {h.rawUnderDollar} of them Yes on one exchange plus No on the other adds to under $1 after both fees on paper{h.rawUnderDollar > 0 ? `, of which ${h.lockIns} ${h.lockIns === 1 ? "is a true lock-in" : "are true lock-ins"} once the rules, the books and the quotes' age are checked` : ""}.{h.belowNoise > 0 ? ` ${h.belowNoise} ${h.belowNoise === 1 ? "gap was" : "gaps were"} smaller than what the quotes' age can move, so ${h.belowNoise === 1 ? "it is" : "they are"} not listed.` : ""}{h.modelLeans > 0 ? ` ${h.modelLeans} model ${h.modelLeans === 1 ? "lean is" : "leans are"} listed under the flags: the reference leans that way but its own range reaches the price.` : ""}{h.divergences > 0 ? ` ${h.divergences} news-and-price ${h.divergences === 1 ? "divergence is" : "divergences are"} listed last, untested.` : ""} {h.quotesFrom ? `Quotes were read between ${et(h.quotesFrom)} and ${et(h.quotesTo)}; nothing is read from an exchange when you open this page, so check the exchange's own page before acting on any price.` : "No quote time is stored."}
         </p>
@@ -276,7 +278,7 @@ export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
               <h3 className="bg-surface-2 px-4 py-1.5 text-sm font-semibold leading-snug">{g.title}</h3>
               <ol>
                 {g.rows.map((r) => (
-                  <Row key={r.key} r={r} onOpen={() => setOpen(r.key)} />
+                  <Row key={r.key} r={r} now={now} onOpen={() => setOpen(r.key)} />
                 ))}
               </ol>
             </section>
@@ -294,6 +296,7 @@ export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
           {rankingText().map((t) => (
             <li key={t}>{t}</li>
           ))}
+          <li>As shown here, lock-ins that pay in more than 90 days stand after everything else. Those whose day we do not know stand just before them. The daily record keeps the older order.</li>
         </ol>
         <p className="px-4 pb-3 text-xs text-muted">
           The five reasons: {BEST_BETS_RULE.order.map((t) => `${REASON_LABEL[t]}: ${REASON_WHAT[t]}`).join(" ")} Costs are per share, price plus fee. The list is worked out for 100 shares; where fewer stand at the price, the row shows what those cost (Kalshi&apos;s fee rounds up to the cent on each order; Polymarket&apos;s listed rate, 5% where none is stored). The order and the weights were written down before any outcome was read and are not tuned to results.

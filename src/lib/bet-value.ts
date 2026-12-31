@@ -13,6 +13,7 @@
 //      the edge in cents with the test's id. Where none has (today: everywhere) the card says so plainly;
 //   4. money on the table: sets that lock in money, cross-exchange gaps after fees, and Yes+No under $1 after fees.
 // Never sizing, orders or "buy" wording.
+import { longLast } from "./card3/wait.ts";
 import { chanceOf } from "./price-words.ts";
 import { gameDayOf, nyToday } from "./game-day.ts";
 import { sureSide } from "./bets.ts";
@@ -948,7 +949,8 @@ export function opportunities(input: {
   // kpm1: the sets that earn more than Treasury bills over the wait first, then the ones not known, most dollars first.
   const rank = (l: KeptLock) => (({ true: 0, null: 1, false: 2 }) as Record<string, number>)[String(lockWorth(l).beatsBills)];
   const locks = input.locks.filter((l) => venueOk(l.venue) && l.profit > 0 && !notLockIn(l)).sort((a, b) => rank(a) - rank(b) || b.profit - a.profit).slice(0, per);
-  for (const l of locks) out.push({ kind: "lock-in set", title: l.title, detail: lockWorth(l).text, venue: l.venue, url: l.url || null, at: l.checkedAt, value: l.profit, beatsBills: lockWorth(l).beatsBills });
+  // card3: the same sets, those that tie money up for over 90 days last.
+  for (const l of longLast(locks, (l) => ({ until: l.days == null ? null : new Date(input.now + l.days * 86400_000).toISOString() }), input.now)) out.push({ kind: "lock-in set", title: l.title, detail: lockWorth(l).text, venue: l.venue, url: l.url || null, at: l.checkedAt, value: l.profit, beatsBills: lockWorth(l).beatsBills });
   const otherFor = otherIndex(input.rows, input.matched, input.checkOf);
   const gaps: Opportunity[] = [];
   for (const r of open) {

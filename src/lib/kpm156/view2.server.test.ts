@@ -72,6 +72,12 @@ test("version 2 reads the newest chance and price, counts no last trade, and sho
   assert.equal(await v2.shownView2(sql, NOW + 61 * 60_000), null, "an old picture is not shown");
   const status = (await v2.view2Status(sql)) as { on: boolean; version1: unknown[]; version2: unknown[] };
   assert.deepEqual([status.on, status.version1.length, status.version2.length], [true, 4, 1]);
+  // card3: the cost of one pair and the dollars that fill a whole set never stand in one field.
+  const row1 = two.rows[0], set = { ...row1, setLegs: ["a", "b"], cost: 55071.802, payoff: { ...row1.payoff, pct: 0.004 }, reason: { ...row1.reason, type: "lock-in" as const }, tiedUntil: new Date(NOW + 600 * 86400_000).toISOString() };
+  const [single, whole] = [v2.statusLine(row1, NOW), v2.statusLine(set, NOW)] as Array<Record<string, unknown>>;
+  assert.deepEqual([typeof single.cost, "fillWholeSetDollars" in single, "wait" in single], ["number", false, false]);
+  assert.deepEqual(["cost" in whole, whole.fillWholeSetDollars, whole.costToGetOneDollar], [false, 55071.8, 0.996]);
+  assert.match(String(whole.wait), /^\$100 becomes about \$100\.40 after fees, paid in 20\d\d: about 24 cents a year\./);
 });
 
 test("the record: one row an outcome with a fresh chance, version 1's chance beside it, never written twice", async () => {

@@ -61,6 +61,7 @@ import {
   type SettleSummary,
 } from "@/lib/bets-board";
 import type { MoodChipIn } from "@/lib/bet-card";
+import { gapsLongLast, laterClose, longLast, withWaits } from "@/lib/card3/wait";
 import { oldestRead, tooOldToCompare } from "@/lib/quote-age";
 import { readPairQuotes } from "@/lib/pair-quotes.server";
 import { partShut, shutCounts, shutNow, type ShutWhy } from "@/lib/shut-markets";
@@ -847,7 +848,7 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
   };
   // bets5: every open market's verdict (one context read per five minutes; pure arithmetic after).
   const ctx = await verdictContext(sql, now).catch(() => null);
-  const verdicts = boardVerdicts(s, ctx, now);
+  const verdicts = withWaits(s.rows, boardVerdicts(s, ctx, now));
   const isBuy = (r: BoardBet) => verdicts.get(`${r.venue}|${r.id}`)?.call !== undefined && verdicts.get(`${r.venue}|${r.id}`)?.call !== "NO BET";
   // bets6: the BUY filters (edge size, record), read only with "Bets only".
   const record = boardRecord(ctx, both ? "kalshi" : venue);
@@ -860,7 +861,10 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
     return !(q.trusted === true && v.kind && worse.has(v.kind));
   };
   const narrowed = narrowRows(subjectRows(mine, { subject: q.subject, filter: q.filter }, now, s.matched, s.modelled), query, now).filter((r) => !betsOnly || keepBuy(r));
-  const all = query.sort === "edge" ? byEdge(narrowed.map((r) => ({ r, verdict: verdicts.get(`${r.venue}|${r.id}`) ?? null, dollarsDay: dollarsDay(r) }))).map((x) => x.r) : sortRows(narrowed, query.sort, gapOf);
+  const sorted = query.sort === "edge" ? byEdge(narrowed.map((r) => ({ r, verdict: verdicts.get(`${r.venue}|${r.id}`) ?? null, dollarsDay: dollarsDay(r) }))).map((x) => x.r) : sortRows(narrowed, query.sort, gapOf);
+  // card3 (register 2026-12-31-card3-long-waits-last): in the two orders by gain, two bets that tie money up for over 90 days
+  // stand after the others that gain. A question with no gap left after fees stays below them all.
+  const all = query.sort === "edge" ? longLast(sorted, (r) => verdicts.get(`${r.venue}|${r.id}`)?.wait, now) : query.sort === "gap" ? gapsLongLast(sorted, gapOf, (r) => laterClose(r.closesAt, otherSide(r, s)?.closesAt), now) : sorted;
   const bySubject: Record<string, number> = {};
   let betsTotal = 0;
   for (const r of mine) {
