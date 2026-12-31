@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Why Kalshi's prices were hours old",
+    changes: [
+      { kind: "fix", text: "Our hourly accuracy check no longer runs a second time when GitHub starts it late. That leaves more room for reading Kalshi's prices." },
+      { kind: "data", text: "We now count which half hours passed without new Kalshi prices, and how much older that made them." },
+      { kind: "fix", text: "A set of bets on one site now says what all the rules we hold say about a called-off event, on Polymarket too. (Only once kpm177's switch is on.)" },
+      { kind: "fix", text: "An opened event whose BUY is two bets now says what the rules hold if the event is called off. (Only once kpm177's switch is on.)" },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Why few companies show a warning sentence",
     changes: [
       { kind: "data", text: "We found out why few companies show a sentence on doubt or weak checks: many older reports are still to be read, and the companies on our lists write such sentences less often than small ones. That part stays off until more is read." },
