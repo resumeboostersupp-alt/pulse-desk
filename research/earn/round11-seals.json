@@ -1,0 +1,14 @@
+{
+ "registerId": "2026-12-31-earn11-signs-of-trouble",
+ "sealed": "2026-12-31T12:37:37.539Z",
+ "version": "ws1",
+ "lot": "abd14d94a8bb1bab4723e9b0d89ca72638b0c262b5a7f259fa652666884612ed",
+ "labels": {
+  "a.txt": "a34df76c039796efd145c27275e32e7ca9dec4e0431a63a443fd6311448138cb",
+  "b.txt": "a34df76c039796efd145c27275e32e7ca9dec4e0431a63a443fd6311448138cb"
+ },
+ "code": {
+  "src/lib/trends/sign-words.ts": "5a8650bf0257b4094d7b306ce14f1697cb08f48b45ae6694be019dd979fff9f9",
+  "scripts/earn11-signs.mjs": "55825043fd4eac87233bf9c05d2fa39fe82f2e86eb4d0103014f87ee5da3fede"
+ }
+}
