@@ -19,6 +19,8 @@ chance is **no cleverer than plain Elo** for the winner and the margin. It says 
 - **mlb.com and its statistics service**: the terms of use forbid automated scripts that collect information, and any use but private, non-commercial. Not used.
 - **The Odds API**, scores and coming games of the season. Its terms (31 August 2026) allow keeping the data, showing what is worked out from it and training
   models; they forbid passing it on as a feed. They name no origin beyond "publicly accessible sources" and feeds with permission.
+- **What was there before**: src/lib/outside/baseball-model.ts shows the win chance of another site (DRatings) beside a question, as context only. It is no chance of our own, it
+  sets no chance on the site, and nothing of it is used here.
 - **Starting pitchers.** No permitted source we can use without a new account names them before a game. So the card says: "We do not know who pitches."
 
 ## 3. The chance, 'mlb-v1'
@@ -42,7 +44,7 @@ The winner is too careful, close to the edge of that bar too. The total is a lit
 **Beside it, in no bar** (bets on these seasons were read before): 2025 gains t 4.0, 3.7, 1.9; 2026 t 3.7, 3.4, 2.5. The gains are about half of those of 2017 to
 2022. The total of 2025 was too sure (0.77). Expect less from the live record than from the table.
 
-**Against what was expected:** the winner was given 80%, the margin 75%, the total 65%, all three 50%. The gains came out two to three times as large
+**Against what was expected:** the winner was given 80%, the margin 75%, the total 65%, all three 50%. The gains came out one and a half to three times as large
 as expected; a miss in one tenth was not foreseen.
 
 ## 4. How many games, and the day
