@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Our own weather chance for cards, off",
+    changes: [
+      { kind: "model", text: "We tried a new weather forecast of our own on 238 past days in seven cities. Picks above 20 cents made nothing. Cheap picks made a little, but it may have been luck. We will know more on January 8, 2028." },
+      { kind: "feature", text: "Weather can now have practice cards, for the evening before only. Real money stays at $0. (Only once the cards are on.)" },
+      { kind: "data", text: "Our new weather chance is written down each evening for up to seven cities, before the day. (Only once the record is on.)" },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "What the numbers in a company's reports show",
     changes: [
       { kind: "feature", text: "Stock pages can show \"What the numbers show\": up to three trends in the company's own reports, good and bad, each with its figures and a link to the report. It is off for now." },
