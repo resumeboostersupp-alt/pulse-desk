@@ -22457,6 +22457,48 @@
       "seenBefore": "No result of any of the three exists and none was read.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-wx2-three-weather-tests-will-not-be-run'; the three read 'will not be run'.",
       "entered": "2026-12-31 by the wx2 builder, before the program of the two entries before it."
+    },
+    {
+      "id": "2026-12-31-tests3e-sharp-rise-tests-on-traded-prices",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T13:34Z",
+      "family": "tests3e-2026-12-31",
+      "strategyMap": "described",
+      "planItem": "tests3-e, first family: the sharp-rise tests (explosive v1 to v3, the exit rules, the ticker header, the rebuilt squeeze score at equal swing), which stood on prices later splits had moved. Entered alone in its commit with its test-ledger row, before any figure of it was worked out.",
+      "corrects": [
+        "2026-12-06-explosive-h1-days-to-cover",
+        "2026-12-06-explosive-h5-gap-rvol-daily",
+        "2026-12-06-explosive-h6-max-effect",
+        "2026-12-07-explosive-v2-history",
+        "2026-12-07-explosive-lifecycle-history",
+        "2026-12-07-explosive-v3-history",
+        "2026-12-07-explosive-downside-history",
+        "2026-12-02-exploder-exit-rules",
+        "2026-12-07-ticker-header-readings-history",
+        "2026-12-14-m8-squeeze-rebuilt-vol-matched"
+      ],
+      "claim": "Corrections, with no pass or fail of their own: what the older entries' own rules give with every price level read on prices as they traded on the day.",
+      "defect": "Two faults of one kind. (1) The older runs read \"close $1 or more\" (and, in the squeeze score's test, the cost by price band) on closes changed by every later split. (2) Found while reading the code for this entry: the sharp-rise score has the price level itself as one of its 15 conditions (number 12 of 2026-12-02-exploder-anatomy), sorted into fifths of the day's stocks. A stock that rose and was then split stands too low on the saved price, and a low price raises the score; one that fell and merged its shares stands too high, and that lowers it. So the past score knew a little of what came later. explosive-v2, explosive-v3 and the exit rules all rest on that score.",
+      "rule": "Traded close = the saved close times every split factor in our price store dated after that day, up to the last saved day; a stock the store does not hold keeps its saved price and is counted. It replaces the close in the $1 lines, in the score's condition 12, in the exit study's own $5 and $1 lines and in the cost by price band (the next open, the same way), and nowhere else. The score's weights stay the frozen ones (src/lib/exploder-score.ts), which the live list uses; the exit study refits them only to check itself, so on traded prices the frozen ones are used. Every other rule, date, cost, seed and bar is the older entries'.",
+      "runs": "Each study (1) as published, which must give back the published figures to the last digit on the kept files, or the difference is reported, and (2) with the rule above. Every chance fit in (2) uses the steady fit (src/lib/tests3/steady-fit.ts) with the older penalty; in (1) every published fit is made again with it beside the older one, and any that differ by more than 0.0001 in a weight are counted and named.",
+      "part1": "explosive v1: the effect and t of days to cover (10 sessions), of the biggest one-day rise (21 sessions) and of gap-ups on high against low volume (5 sessions). The coin part has no share price and must not move.",
+      "part2": "explosive-v2: each new sign's verdict, each target's gain over the older score with its t, the slope, the top 20 a date. The stage table and lead times of the lifecycle record.",
+      "part3": "explosive-v3: the same, with the boosted trees and the signs that tell rises from falls. Its +25% within 10 sessions PASSED, with a slope of 0.808 where 0.80 is the lowest allowed, so this is the figure most at risk. Coins and futures and the after-earnings drift choose no stock by price; their tested figures must not move.",
+      "part4": "The exit rules: the average of holding and of each rule, the difference with its z, in both halves; and in the later half how much more often the score's top tenth rose 50% and fell 40% than all stocks, and how often the lowest and highest price fifths did.",
+      "part5": "The ticker header: the 20 reading and horizon pairs, mean excess and t.",
+      "part6": "The rebuilt squeeze score at equal swing: the matched excess of 25% rises and of the return after costs, z in both halves. Its check against its parent reads the traded figure of 2026-12-31-tests3d-squeeze-tests-with-a-steady-fit-and-traded-prices in run (2).",
+      "secondProgram": "Written apart in another language, reading the raw charts, reports and splits itself. It works out: part 1 without the coins; in parts 2 and 3 the older score, the lists, the signs made of closes and volumes (N1 to N5, R1 to R5, R11, D1 to D4, D6), the gains, slopes and top 20; parts 4, 5 and 6. In the first only: the other signs, the boosted trees, the lifecycle record, the shuffled checks and the random stand-ins. Each chance in the second uses the signs its own tests confirmed.",
+      "agree": "The two agree when: the lists of stock-days of parts 2 and 3 that leave and that join, compared name by name, share at least 95 of 100 of all the names on either list, and the exit study's later-half picks that leave and join at least 90 of 100 (ties at the line are broken by chance in the first); rows within 1 in 100; part 1 effects within 0.0005 and t within 0.15; each sign's mean within 0.001 and t within 0.25; each gain within 5 in 100 or 0.000005, its t within 0.3, each slope within 0.02, each top 20 share within 0.01; part 4 averages within 0.003 and z within 0.4, shares within 0.003; part 5 means within 0.0003 and t within 0.15; part 6 rises within 0.001, returns within 0.0015, z within 0.4; and every bar both work out reads the same. If not, the difference is reported and neither is picked.",
+      "planted": "Three mistakes are put into the second program, one at a time, and each must break at least one limit above: the factors turned over (must break the lists), outcomes counted from a session too late, and the score's condition 12 left on the saved price while the $1 line is mended (must break the picks' lists). One that no limit catches is reported as a fault of this entry.",
+      "alreadyRead": "All these dates were judged by the older entries, so this is no fresh evidence. A bar cleared now that was not cleared before is not a new pass. A bar no longer cleared is said plainly wherever the pass is quoted, and to the integrator first.",
+      "expected": "Written first. Lists: 0.1% to 1% of stock-days leave and under 0.3% join. Part 1: no reading changes, effects move by less than 0.001: 92%. Parts 2 and 3: the older score loses a little, its top 20 rises 25% in 15% to 16.7% of cases (was 16.7%): 70%. N1, R1, R2 and R5 stay confirmed for +25%: 75%. v3's +25% gain over the older score stays above t 2: 85%; its slope is the doubt: it stays at 0.80 or more: 50%, so whether the pass stands is an even bet. The trees still beat their rival on all three: 85%. No sign tells rises from falls: 85%. Part 4: no rule beats holding: 97%; holding the later half's picks makes less than the 11.1% published: 75%; the top tenth still rises 50% at least 3 times as often as all stocks: 85%. The lowest price fifth keeps the highest share of sharp rises: 90%. Part 5: none passes: 90%. Part 6: no edge, both bars: 85%.",
+      "mustAlsoReport": "Stock-days and picks that leave and join; every figure whichever way it comes out; how many published fits differ from the steady fit.",
+      "unchanged": "The older entries, their verdicts, bars, dates and stored files, the frozen score and models, the weekly lists and their forward tests, every live record. No outcome of an open test is read. The 30-condition search of 2026-12-02-exploder-anatomy is not run again: only its score's later-half result and its condition 12.",
+      "limits": "Today's listings only: failed companies are missing. A split the store does not list stays wrong. The frozen weights were fitted on saved prices, and that stays so.",
+      "display": "Where a page gives one of these past figures, the older one and this one stand together.",
+      "multipleTesting": "No new cell: dates already judged, the same rules.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-tests3e-sharp-rise-tests-on-traded-prices'.",
+      "entered": "2026-12-31 by the tests3-e builder, alone in its commit."
     }
   ]
 }
