@@ -35,7 +35,7 @@ export function nameTable(root = ROOT) {
 
 /** The function behind a caller label ("page fn abc123def456") or a bare id prefix; null when none matches. */
 export function nameOf(table, label) {
-  const prefix = String(label).replace(/^page fn\s+/, "").trim().toLowerCase();
+  const prefix = String(label).replace(/^page fn\s+/, "").replace(/ check$/, "").trim().toLowerCase();
   if (!/^[0-9a-f]{6,64}$/.test(prefix)) return null;
   for (const [id, v] of table) if (id.startsWith(prefix)) return v;
   return null;

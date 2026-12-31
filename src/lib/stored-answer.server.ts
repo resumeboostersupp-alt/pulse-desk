@@ -26,6 +26,7 @@
 // Every answer's server time is counted into a small histogram per function and day (latency.ts), flushed to kv at most
 // once a minute per server instance, so the daily health check can judge the 95th percentile.
 import { BUILD_ID, fromOtherBuild } from "./build-id.ts";
+import { fromOwnCheck, goodForCheck } from "./kpm175/check.ts";
 import { addDuration, latencyDay, LATENCY_KEY_PREFIX, type LatencyHist } from "./latency.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
@@ -180,6 +181,8 @@ export async function storedAnswerWithState<T>(spec: AnswerSpec<T>, deps: Answer
   const startAt = spec.priced ? refreshAge * PRICED_REFRESH_AT : refreshAge;
   const serveTo = spec.priced ? refreshAge : (spec.maxServeMs ?? ANSWER_MAX_SERVE_MS);
   if (kept && age >= 0 && age < startAt && !fromOtherBuild(kept, build)) return done(kept.data, "fresh", kept.at);
+  // kpm175: a page load of our own live check takes the stored copy as it is, with its own time, and starts no read (switched off by default).
+  if (kept && fromOwnCheck() && goodForCheck(spec, kept, age, fromOtherBuild(kept, build)) && (await (await import("./kpm175/own.server.ts")).ownChecksOn(sql).catch(() => false))) return done(kept.data, "stale", kept.at);
   if (kept && age >= 0 && age < serveTo) {
     if (!inflight.has(spec.name) && (await takeAnswerLock(sql, spec.name, now, spec.lockMs))) defer(refreshInBackground(sql, spec, clock, build));
     return done(kept.data, "stale", kept.at);

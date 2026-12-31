@@ -48,6 +48,7 @@ import { SITE_MAP } from "../src/lib/site-map.ts";
 import { refusedHost } from "../src/lib/ingest/refused-hosts.ts";
 import { FIGURES_PER_PAGE, SETTLE_MS, compareFigure } from "../src/lib/figure-check.ts";
 import { pythTokenHold } from "./pyth-token-hold.mjs";
+import { markOwnCheck } from "./own-check.mjs";
 import { SITE, VIEWPORTS, LOADING_LIMIT_MS, CONNECTION_LINE, buildTargets, swTargets, hostOf, isCancelled, parseAllowlist, summarize, forSite, markdown, buildMatches, linkProblems, shotFile, serverFnNames, needsRetry, withRetry, warmTargets, wantedSections, missingAfterHeld } from "./smoke-lib.mjs";
 
 const env = process.env;
@@ -538,6 +539,7 @@ async function loadOne(browser, target, vp, opts = {}) {
   // tabs41: the phone load is a touch screen (pointer: coarse), as a phone is: with a mouse pointer the page drew what it
   // draws for a mouse (Model › Tests' 376 chart dots as 5 px links), and the tap count read those as phone controls.
   const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, hasTouch: vp.name === "phone", userAgent: undefined, serviceWorkers: opts.sw ? "allow" : "block" });
+  await markOwnCheck(context, base);
   if (opts.cookie) await context.addCookies([{ name: "__Host-pulse_family", value: opts.cookie, url: `${base}/`, secure: true, httpOnly: true, sameSite: "Lax" }]);
   const blocked = new Set();
   await context.route("**/*", (route) => {

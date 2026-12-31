@@ -8,6 +8,7 @@
  * (net-meter.ts callerOf: "tick", "jobs:universe=run", "page fn …").
  */
 import { AsyncLocalStorage } from "node:async_hooks";
+import { callerName } from "../../src/lib/kpm175/check";
 import { callerOf, installNetMeter, setCallerSource } from "../../src/lib/net-meter";
 
 const route = new AsyncLocalStorage<string>();
@@ -17,7 +18,8 @@ export default function netMeterMiddleware(event: { req?: Request } | undefined,
   installNetMeter();
   let caller = "page";
   try {
-    caller = callerOf(event?.req?.url ?? "");
+    // kpm175: a page load of our own live check is counted apart from a visitor's.
+    caller = callerName(callerOf(event?.req?.url ?? ""), event?.req?.headers?.get("cookie"));
   } catch {
     /* counted as a page */
   }
