@@ -158,11 +158,15 @@ export function liveLine(src: LiveSource, board: readonly BoardLite[] | null, ki
     : { state: "none yet", text: `Live: ${src.what}, ${fmtN(k.waiting)} waiting, nothing graded yet.`, n: 0, lastGraded: null };
 }
 
+/** The one survivor of the correction so far: the Under $10 lists' extra 30% rises. */
+const BIGGER_SWINGS = "2026-12-02-cheap-stock-jump";
 /** The one line for direction and return: nothing holds up, in the correction file's own counts. */
 export function directionLine(fdr: FdrLite, survivorCheck: HoldsUpInputs["survivorCheck"]): string {
-  const surv = fdr.bhSurvivors;
-  const head = `Nothing holds up for direction or return. Of ${fmtN(fdr.judged)} registered tests judged, ${fmtN(fdr.passes)} passed at least in part, where about ${Math.round(fdr.expectedByChance)} would by chance alone; ${surv.length} ${surv.length === 1 ? "survives" : "survive"} the whole-register correction across ${fmtN(fdr.m)} tested parts.`;
-  if (!surv.length) return head;
+  const surv = fdr.bhSurvivors, swings = surv.filter((s) => s.registerId === BIGGER_SWINGS), others = [...new Set(surv.filter((s) => s.registerId !== BIGGER_SWINGS).map((s) => s.registerId))];
+  // kpm180: a survivor that is not the bigger-swings result may be a gain after costs, so nothing is said over its head.
+  const head = `${others.length ? "" : "Nothing holds up for direction or return. "}Of ${fmtN(fdr.judged)} registered tests judged, ${fmtN(fdr.passes)} passed at least in part, where about ${Math.round(fdr.expectedByChance)} would by chance alone; ${surv.length} ${surv.length === 1 ? "survives" : "survive"} the whole-register correction across ${fmtN(fdr.m)} tested parts.`;
+  const more = others.length ? ` ${others.join("; ")}: what ${others.length === 1 ? "it" : "each"} showed stands on its own test.` : "";
+  if (!swings.length) return `${head}${more}`;
   const parts = survivorCheck?.read?.parts;
   const check = survivorCheck
     ? parts
@@ -171,7 +175,8 @@ export function directionLine(fdr: FdrLite, survivorCheck: HoldsUpInputs["surviv
         ? ` Against stocks of the same recent volatility (${survivorCheck.registerId}): ${survivorCheck.read.verdict}.`
         : ` Its same-volatility test (${survivorCheck.registerId}) could not be read just now.`
     : "";
-  return `${head} The one that survives (${surv.map((s) => `${s.registerId}, list ${s.label}`).join("; ")}) is a bigger-swings result, not a direction call: its flags also fell 30% more often.${check} No direction or return claim on this site is shown as holding up until a survivor-free, same-volatility, after-cost test passes.`;
+  const which = swings.map((s) => `${s.registerId}, list ${s.label}`).join("; ");
+  return `${head} ${others.length ? `One of them (${which})` : `The one that survives (${which})`} is a bigger-swings result, not a direction call: its flags also fell 30% more often.${check}${more} No direction or return claim ${others.length ? "about a stock" : "on this site"} is shown as holding up until a survivor-free, same-volatility, after-cost test passes.`;
 }
 
 export function holdsUpView(inp: HoldsUpInputs, entries: readonly HoldsUpEntry[] = HOLDS_UP): HoldsUpView {

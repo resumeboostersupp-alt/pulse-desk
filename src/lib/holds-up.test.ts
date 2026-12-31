@@ -94,9 +94,17 @@ test("resultWords keeps the ledger's words, drops the appended correction senten
 test("the direction line is counted from the stored correction file and names the survivor as a bigger-swings result", () => {
   const line = directionLine(m6RegisterFdr, { registerId: "2026-12-14-m7-cheap-arms-vol-matched", read: { verdict: "passed in part", said: null, parts: { passed: ["B rises"], not: [{ verdict: "did not pass", items: ["B return"] }] } } });
   assert.match(line, new RegExp(`Of ${m6RegisterFdr.judged} registered tests judged, ${m6RegisterFdr.passes} passed at least in part`));
-  assert.match(line, new RegExp(`${m6RegisterFdr.bhSurvivors.length} survives`));
+  assert.match(line, new RegExp(`${m6RegisterFdr.bhSurvivors.length} survives?`));
   assert.match(line, /bigger-swings result, not a direction call/);
   assert.match(line, /passed: B rises; did not pass: B return/);
+});
+
+test("kpm180: a second survivor is named by itself, and is neither called a bigger-swings result nor denied", () => {
+  const swings = m6RegisterFdr.bhSurvivors.find((s) => s.registerId === "2026-12-02-cheap-stock-jump")!, other = { ...swings, registerId: "made-up-money-test", label: "x" };
+  const both = directionLine({ ...m6RegisterFdr, bhSurvivors: [swings, other] }, null), alone = directionLine({ ...m6RegisterFdr, bhSurvivors: [other] }, null);
+  assert.match(both, /2 survive the whole-register correction .* One of them \(2026-12-02-cheap-stock-jump, .*made-up-money-test: what it showed stands on its own test\./);
+  for (const l of [both, alone]) assert.doesNotMatch(l, /Nothing holds up|on this site is shown/);
+  assert.doesNotMatch(alone, /bigger-swings/);
 });
 
 test("Today's strip: at most three lines; only the last speaks of direction, and only to say nothing holds up", () => {
