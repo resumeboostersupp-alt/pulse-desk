@@ -20938,6 +20938,76 @@
       },
       "seenBefore": "Counted before this entry: 5,295 games of the seasons 2006 to 2025 carry both lines (seasons and lines only, no scores). Earlier work (2026-12-05-nfl-game-model-history) scored the plain chances of the seasons 2018 to 2025 against results for another question; the power method was never set beside them.",
       "onThePage": "On a pass the words beside the figure say so, and changing which figure is scored is a later change of its own. On a fail or too few, the two-way readers stay on plain scaling; on a fail the figure shown beside is taken down, as the entry says."
+    },
+    {
+      "id": "2026-12-31-card5-btc15-after-fees-forward",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T04:41Z",
+      "family": "card5-2026-12-31",
+      "strategyMap": [
+        [
+          "OWN",
+          "km",
+          "after"
+        ]
+      ],
+      "planItem": "Card program, round card5 (algo30's rounds 32 and 33 taken together): the quickest honest test. Entered alone, before any code that writes a row or could read a result, and before the two older Bitcoin 15-minute tests read theirs.",
+      "claim": "FORWARD: on Kalshi's 15-minute Bitcoin question (series KXBTC15M), buying the side our own chance favours when it leaves at least 2 cents after the fee, at the asking price read again at least 20 seconds later, and holding it to the end, makes money.",
+      "expected": "Written first. DOES NOT PASS: 95%, and most likely it plainly loses money (70%), 2 to 5 cents for each contract that pays $1. TOO FEW TO TELL: 3%. PASSES: 2%. These prices follow Bitcoin second by second; our chance rests on a slower price and on another source than the one that settles the bet. Most gaps we see will be our own delay.",
+      "seenBefore": "No result of any window was read for this entry, and no price of one from the record. Known: about 48 windows a day are written (count of 29 December); one stored list of 13 December holds the series, with the words 'BTC Up or Down - 15 minutes' and 'Target Price', one quote (39 and 40 cents) and the same kind of question on Ether and gold. Not known: how often our chance leaves 2 cents, how often 10 contracts are on offer, how the price moves in 20 seconds. Those are counted after the start, without results.",
+      "rows": {
+        "from": "Windows that START on or after 2027-01-01 00:00 UTC, the day after this entry's own day, and after the record is switched on; through windows that end by 2027-07-01 00:00 UTC. A window that started earlier never counts.",
+        "chance": "pAbove of the btc15 row of the window, unchanged (src/lib/btc-estimate.ts). It never takes a bet's price as input.",
+        "firstPrice": "Kalshi's bid and ask with the number on offer, from the one answer the btc15 row's own write already asks for (2026-12-26-bp4-btc15-exchange-quote-forward). No request is added for it, and that row is written first, as it always was.",
+        "laterPrice": "Only where the first price calls for a buy: the same market is asked for once more, 20 to 120 seconds after the first answer and before the window ends. At most one added request a window, about 48 a day at most, through the site's one paced line to Kalshi. The answer is asked for the open window only, so it holds no result.",
+        "calls": "Both a bid and an ask, at most 10 cents apart. For each side: price = the ask (yes) or 1 less the bid (no), from 5 to 95 cents, with at least 10 contracts on offer. Fee = Kalshi's 7% x price x (1 - price) on 10 contracts, rounded up to a whole cent, a tenth of it for each. The side whose chance less price less fee is larger, and at least 2 cents, is called. The first price is at most 120 seconds from the time the row was written.",
+        "payUpTo": "The highest whole cent at which the same chance still leaves 2 cents after the fee.",
+        "bought": "At the later price of the called side when it is at or under 'pay up to' and at least 10 contracts are on offer. Otherwise nothing is bought, and it is counted: the price had gone, too few on offer, or no later price.",
+        "kept": "One row a window, called or not, with the reason. A written row is never changed."
+      },
+      "outcome": "The exchange's own result for the contract: from the list of ended windows on a later btc15 row, else the stored result. A window with no yes or no is left out and counted.",
+      "test": "For each buy: 1 or 0 less the later price less the fee, in cents for a contract that pays $1. The mean over all buys. The whole UTC day in which the window starts is the group for the error, because neighbouring windows can move together.",
+      "passRule": "Judged once on 2027-07-08, on at least 1,800 buys on at least 120 days. PASS: a mean above zero with t at least 2.5, above zero in each half by day, and a Benjamini-Hochberg adjusted p of at most 0.05 over every scored part of this register. LOSES MONEY: a mean below zero with t at most -2. Fewer buys or days: TOO FEW TO TELL. Anything else: DID NOT PASS.",
+      "power": {
+        "how": "Days = (2.9 + 0.84)^2 x 0.18 / buys a day / gain^2. 0.18 is the spread of one bet at prices spread between 20 and 80 cents, 2.9 is about what the correction over the register asks today, 0.84 stands for seeing a true gain 80 times in 100. It treats buys in a day as apart; if they hang together, more days are needed. A sum, not a measurement.",
+        "daysNeeded": {
+          "20 buys a day": {
+            "1 cent": 1260,
+            "2 cents": 315,
+            "3 cents": 140
+          },
+          "15 buys a day": {
+            "1 cent": 1680,
+            "2 cents": 420,
+            "3 cents": 187
+          },
+          "10 buys a day": {
+            "1 cent": 2520,
+            "2 cents": 630,
+            "3 cents": 280
+          }
+        },
+        "unit": "Cents for a contract that pays $1. At a price near 50 cents, 3 cents a contract is about 6 cents for each $1 put in.",
+        "so": "The day is set by a gain of 3 cents: half a year of windows. A true gain of 2 cents would often be missed, one of 1 cent nearly always; seeing 1 cent needs more than three years. The idea that this could be settled in a few weeks was wrong for any gain a person could expect. A clear loss may be plain far sooner, but it is not read sooner."
+      },
+      "judgeOn": "2027-07-08, once",
+      "heldBack": "Until the day only counts are shown: windows, calls, buys and why not, prices, spreads and sizes. Never how a window ended, nor a gain so far.",
+      "otherTests": "2026-12-12-m5-btc15-forward (1,000 windows) and 2026-12-26-bp4-btc15-exchange-quote-forward (500 windows) keep their rules, rows and days. This judge reads nothing until both have had their one read. The tests of BUYs as shown on the boards, which could hold such a contract, are read by 2027-07-01; the tests that run to the end of 2027 take only questions with half a day or more left. 2026-12-13-m5-btc15-vs-exchange-forward holds no pair.",
+      "mustAlsoReport": [
+        "the same buys at the first price",
+        "calls that could not be bought, at the first price",
+        "cents for each $1 put in",
+        "yes and no apart; prices under 20 cents, 20 to 80, over 80",
+        "calls, buys and reasons a day",
+        "how far our starting price lies from the bet's target price"
+      ],
+      "multipleTesting": "One part, counted in the correction over the whole register.",
+      "otherCoins": "Not in this entry. Ether stands in one stored list, but the site keeps no chance or price of its 15-minute question. It would need an entry of its own.",
+      "cards": "No card, no amount and no order come from this record. Real money stays at $0. A pass opens nothing by itself: a new entry would have to say so.",
+      "kill": "A change of our chance's rule, of the size, prices, waiting time, limits, bar or day is a new version with a new entry; this record then ends as it stands.",
+      "judge": "src/lib/card5/judge.server.ts, called by /api/jobs?mode=looks",
+      "display": "The Tests page: running, with its day. Off until switched on.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card5-btc15-after-fees-forward': running."
     }
   ]
 }
