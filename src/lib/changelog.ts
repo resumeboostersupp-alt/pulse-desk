@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Filings: a company's own sentence, read right",
+    changes: [
+      { kind: "fix", text: "The label \"Going-concern doubt\" was right only 71 of 90 times when we tested it. A better reading, right 238 of 243 times, is ready and off for now." },
+      { kind: "feature", text: "\"Worth checking in its papers\" can show when a company wrote that there is doubt it can stay in business, or that the checks on its own bookkeeping are weak. You see its own sentence, the date, a link and what came afterwards. It is off for now." },
+      { kind: "data", text: "We tested how well our program reads what companies write about weak checks on their bookkeeping. The second version failed. The third was right 36 of 39 times and passed." },
+      { kind: "feature", text: "The site can keep the one sentence in each new report that really says it, not just the first one with the words. It is off for now, and shows nowhere before a test in April 2027." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Kalshi politics prices by name, and a called-off bet in a pair",
     changes: [
       { kind: "fix", text: "The Politics page now asks Kalshi for less, and its prices are as fresh as before. (Only once kpm178's switch is on.)" },

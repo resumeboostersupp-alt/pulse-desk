@@ -1,11 +1,11 @@
 {
- "upTo": "2026-12-31-kpm178-politics-prices-by-name",
- "entries": 848,
+ "upTo": "2026-12-31-earn12-weak-controls-ws4",
+ "entries": 851,
  "strategies": 390,
  "notStrategies": {
   "size": 98,
   "business": 11,
-  "reader": 15,
+  "reader": 18,
   "described": 120,
   "rule": 214
  },
