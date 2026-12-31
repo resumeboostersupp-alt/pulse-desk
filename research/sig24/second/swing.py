@@ -7,7 +7,7 @@ HOLD = {"P": 5, "V": 15, "G": 10, "M": 5, "RS": 20}
 FIRST, SPLIT = "2022-12-01", "2024-11-15"
 
 
-def run(bad=None):
+def run(bad=None, later=None):
     SPY = spy()
     cost = 0 if bad == "nocost" else 0.005
     look = 1 if bad == "lookahead" else 0          # reads the bar after the signal day
@@ -16,6 +16,7 @@ def run(bad=None):
     for sym, b in stocks():
         d, o, h, l, c, v = (b[k] for k in "dohlcv")
         n = len(c)
+        ratio = later(sym, d) if later else None             # tests3: traded over saved price
         if n < 254:
             continue
         cum = [0.0]
@@ -34,7 +35,7 @@ def run(bad=None):
             W[t] = 4 * SD[t] / m
         busy = {k: "" for k in HOLD}
         for t0 in range(251, n - 1):
-            if d[t0] < FIRST or c[t0] < 5: continue
+            if d[t0] < FIRST or c[t0] * (ratio[t0] if ratio else 1) < 5: continue
             t = min(t0 + look, n - 1)
             if (dv[t0 + 1] - dv[t0 - 19]) / 20 < 20e6: continue
             atr = sum(tr[t0 - 13:t0 + 1]) / 14

@@ -132,7 +132,7 @@ export const missLine = (code: MissCode): string => `Not a BUY: ${REASON_WORDS[c
 export const LAGGARD_PENDING = "The laggard check starts in January 2027.";
 /** What the word means and how the rule did, in one line. The figures are buys1's stored run and buys11's stored reading of every session, always both (buys12/one-number.test.ts compares them); how sure each is comes from buys1's t and buys13's stored swing (buys13/sure.test.ts). */
 export const RULE_LINE = "Stock calls use a stricter rule: a strong uptrend within 5% of the 52-week high, $5 or more, $20M or more a day, and SPY above its 200-day average.";
-export const PAST_LINE = "On past dates it lost less than the old rule and still trailed SPY after costs over 20 sessions: by 0.26% in its test (too small to tell from chance), and by 0.48%, give or take 0.5%, over every session since December 2012.";
+export const PAST_LINE = "On past dates it lost less than the old rule and still trailed SPY after costs over 20 sessions: by 0.26% in its test, or 0.19% on prices as they really traded (both too small to tell from chance), and by 0.48%, give or take 0.5%, over every session since December 2012.";
 /** The hover line beside a stock's BUY word: what the word rests on, in place of the older rule's record. */
 export const strictEvidence = (phrase: string): string => `${phrase}. ${PAST_LINE} Its own forward test starts in January 2027 (2026-12-27-buys1-strict-buy-forward).`;
 export const OTHERS_LINE = "Funds, coins, futures and currencies keep the older rule.";

@@ -30,7 +30,7 @@ test("the stock BUY's two figures: the test's is within chance by its own t, the
   const s = r.split.lists.find((x: { id: string }) => x.id === "strict")!, around = 1.96 * (s.noise! / Math.sqrt(s.blocks!));
   const give = `give or take ${(around * 100).toFixed(1)}%`;
   for (const line of [PAST_LINE, RECORD_LINE]) {
-    assert.ok(line.includes("(too small to tell from chance)"), line);
+    assert.ok(line.includes("(both too small to tell from chance)"), line);
     assert.ok(line.includes(give), `${line} has no ${give}`);
   }
 });
