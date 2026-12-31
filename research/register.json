@@ -22073,6 +22073,41 @@
       "effective": "Each part while its own switch is on, and only while the switch of 2026-12-31-kpm164-one-row-best-price is on too.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm173-old-prices-and-unused-chances' (descriptive record).",
       "entered": "2026-12-31 by the kpm173 builder."
+    },
+    {
+      "id": "2026-12-31-tests3d-squeeze-tests-with-a-steady-fit-and-traded-prices",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T10:22Z",
+      "family": "tests3d-2026-12-31",
+      "strategyMap": "described",
+      "planItem": "tests3-d, first: the fit that ran away, and the squeeze studies on prices as they traded. Entered alone in its commit with its test-ledger row, before any figure with the mended fit or on traded prices was worked out.",
+      "corrects": [
+        "2026-12-07-squeeze-setup-history",
+        "2026-12-07-squeeze-v2-history",
+        "2026-12-07-squeeze-rebuilt-history",
+        "2026-12-08-squeeze-v3-direction-history",
+        "2026-12-07-combined-passed-signals-history",
+        "2026-12-07-combined-regime-history",
+        "2026-12-07-big-move-either-way-history"
+      ],
+      "claim": "Corrections, with no pass or fail of their own: what the older entries' own rules give when the fit does not run away, and then also with every price level read on prices as they traded.",
+      "defect": "fitLogisticMulti (src/lib/squeeze-v2.ts) takes the full Newton step every time and never checks that the error fell. In some months it ran away: weights of 30 to 100,000 and chances near zero for most stocks.",
+      "seenFirst": "Before this entry every fit of the five scripts was run again as published and its error compared with that of a fit with shorter steps (same rows, same penalty). No gain, t, slope or verdict with the mended fit was worked out or seen. Every published file came back to the last digit. Broken: squeeze-v2 +25% within 10 sessions in April 2025 (none in its other three targets as published); the refitted squeeze-v2 that squeeze-v3's +25% chance is measured against, the same month; the combined model, the squeeze-v2 it is measured against and its placebo, the same month; the big-move model in 31 of its 44 months (August 2023, and February 2024 to July 2026), its up side in 28 and its down side in 7, but never the recent-swing model it is measured against. Sound: squeeze-v1, the rebuilt score, squeeze-v3's own fits, and the last month of every model, which holds the weights a visitor's chances come from.",
+      "rule": "(1) MENDED: the published scripts on the published files, with src/lib/tests3/steady-fit.ts in place of fitLogisticMulti: same model, same rows, same penalty; a step that raises the error is halved until it does not; a fit that has not settled stops the run. (2) TRADED: the same, and traded close = the saved close times every split factor in our price store dated after that day, up to the last saved day (a stock the store does not hold keeps its saved price), used in the $1 line, in squeeze-v3's price input and in the big-move model's under-$10 inputs. Everything else is the older entries': rows, inputs, months, seeds, periods, bars.",
+      "shown": "For each study the published figure, MENDED and TRADED: squeeze-v1's eight pairs (TRADED only, its own fit is another one and is sound), squeeze-v2's four targets, squeeze-v3's direction and +25% chance, the rebuilt score's likely group, the combined model against squeeze-v2, the regime check, the big-move model against recent swings. Each older bar is read again and named met or not met.",
+      "secondProgram": "Written apart in another language (Python for the rows and the judging, C for the fits), reading the raw charts, reports, calendar and splits itself. It covers squeeze-v2, squeeze-v3's +25% chance, the rebuilt score, the combined model against squeeze-v2 and the big-move model against recent swings. The regime check, squeeze-v1, v3's direction part and the random draws are in the first only.",
+      "agree": "The two agree on a study when: judged rows within 1%; for the $1 line, the two lists of stock-days that leave and that join, compared name by name, share at least 95 of 100 of all the names on either list; each mean gain within 5% of itself or 0.000005, whichever is larger; each t within 0.3; each slope within 0.03; each group's rate within 0.3 points; and every bar both work out reads the same. If not, the difference is reported and neither is picked.",
+      "planted": "Three mistakes are put into the second program, one at a time, and each must break at least one limit above: the factors turned over (must break the lists), the full step put back (must break a gain, a t or a slope of the big-move model), and the outcome counted from a day too late. One that no limit catches is reported as a fault of this entry.",
+      "alreadyRead": "All these months were judged by the older entries, so this is no fresh evidence. A bar cleared now that was not cleared before is not a new pass: it is a reason to ask again on new days. A bar no longer cleared is said plainly wherever the pass is quoted.",
+      "expected": "Written first. MENDED: squeeze-v2's +25% within 10 still clears its bars, gain over v1 between t 6.5 and 9, slope 0.90 to 1.10: 90%. Its other three targets and the rebuilt score do not move at all: 97%. squeeze-v3's +25% chance: its gain over squeeze-v2 falls, because the opponent was the broken one, and still clears t 2 in both halves: 80%. The combined model, t 2.21 with 2 needed, was lucky or unlucky by one month in both arms: still clears, 60%. The regime check stays too few to tell: 98%. The big-move model: its gain over recent swings was held down by its own fit; it becomes clearly positive, above the 2.24 it needed: 70%, and its slope lies within 0.8 to 1.25: 85%. TRADED against MENDED: 0.2% to 1.5% of rows leave, under 0.1% join; no bar changes in squeeze-v1, v2 or the rebuilt score: 85%; squeeze-v3's gain over v2 falls by less than a fifth, because a price raised by a later merger of shares gave a hint of the future: 65%; squeeze-v3's direction part still does not pass: 90%; the big-move model's gain moves by less than a fifth: 75%.",
+      "ifItMatters": "No live chance changes with this entry. The frozen weights come from months whose fit was sound. If a corrected figure says that a chance on a page no longer clears its bar, or that an idea was dropped because of the fault, a new version is entered separately and judged on new days only.",
+      "mustAlsoReport": "Rows that leave and join; how many fits needed a shorter step and that none was left unsettled; every figure whichever way it comes out.",
+      "unchanged": "The older entries, their verdicts, bars, dates and stored files, fitLogisticMulti itself, the live chances and every live record. No outcome of an open test is read.",
+      "limits": "Today's listings only: failed companies are missing. A split the store does not list stays wrong. Closes only.",
+      "display": "Where a page gives one of these past figures, the older one and this one stand together.",
+      "multipleTesting": "No new cell: months already judged, the same rules.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-tests3d-squeeze-tests-with-a-steady-fit-and-traded-prices'.",
+      "entered": "2026-12-31 by the tests3-d builder, alone in its commit."
     }
   ]
 }
