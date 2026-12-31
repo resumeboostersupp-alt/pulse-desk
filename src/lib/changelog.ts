@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Our own baseball chance",
+    changes: [
+      { kind: "model", text: "Our first chance of our own for MLB games, from past scores, home and the park. On five past seasons it passed for one kind of bet only: winning by two runs or more. Who wins and the total runs did not pass. We do not know who pitches, so no page shows it yet." },
+      { kind: "data", text: "Our MLB chances can now be written down before each game and checked against the final score. They are judged once, on November 20, 2028, after two seasons. Off for now." },
+      { kind: "data", text: "Past baseball scores come from Retrosheet, which is now named with its credit line on the sources page." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Counting prices after our BUYs",
     changes: [
       { kind: "data", text: "We checked whether we can soon tell if prices move toward our BUYs after we show them. Not soon: with so few new BUYs a day it takes from 3 months to over a year. We now count them by kind, and build the test only where an answer is in reach." },

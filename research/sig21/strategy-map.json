@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-31-algo34-price-after-buy-counts",
- "entries": 816,
- "strategies": 382,
+ "upTo": "2026-12-31-card10-mlb-cards-rule",
+ "entries": 819,
+ "strategies": 384,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 12,
   "described": 107,
-  "rule": 206
+  "rule": 207
  },
  "counts": {
   "passed": 22,
@@ -10382,6 +10382,16 @@
     ],
     [
      "2026-12-31-card8-nfl-before-start-forward",
+     "score",
+     "running"
+    ],
+    [
+     "2026-12-31-card10-mlb-before-start-history",
+     "score",
+     "passed in part"
+    ],
+    [
+     "2026-12-31-card10-mlb-before-start-forward",
      "score",
      "running"
     ]
