@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Fewer requests to Kalshi from our own checks",
+    changes: [
+      { kind: "fix", text: "Our own checks of the site can now read stored prices instead of asking Kalshi again. We expect Kalshi to turn us away less often. This is off until we switch it on." },
+      { kind: "data", text: "We now count how many requests to Kalshi come from visitors, from our own checks and from our regular runs." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Likely laggards: companies only",
     changes: [
       { kind: "fix", text: "The monthly list of likely laggards will hold companies only. Funds could have been on it, and many funds trail the market almost by nature. No list had been written yet." },
