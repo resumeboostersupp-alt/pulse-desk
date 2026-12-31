@@ -22796,6 +22796,31 @@
       "kill": "No number here is changed after a lot is opened.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-earn13-who-names-whom'.",
       "entered": "2026-12-31 by the earn13 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-sent6-options-gauge-year-back",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T23:38Z",
+      "family": "sent-2026-12-30",
+      "strategyMap": "described",
+      "planItem": "sent6 (the integrator's paragraph on the coins' options gauge). Entered alone in its commit with its test-ledger row, before the code and before any request for the longer answer.",
+      "claim": "Descriptive only, with no pass or fail. It changes one thing in how 2026-12-31-sent5-surveys-flows-and-uncounted-lines keeps the coins' options gauge: the past may be filled 400 days back from a longer answer to the request the site already makes, instead of growing from the 31 days that answer held until now. That entry said nothing older is asked for; from this entry on, for this one series, it may be.",
+      "expected": "Written first. (1) Deribit answers with every finished day, about 400 a coin and none missing, in one answer of 15 to 20 kB a coin (31 days are about 1.3 kB). (2) At 60 days a read the whole past is held after 7 reads, about half a day, and both lines can speak after the 4th read instead of after about five months. (3) The Crypto tab's figures from the same answer do not change by a digit. (4) Nothing is learned about prices: over a year or more 25 to 45 in 100 of the days are more or less than usual, which is how the mark is made, and it is not counted here.",
+      "seenBefore": "Everything in sent5's entry. Files saved on 2026-12-02 for an older study: their number of days (2,080 a coin since 2021-03-24, no day missing), the first and last dates, their size, that one answer holds at most 1,000 days, and, while looking at the file's form, the first row of each, one of them a day of March 2023. No reading was seen beside a price for this entry.",
+      "kept": {
+        "request": "The same address and the same number of requests, six a read. Only the start date moves: 400 days back instead of 31, and only while a day older than 31 days is not held yet. When all are held, or a day's longer answer has brought nothing more, 31 days are asked for again until the next UTC day.",
+        "known": "Every day filled in is known from the moment we read it, not from the day it is about. No later test may treat it as known earlier.",
+        "unchanged": "sent5's numbers: finished UTC days only, at most 60 missing days a read, newest first, changes within 10 days kept beside the first number, three years, at most 5,000 rows for all kept series.",
+        "switch": "mood-days, as sent5. Off: 31 days are asked for, as today."
+      },
+      "readings": "sent5's rule for the options gauge word for word: the mean of 7 days in a row against the same means of the 365 days before, at least 180 of them; 0.90 or higher is more than usual, 0.10 or lower less; none when the last day is more than 3 days old.",
+      "count": "None. The index began in March 2021, too few weeks to the end of 2022 for sent4's count (150 are needed). 2023, 2024 and everything later stay closed to it. The page goes on saying that it is not counted.",
+      "forwardTest": "None is opened. No look at any later price is planned.",
+      "unchanged": "Every running entry, record, judge, bar and day; sent4's and sent5's rules for a reading; every BUY, lean and score; the figures the Crypto tab shows.",
+      "multipleTesting": "No test, no cell.",
+      "kill": "If Deribit refuses or answers with fewer days, the request goes back to 31 days and no other address is tried.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-sent6-options-gauge-year-back'.",
+      "entered": "2026-12-31 by the sent6 builder, alone in its commit."
     }
   ]
 }
