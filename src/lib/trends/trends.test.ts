@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ACROSS, acrossAt, addDays, quarterBefore, quarterEnd, quarterOf, sinceWhen, stepsOf, type Row, type Step } from "./across.ts";
 import { figureRows, quartersFromFigures } from "./figures.ts";
-import { assemble, figure, pct, quarterWords, stockLine, type Company } from "./page.ts";
+import { LISTED, NAMES, assemble, figureWords, pct, thenNow, turnHead, quarterWords, stockLine, type Company } from "./page.ts";
 import { readingAt, seriesOf, type Quarter } from "./readings.ts";
 import { TURN, byChance, dice, mayJudge, openYear, runsOf, turnAt, turnedBack, turnsIn, type Known } from "./rule.ts";
 import { KEEP, markOf, packMarks, partsOf, readWords, saidIn, unpackMarks } from "./words.ts";
@@ -64,14 +64,27 @@ test("the page: fresh turns with both reports, the industry, and one line a stoc
   assert.equal(page.companies, 84); assert.equal(page.turns.length, 24); const t = page.turns[0];
   assert.deepEqual([t.key, t.way, t.from, t.to, t.low, t.end, t.filed, t.lowFiled], ["sales", "up", 0.1, 0.17, END(61), END(63), addDays(END(63), 30), addDays(END(61), 30)]);
   assert.equal(page.industries.length, 1); assert.equal(page.industries[0].industry, "Pumps"); assert.equal(page.industries[0].up, 24); assert.equal(page.industries[0].names.length, 24);
-  assert.match(stockLine(stocks.UP1), /^Sales growth turned up: from 10% a year at the end of June 2025 to 17% at the end of December 2025\.$/); assert.equal(stockLine(stocks.FL100), "No new turn in sales growth."); assert.match(stockLine(null), /^Not enough of its reports/);
+  assert.match(stockLine(stocks.UP1), /^Sales are growing faster: 10% higher than a year before in the 12 months to June 2025, now 17% higher \(to December 2025\)\.$/); assert.equal(stockLine(stocks.FL100), "No trend just turned in sales."); assert.match(stockLine(null), /^Not enough of its reports/);
   assert.equal(assemble([...up, ...flat], addDays(ASOF, 200), "x").page.turns.length, 0, "a turn from an old report is not fresh");
   assert.equal(assemble([co("UP1", "Pumps", sales(G))].map((c) => ({ ...c, quarters: c.quarters.map((q) => ({ ...q, end: addDays(q.end, -365) })) })), addDays(ASOF, -365), "x").page.turns.length, 0, "a turn known in a closed year is not listed");
-  assert.equal(pct(-0.034), "−3.4%"); assert.equal(pct(0.17), "17%"); assert.deepEqual([figure("sales", 1), figure("margin", -1), figure("shares", 1), figure("sales", -0.5)], ["100% or more", "−100% or less", "100%", "−50%"]); assert.equal(quarterWords("2026Q3"), "July to September 2026");
+  assert.equal(pct(-0.034), "−3.4%"); assert.equal(pct(0.17), "17%"); assert.deepEqual([figureWords("sales", 1), figureWords("margin", -1), figureWords("shares", 1), figureWords("sales", -0.5)], ["100% or more higher than a year before", "$100 or more lost on every $100 sold", "100% more shares than a year before", "50% lower than a year before"]); assert.equal(quarterWords("2026Q3"), "July to September 2026");
   assert.equal(stepsOf("X", "Pumps", runsOf(seriesOf("sales", up[0].quarters)), 0.05).at(-1)!.way, 1); assert.ok(ACROSS.least >= 10 && TURN.freshDays === 120);
 });
 
 const fact = (rows: Array<[end: string, start: string | null, v: number, filed: string]>) => rows.map(([end, start, val, filed], i) => ({ end, ...(start ? { start } : {}), val, filed, form: "10-Q", accn: `a-${filed}-${i}`, fy: 2026, fp: "Q2" }));
+test("a row says the direction now and never calls a slower fall a rise (earn7)", () => {
+  assert.equal(turnHead("sales", "up", -0.57, -0.19), "Sales are still falling, but more slowly"); assert.equal(thenNow("sales", -0.57, -0.19, "2026-03-31", "2026-09-30"), "57% lower than a year before in the 12 months to March 2026, now 19% lower (to September 2026)");
+  assert.equal(turnHead("margin", "down", 0.05, -0.02), "A loss after a profit"); assert.equal(thenNow("margin", 0.05, -0.02, "2026-03-31", "2026-09-30"), "$5.00 left of every $100 sold in the 12 months to March 2026, now $2.00 lost on every $100 (to September 2026)");
+  assert.equal(turnHead("shares", "down", 0.12, 0.03), "The number of shares is still growing, but more slowly"); assert.equal(thenNow("shares", 0.12, 0.03, "2026-03-31", "2026-09-30"), "12% more shares than a year before in March 2026, now 3.0% more shares (September 2026)");
+  // every pair of signs: the words follow the side of zero the figure is on now, and never say faster growth of a fall
+  for (const key of LISTED) for (const from of [-0.4, -0.1, 0, 0.1, 0.4]) for (const to of [-0.3, 0, 0.3]) if (from !== to) {
+    const way = to > from ? "up" : "down", head = turnHead(key, way, from, to), good = /growing faster|More of each sale|A profit after/.test(head);
+    if (good) assert.ok(to > 0 && way === "up", `${key} ${from} ${to}: ${head}`);
+    if (to < 0) assert.match(head, /fall|loss/, `${key} ${from} ${to}: ${head}`);
+    if (to > 0) assert.doesNotMatch(head, /^A (?:bigger )?loss|are falling|is falling/, `${key} ${from} ${to}: ${head}`);
+  }
+  assert.ok(LISTED.every((k) => NAMES[k].length < 20));
+});
 test("first-filed figures out of an SEC file: a later correction never replaces what was filed first, and nothing is made up", () => {
   const raw = { cik: 42, facts: { "us-gaap": { Assets: { units: { USD: fact([["2026-03-31", null, 100, "2026-05-01"], ["2026-06-30", null, 110, "2026-08-01"], ["2026-03-31", null, 90, "2026-08-01"]]) } }, InventoryNet: { units: { USD: fact([["2026-03-31", null, 7, "2026-05-01"], ["2026-03-31", null, 5, "2026-08-01"], ["2026-06-30", null, 9, "2026-08-01"]]) } } } } };
   const rows = figureRows(raw), q = quartersFromFigures(rows);
@@ -110,7 +123,7 @@ test("what a visitor sees: plain sentences with both reports, what it does not t
   const draw = (got: Parameters<typeof CompanyDocumentsView>[0]["got"]) => renderToStaticMarkup(createElement(CompanyDocumentsView, { got }));
   const flat = Array.from({ length: 60 }, (_, i) => co(`FL${i + 100}`, i % 2 ? "Boats" : "Bricks", sales(G.map((x, k) => (k < 4 ? 0 : i % 4 < 2 ? 0.2 + 0.02 * (k % 2) : 0.2 - 0.02 * (k % 2)))))), { page } = assemble([...Array.from({ length: 24 }, (_, i) => co(`UP${i + 1}`, "Pumps", sales(G))), ...flat], ASOF, "2026-01-01T00:00:00Z");
   page.turns[0].url = "https://www.sec.gov/Archives/edgar/data/1/x/"; const html = draw({ page, unavailable: null }), words = wordsOf(html);
-  assert.match(words, /Pumps\s?: sales growth is rising at 24 of 24 companies/); assert.match(words, /Sales growth turned up: 10% in June 2025, 17% in December 2025/); assert.match(words, /does not tell you if a stock will rise or fall\. No trend here has been tested against prices yet/); assert.match(html, /href="https:\/\/www\.sec\.gov\/Archives/); assert.match(words, /Show all 24/);
+  assert.match(words, /Pumps\s?: sales are growing faster, or falling more slowly, at 24 of 24 companies; the other way round at 0/); assert.match(words, /Sales are growing faster \(since June 2025\)\s?Before: 10% higher in the 12 months to June 2025 \(report of Jul 30, 2025\)\s?Now: 17% higher in the 12 months to December 2025 \(report of Jan 30, 2026/); assert.match(words, /does not say if the stock will rise or fall\. We have not tested that yet/); assert.match(html, /href="https:\/\/www\.sec\.gov\/Archives/); assert.match(words, /Show all 24/); assert.match(words, /In 8 of 100 past cases, at least half of the change was gone again half a year later/);
   assert.doesNotMatch(words, /\bBUY\b|\bSELL\b|bullish|bearish|undefined|NaN|\bXBRL\b|\bTTM\b/);
   assert.match(wordsOf(draw({ page: null, unavailable: "This list has not been worked out yet." })), /not been worked out yet/); assert.match(wordsOf(draw(null)), /could not be read/); assert.match(wordsOf(draw(undefined)), /Loading/);
 });
