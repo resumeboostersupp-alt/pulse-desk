@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Filings: look back, and who names whom",
+    changes: [
+      { kind: "data", text: "We looked back at nine rounds of work on company reports. Three tests asked if anything in them helps to tell where a stock goes next. None did." },
+      { kind: "data", text: "We counted how often a company's report names another listed company as a customer, supplier, partner or rival. It is too rare in the sentences we keep, so we show no such list yet." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "How much: what a winter of practice bets could do",
     changes: [
       { kind: "data", text: "We tested our practice amounts on thousands of made-up winters. If our numbers are right, a made-up $100 almost never fell by half. If they are no better than the price, it often did, so these amounts are for practice only." },
