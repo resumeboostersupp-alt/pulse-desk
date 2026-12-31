@@ -17,6 +17,7 @@ import { COMING, SECTION_LABEL, TEST_ID, TOP_N, wording, type Agreement, type Be
 import { SPECS, type FamilyRecord } from "@/lib/bet-models/types";
 import { BestBets, BestBetsToday } from "@/components/best-bets";
 import { BetCards } from "@/components/bet-cards";
+import { BEST_BETS_NAME } from "@/lib/card29/owner";
 import { CheapYesLine } from "@/components/cheap-yes-line";
 import { RiskStrip } from "@/components/risk-strip";
 import { EvidenceCountLine } from "@/components/evidence-block";
@@ -428,7 +429,7 @@ export function TopPicksTodayCard({ load, onGo }: { load: TopPicksLoad | null; o
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <p className="t-label text-muted">Best bets right now</p>
+            <p className="t-label text-muted">{BEST_BETS_NAME}</p>
             <BestBetsToday part={v.best} />
           </div>
           <div>

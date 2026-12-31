@@ -21,6 +21,8 @@ import { BOOK_KEY, dayAmounts, mergeBooks, readBook, shownToday, type DayBook } 
 import { coinPage } from "@/lib/card1/words";
 import type { CardsView } from "@/lib/kpm157/store.server";
 import { ABOUT, buyWords, lookLine, lookTitle, oneOpen, soonestFirst } from "@/lib/card11/look";
+import { asOf, clockGap, FIRST, isOpen, noneWords, oneWords, openByEnd, rowOf, titleOf, toLeave, LOOK, WHY_NONE } from "@/lib/card29/list";
+import { FOLD_FROM } from "@/lib/card29/owner";
 import { WhenKnow } from "@/components/when-know";
 import { closedCard, FOOT, HELP, moreOf, NOTHING, TITLE, usd } from "@/lib/kpm157/words";
 
@@ -64,6 +66,34 @@ function OneLook({ cards, now, easy }: { cards: readonly Card[]; now: number; ea
           </li>
         ); })}
       </ul>}
+      {buy && <p>{buy}</p>}
+    </div>
+  );
+}
+
+/** card29: the same in the order the bets end, with the amount, a mark on what ends within three hours, and below them the cards to leave alone. */
+function OneList({ open, leave, amounts, now, go }: { open: readonly Card[]; leave: readonly Card[]; amounts: ReadonlyMap<string, Practice> | null; now: number; go: (id: string) => void }) {
+  const buy = buyWords(open), rows = [...open, ...leave.slice(0, LOOK.leaveShown)], more = leave.length - LOOK.leaveShown;
+  return (
+    <div className="space-y-2 text-sm" data-one-look="" data-one-list="">
+      <p className="text-muted">{FIRST}</p>
+      <h3 className="font-medium">{rows.length > 1 ? titleOf(open.length, leave.length) : oneWords(open[0], now)}</h3>
+      {rows.length > 1 && <ul className="divide-y divide-border rounded-xl border border-border">
+        {rows.map((c) => { const r = rowOf(c, now, c.state === "BET" ? (amounts?.get(c.key) ?? null) : null), id = anchorOf(c); return (
+          <li key={c.key}>
+            <a href={`#${id}`} onClick={(e) => { e.preventDefault(); go(id); }} className="block min-h-11 space-y-1 px-3 py-2 no-underline hover:bg-surface-2">
+              <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <Pill tone={TONE[r.state]} dot>{r.state}</Pill>
+                <span className={r.soon ? "font-medium text-warn" : "text-muted"} data-soon={r.soon ? "" : undefined}>{r.ends}</span>
+              </span>
+              <span className={`block min-w-0 break-words ${r.pay ? "text-fg" : "text-muted"}`}>{r.pick}</span>
+              {r.pay && <span className="block font-medium text-fg">{r.pay}</span>}
+              {r.note && <span className="block text-muted">{r.note}</span>}
+            </a>
+          </li>
+        ); })}
+      </ul>}
+      {more > 0 && <p className="text-muted">{more} more to leave alone {more === 1 ? "stands" : "stand"} under "Shown earlier".</p>}
       {buy && <p>{buy}</p>}
     </div>
   );
@@ -151,7 +181,7 @@ export function BetCard({ card, view, mine, now }: { card: Card; view: CardsView
 }
 
 /** The whole part from one picture; it reads nothing itself. */
-export function BetCardsPart({ view, venue, now }: { view: CardsView; venue?: "kalshi" | "polymarket"; now: number }) {
+export function BetCardsPart({ view, venue, now, foldFrom = FOLD_FROM }: { view: CardsView; venue?: "kalshi" | "polymarket"; now: number; /** card29: from how many open cards on they stand folded */ foldFrom?: number }) {
   const [big, setBig] = useState(false), [mine, setMine] = useState<Mine>({ budget: "", loss: "" }), [settled, setSettled] = useState<Mine>({ budget: "", loss: "" });
   useEffect(() => {
     try {
@@ -169,8 +199,10 @@ export function BetCardsPart({ view, venue, now }: { view: CardsView; venue?: "k
     setMine(next);
     try { window.localStorage.setItem(MINE_KEY, JSON.stringify(next)); } catch { /* not kept past this visit */ }
   };
-  const here = view.cards.filter((c) => !venue || c.venue === venue), elsewhere = view.cards.length - here.length, open = soonestFirst(here), list = big ? bigPayouts(here) : open;
-  const past = view.past.filter((c) => !venue || c.venue === venue), budget = amount(settled.budget), loss = amount(settled.loss), bets = view.cards.some((c) => c.state === "BET");
+  // card29: with the one list on, a card that has run out since the page was read ends here too, and the list follows the end of each bet.
+  const look = view.look, asNow = look ? view.cards.map((c) => asOf(c, now)) : view.cards, stand = look ? asNow.filter(isOpen) : asNow;
+  const here = stand.filter((c) => !venue || c.venue === venue), elsewhere = stand.length - here.length, open = look ? openByEnd(here) : soonestFirst(here), list = big ? bigPayouts(here) : open;
+  const past = (look ? [...asNow.filter((c) => !isOpen(c)), ...view.past] : view.past).filter((c) => !venue || c.venue === venue), budget = amount(settled.budget), loss = amount(settled.loss), bets = view.cards.some((c) => c.state === "BET");
   // Worked out over every card, so that the limits for one game and one day hold across both exchanges. card20: and together with what
   // this device was shown before today, so that a card that is over still counts. The book stays on the device.
   const cards = view.cards, held = useRef<DayBook>({}), [given, setGiven] = useState<{ amounts: Map<string, Practice>; today: number } | null>(null);
@@ -184,21 +216,43 @@ export function BetCardsPart({ view, venue, now }: { view: CardsView; venue?: "k
     try { if (Object.keys(book).length) window.localStorage.setItem(BOOK_KEY, JSON.stringify(book)); } catch { /* not kept past this visit */ }
     setGiven({ amounts, today: shownToday(book, at) });
   }, [cards, budget, loss]);
+  // card29: a tap on a row goes to its card; a fold it stands in is opened first.
+  const [folds, setFolds] = useState({ cards: false, past: false }), [to, setTo] = useState<string | null>(null), folded = look != null && list.length >= foldFrom;
+  useEffect(() => {
+    const el = to == null ? null : document.getElementById(to);
+    if (!el) return;
+    el.scrollIntoView({ block: "start" });
+    el.focus({ preventScroll: true });
+    setTo(null);
+  }, [to, folds]);
+  const go = (id: string) => {
+    const gone = past.some((c) => anchorOf(c) === id);
+    setFolds((f) => ({ cards: f.cards || !gone, past: f.past || gone }));
+    setTo(id);
+  };
   const other = venue === "kalshi" ? "Polymarket" : "Kalshi", together = view.winter ? (view.easy ? togetherEasy(open) : togetherWords(open)) : null;
+  const cardList = (
+    <ul className="grid items-start gap-3 md:grid-cols-2">
+      {list.map((c) => <BetCard key={c.key} card={c} view={view} mine={c.state === "BET" ? (given?.amounts.get(c.key) ?? null) : null} now={now} />)}
+    </ul>
+  );
   return (
     <Panel label={TITLE}>
       <PanelHeader title={TITLE} />
       <div className="space-y-3 px-4 py-3 sm:px-5">
-        {list.length > 0 && <OneLook cards={soonestFirst(list)} now={now} easy={view.easy} />}
+        {look && list.length > 0 && <OneList open={openByEnd(list)} leave={big ? [] : toLeave(past, now)} amounts={given?.amounts ?? null} now={now} go={go} />}
+        {!look && list.length > 0 && <OneLook cards={soonestFirst(list)} now={now} easy={view.easy} />}
         {here.length > 0 && <div className="flex flex-wrap gap-2" role="group" aria-label="Which cards">
           {([[false, "All cards"], [true, "Big payouts"]] as const).map(([v, name]) => (
             <button key={name} type="button" aria-pressed={big === v} onClick={() => setBig(v)} className={`min-h-11 rounded-full border px-4 text-sm ${big === v ? "border-primary text-primary" : "border-border text-muted hover:text-fg"}`}>{name}</button>
           ))}
         </div>}
-        {list.length ? (
-          <ul className="grid items-start gap-3 md:grid-cols-2">
-            {list.map((c) => <BetCard key={c.key} card={c} view={view} mine={c.state === "BET" ? (given?.amounts.get(c.key) ?? null) : null} now={now} />)}
-          </ul>
+        {list.length ? (folded ? <Fold summary={`The ${list.length} cards`} open={folds.cards} onToggle={(v) => setFolds((f) => ({ ...f, cards: v }))}>{cardList}</Fold> : cardList) : look && !(big && here.length) ? (
+          <div className="space-y-2 text-sm" data-bet-cards-none="">
+            <p className="font-medium">{noneWords(look)}</p>
+            {elsewhere > 0 && <p className="text-muted">{`No card here. There ${elsewhere === 1 ? "is 1" : `are ${elsewhere}`} on ${other}.`}</p>}
+            {elsewhere === 0 && view.why && <Fold summary={WHY_NONE}><p className="text-muted">{view.why}</p></Fold>}
+          </div>
         ) : (
           <div className="space-y-2 text-sm" data-bet-cards-none="">
             <p className="font-medium">{big && here.length ? "No big payout is worth it right now" : NOTHING}</p>
@@ -208,7 +262,7 @@ export function BetCardsPart({ view, venue, now }: { view: CardsView; venue?: "k
         )}
         {together && list.length > 0 && <p className="text-sm text-muted" data-together="">{together}</p>}
         {past.length > 0 && (
-          <Fold lazy summary={`Shown earlier (${past.length})`}>
+          <Fold lazy summary={`Shown earlier (${past.length})`} open={folds.past} onToggle={(v) => setFolds((f) => ({ ...f, past: v }))}>
             <ul className="grid items-start gap-3 pt-2 md:grid-cols-2">{past.map((c) => <BetCard key={c.key} card={c} view={view} mine={null} now={now} />)}</ul>
           </Fold>
         )}
@@ -239,12 +293,14 @@ export function BetCards({ venue }: { venue?: "kalshi" | "polymarket" }) {
   const read = useServerFn(loadBetCards);
   // The room is kept while loading only where this device saw the part last time, so a page without it never jumps.
   const [state, setState] = useState<{ view: CardsView | null; now: number; loading: boolean }>({ view: null, now: 0, loading: false });
+  const gap = useRef(0), ticks = state.view?.look != null;
   useEffect(() => {
     let live = true;
     try { if (window.localStorage.getItem(SEEN_KEY) === "1") setState((s) => ({ ...s, loading: true })); } catch { /* none kept */ }
     const get = () => read().then((view) => {
       if (!live) return;
-      setState({ view, now: Date.now(), loading: false });
+      gap.current = view?.look ? clockGap(view.look.now, Date.now()) : 0;
+      setState({ view, now: Date.now() + gap.current, loading: false });
       try { if (view) window.localStorage.setItem(SEEN_KEY, "1"); else window.localStorage.removeItem(SEEN_KEY); } catch { /* none kept */ }
     }).catch(() => live && setState((s) => ({ ...s, view: null, loading: false })));
     void get();
@@ -252,6 +308,14 @@ export function BetCards({ venue }: { venue?: "kalshi" | "polymarket" }) {
     const t = window.setInterval(() => { if (document.visibilityState === "visible") void get(); }, 3 * 60_000);
     return () => { live = false; window.clearInterval(t); };
   }, [read]);
+  // card29: "ends in 2 hours" and "too old" go on by themselves, and at once when a page left open comes to the front.
+  useEffect(() => {
+    if (!ticks) return;
+    const tick = () => { if (document.visibilityState === "visible") setState((s) => ({ ...s, now: Date.now() + gap.current })); };
+    const t = window.setInterval(tick, 60_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => { window.clearInterval(t); document.removeEventListener("visibilitychange", tick); };
+  }, [ticks]);
   if (state.view) return <BetCardsPart view={state.view} venue={venue} now={state.now} />;
   return state.loading ? <div className="min-h-64 rounded-xl border border-border bg-surface" role="status" aria-label="Reading the cards" /> : null;
 }

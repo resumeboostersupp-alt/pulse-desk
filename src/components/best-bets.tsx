@@ -29,6 +29,7 @@ import { Terms } from "@/components/plain/term";
 import { plainBestBet } from "@/lib/plain/say-b";
 import { trustBadgeOfState } from "@/lib/plain/trust";
 import { faceOf, RECORD_LINE } from "@/lib/kpm164/words";
+import { BEST_BETS_NAME } from "@/lib/card29/owner";
 import { easyFace, easyShort } from "@/lib/card20/best-words";
 import { CALL_OFF_LABEL } from "@/lib/kpm177/label";
 import { countLine, JUMP_LINE, LOSE_ALL, ORDER_LINE, SHARE_LINE, shortOf } from "@/lib/kpm170/short";
@@ -285,7 +286,7 @@ export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
   const part = shown?.part;
   if (!shown || !part) {
     return (
-      <Section id="best-bets" tone="accent" flush title="Best bets right now" what="One ranked list of outcomes, each with the best price after fees and the reason why.">
+      <Section id="best-bets" tone="accent" flush title={BEST_BETS_NAME} what="One ranked list of outcomes, each with the best price after fees and the reason why.">
         <Status kind="empty">The list is being worked out for the first time; it appears after the next reading of the stored quotes.</Status>
       </Section>
     );
@@ -311,7 +312,7 @@ export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
       id="best-bets"
       tone="accent"
       flush
-      title="Best bets right now"
+      title={BEST_BETS_NAME}
       at={part.at}
       what={<>{part.one ? "Bets on two sites, Kalshi and Polymarket: what each costs, and the most to pay." : null}<span className={part.one ? "detail-only" : undefined}>{part.one ? " " : null}One ranked list across Kalshi and Polymarket. Every row is a single outcome named in full, the side and exchange with the best price after fees, and the reason it is here, built only from stored figures. Lock-ins that pay within 90 days first, then outcomes where outside sources differ from the price by more than it costs to act, then the site&apos;s own model flags, then plain price savings, and last the lock-ins that keep your money for longer. Every reason is untested until its registered test passes, and says so.</span></>}
     >
