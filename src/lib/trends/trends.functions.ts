@@ -54,7 +54,7 @@ export const loadNumbersFn = createServerFn({ method: "POST" })
     }
   });
 
-/** earn11, "Signs of trouble in its papers" for one stock. null while it is off, and when no sign stands. */
+/** earn11, "Worth checking in its papers" for one stock. null while it is off, and when no sign stands. */
 export const loadStockSignsFn = createServerFn({ method: "POST" })
   .validator((input: { symbol: string }) => ({ symbol: String(input?.symbol ?? "").trim().toUpperCase().slice(0, 12) }))
   .handler(async ({ data }): Promise<{ asOf: string; stock: StockSigns } | null> => {

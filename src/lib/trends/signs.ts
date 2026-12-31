@@ -1,4 +1,4 @@
-// earn11: "Signs of trouble in its papers": which papers of one company stand on a page, what came afterwards, and the words. Pure.
+// earn11: "Worth checking in its papers": which papers of one company stand on a page, what came afterwards, and the words. Pure.
 // Register 2026-12-31-earn11-signs-of-trouble; research/earn/round11.md. Facts with their papers: no score, no number of signs, no call.
 // The company's own sentences about doubt and weak controls are NOT here: their finder had too few cases to pass (sign-results.ts).
 import { HEADS, figuresOf, headOf, type Line, type Shown } from "./numbers-page.ts";

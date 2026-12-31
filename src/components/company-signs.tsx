@@ -34,7 +34,7 @@ function Body({ stock, asOf }: { stock: Stock; asOf: string }) {
       <h4 className="mt-3 text-xs font-semibold">Good in its numbers</h4>
       {stock.good.length ? <ul className="mt-1 space-y-1 text-sm">{stock.good.map((l) => <li key={l.kind}>{goodWords(l)} <span className="text-xs text-muted">({paper(l.to.url, `report of ${dayWords(l.to.day)}`)})</span></li>)}</ul>
         : <p className="mt-1 text-sm text-muted">{checked.length ? `We looked for this and did not see it: ${checked.map((k) => HEADS[k].toLowerCase()).join("; ")}.${checked.length < GOOD.length ? " Its reports do not let us check the rest." : ""}` : "We do not hold enough of its reports to look for good trends."}</p>}
-      {stock.ordinary.length ? <><h4 className="mt-3 text-xs font-semibold">Also handed in. Ordinary for many companies, and no sign of trouble alone</h4><ul className="mt-1 space-y-1 text-sm">{stock.ordinary.map((o) => <li key={o.kind}>{ORDINARY_WORDS[o.kind]} <span className="text-xs text-muted">({paper(o.paper.url, `${o.paper.form}, ${dayWords(o.paper.day)}`)})</span></li>)}</ul></> : null}
+      {stock.ordinary.length ? <><h4 className="mt-3 text-xs font-semibold">Also handed in. Ordinary for many companies, and nothing unusual on its own</h4><ul className="mt-1 space-y-1 text-sm">{stock.ordinary.map((o) => <li key={o.kind}>{ORDINARY_WORDS[o.kind]} <span className="text-xs text-muted">({paper(o.paper.url, `${o.paper.form}, ${dayWords(o.paper.day)}`)})</span></li>)}</ul></> : null}
     </>
   );
 }
@@ -47,7 +47,7 @@ export function StockSigns({ symbol }: { symbol: string }) {
 export function StockSignsView({ stock, asOf }: { stock: Stock; asOf: string }) {
   return (
     <div className="mt-3" data-testid="stock-signs" data-lineage="sec-filing">
-      <h3 className="text-sm font-semibold">Signs of trouble in its papers <span className="text-xs font-normal text-muted">last 12 months, looked at on {dayWords(asOf)}</span></h3>
+      <h3 className="text-sm font-semibold">Worth checking in its papers <span className="text-xs font-normal text-muted">last 12 months, looked at on {dayWords(asOf)}</span></h3>
       <Body stock={stock} asOf={asOf} />
       <p className="mt-2 text-xs text-muted">{NOT_A_VERDICT} We look for three signs only: late reports, old figures taken back and low cash. We do not show yet what a company writes about doubt that it can go on, or about weak controls. <a className="underline" href="/?tab=catalysts&ct=search">See other companies</a></p>
     </div>
@@ -64,8 +64,8 @@ export function CompanySigns({ onOpen }: { onOpen?: (symbol: string) => void }) 
 export function CompanySignsView({ meta, kind, rows, onKind, onOpen }: { meta: SignsMeta; kind: ListedSign; rows: readonly SignsRow[] | null | undefined; onKind: (k: ListedSign) => void; onOpen?: (symbol: string) => void }) {
   const [all, setAll] = useState<ListedSign | null>(null), shown = all === kind ? rows : rows?.slice(0, FEW), total = meta.bySign[kind], w = signResults.weak;
   return (
-    <Panel label="Signs of trouble in company papers">
-      <PanelHeader eyebrow="Company documents" title="Signs of trouble in company papers" aside={<Pill tone="muted">Facts, not a forecast</Pill>}>
+    <Panel label="Worth checking in company papers">
+      <PanelHeader eyebrow="Company documents" title="Worth checking in company papers" aside={<Pill tone="muted">Facts, not a forecast</Pill>}>
         Companies that told the SEC, the US office that oversees listed companies, in the last 12 months that a report would be late, or that old figures can no longer be relied on. With what came afterwards, and what is good. {NOT_A_VERDICT}
       </PanelHeader>
       <div className="flex flex-wrap items-center gap-2 px-4 py-2 sm:px-5" role="group" aria-label="Which sign">{LISTED_SIGNS.map((x) => <button key={x} type="button" aria-pressed={x === kind} className={button(x === kind)} onClick={() => onKind(x)}>{SIGN_HEADS[x]} ({n(meta.bySign[x])})</button>)}</div>

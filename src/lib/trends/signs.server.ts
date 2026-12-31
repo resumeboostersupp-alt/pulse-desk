@@ -1,4 +1,4 @@
-// earn11: the store side of "Signs of trouble in its papers" (register 2026-12-31-earn11-signs-of-trouble; research/earn/round11.md).
+// earn11: the store side of "Worth checking in its papers" (register 2026-12-31-earn11-signs-of-trouble; research/earn/round11.md).
 // Worked out once a weekday after "What the numbers show", from papers' dates and kinds already held. No request to anybody, no price.
 // Its switch is off by default, and it shows nothing while "What the numbers show" is off: the good trends must stand beside the signs.
 import type { Sql } from "../db.ts";
