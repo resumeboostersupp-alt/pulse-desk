@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Tests whose day has come: who runs each one",
+    changes: [
+      { kind: "fix", text: "The test of our player props model can now be decided on its day, 16 February 2027. The step that puts its rule and its chances together was missing, and four other tests wait for it." },
+      { kind: "feature", text: "The Data status page names every test whose day passed a week ago without a written answer." },
+      { kind: "fix", text: "Every test on this site that names a day now has a judge, a call or a stated reason. Five readings still have no program, and the list says which." },
+      { kind: "fix", text: "When the SEC refuses one paper, our readers of company facts, cheap stocks and sales history set it aside instead of asking for it first each time." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Filings: look back, and who names whom",
     changes: [
       { kind: "data", text: "We looked back at nine rounds of work on company reports. Three tests asked if anything in them helps to tell where a stock goes next. None did." },
