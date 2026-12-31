@@ -8,7 +8,7 @@ import type { Cell } from "../algo7/looks.ts";
 import type { Counts, LookEntry } from "../algo7/looks.server.ts";
 import { VERSION } from "./chance.ts";
 import { FORWARD, RULE } from "./ids.ts";
-import { tableThere } from "./live.server.ts";
+import { coinTable as tableThere } from "./table.server.ts";
 
 export type CoinRow = { venue: string; id: string; day: string; coin: string; kind: "above" | "below" | "between"; p: number; mid: number; outside: number | null; side: "yes" | "no" | null; cost: number | null; yes: boolean };
 /** The rows that count: the record's own days and version. */

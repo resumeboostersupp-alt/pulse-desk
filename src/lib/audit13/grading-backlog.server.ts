@@ -16,6 +16,7 @@
 // GET /api/jobs?bets=grading-backlog[&venue=kalshi|polymarket][&limit=N], in the database window.
 import type { Sql } from "../db.ts";
 import { BEST_BET_LEGS_SQL, overdueSql, recheckSql } from "../bets-guard.ts";
+import { coinTable } from "../kpm158/table.server.ts";
 
 /** The same window /api/health counts in (bets-health.server.ts WAIT_WINDOW_DAYS). */
 export const BACKLOG_WINDOW_DAYS = 45;
@@ -67,7 +68,7 @@ export function withHealth(b: Backlog, health: ReadonlyArray<{ venue: string; on
 const iso = (col: string) => `to_char(${col} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`;
 
 /** The SQL (one parameter: the venue filter $1, '' for both). Pure. */
-export function backlogSql(): string {
+export function backlogSql(/** kpm158: as waitingSql */ coins = true): string {
   const w = BACKLOG_WINDOW_DAYS;
   const src = (table: string, venue: string, id: string, closes: string, extra = "") =>
     `select ${venue} as venue, ${id} as id, ${closes} as closes_at, '${table}' as rec from ${table} where ${closes} > now() - interval '${w} days'${extra}`;
@@ -80,6 +81,7 @@ export function backlogSql(): string {
       union all ${src("bet_verdicts", "venue", "id", "closes_at", " and graded_at is null")}
       union all select other_venue, other_id, closes_at, 'bet_verdicts' from bet_verdicts where graded_at is null and other_id is not null and closes_at > now() - interval '${w} days'
       union all select 'kalshi', ticker, close_at, 'maker_markets' from maker_markets where close_at > now() - interval '${w} days'
+      ${coins ? `union all ${src("coin_chances", "venue", "id", "closes_at")}` : ""}
       union all select venue, id, closes_at, 'tracked_bets' from tracked_bets where closes_at > now() - interval '${w} days'
       -- audit16: health now counts these two as gradeBets takes them (bets-health.server.ts waitingSql).
       union all select b.venue, b.id, b.due_at, 'best-bet' from (${BEST_BET_LEGS_SQL(w)}) b
@@ -148,10 +150,11 @@ export function foldBacklog(raw: Array<Record<string, unknown>>, limit: number, 
 export async function readBacklog(sql: Sql, opts: { venue?: string; limit?: number } = {}): Promise<Backlog> {
   const venue = opts.venue === "kalshi" || opts.venue === "polymarket" ? opts.venue : "";
   const limit = Math.max(1, Math.min(500, Math.round(opts.limit ?? 200)));
-  const raw = (await sql.query(backlogSql(), [venue])) as unknown as Array<Record<string, unknown>>;
+  const coins = await coinTable(sql);
+  const raw = (await sql.query(backlogSql(coins), [venue])) as unknown as Array<Record<string, unknown>>;
   const folded = foldBacklog(raw, limit);
   // audit15: health's own figure, by its own SQL, so a rule the two stop sharing shows here as agrees: false.
   const { waitingSql } = await import("../bets-health.server.ts");
-  const health = (await sql.query(waitingSql()).catch(() => null)) as Array<{ venue: string; on_us: unknown }> | null;
+  const health = (await sql.query(waitingSql(coins)).catch(() => null)) as Array<{ venue: string; on_us: unknown }> | null;
   return health ? withHealth(folded, health, venue) : folded;
 }
