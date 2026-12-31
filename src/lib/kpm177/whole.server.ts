@@ -7,6 +7,7 @@ import { storedTerms } from "../bet-terms.ts";
 import type { HeldRule } from "../card20/rules.ts";
 import type { Sql } from "../db.ts";
 import { readSwitch, setSwitch } from "../kpm156/reading.server.ts";
+import type { ValueBoard } from "../bet-value.server.ts";
 import type { BoardRowOut, MarketBoard } from "../bets-board.server.ts";
 import { pairEdge } from "../card3/wait.ts";
 import { countOn, keptCount, PARTS, type Example, type Part } from "../kpm182/parts.server.ts";
@@ -78,10 +79,20 @@ async function boardCallOffs(sql: Sql, rows: readonly BoardRowOut[]): Promise<Bo
   const held = await heldOf(sql, rows.flatMap((r) => { const o = two.get(`${r.venue}|${r.id}`); return o ? [{ venue: r.venue, id: r.id }, o] : []; }));
   return rows.map((r) => {
     const o = two.get(`${r.venue}|${r.id}`);
-    if (!o) return r;
-    const sides = [{ venue: r.venue, held: held.get(`${r.venue}|${r.id}`) }, { venue: o.venue, held: held.get(`${o.venue}|${o.id}`) }];
-    return { ...r, callOff: o.venue === r.venue ? oneSiteLine(r.venue, 2, sides.map((s) => s.held)) : pairLine(sides) };
+    return o ? { ...r, callOff: lineOfTwo(held, r, o) } : r;
   });
+}
+function lineOfTwo(held: ReadonlyMap<string, HeldRule>, a: Listing, b: Listing): string {
+  const sides = [a, b].map((l) => ({ venue: l.venue, held: held.get(`${l.venue}|${l.id}`) }));
+  return a.venue === b.venue ? oneSiteLine(a.venue, 2, sides.map((s) => s.held)) : pairLine(sides);
+}
+
+/** kpm182: the same for the event cards of the decision page. No card, verdict, order or amount changes. */
+export async function valueWithCallOffs(sql: Sql, board: ValueBoard): Promise<ValueBoard> {
+  const two = board.cards.flatMap((c) => { const v = board.verdicts?.[c.key], o = pairEdge(v)?.other; return o && v?.marketId ? [{ key: c.key, a: { venue: c.venue as string, id: v.marketId }, b: { venue: o.venue as string, id: o.id } }] : []; });
+  if (!two.length || !(await wholeOn(sql))) return board;
+  const held = await heldOf(sql, two.flatMap((t) => [t.a, t.b]));
+  return { ...board, callOffs: Object.fromEntries(two.map((t) => [t.key, lineOfTwo(held, t.a, t.b)])) };
 }
 
 export const SAID = `concat_ws(' ', r.rule, r.terms->>'must', r.terms->>'tie', r.terms->>'off', r.terms->>'part', r.terms->>'gap', r.terms->>'early', r.terms->>'more')`;

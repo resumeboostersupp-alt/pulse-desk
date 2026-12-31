@@ -38,6 +38,7 @@ import { ReadAt } from "@/components/ui/read-at";
 import { MAX_COMPARE_AGE_MIN, legAges, notCompared, sameRead } from "@/lib/quote-age";
 import { VerdictBadge, VerdictLines } from "@/components/bet-verdict";
 import { RuleMark } from "@/components/bet-terms";
+import { CALL_OFF_LABEL } from "@/lib/kpm177/label";
 import type { CardVerdict } from "@/lib/bet-value.server";
 import { useCollectorTick } from "@/lib/use-visible-poll";
 
@@ -123,7 +124,7 @@ const DT = "text-[11px] font-semibold uppercase tracking-wider text-muted";
 /** A card with its cross-exchange gaps on old quotes set aside (bet-value.ts currentCard). */
 type ShownCard = ReturnType<typeof currentCard>;
 
-function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder, clash, starts }: { card: ShownCard; clash?: string[]; /** Its stated end is when the event starts. */ starts?: boolean; paths: ValueBoard["paths"]; reading: ValueBoard["readings"][string] | undefined; onEdge?: () => void; showVenue: boolean; luck?: { read: number; beat: number; byLuck: number }; verdict?: CardVerdict | null; ladder?: Ladder }) {
+export function Card({ callOff, card, paths, reading, onEdge, showVenue, luck, verdict, ladder, clash, starts }: { /** kpm182: what the rules hold on a call-off, where the BUY is two bets. */ callOff?: string; card: ShownCard; clash?: string[]; /** Its stated end is when the event starts. */ starts?: boolean; paths: ValueBoard["paths"]; reading: ValueBoard["readings"][string] | undefined; onEdge?: () => void; showVenue: boolean; luck?: { read: number; beat: number; byLuck: number }; verdict?: CardVerdict | null; ladder?: Ladder }) {
   const p = card.pick;
   const otherVenue = card.venue === "kalshi" ? "Polymarket" : "Kalshi";
   const anyOther = card.outcomes.some((o) => o.other);
@@ -165,6 +166,7 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder, 
             <VerdictLines verdict={verdict} venue={card.venue} outcome={verdict.outcome} className="min-w-0 sm:flex-1 sm:pt-0.5" />
           </div>
         ) : null}
+        {callOff ? <p className="mt-1 text-sm"><span className="font-medium">{CALL_OFF_LABEL}:</span> {callOff}</p> : null}
         {/* uiux3: the summary. The question's answer in four cells, then one "no edge" line; sentences live in the fold below. */}
         <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
           <div className="min-w-0">
@@ -854,13 +856,13 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
                   title={(c) => c.title}
                   eyebrow={(c) => `${c.subject} · ${VENUE[c.venue]}`}
                   summary={(c) => <EventLine card={c} reading={board.readings?.[c.key]} row={board.viewRows?.[c.key]} showVenue={venue === "both"} verdict={board.verdicts?.[c.key]} ladder={board.ladders?.[c.key]} clash={board.clash?.[c.key]} starts={board.starts?.includes(c.key)} />}
-                  detail={(c) => <Card card={c} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} luck={luck} verdict={board.verdicts?.[c.key]} ladder={board.ladders?.[c.key]} clash={board.clash?.[c.key]} starts={board.starts?.includes(c.key)} />}
+                  detail={(c) => <Card card={c} callOff={board.callOffs?.[c.key]} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} luck={luck} verdict={board.verdicts?.[c.key]} ladder={board.ladders?.[c.key]} clash={board.clash?.[c.key]} starts={board.starts?.includes(c.key)} />}
                 />
               </>
             ) : board.cards.length ? (
               <div className="grid gap-3 xl:grid-cols-2">
                 {cards.map((c) => (
-                  <Card key={c.key} card={c} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} luck={luck} verdict={board.verdicts?.[c.key]} ladder={board.ladders?.[c.key]} clash={board.clash?.[c.key]} starts={board.starts?.includes(c.key)} />
+                  <Card key={c.key} card={c} callOff={board.callOffs?.[c.key]} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} luck={luck} verdict={board.verdicts?.[c.key]} ladder={board.ladders?.[c.key]} clash={board.clash?.[c.key]} starts={board.starts?.includes(c.key)} />
                 ))}
               </div>
             ) : (
