@@ -115,11 +115,8 @@ function cell(id: Cell["id"], units: Unit[], min: number): Cell {
   };
 }
 
-/**
- * Grade the marks. `results` is keyed "venue|outcomeId". Each event counts once per cell, at its FIRST mark (by day)
- * that qualifies for that cell.
- */
-export function gradeViewMarks(marks: readonly GradeMark[], results: ReadonlyMap<string, GradeResult>, o: GradeOpts): { cells: Cell[]; marks: number; events: number; settledEvents: number; meanAbsGap: number | null; leanOnOneSource: number; leans: number } {
+/** What the grader counts: every event's first mark (by day) that qualifies for V1 and V2, and its first that leans. audit34 reads the same units. */
+export function viewUnits(marks: readonly GradeMark[], results: ReadonlyMap<string, GradeResult>, o: GradeOpts) {
   const own = marks.filter((m) => m.version === o.version && m.day <= o.marksBy).sort((a, b) => a.day.localeCompare(b.day) || a.venue.localeCompare(b.venue) || a.eventId.localeCompare(b.eventId));
   const outcome = (m: GradeMark): 0 | 1 | null => {
     const r = results.get(`${m.venue}|${m.outcomeId}`);
@@ -136,7 +133,16 @@ export function gradeViewMarks(marks: readonly GradeMark[], results: ReadonlyMap
     return [...seen.values()].filter((m) => !o.withoutLateGames || !isLateRow(m.start));
   };
   const brierOk = (m: GradeMark) => m.n >= 1 && m.weight >= GRADE_RULE.minWeight && isChance(m.chance) && isChance(m.price) && m.price > GRADE_RULE.priceLow && m.price < GRADE_RULE.priceHigh && outcome(m) != null;
-  const brier = first(brierOk);
+  const leanOk = (m: GradeMark) => (m.verdict === "higher" || m.verdict === "lower") && isChance(m.bid) && isChance(m.ask) && m.bid! > 0 && m.ask! < 1 && outcome(m) != null;
+  return { own, outcome, brier: first(brierOk), lean: first(leanOk) };
+}
+
+/**
+ * Grade the marks. `results` is keyed "venue|outcomeId". Each event counts once per cell, at its FIRST mark (by day)
+ * that qualifies for that cell.
+ */
+export function gradeViewMarks(marks: readonly GradeMark[], results: ReadonlyMap<string, GradeResult>, o: GradeOpts): { cells: Cell[]; marks: number; events: number; settledEvents: number; meanAbsGap: number | null; leanOnOneSource: number; leans: number } {
+  const { own, outcome, brier, lean } = viewUnits(marks, results, o);
   const v1: Unit[] = brier.map((m) => {
     const y = outcome(m)!;
     return { mark: m, value: (m.price! - y) ** 2 - (m.chance! - y) ** 2 };
@@ -146,8 +152,7 @@ export function gradeViewMarks(marks: readonly GradeMark[], results: ReadonlyMap
     const blend = (m.price! + m.chance!) / 2;
     return { mark: m, value: (m.price! - y) ** 2 - (blend - y) ** 2 };
   });
-  const leanOk = (m: GradeMark) => (m.verdict === "higher" || m.verdict === "lower") && isChance(m.bid) && isChance(m.ask) && m.bid! > 0 && m.ask! < 1 && outcome(m) != null;
-  const v3: Unit[] = first(leanOk).map((m) => {
+  const v3: Unit[] = lean.map((m) => {
     const y = outcome(m)!;
     if (m.verdict === "higher") return { mark: m, value: y - m.ask! - feePerShare(m.venue, m.ask!, entryRate(m)) };
     const cost = 1 - m.bid!;
