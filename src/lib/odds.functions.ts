@@ -274,6 +274,8 @@ export type Politics = {
 
 async function kalshiPolitics(): Promise<{ fields: Field[]; partial: boolean }> {
   const events: KEvent[] = [];
+  // kpm173: the same pages are listened to for old prices of the Best bets list (places.server.ts openPages; null until switched on).
+  const pages = await import("@/lib/kpm173/places.server").then((m) => m.openPages()).catch(() => null);
   let cursor = "";
   let partial = false;
   // The listing cannot be filtered by subject, so a few pages are read and sorted here. The place in the list is
@@ -288,10 +290,12 @@ async function kalshiPolitics(): Promise<{ fields: Field[]; partial: boolean }> 
       partial = true;
       break;
     }
+    pages?.hear(data.events ?? []);
     events.push(...(data.events ?? []).filter((e) => e.category === "Politics" || e.category === "Elections" || e.category === "World"));
     cursor = data.cursor ?? "";
     if (!cursor) break;
   }
+  await pages?.keep();
   const fields: Field[] = [];
   for (const event of events) {
     const outcomes: Outcome[] = [];

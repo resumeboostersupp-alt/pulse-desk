@@ -118,6 +118,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 after either name (line-read-on, line-cards-on, ...); line-cards: counts of both, read only.
 //   /api/jobs?mode=coin-places[-on|-off]          card3: the empty places of the regular gap check read coin bets that can have a card:
 //                                                 the switch, and the last run as counts. No request is added. Database window only.
+//   /api/jobs?mode=best-places[-on|-off]          kpm173: why Kalshi prices on Best bets are old and which rows have no chance, as counts.
+//                                                 -on, -off with what=prices (old prices read in places already paid for) or what=chances
+//                                                 (a held chance on rows about news and price). No request is added. Database window only.
 //   /api/jobs?mode=late-bets                      kpm174: the clock's one call in minute 12 of a half hour (rt-clock.mjs): the exchanges' lane when
 //                                                 no run of it began, or a read by name once Kalshi's own pause is over. Both off until
 //                                                 late-bets-on&what=start|pause (off: late-bets-off). Lanes' window (13 minutes) only.
@@ -1353,6 +1356,15 @@ export const Route = createFileRoute("/api/jobs")({
             const sql = await getSql();
             if (modeArg !== "best-one") await reading.setSwitch(sql, one.ONE_SWITCH_KEY, modeArg === "best-one-on");
             return Response.json(await one.oneStatus(sql), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "best-places" || modeArg === "best-places-on" || modeArg === "best-places-off") {
+            // kpm173: why Kalshi prices on Best bets are old, and what the site holds for the rows without a chance, as counts; and the two
+            // switches (what=prices, what=chances). Stored rows only: no exchange is asked, no ending of a bet is read.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, places] = await Promise.all([import("@/lib/db"), import("@/lib/kpm173/places.server")]);
+            const sql = await getSql();
+            return Response.json(modeArg === "best-places" ? await places.placesStatus(sql) : await places.setPlaces(sql, params.get("what"), modeArg === "best-places-on"), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "best-newer" || modeArg === "best-newer-on" || modeArg === "best-newer-off") {
             // kpm170: rows of Best bets whose only outside figure is old: counts by source, and our own coin chance for them behind

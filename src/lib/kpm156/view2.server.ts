@@ -11,6 +11,7 @@ import { newestRows, PREDICTIT_KEY, refKey, TOGETHER_MIN, V2_ID, type LiveRef, t
 import { dayDue, gradeMarks, RECORD_RULE, toWrite, type Grade, type Mark, type Side } from "@/lib/kpm156/record";
 import { readSwitch } from "@/lib/kpm156/reading.server";
 import type { OutsideRow } from "@/lib/bet-outside/outside-read";
+import type { ViewNow } from "@/lib/kpm173/spare";
 
 /** kv: {on, since}. Absent or on: false = version 1 is shown. */
 export const VIEW2_SWITCH_KEY = "outside-view-2";
@@ -58,6 +59,8 @@ export function differs(one: readonly BestBet[], two: readonly BestBet[]): Diffe
   return d;
 }
 
+/** kpm173: the oldest of some times; null when one is not known. */
+const oldestOf = (ats: ReadonlyArray<string | null>): string | null => { const ts = ats.map((a) => Date.parse(a ?? "")); return ts.length && ts.every(Number.isFinite) ? new Date(Math.min(...ts)).toISOString() : null; };
 const leanOf = (verdict: string): Side | null => (verdict === "higher" ? "yes" : verdict === "lower" ? "no" : null);
 
 /** One run: work the list out, count, keep it, and write the day's rows when they are due. */
@@ -70,7 +73,7 @@ export async function makeView2(sql: Sql, now = Date.now(), opts: { dry?: boolea
   const day = new Date(now).toISOString().slice(0, 10);
   const others = new Map<string, { price: number | null; at: string | null } | null>();
   // kpm164: heard while the list is made, for what is kept beside it; the list, its counts and its record do not read it.
-  const heard = { pairs: [] as readonly PairIn[], locks: [] as readonly LockIn[], twins: [] as Array<{ of: string; row: BestBet }>, views: new Map<string, { chance: number | null; low: number | null; high: number | null }>(), ours: new Map(bets.ranked.flatMap((r): Array<[string, number]> => (r.side && r.near != null ? [[`${r.venue}|${r.id}|${r.side}`, r.near]] : []))) };
+  const heard = { pairs: [] as readonly PairIn[], locks: [] as readonly LockIn[], twins: [] as Array<{ of: string; row: BestBet }>, views: new Map<string, ViewNow>(), ours: new Map(bets.ranked.flatMap((r): Array<[string, number]> => (r.side && r.near != null ? [[`${r.venue}|${r.id}|${r.side}`, r.near]] : []))) };
   const made = await buildBest(sql, bets.ranked, now, {
     reads,
     made: (x) => void Object.assign(heard, x),
@@ -81,7 +84,7 @@ export async function makeView2(sql: Sql, now = Date.now(), opts: { dry?: boolea
       return newestRows(rows, { venue: f.venue, id: f.id, at: f.seenAt }, there, n);
     },
     seen: ({ f, rowsOne, picked, view, oldPair }) => {
-      heard.views.set(`${f.venue}|${f.id}`, { chance: view.chance, low: view.low, high: view.high });
+      heard.views.set(`${f.venue}|${f.id}`, { chance: view.chance, low: view.low, high: view.high, at: picked.noFresh ? null : oldestOf(view.sources.map((s) => s.asOf)), closes: f.closesAt });
       counts.outcomes++;
       if (!picked.rows.length) counts.notCounted++;
       else if (picked.noFresh) counts.noFresh++;
@@ -122,7 +125,7 @@ export async function makeView2(sql: Sql, now = Date.now(), opts: { dry?: boolea
     }
     judged = await judgeView2(sql, now).catch(() => null);
     // kpm164: last, so that nothing in it can delay or stop what is written above; a failure leaves the page as it was.
-    await import("@/lib/kpm164/one.server").then(async (m) => m.keepAdded(sql, await m.addedFor(sql, part, { ...heard, twins: heard.twins.map((t) => ({ ...t, row: { ...t.row, tested: untested } })) }, reads, now))).catch(() => null);
+    await import("@/lib/kpm164/one.server").then(async (m) => m.keepAllAdded(sql, part, await m.addedFor(sql, part, { ...heard, twins: heard.twins.map((t) => ({ ...t, row: { ...t.row, tested: untested } })) }, reads, now))).catch(() => null);
   }
   const note = `outside view 2: ${counts.together} of ${counts.outcomes} outcomes have a chance and a price within ${TOGETHER_MIN} minutes; ${counts.listedTogether} of ${counts.listed} listed rows; ${counts.pairs.version2} matched questions against ${counts.pairs.version1} in version 1${wroteDay ? `; wrote ${wrote} rows for ${wroteDay}` : ""}`;
   return { ok: true, at, note, counts, differs: diff, wrote, day: wroteDay, judged };

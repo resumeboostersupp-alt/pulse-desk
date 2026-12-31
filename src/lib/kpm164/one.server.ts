@@ -4,10 +4,12 @@
 import type { Sql } from "@/lib/db";
 import { heldSets, setAsideOf, type BestBet, type BestBetsPart, type LockIn, type PairIn, type VenueId } from "@/lib/best-bets";
 import { shownBest } from "@/lib/best-bets-shown";
-import { withHot, type HotQuote } from "@/lib/bets-board";
+import { laterReads, withHot, type HotQuote } from "@/lib/bets-board";
 import { readSwitch } from "@/lib/kpm156/reading.server";
 import { easyApart, isOld, laterQuotes, nearOf, ONE_ID, oneList, SAME_PLACE, wanted, type Added, type Quote, type Quotes } from "@/lib/kpm164/one-row";
 import { NEWER_ID, NEWER_SWITCH_KEY, oldBySource, ownForOld, withSwitch } from "@/lib/kpm170/newer.server";
+import { keepNames, placeReads, withSpare } from "@/lib/kpm173/places.server";
+import { spareOf, type Spare, type ViewNow } from "@/lib/kpm173/spare";
 import { checkPairs, pairId } from "@/lib/pair-check.server";
 import { openPicks, shutNow, type ShutStore } from "@/lib/shut-markets";
 
@@ -28,18 +30,20 @@ const split2 = (k: string): [string, string] => [k.slice(0, k.indexOf("|")), k.s
 export async function newestQuotes(sql: Sql, keys: readonly string[], reads?: ReadonlyMap<string, HotQuote>): Promise<Quotes> {
   if (!keys.length) return {};
   const list = keys.map(split2);
-  const [rows, hot] = await Promise.all([
+  const [rows, hot, own] = await Promise.all([
     sql.query(`select b.venue, b.id, b.url, b.price, b.bid, b.ask, b.bid_size, b.ask_size, b.fee_rate, b.seen_at from unnest($1::text[], $2::text[]) as x(venue, id) join bets b on b.venue = x.venue and b.id = x.id`, [list.map((x) => x[0]), list.map((x) => x[1])]) as Promise<Array<Record<string, unknown>>>,
     reads ?? import("@/lib/bets-board.server").then((m) => m.newestAll(sql)).catch(() => new Map<string, HotQuote>()),
+    // kpm173: the prices read for this page alone; none while that switch is off.
+    placeReads(sql),
   ]);
   const base = rows.map((r) => ({ venue: String(r.venue), id: String(r.id), url: String(r.url ?? ""), price: num(r.price), bid: num(r.bid), ask: num(r.ask), bidSize: num(r.bid_size), askSize: num(r.ask_size), feeRate: num(r.fee_rate), seenAt: iso(r.seen_at) }));
-  return Object.fromEntries(withHot(base, hot).map((r): [string, Quote] => [`${r.venue}|${r.id}`, { url: r.url, bid: r.bid, ask: r.ask, bidSize: r.bidSize, askSize: r.askSize, feeRate: r.feeRate, at: r.seenAt }]));
+  return Object.fromEntries(withHot(base, laterReads(hot, own)).map((r): [string, Quote] => [`${r.venue}|${r.id}`, { url: r.url, bid: r.bid, ask: r.ask, bidSize: r.bidSize, askSize: r.askSize, feeRate: r.feeRate, at: r.seenAt }]));
 }
 
 export type Heard = {
   pairs: readonly PairIn[]; locks: readonly LockIn[]; twins: ReadonlyArray<{ of: string; row: BestBet }>;
   /** The outside view of each outcome looked at, by "venue|id". */
-  views: ReadonlyMap<string, { chance: number | null; low: number | null; high: number | null }>;
+  views: ReadonlyMap<string, ViewNow>;
   /** Our own figures' near end for a side, by "venue|id|side". */
   ours: ReadonlyMap<string, number>;
 };
@@ -77,8 +81,19 @@ export async function addedFor(sql: Sql, part: BestBetsPart, heard: Heard, reads
   added.quotes = await newestQuotes(sql, wanted(part, added), reads);
   // kpm170: kept whether its switch is on or not, so that the counts can be read first; withSwitch() takes it off again.
   added.newer = await ownForOld(sql, all, now);
+  // kpm173: the same for the rows about news and price, for which nobody looked whether a chance is held.
+  const bare = all.filter((r) => r.reason.type === "divergence"), coins = bare.length ? await import("@/lib/kpm158/live.server").then((m) => m.coinLines(sql, now)).catch(() => null) : null;
+  const spare: Record<string, Spare> = {}, looked: Record<string, "old"> = {};
+  for (const r of bare) {
+    const k = `${r.leg.venue}|${r.leg.id}`, view = heard.views.get(k), c = coins?.get(k), got = spareOf(view, c ? { p: c.p, low: c.low, high: c.high, at: c.at, settles: c.settles } : undefined);
+    if (got) spare[r.key] = got;
+    else if (view?.chance != null) looked[r.key] = "old";
+  }
+  Object.assign(added, { spare, looked });
   return added;
 }
+/** kpm173: the names of the list's Kalshi bets, kept in the same run; a failure there stops nothing. */
+export const keepAllAdded = async (sql: Sql, part: BestBetsPart, added: Added) => { await keepAdded(sql, added); await keepNames(sql, part, added).catch(() => undefined); };
 export const keepAdded = (sql: Sql, added: Added) => sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [ONE_KEY, JSON.stringify(added)]);
 
 const kept = new WeakMap<object, { of: string; at: number; p: Promise<Quotes> }>();
@@ -101,7 +116,7 @@ const shutOf = (store: ShutStore) => (l: { venue: VenueId; id: string; quoteAt: 
 /** The additions, only while the switch is on. Never throws. */
 export async function addedOn(sql: Sql): Promise<Added | null> {
   const [sw, added] = await Promise.all([readSwitch(sql, ONE_SWITCH_KEY), read<Added>(sql, ONE_KEY)]);
-  return sw.on && added?.v === 1 ? withSwitch(sql, added) : null;
+  return sw.on && added?.v === 1 ? withSpare(sql, await withSwitch(sql, added)) : null;
 }
 /** The list as shown: `part` as it came when no additions belong to it, or on any failure. */
 export async function oneShown(sql: Sql, part: BestBetsPart, added: Added | null, store: ShutStore, now = Date.now()): Promise<BestBetsPart> {
@@ -130,6 +145,17 @@ export function countsOf(part: BestBetsPart, added: Added, now: number): Counts 
   }
   const say = (xs: Array<number | null>) => { const s = xs.filter((x): x is number => x != null).sort((a, b) => a - b); return { read: xs.length, over45Min: xs.filter((x) => x == null || x > 45).length, medianMin: s.length ? Math.round(s[Math.floor((s.length - 1) / 2)]) : null }; };
   return { rows: rows.length, sameBetTwice: twice, withLimit: rows.filter((r) => r.one && r.one.limit.is !== "none").length, limits, prices: { kalshi: say(ages.kalshi), polymarket: say(ages.polymarket) }, oldAmongFirst15: rows.slice(0, 15).filter((r) => isOld(r.leg.quoteAt, now) || (r.second != null && isOld(r.second.quoteAt, now))).length };
+}
+
+/** kpm173: the page's list as it stands, whether its switches are on or not, and the limits of the rows about news and price with a held chance and without. */
+export async function pageNow(sql: Sql, now: number): Promise<{ rows: BestBet[]; added: Added; listAt: string; before: Record<string, number>; after: Record<string, number> } | null> {
+  const [added, two, store] = await Promise.all([read<Added>(sql, ONE_KEY), read<{ part: BestBetsPart }>(sql, "best-bets-2"), import("@/lib/shut-markets.server").then((m) => m.readShut(sql)).catch(() => ({}) as ShutStore)]);
+  if (!two || !added || added.of !== two.part.at) return null;
+  const part = heldSets(two.part, now), quotes = laterQuotes(added.quotes, await newestQuotes(sql, wanted(part, added))), { spare: _spare, ...without } = added;
+  const shown = (a: Added) => (openPicks({ bets: { candidates: 0, rows: [] }, best: oneList(part, a, quotes, shutOf(store), now).part }, store).best as BestBetsPart).rows;
+  const limits = (rows: readonly BestBet[]) => { const got: Record<string, number> = {}; for (const r of rows) if (r.one && r.reason.type === "divergence") { const k = r.one.limit.is === "none" ? `none: ${r.one.limit.why}` : r.one.limit.is; got[k] = (got[k] ?? 0) + 1; } return got; };
+  const rows = shown(added);
+  return { rows, added, listAt: part.at, before: limits(shown(without)), after: limits(rows) };
 }
 
 /** kpm170: the rows whose outside figure is old, by source, and what their limit says with our own coin chance and without. Read only. */
