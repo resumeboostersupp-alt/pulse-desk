@@ -109,7 +109,8 @@ test("the places left in the matched re-read are filled only with both switches 
 
 test("games on their way to a line, and when each source was last heard", async () => {
   const sql = await migratedDb();
-  const day = new Date(NOW + 86400_000), mon = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"][day.getUTCMonth()];
+  // The ticker carries the New York day of the start (26 hours on), whatever hour the test runs at.
+  const day = new Date(`${new Date(NOW + 26 * 3600_000).toLocaleDateString("en-CA", { timeZone: "America/New_York" })}T12:00:00Z`), mon = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"][day.getUTCMonth()];
   const ev = `KXNHLGAME-${String(day.getUTCFullYear()).slice(2)}${mon}${String(day.getUTCDate()).padStart(2, "0")}BOSNYR`;
   await bet(sql, "kalshi", `${ev}-BOS`, { eventId: ev, event: "Boston vs New York R Winner?", outcome: "Boston", seenAt: ago(10) });
   await sql.query(`update bets set category = 'Sports'`);
