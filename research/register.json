@@ -20252,6 +20252,29 @@
       "kill": "If 'outside view' itself does not pass, nothing of this is shown on any page.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-sent3-who-says-what-and-why'.",
       "entered": "2026-12-31 (UTC) by the sent3 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-sent3-who-says-what-v2",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T01:37Z",
+      "family": "sent-2026-12-30",
+      "strategyMap": "reader",
+      "planItem": "sent3, second version of the reader of views. The first (2026-12-31-sent3-who-says-what-and-why) was judged once and did not pass: 'outside view' was right 24 times in 30 (80 in 100, low end 66, bar 70). That result stands and is not touched; that entry says a mend is a new version, judged on new pairs. Entered alone in its commit, before one miss of the sealed half was looked at and before the new lot was drawn.",
+      "claim": "Descriptive, as in 2026-12-31-sent3-who-says-what-and-why: whether fixed word rules can say from a headline alone, often enough to be shown, that somebody outside the company has a view of an asset, who, which way, why, for how long and how sure. No price is tested, nothing feeds a BUY.",
+      "seenBefore": "The counts of the first judging, class by class. The learning third (300 headlines and labels) was read while the first version was written.",
+      "expected": "Written first. 'Outside view' right about 85 in 100 and passes; 'journalist' and 'up' close to the bar, one of the two passes; 'down' and 'mixed' fail or are too few; at most two reasons pass (price already high or low the likeliest); 'may' passes; nothing on analysts, funds or economists can be told for want of cases.",
+      "unchanged": "Every class, the guide of the labels, the bar (80 in 100 right, low end of the 90% range at least 70, at least 20 pairs, the pair an outside view by the label), the rule of one view counted once, the move before, the display and the kill of 2026-12-31-sent3-who-says-what-and-why.",
+      "corpus": {
+        "learning": "All 900 pairs of the first lot, the 600 once sealed included: they were judged once and are now open to the writer of the rules.",
+        "frame": "The pairs of the same read of the site (31 December 2026, 37 days, 269 assets) that are not among the 900, nor carry the same words as one of them.",
+        "lot": "Drawn after the rules are finished and committed. In the order of the SHA-256 of 'sent3b lot 2026-12-31', the asset and the link, at most 8 pairs of one stock and 40 of one coin or other row, a headline once: up to 260 pairs the finished reader calls an outside view, and 100 it does not, mixed by the same order so that the label reader cannot tell which is which. The bar asks how often the reader is right when it speaks, so most pairs are those where it speaks.",
+        "labels": "By fresh AI readers that see the guide and their batch only. Not a person. Every tenth pair again by another. The first label stands. The labels' SHA-256 is written before the judging. The writer of the rules does not see the new pairs before it."
+      },
+      "alsoReported": "What share of the labelled views the reader finds cannot be read off this lot; it is given from the first judging and said to be of the first version. Of the 100 pairs it does not call a view, how many are one by the label.",
+      "multipleTesting": "The second attempt at the same bar, on new pairs. There is no third in this round: if 'outside view' fails again nothing is shown on any page, and the next attempt needs new headlines.",
+      "kill": "If 'outside view' itself does not pass, nothing of this is shown on any page.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-sent3-who-says-what-v2'.",
+      "entered": "2026-12-31 (UTC) by the sent3 builder, alone in its commit."
     }
   ]
 }
