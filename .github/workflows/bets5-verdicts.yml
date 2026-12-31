@@ -69,6 +69,17 @@ jobs:
             "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=nfl-chance-make" || echo 000)
           echo "HTTP $code"; head -c 1000 nfl.json 2>/dev/null; echo
           case "$code" in 200|409) ;; *) echo "::warning::nfl-chance-make answered HTTP $code" ;; esac
+      # card10 (2026-12-31): our own chance for MLB games before the start, a record only. Off until switched on.
+      # A failure is a warning here, so that the basketball step below always runs; the health page says when the record falls behind.
+      - name: Write down our own MLB chances
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          code=$(curl -sS -o mlb.json -w "%{http_code}" --max-time 45 -A "github-actions-bets5-verdicts" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=mlb-chance-make" || echo 000)
+          echo "HTTP $code"; head -c 1000 mlb.json 2>/dev/null; echo
+          case "$code" in 200|409) ;; *) echo "::warning::mlb-chance-make answered HTTP $code" ;; esac
       # card7 (2026-12-31): our own chance for NBA games before the start, its record and its practice cards. Off until switched on. While on,
       # it asks The Odds API for the coming games (free, at most four times a day) and every second day for the scores (two credits).
       # Last, so that its failure stops nothing above: no answer or an error fails the run, an answer that says ok: false is a warning.
