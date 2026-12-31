@@ -9,7 +9,7 @@ import { hasColumn } from "../game-start.server.ts";
 import type { HotQuote } from "../bets-board.ts";
 import { chooseCards, laterState, WHY, type Card, type CardIn, type Shown, type Why } from "./card.ts";
 import { amountB, limitB } from "./card-b.ts";
-import { CARD_RULE_ID, CARDS_ID, CLOSED, BUYS_ID, COIN_KIND, JUDGE, LINE_KIND, NBA_KINDS, OPEN, RULE } from "./kinds.ts";
+import { CARD_RULE_ID, CARDS_ID, CLOSED, BUYS_ID, COIN_KIND, JUDGE, LINE_KIND, NBA_KINDS, NFL_KINDS, OPEN, RULE } from "./kinds.ts";
 import { nextGame, questionsOf } from "./questions.ts";
 import { buyRows, cardRow, leanRows, type ShownRow } from "./shown.ts";
 import { closedCard, type SoFar } from "./words.ts";
@@ -45,9 +45,11 @@ const COIN_ROW = `(what = 'card' and kind = '${COIN_KIND.kind}')`;
 const NBA_ROW = `(what = 'card' and kind in (${NBA_KINDS.map((k) => `'${k.kind}'`).join(", ")}))`;
 /** card2: and so have the cards from the bookmakers' odds (2026-12-31-card2-line-cards-forward). */
 const LINE_ROW = `(what = 'card' and kind = '${LINE_KIND.kind}')`;
+/** card8: and so will the football cards, once an entry opens them (2026-12-31-card8-nfl-cards-rule); there is none yet. */
+const NFL_ROW = `(what = 'card' and kind in (${NFL_KINDS.map((k) => `'${k.kind}'`).join(", ")}))`;
 /** Whose rows are counted together: hockey's cards with the BUYs and leans, the coin cards, the NBA cards, the bookmakers' odds. */
-export type Group = "main" | "coins" | "nba" | "lines";
-const ROWS: Record<Group, string> = { main: `not ${COIN_ROW} and not ${NBA_ROW} and not ${LINE_ROW}`, coins: COIN_ROW, nba: NBA_ROW, lines: LINE_ROW };
+export type Group = "main" | "coins" | "nba" | "nfl" | "lines";
+const ROWS: Record<Group, string> = { main: `not ${COIN_ROW} and not ${NBA_ROW} and not ${LINE_ROW} and not ${NFL_ROW}`, coins: COIN_ROW, nba: NBA_ROW, nfl: NFL_ROW, lines: LINE_ROW };
 export async function writeShown(sql: Sql, rows: readonly ShownRow[], now: number, most: number, group: Group = "main"): Promise<{ have: Set<string>; added: Map<string, number>; left: number }> {
   const one = [...new Map(rows.map((r) => [keyOf(r), r])).values()], at = new Date(now).toISOString(), day = nyDay(now);
   if (!one.length) return { have: new Set(), added: new Map(), left: 0 };
