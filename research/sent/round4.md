@@ -62,7 +62,7 @@ Not counted: S&P 500 futures, bonds, the dollar index and coin futures, for whic
 
 Read with care: the ranges are wide, and the coins' share almost vanished in the later half (165 weeks only). A share is not a cause, and says nothing about what comes next.
 
-Against what was expected. Fear: 33, under the 35 to 55 expected; 211 of 253 unusual weeks of both sides came after a move the expected way (the entry's guess was on the nervous weeks alone, which the count does not split). Positions: 9 of 11 markets inside or within a point of 30 to 50; corn and copper above. Natural gas least, as expected; **corn most, where the grains were expected to be low**. Coins: Ether inside, Bitcoin a hair above. Unusual weeks: 22 to 33 in 100, as expected.
+Against what was expected. Fear: 33, under the 35 to 55 expected; 211 of 253 unusual weeks of both sides came after a move the expected way (the entry's guess was on the nervous weeks alone, which the count does not split). Positions: 8 of 11 markets inside or within a point of 30 to 50; corn and copper above, natural gas below. Natural gas least, as expected; **corn most, where the grains were expected to be low**. Coins: Ether inside, Bitcoin a hair above. Unusual weeks: 22 to 33 in 100, as expected.
 
 A second program, written apart, gave the same share and number of weeks for gold, corn, oil and the euro.
 
