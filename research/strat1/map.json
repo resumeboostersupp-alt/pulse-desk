@@ -1,6 +1,6 @@
 {
- "upTo": "2026-12-31-sent5-surveys-flows-and-uncounted-lines",
- "onTheMap": 390,
+ "upTo": "2026-12-31-kpm181-weather-morning-joint-history",
+ "onTheMap": 391,
  "markets": [
   {
    "id": "large",
@@ -5292,7 +5292,7 @@
    "next": "The live record is the only honest way on, and it fills fastest here. Look at it when its own rules say so, not before.",
    "count": {
     "size": 3,
-    "fair": 10,
+    "fair": 11,
     "fragile": 5,
     "unfair": 6,
     "live": 57,
@@ -5788,6 +5788,11 @@
     [
      "2026-12-31-wx2-weather-observed-own-forward",
      "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-31-kpm181-weather-morning-joint-history",
+     "fair",
      "Our own forecast against the price"
     ],
     [

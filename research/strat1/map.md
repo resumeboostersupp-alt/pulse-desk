@@ -2,7 +2,7 @@
 
 Written by scripts/strat1-table.mjs. Verdicts come from the test ledger and the fairness audit, never by hand.
 
-Register up to 2026-12-31-sent5-surveys-flows-and-uncounted-lines. 18 markets, 189 strategies, 390 register entries placed.
+Register up to 2026-12-31-kpm181-weather-morning-joint-history. 18 markets, 189 strategies, 391 register entries placed.
 
 A study here is one whose record we opened. 42 were read as far as their summary; for the rest we saw little more than the title and authors, and the list at the end says which. We did not read the full papers, and a study is no proof that a strategy pays today.
 
@@ -25,7 +25,7 @@ A study here is one whose record we opened. 42 were read as far as their summary
 | [Kalshi and Polymarket: economy and market prices](#kalshi) | 11 | 19 | 9 | 1 | 48 | 9 |
 | [Kalshi and Polymarket: politics and everything else](#politics) | 7 | 17 | 8 | 1 | 35 | 4 |
 | [Sports and player props](#sports) | 8 | 26 | 10 | 2 | 69 | 5 |
-| [Weather](#weather) | 8 | 13 | 6 | 5 | 57 | 10 |
+| [Weather](#weather) | 8 | 14 | 6 | 5 | 57 | 10 |
 
 One test often covers several markets, so the columns do not add up to the whole.
 
@@ -1020,7 +1020,7 @@ Other tests placed in this market (85):
 | Trade a month's rain from the rain so far | - | Live record running | 2026-12-24-weak4-rain-month-forward<br>2026-12-24-weak7-rain-month-normals-forward | No study opened |
 | Weather futures of the exchange in Chicago | [Campbell and Diebold, 2003](https://econpapers.repec.org/RePEc:nbr:nberwo:10141) | Not tested | - | Not stored, and hard for a visitor to hold |
 
-Other tests placed in this market (70):
+Other tests placed in this market (71):
 
 - 2026-12-08-bet-media-forward: live record running (news, mood and attention)
 - 2026-12-09-bet-media-forward-v2: live record running (news, mood and attention)
@@ -1089,6 +1089,7 @@ Other tests placed in this market (70):
 - 2026-12-31-wx1-weather-high-source-forward: live record running (our own forecast against the price)
 - 2026-12-31-wx2-weather-afternoon-price-forward: live record running (our own forecast against the price)
 - 2026-12-31-wx2-weather-observed-own-forward: live record running (our own forecast against the price)
+- 2026-12-31-kpm181-weather-morning-joint-history: fair test, did not pass (our own forecast against the price)
 - 2026-12-06-h9-maker-taker-split: passed on past data only, and fragile (resting orders on both sides)
 - 2026-12-06-paper-market-making: live record running (resting orders on both sides)
 - 2026-12-08-kalshi-dear-maker-tapes-forward: written down, never run (resting orders on both sides)

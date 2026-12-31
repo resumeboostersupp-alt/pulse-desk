@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "A morning forecast for temperature bets, tested and not used",
+    changes: [
+      { kind: "model", text: "We tested a new temperature chance made from a government forecast of the same morning. On 4,022 past city days it was no closer than the one we have, so we did not use it." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "A tab for hedge funds and other big investors",
     changes: [
       { kind: "feature", text: "A new page, Hedge funds and other big investors, is ready for what large managers of US stocks report they hold each quarter. It says that nothing has been read yet, and fills once the first quarter is in." },
