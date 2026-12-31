@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-31-card5-btc15-after-fees-forward",
- "entries": 812,
- "strategies": 381,
+ "upTo": "2026-12-31-card8-nfl-cards-rule",
+ "entries": 815,
+ "strategies": 382,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 12,
   "described": 106,
-  "rule": 204
+  "rule": 206
  },
  "counts": {
   "passed": 22,
@@ -10377,6 +10377,11 @@
     ],
     [
      "2026-12-31-card7-nba-before-start-forward",
+     "score",
+     "running"
+    ],
+    [
+     "2026-12-31-card8-nfl-before-start-forward",
      "score",
      "running"
     ]

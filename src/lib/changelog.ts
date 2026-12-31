@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Our own football chance, version two",
+    changes: [
+      { kind: "model", text: "A second version of our own chance for NFL games, from past scores only. It uses the margins games really end with, such as 3 and 7 points. It is not tested yet, so no page shows it." },
+      { kind: "data", text: "Our NFL chances can now be written down before each game and checked against the final score. The winner and the spread are judged on February 20, 2029, points in all on February 20, 2031. One season has too few games. Off for now." },
+      { kind: "fix", text: "The limits on our stored basketball chances now count basketball only, so football rows can never push them out." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Does the 15-minute Bitcoin bet pay after fees",
     changes: [
       { kind: "data", text: "A new test starts on January 1: would buying Kalshi's 15-minute Bitcoin bet by our own chance have made money after fees? Each buy is written down at a price read a second time, 20 seconds later. We expect it to lose. The answer comes on July 8, 2027." },

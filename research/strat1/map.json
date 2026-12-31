@@ -1,6 +1,6 @@
 {
- "upTo": "2026-12-31-card5-btc15-after-fees-forward",
- "onTheMap": 381,
+ "upTo": "2026-12-31-card8-nfl-cards-rule",
+ "onTheMap": 382,
  "markets": [
   {
    "id": "large",
@@ -4666,7 +4666,7 @@
     "fair": 19,
     "fragile": 2,
     "unfair": 9,
-    "live": 67,
+    "live": 68,
     "notrun": 6
    },
    "strategies": [
@@ -5185,6 +5185,11 @@
     ],
     [
      "2026-12-31-card7-nba-before-start-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-31-card8-nfl-before-start-forward",
      "live",
      "Our own forecast against the price"
     ],
