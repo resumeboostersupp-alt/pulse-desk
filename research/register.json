@@ -21423,6 +21423,32 @@
       "multipleTesting": "No new cell: days already judged, the same rule.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-tests3-strict-buy-history-on-traded-prices'.",
       "entered": "2026-12-31 by the tests3 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-tests3-older-buy-and-swing-on-traded-prices",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T06:47Z",
+      "family": "tests3-2026-12-31",
+      "strategyMap": "described",
+      "planItem": "tests3 part B, the next studies in the order of its brief, and a gap found in the first correction. Entered alone, before any figure of parts 2 and 3 and before the second reading of part 1.",
+      "corrects": [
+        "2026-12-27-buys1-signal-buy-why",
+        "2026-12-08-swing-setups-history"
+      ],
+      "claim": "Corrections, with no pass or fail of their own: what the older entries' own rules give with every price level read on prices as they traded.",
+      "part1": "2026-12-31-tests3-strict-buy-history-on-traded-prices, read again. Seen before this was written: its first reading, -0.19% against SPY after costs (t -0.5) and +0.64% against stocks as easy to trade (t 2.1), where the older run on the same files gives -0.27% and +0.59%; nearly all of the change is one leveraged fund (MUU, one day). Its rule takes the split factors of the source a stock's closes come from. The saved charts turn out to carry no splits, so 675 of 10,274 series kept their saved price, though the price store holds dated splits for many of them. The second reading takes the store's splits, up to the chart's last day, for those series. It stands beside the first, which stays the main figure.",
+      "part2": "The older stock BUY, which funds still use and the stricter BUY is built on: every BUY, the strong ones and the others, each against any eligible stock and against SPY after costs over 20 sessions, on the older entry's periods. The $1 line and the 1% cost under $5 are read on the traded price, with the splits of part 1's second reading. Its other cells (sectors, sizes, swings) are not worked out again.",
+      "part3": "The five swing setups: the $5 line read on the traded price. The splits are the price store's dated ones, up to the last saved day; a stock the store does not hold keeps its saved price and is counted. Everything else is the older entry's, its random draws and seed too.",
+      "runs": "Each part first as published on the files held, which must give back the older figures (part 3 to the last digit; parts 1 and 2 within 0.05 points, as the price store was read three days later), then with the rule above.",
+      "secondProgram": "Two programs written apart, as in the first entry. They agree when averages are within 0.02 points and counts within 1%. The random draws of part 3 are only in the first.",
+      "expected": "Written first. Part 1: within 0.05 points of the first reading. Part 2: every BUY moves by less than 0.10 points against SPY and 0.05 against any stock; still no clear lead (t under 2 in size against any stock). Part 3: 0.5% to 3% of trades leave and 1% to 4% join; no setup's average against SPY moves by more than 0.10 points; all five still did not pass: 98%.",
+      "mustAlsoReport": "Counts that leave and join; the older bar lines; every figure whichever way it comes out.",
+      "unchanged": "The older entries, their verdicts, bars, dates and stored files. No forward row, open or closed, is read.",
+      "limits": "Today's listings only. A split the store does not list stays wrong.",
+      "display": "Where a page gives one of these past figures, the older one and this one stand together.",
+      "multipleTesting": "No new cell: days already judged, the same rules.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-tests3-older-buy-and-swing-on-traded-prices'.",
+      "entered": "2026-12-31 by the tests3 builder, alone in its commit."
     }
   ]
 }
