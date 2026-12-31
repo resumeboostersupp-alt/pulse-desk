@@ -9,7 +9,7 @@ export const buys12Results: Buys12 = {
    "one": 5.7
   },
   "entries": 69,
-  "leftOut": 128,
+  "leftOut": 129,
   "ideas": 42,
   "cells": 368,
   "dropped": 10,
