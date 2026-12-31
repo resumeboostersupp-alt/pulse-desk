@@ -21,3 +21,7 @@ export const READ = { perDay: 3, groupMin: 60, fromMin: 15, toMin: 65, askPrices
 export const LINE = { half: 0.08, freshMin: 15, apartMin: 10, lastsMin: 40, rowsPerDay: 20, alsoHalf: [0.03, 0.05, 0.08] } as const;
 /** The own id of a row of game_lines that was read on time. kpm166's step leaves these rows out. */
 export const ROW = "card2|";
+/** What a card keeps of its line: how many books, and when the oldest of them last stood. */
+export type LineFacts = { books: number; said: string; league: League };
+/** The last day another test holds a bet of this league (kpm166 and three older ones; football: algo29; NBA: card7's cards). */
+export const lineHeldUntil = (l: League): string => (l === "NBA" ? "2028-07-01" : l === "NFL" ? "2028-02-20" : "2027-12-31");

@@ -11,7 +11,8 @@ import type { OnceEntry } from "../algo11/once.server.ts";
 import { hasColumn } from "../game-start.server.ts";
 import { KINDS, mayRead, type BuyRow, type Kind, type StartState } from "../kpm151/row.ts";
 import { feeOf } from "./card.ts";
-import { BUYS_ID, CARDS_ID, COIN_KIND, JUDGE, type Part } from "./kinds.ts";
+import { BUYS_ID, CARDS_ID, COIN_KIND, JUDGE, LINE_KIND, type Part } from "./kinds.ts";
+import { LINE_CARDS_ID, LINE_JUDGE } from "../card2/ids.ts";
 import { COIN_CARDS_ID, COIN_JUDGE } from "../card1/ids.ts";
 
 type Other = { venue: string; id: string; side: "yes" | "no"; cost: number };
@@ -86,9 +87,11 @@ const FROM = `from bet_shown s left join bet_results r on r.venue = s.venue and 
   left join bet_results q on q.venue = l.o->>'venue' and q.id = l.o->>'id' and q.checked_at < $1::date`;
 const PART: Record<string, string> = {
   "spread-before": "s.what = 'card' and s.words->>'part' = 'spread-before'", "winner-live": "s.what = 'card' and s.words->>'part' = 'winner-live'", "total-live": "s.what = 'card' and s.words->>'part' = 'total-live'", "long-shot": "s.what = 'card' and s.words->>'part' = 'long-shot'",
-  fair: "s.what = 'buy' and s.kind = 'fair'", cross: "s.what = 'buy' and s.kind = 'cross'", ladder: "s.what = 'buy' and s.kind = 'ladder'", leans: "s.what = 'lean'", cards: `s.what = 'card' and s.kind <> '${COIN_KIND.kind}'`,
+  fair: "s.what = 'buy' and s.kind = 'fair'", cross: "s.what = 'buy' and s.kind = 'cross'", ladder: "s.what = 'buy' and s.kind = 'ladder'", leans: "s.what = 'lean'", cards: `s.what = 'card' and s.kind <> '${COIN_KIND.kind}' and s.kind <> '${LINE_KIND.kind}'`,
   // card1 (register 2026-12-31-card1-coin-cards-forward).
   "coin-day": "s.what = 'card' and s.words->>'part' = 'coin-day'", "coin-long-shot": "s.what = 'card' and s.words->>'part' = 'coin-long-shot'", "coin-cards": `s.what = 'card' and s.kind = '${COIN_KIND.kind}'`,
+  // card2 (register 2026-12-31-card2-line-cards-forward).
+  "line-winner": "s.what = 'card' and s.words->>'part' = 'line-winner'", "line-long-shot": "s.what = 'card' and s.words->>'part' = 'line-long-shot'", "line-cards": `s.what = 'card' and s.kind = '${LINE_KIND.kind}'`,
 };
 /** What another test holds past our day is written down and counted, not judged. */
 const SCOPE = "s.unit_day <= $2::date and s.held_until < $1::date";
@@ -97,7 +100,7 @@ const SELECT = `select s.what, s.venue, s.id, s.side, s.kind, s.words->>'part' a
 const tidy = (r: Record<string, unknown>): Row => ({ ...(r as Row), edges: (typeof r.edges === "string" ? JSON.parse(r.edges) : r.edges) ?? [], first_at: new Date(r.first_at as string).toISOString(), ends_at: r.ends_at == null ? null : new Date(r.ends_at as string).toISOString(), closes_at: r.closes_at == null ? null : new Date(r.closes_at as string).toISOString(), price_at: r.price_at == null ? null : new Date(r.price_at as string).toISOString() });
 
 export function cardJudges(sql: Sql, _now: number): OnceEntry[] {
-  const argsOf = (part: string) => (part.startsWith("coin-") ? [COIN_JUDGE.on, COIN_JUDGE.eventBy] : [JUDGE.on, JUDGE.eventBy]);
+  const argsOf = (part: string) => (part.startsWith("coin-") ? [COIN_JUDGE.on, COIN_JUDGE.eventBy] : part.startsWith("line-") ? [LINE_JUDGE.on, LINE_JUDGE.eventBy] : [JUDGE.on, JUDGE.eventBy]);
   const rows = async (part: string) => ((await sql.query(`${SELECT} where ${PART[part]} and ${SCOPE}`, argsOf(part))) as Array<Record<string, unknown>>).map(tidy);
   const counts = (part: string) => async (): Promise<Counts> => {
     if (!(await hasColumn(sql, "bet_shown", "got_at"))) return { units: 0, graded: 0, dueDays: 0, note: "its table is not there yet" };
@@ -113,8 +116,12 @@ export function cardJudges(sql: Sql, _now: number): OnceEntry[] {
     id: COIN_CARDS_ID, part, date: COIN_JUDGE.on, bar: "own", counts: counts(part), cell: async () => cellOf(await rows(part), true, COIN_JUDGE),
     also: async () => ({ ...report(await rows(part)), ...(part === "coin-day" ? { everyCard: practiceCurve(await rows("coin-cards")) } : {}) }),
   });
+  const line = (part: string): OnceEntry => ({
+    id: LINE_CARDS_ID, part, date: LINE_JUDGE.on, bar: "own", counts: counts(part), cell: async () => cellOf(await rows(part), true, LINE_JUDGE),
+    also: async () => ({ ...report(await rows(part)), ...(part === "line-winner" ? { everyCard: practiceCurve(await rows("line-cards")) } : {}) }),
+  });
   const cards: Part[] = ["spread-before", "winner-live", "total-live", "long-shot"];
-  return [...cards.map((p) => one(CARDS_ID, p)), ...["fair", "cross", "ladder", "leans"].map((p) => one(BUYS_ID, p)), coin("coin-day"), coin("coin-long-shot")];
+  return [...cards.map((p) => one(CARDS_ID, p)), ...["fair", "cross", "ladder", "leans"].map((p) => one(BUYS_ID, p)), coin("coin-day"), coin("coin-long-shot"), line("line-winner"), line("line-long-shot")];
 }
 
 // ------------------------------------------------------------------ kpm151's map

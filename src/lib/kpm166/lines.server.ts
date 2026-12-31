@@ -13,6 +13,7 @@ import { flagFor } from "../bet-models/mismatch.ts";
 import { fillFor } from "../bets6.ts";
 import type { HotQuote } from "../bets-board.ts";
 import { beforeStart, gameKeys } from "../game-start.ts";
+import { ROW } from "../card2/ids.ts";
 import { FORWARD, RULE } from "./ids.ts";
 import { bovadaLine, footballDataLine, oddsApiLine, type GameLine } from "./lines.ts";
 import { bySource, matchBoth } from "./match.ts";
@@ -58,13 +59,17 @@ export async function keepLines(sql: Sql, now: number = Date.now(), lines?: Game
     const k = `${l.source}|${l.game}`, had = newest.get(k);
     if (Date.parse(l.start) > now && (!had || l.read > had.read)) newest.set(k, l);
   }
+  return writeLines(sql, now, [...newest.values()]);
+}
+/** The rows themselves, one a game and source. card2 writes the lists it reads on time with it, under ids of its own. */
+export async function writeLines(sql: Sql, now: number, newest: readonly GameLine[]): Promise<number> {
   await sql`delete from game_lines where starts_at < ${iso(now - RULE.lineDays * DAY)}::timestamptz`;
-  if (!newest.size) return 0;
+  if (!newest.length) return 0;
   const [{ n }] = await sql<{ n: number }>`select count(*)::int as n from game_lines`;
   const full = Number(n) >= RULE.lineCeiling;
   const cols = "source text, game text, sport text, league text, names text, women boolean, home text, away text, starts_at timestamptz, books int, p float8[], low float8[], high float8[], said timestamptz, read_at timestamptz";
   const names = cols.split(", ").map((c) => c.split(" ")[0]);
-  const rows = [...newest.values()].slice(0, RULE.lineCeiling).map((l) => ({ ...l, starts_at: l.start, read_at: l.read }));
+  const rows = newest.slice(0, RULE.lineCeiling).map((l) => ({ ...l, starts_at: l.start, read_at: l.read }));
   const wrote = (await sql.query(
     `insert into game_lines (${names.join(", ")}) select ${names.map((c) => `x.${c}`).join(", ")} from jsonb_to_recordset($1::jsonb) as x(${cols})
       ${full ? "where exists (select 1 from game_lines g where g.source = x.source and g.game = x.game)" : "where true"}
@@ -73,8 +78,9 @@ export async function keepLines(sql: Sql, now: number = Date.now(), lines?: Game
   return wrote.length;
 }
 
-async function storedLines(sql: Sql, now: number): Promise<GameLine[]> {
-  const rows = await sql<Record<string, unknown>>`select source, game, sport, league, names, women, home, away, starts_at, books, to_jsonb(p) as p, to_jsonb(low) as low, to_jsonb(high) as high, said, read_at from game_lines where starts_at > ${iso(now)}::timestamptz order by starts_at, source, game`;
+/** The lines of games ahead. Rows that card2 read on time ("card2|", a request added for its cards) are its own: this record is fed by none of them. */
+export async function storedLines(sql: Sql, now: number, onTime = false): Promise<GameLine[]> {
+  const rows = await sql<Record<string, unknown>>`select source, game, sport, league, names, women, home, away, starts_at, books, to_jsonb(p) as p, to_jsonb(low) as low, to_jsonb(high) as high, said, read_at from game_lines where starts_at > ${iso(now)}::timestamptz and starts_with(game, ${ROW}) = ${onTime} order by starts_at, source, game`;
   const three = (x: unknown) => (typeof x === "string" ? JSON.parse(x) : x) as GameLine["p"], at = (x: unknown) => new Date(x as string).toISOString();
   return rows.map((r) => ({ source: r.source, game: r.game, sport: r.sport, league: r.league ?? null, names: r.names, women: r.women === true, home: r.home, away: r.away, start: at(r.starts_at), books: Number(r.books), p: three(r.p), low: three(r.low), high: three(r.high), said: at(r.said), read: at(r.read_at) }) as GameLine);
 }

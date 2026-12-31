@@ -78,6 +78,24 @@ jobs:
             "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=coin-cards-make" || echo 000)
           echo "HTTP $code"; head -c 800 coin-cards.json 2>/dev/null; echo
           case "$code" in 200|409) ;; *) echo "::warning::coin-cards-make answered HTTP $code" ;; esac
+      # card2 (2026-12-31): the bookmakers' lines of the games about to start, here because the lanes above have just stored the
+      # exchanges' prices; then the practice cards from the two together. Off until switched on: then nothing is asked. While on, at
+      # most three requests a day to The Odds API, through the site's one counted reader. Each failure is a warning; the answer's own
+      # ok is read.
+      - name: Read the bookmakers' lines of the games about to start and make their cards
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          for mode in line-read line-cards-make; do
+            code=$(curl -sS -o "$mode.json" -w "%{http_code}" --max-time 60 -A "github-actions-watch" \
+              -H "Authorization: Bearer $CRON_SECRET" \
+              "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=$mode" || echo 000)
+            echo "$mode HTTP $code"; head -c 800 "$mode.json" 2>/dev/null; echo
+            case "$code" in 200|409) ;; *) echo "::warning::$mode answered HTTP $code" ;; esac
+            if [ "$code" = "200" ] && [ "$(jq -r '.ok' "$mode.json" 2>/dev/null)" != "true" ]; then
+              echo "::warning::$mode did not finish: $(jq -r '.note // .counts.note // "no reason given"' "$mode.json" 2>/dev/null)"
+            fi
+          done
       - name: Keep the record of which data sources are answering current
         run: |
           curl -sS -o /dev/null --max-time 150 "https://pulse-desk-kappa-two.vercel.app/api/sources?quiet=1" || true
