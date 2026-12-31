@@ -22340,6 +22340,123 @@
       "judge": "src/lib/wx2/marks-count.server.ts, called by /api/jobs?mode=looks",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-wx2-weather-marks-source-count'.",
       "entered": "2026-12-31 by the wx2 builder, alone in its commit with its test-ledger line."
+    },
+    {
+      "id": "2026-12-31-wx2-weather-afternoon-price-forward",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T13:45Z",
+      "family": "wx2-2026-12-31",
+      "strategyMap": [
+        [
+          "OWN",
+          "w",
+          "score"
+        ]
+      ],
+      "planItem": "wx2 brief, item 2: the question of 2026-12-08-sig-13-weather-intraday-observed, with a judge that marks by how the exchange settled. Entered before its program.",
+      "expected": "Written first. DID NOT PASS: 93%, because the price sees the same airport readings and more. TOO FEW TO TELL: 5%. PASSES: 2%.",
+      "claim": "At 14:00 in the station's own standard time on the day itself, the chance that knows the airport's highest reading so far ('wx-sday-v1') is closer to how Kalshi settles the ranges of the day's high than Kalshi's own price at that time.",
+      "askedBefore": [
+        "2026-12-08-sig-13-weather-intraday-observed asks this, marked by the Weather Service's report and with the Weather Service's hourly forecast for the rest of the day, which the site never stored. No row of it exists.",
+        "2026-12-26-bp4-weather-settlement-day-forward writes the rows used here. It judges them against our own chance, not the price; on 2027-03-01 it prints the gap to the price beside its verdict, for days up to 2027-02-28. Some of those days are counted here too. Nothing here may change after that."
+      ],
+      "rows": "Rows 'wx-sday' in estimates with the slot of 14:00, days 2027-01-04 to 2027-06-27, as they are written since 2026-12-27: version wx-sday-v1, six stations of highs. No new row, request or switch. The first contract of these days is listed after this entry.",
+      "unit": "A station's day on which every range written at 14:00 is settled and exactly one paid. The price was read at most 15 minutes before the row was written. Ranges with a wide quote (over ten cents between bid and ask) or without a price are left out on both sides; a day with none left is left out. What is left out is counted by reason.",
+      "grading": "By how the exchange itself settled each range: its stored result (bet_results), else the graded crowd row of the same bet. Never by a reading of the Weather Service or of ours. So it does not matter which source the rule names.",
+      "test": "d = the sum over the day's ranges of the log loss of the price's middle less the log loss of our chance, both held to 0.01 to 0.99. Mean d; t by climate date (CR1); two halves, split at the middle date.",
+      "passRule": "Judged once on 2027-06-30. PASSES when each half has at least 400 station-days, a mean d above 0 and t of at least 2, and the whole-register Benjamini-Hochberg adjusted p (q = 0.05) is at most 0.05. Under 400 in a half: TOO FEW TO TELL. Otherwise DID NOT PASS. These are sig-13's own bars; the correction is the register's.",
+      "openTestsOnTheSameBets": "By 2026-12-29-algo20-open-test-contracts-rule, item 8: 2026-12-26-bp4-weather-settlement-day-forward has its last look before this one. 2026-12-28-algo9-weather-morning-forward has its last look on the same day. 2026-12-28-algo9-weather-morning-after-fees-forward, 2026-12-28-bp13-weather-after-fees-forward, the three of algo5 and algo6, card13's two and 2026-12-31-wx1-weather-high-source-forward run on to 2027-12-31 or January 2028. This entry does not wait for them: they test other chances, written the evening before or in the morning, and this one tests a chance written after most of the day is known. The day is sig-13's own. Nothing is said about those tests from this look, and nothing of them may be changed after it.",
+      "heldBack": "Until the day only counts are shown: rows, days, days with an answer.",
+      "mustAlsoReport": [
+        "the same at 13:00, 15:00 and 16:00",
+        "our chance without the reading, against the price",
+        "by station",
+        "days left out, by reason"
+      ],
+      "notReported": "Money after fees, which sig-13 asked for: the rows hold the middle of the price and not the asking price.",
+      "noShuffleCheck": "sig-13's check with another station's reading is left out: with the same check src/lib/algo12/judges.test.ts shows that a chance that is right every time would be thrown out too.",
+      "meaning": "A pass would say 'closer than the price at 14:00', never 'makes money'.",
+      "clean": "No row, price, chance or outcome of these rows was read. Counts and words of the code and of older notes only.",
+      "multipleTesting": "One entry in the whole-register count. sig-13 still counts as tried at p = 1.",
+      "unchanged": "Every running entry, row, judge, bar, day and verdict; every page.",
+      "kill": "A change of the rows, the hour, a bar or the day is a new entry.",
+      "judge": "src/lib/wx2/day-of-judge.server.ts, called by /api/jobs?mode=looks",
+      "display": "One line in the Tests list. No page.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-wx2-weather-afternoon-price-forward'.",
+      "entered": "2026-12-31 by the wx2 builder, with the two entries after it, before their program."
+    },
+    {
+      "id": "2026-12-31-wx2-weather-observed-own-forward",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T13:45Z",
+      "family": "wx2-2026-12-31",
+      "strategyMap": [
+        [
+          "OWN",
+          "w",
+          "score"
+        ]
+      ],
+      "planItem": "wx2 brief, item 2: the question of 2026-12-08-s4-weather-observed-in-reference, with a judge that marks by how the exchange settled. Entered before its program.",
+      "expected": "Written first. PASSES: 88%. The highest reading so far rules out the ranges below it, which the plain chance cannot know. TOO FEW TO TELL: 9%, if many afternoons are silent. DID NOT PASS: 3%.",
+      "claim": "At 13:00 in the station's own standard time, our own chance for the ranges of the day's high is closer to how Kalshi settles them when it knows the airport's highest reading so far ('wx-sday-v1') than the same chance without it.",
+      "askedBefore": [
+        "2026-12-08-s4-weather-observed-in-reference asks this of the site's weather reference, marked by the Weather Service's report. That reference holds no weather row, because both of its forecasts are refused by its own record's rule, so it cannot be run as written.",
+        "2026-12-26-bp4-weather-settlement-day-forward asks it on days up to 2027-02-28. Its shuffle check would throw out even a chance that is right every time (src/lib/algo12/judges.test.ts), so it may end as VOID. This entry takes only days after its last one."
+      ],
+      "rows": "Rows 'wx-sday' in estimates with the slot of 13:00, days 2027-03-01 to 2027-06-27: version wx-sday-v1 beside the plain chance of the same row (oursRef). No new row, request or switch.",
+      "unit": "A station's day on which every range written at 13:00 is settled and exactly one paid. What is left out is counted by reason.",
+      "grading": "By how the exchange itself settled each range: its stored result (bet_results), else the graded crowd row of the same bet. Never by a reading of the Weather Service or of ours.",
+      "test": "d = the sum over the day's ranges of the log loss of the plain chance less that of the chance with the reading, both held to 0.01 to 0.99. Mean d; t by climate date (CR1); two halves, split at the middle date.",
+      "passRule": "Judged once on 2027-06-30. PASSES when each half has at least 300 station-days, a mean d above 0 and t of at least 2, and the whole-register Benjamini-Hochberg adjusted p (q = 0.05) is at most 0.05. Under 300 in a half: TOO FEW TO TELL. Otherwise DID NOT PASS. These are s4's own bars; the correction is the register's.",
+      "power": "Six stations over 119 days are at most 714 station-days, so at most 114 of them may be silent or unsettled.",
+      "openTestsOnTheSameBets": "No price is set against a result here. The tests that hold the same bets test other chances, and nothing is said about them from this look.",
+      "heldBack": "Until the day only counts are shown: rows, days, days with an answer.",
+      "mustAlsoReport": [
+        "the same at 14:00, 15:00 and 16:00",
+        "by station",
+        "days left out, by reason"
+      ],
+      "noShuffleCheck": "s4's check with another station's reading is left out, for the reason given above.",
+      "meaning": "A pass would allow a new entry about showing this chance in the afternoon. It says nothing about the price.",
+      "clean": "No row, chance or outcome of these rows was read.",
+      "multipleTesting": "One entry in the whole-register count. s4 still counts as tried at p = 1.",
+      "unchanged": "Every running entry, row, judge, bar, day and verdict; every page.",
+      "kill": "A change of the rows, the hour, a bar or the day is a new entry.",
+      "judge": "src/lib/wx2/day-of-judge.server.ts, called by /api/jobs?mode=looks",
+      "display": "One line in the Tests list. No page.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-wx2-weather-observed-own-forward'.",
+      "entered": "2026-12-31 by the wx2 builder, before its program."
+    },
+    {
+      "id": "2026-12-31-wx2-three-weather-tests-will-not-be-run",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T13:45Z",
+      "family": "wx2-2026-12-31",
+      "strategyMap": "rule",
+      "planItem": "wx2 brief, item 2: three weather tests that nobody judges get a judge that marks by the exchange's settlement, or a plain reason why not.",
+      "describes": "Descriptive only, with no pass or fail. A dated decision about tests that no program runs. It changes no word of any entry and gives none of them a verdict.",
+      "check": "A test is closed only if all four hold: the rows its words ask for were never written, no program scores it, no running family of tests waits for it, and its question is asked by another entry that is marked by how the exchange settled.",
+      "closed": [
+        {
+          "id": "2026-12-08-sig-01-weather-prob-vs-price",
+          "why": "It needs a chance written at 18:00 the evening before, from a certain mix of forecasts. No program ever wrote one. Our chance for the same seven cities, written some hours later the same evening, is set beside the price on 2028-01-08 (2026-12-31-wx1-weather-high-source-forward), marked by how Kalshi settled."
+        },
+        {
+          "id": "2026-12-08-sig-13-weather-intraday-observed",
+          "why": "It needs the Weather Service's hourly forecast, which the site never stored, and no row of it exists. The same question, on rows that are written every day and marked by how Kalshi settled, is 2026-12-31-wx2-weather-afternoon-price-forward."
+        },
+        {
+          "id": "2026-12-08-s4-weather-observed-in-reference",
+          "why": "It needs a table of outside weather chances that holds no row. The same question, on rows that are written every day and marked by how Kalshi settled, is 2026-12-31-wx2-weather-observed-own-forward."
+        }
+      ],
+      "whyNotBuildTheFirst": "A second evening record for the same seven cities would ask nearly the same thing twice, and the later record already keeps the price beside each chance.",
+      "countsAs": "Neither a pass nor a fail. In their families (signals-2026-12-08 and sources4-2026-12-08) each still counts as p = 1, as those families' own rule says of an entry not scored. In the whole-register correction each still counts as an idea that was tried, at p = 1. So closing makes no other test easier to pass.",
+      "reopen": "Asking one of these questions again is a new entry, written before its data is read.",
+      "seenBefore": "No result of any of the three exists and none was read.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-wx2-three-weather-tests-will-not-be-run'; the three read 'will not be run'.",
+      "entered": "2026-12-31 by the wx2 builder, before the program of the two entries before it."
     }
   ]
 }
