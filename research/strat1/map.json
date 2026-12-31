@@ -1,6 +1,6 @@
 {
- "upTo": "2026-12-31-tests3-answer-key-check",
- "onTheMap": 384,
+ "upTo": "2026-12-31-card13-weather-cards-forward",
+ "onTheMap": 387,
  "markets": [
   {
    "id": "large",
@@ -5293,9 +5293,9 @@
    "count": {
     "size": 3,
     "fair": 10,
-    "fragile": 4,
+    "fragile": 5,
     "unfair": 5,
-    "live": 52,
+    "live": 54,
     "notrun": 11
    },
    "strategies": [
@@ -5757,6 +5757,21 @@
     ],
     [
      "2026-12-28-algo6-weather-joint-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-31-card13-weather-high-history",
+     "fragile",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-31-card13-weather-high-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-31-card13-weather-cards-forward",
      "live",
      "Our own forecast against the price"
     ],

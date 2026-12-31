@@ -1,7 +1,7 @@
 {
- "upTo": "2026-12-31-tests3-answer-key-check",
- "entries": 823,
- "strategies": 384,
+ "upTo": "2026-12-31-card13-weather-cards-forward",
+ "entries": 826,
+ "strategies": 387,
  "notStrategies": {
   "size": 98,
   "business": 11,
@@ -10,8 +10,8 @@
   "rule": 208
  },
  "counts": {
-  "passed": 22,
-  "failed": 148,
+  "passed": 23,
+  "failed": 147,
   "before": 3,
   "score": 17,
   "saving": 2,
@@ -10399,7 +10399,7 @@
   },
   {
    "cell": "OWN w",
-   "state": "failed",
+   "state": "passed",
    "tests": [
     [
      "2026-12-02-weather-bias-correction",
@@ -10588,6 +10588,21 @@
     ],
     [
      "2026-12-28-algo9-weather-morning-after-fees-forward",
+     "after",
+     "running"
+    ],
+    [
+     "2026-12-31-card13-weather-high-history",
+     "after",
+     "passed in part"
+    ],
+    [
+     "2026-12-31-card13-weather-high-forward",
+     "score",
+     "running"
+    ],
+    [
+     "2026-12-31-card13-weather-cards-forward",
      "after",
      "running"
     ]

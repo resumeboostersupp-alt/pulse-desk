@@ -14,7 +14,7 @@ export const RULE = {
   practice: 100, rowsPerDay: 200,
 } as const;
 
-export type Part = "spread-before" | "winner-live" | "total-live" | "long-shot" | "coin-day" | "coin-long-shot" | "nba-winner" | "nba-spread" | "nba-total" | "nba-long-shot" | "line-winner" | "line-long-shot";
+export type Part = "spread-before" | "winner-live" | "total-live" | "long-shot" | "coin-day" | "coin-long-shot" | "nba-winner" | "nba-spread" | "nba-total" | "nba-long-shot" | "line-winner" | "line-long-shot" | "wx-high" | "wx-long-shot";
 /** card8 (register 2026-12-31-card8-nfl-cards-rule): football before the start, PREPARED AND CLOSED. A kind moves into OpenKind and openKind() only by a new entry, after its part of 2026-12-31-card8-nfl-before-start-forward has passed; that entry names the width of the range, the switch and the money test. */
 export const NFL_KINDS = [
   { kind: "nfl-winner", part: "nfl-winner", longShot: "nfl-long-shot", live: false, name: "Football, who wins, before the game" },
@@ -29,7 +29,7 @@ export const MLB_KINDS = [
   { kind: "mlb-total", part: "mlb-total", longShot: "mlb-long-shot", live: false, name: "Baseball, runs in all, before the game" },
 ] as const;
 export const isMlb = (kind: string): boolean => kind.startsWith("mlb-");
-export type OpenKind = { kind: "nhl-spread-before" | "nhl-winner-live" | "nhl-total-live" | "coin-day" | "nba-winner" | "nba-spread" | "nba-total" | "line-winner"; part: Exclude<Part, "long-shot" | "coin-long-shot" | "nba-long-shot" | "line-long-shot">; /** its part at 20 cents or less */ longShot: "long-shot" | "coin-long-shot" | "nba-long-shot" | "line-long-shot"; live: boolean; /** half the width of our range */ half: number; name: string };
+export type OpenKind = { kind: "nhl-spread-before" | "nhl-winner-live" | "nhl-total-live" | "coin-day" | "nba-winner" | "nba-spread" | "nba-total" | "line-winner" | "wx-high"; part: Exclude<Part, "long-shot" | "coin-long-shot" | "nba-long-shot" | "line-long-shot" | "wx-long-shot">; /** its part at 20 cents or less */ longShot: "long-shot" | "coin-long-shot" | "nba-long-shot" | "line-long-shot" | "wx-long-shot"; live: boolean; /** half the width of our range */ half: number; name: string };
 export const OPEN: readonly OpenKind[] = [
   { kind: "nhl-spread-before", part: "spread-before", longShot: "long-shot", live: false, half: 0.08, name: "Hockey, winning by how much, before the game" },
   { kind: "nhl-winner-live", part: "winner-live", longShot: "long-shot", live: true, half: 0.05, name: "Hockey, who wins, during the game" },
@@ -39,6 +39,8 @@ export const OPEN: readonly OpenKind[] = [
 export const COIN_KIND: OpenKind = { kind: "coin-day", part: "coin-day", longShot: "coin-long-shot", live: false, half: 0.08, name: "Bitcoin and Ether, 8 to 24 hours before the end" };
 /** card2 (register 2026-12-31-card2-line-cards-forward): who wins a game, by the bookmakers' odds and not by us, behind switches of its own (card2/cards.server.ts). */
 export const LINE_KIND: OpenKind = { kind: "line-winner", part: "line-winner", longShot: "line-long-shot", live: false, half: 0.08, name: "Who wins a game, by the bookmakers' odds, before the game" };
+/** card13 (register 2026-12-31-card13-weather-cards-forward): the day's high in seven cities, behind switches of its own (card13/cards.server.ts). Only its long shots may have a card: they passed 2026-12-31-card13-weather-high-history, picks over 20 cents did not, and card13/cards.ts gives those none. */
+export const WX_KIND: OpenKind = { kind: "wx-high", part: "wx-high", longShot: "wx-long-shot", live: false, half: 0.07, name: "Weather, long shots on the day's high, the evening before" };
 /** card7 (register 2026-12-31-card7-nba-cards-forward): NBA games before the start, behind a switch of their own (card7/cards.server.ts). All three kinds passed 2026-12-31-card7-nba-before-start-history; its worst tenth was under 5 points off, so each range is 8 points either way. */
 export const NBA_KINDS: readonly OpenKind[] = [
   { kind: "nba-winner", part: "nba-winner", longShot: "nba-long-shot", live: false, half: 0.08, name: "NBA, who wins, before the game" },
@@ -47,13 +49,13 @@ export const NBA_KINDS: readonly OpenKind[] = [
 ];
 export const isNba = (kind: string): boolean => kind.startsWith("nba-");
 export type CardKind = OpenKind["kind"];
-export const openKind = (kind: string): OpenKind | null => [...OPEN, COIN_KIND, ...NBA_KINDS, LINE_KIND].find((k) => k.kind === kind) ?? null;
+export const openKind = (kind: string): OpenKind | null => [...OPEN, COIN_KIND, ...NBA_KINDS, LINE_KIND, WX_KIND].find((k) => k.kind === kind) ?? null;
 
 /** A part that has passed its own test, with the entry that says so. None has. */
-export const PASSED: Readonly<Record<Part, { entry: string; on: string } | null>> = { "spread-before": null, "winner-live": null, "total-live": null, "long-shot": null, "coin-day": null, "coin-long-shot": null, "nba-winner": null, "nba-spread": null, "nba-total": null, "nba-long-shot": null, "line-winner": null, "line-long-shot": null };
+export const PASSED: Readonly<Record<Part, { entry: string; on: string } | null>> = { "spread-before": null, "winner-live": null, "total-live": null, "long-shot": null, "coin-day": null, "coin-long-shot": null, "nba-winner": null, "nba-spread": null, "nba-total": null, "nba-long-shot": null, "line-winner": null, "line-long-shot": null, "wx-high": null, "wx-long-shot": null };
 
 export const CLOSED = {
-  weather: { name: "Weather", why: "Two running tests say that this chance is shown nowhere, and nowhere as a bet.", entries: ["2026-12-28-algo6-weather-joint-forward", "2026-12-28-algo5-weather-width-forward", "2026-12-28-algo5-weather-which-model-forward", "2026-12-28-bp13-weather-after-fees-forward", "2026-12-28-buys14-own-chance-buy-shown"] },
+  weather: { name: "Weather", why: "Two running tests say that our older weather chance is shown nowhere, and nowhere as a bet. A newer one may give cards for long shots on the day's high only, while that part is switched on.", entries: ["2026-12-28-algo6-weather-joint-forward", "2026-12-28-algo5-weather-width-forward", "2026-12-28-algo5-weather-which-model-forward", "2026-12-28-bp13-weather-after-fees-forward", "2026-12-28-buys14-own-chance-buy-shown", "2026-12-31-card13-weather-high-history"] },
   props: { name: "Player props", why: "Two running tests say that this chance is shown nowhere, and nowhere as a bet.", entries: ["2026-12-28-algo6-props-shape-forward", "2026-12-28-bp13-props-after-fees-forward", "2026-12-28-buys14-own-chance-buy-shown"] },
   nfl: { name: "Football games", why: "Our first football forecast did not pass its test on past seasons. A second one has not been tested yet, so it gives no pick and no amount.", entries: ["2026-12-05-nfl-game-model-history", "2026-12-31-card8-nfl-cards-rule"] },
   mlb: { name: "Baseball games", why: "On past seasons our chance passed for one kind of bet only: winning by two runs or more. No kind has been opened, and we do not know who pitches, so there is no pick and no amount.", entries: ["2026-12-31-card10-mlb-before-start-history", "2026-12-31-card10-mlb-cards-rule"] },

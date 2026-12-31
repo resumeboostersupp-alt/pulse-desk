@@ -160,6 +160,8 @@ async function healthGet(request: Request): Promise<Response> {
           const dailyChecks = await deadManBlock(sql).catch(() => [] as Awaited<ReturnType<typeof deadManBlock>>);
           // sentiment4 b: the bet coverage-mood alarm (amber only, like the dead-man checks).
           await import("@/lib/sentiment4/bets.server").then(async (m) => dailyChecks.push(m.coverageCheck(await m.scoringLineage(sql, Date.now())))).catch(() => undefined);
+          // card13: our new weather chance, only while its record is switched on (amber only).
+          await import("@/lib/card13/live.server").then(async (m) => { const c = await m.wxCheck(sql); if (c) dailyChecks.push(c); }).catch(() => undefined);
           // card7: our own NBA chance, only while its record is switched on (amber only).
           await import("@/lib/card7/live.server").then(async (m) => { const c = await m.nbaCheck(sql); if (c) dailyChecks.push(c); }).catch(() => undefined);
           await import("@/lib/card5/record.server").then(async (m) => { const c = await m.buysCheck(sql); if (c) dailyChecks.push(c); }).catch(() => undefined);

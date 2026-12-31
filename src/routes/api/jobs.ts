@@ -94,6 +94,10 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 counts only, and the switch of its record. No exchange is asked, no result read.
 //   /api/jobs?mode=price-after-buy-counts         algo34: read-only, how many new BUYs a day, stored later prices and fit controls by kind;
 //                                                 never a later price of a BUY of ours, nor a result. Database window only.
+//   /api/jobs?mode=weather-card-make|-status|-on|-off  card13: our new chance for a day's high in seven cities, and practice cards on its
+//                                                 long shots. -make: twice an hour from bets5-verdicts.yml (dry=1: counts, writes
+//                                                 nothing, at any hour); -on, -off with &what=record|cards; -status: counts only.
+//                                                 Asks nobody. Database window only.
 //   /api/jobs?mode=nba-chance-make|-status|-on|-off  card7: our own chance for NBA games before the start. -make: twice an hour from
 //                                                 bets5-verdicts.yml (dry=1: counts from what is kept; asks and writes nothing);
 //                                                 -on, -off with &what=record|cards; -status: counts only. Database window only.
@@ -1362,6 +1366,20 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { priceAfterCounts }] = await Promise.all([import("@/lib/db"), import("@/lib/algo34/counts.server")]);
             return Response.json(await priceAfterCounts(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "weather-card-make" || modeArg === "weather-card-on" || modeArg === "weather-card-off" || modeArg === "weather-card-status") {
+            // card13 (2026-12-31-card13-weather-high-forward, -weather-cards-forward): our new weather chance, its record and its
+            // practice cards, both off until switched on. Stored rows only: nobody is asked. Never a result.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, wx] = await Promise.all([import("@/lib/db"), import("@/lib/card13/live.server")]);
+            const sql = await getSql(), noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg === "weather-card-make") return Response.json(await wx.makeWx(sql, Date.now(), { dry: params.get("dry") === "1" }), noStore);
+            if (modeArg === "weather-card-status") return Response.json(await wx.wxStatus(sql), noStore);
+            const what = params.get("what"), on = modeArg === "weather-card-on";
+            if (what === "record") return Response.json(await wx.setRecord(sql, on), noStore);
+            if (what === "cards") return Response.json(await (await import("@/lib/card13/cards.server")).setWxCards(sql, on), noStore);
+            return Response.json({ ok: false, note: "what must be record (write our chances down) or cards (the practice cards)" }, noStore);
           }
           if (modeArg === "nba-chance-make" || modeArg === "nba-chance-on" || modeArg === "nba-chance-off" || modeArg === "nba-chance-status") {
             // card7 (2026-12-31-card7-nba-before-start-forward, -nba-cards-forward): our own NBA chance, its record and its practice
