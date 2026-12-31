@@ -30,6 +30,7 @@ import { READING_WORDS, bigWords, bucketReadings, bucketsOf, volumeSoFarFor, day
 import { tickerHeaderResults } from "@/lib/ticker-header-results";
 import { changeText, isTreasuryYield } from "@/lib/yield-change";
 import { compareShortcuts } from "@/lib/compare-shortcuts";
+import { HEADER_TRADED } from "@/lib/tests3/round3e";
 
 type Kind = "equity" | "crypto" | "fx" | "futures";
 type Market = { id: string; symbol: string; name: string; kind: Kind; feed?: string; /** Where a coin is read (Quote.venue): Kraken counts its day from 00:00 UTC. */ venue?: string; /** e2e3: how the shown change is measured (Quote.dayBasis), when the caller knows it. */ dayBasis?: "rolling-24h" | "utc-day"; /** Quote.sinceLastTrade (futures): the change is not the day's. */ sinceLastTrade?: true };
@@ -251,7 +252,7 @@ export function TickerStrip({ market, bars, meta, livePrice, liveAt, profile, co
             {lead.lines.map((l) => (
               <p key={l} className="mt-1">{l}</p>
             ))}
-            <p className="mt-1">Tested on today's listed US stocks 2022–2026 (stocks that later delisted are missing), register entry 2026-12-07-ticker-header-readings-history. The test used closing figures; during the session these are figures so far.</p>
+            <p className="mt-1">Tested on today's listed US stocks 2022–2026 (stocks that later delisted are missing), register entry 2026-12-07-ticker-header-readings-history. The test used closing figures; during the session these are figures so far. {HEADER_TRADED}</p>
           </details>
         </div>
       )}

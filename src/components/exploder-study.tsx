@@ -6,6 +6,7 @@ import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { fmtPct, fmtSigned } from "@/components/ui/format";
 import { sureWords } from "@/lib/buys13/sure";
+import { SCORE_TRADED } from "@/lib/tests3/round3e";
 
 // The study page for register entry 2026-12-02-exploder-anatomy. Every figure on it is read from
 // src/lib/exploder-results.ts; none is typed in. The only fixed values here are the registered DEFINITIONS of the
@@ -647,6 +648,7 @@ function Limits() {
         {r.flaws.map((f) => (
           <li key={f}>{f}</li>
         ))}
+        <li>{SCORE_TRADED}</li>
         <li>Prices are adjusted for splits made later, so the share price, the $1 floor and the under-$5 check partly use later information: a stock that later split after a rise looks cheaper than it was, and one that later reverse-split looks dearer. Both make "cheap stocks rise" look stronger than it was.</li>
         <li>The market-breadth condition was built from the same surviving stocks, so it carries the missing-companies problem too.</li>
         <li>Some companies have two share classes in the sample; their rows move together, so the evidence is a little thinner than the counts suggest.</li>

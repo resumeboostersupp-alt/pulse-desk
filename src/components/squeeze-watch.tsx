@@ -13,6 +13,7 @@ import { squeezeHistory } from "@/lib/squeeze-results";
 import { squeezeV2History } from "@/lib/squeeze-v2-results";
 import { SQUEEZE_TRADED } from "@/lib/tests3/round3c";
 import { REBUILT_TRADED, V2_STEADY, V3_STEADY } from "@/lib/tests3/round3d";
+import { MATCHED_TRADED } from "@/lib/tests3/round3e";
 import { squeezeRebuiltHistory } from "@/lib/squeeze-rebuilt-results";
 import { squeezeV3History } from "@/lib/squeeze-v3-results";
 import { BOTH_WAYS, V3_FORWARD_ID, V3_HISTORY_ID, v3Reading, v3UpChance, type V3Tally } from "@/lib/squeeze-v3";
@@ -360,9 +361,9 @@ function CallSummary({ rows }: { rows: SqueezeViewRow[] }) {
           ? "The rebuilt score has not been scored on history yet, so every answer is description only."
           : tested && VM && VM.jumpVerdict !== "PASS ON HISTORY"
             ? // sig1: the registered display rule (2026-12-14-m8-squeeze-rebuilt-vol-matched) leads, as squeezeCall's rows do.
-              `How far to trust it: not as a tested call. The rebuilt score passed against all stocks (${REBUILT_ID}), but not against stocks that swing as much. ${volMatchedLine(VM)} ${REBUILT_TRADED} So every "likely" here is a description.`
+              `How far to trust it: not as a tested call. The rebuilt score passed against all stocks (${REBUILT_ID}), but not against stocks that swing as much. ${volMatchedLine(VM)} ${MATCHED_TRADED} ${REBUILT_TRADED} So every "likely" here is a description.`
             : tested
-            ? `How far to trust it: the rebuilt score passed its history test (${REBUILT_ID}): ${RB.answer} ${placeboLine(RB, mathfixA.squeezePlacebo)} ${REBUILT_TRADED} ${volMatchedLine(VM)}`
+            ? `How far to trust it: the rebuilt score passed its history test (${REBUILT_ID}): ${RB.answer} ${placeboLine(RB, mathfixA.squeezePlacebo)} ${REBUILT_TRADED} ${volMatchedLine(VM)} ${MATCHED_TRADED}`
             : `How far to trust it: not as a forecast. The rebuilt score failed its history test (${REBUILT_ID}, ${RB.verdict}): ${RB.answer} Every "likely" here is a description.`}
       </span>
     </p>

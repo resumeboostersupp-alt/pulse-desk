@@ -6,6 +6,7 @@ import { explosiveCorrection, explosiveH1, explosiveH5Daily, explosiveH6, explos
 import type { HResult, HRow } from "@/lib/explosive-results-types";
 import { LABEL_WORDS } from "@/lib/explosive-rules";
 import { WARNINGS } from "@/lib/cheap-breakout";
+import { HYPOTHESIS_TRADED } from "@/lib/tests3/round3e";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
@@ -111,6 +112,7 @@ function HistoryCard({ h, r }: { h: string; r: HResult }) {
       </div>
       <p className="text-sm">{r.headline}</p>
       {h === "H6" && <p className="text-sm">{againLine("MAX")}</p>}
+      {HYPOTHESIS_TRADED[h] ? <p className="text-sm">{HYPOTHESIS_TRADED[h]}</p> : null}
       <p className="text-xs text-muted">
         Flagged: {r.firing} Hit rate counts {r.event}. After costs: {r.trade}. Primary: {r.primary.label} {signed(r.primary.effect)}, p {pval(r.primary.p)}, adjusted across the four history tests {pval(k >= 0 ? explosiveCorrection.bh[k] : null)} (BH), {pval(k >= 0 ? explosiveCorrection.holm[k] : null)} (Holm). Early half {signed(r.early.effect)} ({r.early.from ?? dash} to {r.early.to ?? dash}), late half {signed(r.late.effect)} ({r.late.from ?? dash} to {r.late.to ?? dash}). {r.verdictWhy}
       </p>
