@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Fresh coin prices, long waits last",
+    changes: [
+      { kind: "feature", text: "Prices for Bitcoin and Ether bets close to their end can now be read just before the coin price is stored, in places that stood empty. No request was added. It starts when it is switched on." },
+      { kind: "fix", text: "When there is nothing to bet on, the page says how many bets we checked, how long ago, why none was good enough and when we look again." },
+      { kind: "fix", text: "Practice cards explain \"not proven yet\" in one sentence, and link to the coin's price on our own page." },
+      { kind: "fix", text: "Bets that keep your money for more than 90 days now say what $100 becomes, in which year, and how little that is a year. They stand last in Best bets and among the BUYs. None was removed." },
+      { kind: "data", text: "We tested whether a turn in a company's reported sales, profit or share count tells where its stock goes next. On 3,450 past turns: nothing clear. \"Company documents\" says so." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Bookmakers' odds on time, and their cards",
     changes: [
       { kind: "feature", text: "Practice cards from bookmakers' odds, for who wins NBA, NHL, NFL and men's college games. Each card says that the chance is the bookmakers' and not ours. Untested, so real money reads $0." },

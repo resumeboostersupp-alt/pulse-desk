@@ -1,5 +1,5 @@
 {
- "upTo": "2026-12-31-card2-line-cards-forward",
+ "upTo": "2026-12-31-card3-long-waits-last",
  "onTheMap": 380,
  "markets": [
   {
@@ -1168,11 +1168,11 @@
    "next": "After the filing clock is mended. The live lists already run.",
    "count": {
     "size": 0,
-    "fair": 7,
+    "fair": 8,
     "fragile": 0,
     "unfair": 5,
     "live": 10,
-    "notrun": 9
+    "notrun": 8
    },
    "strategies": [
     {
@@ -1399,7 +1399,7 @@
     ],
     [
      "2026-12-31-earn7-do-turns-pay",
-     "notrun",
+     "fair",
      "Company accounts: cheap or good quality"
     ],
     [

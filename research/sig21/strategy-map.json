@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-31-card2-line-cards-forward",
- "entries": 807,
+ "upTo": "2026-12-31-card3-long-waits-last",
+ "entries": 809,
  "strategies": 380,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 12,
   "described": 106,
-  "rule": 200
+  "rule": 202
  },
  "counts": {
   "passed": 22,
@@ -3262,7 +3262,7 @@
     [
      "2026-12-31-earn7-do-turns-pay",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
@@ -3323,7 +3323,7 @@
     [
      "2026-12-31-earn7-do-turns-pay",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
@@ -3379,7 +3379,7 @@
     [
      "2026-12-31-earn7-do-turns-pay",
      "after",
-     "not yet run"
+     "did not pass"
     ]
    ]
   },
