@@ -22760,6 +22760,42 @@
       "unchanged": "The site's formula and its version name, every running entry, test, judge and day.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm181-weather-morning-joint-history'.",
       "entered": "2026-12-31 by the kpm181 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-earn13-who-names-whom",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T21:36Z",
+      "family": "earn13-2026-12-31",
+      "strategyMap": "reader",
+      "planItem": "earn13, third item: sentences of a company's own report that name another listed company. Which tie do they state, and did it get better or worse? Entered alone in its commit, before the finder tn1 was written and before any lot was made.",
+      "claim": "Descriptive only. It fixes how often a finder must be right about one sentence before that sentence may stand on a page as a tie between two companies. No price is read, nothing says what a stock will do, and nothing feeds a buy or a sell.",
+      "seenFirst": "The 68 sentences of round 10 that name another listed company, from 700 companies drawn by lot in round 7: they are what tn1 is written on, with sentences made up for the tests. Of the site's own store only counts are known: for reports filed in 2026, 491 sentences could go into a lot, 179 of them beside a word for one of the four ties, 24 beside a word for a supplier. None of those sentences was seen.",
+      "expected": "Written first. Of 400 sentences the readers see 60 to 110 customers, 15 to 40 suppliers, 80 to 140 partners and 40 to 90 rivals. tn1 is right 80 to 95 in 100 on each and finds 45 to 80 in 100. Chance to pass: partner and rival about one in three, customer one in four, supplier one in five (it may have too few). Better and worse: 40 to 90 and 20 to 60 seen, right 65 to 90, chance to pass one in ten each. The likeliest miss is what it finds: ties are said in more ways than 68 sentences show.",
+      "finder": {
+        "version": "tn1",
+        "file": "src/lib/trends/name-ties.ts",
+        "task": "given one sentence of a company's own yearly or quarterly report and one listed company it names: is the named company a customer, a supplier, a partner or a rival of the company whose report it is? And does the sentence say that something between the two got better (new, longer, larger) or worse (ended, smaller, late, in dispute)? Nothing is said for a lender, a bank that sells shares, a merger or purchase of a company, a court case, a person's earlier work, a tie of somebody else, or what only could happen.",
+        "names": "src/lib/trends/who-names.ts of round 10, unchanged. A name that is an ordinary word too counts only with Inc., Corporation or the like beside it."
+      },
+      "partOne": {
+        "lot": "the site's own answer to numbers=names&lot=1: sentences kept from yearly and quarterly reports filed in 2026, one line for each sentence with the first listed company it names, without those that stand only beside words for a lender, a merger or a court; at most two a company, never twice the same names. In the order of md5('earn13 names|' + the paper's number + '|' + the sentence's place), smallest first. Companies of round 7's 700 go out. The first 400, or all there are. Under 300 left: those of 2025 are added in the same way. Still under 300: too few to tell.",
+        "sheet": "a number, the named company and the sentence. Not whose report it is, no date, no form, no answer of ours.",
+        "question": "The sentence is from a company's own yearly or quarterly report. What does it say the named company is to the company whose report it is? C customer (it buys, rents or pays for what the company sells); S supplier (the company buys, rents or uses what it sells); P partner (they develop, sell or own something together, or one lets the other use its rights); R rival; N none of these, or a tie of somebody else; U cannot be told. One letter, the main one. Then: does the sentence say that something between the two got better (B: new, longer, larger), or worse (W: ended, smaller, late, in dispute)? 0 when neither, both, or only what could happen.",
+        "readers": "two AI readers started fresh, one after the other, blind to each other and to this rule; where they differ on either answer a third, as blind, decides that answer by majority; three different answers: unclear, left out of that count and told. U counts as none.",
+        "order": "tn1 and the scripts are written, fixed by their fingerprints and committed; only then is the lot opened; the lot and the answers are fixed by their fingerprints in a commit; then they are laid side by side, once.",
+        "when": "in the next round that has the saved file, at the latest on 2027-06-30; after that: not run."
+      },
+      "bar": "for each of the six (customer, supplier, partner, rival, better, worse) by itself: right at least 90 in 100 of what tn1 takes; finds at least 70 in 100 of what the readers see; at least 12 taken and 12 there. Fewer: too few to tell. The 95% low end is told beside each. The bar is earn11's, unchanged. A mended finder needs a new version, a new lot and a new entry.",
+      "ifPassed": "Only a kind that passed may stand on a page, with the company's own sentence, its report, date and link, behind a switch of its own that is off. Better and worse may be named only if they passed themselves, and only on a sentence whose tie passed. A kind that did not pass is not shown and not counted on a page.",
+      "partTwo": {
+        "why": "The site keeps the five longest new sentences of a section, so most sentences that name another company are thrown away with the report's text. From the day its own switch is turned on, up to five of a yearly and two of a quarterly report are kept (table report_names, at most 20 MB, a row goes 400 days after its report was filed).",
+        "test": "Picking a few sentences out of a whole report gives chance many more tries, so part one does not vouch for them. Their own lot: one sentence a company, no company of part one or of round 7, 300 by md5('earn13 whole|' + the paper's number), or all there are once at least 200 are held; same sheet, question, readers and bar. What it finds is told only among the sentences kept. Judged once, on or after 2027-04-15; by 2027-06-30 with fewer than 200: too few to tell. Until then no kept sentence stands on any page."
+      },
+      "multipleTesting": "Six kinds are judged and told together; one may pass by luck, and the note must say so. Nothing about any market is claimed.",
+      "unchanged": "Every running entry, record, judge, bar and day; every BUY; every stored sentence and event.",
+      "kill": "No number here is changed after a lot is opened.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-earn13-who-names-whom'.",
+      "entered": "2026-12-31 by the earn13 builder, alone in its commit."
     }
   ]
 }
