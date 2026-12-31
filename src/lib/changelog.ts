@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Bets: what the exchange's rule says, or that we hold only its start",
+    changes: [
+      { kind: "feature", text: "A bet card now tells you if the exchange's rule is silent on overtime, a tie, a move or a call-off, or if we have only the start of that rule. (Only once kpm177's and card20's switches are on.)" },
+      { kind: "feature", text: "An opened bet now shows more of the exchange's own words on overtime, games called off and players who do not play, and names what is not said. (Only once the switch is on.)" },
+      { kind: "feature", text: "On Best bets, a row of two bets on two sites now says what each site's rule holds if the event is called off. (Only once the switch is on.)" },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Weather tests say what they were marked by",
     changes: [
       { kind: "fix", text: "Our weather pages no longer say that bets are settled from the National Weather Service's report. Kalshi's rules for a day's high or low now name The Weather Company. We take the two numbers to be the same, and have not proved it." },
