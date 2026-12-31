@@ -21886,6 +21886,39 @@
       "multipleTesting": "No new cell: days already judged, the same rules.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-tests3c-win-rate-and-base-rates-on-traded-prices'.",
       "entered": "2026-12-31 by the tests3-c builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-tests3c-big-moves-and-squeeze-on-traded-prices",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T08:34Z",
+      "family": "tests3c-2026-12-31",
+      "strategyMap": "described",
+      "planItem": "tests3 part B, second half (tests3-c): the chance of a big move and the squeeze chance a visitor sees on the Explosive and Squeeze pages. Entered alone in its commit with its test-ledger row, before any figure of it was worked out.",
+      "corrects": [
+        "2026-12-08-explosive4-stocks-history",
+        "2026-12-13-explosive4-contraction-ablation",
+        "2026-12-14-m9-explosive4-earnings-short-ablation",
+        "2026-12-14-explosive-closes-only",
+        "2026-12-07-squeeze-v2-history"
+      ],
+      "claim": "Corrections, with no pass or fail of their own: what the older entries' own rules give with every price level read on prices as they traded on the day.",
+      "defect": "The older runs read \"close $1 or more\" and the big-move chance's share-price input on closes changed by every later split. A stock that later merged its shares looks dearer in the past than it was, and such stocks move a lot.",
+      "rule": "Traded close = the saved close times every split factor in our price store dated after that day, up to the last saved day; a stock the store does not hold keeps its saved price and is counted. It replaces the close in the $1 line and in the share-price input (lnPrice). Everything else is the older entries': rows, inputs, fits, months, seeds, periods, bars.",
+      "part1": "The stock chance of a 25% move either way within 10 sessions, and of 15% within 5 (explosive4): AUC, Brier beside the base rate, the current score's parts and recent swings alone, how often the top tenth moved, the monthly gains with their t, the calibration slope, the bars.",
+      "part2": "The three studies of which inputs help: without the range inputs, without the earnings dates, without the short-selling inputs. Shown: the gain per date with its t and the older verdict rule read again.",
+      "part3": "The closes-only version: its history figures only. Its frozen fit and its open forward record are not touched and not read.",
+      "part4": "Squeeze-v2, four targets: gains over v1 and over the base rate with their t, the calibration slope, the bars.",
+      "runs": "Each part (1) as published, which must give back the published figures to the last digit on the kept files, or the difference is reported, and (2) with the rule above.",
+      "secondProgram": "Written apart in another language from the entries' words (research/sig24/second), reading the raw charts and splits itself and fitting its own chances. It takes nothing from the first. In round sig24 the two differed a little as published: AUC by under 0.001, Brier by under 0.0001, squeeze rows by 2%, one calibration slope by 0.004. So they agree here when AUC is within 0.002, Brier within 0.0001, judged rows within 2.5%, the top tenth's share within 0.5 points, and every bar both programs work out reads the same. Also shown: the change from (1) to (2) in each program. If not, the difference is reported and neither is picked. The bars on the current score's parts, the placebo and the random draws are in the first only.",
+      "alreadyRead": "All these months were judged by the older entries, so this is no fresh evidence. A bar cleared now that was not cleared before is not a new pass. A bar no longer cleared is said plainly wherever the pass is quoted.",
+      "expected": "Written first. 0.2% to 1.5% of rows leave and under 0.2% join. Part 1: AUC falls by less than 0.005, because a price raised by a later merger of shares gave a hint of the future; every bar is still met: 90%. Part 2: the range inputs still show no measurable help: 90%; the earnings dates still help: 97%; the short-selling inputs still do not: 85%. Part 3: AUC falls by less than 0.007. Part 4: three of the four targets still pass and +10% within 5 sessions still does not: 85%; no gain moves by more than a tenth of itself.",
+      "mustAlsoReport": "Rows that leave and join; every figure whichever way it comes out.",
+      "unchanged": "The older entries, their verdicts, bars, dates and stored files, the live chances and every live record. No outcome of an open test is read.",
+      "limits": "Today's listings only: failed companies are missing. A split the store does not list stays wrong. Closes only.",
+      "display": "Where a page gives one of these past figures, the older one and this one stand together.",
+      "multipleTesting": "No new cell: months already judged, the same rules.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-tests3c-big-moves-and-squeeze-on-traded-prices'.",
+      "entered": "2026-12-31 by the tests3-c builder, alone in its commit."
     }
   ]
 }
