@@ -7,6 +7,7 @@ import { ReadAt, useAgeClock } from "@/components/ui/read-at";
 import { ratingWords } from "@/lib/rating-words";
 import { calledPrice } from "@/lib/algo23/cheap-line";
 import { scoreWords } from "@/lib/algo29/buy";
+import { coinWords } from "@/lib/kpm158/show";
 import { CheapYesLine } from "@/components/cheap-yes-line";
 
 const TONE = {
@@ -55,6 +56,13 @@ function ScoreLineText({ verdict }: { verdict: ShownVerdict }) {
   return words ? <span data-with-score className="block text-[11px] text-muted">{words}</span> : null;
 }
 
+/** kpm158: our own chance on a daily Bitcoin or Ether question, in one sentence. It says nothing about buying. */
+function CoinLineText({ verdict }: { verdict: ShownVerdict }) {
+  const now = useAgeClock(verdict.coin?.at ?? null);
+  const words = verdict.coin ? coinWords(verdict.coin, now) : null;
+  return words ? <span data-own-coin-chance className="block text-[11px] text-muted">{words}</span> : null;
+}
+
 /** The reason line, and for a buy the record line and any liquidity or time flags. */
 export function VerdictLines({ verdict, venue, outcome, className = "" }: { verdict: ShownVerdict | null | undefined; venue: string; /** The outcome a question's verdict names (question cards). */ outcome?: string | null; className?: string }) {
   if (!verdict) return null;
@@ -68,6 +76,7 @@ export function VerdictLines({ verdict, venue, outcome, className = "" }: { verd
       {buy && verdict.fill ? <span className="block text-[11px] text-muted">Depth: {verdict.fill.words}</span> : null}
       {buy && verdict.quoteAt ? <span className="block text-[11px]"><ReadAt at={verdict.quoteAt} every={`${SHOW_RULE.cadenceMin} min`} prefix="Quote read " className="text-[11px]" /></span> : null}
       {verdict.score ? <ScoreLineText verdict={verdict} /> : null}
+      {verdict.coin ? <CoinLineText verdict={verdict} /> : null}
       {buy && verdict.record ? <span className="block text-[11px] text-muted" title={`Register ${verdict.ruleId ?? VERDICT_ID}`}>{verdict.record}</span> : null}
     </span>
   );
