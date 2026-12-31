@@ -126,8 +126,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=card-when[-on|-off]            card42: per kind of bet card the day it is judged, rows so far and needed, the pace, and what each
 //                                                 answer changes: read-only counts of rows, and the switch. No result is read. Database window only.
 //   /api/jobs?mode=whole-rules[-on|-off]          kpm177: what the exchange's rule says on overtime, a tie, a move, a call-off or someone who does
-//                                                 not play: the switch, and counts per kind of bet of rules cut by us and read whole. No request
-//                                                 is added. Database window only.
+//                                                 not play: the switch, and counts per kind of bet of rules cut by us and read whole, some
+//                                                 seconds a call: ask again until done is true (fresh=1 begins anew). No request is added.
+//                                                 Database window only.
 //   /api/jobs?mode=late-bets                      kpm174: the clock's one call in minute 12 of a half hour (rt-clock.mjs): the exchanges' lane when
 //                                                 no run of it began, or a read by name once Kalshi's own pause is over. Both off until
 //                                                 late-bets-on&what=start|pause (off: late-bets-off). Lanes' window (13 minutes) only.
@@ -1519,7 +1520,8 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, whole] = await Promise.all([import("@/lib/db"), import("@/lib/kpm177/whole.server")]);
             const sql = await getSql();
             if (modeArg !== "whole-rules") await whole.setWhole(sql, modeArg === "whole-rules-on");
-            return Response.json(await whole.wholeStatus(sql), { headers: { "cache-control": "no-store" } });
+            // kpm182: the count goes on for some seconds a call, until it says done; the switch alone counts nothing.
+            return Response.json(await whole.wholeStatus(sql, { count: modeArg === "whole-rules", fresh: params.get("fresh") === "1" }), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "btc15-buys-status" || modeArg === "btc15-buys-on" || modeArg === "btc15-buys-off") {
             // card5 (2026-12-31-card5-btc15-after-fees-forward): counts and the switch. The rows are written by the collector's btc step.

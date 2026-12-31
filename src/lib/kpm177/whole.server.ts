@@ -9,6 +9,7 @@ import type { Sql } from "../db.ts";
 import { readSwitch, setSwitch } from "../kpm156/reading.server.ts";
 import type { BoardRowOut, MarketBoard } from "../bets-board.server.ts";
 import { pairEdge } from "../card3/wait.ts";
+import { countOn, keptCount, PARTS, type Example, type Part } from "../kpm182/parts.server.ts";
 import { oneSiteLine, pairLine } from "./pair.ts";
 
 export const WHOLE_SWITCH_KEY = "kpm177-whole-rules";
@@ -79,29 +80,43 @@ async function boardCallOffs(sql: Sql, rows: readonly BoardRowOut[]): Promise<Bo
   });
 }
 
-const SAID = `concat_ws(' ', r.rule, r.terms->>'must', r.terms->>'tie', r.terms->>'off', r.terms->>'part', r.terms->>'gap', r.terms->>'early', r.terms->>'more')`;
+export const SAID = `concat_ws(' ', r.rule, r.terms->>'must', r.terms->>'tie', r.terms->>'off', r.terms->>'part', r.terms->>'gap', r.terms->>'early', r.terms->>'more')`;
 /** Rough, by words alone, for a count; the page uses plain/rule-points.ts. */
-const WORDS = { over: "overtime|extra time|shoot-?out|extra innings|stoppage time", tie: "\\mties?\\M|\\mtied\\M|\\mdrawn?\\M|dead[- ]heat", moved: "postpon|reschedul|\\mdelay", off: "cancell?ed|cancell?ation|called off|abandon|forfeit|no contest", out: "not (play|start|participate|appear|compete)|inactive|withdr[ae]w|disqualif" } as const;
-const KIND = `case when b.category <> 'Sports' and b.event !~* '\\mvs\\M' then coalesce(nullif(b.category, ''), 'none')
+export const WORDS = { over: "overtime|extra time|shoot-?out|extra innings|stoppage time", tie: "\\mties?\\M|\\mtied\\M|\\mdrawn?\\M|dead[- ]heat", moved: "postpon|reschedul|\\mdelay", off: "cancell?ed|cancell?ation|called off|abandon|forfeit|no contest", out: "not (play|start|participate|appear|compete)|inactive|withdr[ae]w|disqualif" } as const;
+export const KIND = `case when b.category <> 'Sports' and b.event !~* '\\mvs\\M' then coalesce(nullif(b.category, ''), 'none')
   when b.venue = 'kalshi' and split_part(b.id, '-', 1) ~ '(GAME|MATCH|FIGHT)$' then 'Sports: who wins'
   when b.venue = 'kalshi' and split_part(b.id, '-', 1) ~ '(SPREAD|TOTAL)$' then 'Sports: by how much, points'
   when b.venue = 'polymarket' and b.event ~* '\\mvs\\M' and b.event ~* 'spread|o/u|total' then 'Sports: by how much, points'
   when b.venue = 'polymarket' and b.event ~* '\\mvs\\M' then 'Sports: who wins'
   else 'Sports: season, player and other' end`;
 
-/** The switch, and per site and kind of bet: rules stored, cut by our own 400 letters, read whole, with every sentence kept, and how many say something on each point. Stored rows only. */
-export async function wholeStatus(sql: Sql) {
-  const counts = await sql.query(
-    `select b.venue, ${KIND} as kind, count(*)::int as stored, (count(*) filter (where right(r.rule, 1) = '…' and length(r.rule) > 350))::int as cut_at_400,
-       (count(*) filter (where r.terms is not null))::int as read_whole, (count(*) filter (where r.terms->>'all' = 'true'))::int as every_sentence,
-       ${Object.entries(WORDS).map(([k, w]) => `(count(*) filter (where r.terms is not null and ${SAID} ~* '${w}'))::int as says_${k}`).join(", ")},
-       coalesce(sum(length(r.terms->>'more')), 0)::int as letters_added
-     from bet_rules r join bets b on b.venue = r.venue and b.id = r.id group by 1, 2 order by 1, 3 desc`,
-  ).then((rows) => ({ rows: rows as unknown[], failed: null as string | null })).catch((e: unknown) => ({ rows: [] as unknown[], failed: String(e).slice(0, 200) }));
-  const examples = await sql.query(`select r.venue, r.id, r.terms->'more' as more from bet_rules r where r.terms->'more' is not null order by r.at desc limit 25`).catch(() => []);
+/** kpm182: the tally of the next `limit` stored rules after `from`, by the table's own key. A rule whose bet is gone is passed over, as before. */
+async function wholePart(sql: Sql, from: { venue: string; id: string }, limit: number): Promise<Part> {
+  const [r] = (await sql.query(
+    `with page as materialized (select venue, id, rule, terms, at from bet_rules where (venue, id) > ($1::text, $2::text) order by venue, id limit $3::int),
+      told as materialized (select r.venue, ${KIND} as kind, right(r.rule, 1) = '…' and length(r.rule) > 350 as cut, r.terms is not null as whole, r.terms->>'all' = 'true' as every, length(r.terms->>'more') as letters, case when r.terms is not null then ${SAID} end as said
+        from page r join bets b on b.venue = r.venue and b.id = r.id),
+      sums as (select venue, kind, count(*)::int as stored, (count(*) filter (where cut))::int as cut_at_400, (count(*) filter (where whole))::int as read_whole, (count(*) filter (where every))::int as every_sentence,
+        ${Object.entries(WORDS).map(([k, w]) => `(count(*) filter (where said ~* '${w}'))::int as says_${k}`).join(", ")}, coalesce(sum(letters), 0)::int as letters_added from told group by 1, 2)
+     select (select count(*)::int from page) as read, (select jsonb_build_object('venue', venue, 'id', id) from page order by venue desc, id desc limit 1) as last,
+      (select coalesce(jsonb_agg(to_jsonb(s)), '[]'::jsonb) from sums s) as rows,
+      (select coalesce(jsonb_agg(jsonb_build_object('venue', e.venue, 'id', e.id, 'more', e.more, 'at', e.at)), '[]'::jsonb) from (select venue, id, terms->'more' as more, at from page where terms->'more' is not null order by at desc limit ${PARTS.examples}) e) as examples`, [from.venue, from.id, limit])) as Array<Record<string, unknown>>;
+  const json = <T>(v: unknown): T => (typeof v === "string" ? JSON.parse(v) : v) as T;
+  return { read: Number(r.read), last: json(r.last), rows: json(r.rows), examples: json<Example[]>(r.examples).map((e) => ({ ...e, at: new Date(e.at).toISOString() })) };
+}
+
+export const WHOLE_COUNT_KEY = "kpm182-whole-count";
+/**
+ * The switch, and per site and kind of bet: rules stored, cut by our own 400 letters, read whole, with every sentence kept, and how many say
+ * something on each point. Stored rows only. kpm182: counted in parts, some seconds a call; call again until `done`. `count` false: the switch
+ * and the count as it stands, nothing read on.
+ */
+export async function wholeStatus(sql: Sql, opts: { count?: boolean; fresh?: boolean; clock?: () => number; size?: number } = {}) {
+  const got = opts.count === false ? { progress: await keptCount(sql, WHOLE_COUNT_KEY).catch(() => null), failed: null } : await countOn(sql, WHOLE_COUNT_KEY, (from, limit) => wholePart(sql, from, limit), opts), p = got.progress;
   return {
-    ok: counts.failed == null, ...(await readSwitch(sql, WHOLE_SWITCH_KEY)), counts: counts.rows, failed: counts.failed, examples,
-    note: "read_whole: kpm4 read both rule texts, but keeps only the first sentence on a tie and on a call-off. every_sentence: all sentences on the five points are kept too (kpm177, only games a card can be about, from eight days before). says_*: counted by words, among read_whole. No result or price is read.",
+    ok: got.failed == null, ...(await readSwitch(sql, WHOLE_SWITCH_KEY)), done: p?.done ?? false, next: p?.done ? null : "Not all rules are counted yet: ask for mode=whole-rules again, it goes on from here.",
+    counted: p && { from: p.startedAt, to: p.lastAt, rulesRead: p.rulesRead, parts: p.parts, ms: p.ms, slowestPartMs: p.slowestPartMs, nextPart: p.done ? null : p.size }, counts: p?.rows ?? [], failed: got.failed, examples: (p?.examples ?? []).map(({ at: _at, ...e }) => e),
+    note: "read_whole: kpm4 read both rule texts, but keeps only the first sentence on a tie and on a call-off. every_sentence: all sentences on the five points are kept too (kpm177, only games a card can be about, from eight days before). says_*: counted by words, among read_whole. A finished count is given again for an hour; fresh=1 begins a new one. No result or price is read.",
   };
 }
 
