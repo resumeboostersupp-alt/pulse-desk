@@ -47,3 +47,14 @@ jobs:
             echo "- HTTP $code: $(jq -r '.note // .why // "no answer"' run.json 2>/dev/null)"
           } >> "$GITHUB_STEP_SUMMARY"
           case "$code" in 200|409) ;; *) echo "::error::bets5-verdicts answered HTTP $code (200 or 409 expected)"; exit 1 ;; esac
+      # kpm157, kpm159 (2026-12-31): the cards of "What to bet on" and the record of what was shown, from the rows the call above has just
+      # kept. Off until switched on. Its failure is a warning: the records above do not depend on it.
+      - name: Make the cards and write down what is shown
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          code=$(curl -sS -o cards.json -w "%{http_code}" --max-time 45 -A "github-actions-bets5-verdicts" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=bet-cards-make" || echo 000)
+          echo "HTTP $code"; head -c 1000 cards.json 2>/dev/null; echo
+          case "$code" in 200|409) ;; *) echo "::warning::bet-cards-make answered HTTP $code" ;; esac

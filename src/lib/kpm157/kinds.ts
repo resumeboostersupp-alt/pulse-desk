@@ -1,0 +1,48 @@
+// kpm159 (register 2026-12-31-kpm159-bet-card-rule): which chances may stand on a bet card, and the figures of the card's rule.
+// A kind moves from CLOSED to OPEN, or a part gets a pass, only by a new register entry: no setting, key or date does it. Pure.
+export const CARD_RULE_ID = "2026-12-31-kpm159-bet-card-rule";
+export const CARDS_ID = "2026-12-31-kpm159-practice-cards-forward";
+export const BUYS_ID = "2026-12-31-kpm157-shown-buys-forward";
+export const JUDGE = { on: "2027-07-01", eventBy: "2027-06-15", units: 100, days: 20, t: 2.5 } as const;
+
+/** Every figure is the entry's. Money as a share of the budget; prices in dollars; times in minutes. */
+export const RULE = {
+  room: 0.02, spread: 0.1, lowest: 0.02, highest: 0.95, longShotTo: 0.2, payout: 3,
+  kellyPart: 0.25, perBet: 0.05, perLongShot: 0.01, perEvent: 0.05, perDay: 0.15,
+  /** The page's own limit for a price (bet-verdict.ts VERDICT_RULE.maxQuoteAgeMin), the one during a game, and price against score. */
+  priceMin: 45, livePriceMin: 20, apartMin: 15, scoreMin: 10, beforeStartMin: 10, chanceMin: 60,
+  practice: 100, rowsPerDay: 200,
+} as const;
+
+export type Part = "spread-before" | "winner-live" | "total-live" | "long-shot";
+export type OpenKind = { kind: "nhl-spread-before" | "nhl-winner-live" | "nhl-total-live"; part: Exclude<Part, "long-shot">; live: boolean; /** half the width of our range */ half: number; name: string };
+export const OPEN: readonly OpenKind[] = [
+  { kind: "nhl-spread-before", part: "spread-before", live: false, half: 0.08, name: "Hockey, winning by how much, before the game" },
+  { kind: "nhl-winner-live", part: "winner-live", live: true, half: 0.05, name: "Hockey, who wins, during the game" },
+  { kind: "nhl-total-live", part: "total-live", live: true, half: 0.06, name: "Hockey, goals in all, during the game" },
+];
+export type CardKind = OpenKind["kind"];
+export const openKind = (kind: string): OpenKind | null => OPEN.find((k) => k.kind === kind) ?? null;
+
+/** A part that has passed its own test, with the entry that says so. None has. */
+export const PASSED: Readonly<Record<Part, { entry: string; on: string } | null>> = { "spread-before": null, "winner-live": null, "total-live": null, "long-shot": null };
+
+export const CLOSED = {
+  weather: { name: "Weather", why: "Two running tests say that this chance is shown nowhere, and nowhere as a bet.", entries: ["2026-12-28-algo6-weather-joint-forward", "2026-12-28-algo5-weather-width-forward", "2026-12-28-algo5-weather-which-model-forward", "2026-12-28-bp13-weather-after-fees-forward", "2026-12-28-buys14-own-chance-buy-shown"] },
+  props: { name: "Player props", why: "Two running tests say that this chance is shown nowhere, and nowhere as a bet.", entries: ["2026-12-28-algo6-props-shape-forward", "2026-12-28-bp13-props-after-fees-forward", "2026-12-28-buys14-own-chance-buy-shown"] },
+  nfl: { name: "Football games", why: "Our football forecast did not pass its test on past seasons. Its rules then allow no pick and no amount.", entries: ["2026-12-05-nfl-game-model-history"] },
+  gamesNotPassed: { name: "Hockey bets of other kinds", why: "Our chance for this kind was not honest enough on past seasons.", entries: ["2026-12-30-algo29-score-chance-history", "2026-12-30-algo29-before-start-history"] },
+  boardBuys: { name: "BUYs on the boards", why: "Their test says that the page names no amount for them. They stay on the boards.", entries: ["2026-12-14-bets5-verdict-forward", "2026-12-19-bets6-ladder-forward"] },
+  leans: { name: "Leans in Best bets", why: "Their test says that no order or amount is named.", entries: ["2026-12-12-bet-outside-view-forward", "2026-12-30-kpm156-outside-view-v2-forward"] },
+  coins: { name: "Coins", why: "We have no chance of our own for them yet.", entries: [] },
+} as const;
+export type ClosedKind = keyof typeof CLOSED;
+
+/** The last day another running test holds a bet of this sort: nobody but that test may read how it ended before then. */
+export function heldUntil(b: { venue: string; id: string; subject: string; event: string; url?: string; kind?: string }): string {
+  const text = `${b.id} ${b.event} ${b.url ?? ""}`;
+  if (/\bNFL\b|KXNFL|\/nfl-|super bowl/i.test(text)) return "2028-02-20";
+  if (/player prop/i.test(b.subject) || b.kind === "own") return "2028-02-16";
+  if (/weather|climate/i.test(b.subject) || /^KX(HIGH|LOW|RAIN|SNOW|TEMP)/.test(b.id) || /temperature/i.test(b.event)) return "2027-12-31";
+  return "2027-06-30";
+}

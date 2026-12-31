@@ -85,6 +85,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=buys6-check                    buys6: read-only, stock BUYs a surface before and now, and live bet calls by
 //                                                 edge kind (2026-12-28-buys6-strict-buy-shown); buys9: where the changeover to the
 //                                                 newest close stands, and near misses by condition. Database window only.
+//   /api/jobs?mode=bet-cards[-make|-on|-off]      kpm157, kpm159: "What to bet on": counts of the cards by kind and why the others have
+//                                                 none; -make writes what was shown and the cards (dry=1: counts only); the switch.
+//                                                 Database window only; no ending of a bet is read.
 //   /api/jobs?mode=kpm151-buys                    kpm151: read-only, what every BUY now on the two boards rests on, as counts;
 //                                                 no ending of a bet is read. Database window only.
 //   /api/jobs?mode=sig4-best-first-grade          sig4: read-only check of the Best buys report card's first grades (tiers,
@@ -1285,6 +1288,18 @@ export const Route = createFileRoute("/api/jobs")({
             const key = modeArg.startsWith("chance-reading") ? CHANCE_SWITCH_KEY : view2.VIEW2_SWITCH_KEY;
             if (modeArg.endsWith("-on") || modeArg.endsWith("-off")) return Response.json({ ok: true, ...(await reading.setSwitch(sql, key, modeArg.endsWith("-on"))) }, noStore);
             return Response.json(key === CHANCE_SWITCH_KEY ? { ok: true, ...(await reading.readSwitch(sql, key)) } : await view2.view2Status(sql), noStore);
+          }
+          if (modeArg === "bet-cards" || modeArg === "bet-cards-make" || modeArg === "bet-cards-on" || modeArg === "bet-cards-off") {
+            // kpm157, kpm159: "What to bet on" and the record of what was shown. bet-cards: counts by kind and why the others have
+            // no card, read only; -make: the half-hourly step of bets5-verdicts.yml (dry=1 works out the counts and writes
+            // nothing, also while the switch is off); -on, -off. Stored rows only: no exchange is asked, no ending of a bet read.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, cards] = await Promise.all([import("@/lib/db"), import("@/lib/kpm157/store.server")]);
+            const sql = await getSql(), noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg === "bet-cards-make") return Response.json(await cards.makeCards(sql, Date.now(), { dry: params.get("dry") === "1" }), noStore);
+            if (modeArg !== "bet-cards") return Response.json(await cards.setCardSwitch(sql, modeArg === "bet-cards-on"), noStore);
+            return Response.json(await cards.cardsStatus(sql), noStore);
           }
           if (modeArg === "kpm151-buys") {
             // kpm151 (2026-12-30-kpm151-where-buys-go-wrong, item 3): counts over the BUYs on the boards. Read-only, store

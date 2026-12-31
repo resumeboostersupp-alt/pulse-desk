@@ -1,0 +1,184 @@
+// kpm157 and kpm159: the half-hourly step behind /api/jobs?mode=bet-cards-make (its own job, after the BUY job), the switch, the
+// counts and what the page reads. OFF until switched on: then nothing is written and nothing is shown. Stored rows only: no
+// exchange is asked. Rows are written first and the picture for the page after, so nothing is shown that is not written down.
+//
+// IMPORTS: relative ".ts" paths and "@/" for what is loaded late, as the other steps.
+import type { Sql } from "../db.ts";
+import { hasColumn } from "../game-start.server.ts";
+import type { HotQuote } from "../bets-board.ts";
+import { chooseCards, laterState, WHY, type Card, type CardIn, type Shown, type Why } from "./card.ts";
+import { amountB, limitB } from "./card-b.ts";
+import { CARD_RULE_ID, CARDS_ID, CLOSED, BUYS_ID, JUDGE, OPEN, RULE } from "./kinds.ts";
+import { nextGame, questionsOf } from "./questions.ts";
+import { buyRows, cardRow, leanRows, type ShownRow } from "./shown.ts";
+import { closedCard, type SoFar } from "./words.ts";
+
+export const SWITCH_KEY = "kpm157-switch", PICTURE_KEY = "kpm157-cards";
+/** Places kept free for cards in the day's 200 rows. */
+const FOR_CARDS = 50;
+const KEEP_DAYS_AFTER_JUDGE = 90, PAST_H = 36, PICTURE_OLD_MIN = 75;
+
+export type Counts = { at: string; checked: Record<string, number>; cards: Record<string, number>; none: Record<string, Partial<Record<Why, number>>>; closed: Record<string, number>; buys: Record<string, number>; leans: number; written: Record<string, number>; notWritten: number; programsDiffer: number; note: string };
+export type Picture = { v: 1; at: string; cards: Card[]; past: Card[]; next: string | null; counts: Counts; soFar: SoFar };
+
+const json = <T,>(v: unknown): T | null => { try { return (typeof v === "string" ? JSON.parse(v) : (v ?? null)) as T | null; } catch { return null; } };
+const kv = async <T,>(sql: Sql, key: string): Promise<T | null> => json<T>(((await sql.query(`select value from kv where key = $1`, [key])) as Array<{ value: unknown }>)[0]?.value);
+const put = (sql: Sql, key: string, value: unknown) => sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [key, JSON.stringify(value)]);
+const nyDay = (t: number) => new Date(t).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+
+export const cardSwitch = async (sql: Sql): Promise<{ on: boolean; since: string | null }> => (await import("../kpm156/reading.server.ts")).readSwitch(sql, SWITCH_KEY);
+export async function setCardSwitch(sql: Sql, on: boolean) {
+  if (on && !(await hasColumn(sql, "bet_shown", "got_at"))) return { ok: false, note: "migration 0399 has not run" };
+  return { ok: true, ...(await (await import("../kpm156/reading.server.ts")).setSwitch(sql, SWITCH_KEY, on)) };
+}
+
+const COLS = "what text, venue text, id text, side text, kind text, rule text, unit text, unit_day date, subject text, question text, held_until date, closes_at timestamptz, starts_at timestamptz, ends_at timestamptz, start_state text, price float8, fee float8, fee_rate float8, price_at timestamptz, chance float8, low float8, high float8, chance_at timestamptz, sources jsonb, size float8, limit_price float8, shares int, cost float8, words jsonb, edges jsonb";
+const NAMES = COLS.split(", ").map((c) => c.split(" ")[0]).join(", ");
+const keyOf = (r: Pick<ShownRow, "what" | "venue" | "id" | "side" | "kind">) => `${r.what}|${r.venue}|${r.id}|${r.side}|${r.kind}`;
+
+/** Writes first showings and moves last_at of the others. Returns the keys that stand in the table now, and how many were left out by the ceiling. */
+export async function writeShown(sql: Sql, rows: readonly ShownRow[], now: number, most: number): Promise<{ have: Set<string>; added: Map<string, number>; left: number }> {
+  const one = [...new Map(rows.map((r) => [keyOf(r), r])).values()], at = new Date(now).toISOString(), day = nyDay(now);
+  if (!one.length) return { have: new Set(), added: new Map(), left: 0 };
+  const seen = (await sql.query(`update bet_shown s set last_at = $2::timestamptz, times = s.times + 1 from jsonb_to_recordset($1::jsonb) as x(what text, venue text, id text, side text, kind text)
+     where s.what = x.what and s.venue = x.venue and s.id = x.id and s.side = x.side and s.kind = x.kind returning s.what, s.venue, s.id, s.side, s.kind`, [JSON.stringify(one.map(({ what, venue, id, side, kind }) => ({ what, venue, id, side, kind }))), at])) as ShownRow[];
+  const have = new Set(seen.map(keyOf)), fresh = one.filter((r) => !have.has(keyOf(r)));
+  const [{ n }] = (await sql.query(`select count(*)::int as n from bet_shown where day = $1::date`, [day])) as Array<{ n: number }>;
+  const fit = fresh.slice(0, Math.max(0, most - Number(n)));
+  const done = fit.length ? ((await sql.query(`insert into bet_shown (${NAMES}, day, first_at, last_at) select ${NAMES}, $2::date, $3::timestamptz, $3::timestamptz from jsonb_to_recordset($1::jsonb) as x(${COLS}) on conflict do nothing returning what, venue, id, side, kind`, [JSON.stringify(fit), day, at])) as ShownRow[]) : [];
+  const added = new Map<string, number>();
+  for (const r of done) { have.add(keyOf(r)); added.set(r.what, (added.get(r.what) ?? 0) + 1); }
+  return { have, added, left: fresh.length - done.length };
+}
+
+/** The first price stored 1 to 60 minutes after a first showing, once. From the kept snapshots and the newest stored quote. */
+export async function fillGot(sql: Sql, newest: ReadonlyMap<string, HotQuote>, now: number): Promise<number> {
+  const open = (await sql.query(`select s.what, s.venue, s.id, s.side, s.kind, s.first_at, b.at, b.bid, b.ask from bet_shown s
+      left join lateral (select at, bid, ask from bet_snaps b where b.venue = s.venue and b.id = s.id and b.at > s.first_at + interval '1 minute' and b.at <= s.first_at + interval '60 minutes' and b.bid is not null and b.ask is not null order by b.at limit 1) b on true
+     where s.got_at is null and s.first_at > $1::timestamptz - interval '3 hours' and s.first_at < $1::timestamptz - interval '1 minute'`, [new Date(now).toISOString()])) as Array<Record<string, unknown>>;
+  const got = open.flatMap((r) => {
+    const first = new Date(r.first_at as string).getTime(), q = newest.get(`${r.venue}|${r.id}`), late = q ? Date.parse(q.at) - first : NaN;
+    const all = [r.at == null ? null : { at: new Date(r.at as string).getTime(), bid: Number(r.bid), ask: Number(r.ask) }, q && q.bid != null && q.ask != null && late > 60_000 && late <= 3600_000 ? { at: first + late, bid: q.bid, ask: q.ask } : null].filter((x) => x != null).sort((a, b) => a.at - b.at);
+    return all.length ? [{ what: r.what, venue: r.venue, id: r.id, side: r.side, kind: r.kind, p: r.side === "yes" ? all[0].ask : 1 - all[0].bid, at: new Date(all[0].at).toISOString() }] : [];
+  });
+  if (got.length) await sql.query(`update bet_shown s set got_price = x.p, got_at = x.at from jsonb_to_recordset($1::jsonb) as x(what text, venue text, id text, side text, kind text, p float8, at timestamptz) where s.what = x.what and s.venue = x.venue and s.id = x.id and s.side = x.side and s.kind = x.kind and s.got_at is null`, [JSON.stringify(got)]);
+  return got.length;
+}
+
+/** Cards shown in the last days, for the caps: what each game and this New York day already carry. */
+async function shownBefore(sql: Sql, now: number): Promise<Shown[]> {
+  const rows = (await sql.query(`select venue, id, side, kind, unit, cost, shares, words, first_at, day::text as day from bet_shown where what = 'card' and first_at > $1::timestamptz - interval '9 days'`, [new Date(now).toISOString()])) as Array<Record<string, unknown>>;
+  const today = nyDay(now);
+  return rows.map((r) => ({ key: `${r.venue}|${r.id}|${r.side}|${r.kind}`, eventKey: String(r.unit), cost: Number(r.cost), shares: Number(r.shares), win: Number(json<{ win?: number }>(r.words)?.win ?? 0), firstAt: new Date(r.first_at as string).toISOString(), today: String(r.day).slice(0, 10) === today }));
+}
+export async function soFar(sql: Sql, now: number): Promise<SoFar> {
+  const [r] = (await sql.query(`select count(*)::int as cards, count(distinct unit)::int as games, count(*) filter (where ends_at < $1::timestamptz)::int as over from bet_shown where what = 'card'`, [new Date(now).toISOString()])) as SoFar[];
+  return { cards: Number(r.cards), games: Number(r.games), over: Number(r.over) };
+}
+
+type Read = { list: CardIn[]; closed: Record<string, number>; next: string | null; buys: ShownRow[]; leans: ShownRow[]; newest: ReadonlyMap<string, HotQuote>; note: string };
+/** Everything the step reads: the visitor's boards, our kept chances, the shown Best bets list. */
+async function readNow(sql: Sql, now: number): Promise<Read> {
+  const [{ visitorBoard, boardVerdicts, newestAll }, { verdictContext }, { shownLines }, { shownView2 }, { newestLines }, { rowStart }] = await Promise.all([
+    import("@/lib/bets-board.server"), import("@/lib/bet-verdict.server"), import("@/lib/algo29/live.server"), import("@/lib/kpm156/view2.server"), import("@/lib/game-start.server"), import("@/lib/game-start")]);
+  const [s, ctx, kept, newest, two, one, lines] = await Promise.all([visitorBoard(sql, now), verdictContext(sql, now).catch(() => null), shownLines(sql, now), newestAll(sql), shownView2(sql, now), kv<{ best?: { rows: import("../best-bets.ts").BestBet[] } }>(sql, "top-picks-view"), newestLines(sql).catch(() => new Map<string, string>())]);
+  const START = { ahead: "over an hour before", inside: "within the hour before", started: "after the start", unknown: "start not known" } as const;
+  const start = (venue: string, id: string) => { const x = rowStart([{ venue, id }], now, lines); return x ? START[x] : null; };
+  const q = questionsOf(s.rows, kept), best = two ?? one?.best ?? null;
+  return { list: q.list, closed: q.closed as Record<string, number>, next: nextGame(kept, now), buys: buyRows(s.rows, boardVerdicts(s, ctx, now), ctx?.refs ?? new Map(), s.matched, start), leans: leanRows(best?.rows ?? [], start, BUYS_ID), newest, note: kept ? "" : "no fresh chance of ours: algo29's step or its show switch is off, or its last run is over an hour old" };
+}
+
+const count = <T,>(xs: readonly T[], f: (x: T) => string) => xs.reduce<Record<string, number>>((a, x) => ({ ...a, [f(x)]: (a[f(x)] ?? 0) + 1 }), {});
+/** The second program over every card made now. */
+export const differs = (cards: readonly Card[]) => cards.filter((c) => {
+  const b = amountB(c, RULE.practice, RULE.practice * RULE.perEvent, RULE.practice * RULE.perDay);
+  return limitB(c.near, c.venue, c.feeRate) !== c.limit || c.practice.shares > Math.max(b.shares, c.firstAt ? Infinity : 0);
+}).length;
+
+/** One run. `dry`: work it out and count, write nothing. Works out counts with the switch off as well, dry only. */
+export async function makeCards(sql: Sql, now = Date.now(), opts: { dry?: boolean } = {}): Promise<{ ok: boolean; on: boolean; counts?: Counts; note?: string }> {
+  const { on } = await cardSwitch(sql), table = await hasColumn(sql, "bet_shown", "got_at");
+  if (!opts.dry && (!on || !table)) return { ok: true, on, note: on ? "migration 0399 has not run" : "off: nothing is written or shown" };
+  const r = await readNow(sql, now), had = table ? await shownBefore(sql, now) : [], { cards, none } = chooseCards(r.list, had, now);
+  const counts: Counts = { at: new Date(now).toISOString(), checked: count(r.list, (x) => x.kind), cards: count(cards, (c) => c.kind), none, closed: r.closed, buys: count(r.buys, (b) => b.kind), leans: r.leans.length, written: {}, notWritten: 0, programsDiffer: differs(cards), note: r.note };
+  if (opts.dry) return { ok: true, on, counts };
+  const c = await writeShown(sql, cards.map((x) => cardRow(x, closedCard(x))), now, RULE.rowsPerDay);
+  const b = await writeShown(sql, [...r.buys, ...r.leans], now, RULE.rowsPerDay - FOR_CARDS);
+  counts.written = Object.fromEntries([...c.added, ...b.added]);
+  counts.notWritten = c.left + b.left;
+  await fillGot(sql, r.newest, now);
+  await sql.query(`delete from bet_shown where first_at < $1::date and $2::timestamptz > $1::date + interval '${KEEP_DAYS_AFTER_JUDGE} days'`, [JUDGE.on, new Date(now).toISOString()]);
+  // Only what is written down is shown; a card the ceiling left out is counted and not shown.
+  const shown = cards.filter((x) => c.have.has(`card|${x.key}`)).map((x) => ({ ...x, firstAt: x.firstAt ?? new Date(now).toISOString() }));
+  for (const x of cards.filter((y) => !c.have.has(`card|${y.key}`))) (none[x.kind] ??= {}).recordFull = (none[x.kind].recordFull ?? 0) + 1;
+  const old = await kv<Picture>(sql, PICTURE_KEY), now1 = new Set(shown.map((x) => x.key)), fresh = new Map(r.list.map((x) => [`${x.venue}|${x.id}|${x.kind}`, x]));
+  const before = [...(old?.cards ?? []), ...(old?.past ?? [])].filter((x, i, all) => !now1.has(x.key) && now - Date.parse(x.firstAt ?? x.priceAt) < PAST_H * 3600_000 && all.findIndex((y) => y.key === x.key) === i);
+  const results = await endings(sql, before, now);
+  const past = before.map((x) => laterState({ ...x, state: "PRACTICE ONLY", stateWhy: null }, now, fresh.get(`${x.venue}|${x.id}|${x.kind}`) ?? null, JUDGE.on, results.free, results.won.get(x.key) ?? null)).filter((x) => x.state !== "PRACTICE ONLY").slice(0, 20);
+  await put(sql, PICTURE_KEY, { v: 1, at: new Date(now).toISOString(), cards: shown, past, next: r.next, counts, soFar: await soFar(sql, now) } satisfies Picture);
+  return { ok: true, on, counts };
+}
+
+/** How cards ended: read only once this record's own judge has read all its parts, on or after its day. Until then no result is looked at. */
+async function endings(sql: Sql, cards: readonly Card[], now: number): Promise<{ free: boolean; won: Map<string, boolean> }> {
+  const none = { free: false, won: new Map<string, boolean>() };
+  if (new Date(now).toISOString().slice(0, 10) < JUDGE.on) return none;
+  const { algo11Params } = await import("../algo11/params.ts");
+  const [{ n }] = (await sql.query(`select count(*)::int as n from kv where key like $1`, [`${algo11Params.keyPrefix}${CARDS_ID}#%`])) as Array<{ n: number }>;
+  if (Number(n) < 4) return none;
+  const rows = cards.length ? ((await sql.query(`select venue, id, yes from bet_results where yes is not null and (venue, id) in (select * from unnest($1::text[], $2::text[]))`, [cards.map((c) => c.venue), cards.map((c) => c.id)])) as Array<{ venue: string; id: string; yes: boolean }>) : [];
+  const yes = new Map(rows.map((r) => [`${r.venue}|${r.id}`, r.yes]));
+  return { free: true, won: new Map(cards.flatMap((c) => { const y = yes.get(`${c.venue}|${c.id}`); return y == null ? [] : [[c.key, (c.side === "yes") === y] as [string, boolean]]; })) };
+}
+
+export type CardsView = { at: string; cards: Card[]; past: Card[]; why: string; when: string; soFar: SoFar };
+const whenWords = (next: string | null) => `We look again every half hour.${next ? ` The next hockey game starts ${new Date(next).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}, New York time.` : " Most hockey games are in the evening."}`;
+/** One reason for an empty list, the commonest one. */
+export function whyNone(p: Picture | null, now: number): string {
+  if (!p || now - Date.parse(p.at) > PICTURE_OLD_MIN * 60_000) return "Our last check is too old to use.";
+  const checked = Object.values(p.counts.checked).reduce((a, b) => a + b, 0);
+  if (!checked) return p.counts.note ? "We have no fresh chance of our own right now." : "There is no hockey game close enough to check.";
+  const all: Partial<Record<Why, number>> = {};
+  for (const o of Object.values(p.counts.none)) for (const [w, n] of Object.entries(o) as Array<[Why, number]>) all[w] = (all[w] ?? 0) + n;
+  const top = (Object.entries(all) as Array<[Why, number]>).sort((a, b) => b[1] - a[1])[0];
+  return `We checked ${checked} hockey ${checked === 1 ? "bet" : "bets"}. ${top ? `For most of them: ${WHY[top[0]][0].toLowerCase()}${WHY[top[0]].slice(1)}` : "The cards we had are no longer good."}`;
+}
+
+const KEPT_MS = 60_000, viewKept = new WeakMap<object, { at: number; p: Promise<CardsView | null> }>();
+/** What the page shows; null while the switch is off. A card's price is checked against the newest stored one and can only turn to PASS. */
+export async function cardsView(sql: Sql, now = Date.now()): Promise<CardsView | null> {
+  const k = viewKept.get(sql as object);
+  if (k && Math.abs(now - k.at) < KEPT_MS) return k.p;
+  const p = readView(sql, now);
+  viewKept.set(sql as object, { at: now, p });
+  p.catch(() => viewKept.delete(sql as object));
+  return p;
+}
+async function readView(sql: Sql, now: number): Promise<CardsView | null> {
+  if (!(await cardSwitch(sql)).on) return null;
+  const pic = await kv<Picture>(sql, PICTURE_KEY), stored = pic?.v === 1 ? pic : null;
+  const newest = stored?.cards.length ? await import("@/lib/bets-board.server").then((m) => m.newestAll(sql)).catch(() => new Map<string, HotQuote>()) : new Map<string, HotQuote>();
+  const old = stored != null && now - Date.parse(stored.at) > PICTURE_OLD_MIN * 60_000;
+  const all = (stored?.cards ?? []).map((c): Card => {
+    const q = newest.get(`${c.venue}|${c.id}`), price = q && Date.parse(q.at) > Date.parse(c.priceAt) ? (c.side === "yes" ? q.ask : q.bid == null ? null : 1 - q.bid) : null;
+    if (price != null && price > c.limit + 1e-9 && !(c.endsAt && now >= Date.parse(c.endsAt))) return { ...c, state: "PASS", stateWhy: "The price is now too high." };
+    return laterState(c, now, null, JUDGE.on, false, null);
+  });
+  const cards = old ? [] : all.filter((c) => c.state === "BET" || c.state === "PRACTICE ONLY"), gone = all.filter((c) => c.state === "PASS" || c.state === "DONE");
+  return { at: stored?.at ?? new Date(now).toISOString(), cards, past: [...gone, ...(stored?.past ?? []).map((c) => (c.state === "PASS" ? { ...laterState({ ...c, stateWhy: null }, now, null, JUDGE.on, false, null), ...(c.endsAt && now >= Date.parse(c.endsAt) ? {} : { state: "PASS" as const, stateWhy: c.stateWhy }) } : c))], why: whyNone(stored, now), when: whenWords(stored?.next && Date.parse(stored.next) > now ? stored.next : null), soFar: stored?.soFar ?? { cards: 0, games: 0, over: 0 } };
+}
+
+/** Counts only: the switch, what the last run made and why the rest has none, and the rows written. No result is read. */
+export async function cardsStatus(sql: Sql, now = Date.now()) {
+  const on = await cardSwitch(sql), table = await hasColumn(sql, "bet_shown", "got_at"), pic = await kv<Picture>(sql, PICTURE_KEY);
+  const rows = table ? await sql.query(`select what, kind, count(*)::int as rows, count(distinct unit)::int as units, count(got_at)::int as with_later_price, count(*) filter (where day = $1::date)::int as today, min(first_at) as first, max(last_at) as last from bet_shown group by 1, 2 order by 1, 2`, [nyDay(now)]) : "migration 0399 has not run";
+  const last = pic?.counts ?? null;
+  return {
+    ok: true, ...on, rule: CARD_RULE_ID, judgedOn: JUDGE.on, madeAt: pic?.at ?? null, cardsNow: pic?.cards.length ?? 0,
+    kinds: [
+      ...OPEN.map((k) => ({ kind: k.name, mayHaveACard: true, checked: last?.checked[k.kind] ?? 0, cards: last?.cards[k.kind] ?? 0, whyNot: Object.fromEntries(Object.entries(last?.none[k.kind] ?? {}).map(([w, n]) => [WHY[w as Why], n])) })),
+      ...Object.entries(CLOSED).map(([k, c]) => ({ kind: c.name, mayHaveACard: false, checked: last?.closed[k] ?? 0, cards: 0, whyNot: c.why, entries: c.entries })),
+    ],
+    lastRun: last, rows, note: "Counts only. How a card or a BUY came out is read once, on the registered day.",
+  };
+}

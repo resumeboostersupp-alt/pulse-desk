@@ -1,0 +1,140 @@
+// kpm159: "What to bet on", the one part at the top of the Kalshi, Polymarket, Both and Best bets pages. The cards and their
+// words come from src/lib/kpm157; this file only draws them. Nothing is drawn while the switch is off. No link or button here places
+// a bet. A budget and a loss limit stay on this device: no request carries them.
+import { useEffect, useMemo, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { Fold } from "@/components/ui/fold";
+import { Panel, PanelHeader } from "@/components/ui/panel";
+import { Pill, type PillTone } from "@/components/ui/pill";
+import { TestLink } from "@/components/ui/site-link";
+import { loadBetCards } from "@/lib/kpm157/cards.functions";
+import { bigPayouts, visitorAmounts, type Card, type Practice, type State } from "@/lib/kpm157/card";
+import { CARDS_ID } from "@/lib/kpm157/kinds";
+import type { CardsView } from "@/lib/kpm157/store.server";
+import { closedCard, FOOT, HELP, moreOf, NOTHING, TITLE } from "@/lib/kpm157/words";
+
+const TONE: Record<State, PillTone> = { BET: "up", "PRACTICE ONLY": "accent", PASS: "warn", DONE: "muted" };
+const MINE_KEY = "pd-bet-cards-mine", SEEN_KEY = "pd-bet-cards-on";
+type Mine = { budget: string; loss: string };
+const amount = (x: string): number | null => { const n = Number(x.replace(/[$,\s]/g, "")); return x.trim() === "" || !Number.isFinite(n) || n < 0 ? null : n; };
+
+function Line({ label, children }: { label: string; children: string }) {
+  return (
+    <div className="grid grid-cols-[5.5rem_1fr] gap-x-2 text-sm">
+      <dt className="text-muted">{label}</dt>
+      <dd className="min-w-0 break-words">{children}</dd>
+    </div>
+  );
+}
+
+export function BetCard({ card, view, mine, now }: { card: Card; view: CardsView; mine: Practice | null; now: number }) {
+  const w = closedCard(card, mine);
+  return (
+    <li className="min-w-0 rounded-xl border border-border bg-bg" data-bet-card={card.state}>
+      <div className="space-y-2 px-3 py-3">
+        <p className="flex flex-wrap items-center gap-2 text-sm"><Pill tone={TONE[card.state]} dot>{w.state}</Pill>{w.note && <span>{w.note}</span>}</p>
+        <dl className="space-y-1.5">
+          <Line label="What">{w.what}</Line>
+          <Line label="Pay up to">{w.pay}</Line>
+          <Line label="How much">{w.amount}</Line>
+          <Line label="Why">{w.why}</Line>
+        </dl>
+      </div>
+      <Fold lazy summary="Show me more" className="border-t border-border">
+        <dl className="space-y-2 px-3 pb-3 text-sm">
+          {moreOf(card, now, view.soFar, mine).map((m) => (
+            <div key={m.label}>
+              <dt className="font-medium">{m.label}</dt>
+              <dd className="text-muted">{m.text}</dd>
+            </div>
+          ))}
+          <div><TestLink id={CARDS_ID}>How these cards are tested</TestLink></div>
+        </dl>
+      </Fold>
+    </li>
+  );
+}
+
+/** The whole part from one picture; it reads nothing itself. */
+export function BetCardsPart({ view, venue, now }: { view: CardsView; venue?: "kalshi" | "polymarket"; now: number }) {
+  const [big, setBig] = useState(false), [mine, setMine] = useState<Mine>({ budget: "", loss: "" });
+  useEffect(() => {
+    try {
+      const v = JSON.parse(window.localStorage.getItem(MINE_KEY) ?? "null") as Partial<Mine> | null;
+      if (v) setMine({ budget: String(v.budget ?? ""), loss: String(v.loss ?? "") });
+    } catch { /* a private window keeps nothing */ }
+  }, []);
+  const keep = (next: Mine) => {
+    setMine(next);
+    try { window.localStorage.setItem(MINE_KEY, JSON.stringify(next)); } catch { /* not kept past this visit */ }
+  };
+  const here = view.cards.filter((c) => !venue || c.venue === venue), elsewhere = view.cards.length - here.length, list = big ? bigPayouts(here) : here;
+  const past = view.past.filter((c) => !venue || c.venue === venue), budget = amount(mine.budget), bets = view.cards.some((c) => c.state === "BET");
+  // Worked out over every card, so that the caps for one game and one day hold across both exchanges.
+  const amounts = useMemo(() => (budget == null ? null : visitorAmounts(view.cards, budget, amount(mine.loss))), [view.cards, budget, mine.loss]);
+  const other = venue === "kalshi" ? "Polymarket" : "Kalshi";
+  return (
+    <Panel label={TITLE}>
+      <PanelHeader title={TITLE} />
+      <div className="space-y-3 px-4 py-3 sm:px-5">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Which cards">
+          {([[false, "All cards"], [true, "Big payouts"]] as const).map(([v, name]) => (
+            <button key={name} type="button" aria-pressed={big === v} onClick={() => setBig(v)} className={`min-h-11 rounded-full border px-4 text-sm ${big === v ? "border-primary text-primary" : "border-border text-muted hover:text-fg"}`}>{name}</button>
+          ))}
+        </div>
+        {list.length ? (
+          <ul className="grid gap-3 md:grid-cols-2">
+            {list.map((c) => <BetCard key={c.key} card={c} view={view} mine={c.state === "BET" ? (amounts?.get(c.key) ?? null) : null} now={now} />)}
+          </ul>
+        ) : (
+          <div className="text-sm" data-bet-cards-none="">
+            <p className="font-medium">{big && here.length ? "No big payout is worth it right now" : NOTHING}</p>
+            <p className="text-muted">{big && here.length ? "None of the cards pays three times its cost or more." : elsewhere > 0 ? `No card here. There ${elsewhere === 1 ? "is 1" : `are ${elsewhere}`} on ${other}.` : view.why} {view.when}</p>
+          </div>
+        )}
+        {past.length > 0 && (
+          <Fold lazy summary={`Shown earlier (${past.length})`}>
+            <ul className="grid gap-3 pt-2 md:grid-cols-2">{past.map((c) => <BetCard key={c.key} card={c} view={view} mine={null} now={now} />)}</ul>
+          </Fold>
+        )}
+        <Fold summary="Your budget and loss limit">
+          <div className="space-y-2 pt-1 text-sm">
+            <p className="text-muted">Used only for cards that say BET. {bets ? "" : "There are none today. "}What you type stays on this device. We never see it.</p>
+            <div className="flex flex-wrap gap-3">
+              {([["budget", "Budget in dollars"], ["loss", "Most you can lose in a day"]] as const).map(([k, name]) => (
+                <label key={k} className="flex flex-col gap-1">
+                  <span>{name}</span>
+                  <input inputMode="decimal" autoComplete="off" value={mine[k]} onChange={(e) => keep({ ...mine, [k]: e.target.value })} className="min-h-11 w-44 rounded-lg border border-border bg-bg px-3" />
+                </label>
+              ))}
+            </div>
+          </div>
+        </Fold>
+        <p className="text-xs text-muted">
+          {FOOT} Is betting no longer fun? Get help: <a className="underline" href={HELP.url} target="_blank" rel="noreferrer">{HELP.name}</a>, <a className="underline" href={HELP.tel}>{HELP.phone}</a>.
+        </p>
+      </div>
+    </Panel>
+  );
+}
+
+export function BetCards({ venue }: { venue?: "kalshi" | "polymarket" }) {
+  const read = useServerFn(loadBetCards);
+  // The room is kept while loading only where this device saw the part last time, so a page without it never jumps.
+  const [state, setState] = useState<{ view: CardsView | null; now: number; loading: boolean }>({ view: null, now: 0, loading: false });
+  useEffect(() => {
+    let live = true;
+    try { if (window.localStorage.getItem(SEEN_KEY) === "1") setState((s) => ({ ...s, loading: true })); } catch { /* none kept */ }
+    const get = () => read().then((view) => {
+      if (!live) return;
+      setState({ view, now: Date.now(), loading: false });
+      try { if (view) window.localStorage.setItem(SEEN_KEY, "1"); else window.localStorage.removeItem(SEEN_KEY); } catch { /* none kept */ }
+    }).catch(() => live && setState((s) => ({ ...s, view: null, loading: false })));
+    void get();
+    // A card goes stale within minutes: the picture is read again while the page is in front.
+    const t = window.setInterval(() => { if (document.visibilityState === "visible") void get(); }, 3 * 60_000);
+    return () => { live = false; window.clearInterval(t); };
+  }, [read]);
+  if (state.view) return <BetCardsPart view={state.view} venue={venue} now={state.now} />;
+  return state.loading ? <div className="min-h-64 rounded-xl border border-border bg-surface" role="status" aria-label="Reading the cards" /> : null;
+}
