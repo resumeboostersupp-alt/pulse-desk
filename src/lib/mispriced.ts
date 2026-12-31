@@ -437,6 +437,8 @@ export type LockedRow = {
   venue: string;
   title: string;
   legs: LockedLeg[];
+  /** kpm182: the listing of each leg, in the legs' order, for the line on a call-off alone (kpm177/whole.server.ts). Absent on a set kept before it. */
+  ids?: string[];
   /** What one set costs (prices and fees) and the least it pays, when known. */
   costPerSet: number | null;
   paysPerSet: number | null;
@@ -483,6 +485,7 @@ export function pairLocked(c: PairCandidate, yesLevels: Level[], noLevels: Level
       { side: "yes", label: c.yes.label, event: c.yes.event, price: yesTop ?? c.yes.price, url: c.yes.url },
       { side: "no", label: c.no.label, event: c.no.event, price: noTop ?? c.no.price, url: c.no.url },
     ],
+    ids: [c.yes.id, c.no.id],
     costPerSet: walk.outlay / walk.pairs,
     paysPerSet: 1,
     sets: walk.pairs,
@@ -528,6 +531,7 @@ export function fieldLocked(f: FieldCandidate, legs: FieldLeg[], checkedAt: stri
     venue: f.venue,
     title: f.event,
     legs: f.outcomes.map((o, i) => ({ side: "yes" as const, label: o.label, event: f.event, price: legs[i]?.ask ?? (o.ask as number), url: f.url })),
+    ids: f.outcomes.map((o) => o.id),
     costPerSet: set.costPerSet,
     paysPerSet: 1,
     sets: set.sets,

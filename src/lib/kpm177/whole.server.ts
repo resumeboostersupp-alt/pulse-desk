@@ -46,21 +46,25 @@ const kalshiEvent = (url: string): string | null => /^https:\/\/kalshi\.com\/mar
 
 /**
  * The list as it came while the switch is off; on, each row of two bets on two sites gets its line, and so does a set of bets on one site
- * (kpm178). `pairs`: the two listings of a kept set across the sites, by row key. No row, order or amount changes.
+ * (kpm178). `pairs`: the two listings of a kept set across the sites, by row key; `setListings` (kpm182): those of a set on one site, where they are
+ * kept, so that its line is told from all of its rules. No row, order or amount changes.
  */
-export async function withCallOffs(sql: Sql, part: BestBetsPart, pairs: Readonly<Record<string, { kalshi: string; polymarket: string }>> = {}): Promise<BestBetsPart> {
-  const two: Array<{ key: string; legs: Listing[] }> = [], sets: Array<{ key: string; venue: string; of: number; event: string | null }> = [];
+export async function withCallOffs(sql: Sql, part: BestBetsPart, pairs: Readonly<Record<string, { kalshi: string; polymarket: string }>> = {}, setListings: Readonly<Record<string, readonly string[]>> = {}): Promise<BestBetsPart> {
+  const two: Array<{ key: string; legs: Listing[] }> = [], sets: Array<{ key: string; venue: string; of: number; ids: readonly string[] | null; event: string | null }> = [];
   for (const r of part.rows) {
     const p = pairs[r.key];
     if (r.second && !r.setLegs.length && r.second.venue !== r.leg.venue) two.push({ key: r.key, legs: [r.leg, r.second] });
     else if (r.setLegs.length && p) two.push({ key: r.key, legs: [{ venue: "kalshi", id: p.kalshi }, { venue: "polymarket", id: p.polymarket }] });
-    else if (r.setLegs.length > 1 && !r.key.startsWith("lock-in:set:cross:")) sets.push({ key: r.key, venue: r.leg.venue, of: r.setLegs.length, event: r.leg.venue === "kalshi" ? kalshiEvent(r.leg.url) : null });
+    else if (r.setLegs.length > 1 && !r.key.startsWith("lock-in:set:cross:")) {
+      const ids = setListings[r.key]?.length === r.setLegs.length ? setListings[r.key] : null;
+      sets.push({ key: r.key, venue: r.leg.venue, of: r.setLegs.length, ids, event: !ids && r.leg.venue === "kalshi" ? kalshiEvent(r.leg.url) : null });
+    }
   }
   if ((!two.length && !sets.length) || !(await wholeOn(sql))) return part;
-  const [held, events] = await Promise.all([heldOf(sql, two.flatMap((r) => r.legs)), heldOfEvents(sql, sets.flatMap((s) => s.event ?? []))]);
+  const [held, events] = await Promise.all([heldOf(sql, [...two.flatMap((r) => r.legs), ...sets.flatMap((s) => (s.ids ?? []).map((id) => ({ venue: s.venue, id })))]), heldOfEvents(sql, sets.flatMap((s) => s.event ?? []))]);
   return { ...part, callOffs: Object.fromEntries([
     ...two.map((r) => [r.key, pairLine(r.legs.map((l) => ({ venue: l.venue, held: held.get(`${l.venue}|${l.id}`) })))]),
-    ...sets.map((s) => [s.key, oneSiteLine(s.venue, s.of, [s.event ? events.get(s.event) : undefined], s.event != null)]),
+    ...sets.map((s) => [s.key, s.ids ? oneSiteLine(s.venue, s.of, s.ids.map((id) => held.get(`${s.venue}|${id}`))) : oneSiteLine(s.venue, s.of, [s.event ? events.get(s.event) : undefined], s.event != null)]),
   ]) };
 }
 

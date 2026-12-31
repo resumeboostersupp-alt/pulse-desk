@@ -43,7 +43,7 @@ export const loadTopPicks = createServerFn({ method: "GET" }).handler(async (): 
     const held = best ? heldSets(best, Date.now()) : null;
     const shown = held && two && added ? await import("@/lib/kpm164/one.server").then((m) => m.oneShown(sql, held, added, shut)).catch(() => held) : held;
     // kpm177: a row of several bets held together says what their rules hold on a call-off; the list as it was while that switch is off.
-    const told = shown?.one ? await import("@/lib/kpm177/whole.server").then((m) => m.withCallOffs(sql, shown, added?.sets)).catch(() => shown) : shown;
+    const told = shown?.one ? await import("@/lib/kpm177/whole.server").then((m) => m.withCallOffs(sql, shown, added?.sets, added?.setListings)).catch(() => shown) : shown;
     return { view: openPicks(told ? { ...read.view, best: easy && told.one ? { ...told, easy: true as const } : told } : read.view, shut), unavailable: null };
   } catch (error) {
     return { view: null, unavailable: plainUnavailable(error, "The database did not answer.", "top-picks.functions.ts") };

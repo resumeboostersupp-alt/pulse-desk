@@ -209,7 +209,7 @@ export async function keptLocks(sql: Sql, now = Date.now()): Promise<KeptLock[]>
       const profit = num(r.profit);
       const outlay = num(r.outlay);
       if (profit == null || outlay == null) continue;
-      out.push({ kind: String(r.kind ?? ""), venue: String(r.venue ?? ""), title: String(r.title ?? ""), legs, labels: Array.isArray(r.legs) ? (r.legs as Array<Record<string, unknown>>).map((g) => String(g.label ?? "")) : [], profit, outlay, checkedAt: String(r.checkedAt ?? ""), url: String(r.url ?? ""), rule: num(r.rule), days: num(r.days), cash: num(r.cash), ...(r.kind === "cross" && k.split("|").length === 3 ? { pair: { kalshi: k.split("|")[1], polymarket: k.split("|")[2] } } : {}) });
+      out.push({ kind: String(r.kind ?? ""), venue: String(r.venue ?? ""), title: String(r.title ?? ""), legs, labels: Array.isArray(r.legs) ? (r.legs as Array<Record<string, unknown>>).map((g) => String(g.label ?? "")) : [], profit, outlay, checkedAt: String(r.checkedAt ?? ""), url: String(r.url ?? ""), rule: num(r.rule), days: num(r.days), cash: num(r.cash), ...(legs.length > 1 && Array.isArray(r.ids) && r.ids.length === legs.length && r.ids.every((x) => typeof x === "string" && x) ? { ids: r.ids as string[] } : {}), ...(r.kind === "cross" && k.split("|").length === 3 ? { pair: { kalshi: k.split("|")[1], polymarket: k.split("|")[2] } } : {}) });
     }
   }
   const gapsKept = gaps as { cross?: unknown; liveAt?: unknown } | null;

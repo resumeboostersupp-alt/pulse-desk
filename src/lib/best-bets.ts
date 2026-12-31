@@ -480,7 +480,7 @@ export function mediaStale(m: Pick<MediaIn, "at">, now: number): boolean {
 /** A kept pair that adds to under $1 but is not called a lock-in, with what differs or cannot be confirmed (kpm5). */
 export type NotLockIn = { key: string; name: string; why: string };
 
-export type LockIn = { /** The rule check of a pair of questions; absent = not checked, so not a lock-in. */ check?: PairCheck | null; kind: string; venue: string; title: string; legs: Array<{ event: string; url: string }>; labels?: string[]; rule?: number | null; profit: number; outlay: number; checkedAt: string; url: string ; /** card3: days from the check to the last leg's close (bet-value.ts KeptLock). */ days?: number | null; /** kpm164: a pair's two listings, and the exchange its Yes was bought on (bet-value.ts KeptLock). */ pair?: { kalshi: string; polymarket: string }; yesOn?: VenueId };
+export type LockIn = { /** kpm182: each leg's listing, of a set on one exchange (bet-value.ts KeptLock); no row of the list carries it. */ ids?: string[]; /** The rule check of a pair of questions; absent = not checked, so not a lock-in. */ check?: PairCheck | null; kind: string; venue: string; title: string; legs: Array<{ event: string; url: string }>; labels?: string[]; rule?: number | null; profit: number; outlay: number; checkedAt: string; url: string ; /** card3: days from the check to the last leg's close (bet-value.ts KeptLock). */ days?: number | null; /** kpm164: a pair's two listings, and the exchange its Yes was bought on (bet-value.ts KeptLock). */ pair?: { kalshi: string; polymarket: string }; yesOn?: VenueId };
 export type Paths = ReadonlyMap<string, ReadonlyArray<readonly [number, number]>>;
 
 export type BestBetsInput = {

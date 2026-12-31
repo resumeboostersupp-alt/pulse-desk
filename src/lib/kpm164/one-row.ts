@@ -33,6 +33,8 @@ export type Added = {
   apart: Apart[];
   /** By row key: the two listings of a kept pair, and where its Yes was bought (null: not kept). */
   sets: Record<string, { kalshi: string; polymarket: string; yesOn: VenueId | null }>;
+  /** kpm182: by row key, the listings of a kept set on one exchange, for its line on a call-off. No row, order or amount is made from it. */
+  setListings?: Record<string, string[]>;
   quotes: Quotes;
   /** kpm170: by listing, our own coin chance for a row whose outside figure is old. Kept always, handed to the page only while its switch is on. */
   newer?: Record<string, OwnChance>;
