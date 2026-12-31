@@ -1,6 +1,6 @@
 {
- "upTo": "2026-12-31-card18-practice-size-seasons",
- "onTheMap": 387,
+ "upTo": "2026-12-31-wx1-weather-high-source-forward",
+ "onTheMap": 388,
  "markets": [
   {
    "id": "large",
@@ -5295,7 +5295,7 @@
     "fair": 10,
     "fragile": 5,
     "unfair": 5,
-    "live": 54,
+    "live": 55,
     "notrun": 11
    },
    "strategies": [
@@ -5772,6 +5772,11 @@
     ],
     [
      "2026-12-31-card13-weather-cards-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-31-wx1-weather-high-source-forward",
      "live",
      "Our own forecast against the price"
     ],

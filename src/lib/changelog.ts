@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Weather bets: the new source is read",
+    changes: [
+      { kind: "fix", text: "Kalshi's bets on a day's highest temperature now name The Weather Company as the one who decides. Our weather record can read those rules now. Before, it would have skipped every one of them." },
+      { kind: "data", text: "We take The Weather Company's number to be the same as the National Weather Service's. We have not proved that. We will check it on January 8, 2028." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Bets easier to read, and the day limit holds",
     changes: [
       { kind: "fix", text: "Your own limit for a day now holds for the whole day. Before, it counted only the cards open at that moment, so a card that was over made room for more. No card says BET yet, so nobody was shown too much." },

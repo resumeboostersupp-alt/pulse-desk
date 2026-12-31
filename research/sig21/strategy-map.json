@@ -1,7 +1,7 @@
 {
- "upTo": "2026-12-31-card18-practice-size-seasons",
- "entries": 840,
- "strategies": 387,
+ "upTo": "2026-12-31-wx1-weather-high-source-forward",
+ "entries": 841,
+ "strategies": 388,
  "notStrategies": {
   "size": 98,
   "business": 11,
@@ -10604,6 +10604,11 @@
     [
      "2026-12-31-card13-weather-cards-forward",
      "after",
+     "running"
+    ],
+    [
+     "2026-12-31-wx1-weather-high-source-forward",
+     "score",
      "running"
     ]
    ]
