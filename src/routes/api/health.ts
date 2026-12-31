@@ -165,6 +165,8 @@ async function healthGet(request: Request): Promise<Response> {
           await import("@/lib/card5/record.server").then(async (m) => { const c = await m.buysCheck(sql); if (c) dailyChecks.push(c); }).catch(() => undefined);
           // card8: our own NFL chance, only while its record is switched on (amber only).
           await import("@/lib/card8/live.server").then(async (m) => { const c = await m.nflCheck(sql); if (c) dailyChecks.push(c); }).catch(() => undefined);
+          // card10: our own MLB chance, only while its record is switched on (amber only).
+          await import("@/lib/card10/live.server").then(async (m) => { const c = await m.mlbCheck(sql); if (c) dailyChecks.push(c); }).catch(() => undefined);
           // card2: the bookmakers' lines before the games, only while their reads are switched on (amber only).
           await import("@/lib/card2/read.server").then(async (m) => { const c = await m.readCheck(sql); if (c) dailyChecks.push(c); }).catch(() => undefined);
           const daily = { ok: dailyChecks.length > 0 && dailyChecks.every((check) => check.ok), level: dailyChecks.length ? deadManLevel(dailyChecks) : "amber", checks: dailyChecks };

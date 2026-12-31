@@ -11,7 +11,7 @@ import type { OnceEntry } from "../algo11/once.server.ts";
 import { hasColumn } from "../game-start.server.ts";
 import { KINDS, mayRead, type BuyRow, type Kind, type StartState } from "../kpm151/row.ts";
 import { feeOf } from "./card.ts";
-import { BUYS_ID, CARDS_ID, COIN_KIND, JUDGE, LINE_KIND, NBA_KINDS, NFL_KINDS, type Part } from "./kinds.ts";
+import { BUYS_ID, CARDS_ID, COIN_KIND, JUDGE, LINE_KIND, MLB_KINDS, NBA_KINDS, NFL_KINDS, type Part } from "./kinds.ts";
 import { LINE_CARDS_ID, LINE_JUDGE } from "../card2/ids.ts";
 import { COIN_CARDS_ID, COIN_JUDGE } from "../card1/ids.ts";
 import { NBA_CARDS_ID, NBA_JUDGE } from "../card7/ids.ts";
@@ -89,7 +89,7 @@ const FROM = `from bet_shown s left join bet_results r on r.venue = s.venue and 
 const NBA_SQL = `(${NBA_KINDS.map((k) => `'${k.kind}'`).join(", ")})`;
 const PART: Record<string, string> = {
   "spread-before": "s.what = 'card' and s.words->>'part' = 'spread-before'", "winner-live": "s.what = 'card' and s.words->>'part' = 'winner-live'", "total-live": "s.what = 'card' and s.words->>'part' = 'total-live'", "long-shot": "s.what = 'card' and s.words->>'part' = 'long-shot'",
-  fair: "s.what = 'buy' and s.kind = 'fair'", cross: "s.what = 'buy' and s.kind = 'cross'", ladder: "s.what = 'buy' and s.kind = 'ladder'", leans: "s.what = 'lean'", cards: `s.what = 'card' and s.kind <> '${COIN_KIND.kind}' and s.kind not in ${NBA_SQL} and s.kind not in (${NFL_KINDS.map((k) => `'${k.kind}'`).join(", ")}) and s.kind <> '${LINE_KIND.kind}'`,
+  fair: "s.what = 'buy' and s.kind = 'fair'", cross: "s.what = 'buy' and s.kind = 'cross'", ladder: "s.what = 'buy' and s.kind = 'ladder'", leans: "s.what = 'lean'", cards: `s.what = 'card' and s.kind <> '${COIN_KIND.kind}' and s.kind not in ${NBA_SQL} and s.kind not in (${[...NFL_KINDS, ...MLB_KINDS].map((k) => `'${k.kind}'`).join(", ")}) and s.kind <> '${LINE_KIND.kind}'`,
   // card1 (register 2026-12-31-card1-coin-cards-forward).
   "coin-day": "s.what = 'card' and s.words->>'part' = 'coin-day'", "coin-long-shot": "s.what = 'card' and s.words->>'part' = 'coin-long-shot'", "coin-cards": `s.what = 'card' and s.kind = '${COIN_KIND.kind}'`,
   // card7 (register 2026-12-31-card7-nba-cards-forward).

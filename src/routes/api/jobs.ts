@@ -100,6 +100,10 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=nfl-chance-make|-status|-on|-off  card8: our own chance for NFL games before the start, a record only, no card.
 //                                                 -make: twice an hour from bets5-verdicts.yml (dry=1: counts, writes nothing);
 //                                                 -status: counts only. Asks nobody. Database window only.
+//   /api/jobs?mode=mlb-chance-make|-status|-on|-off  card10: our own chance for MLB games before the start, a record only, no card.
+//                                                 -make: twice an hour from bets5-verdicts.yml; asks The Odds API for the list of games
+//                                                 (free) and the scores (at most 32 credits a month) while on (dry=1: counts, asks and
+//                                                 writes nothing); -status: counts only. Database window only.
 //   /api/jobs?mode=line-read|line-cards-make      card2: the bookmakers' lines of the games about to start, then the cards from them, called by
 //                                                 collect.yml after the lanes (dry=1: counts only, also while off; asks nobody). -on, -off
 //                                                 after either name (line-read-on, line-cards-on, ...); line-cards: counts of both, read only.
@@ -1373,6 +1377,17 @@ export const Route = createFileRoute("/api/jobs")({
             if (modeArg === "nfl-chance-make") return Response.json(await nfl.makeNfl(sql, Date.now(), { dry: params.get("dry") === "1" }), noStore);
             if (modeArg === "nfl-chance-status") return Response.json(await nfl.nflStatus(sql), noStore);
             return Response.json(await nfl.setRecord(sql, modeArg === "nfl-chance-on"), noStore);
+          }
+          if (modeArg === "mlb-chance-make" || modeArg === "mlb-chance-on" || modeArg === "mlb-chance-off" || modeArg === "mlb-chance-status") {
+            // card10 (2026-12-31-card10-mlb-before-start-forward): our own MLB chance, its record only, off until switched on. The Odds
+            // API is asked only by -make and only while the record is on. Never a result.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, mlb] = await Promise.all([import("@/lib/db"), import("@/lib/card10/live.server")]);
+            const sql = await getSql(), noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg === "mlb-chance-make") return Response.json(await mlb.makeMlb(sql, Date.now(), { dry: params.get("dry") === "1" }), noStore);
+            if (modeArg === "mlb-chance-status") return Response.json(await mlb.mlbStatus(sql), noStore);
+            return Response.json(await mlb.setRecord(sql, modeArg === "mlb-chance-on"), noStore);
           }
           if (modeArg && ["line-read", "line-read-on", "line-read-off", "line-cards", "line-cards-make", "line-cards-on", "line-cards-off"].includes(modeArg)) {
             // card2 (2026-12-31-card2-lines-on-time-rule, -line-cards-forward). line-read is the only one that may ask The Odds API,

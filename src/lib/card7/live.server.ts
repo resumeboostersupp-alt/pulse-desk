@@ -18,7 +18,7 @@ import { LIVE, RECORD_ID, RECORD_JUDGE } from "./ids.ts";
 import { chance, copyWalk, look, plainShare, RULE, seasonOf, takeDay, VERSION, type Ask, type Kind, type Played, type Seen, type Walk } from "./nba.ts";
 
 export const RECORD_SWITCH = "card7-nba-record-switch", GAMES_KEY = "card7-nba-games", RESULTS_KEY = "card7-nba-results";
-const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR, HOST = "https://api.the-odds-api.com", SPORT = "basketball_nba";
+const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR, HOST = "https://api.the-odds-api.com";
 const iso = (t: number) => new Date(t).toISOString();
 const json = <T,>(v: unknown): T | null => { try { return (typeof v === "string" ? JSON.parse(v) : (v ?? null)) as T | null; } catch { return null; } };
 export const kv = async <T,>(sql: Sql, key: string): Promise<T | null> => json<T>(((await sql.query("select value from kv where key = $1", [key])) as Array<{ value: unknown }>)[0]?.value);
@@ -39,15 +39,18 @@ export async function setRecord(sql: Sql, on: boolean) {
 // ------------------------------------------------------------------ the source
 
 type Any = Record<string, unknown>;
-const sidesOf = (x: Any): { home: string; away: string } | null => {
-  const home = nbaTeam(String(x.home_team ?? "")), away = nbaTeam(String(x.away_team ?? ""));
+/** card10: what differs from league to league: the source's name of it, where its games and scores are kept, its teams, and the fewest a side can score. */
+export type Feed = { sport: string; games: string; results: string; team: (name: string) => string | null; least: number };
+const NBA_FEED: Feed = { sport: "basketball_nba", games: GAMES_KEY, results: RESULTS_KEY, team: nbaTeam, least: 1 };
+const sidesOf = (x: Any, feed: Feed): { home: string; away: string } | null => {
+  const home = feed.team(String(x.home_team ?? "")), away = feed.team(String(x.away_team ?? ""));
   return home && away && home !== away ? { home, away } : null;
 };
 /** The games of the source's list. */
-export function gamesOf(body: unknown): { games: Game[]; unknown: string[] } {
+export function gamesOf(body: unknown, feed: Feed = NBA_FEED): { games: Game[]; unknown: string[] } {
   const games: Game[] = [], unknown: string[] = [];
   for (const x of Array.isArray(body) ? (body as Any[]) : []) {
-    const start = Date.parse(String(x?.commence_time ?? "")), t = x && sidesOf(x);
+    const start = Date.parse(String(x?.commence_time ?? "")), t = x && sidesOf(x, feed);
     if (x?.id == null || !Number.isFinite(start)) continue;
     if (!t) { unknown.push(`${String(x.away_team).slice(0, 40)} at ${String(x.home_team).slice(0, 40)}`); continue; }
     games.push({ id: String(x.id), day: easternDay(start), start, ...t });
@@ -55,11 +58,11 @@ export function gamesOf(body: unknown): { games: Game[]; unknown: string[] } {
   return { games, unknown };
 }
 /** The finished games of the source's scores. A score that cannot be read, or a level one, is no result. */
-export function finalsOf(body: unknown): Final[] {
+export function finalsOf(body: unknown, feed: Feed = NBA_FEED): Final[] {
   return (Array.isArray(body) ? (body as Any[]) : []).flatMap((x): Final[] => {
-    const start = Date.parse(String(x?.commence_time ?? "")), t = x && sidesOf(x), scores = Array.isArray(x?.scores) ? (x.scores as Any[]) : [];
+    const start = Date.parse(String(x?.commence_time ?? "")), t = x && sidesOf(x, feed), scores = Array.isArray(x?.scores) ? (x.scores as Any[]) : [];
     if (x?.completed !== true || !t || x.id == null || !Number.isFinite(start)) return [];
-    const of = (abbr: string) => { const s = scores.filter((y) => nbaTeam(String(y?.name ?? "")) === abbr), n = Number(s[0]?.score); return s.length === 1 && Number.isInteger(n) && n > 0 && n < 400 ? n : null; };
+    const of = (abbr: string) => { const s = scores.filter((y) => feed.team(String(y?.name ?? "")) === abbr), n = s[0]?.score == null || s[0].score === "" ? NaN : Number(s[0].score); return s.length === 1 && Number.isInteger(n) && n >= feed.least && n < 400 ? n : null; };
     const h = of(t.home), a = of(t.away);
     return h == null || a == null || h === a ? [] : [[String(x.id), easternDay(start), start, t.home, t.away, h, a]];
   });
@@ -71,11 +74,11 @@ export function mergeGames(old: readonly Game[], fresh: readonly Game[], now: nu
   return [...by.values()].sort((a, b) => a.start - b.start || (a.id < b.id ? -1 : 1));
 }
 
-type Get = (url: string, init?: { headers?: Record<string, string>; signal?: AbortSignal }) => Promise<Response>;
+export type Get = (url: string, init?: { headers?: Record<string, string>; signal?: AbortSignal }) => Promise<Response>;
 /** One request; the key goes in the header only and is never logged. */
-async function ask(sql: Sql, path: string, key: string, now: number, get: Get): Promise<{ body: unknown; refused: boolean }> {
+async function ask(sql: Sql, sport: string, path: string, key: string, now: number, get: Get): Promise<{ body: unknown; refused: boolean }> {
   try {
-    const r = await get(`${HOST}/v4/sports/${SPORT}/${path}`, { headers: { "x-api-key": key, Accept: "application/json", "User-Agent": "PulseDesk/1.0" }, signal: AbortSignal.timeout(8000) });
+    const r = await get(`${HOST}/v4/sports/${sport}/${path}`, { headers: { "x-api-key": key, Accept: "application/json", "User-Agent": "PulseDesk/1.0" }, signal: AbortSignal.timeout(8000) });
     if ([401, 403, 418, 429, 451].includes(r.status)) return { body: null, refused: true };
     const n = (h: string) => { const v = r.headers.get(h); return v == null || !Number.isFinite(Number(v)) ? null : Number(v); };
     await noteProviderQuota(sql, "the-odds-api", { used: n("x-requests-used"), remaining: n("x-requests-remaining") }, now);
@@ -93,24 +96,24 @@ export function resultsDue(r: KeptResults, games: readonly Game[], now: number):
   return now - last >= LIVE.resultsEveryH * HOUR + 12 * HOUR || (now - last >= LIVE.resultsEveryH * HOUR - HOUR && hour >= 8 && hour < 17);
 }
 
-async function readSource(sql: Sql, now: number, get: Get): Promise<{ games: KeptGames; results: KeptResults; requests: number; note: string }> {
-  const month = iso(now).slice(0, 7), games = (await kv<KeptGames>(sql, GAMES_KEY)) ?? { at: null, games: [] }, results = (await kv<KeptResults>(sql, RESULTS_KEY)) ?? { at: null, games: [], credits: { month, n: 0 }, holes: 0, missed: {} };
+export async function readSource(sql: Sql, now: number, get: Get, feed: Feed = NBA_FEED): Promise<{ games: KeptGames; results: KeptResults; requests: number; note: string }> {
+  const month = iso(now).slice(0, 7), games = (await kv<KeptGames>(sql, feed.games)) ?? { at: null, games: [] }, results = (await kv<KeptResults>(sql, feed.results)) ?? { at: null, games: [], credits: { month, n: 0 }, holes: 0, missed: {} };
   if (results.credits.month !== month) results.credits = { month, n: 0 };
   const out = { games, results, requests: 0, note: "" }, key = oddsApiKey();
   if (!key) return { ...out, note: "no key for The Odds API here" };
   if (games.pausedAt != null && now - games.pausedAt < DAY) return { ...out, note: "The Odds API refused within the last day; not asked" };
   if (now - Math.max(Date.parse(games.at ?? "") || 0, games.tried ?? 0) >= LIVE.listEveryH * HOUR) {
     out.requests++;
-    const r = await ask(sql, "events?dateFormat=iso", key, now, get);
-    if (r.refused) { await put(sql, GAMES_KEY, { ...games, pausedAt: now }); return { ...out, note: "The Odds API refused; it is not asked for a day" }; }
+    const r = await ask(sql, feed.sport, "events?dateFormat=iso", key, now, get);
+    if (r.refused) { await put(sql, feed.games, { ...games, pausedAt: now }); return { ...out, note: "The Odds API refused; it is not asked for a day" }; }
     if (Array.isArray(r.body)) {
-      const f = gamesOf(r.body);
+      const f = gamesOf(r.body, feed);
       out.games = { at: iso(now), games: mergeGames(games.games, f.games, now), ...(f.unknown.length ? { unknown: f.unknown.slice(0, 10) } : {}) };
-      await put(sql, GAMES_KEY, out.games);
+      await put(sql, feed.games, out.games);
     } else {
       // Not read: the next try waits its turn too, so that four tries a day is the most.
       out.games = { ...games, tried: now };
-      await put(sql, GAMES_KEY, out.games);
+      await put(sql, feed.games, out.games);
       out.note = "the list of games could not be read";
     }
   }
@@ -121,18 +124,18 @@ async function readSource(sql: Sql, now: number, get: Get): Promise<{ games: Kep
     results.credits.n += took;
     if (took === LIVE.creditsARead) {
       out.requests++;
-      const r = await ask(sql, "scores/?daysFrom=3&dateFormat=iso", key, now, get);
-      if (r.refused) { await put(sql, GAMES_KEY, { ...out.games, pausedAt: now }); out.note = "The Odds API refused; it is not asked for a day"; }
+      const r = await ask(sql, feed.sport, "scores/?daysFrom=3&dateFormat=iso", key, now, get);
+      if (r.refused) { await put(sql, feed.games, { ...out.games, pausedAt: now }); out.note = "The Odds API refused; it is not asked for a day"; }
       if (Array.isArray(r.body)) {
         const had = new Set(results.games.map((g) => g[0]));
         // The answer reaches three days back: a longer wait may have lost games.
         if (results.at && now - Date.parse(results.at) > 3 * DAY) results.holes++;
-        results.games.push(...finalsOf(r.body).filter((g) => !had.has(g[0])));
+        results.games.push(...finalsOf(r.body, feed).filter((g) => !had.has(g[0])));
         results.games.sort((a, b) => a[2] - b[2] || (a[0] < b[0] ? -1 : 1));
         results.at = iso(now);
       }
     } else out.note = "the month's or the day's share of The Odds API is used up; the scores wait";
-    await put(sql, RESULTS_KEY, results);
+    await put(sql, feed.results, results);
   }
   return out;
 }
@@ -158,7 +161,7 @@ export type Now = { at: number; games: KeptGames; results: KeptResults; /** game
 export const TOO_FEW = `a team has fewer than ${RULE.games} results read`, STALE = "the finished scores are over four days old", OLD_LIST = "the list of games is over 12 hours old";
 
 /** The open winner, spread and total bets stored for a league in the last 12 hours, with the newest price held of each. */
-export async function storedBets(sql: Sql, now: number, league: "NBA" | "NFL" = "NBA"): Promise<Quoted[]> {
+export async function storedBets(sql: Sql, now: number, league: "NBA" | "NFL" | "MLB" = "NBA"): Promise<Quoted[]> {
   const [{ readShut }, { newestAll }] = await Promise.all([import("@/lib/shut-markets.server"), import("@/lib/bets-board.server")]);
   const [rows, newest, shut] = await Promise.all([
     sql.query(`select venue, id, event, outcome, other, url, price::float8 as price, bid::float8 as bid, ask::float8 as ask, bid_size::float8 as bid_size, ask_size::float8 as ask_size, fee_rate::float8 as fee_rate, seen_at from bets

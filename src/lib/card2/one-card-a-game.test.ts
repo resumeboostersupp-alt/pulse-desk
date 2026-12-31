@@ -5,7 +5,9 @@ import assert from "node:assert/strict";
 import { teamsFor } from "../bet-media/teams.ts";
 import { nickOf } from "../card7/bets.ts";
 import { nickOf as nflNick } from "../card8/cards.ts";
-import { NFL_KINDS } from "../kpm157/kinds.ts";
+import { mlbTeam, nickOf as mlbNick } from "../card10/bets.ts";
+import { START } from "../card10/fit.ts";
+import { MLB_KINDS, NFL_KINDS } from "../kpm157/kinds.ts";
 import { TEAMS } from "../nfl-data.ts";
 import { gameOfCard } from "./cards.ts";
 import { lineGame } from "./games.ts";
@@ -34,6 +36,22 @@ test("every NFL team: a football card, once opened, comes to the bookmakers' gam
   NFL_NAMES.forEach((home, i) => {
     const away = NFL_NAMES[(i + 7) % 32], nick = (n: string) => nicks.find((k) => n.endsWith(` ${k}`)) ?? "?", line = lineGame({ league: "NFL", home, away, start });
     for (const { kind } of NFL_KINDS) { const card = gameOfCard({ kind, event: `${nick(away)} at ${nick(home)}`, startsAt: start }); if (!line || card !== line) bad.push(`${away} at ${home}, ${kind}: ${card} against ${line}`); }
+  });
+  assert.deepEqual(bad, []);
+});
+
+const MLB_NAMES = "Arizona Diamondbacks,Athletics,Atlanta Braves,Baltimore Orioles,Boston Red Sox,Chicago Cubs,Chicago White Sox,Cincinnati Reds,Cleveland Guardians,Colorado Rockies,Detroit Tigers,Houston Astros,Kansas City Royals,Los Angeles Angels,Los Angeles Dodgers,Miami Marlins,Milwaukee Brewers,Minnesota Twins,New York Mets,New York Yankees,Philadelphia Phillies,Pittsburgh Pirates,San Diego Padres,San Francisco Giants,Seattle Mariners,St. Louis Cardinals,Tampa Bay Rays,Texas Rangers,Toronto Blue Jays,Washington Nationals".split(",");
+/** As Kalshi writes the city, where two teams share one. */
+const MLB_CITY: Record<string, string> = { "Chicago Cubs": "Chicago C", "Chicago White Sox": "Chicago WS", "Los Angeles Angels": "Los Angeles A", "Los Angeles Dodgers": "Los Angeles D", "New York Mets": "New York M", "New York Yankees": "New York Y", Athletics: "A's" };
+test("every MLB team, by nickname, by city and by both: one team, and a baseball card, once opened, comes to the bookmakers' game", () => {
+  const start = "2027-06-12T23:10:00Z", bad: string[] = [], abbrs = MLB_NAMES.map((n) => mlbTeam(n));
+  assert.deepEqual([new Set(abbrs).size, abbrs.includes(null), abbrs.filter((a) => !START.teams[a!])], [30, false, []]);
+  MLB_NAMES.forEach((home, i) => {
+    const nick = mlbNick(abbrs[i]!)!, city = MLB_CITY[home] ?? home.slice(0, home.length - nick.length - 1), k = (i + 7) % 30, away = MLB_NAMES[k];
+    for (const name of [nick, city]) if (mlbTeam(name) !== abbrs[i]) bad.push(`${name}: ${mlbTeam(name)}, not ${abbrs[i]}`);
+    const line = lineGame({ league: "MLB", home, away, start });
+    // The second game of the same day comes to the same game: together they get one card at most.
+    for (const { kind } of MLB_KINDS) for (const at of [start, "2027-06-12T17:05:00Z"]) { const card = gameOfCard({ kind, event: `${mlbNick(abbrs[k]!)} at ${nick}`, startsAt: at }); if (!line || card !== line) bad.push(`${away} at ${home}, ${kind}: ${card} against ${line}`); }
   });
   assert.deepEqual(bad, []);
 });
