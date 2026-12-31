@@ -85,10 +85,11 @@ the results come years later.
 |---|---|---|---|---|---|
 | no card (page 1) | 144 | 142 | under one screen | same | |
 | 1 card (page 4) | 176 | 198 | 844 | 849 | |
+| 1 card with a BUY and a low price (page 5) | 201 | 262 | 849 | 1,037 | |
 | 3 cards (page 9) | 431 | 560 | 1,763 | 2,301 | 503 pixels, before about 1,100 |
 | 8 cards (page 10) | 1,106 | 1,244 | 4,262 | 5,087 | 870 pixels, before about 3,600 |
 
-**So the page did get longer: in height by a fifth (8 cards) to a third (3 cards).** What a visitor needs first now stands in one screen; the rest is below it. To make the page shorter as well, the cards below
+**So the page did get longer: in height by a fifth (8 cards) to a third (3 cards), and one card with every extra sentence by a fifth.** What a visitor needs first now stands in one screen; the rest is below it. To make the page shorter as well, the cards below
 the list would have to be folded where there are four or more. That changes the card the owner liked, so it is left to the owner.
 
 Drawn at 390 and 1280 pixels, light and dark: nothing runs off the side; each line is at least 44 pixels high; a tap puts the card at the top and leaves the address as it was.
