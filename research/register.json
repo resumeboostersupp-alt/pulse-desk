@@ -22140,6 +22140,62 @@
       "multipleTesting": "No new cell: dates already judged, the same rules.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-tests3d-bollinger-squeeze-tests-on-traded-prices'.",
       "entered": "2026-12-31 by the tests3-d builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-card18-practice-size-seasons",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T11:17Z",
+      "family": "card18-2026-12-31",
+      "strategyMap": "rule",
+      "planItem": "The owner, 2026-12-30: 'tell me what to bet on and how much for any bet'; 'You need to make it very easy to understand as well'. Rounds 19 to 24 of the card program: is the practice amount on a bet card a sound one, for one card and for several at once? Entered alone, before either program was written and before any season was made up.",
+      "describes": "DESCRIPTIVE about the market, with bars for our own rule: made-up seasons only. No price, outcome or later state of a real contract is read. A pass says nothing about whether any card makes money.",
+      "ruleTestedFirst": "The present rule of 2026-12-31-kpm159-bet-card-rule, unchanged: a quarter of the Kelly amount from the near end of our range, at most 5% of the made-up $100 a bet (1% at 20 cents or less), 5% an event, 15% a day (5% for coins), whole shares. Each kind of card has a made-up $100 of its own, and the amount is always out of $100, whatever was won or lost before.",
+      "season": {
+        "length": "26 weeks of 7 days. Every kind is in play every day.",
+        "cardsADay": "Poisson, the middle guesses of research/card15/assume.json: hockey 0.75 at prices of 21 to 80 cents and 0.75 at 3 to 80; coins 0.7 at 21 to 80 and 0.3 at 3 to 19; weather 1.4 at 3 to 19; NBA 3.0 at 21 to 80; bookmakers' odds 0.12 at 21 to 80. About 7 a day in all. Prices are whole cents, each as likely. The cards of a day come in random order.",
+        "range": "Our chance lies 8 points from the near end (weather 7). The near end leaves 2 cents after the fee, as the rule asks, plus a random part with a mean of 3 points (exponential; a guess, since no card has been counted yet). No near end above 0.97 and no chance above 0.98.",
+        "price": "The asking price; the middle between buying and selling is 1.5 cents lower, 1 cent lower at 20 cents or less. Fee: Kalshi's standard one. Shares for sale never run out.",
+        "money": "Starts at $100. A card is paid only if the money left covers it. All cards of a day are settled at its end.",
+        "luck": "The cards of one kind and day share a part of their luck: 0.05 of it, coins 0.5 (card15's figures), by one common normal draw."
+      },
+      "worlds": {
+        "right": "Our chance is right.",
+        "half": "Slightly too high: only half of the distance between the middle price and our chance is real.",
+        "quarter": "Too sure of itself: a quarter of it is real, which about pays the costs.",
+        "nothing": "Our chance is worth nothing: the middle price is right, and we pay the fee and half the gap.",
+        "worse": "Others know more: the truth is 2 points below the middle price. Reported, no bar."
+      },
+      "together": "Every world is run a second time with cards that hang together: hockey and NBA cards come in threes on one game that win or lose as one (one after the other, the same number of cards), and half of each day's luck is shared inside every kind.",
+      "pots": "A: each kind alone with its own $100, as the rule says. B: all kinds paid from one $100. B is what a visitor would do: every card says 'out of a made-up $100' and the page nowhere says that each kind has its own.",
+      "measured": "For each world and pot: the middle result, the worst tenth, the chance that at the end of some day $50 or less is left, the middle of the longest losing runs, the most spent in a day.",
+      "bars": {
+        "note": "All must hold for each kind in A and for B, without and with cards that hang together, in both programs.",
+        "right": "Middle result at least $100, worst tenth at least $75, $50 or less in at most 1 of 100 seasons.",
+        "half": "$50 or less in at most 5 of 100.",
+        "quarter": "$50 or less in at most 10 of 100.",
+        "nothing": "$50 or less in at most 20 of 100, and a middle result of at least $70.",
+        "limits": "Never more than $5 on one event nor more than $15 in one day out of any one $100."
+      },
+      "ifItPasses": "Nothing changes. 'It is sound' is a full result.",
+      "ifItMisses": {
+        "order": "These are tried in this order on the same made-up seasons, and the first that meets every bar is taken. No other is tried.",
+        "one": "All kinds share one made-up $100: at most $15 a day over all of them, $5 an event, the same amount a bet as today, and a limit for the week (Monday to Sunday, New York) of $30, $25, $20, $15 or $10: the highest that passes.",
+        "two": "The same with at most $2 a bet ($1 at 20 cents or less), the week again $30, $25, $20, $15, $10.",
+        "three": "The same with at most $1 a bet, the week again $30, $25, $20, $15, $10.",
+        "none": "If none passes, the rule stays, the note says so, and the owner decides.",
+        "alone": "The rule taken is also run for each kind alone, for a visitor who follows one kind only; the same bars."
+      },
+      "twoPrograms": "The first in JavaScript, 2,000 seasons a world, with the site's own function for the amount (src/lib/kpm157/card.ts). The second in Python, 1,000 seasons, written from this entry with its own random numbers and its own sum of the amount. They must agree within 4 points on each chance of $50 or less and within $6 or 6% on each middle result and worst tenth, whichever is wider; and to the cent on the amount of 3,000 made-up cards. The second runs the present rule, the rule taken and the one tried just before it.",
+      "alsoReported": "No bar: half and twice the cards a day; a random part with a mean of 1 and of 8 points; how many cards at 20 cents or less lose; how long money is tied up, from the rule alone (every open kind ends within about a day and a half).",
+      "newVersion": "A new rule is only shown, never written: it lowers the practice amount a visitor sees for cards first shown after its own switch is turned on. Cards shown before keep their amount and count as used. The table bet_shown, the amounts in it, which cards are made, the running judges and their practice curve stay as they are. No card and no BUY is dropped, hidden, renamed or moved. A card whose amount is lowered says why in at most eight words.",
+      "realMoney": "$0 on every card, as before. Nothing here opens it. Should a kind ever pass its own test, the amounts out of a visitor's own budget, which stays on the device, may be lowered by the same limit and never raised.",
+      "expected": "Written before any season was run, from sums on paper. The present rule passes in the worlds 'right' and 'half' for each kind alone. It misses the bar in 'nothing': alone for the NBA (more than half of the seasons fall to $50), hockey and weather (a third to a half), not for coins and the bookmakers' odds. With one $100 for all kinds it misses clearly: in 'nothing' nearly every season falls to $50, and on about half of the days more than $15 is spent. The cause is the number of cards, not the amount of one. A week limit is needed; $10 a week with today's amount a bet, or $15 with $2 a bet. In 'right' the limit costs most of the made-up gain. Of cards at 20 cents or less more than 8 in 10 lose, unless our chance is right (then about 8 in 10).",
+      "unchanged": "Every running entry, record, judge, bar and day.",
+      "multipleTesting": "No tested part: nothing about any market is claimed.",
+      "effective": "Only while its own switch is on. Off when the code is deployed.",
+      "display": "With the switch on: the lowered amounts, one line that all cards share one made-up $100, and what made-up winters did to it. The closed card keeps its four short lines.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card18-practice-size-seasons'.",
+      "entered": "2026-12-31 by the card18 builder."
     }
   ]
 }
