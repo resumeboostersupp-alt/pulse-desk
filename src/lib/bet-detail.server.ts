@@ -12,6 +12,7 @@ import { loadRefusals, saveRefusals } from "@/lib/bets.server";
 import { DETAIL_TICKERS_SQL, fromBatch, tickerBatches, type KalshiBatch } from "@/lib/audit17/kalshi-batch";
 import { bookFacts, emptyBook, priceMoment } from "@/lib/game-start";
 import { startsFor } from "@/lib/game-start.server";
+import { shownTerms } from "@/lib/kpm177/shown.server";
 import { clashes, kalshiTerms, pairKind, pairParts, polymarketTerms, storedTerms, type Terms } from "@/lib/bet-terms";
 import { sameSource } from "@/lib/best-price";
 import { readSpan } from "@/lib/quote-age";
@@ -191,7 +192,7 @@ async function addTerms(sql: Sql, out: BetDetail, lead: DetailOutcome, event: st
       const g = got.find((x) => x.venue === venue);
       return g ? storedTerms(venue, g.rule, g.terms) : null;
     };
-    out.terms ??= at(out.venue);
+    out.terms ??= (await shownTerms(sql, out.venue))(at(out.venue));
     out.termsOf = lead.outcome;
     out.clash = clashes({ event, outcome: lead.outcome, closesAt: lead.closesAt }, out.terms).map((c) => c.words);
     const there = twin ? at(twin.venue) : null;
@@ -341,7 +342,7 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
       }
       const rule = byId.get(lead.id) ?? list[0];
       out.rules = [rule?.rules_primary, rule?.rules_secondary].filter((x) => typeof x === "string" && x).join(" ").slice(0, 1500);
-      if (rule) out.terms = kalshiTerms(rule);
+      if (rule) out.terms = withMarks ? (await shownTerms(sql, "kalshi"))(kalshiTerms(rule), rule) : kalshiTerms(rule); // kpm177: more only for a page, while its switch is on
       // The month of price is extra: if it fails, the quotes above still stand.
       // audit15: read only when a person opens the question (withMarks). The collector's outside record (outside-ledger
       // markOutside, 10 Kalshi questions a run) uses the quotes, rules and close alone, and these two extras were about
@@ -398,7 +399,7 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
       }
       const rule = byId.get(lead.id) ?? markets[0];
       out.rules = typeof rule?.description === "string" ? rule.description.replace(/\s+/g, " ").trim().slice(0, 1500) : "";
-      if (rule) out.terms = polymarketTerms(rule);
+      if (rule) out.terms = withMarks ? (await shownTerms(sql, "polymarket"))(polymarketTerms(rule), rule) : polymarketTerms(rule);
       const schedule = rule?.feeSchedule as { rate?: number; exponent?: unknown } | undefined;
       const costed = schedule?.exponent == null || Number(schedule.exponent) === 1;
       if (rule?.feesEnabled === true && typeof schedule?.rate === "number" && Number.isFinite(schedule.rate) && schedule.rate > 0 && schedule.rate < 1 && !costed) {

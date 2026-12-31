@@ -1,6 +1,8 @@
 // The words of "Before you trust this bet" (kpm4): what a listing's kept terms say, line by line, and which points they do
 // not cover. Kept apart from the reader (bet-terms.ts) so a page loads the words and not the reading. Pure.
 
+import { GAME_BET, namesOf, PLAYER_BET, pointLabel, type Point } from "./rule-points.ts";
+
 /** Raised when the reading below changes what it would keep; stored terms of another number are read again. */
 export const TERMS_V = 1;
 
@@ -32,6 +34,9 @@ export type Terms = {
   /** algo28: two more times from the same answers, kept to be measured beside known starts. No page and no count uses either as a start: Kalshi's occurrence time, Polymarket's game start time. */
   occ?: string;
   game?: string;
+  /** kpm177, only while its switch is on: the rule's other sentences on overtime, a tie, a move, a call-off or someone who does not play; `all` when none of them was left out. */
+  more?: string[];
+  all?: true;
 };
 
 const one = (s: unknown): string => (typeof s === "string" ? s.replace(/\s+/g, " ").trim() : "");
@@ -104,5 +109,21 @@ export function termLines(t: Terms): { lines: TermLine[]; unsaid: string[] } {
   else if (t.can != null) lines.push({ name: "Can it close early", text: t.can ? "Yes, Kalshi marks it as one that can close before its stated time." : "No, by Kalshi's own mark on the listing." });
   else unsaid.push("whether it can close early");
   if (t.part) put("When a share pays part of $1", t.part, "");
-  return { lines, unsaid };
+  return t.all || t.more ? withMore(t, lines, unsaid) : { lines, unsaid };
+}
+
+/** kpm177: the added sentences under the points they speak of, and the silences told by the same reading; a silence only where the whole rule was read. */
+function withMore(t: Terms, lines: TermLine[], unsaid: string[]): { lines: TermLine[]; unsaid: string[] } {
+  const held = [t.must, t.tie, t.off, t.gap, t.early, t.part, ...(t.more ?? [])];
+  const said = new Set<Point>(held.flatMap(namesOf));
+  for (const s of t.more ?? []) lines.push({ name: pointLabel(namesOf(s)), text: s, quoted: true });
+  const left = unsaid.filter((u) => !(u === "a tie" && said.has("tie")) && !(u === "an event called off or moved" && (said.has("moved") || said.has("off"))));
+  if (t.all) {
+    const must = t.must ?? "", game = GAME_BET.test(must);
+    if (game && !said.has("over")) left.push("overtime");
+    if (game && said.has("moved") && !said.has("off")) left.push("a game called off for good");
+    if (game && said.has("off") && !said.has("moved")) left.push("a game moved to another day");
+    if (game && PLAYER_BET.test(must) && !said.has("out")) left.push("a player who does not play");
+  }
+  return { lines, unsaid: left };
 }

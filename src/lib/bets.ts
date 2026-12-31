@@ -2,6 +2,7 @@
 // outcome that can be bought, with the price of "yes" between 0 and 1. Pure,
 // so the awkward parts of each feed are tested here and nowhere else.
 import { kalshiTerms, polymarketTerms, type Terms } from "./bet-terms.ts";
+import { storedPoints } from "./kpm177/points.ts";
 
 
 /**
@@ -295,8 +296,8 @@ const termsField = (t: Terms | null): { terms?: Terms } => (t ? { terms: t } : {
 type KalshiMarket = Record<string, unknown>;
 type KalshiEvent = { event_ticker?: string; series_ticker?: string; title?: string; sub_title?: string; category?: string; mutually_exclusive?: boolean; markets?: KalshiMarket[] };
 
-/** One Kalshi event's open markets as bets. Markets nobody has quoted or traded are left out. */
-export function fromKalshi(event: KalshiEvent): Bet[] {
+/** One Kalshi event's open markets as bets. Markets nobody has quoted or traded are left out. `points`: the time now while kpm177's switch is on (more of a game's rule is kept in its terms); absent, nothing differs. */
+export function fromKalshi(event: KalshiEvent, points?: number): Bet[] {
   const out: Bet[] = [];
   const title = clean(event.title);
   if (!event.event_ticker || !title) return out;
@@ -351,6 +352,8 @@ export function fromKalshi(event: KalshiEvent): Bet[] {
         return kalshiDayMove(bid, ask, unit(m.previous_yes_bid_dollars), unit(m.previous_yes_ask_dollars));
       })(),
     });
+    const last = out[out.length - 1];
+    if (points != null && last) out[out.length - 1] = storedPoints(last, m, points);
   }
   return out.filter((bet) => bet.id);
 }
@@ -366,7 +369,7 @@ function polyCategory(tags: Array<{ label?: string }> | undefined): string {
 }
 
 /** One Polymarket event's open yes-or-no markets as bets. The price is for the first outcome, which is "Yes". */
-export function fromPolymarket(event: PolyEvent): Bet[] {
+export function fromPolymarket(event: PolyEvent, points?: number): Bet[] {
   const out: Bet[] = [];
   const title = clean(event.title);
   if (event.id == null || !title) return out;
@@ -431,6 +434,8 @@ export function fromPolymarket(event: PolyEvent): Bet[] {
         return change != null && Math.abs(change) <= 1 ? change : null;
       })(),
     });
+    const last = out[out.length - 1];
+    if (points != null && last) out[out.length - 1] = storedPoints(last, m, points);
   }
   return out.filter((bet) => bet.id);
 }

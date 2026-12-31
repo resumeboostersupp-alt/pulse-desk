@@ -29,8 +29,10 @@ export async function rulesOf(sql: Sql, cards: readonly Pick<Card, "venue" | "id
   const one = [...new Map(cards.map((c) => [`${c.venue}|${c.id}`, c])).entries()];
   if (!one.length) return { lines: {}, held: 0 };
   const rows = (await sql.query(`select r.venue, r.id, r.rule, to_jsonb(r)->'terms' as terms from unnest($1::text[], $2::text[]) as x(venue, id) join bet_rules r on r.venue = x.venue and r.id = x.id`, [one.map(([, c]) => c.venue), one.map(([, c]) => c.id)])) as Array<{ venue: string; id: string; rule: string | null; terms: unknown }>;
+  // kpm177: tells a silent rule from one we cut, only while its own switch is on.
+  const tell = await import("../kpm177/whole.server.ts").then((m) => m.wholeOn(sql)).catch(() => false);
   const held = new Map(rows.map((r): [string, HeldRule] => [`${r.venue}|${r.id}`, { rule: r.rule, terms: storedTerms(r.venue, r.rule, r.terms) }]));
-  return { lines: Object.fromEntries(one.map(([k, c]) => [k, ruleLine(kindOf(c), c.venue, held.get(k))])), held: held.size };
+  return { lines: Object.fromEntries(one.map(([k, c]) => [k, ruleLine(kindOf(c), c.venue, held.get(k), tell)])), held: held.size };
 }
 /** The page's picture with the easier words and the rules; as it came while the switch is off. */
 export async function withEasy(sql: Sql, view: CardsView): Promise<CardsView> {
