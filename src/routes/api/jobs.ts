@@ -1329,6 +1329,16 @@ export const Route = createFileRoute("/api/jobs")({
             if (modeArg !== "best-one") await reading.setSwitch(sql, one.ONE_SWITCH_KEY, modeArg === "best-one-on");
             return Response.json(await one.oneStatus(sql), { headers: { "cache-control": "no-store" } });
           }
+          if (modeArg === "best-newer" || modeArg === "best-newer-on" || modeArg === "best-newer-off") {
+            // kpm170: rows of Best bets whose only outside figure is old: counts by source, and our own coin chance for them behind
+            // its switch. Stored values only: no exchange is asked, no ending of a bet is read.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, reading, one, newer] = await Promise.all([import("@/lib/db"), import("@/lib/kpm156/reading.server"), import("@/lib/kpm164/one.server"), import("@/lib/kpm170/newer.server")]);
+            const sql = await getSql();
+            if (modeArg !== "best-newer") await reading.setSwitch(sql, newer.NEWER_SWITCH_KEY, modeArg === "best-newer-on");
+            return Response.json(await one.newerStatus(sql), { headers: { "cache-control": "no-store" } });
+          }
           if (modeArg === "bet-cards" || modeArg === "bet-cards-make" || modeArg === "bet-cards-on" || modeArg === "bet-cards-off") {
             // kpm157, kpm159: "What to bet on" and the record of what was shown. bet-cards: counts by kind and why the others have
             // no card, read only; -make: the half-hourly step of bets5-verdicts.yml (dry=1 works out the counts and writes

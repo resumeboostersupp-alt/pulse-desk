@@ -4,7 +4,7 @@
 // would make it wrong and how each venue settles it. Matched questions that are not the same bet sit in a closed
 // fold. Every rule is in src/lib/best-bets.ts; this file only draws the stored picture. Display only: no stake, no
 // number of shares, no order, and firm wording only once a reason's registered test has passed.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadBestBetDrawer, type BestBetDrawer } from "@/lib/best-bets.functions";
 import { BEST_BETS_RULE, BEST_SHOWN_FIRST, REASON_LABEL, REASON_WHAT, glanceCost, groupByEvent, priceLine, cheapOrderLine, rankingText, shownBestRows, type BestBet, type BestBetsPart, type Leg, type ReasonType, type RuleSide, type SetAside } from "@/lib/best-bets";
@@ -29,6 +29,7 @@ import { Terms } from "@/components/plain/term";
 import { plainBestBet } from "@/lib/plain/say-b";
 import { trustBadgeOfState } from "@/lib/plain/trust";
 import { faceOf, RECORD_LINE } from "@/lib/kpm164/words";
+import { countLine, LOSE_ALL, ORDER_LINE, SHARE_LINE, shortOf } from "@/lib/kpm170/short";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const cents = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(1)}¢`);
@@ -165,25 +166,68 @@ function Face({ r, now }: { r: BestBet; now: number }) {
   );
 }
 
+/** kpm170: a row told short: the bet, where, the most to pay and one word on how sure; a tap opens the rest under it. */
+function ShortRow({ r, now, onOpen }: { r: BestBet; now: number; onOpen: () => void }) {
+  const s = shortOf(r, now)!, wait = rowWaitWords(r, now);
+  return (
+    <li className="border-t border-border first:border-t-0">
+      <details data-row="">
+        <summary className="cursor-pointer list-none px-4 py-2 text-sm [&::-webkit-details-marker]:hidden" suppressHydrationWarning>
+          <span className="flex items-baseline gap-x-2">
+            <span className="num text-muted">#{r.rank}</span>
+            <span className="min-w-0 flex-1 font-semibold">{s.pick} <RuleMark clash={r.clash} /></span>
+            <span className={`shrink-0 text-xs ${s.sure === "Failed its test" ? "text-warn" : "text-muted"}`} data-sure="">{s.sure}</span>
+          </span>
+          <span className="detail-only flex flex-wrap items-baseline gap-x-2">
+            <Pill tone={REASON_TONE[r.reason.type]} title={REASON_WHAT[r.reason.type]}>{r.reason.label}</Pill>
+            <strong>{r.lead}</strong>
+            {r.stale && <span className="rounded-full border border-warn/50 px-2 py-0.5 text-xs font-medium text-warn">stale quote</span>}
+          </span>
+          <span className="block" data-where="" suppressHydrationWarning>{s.where}</span>
+          <span className="flex items-baseline gap-x-2">
+            <span className={`min-w-0 flex-1 font-medium ${s.dear ? "text-warn" : ""}`} data-limit="" suppressHydrationWarning>{s.limit}</span>
+            <span className="shrink-0 text-xs text-primary">Why <span aria-hidden="true" className="fold-chev">›</span></span>
+          </span>
+          {wait ? <span className="block text-xs" data-wait="" suppressHydrationWarning>{wait}</span> : null}
+          {s.notes.map((n) => <span key={n} className="block text-xs text-warn" data-note="" suppressHydrationWarning>{n}</span>)}
+        </summary>
+        <div className="px-4 pb-3">
+          <Face r={r} now={now} />
+          <div className="detail-only mt-1 space-y-1">
+            <RowBody r={r} />
+          </div>
+          {r.clash?.length ? <p className="mt-1 text-xs text-warn" data-rule-clash="">{r.clash.join(" ")}</p> : null}
+          <CheapLeg r={r} />
+          <MoreButton r={r} onOpen={onOpen} />
+        </div>
+      </details>
+    </li>
+  );
+}
+
+const MoreButton = ({ r, onOpen }: { r: BestBet; onOpen: () => void }) => (
+  <button type="button" data-best={r.key} aria-haspopup="dialog" onClick={onOpen} className="mt-1 min-h-11 text-xs text-primary hover:underline sm:min-h-8">
+    Media, experts against the public, and the outside view of this outcome →
+  </button>
+);
+
 function Row({ r, now, onOpen }: { r: BestBet; now: number; onOpen: () => void }) {
   return (
     <li className="border-t border-border px-4 py-3 first:border-t-0">
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className="num text-muted">#{r.rank}</span>
-        <span className={r.one ? "detail-only" : undefined}><Pill tone={REASON_TONE[r.reason.type]} title={REASON_WHAT[r.reason.type]}>{r.reason.label}</Pill></span>
-        <strong className={r.one ? "detail-only" : undefined}>{r.lead}</strong>
-        <span className={r.one ? "font-semibold" : "font-medium"}>{r.outcome || (r.setLegs.length ? "the whole set" : "this question, yes or no")}</span>
+        <span><Pill tone={REASON_TONE[r.reason.type]} title={REASON_WHAT[r.reason.type]}>{r.reason.label}</Pill></span>
+        <strong>{r.lead}</strong>
+        <span className="font-medium">{r.outcome || (r.setLegs.length ? "the whole set" : "this question, yes or no")}</span>
         <span className="detail-only"><Pill tone={r.tested.badge === "Passed" ? "up" : r.tested.badge === "Did not pass" ? "down" : "muted"} dot title={r.tested.record}>{r.tested.badge}</Pill></span>
         <RuleMark clash={r.clash} />
-        {r.stale && <span className={`${r.one ? "detail-only " : ""}rounded-full border border-warn/50 px-2 py-0.5 text-xs font-medium text-warn`}>stale quote</span>}
+        {r.stale && <span className="rounded-full border border-warn/50 px-2 py-0.5 text-xs font-medium text-warn">stale quote</span>}
       </div>
       {/* Simple: what it says, what it means, how much to trust it, and what would make it wrong. Detailed: every line, as before. */}
-      {r.one ? <Face r={r} now={now} /> : (
-        <div className="simple-only mt-1 space-y-1">
-          <Plain line={plainOf(r)} compact />
-          <p className="text-xs"><span className="font-medium">What would make it wrong:</span> <Terms text={r.wrongIf} /></p>
-        </div>
-      )}
+      <div className="simple-only mt-1 space-y-1">
+        <Plain line={plainOf(r)} compact />
+        <p className="text-xs"><span className="font-medium">What would make it wrong:</span> <Terms text={r.wrongIf} /></p>
+      </div>
       <div className="detail-only mt-1 space-y-1">
         <RowBody r={r} />
       </div>
@@ -191,9 +235,7 @@ function Row({ r, now, onOpen }: { r: BestBet; now: number; onOpen: () => void }
       {r.clash?.length ? <p className="mt-1 text-xs text-warn" data-rule-clash="">{r.clash.join(" ")}</p> : null}
       {rowWaitWords(r, now) ? <p className="mt-1 text-sm font-medium" data-wait="">{rowWaitWords(r, now)}</p> : null}
       <CheapLeg r={r} />
-      <button type="button" data-best={r.key} aria-haspopup="dialog" onClick={onOpen} className="mt-1 min-h-11 text-xs text-primary hover:underline sm:min-h-8">
-        Media, experts against the public, and the outside view of this outcome →
-      </button>
+      <MoreButton r={r} onOpen={onOpen} />
     </li>
   );
 }
@@ -221,6 +263,14 @@ function AsideList({ rows, total }: { rows: SetAside[]; total: number }) {
     </div>
   );
 }
+
+/** kpm170: with short rows, what is left out and how to read the list is one tap away; the older list shows it as before. */
+const Notes = ({ short, children }: { short: boolean; children: ReactNode }) => (short ? (
+  <details data-notes="">
+    <summary className="flex min-h-11 cursor-pointer list-none items-center text-xs text-primary sm:min-h-8 [&::-webkit-details-marker]:hidden">How to read this list, and what is left out <span aria-hidden="true" className="fold-chev ml-1">›</span></summary>
+    <div className="pb-2">{children}</div>
+  </details>
+) : <>{children}</>);
 
 /** The ranked list, its header, how it is ranked, and the fold of matched questions that are not the same bet. */
 export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
@@ -260,11 +310,19 @@ export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
       flush
       title="Best bets right now"
       at={part.at}
-      what={<>One ranked list across Kalshi and Polymarket. Every row is a single outcome named in full, the side and exchange with the best price after fees, and the reason it is here, built only from stored figures. Lock-ins that pay within 90 days first, then outcomes where outside sources differ from the price by more than it costs to act, then the site&apos;s own model flags, then plain price savings, and last the lock-ins that keep your money for longer. Every reason is untested until its registered test passes, and says so.</>}
+      what={<>{part.one ? "Bets on Kalshi and Polymarket, the two sites that sell them, where our number and the price are apart." : null}<span className={part.one ? "detail-only" : undefined}>{part.one ? " " : null}One ranked list across Kalshi and Polymarket. Every row is a single outcome named in full, the side and exchange with the best price after fees, and the reason it is here, built only from stored figures. Lock-ins that pay within 90 days first, then outcomes where outside sources differ from the price by more than it costs to act, then the site&apos;s own model flags, then plain price savings, and last the lock-ins that keep your money for longer. Every reason is untested until its registered test passes, and says so.</span></>}
     >
       <div className="px-4 pt-3">
+        {part.one ? (
+          <div className="space-y-1 text-sm" data-one-list="">
+            <p className="font-semibold">{LOSE_ALL}</p>
+            <p data-count="" suppressHydrationWarning>{countLine(part.rows, now)}</p>
+            <p>{ORDER_LINE}</p>
+          </div>
+        ) : null}
+        <Notes short={!!part.one}>
         <p className={`text-sm font-medium${jargon}`}>{h.line}</p>
-        {part.one ? <p className="mt-1 text-sm" data-one-list="">Kalshi and Polymarket are the two exchanges: the sites that sell these bets. Each row is one bet. If both exchanges have it, we show the one that costs less. A share pays $1 if the bet is right, and $0 if it is wrong. {RECORD_LINE}</p> : null}
+        {part.one ? <p className="mt-1 text-sm">Each row is one bet. If both exchanges have it, we show the one that costs less. {SHARE_LINE} {RECORD_LINE}</p> : null}
         {part.view === 2 ? <p className={`mt-1 text-xs text-muted${jargon}`} data-view-two="">Untested. Each outside figure here is the newest one held, set against a price read within the hour; a row without one says so and comes lower. The record below is of the older version, which reads the day&apos;s first figure and is still kept each day.</p> : null}
         {part.notCounted?.length ? <p className="mt-1 text-xs text-muted" data-not-counted="">{part.notCounted.length} more {part.notCounted.length === 1 ? "outcome has" : "outcomes have"} only an outside figure we do not count, mostly last trades that can be days old.</p> : null}
         <dl className={`mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5${jargon}`}>
@@ -294,6 +352,7 @@ export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
             </ul>
           </details>
         ) : null}
+        </Notes>
         {part.note && <p className="mt-1 text-xs text-warn">{part.note}</p>}
       </div>
       {part.rows.length === 0 ? (
@@ -304,9 +363,7 @@ export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
             <section key={g.eventKey} aria-label={g.title} className="border-t border-border">
               <h3 className="bg-surface-2 px-4 py-1.5 text-sm font-semibold leading-snug">{g.title}</h3>
               <ol>
-                {g.rows.map((r) => (
-                  <Row key={r.key} r={r} now={now} onOpen={() => setOpen(r.key)} />
-                ))}
+                {g.rows.map((r) => (r.one ? <ShortRow key={r.key} r={r} now={now} onOpen={() => setOpen(r.key)} /> : <Row key={r.key} r={r} now={now} onOpen={() => setOpen(r.key)} />))}
               </ol>
             </section>
           ))}
@@ -360,12 +417,34 @@ export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
   );
 }
 
+/** kpm170: the three rows on Today in the same easy words, each with the most to pay. */
+function TodayShort({ rows, top, now }: { rows: BestBet[]; top: BestBet[]; now: number }) {
+  return (
+    <div data-today-short="">
+      <p className="text-xs"><span className="font-semibold">{LOSE_ALL}</span> <span suppressHydrationWarning>{countLine(rows, now)}</span></p>
+      <ul>
+        {top.map((r) => {
+          const s = shortOf(r, now)!;
+          return (
+            <li key={r.key} className="py-1" suppressHydrationWarning>
+              <span className="num text-muted">#{r.rank}</span> {r.eventTitle}{/[?.!]$/.test(r.eventTitle) ? "" : ":"} <strong>{s.pick}</strong>
+              <span className="block text-xs" suppressHydrationWarning>{s.where}. <span className={`font-medium ${s.dear ? "text-warn" : ""}`}>{s.limit}</span></span>
+              {s.notes.map((n) => <span key={n} className="block text-xs text-warn">{n}</span>)}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 /** Today's card: the answer at a glance and the top rows, each with its reason type. */
 export function BestBetsToday({ part: kept }: { part: BestBetsPart | undefined }) {
   const now = useMinute();
   const part = kept ? shownBest(kept, now).part : undefined;
   if (!part) return <p className="text-muted">The best-bets list has not been worked out yet.</p>;
   const top = part.rows.slice(0, 3);
+  if (part.one && top.length) return <TodayShort rows={part.rows} top={top} now={now} />;
   return (
     <>
       <p className="text-xs text-muted">{part.header.lockIns === 0 ? "No true lock-in right now" : `${part.header.lockIns} true ${part.header.lockIns === 1 ? "lock-in" : "lock-ins"}`} · {part.header.outsideGaps} outside-view {part.header.outsideGaps === 1 ? "gap" : "gaps"} beyond cost · {part.header.modelFlags} model {part.header.modelFlags === 1 ? "flag" : "flags"} · {part.header.setAside} set aside</p>

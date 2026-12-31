@@ -7,6 +7,7 @@ import { shownBest } from "@/lib/best-bets-shown";
 import { withHot, type HotQuote } from "@/lib/bets-board";
 import { readSwitch } from "@/lib/kpm156/reading.server";
 import { easyApart, isOld, laterQuotes, nearOf, ONE_ID, oneList, SAME_PLACE, wanted, type Added, type Quote, type Quotes } from "@/lib/kpm164/one-row";
+import { NEWER_ID, NEWER_SWITCH_KEY, oldBySource, ownForOld, withSwitch } from "@/lib/kpm170/newer.server";
 import { checkPairs, pairId } from "@/lib/pair-check.server";
 import { openPicks, shutNow, type ShutStore } from "@/lib/shut-markets";
 
@@ -74,6 +75,8 @@ export async function addedFor(sql: Sql, part: BestBetsPart, heard: Heard, reads
   }
   for (const l of heard.locks) if (l.kind === "cross" && l.pair) added.sets[`lock-in:set:${l.kind}:${l.title}`] = { ...l.pair, yesOn: l.yesOn ?? null };
   added.quotes = await newestQuotes(sql, wanted(part, added), reads);
+  // kpm170: kept whether its switch is on or not, so that the counts can be read first; withSwitch() takes it off again.
+  added.newer = await ownForOld(sql, all, now);
   return added;
 }
 export const keepAdded = (sql: Sql, added: Added) => sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [ONE_KEY, JSON.stringify(added)]);
@@ -98,7 +101,7 @@ const shutOf = (store: ShutStore) => (l: { venue: VenueId; id: string; quoteAt: 
 /** The additions, only while the switch is on. Never throws. */
 export async function addedOn(sql: Sql): Promise<Added | null> {
   const [sw, added] = await Promise.all([readSwitch(sql, ONE_SWITCH_KEY), read<Added>(sql, ONE_KEY)]);
-  return sw.on && added?.v === 1 ? added : null;
+  return sw.on && added?.v === 1 ? withSwitch(sql, added) : null;
 }
 /** The list as shown: `part` as it came when no additions belong to it, or on any failure. */
 export async function oneShown(sql: Sql, part: BestBetsPart, added: Added | null, store: ShutStore, now = Date.now()): Promise<BestBetsPart> {
@@ -127,6 +130,16 @@ export function countsOf(part: BestBetsPart, added: Added, now: number): Counts 
   }
   const say = (xs: Array<number | null>) => { const s = xs.filter((x): x is number => x != null).sort((a, b) => a - b); return { read: xs.length, over45Min: xs.filter((x) => x == null || x > 45).length, medianMin: s.length ? Math.round(s[Math.floor((s.length - 1) / 2)]) : null }; };
   return { rows: rows.length, sameBetTwice: twice, withLimit: rows.filter((r) => r.one && r.one.limit.is !== "none").length, limits, prices: { kalshi: say(ages.kalshi), polymarket: say(ages.polymarket) }, oldAmongFirst15: rows.slice(0, 15).filter((r) => isOld(r.leg.quoteAt, now) || (r.second != null && isOld(r.second.quoteAt, now))).length };
+}
+
+/** kpm170: the rows whose outside figure is old, by source, and what their limit says with our own coin chance and without. Read only. */
+export async function newerStatus(sql: Sql, now = Date.now()): Promise<Record<string, unknown>> {
+  const [sw, one, added, two] = await Promise.all([readSwitch(sql, NEWER_SWITCH_KEY), readSwitch(sql, ONE_SWITCH_KEY), read<Added>(sql, ONE_KEY), read<{ at: string; part: BestBetsPart }>(sql, "best-bets-2")]);
+  const head = { ok: true, ...sw, register: NEWER_ID, needs: { oneRowOn: one.on }, storedListAt: two?.at ?? null, addedTo: added?.of ?? null };
+  if (!two || !added || added.of !== two.part.at) return { ...head, note: "Nothing is kept beside the stored list yet: the next half-hourly run makes it." };
+  const part = heldSets(two.part, now), quotes = laterQuotes(added.quotes, await newestQuotes(sql, wanted(part, added))), { newer: _newer, ...without } = added;
+  const limits = (a: Added) => { const got: Record<string, number> = {}; for (const r of oneList(part, a, quotes, () => false, now).part.rows) if (r.noFresh && r.one) { const k = r.one.limit.is === "none" ? `none: ${r.one.limit.why}` : r.one.limit.is; got[k] = (got[k] ?? 0) + 1; } return got; };
+  return { ...head, chancesKept: Object.keys(added.newer ?? {}).length, old: oldBySource([...part.rows, ...added.split.filter((s) => !s.same).map((s) => s.row)], added), limitsWithout: limits(without), limitsWith: limits(added) };
 }
 
 /** The switch, and the list before and after in counts, worked out whether it is on or not. Read only. */

@@ -2,12 +2,13 @@
 // how sure we are. kpm157/words.ts hardWords() is the rule for easy words; words.test.ts holds every row to it. Pure.
 import { MAX_COMPARE_AGE_MIN, quoteMinutes } from "../quote-age.ts";
 import type { BestBet } from "../best-bets.ts";
+import { sideChance } from "../kpm170/newer.ts";
 import type { Limit } from "./one-row.ts";
 
 export const RECORD_LINE = "We also write a list down each day, to check later if it was right. That list is our older one. Its rows and prices can differ from these.";
-const cents = (p: number) => { const c = Math.round(p * 1000) / 10; return `${Number.isInteger(c) ? c : c.toFixed(1)}¢`; };
-const usd = (x: number) => `$${x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const VENUE = { kalshi: "Kalshi", polymarket: "Polymarket" } as const;
+export const cents = (p: number) => { const c = Math.round(p * 1000) / 10; return `${Number.isInteger(c) ? c : c.toFixed(1)}¢`; };
+export const usd = (x: number) => `$${x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const VENUE = { kalshi: "Kalshi", polymarket: "Polymarket" } as const;
 const some = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 /** "6 minutes ago". */
 export function agoEasy(at: string | null | undefined, now: number): string {
@@ -55,6 +56,7 @@ export function faceOf(r: BestBet, now: number): Face | null {
     : why === "lock-in" ? "Buy the same number of shares on each side. One side should then pay $1 a share. As far as our check shows, both are paid by the same rules."
     : why === "price-saving" ? `It is the same bet on both exchanges, and it costs less here. We do not say that ${side(l.side)} is right, so this is not a tip.`
     : why === "divergence" ? (/^The price moved/.test(r.reason.sentence) ? "The price moved a lot in one day, and we found no news that explains it." : "The news leans one way now, and the price has not moved.")
+    : one.newer ? `Our own number says ${side(l.side)} is right about ${inHundred(sideChance(one.newer, l.side))}. We made it from past coin prices, and it is not proven. The number from other sources is too old to use. At this cost ${side(l.side)} must be right about ${inHundred(r.cost)} to get your money back.`
     : chance == null ? "Our number and the price do not agree."
     : `${why === "model-flag" ? "Our own numbers say" : r.noFresh ? "Some time ago, other sources said" : "Other sources say"} ${side(l.side)} is right about ${chance}. At this cost it must be right about ${inHundred(r.cost)} to get your money back.` });
   lines.push({ label: "How sure", text: r.tested.badge === "Passed" ? "This kind of bet passed its test. It can still lose." : why === "lock-in" && r.setLegs.length && !cross ? "Not proven yet. It fails if you get only a part of the set."
