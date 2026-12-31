@@ -2,14 +2,14 @@
 
 Written by scripts/sig21-map.mjs from the register, the test ledger and the results files. Do not edit by hand.
 
-The register up to 2026-12-30-kpm158-coins-own-chance-buy-shown. Run the script again after new results; the test only fails when a new entry has no place.
+The register up to 2026-12-30-earn6-industry-rule-stricter. Run the script again after new results; the test only fails when a new entry has no place.
 
-785 register entries. 371 test a strategy and are on the map; 414 do not:
+789 register entries. 371 test a strategy and are on the map; 418 do not:
 
 - 98: how big a move, how often one comes, or a price range: no side to take
 - 11: a company, a player or a fantasy score, not a price
-- 7: how well a reader or matcher of words works
-- 103: a reading with no pass or fail, or a check of an alarm or an older result
+- 8: how well a reader or matcher of words works
+- 106: a reading with no pass or fail, or a check of an alarm or an older result
 - 195: a data rule, a change to how an entry is read, or how a page shows something
 
 ## Counts

@@ -1,12 +1,12 @@
 {
- "upTo": "2026-12-30-kpm158-coins-own-chance-buy-shown",
- "entries": 785,
+ "upTo": "2026-12-30-earn6-industry-rule-stricter",
+ "entries": 789,
  "strategies": 371,
  "notStrategies": {
   "size": 98,
   "business": 11,
-  "reader": 7,
-  "described": 103,
+  "reader": 8,
+  "described": 106,
   "rule": 195
  },
  "counts": {

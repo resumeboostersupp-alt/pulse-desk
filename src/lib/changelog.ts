@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Company documents: whose numbers just turned",
+    changes: [
+      { kind: "feature", text: "Catalysts has a new part, \"Company documents\". It lists the industries and companies whose reported sales growth, profit margin or share count has just turned, with both reports linked. It has not been tested against prices." },
+      { kind: "feature", text: "Each stock page now has one line that says if the company's reported figures have just turned." },
+      { kind: "feature", text: "The search of filings has moved into \"Company documents\". Old links still work." },
+      { kind: "data", text: "We count a turn only from the figures a company first reported. Later corrections and missing figures are never filled in." },
+      { kind: "fix", text: "The stock page no longer receives our own label for a raised or cut forecast, because \"cut\" was right only 24 times in 109. You still see the company's own sentence." },
+      { kind: "fix", text: "Our test of company warnings would have counted the same warning again and again. It now counts each once a year, as we wrote down before." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Our own chance for daily Bitcoin and Ether bets",
     changes: [
       { kind: "feature", text: "Bets on where Bitcoin or Ether ends at a set time can now show our own chance, worked out only from the coin's past prices. It is marked untested, and it changes no call." },
