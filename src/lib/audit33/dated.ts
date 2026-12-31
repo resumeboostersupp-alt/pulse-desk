@@ -32,6 +32,7 @@ export const READINGS: readonly Reading[] = [
   { id: "2026-12-22-outside3-disagreement", from: "2027-03-22", call: "/api/jobs?outside3=record", how: "Its judge runs only when called." },
   { id: "2026-12-23-weak1-stance-fast-entry-forward", from: "2027-06-30", call: `${b14}fast-entry&part=forward`, how: "Scored once, when called." },
   { id: "2026-12-23-weak2-stance-maker-entry-forward", from: "2027-06-30", call: `${b14}maker-entry&part=forward`, how: "Scored once, when called." },
+  { id: "2026-12-31-earn12-weak-controls-ws2", from: "2027-04-15", to: "2027-06-30", call: "/api/jobs?signs=lot&sign=picked", how: "Part two: sentences picked from whole reports, 150 by lot, two blind readers, once. Needs report-said on; under 100 by its last day: too few to tell." },
   { id: "2026-12-22-ratings5-insider-cluster-forward", from: "2027-12-31", call: `${j}ratings6-insider-grade`, how: "Sooner once 150 clusters are graded. Its judge runs only when called." },
   { id: "2026-12-29-sig23-coins-page-reading-record", from: "2027-12-31", call: `${j}sig23-describe`, how: "Described at each year's end." },
   { id: "2026-12-29-sig23-commodities-page-reading-record", from: "2027-12-31", call: `${j}sig23-describe`, how: "Described at each year's end." },

@@ -21,6 +21,7 @@ import { VERSION, auditorResigned, changedSentences, entrySession, formClass, go
 import { guidanceClass } from "../src/lib/filings/guidance.ts";
 import { HISTORY_VERSION, cleanHistory, historyRows } from "../src/lib/filings/history.ts";
 import { measuresAt } from "../src/lib/filings/xbrl.ts";
+import { pickSaid } from "../src/lib/trends/picked.ts";
 import { LM_PAGE, dictionaryLink, downloadUrl, parseLmDictionary, toneFeatures } from "../src/lib/filings/tone.ts";
 
 const BASE = process.env.SITE_BASE ?? "https://pulse-desk-kappa-two.vercel.app";
@@ -129,11 +130,11 @@ async function post(batch) {
 }
 
 function emptyBatch() {
-  return { version: VERSION, docs: [], features: [], sections: [], changes: [], events: [], history: [] };
+  return { version: VERSION, docs: [], features: [], sections: [], changes: [], events: [], history: [], said: [] };
 }
 /** Splits a batch so each post stays well under the site's 2 MB limit. */
 async function flush(b) {
-  const keys = ["docs", "features", "sections", "changes", "events", "history"];
+  const keys = ["docs", "features", "sections", "changes", "events", "history", "said"];
   let part = emptyBatch();
   let size = 0;
   for (const k of keys) {
@@ -272,6 +273,9 @@ function processDoc(d, b, now) {
     if (gc && !prev.gc) event("GC_NEW", gc);
     if (mw && !prev.mw) event("MW_NEW", mw);
   }
+  // earn12: the sentence that states it, picked from the whole report, beside the registered events above, which stay as they are.
+  // The site keeps it only while its own switch is on. A report read ahead of its turn is read again in its turn.
+  if (!d.early && daysBetween(d.filed, now) <= CHANGES_WITHIN_DAYS) b.said.push({ accession: d.accession, cik: d.cik, form: d.form, filed: d.filed, ...pickSaid(d.text) });
   b.features.push({ accession: d.accession, cik: d.cik, entry_session: entry, f });
   b.sections.push({ accession: d.accession, section: "DOC", words: f.words_doc, sentences: docSet.size, sha: sha(d.text) });
   for (const [k, v] of Object.entries(secs)) b.sections.push({ accession: d.accession, section: k, words: words(v), sentences: secSets[k].size, sha: sha(v) });

@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Sql } from "../db.ts";
 import { filingFlags } from "../filings/view.server.ts";
+import { VERSION } from "../filings/define.ts";
 import { setSwitch } from "../history/switches.ts";
 import { META_KEY, NUMBERS_KEY } from "./numbers.server.ts";
 import { buildSigns, readSign, readSignsMeta, readStockSigns, sentenceLot, signsHeld, signsStatus } from "./signs.server.ts";
@@ -29,7 +30,7 @@ test("off by default; it waits for the good trends; then each sign with its pape
   const sql = await store(); assert.match((await buildSigns(sql, { now: NOW })).note, /off/); await setSwitch(sql, "company-signs", true);
   assert.match((await buildSigns(sql, { now: NOW })).note, /wait for/); assert.equal(await readSignsMeta(sql), null); await numbers(sql);
   const dry = await buildSigns(sql, { now: NOW, dry: true }); assert.equal(dry.written, false); assert.equal(await readSignsMeta(sql), null);
-  const b = await buildSigns(sql, { now: NOW }); assert.equal(b.written, true); assert.deepEqual(b.bySign, { withdrawn: 1, late: 1, "cash-low": 0 }); assert.equal(b.companies, 2, "a symbol two companies share, and one not on our lists, name nobody");
+  const b = await buildSigns(sql, { now: NOW }); assert.equal(b.written, true); assert.deepEqual(b.bySign, { withdrawn: 1, late: 1, "cash-low": 0, doubt: 0, weak: 0 }); assert.equal(b.companies, 2, "a symbol two companies share, and one not on our lists, name nobody");
   const a = (await readStockSigns(sql, "aapl"))!.stock; const late = a.signs[0]; assert.ok(late && late.kind === "late"); assert.equal(late.after?.day, "2026-05-14"); assert.match(late.paper.url ?? "", /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/7\//); assert.deepEqual(a.good.map((l) => l.kind), ["gross-better"]); assert.deepEqual(a.ordinary.map((o) => o.kind), ["shelf"]);
   const m = (await readStockSigns(sql, "MSFT"))!.stock; assert.equal(m.unread, null); assert.deepEqual(m.ordinary, []); assert.deepEqual((await readSign(sql, "withdrawn")).map((r) => r.s), ["MSFT"]); assert.equal(await readStockSigns(sql, "NVDA"), null);
   await setSwitch(sql, "number-trends", false); assert.equal(await readStockSigns(sql, "AAPL"), null, "never the bad without the good"); await setSwitch(sql, "number-trends", true); await setSwitch(sql, "company-signs", false); assert.equal(await readStockSigns(sql, "AAPL"), null);
@@ -45,4 +46,18 @@ test("the labels on lists: unchanged while the switch is off; on, only where the
   await queue(sql, 40, "7", "NT 10-K", today); await sql`insert into filing_events (accession, arm, cik) values (${acc(40)}, 'LATE', '7')`;
   const arms = async () => Object.fromEntries(Object.entries(await filingFlags(sql, ["AAPL", "MSFT"])).map(([s, f]) => [s, f.map((x) => x.arm).sort()]));
   assert.deepEqual(await arms(), { AAPL: ["LATE", "MW_NEW"], MSFT: ["MW_NEW"] }); await setSwitch(sql, "filing-label-strict", true); assert.deepEqual(await arms(), { AAPL: ["LATE"], MSFT: ["MW_NEW"] });
+});
+test("the companies' own sentences: only while their switch is on, only what the finders take, with what came afterwards", async () => {
+  const sql = await store(), doubt = "These factors raise substantial doubt about our ability to continue as a going concern.", weak = "We have identified a material weakness in our internal control over financial reporting.";
+  await sql`insert into filing_companies (cik, symbol) values ('12', 'IBM'), ('13', 'KO')`;
+  const report = async (n: number, cik: string, form: string, filed: string, gc: number, mw: number) => { await sql`insert into filing_queue (accession, cik, form, kind, filed, pass) values (${acc(n)}, ${cik}, ${form}, 'periodic', ${filed}::date, 1)`; await sql`insert into filing_features (accession, version, cik, f) values (${acc(n)}, ${VERSION}, ${cik}, ${JSON.stringify({ gc, mw })}::jsonb)`; };
+  await report(50, "12", "10-K", "2026-03-01", 1, 1); await report(51, "12", "10-Q", "2026-11-01", 0, 1); await report(52, "13", "10-K", "2026-03-01", 0, 1);
+  for (const [n, arm, cik, quote] of [[50, "GC_NEW", "12", doubt], [50, "MW_NEW", "12", weak], [52, "MW_NEW", "13", "assessing the risk that a material weakness exists"]] as const) await sql`insert into filing_events (accession, arm, cik, quote) values (${acc(n)}, ${arm}, ${cik}, ${quote})`;
+  await setSwitch(sql, "company-signs", true); await numbers(sql);
+  assert.equal((await buildSigns(sql, { now: NOW })).bySign.doubt, 0, "off by default"); assert.deepEqual((await buildSigns(sql, { now: NOW, dry: true, said: true })).bySign, { withdrawn: 1, late: 1, "cash-low": 0, doubt: 1, weak: 1 });
+  await setSwitch(sql, "company-signs-said", true); assert.equal((await readSignsMeta(sql))?.bySign.weak, 0, "not worked out yet"); await buildSigns(sql, { now: NOW });
+  const s = (await readStockSigns(sql, "IBM"))!.stock.signs, of = (k: string) => s.find((x) => x.kind === k); assert.equal(s.length, 2); const d = of("doubt"), w = of("weak"); assert.ok(d?.kind === "doubt" && w?.kind === "weak");
+  assert.equal(d.quote, doubt); assert.deepEqual([d.after?.day, d.again, w.after, w.again?.day], ["2026-11-01", null, null, "2026-11-01"]); assert.match(d.paper.url ?? "", /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/12\//);
+  assert.equal(await readStockSigns(sql, "KO"), null); assert.deepEqual((await readSign(sql, "doubt")).map((r) => r.s), ["IBM"]); assert.equal((await readSignsMeta(sql))?.companies, 3);
+  await setSwitch(sql, "company-signs-said", false); assert.equal(await readStockSigns(sql, "IBM"), null, "gone at once"); assert.deepEqual(await readSign(sql, "doubt"), []); const m = await readSignsMeta(sql); assert.deepEqual([m?.companies, m?.bySign.doubt], [2, 0]);
 });

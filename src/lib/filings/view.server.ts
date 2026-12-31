@@ -57,6 +57,11 @@ const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : n
  */
 async function stands(sql: Sql): Promise<(e: { arm: string; quote: string | null }) => boolean> {
   const { readSwitch } = await import("../history/switches.ts");
+  // earn12: the finders that passed (ws3 for doubt, ws4 for weak controls; research/earn/round12.md), behind their own switch.
+  if (await readSwitch(sql, "company-signs-said")) {
+    const [{ statesDoubt }, { statesWeakness }] = await Promise.all([import("../trends/sign-words3.ts"), import("../trends/sign-words4.ts")]);
+    return (e) => (e.arm === "MW_NEW" ? statesWeakness(e.quote) : e.arm === "GC_NEW" ? statesDoubt(e.quote) : true);
+  }
   if (!(await readSwitch(sql, "filing-label-strict"))) return () => true;
   const { states } = await import("../trends/sign-words.ts");
   return (e) => (e.arm === "MW_NEW" ? states("weak", e.quote) : e.arm === "GC_NEW" ? states("doubt", e.quote) : true);
