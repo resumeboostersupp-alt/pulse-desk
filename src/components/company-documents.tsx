@@ -31,7 +31,7 @@ function Industry({ r, onOpen }: { r: PageIndustry; onOpen?: (symbol: string) =>
   return (
     <li className="px-4 py-3 text-sm sm:px-5">
       <p><span className="font-semibold">{r.industry}</span>: {INDUSTRY_WORDS[r.key][r.way]} at <span className="font-mono">{same}</span> of <span className="font-mono">{r.filed}</span> companies; the other way round at <span className="font-mono">{other}</span>.</p>
-      <p className="mt-1 text-xs text-muted">From reports for {quarterWords(r.quarter)}, against half a year earlier. {r.since === r.quarter ? "It was not so the quarter before." : `So since the quarter that ended in ${monthOf(quarterEnd(r.since))}.`} {n(r.filed)} of the {n(Math.max(r.expected, r.filed))} companies we follow in this industry have reported.</p>
+      <p className="mt-1 text-xs text-muted">From reports for {quarterWords(r.quarter)}, against half a year earlier. {r.since === r.quarter ? "One quarter earlier, most were not going the same way." : `So since the quarter that ended in ${monthOf(quarterEnd(r.since))}.`} {n(r.filed)} of the {n(Math.max(r.expected, r.filed))} companies we follow in this industry have reported.</p>
       <Fold lazy className="mt-1" summary={<span className="text-xs">The {n(r.names.length)} companies</span>}><p className="flex flex-wrap gap-x-3 gap-y-1">{r.names.map((s) => <Name key={s} s={s} onOpen={onOpen} />)}</p></Fold>
     </li>
   );
@@ -41,7 +41,7 @@ function Turn({ t, onOpen }: { t: PageTurn; onOpen?: (symbol: string) => void })
   return (
     <li className="px-4 py-2 text-sm sm:px-5">
       <div className="flex flex-wrap items-baseline gap-x-2"><Name s={t.s} onOpen={onOpen} />{t.name ? <span className="truncate text-xs text-muted">{t.name}</span> : null}</div>
-      <p><span className="font-medium">{turnHead(t.key, t.way, t.from, t.to)}</span> <span className="text-xs text-muted">(since {monthOf(t.low)})</span></p>
+      <p><span className="font-medium">{turnHead(t.key, t.way, t.from, t.to)}</span> <span className="text-xs text-muted">(turned after {monthOf(t.low)})</span></p>
       <Was label="Before" words={shortWords(t.key, t.from)} when={spanWords(t.key, t.low)} url={t.lowUrl} filed={t.lowFiled} />
       <Was label="Now" words={shortWords(t.key, t.to)} when={spanWords(t.key, t.end)} url={t.url} filed={t.filed} />
     </li>
@@ -71,14 +71,14 @@ export function CompanyDocumentsView({ got, onOpen }: { got: { page: TrendsPage 
           </Part>
           <Part title="Companies whose trend just turned">
             <div className="flex flex-wrap items-center gap-2 px-4 py-2 sm:px-5" role="group" aria-label="Which figure">{LISTED.map((k) => <button key={k} type="button" aria-pressed={k === key} className={pick(k === key)} onClick={() => { setKey(k); setAll(false); }}>{NAMES[k]} ({page.turns.filter((t) => t.key === k).length})</button>)}</div>
-            <p className="px-4 pb-2 text-xs text-muted sm:px-5">{EXPLAIN[key]}. In {Math.round(turnResults.readings[key].backIn100)} of 100 past cases, at least half of the change was gone again half a year later. Newest report first.</p>
+            <p className="px-4 pb-2 text-xs text-muted sm:px-5">{EXPLAIN[key]}. In {100 - Math.round(turnResults.readings[key].backIn100)} of 100 past cases, more than half of the change was still there through the next half year. Newest report first.</p>
             {shown.length ? <ul className="divide-y divide-border border-t border-border">{shown.map((t) => <Turn key={`${t.s}:${t.key}`} t={t} onOpen={onOpen} />)}</ul> : <p className="px-4 py-3 text-sm text-muted sm:px-5">None now.</p>}
             {turns.length > FEW ? <button type="button" className="min-h-11 w-full border-t border-border text-sm underline" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${n(turns.length)}`}</button> : null}
           </Part>
           <Fold className="border-t border-border" summary="How we decide that a trend turned">
-            <p>A turn up: the figure was the lowest in more than a year, and then rose two quarters in a row. Together the two rises must reach a set amount: 5 points for sales, 2 for profit and for shares. A turn down works the other way: the highest in more than a year, then two quarters of falling. We use the number a company first reported, not later corrections. We never guess a missing number.</p>
-            <p className="mt-2">We tested how long turns last, not what the stock does. At least half of the change was gone half a year later in this many of 100 cases: {LISTED.map((k) => `${NAMES[k].toLowerCase()} ${Math.round(turnResults.readings[k].backIn100)}`).join(", ")}. With random ups and downs it would be {LISTED.map((k) => Math.round(turnResults.readings[k].chanceBackIn100)).join(", ").replace(/, (\d+)$/, " and $1")}. Turns in cash and in debt did not last longer than random ones, so we do not list them.</p>
-            <p className="mt-2 text-muted" data-lineage="sec-filing">Read on {dayWords(page.asOf)}: {LISTED.map((k) => `${NAMES[k].toLowerCase()} of ${n(page.reported[k])} companies`).join(", ")} with a report in the last 120 days and enough history. If a company is not here, we may just not have read enough of its reports. The counts leave out 2023 and 2024, which we keep unread for later tests.</p>
+            <p>A turn up: the figure was the lowest in more than a year, and then rose two quarters in a row. Together the two rises must reach a set amount: 5 percentage points for sales (from 10% to 15%, say), 2 for profit and for shares. A turn down works the other way: the highest in more than a year, then two quarters of falling. We use the number a company first reported, not later corrections. We never guess a missing number.</p>
+            <p className="mt-2">We tested how long turns last, not what the stock does. More than half of the change was still there through the next half year in this many of 100 cases: {LISTED.map((k) => `${NAMES[k].toLowerCase()} ${100 - Math.round(turnResults.readings[k].backIn100)}`).join(", ")}. Pure chance would give {LISTED.map((k) => 100 - Math.round(turnResults.readings[k].chanceBackIn100)).join(", ").replace(/, (\d+)$/, " and $1")}, so these turns last longer than chance. Turns in cash and in debt did not last longer than random ones, so we do not list them.</p>
+            <p className="mt-2 text-muted" data-lineage="sec-filing">Read on {dayWords(page.asOf)}: {LISTED.map((k) => `${NAMES[k].toLowerCase()} of ${n(page.reported[k])} companies`).join(", ")} with a report in the last 120 days and enough history. If a company is not here, we may just not have read enough of its reports. The counts leave out 2023 and 2024, which we keep for later tests.</p>
           </Fold>
         </>
       )}

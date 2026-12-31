@@ -77,7 +77,7 @@ export const thenNow = (key: Listed, from: number, to: number, low: string, end:
 /** Said of an industry: "... at 20 of 23 companies; the other way round at 2". */
 export const INDUSTRY_WORDS: Readonly<Record<Listed, Readonly<Record<Way, string>>>> = {
   sales: { up: "sales are growing faster, or falling more slowly,", down: "sales are growing more slowly, or falling faster," },
-  margin: { up: "companies keep more, or lose less, of every $100 of sales", down: "companies keep less, or lose more, of every $100 of sales" },
+  margin: { up: "profit on every $100 of sales got better, or the loss smaller,", down: "profit on every $100 of sales got worse, or the loss bigger," },
   shares: { up: "the number of shares is growing faster, or falling more slowly,", down: "the number of shares is growing more slowly, or falling faster," },
 };
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
