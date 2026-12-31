@@ -1,9 +1,9 @@
 // earn11: "Signs of trouble in its papers": which papers of one company stand on a page, what came afterwards, and the words. Pure.
 // Register 2026-12-31-earn11-signs-of-trouble; research/earn/round11.md. Facts with their papers: no score, no number of signs, no call.
 // The company's own sentences about doubt and weak controls are NOT here: their finder had too few cases to pass (sign-results.ts).
-import { EXPLAIN, HEADS, figuresOf, headOf, type Line, type Shown } from "./numbers-page.ts";
+import { HEADS, figuresOf, headOf, type Line, type Shown } from "./numbers-page.ts";
 import { SIDE } from "./numbers.ts";
-import { monthOf } from "./page.ts";
+import { daysBetween } from "./rule.ts";
 
 export const SIGNS = ["withdrawn", "late", "cash-low"] as const;
 export type Sign = (typeof SIGNS)[number];
@@ -61,16 +61,20 @@ export const SIGN_EXPLAIN: Readonly<Record<ListedSign, string>> = {
   withdrawn: "A company must tell the SEC when figures it has published should no longer be relied on, most often because of a mistake in them",
 };
 export type Words = { head: string; what: string; paper: Ref & { label: string }; then: string; after: (Ref & { label: string }) | null };
+const daysAfter = (a: string, b: string): string => { const n = daysBetween(a, b); return n < 1 ? "the same day" : `${n} day${n === 1 ? "" : "s"} after this notice`; };
 /** `day` writes a day out. */
 export function signWords(s: AnySign, day: (d: string) => string, asOf: string): Words {
-  if (s.kind === "cash-low") { const [now, before] = figuresOf(s.line); return { head: headOf(s.line), what: now, paper: { form: "report", day: s.line.to.day, url: s.line.to.url, label: `report of ${day(s.line.to.day)}` }, then: before, after: null }; }
+  if (s.kind === "cash-low") { const [now, before] = figuresOf(s.line); return { head: headOf(s.line), what: `${now} Money raised since then is not counted.`, paper: { form: "report", day: s.line.to.day, url: s.line.to.url, label: `report of ${day(s.line.to.day)}` }, then: before, after: null }; }
   const paper = { ...s.paper, label: `paper of ${day(s.paper.day)}` };
   if (s.kind === "late") {
     const which = `${s.paper.form === "NT 10-K" ? "yearly" : "quarterly"} report`, after = s.after ? { ...s.after, label: `report of ${day(s.after.day)}` } : null;
-    return { head: SIGN_HEADS.late, what: `It told the SEC on ${day(s.paper.day)} that its ${which}${s.period ? ` for the time up to ${day(s.period)}` : ""} would be late.`, paper, then: after ? `Put right: the report came on ${day(after.day)}.` : s.matched ? `We had not seen that report by ${day(asOf)}.` : "We cannot tell from what we hold whether that report has come.", after };
+    return { head: SIGN_HEADS.late, what: `It told the SEC on ${day(s.paper.day)} that its ${which}${s.period ? ` for the time up to ${day(s.period)}` : ""} would be late. Such a notice gives it ${s.paper.form === "NT 10-K" ? 15 : 5} more days.`, paper, then: after ? `The report came on ${day(after.day)}, ${daysAfter(s.paper.day, after.day)}.` : s.matched ? `We had not seen that report by ${day(asOf)}.` : "We cannot tell from what we hold whether that report has come.", after };
   }
   const after = s.after ? { ...s.after, label: `changed report of ${day(s.after.day)}` } : null;
   return { head: SIGN_HEADS.withdrawn, what: `It told the SEC this on ${day(s.paper.day)}. The paper says which figures and why.`, paper, then: after ? `It handed in a changed report on ${day(after.day)}. We did not check if that holds the corrected figures.` : `We had not seen a changed report by ${day(asOf)}. The corrected figures may also stand in a later ordinary report.`, after };
 }
 export const ORDINARY_WORDS: Readonly<Record<Ordinary["kind"], string>> = { auditor: "It reported a change of auditor", shelf: "It handed in a paper that lets shares or debt be sold later", sale: "It handed in a paper about a sale of shares or debt" };
-export const goodWords = (l: Line): string => `${headOf(l)}: ${EXPLAIN[l.kind].charAt(0).toLowerCase()}${EXPLAIN[l.kind].slice(1)} (${monthOf(l.to.end)}).`;
+/** A good trend: its head and both figures. */
+export const goodWords = (l: Line): string => `${headOf(l)}${l.kind === "shares-fewer" ? ", so each one is a bigger part of the company" : " than a year ago"}. ${figuresOf(l).join(" ")}`;
+/** Numbers beside a notice that figures are taken back: we cannot tell whether they are among them. */
+export const DOUBTED = "This company said that some of its figures can no longer be relied on. We do not know if the numbers shown here are among them.";

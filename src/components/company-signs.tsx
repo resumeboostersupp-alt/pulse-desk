@@ -8,11 +8,11 @@ import { TestLink } from "@/components/ui/site-link";
 import { HEADS, SHOWN } from "@/lib/trends/numbers-page";
 import { SIDE } from "@/lib/trends/numbers";
 import { signResults } from "@/lib/trends/sign-results";
-import { LISTED_SIGNS, ORDINARY_WORDS, SIGN_EXPLAIN, SIGN_HEADS, goodWords, signWords, type ListedSign, type SignsMeta, type SignsRow, type StockSigns as Stock } from "@/lib/trends/signs";
+import { DOUBTED, LISTED_SIGNS, ORDINARY_WORDS, SIGN_EXPLAIN, SIGN_HEADS, goodWords, signWords, type ListedSign, type SignsMeta, type SignsRow, type StockSigns as Stock } from "@/lib/trends/signs";
 import { loadSignsFn, loadStockSignsFn } from "@/lib/trends/trends.functions";
 
 const n = (x: number) => x.toLocaleString("en-US"), FEW = 10, GOOD = SHOWN.filter((k) => SIDE[k] === "good");
-const NOT_A_VERDICT = "These are facts from its papers. They do not say that the company is in danger, and many companies with such papers go on as before. We have not tested if they move a stock.";
+const NOT_A_VERDICT = "These are facts from papers. They do not say that a company is in danger, and many companies with such papers go on as before. We have not tested if they move a stock.";
 
 function Body({ stock, asOf }: { stock: Stock; asOf: string }) {
   const checked = stock.unread ? GOOD.filter((k) => !stock.unread!.includes(k)) : [];
@@ -30,9 +30,10 @@ function Body({ stock, asOf }: { stock: Stock; asOf: string }) {
           );
         })}
       </ul>
+      {stock.signs.some((s) => s.kind === "withdrawn") && (stock.good.length || stock.signs.some((s) => s.kind === "cash-low")) ? <p className="mt-2 text-sm">{DOUBTED}</p> : null}
       <h4 className="mt-3 text-xs font-semibold">Good in its numbers</h4>
       {stock.good.length ? <ul className="mt-1 space-y-1 text-sm">{stock.good.map((l) => <li key={l.kind}>{goodWords(l)} <span className="text-xs text-muted">({paper(l.to.url, `report of ${dayWords(l.to.day)}`)})</span></li>)}</ul>
-        : <p className="mt-1 text-sm text-muted">{checked.length ? `We looked for this and did not see it: ${checked.map((k) => HEADS[k].toLowerCase()).join("; ")}.` : "We do not hold enough of its reports to look for good trends."}</p>}
+        : <p className="mt-1 text-sm text-muted">{checked.length ? `We looked for this and did not see it: ${checked.map((k) => HEADS[k].toLowerCase()).join("; ")}.${checked.length < GOOD.length ? " Its reports do not let us check the rest." : ""}` : "We do not hold enough of its reports to look for good trends."}</p>}
       {stock.ordinary.length ? <><h4 className="mt-3 text-xs font-semibold">Also handed in. Ordinary for many companies, and no sign of trouble alone</h4><ul className="mt-1 space-y-1 text-sm">{stock.ordinary.map((o) => <li key={o.kind}>{ORDINARY_WORDS[o.kind]} <span className="text-xs text-muted">({paper(o.paper.url, `${o.paper.form}, ${dayWords(o.paper.day)}`)})</span></li>)}</ul></> : null}
     </>
   );
@@ -48,7 +49,7 @@ export function StockSignsView({ stock, asOf }: { stock: Stock; asOf: string }) 
     <div className="mt-3" data-testid="stock-signs" data-lineage="sec-filing">
       <h3 className="text-sm font-semibold">Signs of trouble in its papers <span className="text-xs font-normal text-muted">last 12 months, looked at on {dayWords(asOf)}</span></h3>
       <Body stock={stock} asOf={asOf} />
-      <p className="mt-2 text-xs text-muted">{NOT_A_VERDICT} <a className="underline" href="/?tab=catalysts&ct=search">See other companies</a></p>
+      <p className="mt-2 text-xs text-muted">{NOT_A_VERDICT} We look for three signs only: late reports, old figures taken back and low cash. We do not show yet what a company writes about doubt that it can go on, or about weak controls. <a className="underline" href="/?tab=catalysts&ct=search">See other companies</a></p>
     </div>
   );
 }
@@ -65,7 +66,7 @@ export function CompanySignsView({ meta, kind, rows, onKind, onOpen }: { meta: S
   return (
     <Panel label="Signs of trouble in company papers">
       <PanelHeader eyebrow="Company documents" title="Signs of trouble in company papers" aside={<Pill tone="muted">Facts, not a forecast</Pill>}>
-        Companies that told the SEC something went wrong in the last 12 months, with what came afterwards and what is good. {NOT_A_VERDICT}
+        Companies that told the SEC, the US office that oversees listed companies, in the last 12 months that a report would be late, or that old figures can no longer be relied on. With what came afterwards, and what is good. {NOT_A_VERDICT}
       </PanelHeader>
       <div className="flex flex-wrap items-center gap-2 px-4 py-2 sm:px-5" role="group" aria-label="Which sign">{LISTED_SIGNS.map((x) => <button key={x} type="button" aria-pressed={x === kind} className={button(x === kind)} onClick={() => onKind(x)}>{SIGN_HEADS[x]} ({n(meta.bySign[x])})</button>)}</div>
       <p className="border-b border-border px-4 pb-2 text-xs text-muted sm:px-5">{SIGN_EXPLAIN[kind]}. Newest paper first.</p>
@@ -74,11 +75,11 @@ export function CompanySignsView({ meta, kind, rows, onKind, onOpen }: { meta: S
       )}
       {rows && rows.length > FEW ? <button type="button" className="min-h-11 w-full border-t border-border text-sm underline" onClick={() => setAll(all === kind ? null : kind)}>{all === kind ? "Show fewer" : rows.length < total ? `Show the newest ${n(rows.length)} of ${n(total)}` : `Show all ${n(rows.length)}`}</button> : null}
       <Fold className="border-t border-border" summary="What we look for, and what we leave out">
-        <p>We look for three things: a notice that a report will be late, a notice that old figures can no longer be relied on, and cash running low. The first two are the company's own papers to the SEC, so the date and the kind are facts. A notice that a report is late gives a company 15 more days for a yearly report and 5 for a quarterly one.</p>
-        <p className="mt-2">A company with none of them is not listed. That does not mean all is well: we follow only some companies, and trouble can stand in a paper we do not look for.</p>
-        <p className="mt-2">We leave out what a date alone cannot tell. A paper about a stock exchange notice can also mean that a company moved to another exchange. A paper about debt due sooner can also mean that its stock rose.</p>
-        <p className="mt-2">We also leave out what companies write about weak controls and about doubt that they can go on. Our program read {n(signResults.judged)} real sentences about weak controls, and so did AI readers. The readers saw {n(w.there)} that really said it, too few to know how good the program is. <TestLink id={signResults.registerId}>That test</TestLink></p>
-        <p className="mt-2 text-muted" data-lineage="sec-filing">Worked out on {dayWords(meta.asOf)}: {n(meta.companies)} companies with at least one of the three.</p>
+        <p>We look for three things: a notice that a report will be late, a notice that old figures can no longer be relied on, and cash running low. The first two are the company's own papers to the SEC, so the date and the kind are facts.</p>
+        <p className="mt-2">That a company is not in this list does not mean all is well: we follow only some companies, and trouble can stand in a paper we do not look for.</p>
+        <p className="mt-2">We leave out what a date alone cannot tell. A paper about a stock exchange notice can also mean that a company moved to another exchange. A paper about debt due sooner can also be about something ordinary.</p>
+        <p className="mt-2">We also leave out what companies write about doubt that they can go on, and about weak controls, which are the checks on their own figures. We do not know yet how often our program reads such sentences right. Of {n(signResults.judged)} real sentences we tried it on, only {n(w.there)} said that the company had weak controls. That is too few to judge it. <TestLink id={signResults.registerId}>See the test</TestLink></p>
+        <p className="mt-2 text-muted" data-lineage="sec-filing">Worked out on {dayWords(meta.asOf)}: {n(meta.companies)} companies with at least one of the three. Those whose only sign is cash running low are under What the numbers show, not in this list.</p>
       </Fold>
     </Panel>
   );
