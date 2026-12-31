@@ -1,6 +1,6 @@
 {
- "upTo": "2026-12-31-algo30-devig-two-way-reading",
- "onTheMap": 380,
+ "upTo": "2026-12-31-card5-btc15-after-fees-forward",
+ "onTheMap": 381,
  "markets": [
   {
    "id": "large",
@@ -3741,7 +3741,7 @@
     "fair": 18,
     "fragile": 1,
     "unfair": 8,
-    "live": 47,
+    "live": 48,
     "notrun": 10
    },
    "strategies": [
@@ -4227,6 +4227,11 @@
     ],
     [
      "2026-12-31-card7-nba-cards-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-31-card5-btc15-after-fees-forward",
      "live",
      "Our own forecast against the price"
     ],

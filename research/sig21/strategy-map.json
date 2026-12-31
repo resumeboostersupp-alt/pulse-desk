@@ -1,7 +1,7 @@
 {
- "upTo": "2026-12-31-algo30-devig-two-way-reading",
- "entries": 811,
- "strategies": 380,
+ "upTo": "2026-12-31-card5-btc15-after-fees-forward",
+ "entries": 812,
+ "strategies": 381,
  "notStrategies": {
   "size": 98,
   "business": 11,
@@ -10158,6 +10158,11 @@
     ],
     [
      "2026-12-31-card7-nba-cards-forward",
+     "after",
+     "running"
+    ],
+    [
+     "2026-12-31-card5-btc15-after-fees-forward",
      "after",
      "running"
     ]

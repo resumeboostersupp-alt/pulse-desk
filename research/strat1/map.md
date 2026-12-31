@@ -2,7 +2,7 @@
 
 Written by scripts/strat1-table.mjs. Verdicts come from the test ledger and the fairness audit, never by hand.
 
-Register up to 2026-12-31-algo30-devig-two-way-reading. 18 markets, 189 strategies, 380 register entries placed.
+Register up to 2026-12-31-card5-btc15-after-fees-forward. 18 markets, 189 strategies, 381 register entries placed.
 
 A study here is one whose record we opened. 42 were read as far as their summary; for the rest we saw little more than the title and authors, and the list at the end says which. We did not read the full papers, and a study is no proof that a strategy pays today.
 
@@ -22,7 +22,7 @@ A study here is one whose record we opened. 42 were read as far as their summary
 | [Small coins and stablecoins](#smallcoins) | 7 | 0 | 2 | 0 | 0 | 0 |
 | [Options and how much things move](#options) | 11 | 4 | 1 | 1 | 7 | 5 |
 | [Between markets](#between) | 8 | 5 | 1 | 0 | 0 | 0 |
-| [Kalshi and Polymarket: economy and market prices](#kalshi) | 11 | 19 | 8 | 1 | 47 | 10 |
+| [Kalshi and Polymarket: economy and market prices](#kalshi) | 11 | 19 | 8 | 1 | 48 | 10 |
 | [Kalshi and Polymarket: politics and everything else](#politics) | 7 | 17 | 7 | 1 | 35 | 5 |
 | [Sports and player props](#sports) | 8 | 25 | 9 | 2 | 67 | 6 |
 | [Weather](#weather) | 8 | 13 | 5 | 4 | 52 | 11 |
@@ -750,7 +750,7 @@ Other tests placed in this market (1):
 | Follow the bet's own drift | [Snowberg and Wolfers, 2010](https://econpapers.repec.org/RePEc:nbr:nberwo:15923) | Fair test, did not pass | 2026-12-01-bet-trend-attention<br>2026-12-08-late-favourite-drift-forward<br>2026-12-20-bets7-time-decay-backtest<br>2026-12-20-bets8-time-decay-forward |  |
 | Our own chance on coins against the price | [Breeden and Litzenberger, 1978](https://econpapers.repec.org/RePEc:ucp:jnlbus:v:51:y:1978:i:4:p:621-51) | Tested, but not a fair test, or too weak to tell | 2026-12-12-m5-btc15-forward<br>2026-12-13-m5-btc15-vs-exchange-forward<br>2026-12-23-models8-btc15-recalibrated-held-out<br>2026-12-26-bp4-btc15-exchange-quote-forward |  |
 
-Other tests placed in this market (55):
+Other tests placed in this market (56):
 
 - 2026-12-08-bet-media-forward: live record running (news, mood and attention)
 - 2026-12-09-bet-media-forward-v2: live record running (news, mood and attention)
@@ -806,6 +806,7 @@ Other tests placed in this market (55):
 - 2026-12-30-kpm158-coins-own-chance-forward: live record running (our own forecast against the price)
 - 2026-12-31-card1-coin-cards-forward: live record running (our own forecast against the price)
 - 2026-12-31-card7-nba-cards-forward: live record running (our own forecast against the price)
+- 2026-12-31-card5-btc15-after-fees-forward: live record running (our own forecast against the price)
 - 2026-12-08-kalshi-dear-maker-tapes-forward: written down, never run (resting orders on both sides)
 
 <a id="politics"></a>

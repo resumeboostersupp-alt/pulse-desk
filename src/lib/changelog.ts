@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Does the 15-minute Bitcoin bet pay after fees",
+    changes: [
+      { kind: "data", text: "A new test starts on January 1: would buying Kalshi's 15-minute Bitcoin bet by our own chance have made money after fees? Each buy is written down at a price read a second time, 20 seconds later. We expect it to lose. The answer comes on July 8, 2027." },
+      { kind: "feature", text: "The Tests page lists that test among the next answers. We first hoped for an answer in weeks, but a gain of 3 cents a contract takes about half a year to see." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "What works, what does not, and when we will know",
     changes: [
       { kind: "feature", text: "The Tests page now starts with the plain answer: nothing here has yet been shown to make money after costs on new days. Below it: the next answers by day, what follows from a yes or a no, and how good our own guesses were." },
