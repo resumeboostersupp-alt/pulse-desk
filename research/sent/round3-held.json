@@ -1,0 +1,197 @@
+{
+ "registerId": "2026-12-31-sent3-who-says-what-and-why",
+ "readOn": "2026-12-31",
+ "labelledBy": "a separate AI reader per batch, not a person",
+ "frame": "269 assets, 37 days, at most the newest 60 stories of one asset",
+ "pairs": 8150,
+ "labelled": 900,
+ "all": {
+  "labelled": 900,
+  "in100": {
+   "fact": 66.9,
+   "about something else": 23.1,
+   "outside view": 8.9,
+   "not sure": 0.7,
+   "company about itself": 0.4
+  }
+ },
+ "byKind": {
+  "stock": {
+   "pairs": 4613,
+   "labelled": 554,
+   "in100": {
+    "fact": 52.1,
+    "about something else": 31.6,
+    "outside view": 14.4,
+    "not sure": 1.3,
+    "company about itself": 0.7
+   }
+  },
+  "coin": {
+   "pairs": 239,
+   "labelled": 146,
+   "in100": {
+    "fact": 83.7,
+    "outside view": 12.4,
+    "about something else": 3.9
+   }
+  },
+  "other": {
+   "pairs": 3298,
+   "labelled": 200,
+   "in100": {
+    "fact": 86.4,
+    "about something else": 12.6,
+    "outside view": 1
+   }
+  }
+ },
+ "byOutlet": {
+  "Yahoo Finance": {
+   "labelled": 143,
+   "in100": {
+    "fact": 59.5,
+    "about something else": 26.4,
+    "outside view": 14.1
+   }
+  },
+  "Nasdaq.com (syndicated)": {
+   "labelled": 116,
+   "in100": {
+    "about something else": 43.4,
+    "fact": 43.2,
+    "outside view": 10.9,
+    "company about itself": 2.5
+   }
+  },
+  "The Motley Fool": {
+   "labelled": 89,
+   "in100": {
+    "about something else": 48.3,
+    "fact": 25,
+    "outside view": 22.3,
+    "not sure": 4.5
+   }
+  },
+  "Benzinga": {
+   "labelled": 89,
+   "in100": {
+    "fact": 68.1,
+    "outside view": 19,
+    "about something else": 13
+   }
+  },
+  "PR Newswire (all releases)": {
+   "labelled": 86,
+   "in100": {
+    "fact": 92.9,
+    "about something else": 6.7,
+    "outside view": 0.5
+   }
+  },
+  "Nasdaq.com news by ticker": {
+   "labelled": 53,
+   "in100": {
+    "fact": 60.2,
+    "about something else": 39.8
+   }
+  },
+  "stock-pick and templated-screen sites": {
+   "labelled": 53,
+   "in100": {
+    "about something else": 50.4,
+    "fact": 24.9,
+    "outside view": 22.8,
+    "company about itself": 1.8
+   }
+  },
+  "The Block": {
+   "labelled": 38,
+   "in100": {
+    "fact": 87.8,
+    "about something else": 12.2
+   }
+  },
+  "Zacks": {
+   "labelled": 32,
+   "in100": {
+    "fact": 81.1,
+    "outside view": 12.3,
+    "about something else": 6.6
+   }
+  },
+  "press-release wire": {
+   "labelled": 29,
+   "in100": {
+    "fact": 100
+   }
+  },
+  "24/7 Wall St.": {
+   "labelled": 26,
+   "in100": {
+    "fact": 51.3,
+    "about something else": 34,
+    "outside view": 14.6
+   }
+  },
+  "CoinDesk": {
+   "labelled": 26,
+   "in100": {
+    "fact": 75.4,
+    "about something else": 22.9,
+    "outside view": 1.7
+   }
+  },
+  "Decrypt": {
+   "labelled": 25,
+   "in100": {
+    "fact": 76,
+    "outside view": 13.4,
+    "about something else": 10.6
+   }
+  }
+ },
+ "outsideViews": {
+  "labelled": 107,
+  "speaker": {
+   "journalist": 72,
+   "analyst": 23,
+   "fund": 6,
+   "unsure": 5,
+   "official": 1
+  },
+  "direction": {
+   "up": 58,
+   "down": 30,
+   "mixed": 15,
+   "none": 4
+  },
+  "reason": {
+   "none": 40,
+   "price": 18,
+   "demand": 12,
+   "product": 10,
+   "deal": 5,
+   "chart": 4,
+   "flows": 4,
+   "rates": 3,
+   "war": 3,
+   "costs": 2,
+   "forecast": 2,
+   "results": 2,
+   "supply": 1,
+   "rules": 1
+  },
+  "span": {
+   "none": 81,
+   "middle": 21,
+   "long": 3,
+   "short": 2
+  },
+  "sure": {
+   "none": 52,
+   "may": 49,
+   "will": 6
+  }
+ }
+}
