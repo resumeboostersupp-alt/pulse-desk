@@ -1,7 +1,7 @@
 //   node --experimental-strip-types --test src/lib/nyse-calendar.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { closeMinuteOf, isHalfDay, isSession, lastClosedSession, NYSE_HALF_DAYS, nyseHalfDays, nyseHolidays, previousSession, weekdaysBetween } from "./nyse-calendar.ts";
+import { closeMinuteOf, isHalfDay, isSession, lastClosedSession, NYSE_HALF_DAYS, nyseHalfDays, nyseHolidays, previousSession, SPECIAL_CLOSURES, traded, tradedAfter, tradedBefore, weekdaysBetween } from "./nyse-calendar.ts";
 
 test("the exchange's published 2026 and 2027 holidays", () => {
   assert.deepEqual([...nyseHolidays(2026)].sort(), ["2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25"]);
@@ -55,4 +55,12 @@ test("holidays past 2028 come from the rules", () => {
   assert.equal(isSession("2029-11-22"), false, "Thanksgiving 2029");
   assert.equal(isSession("2030-04-19"), false, "Good Friday 2030");
   assert.equal(isSession("2033-12-26"), false, "Christmas 2033 is a Sunday, kept on Monday");
+});
+
+test("audit35: a day of mourning is no trading day, and the yearly rules still count it for the tests registered on them", () => {
+  assert.deepEqual([traded("2025-01-09"), tradedBefore("2025-01-10"), tradedAfter("2025-01-08")], [false, "2025-01-08", "2025-01-10"]);
+  assert.deepEqual([tradedBefore("2012-10-31"), tradedAfter("2012-10-26")], ["2012-10-26", "2012-10-31"], "two days of storm, with a weekend beside them");
+  assert.deepEqual([isSession("2025-01-09"), previousSession("2025-01-10")], [true, "2025-01-09"]);
+  assert.deepEqual([tradedBefore("2026-12-28"), tradedAfter("2026-12-24"), traded("2026-12-25")], ["2026-12-24", "2026-12-28", false]);
+  for (const d of SPECIAL_CLOSURES) assert.ok(isSession(d), `${d}: the yearly rules already hold it`);
 });

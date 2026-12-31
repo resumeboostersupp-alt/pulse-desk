@@ -5,7 +5,7 @@
 // call, through the secret-guarded GET /api/collect?only=audit1&family=<family>, inside the database window. Nothing is
 // written. The data-status registry's validity rules check the newest session every hour; these check the whole
 // history, so a bad row kept from before a guard existed is counted too.
-import { NYSE_HOLIDAYS } from "../nyse-calendar.ts";
+import { NYSE_HOLIDAYS, SPECIAL_CLOSURES } from "../nyse-calendar.ts";
 import { REREAD_PAYER_DAYS } from "../dividends.ts";
 /** audit12: days past a payer's due re-read before its profile counts as stale (a pass reads 16 listings, most traded first). */
 export const PROFILE_SLACK_DAYS = 3;
@@ -30,9 +30,9 @@ export type Check = {
 export const FAMILIES = ["prices", "listings", "marketstack", "dividends", "fundamentals", "bets", "ledger", "formulas"] as const;
 export type Family = (typeof FAMILIES)[number];
 
-/** NYSE full-day closures 2015..2030 as a SQL date array literal (built from the calendar, not from input). */
+/** NYSE full-day closures 2015..2030, the unplanned ones too, as a SQL date array literal (built from the calendar, not from input). */
 export function holidayArray(from = 2015, to = 2030): string {
-  const days = [...NYSE_HOLIDAYS].filter((d) => Number(d.slice(0, 4)) >= from && Number(d.slice(0, 4)) <= to).sort();
+  const days = [...NYSE_HOLIDAYS, ...SPECIAL_CLOSURES].filter((d) => Number(d.slice(0, 4)) >= from && Number(d.slice(0, 4)) <= to).sort();
   return `'{${days.join(",")}}'::date[]`;
 }
 const HOL = holidayArray();

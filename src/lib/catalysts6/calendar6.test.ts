@@ -103,6 +103,12 @@ test("pastMoves: two-session move SIZES around each past results day, newest fir
   assert.equal(pastMoves([], closes).n, 0);
 });
 
+test("audit35: a report beside the day of mourning of 2025-01-09 is measured from the closes there were", () => {
+  const closes = [{ day: "2025-01-07", close: 9 }, { day: "2025-01-08", close: 10 }, { day: "2025-01-10", close: 11 }, { day: "2025-01-13", close: 12 }];
+  const got = pastMoves(["2025-01-10", "2025-01-08"], closes);
+  assert.deepEqual(got.moves.map((m) => [m.day, Number(m.size.toFixed(6))]), [["2025-01-10", 0.2], ["2025-01-08", 0.222222]]);
+});
+
 test("filingLinks: the last results 8-K, the newest 10-Q or 10-K and the company's filing list", () => {
   const links = filingLinks("320193", [
     { form: "8-K", items: "2.02,9.01", filed: "2026-10-30", accession: "0000320193-26-000100", primary_doc: "a8k.htm" },

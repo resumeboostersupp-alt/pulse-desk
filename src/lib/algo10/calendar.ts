@@ -28,6 +28,7 @@ const LOOKS: readonly RegExp[] = [
   new RegExp(String.raw`\bor\s+(?:(?:the first (?:read|grading) )?(?:on|at)\s+)?${DATE}`, "i"),
   new RegExp(String.raw`(?:rows|events|sessions|firings|windows|days|weeks|months|calls|pairs|decided)\s*,?\s+or\s+(?:the grading after\s+|by\s+)?${DATE}`, "i"),
   new RegExp(String.raw`(?:TOO FEW TO TELL|too few to tell|VOID|closes)\s+(?:on|at)\s+${DATE}`, "i"),
+  new RegExp(String.raw`\bfirst of:?\s+${DATE}`, "i"),
   new RegExp(String.raw`\bon\s+${DATE}`, "i"),
   new RegExp(String.raw`\bby\s+${DATE}[^.;]{0,60}(?:TOO FEW|VOID|closes)`, "i"),
   new RegExp(String.raw`(?:TOO FEW|VOID|closes)[^.;]{0,80}\bby\s+${DATE}`, "i"),
@@ -52,7 +53,7 @@ export function lookOf(e: Entry): Look | null {
       for (const m of words.matchAll(new RegExp(re.source, "gi"))) {
         if (m[1] <= registered || !Number.isFinite(Date.parse(m[1]))) continue;
         const need = needsOf(text(e.passRule) || words) ?? needsOf(words);
-        const sooner = /whichever|or on|or by|reached the minimum|once there|(?:^|\s)at \d/i.test(words.slice(Math.max(0, m.index - 160), m.index + 160));
+        const sooner = /whichever|first of|or on|or by|reached the minimum|once there|(?:^|\s)at \d/i.test(words.slice(Math.max(0, m.index - 160), m.index + 160));
         return { id: e.id, date: m[1], look: 1, of: 1, needs: need?.needs ?? null, unit: need?.unit ?? null, when: sooner ? "by" : "on", from: "judging words" };
       }
     }
@@ -68,6 +69,13 @@ type Design = { checkpoints?: Array<{ date: string; rows?: number }>; minRows?: 
 export function looksOf(e: Entry): Look[] {
   const cps = (e.sequential as Design | undefined)?.checkpoints;
   if (Array.isArray(cps) && cps.length) return cps.map((c, i) => ({ id: e.id, date: c.date, look: i + 1, of: cps.length, needs: c.rows ?? (e.sequential as Design).minRows ?? null, unit: "rows", when: "on", from: "sequential design" }));
+  // audit35: an entry may name a day for each of its questions ("winner": "2029-02-20, once", "total": "2031-02-20, once").
+  // Each day is a look; which question's count belongs to which day is left to the entry's own judge.
+  if (e.judgeOn && typeof e.judgeOn === "object") {
+    const registered = text(e.registered).slice(0, 10), first = new RegExp(String.raw`^\s*${DATE}`);
+    const days = [...new Set(Object.values(e.judgeOn).flatMap((v) => first.exec(text(v))?.[1] ?? []))].filter((d) => d > registered).sort();
+    if (days.length) return days.map((date, i) => ({ id: e.id, date, look: i + 1, of: days.length, needs: null, unit: null, when: "on", from: "judging words" }));
+  }
   const one = lookOf(e);
   return one ? [one] : [];
 }
