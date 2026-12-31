@@ -20,7 +20,8 @@ import { saidIn, saidIn2 } from "../src/lib/trends/words.ts";
 const root = fileURLToPath(new URL("..", import.meta.url)), tmp = () => mkdtempSync(join(tmpdir(), "earn7-"));
 const run = (...a) => spawnSync(process.execPath, ["--experimental-strip-types", join(root, "scripts/earn7-turns.mjs"), ...a], { cwd: root, encoding: "utf8", env: { ...process.env, EARN7_GO: "" } });
 const child = (file) => { const env = { ...process.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import ${JSON.stringify(join(root, "scripts/no-real-fetch.mjs")).slice(1, -1)}`.trim() }; delete env.NODE_TEST_CONTEXT; return spawnSync(process.execPath, ["--experimental-strip-types", "--test", file], { cwd: root, encoding: "utf8", env, maxBuffer: 64 * 1024 * 1024 }); };
-for (const file of ["src/lib/filings/forms.server.test.ts", "src/lib/filings/forecast-label.test.ts"]) test(`earn7 suite: ${file}`, () => { const r = child(file); assert.equal(r.status, 0, (r.stdout ?? "").slice(-4000)); });
+export const SUITE = ["src/lib/filings/forms.server.test.ts", "src/lib/filings/forecast-label.test.ts"];
+for (const file of SUITE) test(`earn7 suite: ${file}`, () => { const r = child(file); assert.equal(r.status, 0, (r.stdout ?? "").slice(-4000)); });
 
 test("do turns pay: two programs written apart agree on a made-up market with an effect put in; the real count refuses without the word", () => {
   const dir = tmp(), first = join(dir, "first.json"), second = join(dir, "second.json");
