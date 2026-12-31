@@ -47,19 +47,38 @@ export function assemble(cos: readonly Company[], asOf: string, builtAt: string)
 
 // ---------------------------------------------------------------- words
 export const pct = (x: number): string => `${x < -0.0005 ? "−" : ""}${Math.abs(100 * x).toFixed(Math.abs(x) < 0.0995 ? 1 : 0)}%`;
-/** A figure as it is shown: growth and margin are read up to 100% only, so one at the end of the scale says so. */
-export const figure = (key: Listed, x: number): string => (key !== "shares" && x >= 1 ? "100% or more" : key === "margin" && x <= -1 ? "−100% or less" : pct(x));
-export const NAMES: Readonly<Record<Listed, string>> = { sales: "Sales growth", margin: "Profit margin", shares: "Share count" };
-export const EXPLAIN: Readonly<Record<Listed, string>> = { sales: "sales of the last twelve months against the twelve months before", margin: "profit out of each dollar sold, over twelve months", shares: "number of shares against a year earlier; more shares make each one a smaller part of the company" };
-export const TURN_WORDS: Readonly<Record<Listed, Readonly<Record<Way, string>>>> = {
-  sales: { up: "Sales growth turned up", down: "Sales growth turned down" },
-  margin: { up: "Profit margin turned up", down: "Profit margin turned down" },
-  shares: { up: "Growth of the share count turned up", down: "Growth of the share count turned down" },
+/** What stands on the buttons, and what the figure under it is, in plain words (earn7: read back by a reader who had not seen the page). */
+export const NAMES: Readonly<Record<Listed, string>> = { sales: "Sales", margin: "Profit", shares: "Number of shares" };
+export const EXPLAIN: Readonly<Record<Listed, string>> = {
+  sales: "Sales of the last 12 months, against the 12 months before",
+  margin: "What was left as profit of every $100 of sales, over the last 12 months",
+  shares: "How many more or fewer shares there are than a year before. With more shares, each one is a smaller part of the company",
 };
+const zero = (x: number) => Math.abs(x) < 0.0005;
+/** What changed, in a few words: the direction now, seen from where the figure stood (a rise from -57% to -19% is still a fall in sales). */
+export function turnHead(key: Listed, way: Way, from: number, to: number): string {
+  const was = zero(from) ? 0 : Math.sign(from), is = zero(to) ? 0 : Math.sign(to), up = way === "up";
+  if (key === "sales") return up ? (is < 0 ? "Sales are still falling, but more slowly" : was < 0 ? (is ? "Sales are growing after a fall" : "Sales have stopped falling") : "Sales are growing faster") : is > 0 ? "Sales are still growing, but more slowly" : was > 0 ? (is ? "Sales are falling after growing" : "Sales have stopped growing") : "Sales are falling faster";
+  if (key === "margin") return up ? (is < 0 ? "Still a loss, but a smaller one" : was < 0 ? (is ? "A profit after a loss" : "No more loss") : "More of each sale is left as profit") : is > 0 ? "Still a profit, but a smaller part of each sale" : was > 0 ? (is ? "A loss after a profit" : "No more profit") : was === 0 && is < 0 ? "A loss after breaking even" : "A bigger loss on each sale";
+  return up ? (is < 0 ? "The number of shares is falling more slowly" : was < 0 ? (is ? "The number of shares is growing after a fall" : "The number of shares has stopped falling") : "The number of shares is growing faster") : is > 0 ? "The number of shares is still growing, but more slowly" : was > 0 ? (is ? "The number of shares is falling after growing" : "The number of shares has stopped growing") : "The number of shares is falling faster";
+}
+/** The figure itself, in words. Growth and profit are read up to 100% only, so one at the end of the scale says so. */
+export function figureWords(key: Listed, x: number): string {
+  if (key === "margin") return zero(x) ? "nothing left of every $100 sold" : `${x >= 1 || x <= -1 ? "$100 or more" : `$${Math.abs(100 * x).toFixed(Math.abs(x) < 0.0995 ? 2 : 0)}`} ${x < 0 ? "lost on" : "left of"} every $100 sold`;
+  const size = Math.abs(x), p = `${(100 * size).toFixed(size < 0.0995 ? 1 : 0)}%`;
+  return zero(x) ? (key === "shares" ? "as many shares as a year before" : "the same as a year before") : key === "sales" ? `${x >= 1 ? "100% or more" : p} ${x < 0 ? "lower" : "higher"} than a year before` : `${p} ${x < 0 ? "fewer" : "more"} shares than a year before`;
+}
+/** Without the words the line above the list says already. */
+export const shortWords = (key: Listed, x: number): string => figureWords(key, x).replace(/ than a year before$/, "").replace(/ sold$/, "");
+/** "in the 12 months to March 2026"; a number of shares is of one day. */
+export const spanWords = (key: Listed, end: string): string => `in ${key === "shares" ? "" : "the 12 months to "}${monthOf(end)}`;
+/** Then and now in one line, for a stock page: "57% lower than a year before in the 12 months to March 2026, now 19% lower (to September 2026)". */
+export const thenNow = (key: Listed, from: number, to: number, low: string, end: string): string => `${figureWords(key, from)} ${spanWords(key, low)}, now ${shortWords(key, to)} (${key === "shares" ? "" : "to "}${monthOf(end)})`;
+/** Said of an industry: "... at 20 of 23 companies; the other way round at 2". */
 export const INDUSTRY_WORDS: Readonly<Record<Listed, Readonly<Record<Way, string>>>> = {
-  sales: { up: "sales growth is rising", down: "sales growth is falling" },
-  margin: { up: "profit margins are rising", down: "profit margins are falling" },
-  shares: { up: "growth of the share count is rising", down: "growth of the share count is falling" },
+  sales: { up: "sales are growing faster, or falling more slowly,", down: "sales are growing more slowly, or falling faster," },
+  margin: { up: "companies keep more, or lose less, of every $100 of sales", down: "companies keep less, or lose more, of every $100 of sales" },
+  shares: { up: "the number of shares is growing faster, or falling more slowly,", down: "the number of shares is growing more slowly, or falling faster," },
 };
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 export const monthOf = (day: string): string => `${MONTHS[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
@@ -67,8 +86,8 @@ export const monthOf = (day: string): string => `${MONTHS[Number(day.slice(5, 7)
 export const quarterWords = (q: string): string => { const a = 3 * (Number(q[5]) - 1); return `${MONTHS[a]} to ${MONTHS[a + 2]} ${q.slice(0, 4)}`; };
 /** The one line on a stock page. */
 export function stockLine(t: StockTrend | null): string {
-  if (!t || !Object.keys(t.x).length) return "Not enough of its reports are read, or none is recent enough, to say whether its figures are turning.";
-  const said = t.t.map((u) => `${TURN_WORDS[u.key][u.way]}: from ${figure(u.key, u.from)}${u.key === "margin" ? "" : " a year"} at the end of ${monthOf(u.low)} to ${figure(u.key, u.to)} at the end of ${monthOf(t.end)}`);
+  if (!t || !Object.keys(t.x).length) return "Not enough of its reports are read, or none is recent enough, to say whether a trend just turned.";
+  const said = t.t.map((u) => `${turnHead(u.key, u.way, u.from, u.to)}: ${thenNow(u.key, u.from, u.to, u.low, t.end)}`);
   const quiet = LISTED.filter((k) => t.x[k] != null && !t.t.some((u) => u.key === k)).map((k) => NAMES[k].toLowerCase());
-  return said.length ? `${said.join(". ")}.` : `No new turn in ${quiet.join(quiet.length > 2 ? ", " : " or ").replace(/, ([^,]*)$/, " or $1")}.`;
+  return said.length ? `${said.join(". ")}.` : `No trend just turned in ${quiet.join(", ").replace(/, ([^,]*)$/, " or $1")}.`;
 }
