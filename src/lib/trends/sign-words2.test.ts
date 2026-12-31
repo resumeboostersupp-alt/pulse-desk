@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { statesWeak } from "./sign-words2.ts";
 import { statesDoubt } from "./sign-words3.ts";
+import { statesWeakness } from "./sign-words4.ts";
 
 const all = (f: (s: string) => boolean, want: boolean, xs: readonly string[]) => assert.deepEqual(xs.filter((s) => f(s) !== want), []);
 
@@ -69,3 +70,26 @@ test("doubt: checks, rules, others, the past and sentences cut at the front are 
   "Substantial doubt about our ability to continue as a going concern does not exist.",
   "", "We are a going concern.",
 ]));
+test("weak controls, the last version: what ws2 lost and what it took from an earlier year", () => {
+  all(statesWeakness, true, [
+    "We have identified a material weakness in our internal control over financial reporting and may identify additional material weaknesses in the future.",
+    "The Company did not maintain effective internal control over financial reporting because a material weakness existed as of that date.",
+    "Our controls did not work at the assurance level due to a material weakness in internal control over financial reporting.",
+    "Notwithstanding this material weakness, management believes that the financial statements are fairly presented.",
+    "We previously identified a material weakness, which has not been remediated.",
+    "If we fail to remediate our existing material weakness, investors could lose confidence.",
+    "We have a material weakness in our controls over inventory.",
+  ]);
+  all(statesWeakness, false, [
+    "In 2016, we identified a material weakness in our controls, which caused a restatement.",
+    "We previously identified material weaknesses in our controls, and if we fail to maintain effective controls, we may not be able to report on time.",
+    "The material weakness described in our Annual Report on Form 10-K resulted from a lack of staff.",
+    "Notwithstanding the material weaknesses occurring earlier in the year, management believes that the statements are right.",
+    "Material weaknesses in our internal control over financial reporting could cause us to misstate our results.",
+    "Our audit included assessing the risk that a material weakness exists.",
+    "We cannot provide any assurance that material weaknesses will not be identified in the future.",
+    "We identified a deficiency that did not constitute a material weakness.",
+    "We have identified a material weakness, which we subsequently remediated.",
+    "", null as unknown as string,
+  ]);
+});
