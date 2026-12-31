@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Past stock tests on prices as they traded, part two",
+    changes: [
+      { kind: "fix", text: "The best-buy formula's past gain is now also given on prices as they really traded: +3.76%, where the older prices gave +3.13%. These days were judged before, so it is not a new pass, and it is still being tested live." },
+      { kind: "fix", text: "The stock model's past test was run again on prices as they really traded. It still did not pass, and its page now shows both figures." },
+      { kind: "fix", text: "The chance of a big move was checked again on prices as they really traded. It holds: the tenth of stocks it rates highest made a 25% move 22.9% of the time, against 5.0% for any stock." },
+      { kind: "fix", text: "The squeeze chance of a 50% rise within 20 sessions no longer clearly passes. On prices as they really traded, two separate programs disagree, so the page shows both answers." },
+      { kind: "data", text: "The past record beside a stock's older BUY and SELL reading now has a second count, on a longer list of stocks and at prices as they really traded. BUYs still show no clear lead over any stock." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Soccer: not built, and why",
     changes: [
       { kind: "data", text: "We looked into our own chance for soccer matches and decided not to build it. The free source of scores is months behind this season, so our numbers would be out of date." },

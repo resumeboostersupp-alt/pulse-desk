@@ -1,12 +1,12 @@
 {
- "upTo": "2026-12-31-kpm174-half-hours-without-kalshi",
- "entries": 830,
+ "upTo": "2026-12-31-tests3c-big-moves-and-squeeze-on-traded-prices",
+ "entries": 832,
  "strategies": 387,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 13,
-  "described": 112,
+  "described": 114,
   "rule": 209
  },
  "counts": {
