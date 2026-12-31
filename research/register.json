@@ -22023,6 +22023,30 @@
       "display": "Nothing on a visitor's page changes.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm175-our-own-checks-ask-less' (descriptive record).",
       "entered": "2026-12-31 by the kpm175 builder."
+    },
+    {
+      "id": "2026-12-31-lag2-laggard-lists-second-proof-of-a-company",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T10:38Z",
+      "family": "lag2-2026-12-31",
+      "strategyMap": "rule",
+      "planItem": "Round lag2. Entered alone, before its code and before any list exists. It mends 2026-12-31-lag1-laggard-lists-companies-only, whose rule leaves out too many real companies on the live store.",
+      "amends": "How 2026-12-31-lag1-laggard-lists-companies-only knows that a listing is a company. It bears on the lists of 2026-12-20-learn2-laggard-forward and so on 2026-12-22-ratings6-lag-short-forward, which reads the same lists. None of the three is edited. No list had been written when this was entered: the first is the list of the session of 2027-01-04.",
+      "liveCounts": "Read once from the live site on 2026-12-31, for the session of 2026-12-29, counts and symbols only. Names with enough history and trading: 465, of which the lag1 rule keeps 431. Listed tenth: 46 before the rule, 43 after; 42 stay, 3 leave, 1 joins. Left out: 33 as nothing known, 1 fund (IBIT, not listed), 1 not on the list of securities (MKTX, not listed). Stored lists: 0.",
+      "defect": "The lag1 entry expected 70% to 98% of the listed tenth to leave, nearly all of them funds. That was wrong for the live store: it held one fund, and none was on the list. The warning came from saved prices kept elsewhere, not from the live store. What the rule left out instead are mostly real companies, such as AER, APA, ARM, BABA, BP and CNQ: no SEC industry code and no revenue is kept for them here.",
+      "rule": "The lag1 rule stays, with these changes. The kinds, names, marks and SEC codes that keep a listing out are still read first. (1) Where no SEC code is kept and the company's SEC filing list was not read, the industry label of the site's own stock lists is read: it is the label the list already uses for its industry averages. (2) A label that says trust (other than real estate investment trusts), fund or blank check keeps the listing out, also where revenue is kept. (3) Next, revenue in any kept quarter, year or twelve months of its SEC figures lets it in, also revenue that was set aside as uncertain: it proves a business, not an amount. (4) Next, the industry label lets it in, unless the label is one of the mixed ones below or our list of securities holds a unit under the same name, which is how blank-check companies are sold. (5) Everything else stays out as nothing known and is counted.",
+      "mixedLabels": "Labels under which the site's stock lists also hold closed-end funds or lenders set up as such funds, so they prove nothing: Finance: Consumer Services; Finance Companies; Finance/Investors Services; Diversified Financial Services; Investment Managers; Investment Bankers/Brokers/Service; Textiles; Other Consumer Services. An empty label proves nothing either.",
+      "lastDay": "A listing that our list of securities dropped on the list day itself still counts as held that day. The exchanges' files are read during the day and already show the next session, so a stock that trades for the last time can be gone from them by then. This may be why MKTX was missing; that could not be checked before this was entered.",
+      "noNames": "No company is let in or kept out by its symbol.",
+      "unchanged": "Everything else in the lag1 entry: the filter comes before the ranks, the same pool for the list, the placebo names and the 300, and no list without a sound source. The industry label now counts as one of the ways a kind is known. The frozen model lg-1, its inputs, scores, costs, dates, bars and both judges. Nothing is fitted or scored again.",
+      "howJudgesKnow": "Each stored list carries both ids and how many companies came in by SEC code, by revenue and by industry label (detail.pool). The judges need no new step.",
+      "lookahead": "The industry labels are a fixed file of the site, made before the first list day. No later price or outcome is read.",
+      "expected": "Written first. Of the 33, 26 to 33 come back, most likely about 30. MKTX comes back with a chance of about one half. The listed tenth has 45 or 46 names; at most 4 of them differ from the 46 before any rule, and the 3 that left mostly return. At most 2 names are newly left out by a label. With so few funds in the live store, the two rules together change the lists little, and so change the chance of a pass little.",
+      "seenByVisitors": "Nothing today, because no list is in force. No BUY is hidden, renamed or moved by this change.",
+      "multipleTesting": "No new test and no new cell.",
+      "effective": "From the first list on. Not behind a switch.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-lag2-laggard-lists-second-proof-of-a-company'.",
+      "entered": "2026-12-31 by the lag2 builder, alone in its commit."
     }
   ]
 }
