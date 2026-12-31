@@ -22671,6 +22671,47 @@
       "kill": "No number of this entry is changed after the count.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-sent4-fear-and-positions-by-market'.",
       "entered": "2026-12-31 by the sent4 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-sent5-surveys-flows-and-uncounted-lines",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T16:43Z",
+      "family": "sent-2026-12-30",
+      "strategyMap": "described",
+      "planItem": "sent5 (round 13 of the sentiment program: surveys with their release times; and what sent4 could not say). Entered alone in its commit with its test-ledger row, before the code and before any reading was laid beside any price.",
+      "claim": "Descriptive only, with no pass or fail. It adds three kinds of reading to 2026-12-31-sent4-fear-and-positions-by-market: a survey, money into bitcoin funds, and the coins' options gauge. It fixes when each may be called more or less than usual and when none is given, how the two short series are kept, and how the lines sent4 left uncounted are counted. No later price is read, and nothing here can feed a buy, a lean or a score.",
+      "seenBefore": "Which series the site keeps and from when. Of the survey: its values of June to August 2013 and of October and November 2026, seen while looking for its first and last month. The older results: 2026-12-07-sentiment-gauges-history (this survey was one of its gauges; 1 of 36 cells passed, about 0.4 expected by chance) and sentiment5's test of bitcoin fund flows (did not pass). All of sent4's count. No reading of these kinds was seen beside a price for this entry.",
+      "expected": "Written first. (1) The survey: the three past moves of US stocks go with 15 to 45 in 100 of its ups and downs, higher after a rise; the range is wide, because there are about 90 months. (2) 10-year bond futures: 5 to 30 in 100, since much of what funds hold there is one half of another trade; the US dollar index: 35 to 55, like the euro and the yen; Bitcoin futures: 5 to 35, if there are enough weeks at all; Ether futures: too few weeks; S&P 500 futures: not in the store, so not counted. (3) 25 to 45 in 100 of the survey's months are more or less than usual. (4) No forward test is opened: one survey gives at most 12 cases a year.",
+      "readings": {
+        "survey": "The New York Fed's Survey of Consumer Expectations: the mean chance US households give that US stock prices will be higher in a year. Monthly since June 2013. Compared with the up to 120 months before, at least 24 of them: the same past the gauge on the Options tab uses. Dated to the last day of the month it was asked in.",
+        "flows": "Money into US bitcoin funds less money out, all funds together, summed over the last 5 trading days kept. Compared with the same sums ending in the 365 days before, at least 120 of them (about half a year of trading days).",
+        "swing": "The swing in the price of Bitcoin and of Ether that option prices imply (Deribit's DVOL index, the close of each finished UTC day): the mean of 7 days in a row, compared with the same means of the 365 days before, at least 180. This is sent4's rule for coins, unchanged.",
+        "place": "As sent4: the share of the earlier readings that were lower, ties half.",
+        "unusual": "As sent4: 0.90 or higher is more than usual, 0.10 or lower less than usual."
+      },
+      "noReading": "Too old: the survey when the first day of its month is more than 75 days ago (the Options tab's own limit), flows when the last day is more than 6 days ago, the options gauge more than 3. Too little past: fewer than the numbers above. Then the line says so.",
+      "releaseTimes": "The survey is given out in the month after the one it was asked in. The site notes when it first read a month; that day is shown as the day we first read it, and only for a month whose month before was noted too, so the first month noted never passes for a release.",
+      "kept": {
+        "what": "One number a day for each of three series, and one a month for the survey, in the table observations, with the time we read it as the time it was known. No request is added: the numbers are taken from answers the site already downloads.",
+        "final": "A day is kept only once the UTC day is over. Fund flows are rounded to a dollar. A later change by the source within 10 days is kept as a second reading beside the first; older changes are left out.",
+        "back": "The fund-flow answer already holds every day since the funds began; 400 days of it are kept at the start, at most 60 a read, known from the day we read them and not before. The options answer holds 31 days. Nothing older is asked for.",
+        "end": "Three years, then a row is deleted. At most 5,000 rows in all; at the limit nothing more is written."
+      },
+      "moveBefore": "As sent4: the change in price over the 28 days that end on the reading's own day; for the survey the last day of its month. Never the change since.",
+      "count": {
+        "survey": "Each month to December 2022 with a place and all three past moves (28, 91 and 182 days to the month's last day) of SPY. The figure of sent4. At least 60 months; the 95 in 100 range from 1,000 draws of blocks of 6 months, seed 20261231.",
+        "positions": "sent4's rule word for word (weeks to 2022-12-31, 104 to 156 weeks of past, three past moves, at least 150 weeks, blocks of 26 weeks): 10-year bonds against IEF, the dollar index against UUP, Bitcoin and Ether futures against Coinbase's closes. The positions come from the site's own table futures_positions by a read-only route that hands out no week after 2022-12-31; the prices are files saved by earlier rounds.",
+        "notCounted": "S&P 500 futures (the table does not hold them), money into bitcoin funds (the funds began in 2024) and the options gauge (since March 2021, too few weeks to the end of 2022). The page says so.",
+        "closed": "2023, 2024 and everything later stay closed to the count."
+      },
+      "words": "As sent4. The options gauge says how far traders expect the price to move, not which way, and the page says that.",
+      "forwardTest": "sent4's sum, unchanged. A test opens only if one year can answer it, in an entry of its own with its judge.",
+      "notUsed": "The University of Michigan's survey: its record asks for written consent, so nothing new of it is shown.",
+      "unchanged": "Every running entry, record, judge, bar and day; every number of sent4's entry; every BUY, lean and score; the gauges, positions and pages shown today.",
+      "multipleTesting": "No test, no cell: how readings went with earlier prices is described for each line, all of them shown.",
+      "kill": "No number of this entry is changed after the count.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-sent5-surveys-flows-and-uncounted-lines'.",
+      "entered": "2026-12-31 by the sent5 builder, alone in its commit."
     }
   ]
 }
