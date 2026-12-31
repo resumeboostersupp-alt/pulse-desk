@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "When each kind of bet card can be proven",
+    changes: [
+      { kind: "feature", text: "Each practice card can now say on which day we check its results, and how likely that check is to spot a small gain. For most kinds the first check may be too early to tell. (Only once the switch is on.)" },
+      { kind: "data", text: "We worked out how long proof takes for each kind of practice card. Weather long shots come first, in 2028. Most other kinds need years." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Best bets: much shorter rows, and one plain line on top",
     changes: [
       { kind: "feature", text: "Best bets is much shorter. Each row now shows the bet, where it is, the price, the most to pay and that it is not proven. Tap \"Why\" for the rest." },
