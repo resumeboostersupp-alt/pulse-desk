@@ -1,5 +1,5 @@
 // sent3: the subjects with most new outside views (register 2026-12-31-sent3-who-says-what-and-why, "display"), worked out
-// twice a day from headlines the site already stores and kept as one kv row (feed:views-board, about 20 KB, written over).
+// twice a day from headlines the site already stores and kept as one kv row (views-board, about 20 KB, written over).
 // Store reads only: no outside host. The read asks the database for headlines with a word a view needs, not for all of them.
 // Headlines kept for research only (fiscal.ai, Alpaca) are in neither table read here.
 import type { Sql } from "../db.ts";
@@ -11,8 +11,8 @@ import { saidOf, type Headline } from "./said.ts";
 import { readerResults } from "./reader-results.ts";
 import { isOutsideView } from "./types.ts";
 
-const DAY = 86_400_000, HOUR = 3_600_000;
-export const BOARD_KEY = "feed:views-board", BOARD_EVERY_MS = 12 * HOUR, BOARD_ROWS = 25;
+const DAY = 86_400_000;
+export const BOARD_KEY = "views-board", BOARD_ROWS = 25;
 export type BoardKind = "stock" | "coin" | "commodity" | "currency" | "rates" | "index";
 const KIND: Record<AssetClass, BoardKind> = { equity: "stock", crypto: "coin", commodity: "commodity", fx: "currency", rates: "rates", index: "index" };
 export type ViewsRow = { kind: BoardKind; symbol: string; name: string; total: number; up: number; down: number; mixed: number; newest: { title: string; url: string; outlet: string; at: string } };
@@ -68,20 +68,20 @@ async function lists(): Promise<{ listing: Array<{ symbol: string; name: string 
   const [{ universe }, { cheapUniverse }, { NEWS_SOURCE_NAMES }] = await Promise.all([import("../universe-data.ts"), import("../cheap-universe-data.ts"), import("../news-pipeline.ts")]);
   return { listing: [...cheapUniverse.markets, ...universe.markets].map((m) => ({ symbol: m.s, name: m.n })), names: NEWS_SOURCE_NAMES };
 }
-/** The collector's step: twice a day, written over. */
-export async function keepViewsBoard(sql: Sql, now: number): Promise<{ note: string }> {
+/** /api/jobs?mode=views-board, twice a day (.github/workflows/views-board.yml): worked out and written over. */
+export async function keepViewsBoard(sql: Sql, now: number): Promise<{ ok: boolean; note: string }> {
   const { listing, names } = await lists(), board = await buildViewsBoard(sql, now, listing, names);
   await sql`insert into kv (key, value, at) values (${BOARD_KEY}, ${JSON.stringify({ at: now, data: board })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
-  return { note: `views board: ${board.held.views} views in ${board.held.read} headlines, ${board.rows.length} subjects` };
+  return { ok: board.held.read > 0, note: `views board: ${board.held.views} views in ${board.held.read} headlines, ${board.rows.length} subjects` };
 }
 export async function loadViewsBoard(sql: Sql): Promise<ViewsBoard | null> {
   const [row] = await sql<{ value: unknown }>`select value from kv where key = ${BOARD_KEY}`;
   const v = (typeof row?.value === "string" ? JSON.parse(row.value) : row?.value) as { data?: ViewsBoard } | undefined;
   return v?.data ?? null;
 }
-/** /api/jobs?mode=views-check: counts and the kept row's state; no headline. `&go=1` works the board out now and keeps it. */
-export async function checkViews(sql: Sql, go: boolean, now: number = Date.now()) {
-  const made = go ? await keepViewsBoard(sql, now) : null, b = await loadViewsBoard(sql);
+/** /api/jobs?mode=views-check: counts and the kept row's state; no headline. */
+export async function checkViews(sql: Sql, now: number = Date.now()) {
+  const b = await loadViewsBoard(sql);
   const [size] = await sql<{ n: number }>`select coalesce(max(length(value::text)), 0)::int as n from kv where key = ${BOARD_KEY}`;
-  return { ok: b != null, now: new Date(now).toISOString(), ...(made ?? {}), at: b?.at ?? null, subjects: b?.rows.length ?? 0, byKind: Object.fromEntries((Object.values(KIND) as BoardKind[]).map((k) => [k, b?.rows.filter((r) => r.kind === k).length ?? 0])), held: b?.held ?? null, keptBytes: size.n, passed: Object.entries(readerResults.classes).filter(([, c]) => c.passed).map(([k]) => k) };
+  return { ok: b != null, now: new Date(now).toISOString(), at: b?.at ?? null, subjects: b?.rows.length ?? 0, byKind: Object.fromEntries((Object.values(KIND) as BoardKind[]).map((k) => [k, b?.rows.filter((r) => r.kind === k).length ?? 0])), held: b?.held ?? null, keptBytes: size.n, passed: Object.entries(readerResults.classes).filter(([, c]) => c.passed).map(([k]) => k) };
 }

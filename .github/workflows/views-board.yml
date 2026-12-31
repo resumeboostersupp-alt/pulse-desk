@@ -1,0 +1,43 @@
+name: Whose views the headlines carry (sent3)
+
+# sent3 (2026-12-31): twice a day the site counts, from headlines it already stores, which stocks, coins, commodities and
+# currencies most outsiders had a view on (/api/jobs?mode=views-board). No request to anybody else, no price. This log holds
+# counts only.
+on:
+  schedule:
+    - cron: "31 10 * * *"
+    - cron: "31 22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: views-board
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # Up to 30 minutes' wait for the window, one call, slack.
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            scripts
+      - name: Work it out
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          waited=$(bash scripts/wait-db-window.sh 1 6)
+          echo "waited ${waited}s for its minute, now $(date -u +%H:%M:%S)"
+          code=$(curl -sS -o run.json -w "%{http_code}" --max-time 150 -A "github-actions-views-board" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=views-board" || echo 000)
+          note=$(jq -r '.note // "no answer"' run.json 2>/dev/null || echo "no answer")
+          echo "HTTP $code: $note"
+          { echo "## Whose views the headlines carry"; echo "- HTTP $code: $note"; } >> "$GITHUB_STEP_SUMMARY"
+          # 409: started outside the window, nothing asked. Anything else must be a 200 that says ok.
+          if [ "$code" = "409" ]; then exit 0; fi
+          if [ "$code" != "200" ] || [ "$(jq -r '.ok' run.json)" != "true" ]; then echo "::error::the run did not answer"; exit 1; fi

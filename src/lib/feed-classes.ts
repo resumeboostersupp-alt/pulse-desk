@@ -264,7 +264,6 @@ export const FEED_RULES: readonly FeedRule[] = [
   w("feed:voices-lemmy", 30 * MIN, "voices lemmy", ["lemmy.world"], "feeds", "one public community page each half hour, off until the dry read and mode=voices-on&feed=lemmy"),
   w("feed:voices-speeches", 6 * HOUR, "voices speeches", ["www.bis.org", "www.federalreserve.gov"], "feeds", "two feeds of speeches every six hours, off until the dry read and mode=voices-on&feed=speeches"),
   w("feed:voices-writing", 12 * HOUR, "voices writing", ["libertystreeteconomics.newyorkfed.org", "www.federalreserve.gov", "www.ecb.europa.eu"], "feeds", "sent3: three feeds of articles every twelve hours, off until the dry read and mode=voices-on&feed=writing"),
-  w("feed:views-board", 12 * HOUR, "views board", [], "feeds", "sent3: whose views the stored headlines carry, counted twice a day; store reads only"),
   // ---- src22 (2026-12-30): station forecasts of the German weather service; the CFTC's weekly positions since 2006
   w("feed:src22-dwd-stations", 6 * HOUR, "src22 stations", ["opendata.dwd.de"], "feeds", "read every six hours by the src22 job, off until the dry read and mode=src22-on&feed=stations"),
   w("feed:src22-cftc-history", 12 * HOUR, "src22 positions", ["publicreporting.cftc.gov"], "feeds", "read every 12 hours by the src22 job, off until the dry read and mode=src22-on&feed=positions"),
