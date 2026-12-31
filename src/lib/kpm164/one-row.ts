@@ -6,6 +6,7 @@ import { byPlace, orderCheapYes, payoff, type BestBet, type BestBetsPart, type L
 import { legFee } from "../bets-strategy.ts";
 import { ORDER_SHARES, realCost } from "../real-cost.ts";
 import { limitOf } from "../kpm157/card.ts";
+import { standsBeside, type OwnChance } from "../kpm170/newer.ts";
 
 export const ONE_ID = "2026-12-31-kpm164-one-row-best-price";
 /** Our doubt about an outside figure, either way: the smallest range on the practice cards. */
@@ -32,6 +33,8 @@ export type Added = {
   /** By row key: the two listings of a kept pair, and where its Yes was bought (null: not kept). */
   sets: Record<string, { kalshi: string; polymarket: string; yesOn: VenueId | null }>;
   quotes: Quotes;
+  /** kpm170: by listing, our own coin chance for a row whose outside figure is old. Kept always, handed to the page only while its switch is on. */
+  newer?: Record<string, OwnChance>;
 };
 
 export type Limit =
@@ -59,6 +62,8 @@ export type OneRow = {
   sets?: BestBet[];
   /** What such a set's own row says, for when a price of the pair is too old to compare. */
   setOne?: OneRow;
+  /** kpm170: our own coin chance, used in place of an old outside figure. */
+  newer?: OwnChance;
 };
 
 const EPS = 1e-9;
@@ -99,7 +104,7 @@ export function nearOf(v: { chance: number | null; low: number | null; high: num
   return round(side === "yes" ? Math.min(v.low ?? 1, v.chance - DOUBT) : Math.min(1 - (v.high ?? 0), 1 - v.chance - DOUBT));
 }
 
-function limitFor(r: BestBet, leg: Leg, near: number | undefined, otherCost: number | null): Limit {
+function limitFor(r: BestBet, leg: Leg, near: number | undefined, otherCost: number | null, newer?: OwnChance): Limit {
   const why = r.reason.type;
   if (why === "divergence") return { is: "none", why: "no chance of ours" };
   if (why === "price-saving") {
@@ -108,7 +113,8 @@ function limitFor(r: BestBet, leg: Leg, near: number | undefined, otherCost: num
     for (let c = 1; c < 100; c++) if (c / 100 + legFee(leg.venue, c / 100, leg.feeRate ?? null, ORDER_SHARES) <= otherCost + EPS) most = c / 100;
     return { is: "cheaper", most: Math.max(most, leg.price) };
   }
-  if (r.noFresh) return { is: "none", why: "old figure" };
+  if (r.noFresh && !newer) return { is: "none", why: "old figure" };
+  if (newer) near = nearOf({ chance: newer.p, low: newer.low, high: newer.high }, leg.side) ?? undefined;
   if (near == null) return { is: "none", why: "not worked out" };
   const most = limitOf(near, leg.venue, leg.feeRate ?? null);
   return most != null && leg.price <= most + EPS ? { is: "upTo", most } : { is: "doubt", most };
@@ -136,13 +142,16 @@ function faced(r: BestBet, added: Added, quotes: Quotes, shut: (l: Leg) => boole
   const beside: BestBet["other"] = other && costs ? { venue: other.venue, id: other.id, cost: costs[1], quoteAt: other.quoteAt } : there || !r.other || shut({ ...r.leg, venue: r.other.venue, id: r.other.id, quoteAt: r.other.quoteAt ?? null }) ? null : r.other;
   const name = (v: VenueId) => (v === "kalshi" ? "Kalshi" : "Polymarket"), moved = leg.venue !== r.leg.venue;
   const said = moved ? `This was worked out on ${name(r.leg.venue)}, at ${c1(r.cost)} with the fee. ${name(leg.venue)} has the better price now: ${c1(leg.cost)} with its fee.` : reread(r.cost, leg.cost);
+  // kpm170: the chance is of the listing the row was made with; the same bet on the other exchange may settle by another price, so there it is not used.
+  const own = r.noFresh && r.reason.type === "outside-view" && !moved ? added.newer?.[id(r.leg)] : undefined, newer = standsBeside(own, leg.quoteAt, now) ? own : undefined;
   return {
     ...r, leg, cost: leg.cost, drawer: { venue: leg.venue, id: leg.id },
     other: beside,
     ...(leg.cost === r.cost ? {} : { payoff: payoff(leg.cost, r.closesAt, now) }), ...(said ? { newerLine: said } : {}),
     ...(r.reason.type === "price-saving" && moved ? { lead: r.lead.replace(/: \w+$/, `: ${name(leg.venue)}`) } : {}),
     one: {
-      limit: limitFor(r, leg, added.near[r.key], beside?.cost ?? null),
+      limit: limitFor(r, leg, added.near[r.key], beside?.cost ?? null, newer),
+      ...(newer ? { newer } : {}),
       ...(beside ? { other: { venue: beside.venue, cost: beside.cost, quoteAt: beside.quoteAt ?? null }, ...(beside.cost < (costs?.[0] ?? leg.cost) - EPS ? { otherOld: true as const } : {}) } : {}),
     },
   };
@@ -209,10 +218,30 @@ export function laterQuotes(a: Quotes, b: Quotes): Quotes {
   return out;
 }
 
+const by = (name: string) => name.trim().replace(/\s+/g, " ");
+/** What differs, by name, from the rule check's own sentence: at most two things, each in a short sentence. */
+export function whatDiffers(full: string): string[] {
+  const out: string[] = [], one = (re: RegExp, say: (m: RegExpExecArray) => string) => { const m = re.exec(full); if (m) out.push(say(m)); };
+  one(/The last day that counts is (.{6,14}?) on Kalshi and (.{6,14}?) on Polymarket\./, (m) => `The last day that counts is ${m[1]} on Kalshi and ${m[2]} on Polymarket.`);
+  one(/Kalshi is about (.{6,14}?), Polymarket about (.{6,14}?)\./, (m) => `Kalshi asks about ${m[1]}, Polymarket about ${m[2]}.`);
+  one(/(Kalshi|Polymarket) looks at (.{6,14}?) alone, (Kalshi|Polymarket) at any time up to it\./, (m) => `On ${m[1]} only ${m[2]} counts. On ${m[3]} any time up to that day counts.`);
+  one(/Kalshi reads it at (.{7,8}?) New York time, Polymarket at (.{7,8}?)\./, (m) => `Kalshi looks at ${m[1]} New York time, Polymarket at ${m[2]}.`);
+  one(/Exactly ([\d.,]+) is Yes on (Kalshi|Polymarket) and No on (Kalshi|Polymarket)\./, (m) => `Exactly ${m[1]} is Yes on ${m[2]} and No on ${m[3]}.`);
+  one(/Kalshi pays on (taking office|winning the election), Polymarket on (taking office|winning the election)\./, (m) => `Kalshi pays for ${m[1]}, Polymarket for ${m[2]}.`);
+  one(/On (Kalshi|Polymarket) an announcement is enough;/, (m) => `On ${m[1]} it is enough that it is announced. The other rule does not say so.`);
+  one(/\b(?:on|pays on|case of) a (?:draw|tie)\b/i, () => "They do not treat a draw the same way.");
+  one(/Kalshi settles on "([^"]+)", Polymarket on "([^"]+)"/, (m) => (by(m[1]).length <= 40 && by(m[2]).length <= 40 ? `Kalshi goes by ${by(m[1])}, Polymarket by ${by(m[2])}.` : "The two go by different sources."));
+  one(/(Kalshi|Polymarket)'s stored rule names no settlement source/, (m) => `The rule we hold from ${m[1]} does not say who decides.`);
+  one(/neither listing's stored rule names its settlement source/, () => "The rules we hold do not say who decides.");
+  one(/the two close (\d+) (days|hours) apart/, (m) => `One closes ${m[1]} ${m[2]} after the other.`);
+  one(/one listing has no close time stored/, () => "For one of them we do not know when it closes.");
+  return out.slice(0, 2);
+}
 /** The rule check's own sentence in easy words. */
 export function easyApart(full: string): string {
+  const said = whatDiffers(full).map((x) => ` ${x}`).join("");
   if (/no two-sided quote|closed already|stored no trade|a pair apart/.test(full)) return "The other exchange has a bet that looks the same. One of the two has no good price now, so each has a row of its own.";
-  if (/^Not the same bet/.test(full)) return "The other exchange has a bet that looks the same. But the rules differ on what pays, so each has a row of its own.";
-  return "The other exchange has a bet that looks the same. We cannot see that both pay on the same thing, so each has a row of its own.";
+  if (/^Not the same bet/.test(full)) return `The other exchange has a bet that looks the same. But the rules differ on what pays, so each has a row of its own.${said}`;
+  return `The other exchange has a bet that looks the same. We cannot see that both pay on the same thing, so each has a row of its own.${said}`;
 }
 export const SAME_PLACE = "This exchange has two bets that look the same. Each has its own rules, so each has a row of its own.";
