@@ -8,6 +8,7 @@
 export const RESULTS_FILES: Record<string, () => Promise<Record<string, unknown>>> = {
   "src/lib/weak2/stance-variants-results.ts": () => import("./weak2/stance-variants-results.ts"),
   "src/lib/views/reader-results.ts": () => import("./views/reader-results.ts"),
+  "src/lib/trends/turns-pay-results.ts": () => import("./trends/turns-pay-results.ts"),
   "src/lib/trends/earn7-results.ts": () => import("./trends/earn7-results.ts"),
   "src/lib/trends/turn-results.ts": () => import("./trends/turn-results.ts"),
   "src/lib/card7/nba-before-start-results.ts": () => import("./card7/nba-before-start-results.ts"),
