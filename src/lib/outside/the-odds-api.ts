@@ -375,41 +375,52 @@ export function setListKeeper(k: ListKeeper | null): void {
   listKeeper = k ?? DB_KEEPER;
 }
 
-/** One sport's list, read at most once every six hours and only within the day's and month's allowance. Never throws. */
-export async function loadSport(route: Route, key: string, now: number): Promise<Kept | null> {
-  const id = `${route.sport}|${route.region}`;
-  const kept = cache.get(id);
-  if (kept && now - kept.at < KEEP_MS) return kept;
-  if (state.stopped) return kept ?? null;
-  const month = new Date(now).toISOString().slice(0, 7);
-  if (state.outUntilMonth && state.outUntilMonth === month) return kept ?? null;
+/** Whether one more request may leave this process now: no refusal so far, the month not out, the day's calls not used up. */
+function mayAsk(now: number): boolean {
+  if (state.stopped) return false;
+  if (state.outUntilMonth && state.outUntilMonth === new Date(now).toISOString().slice(0, 7)) return false;
   const day = new Date(now).toISOString().slice(0, 10);
   if (state.day !== day) {
     state.day = day;
     state.calls = 0;
   }
-  if (state.calls >= DAILY_CALLS) return kept ?? null;
+  return state.calls < DAILY_CALLS;
+}
+type Asked = { events: OddsEvent[] | null; refused: boolean; asked: boolean };
+/** The one request of this host's lines: from the shared count, paced, and stopped for good by a refusal. It keeps nothing. */
+async function ask(route: Route, key: string, now: number): Promise<Asked> {
+  const none = { events: null, refused: false, asked: false };
+  if (!(await quotaGate.take(now).catch(() => true))) return none;
+  state.calls += 1;
+  // The key goes in the header only; this address is never returned or logged.
+  const url = `${HOST}/v4/sports/${route.sport}/odds?regions=${route.region}&markets=h2h&oddsFormat=decimal&dateFormat=iso`;
+  const res = await politeFetch(url, { headers: { "x-api-key": key, Accept: "application/json", "User-Agent": "PulseDesk/1.0" }, signal: AbortSignal.timeout(8000) });
+  if (res.status === 401 || res.status === 403 || res.status === 429) {
+    state.stopped = true;
+    return { events: null, refused: true, asked: true };
+  }
+  const remaining = Number(res.headers.get("x-requests-remaining"));
+  const usedNow = Number(res.headers.get("x-requests-used"));
+  await quotaGate.note(Number.isFinite(usedNow) && res.headers.get("x-requests-used") != null ? usedNow : null, Number.isFinite(remaining) && res.headers.get("x-requests-remaining") != null ? remaining : null).catch(() => undefined);
+  if (res.headers.get("x-requests-remaining") != null && Number.isFinite(remaining) && remaining < RESERVE) state.outUntilMonth = new Date(now).toISOString().slice(0, 7);
+  if (res.status !== 200) return { ...none, asked: true };
+  const body = await res.json();
+  return { events: Array.isArray(body) ? parseOdds(body, route.kind) : null, refused: false, asked: true };
+}
+
+/** One sport's list, read at most once every six hours and only within the day's and month's allowance. Never throws. */
+export async function loadSport(route: Route, key: string, now: number): Promise<Kept | null> {
+  const id = `${route.sport}|${route.region}`;
+  const kept = cache.get(id);
+  if (kept && now - kept.at < KEEP_MS) return kept;
+  if (!mayAsk(now)) return kept ?? null;
   const running = inFlight.get(id);
   if (running) return running;
   const job = (async (): Promise<Kept | null> => {
-    if (!(await quotaGate.take(now).catch(() => true))) return kept ?? null;
-    state.calls += 1;
     try {
-      // The key goes in the header only; this address is never returned or logged.
-      const url = `${HOST}/v4/sports/${route.sport}/odds?regions=${route.region}&markets=h2h&oddsFormat=decimal&dateFormat=iso`;
-      const res = await politeFetch(url, { headers: { "x-api-key": key, Accept: "application/json", "User-Agent": "PulseDesk/1.0" }, signal: AbortSignal.timeout(8000) });
-      if (res.status === 401 || res.status === 403 || res.status === 429) {
-        state.stopped = true;
-        return kept ?? null;
-      }
-      const remaining = Number(res.headers.get("x-requests-remaining"));
-      const usedNow = Number(res.headers.get("x-requests-used"));
-      await quotaGate.note(Number.isFinite(usedNow) && res.headers.get("x-requests-used") != null ? usedNow : null, Number.isFinite(remaining) && res.headers.get("x-requests-remaining") != null ? remaining : null).catch(() => undefined);
-      if (res.headers.get("x-requests-remaining") != null && Number.isFinite(remaining) && remaining < RESERVE) state.outUntilMonth = month;
-      if (res.status !== 200) return kept ?? null;
-      const body = await res.json();
-      if (!Array.isArray(body)) return kept ?? null;
-      const fresh = { at: now, events: parseOdds(body, route.kind) };
+      const { events } = await ask(route, key, now);
+      if (!events) return kept ?? null;
+      const fresh = { at: now, events };
       cache.set(id, fresh);
       await listKeeper().catch(() => undefined);
       return fresh;
@@ -421,6 +432,16 @@ export async function loadSport(route: Route, key: string, now: number): Promise
   })();
   inFlight.set(id, job);
   return job;
+}
+
+/**
+ * card2 (2026-12-31-card2-lines-on-time-rule): one list read now, whatever this process still holds, for the caller alone. Same
+ * count, pacing and stop as above; it fills no kept list and calls no keeper, so no other reader or record sees it. Never throws.
+ */
+export async function readOnTime(sport: string, key: string, now: number): Promise<Asked> {
+  const route = [NCAAB, ...Object.values(US)].find((r) => r.sport === sport), none = { events: null, refused: false, asked: false };
+  if (!route || !mayAsk(now)) return { ...none, refused: state.stopped };
+  try { return await ask(route, key, now); } catch { return { ...none, asked: true }; }
 }
 
 /** Only sports questions are read at all. */

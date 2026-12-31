@@ -93,6 +93,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=nba-chance-make|-status|-on|-off  card7: our own chance for NBA games before the start. -make: twice an hour from
 //                                                 bets5-verdicts.yml (dry=1: counts from what is kept; asks and writes nothing);
 //                                                 -on, -off with &what=record|cards; -status: counts only. Database window only.
+//   /api/jobs?mode=line-read|line-cards-make      card2: the bookmakers' lines of the games about to start, then the cards from them, called by
+//                                                 collect.yml after the lanes (dry=1: counts only, also while off; asks nobody). -on, -off
+//                                                 after either name (line-read-on, line-cards-on, ...); line-cards: counts of both, read only.
 //   /api/jobs?mode=kpm151-buys                    kpm151: read-only, what every BUY now on the two boards rests on, as counts;
 //                                                 no ending of a bet is read. Database window only.
 //   /api/jobs?mode=sig4-best-first-grade          sig4: read-only check of the Best buys report card's first grades (tiers,
@@ -1335,6 +1338,19 @@ export const Route = createFileRoute("/api/jobs")({
             if (what === "record") return Response.json(await nba.setRecord(sql, on), noStore);
             if (what === "cards") return Response.json(await (await import("@/lib/card7/cards.server")).setNbaCards(sql, on), noStore);
             return Response.json({ ok: false, note: "what must be record (read the scores and write our chances down) or cards (the practice cards)" }, noStore);
+          }
+          if (modeArg && ["line-read", "line-read-on", "line-read-off", "line-cards", "line-cards-make", "line-cards-on", "line-cards-off"].includes(modeArg)) {
+            // card2 (2026-12-31-card2-lines-on-time-rule, -line-cards-forward). line-read is the only one that may ask The Odds API,
+            // at most three times a day and only while its switch is on. No exchange is asked, no ending of a bet read. The Watch
+            // calls the two steps when its lanes have ended, mostly in minute 10 or 11.
+            const minute = new Date().getUTCMinutes() % 30;
+            if (minute >= 20) return Response.json({ ok: false, note: "outside the first twenty minutes of the half hour" }, { status: 409 });
+            const [{ getSql }, read, cards] = await Promise.all([import("@/lib/db"), import("@/lib/card2/read.server"), import("@/lib/card2/cards.server")]);
+            const sql = await getSql(), noStore = { headers: { "cache-control": "no-store" } }, dry = params.get("dry") === "1";
+            if (modeArg === "line-read") return Response.json(await read.readLines(sql, Date.now(), { dry }), noStore);
+            if (modeArg === "line-cards-make") return Response.json(await cards.makeLineCards(sql, Date.now(), { dry }), noStore);
+            if (modeArg === "line-cards") return Response.json(await cards.lineCardStatus(sql, Date.now()), noStore);
+            return Response.json(await (modeArg.startsWith("line-read") ? read.setReadSwitch : cards.setLineCards)(sql, modeArg.endsWith("-on")), noStore);
           }
           if (modeArg === "kpm151-buys") {
             // kpm151 (2026-12-30-kpm151-where-buys-go-wrong, item 3): counts over the BUYs on the boards. Read-only, store

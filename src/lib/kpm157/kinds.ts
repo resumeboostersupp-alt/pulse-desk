@@ -14,8 +14,8 @@ export const RULE = {
   practice: 100, rowsPerDay: 200,
 } as const;
 
-export type Part = "spread-before" | "winner-live" | "total-live" | "long-shot" | "coin-day" | "coin-long-shot" | "nba-winner" | "nba-spread" | "nba-total" | "nba-long-shot";
-export type OpenKind = { kind: "nhl-spread-before" | "nhl-winner-live" | "nhl-total-live" | "coin-day" | "nba-winner" | "nba-spread" | "nba-total"; part: Exclude<Part, "long-shot" | "coin-long-shot" | "nba-long-shot">; /** its part at 20 cents or less */ longShot: "long-shot" | "coin-long-shot" | "nba-long-shot"; live: boolean; /** half the width of our range */ half: number; name: string };
+export type Part = "spread-before" | "winner-live" | "total-live" | "long-shot" | "coin-day" | "coin-long-shot" | "nba-winner" | "nba-spread" | "nba-total" | "nba-long-shot" | "line-winner" | "line-long-shot";
+export type OpenKind = { kind: "nhl-spread-before" | "nhl-winner-live" | "nhl-total-live" | "coin-day" | "nba-winner" | "nba-spread" | "nba-total" | "line-winner"; part: Exclude<Part, "long-shot" | "coin-long-shot" | "nba-long-shot" | "line-long-shot">; /** its part at 20 cents or less */ longShot: "long-shot" | "coin-long-shot" | "nba-long-shot" | "line-long-shot"; live: boolean; /** half the width of our range */ half: number; name: string };
 export const OPEN: readonly OpenKind[] = [
   { kind: "nhl-spread-before", part: "spread-before", longShot: "long-shot", live: false, half: 0.08, name: "Hockey, winning by how much, before the game" },
   { kind: "nhl-winner-live", part: "winner-live", longShot: "long-shot", live: true, half: 0.05, name: "Hockey, who wins, during the game" },
@@ -23,6 +23,8 @@ export const OPEN: readonly OpenKind[] = [
 ];
 /** card1 (register 2026-12-31-card1-coin-cards-rule): daily Bitcoin and Ether bets, behind a switch of their own (card1/coins.server.ts). */
 export const COIN_KIND: OpenKind = { kind: "coin-day", part: "coin-day", longShot: "coin-long-shot", live: false, half: 0.08, name: "Bitcoin and Ether, 8 to 24 hours before the end" };
+/** card2 (register 2026-12-31-card2-line-cards-forward): who wins a game, by the bookmakers' odds and not by us, behind switches of its own (card2/cards.server.ts). */
+export const LINE_KIND: OpenKind = { kind: "line-winner", part: "line-winner", longShot: "line-long-shot", live: false, half: 0.08, name: "Who wins a game, by the bookmakers' odds, before the game" };
 /** card7 (register 2026-12-31-card7-nba-cards-forward): NBA games before the start, behind a switch of their own (card7/cards.server.ts). All three kinds passed 2026-12-31-card7-nba-before-start-history; its worst tenth was under 5 points off, so each range is 8 points either way. */
 export const NBA_KINDS: readonly OpenKind[] = [
   { kind: "nba-winner", part: "nba-winner", longShot: "nba-long-shot", live: false, half: 0.08, name: "NBA, who wins, before the game" },
@@ -31,10 +33,10 @@ export const NBA_KINDS: readonly OpenKind[] = [
 ];
 export const isNba = (kind: string): boolean => kind.startsWith("nba-");
 export type CardKind = OpenKind["kind"];
-export const openKind = (kind: string): OpenKind | null => [...OPEN, COIN_KIND, ...NBA_KINDS].find((k) => k.kind === kind) ?? null;
+export const openKind = (kind: string): OpenKind | null => [...OPEN, COIN_KIND, ...NBA_KINDS, LINE_KIND].find((k) => k.kind === kind) ?? null;
 
 /** A part that has passed its own test, with the entry that says so. None has. */
-export const PASSED: Readonly<Record<Part, { entry: string; on: string } | null>> = { "spread-before": null, "winner-live": null, "total-live": null, "long-shot": null, "coin-day": null, "coin-long-shot": null, "nba-winner": null, "nba-spread": null, "nba-total": null, "nba-long-shot": null };
+export const PASSED: Readonly<Record<Part, { entry: string; on: string } | null>> = { "spread-before": null, "winner-live": null, "total-live": null, "long-shot": null, "coin-day": null, "coin-long-shot": null, "nba-winner": null, "nba-spread": null, "nba-total": null, "nba-long-shot": null, "line-winner": null, "line-long-shot": null };
 
 export const CLOSED = {
   weather: { name: "Weather", why: "Two running tests say that this chance is shown nowhere, and nowhere as a bet.", entries: ["2026-12-28-algo6-weather-joint-forward", "2026-12-28-algo5-weather-width-forward", "2026-12-28-algo5-weather-which-model-forward", "2026-12-28-bp13-weather-after-fees-forward", "2026-12-28-buys14-own-chance-buy-shown"] },

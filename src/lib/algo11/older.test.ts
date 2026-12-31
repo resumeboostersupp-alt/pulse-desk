@@ -174,7 +174,7 @@ test("one route: every look by date, the older names answer their part, one entr
   const dates = all.entries.map((e) => e.gate.date ?? "9");
   assert.deepEqual(dates, [...dates].sort());
   const ids = new Set(all.entries.map((e) => e.registerId));
-  assert.equal(ids.size, 8 + 8 + 14 + 3 + 7 + 3 + 1 + 6 + 7 + 2 + 4 + 1 + 2 + 1 + 1 + 2, `${ids.size}`); // the last ones: the Bitcoin quotes of algo21, six of algo22, seven of algo23, the two filings records of earn5, the four of algo29, the coins of kpm158, the two of kpm157, the coin cards of card1, the bookmakers' lines of kpm166, the two of card7
+  assert.equal(ids.size, 8 + 8 + 14 + 3 + 7 + 3 + 1 + 6 + 7 + 2 + 4 + 1 + 2 + 1 + 1 + 2 + 1, `${ids.size}`); // the last ones: the Bitcoin quotes of algo21, six of algo22, seven of algo23, the two filings records of earn5, the four of algo29, the coins of kpm158, the two of kpm157, the coin cards of card1, the bookmakers' lines of kpm166, the two of card7, the cards from the lines of card2
   assert.deepEqual(["looks", "algo7-looks", "algo8-looks", "algo9-looks", "algo8-check", "toString"].map(isLookRoute), [true, true, true, true, false, false]);
   assert.equal((await answerLooks(sql, "algo9-looks", at("2027-01-05"), { dry: true })).entries.length, 2);
   const one = await allLooks(sql, at("2027-01-05"), { dry: true, only: OLD[3].id });

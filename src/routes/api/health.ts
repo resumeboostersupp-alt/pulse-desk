@@ -162,6 +162,8 @@ async function healthGet(request: Request): Promise<Response> {
           await import("@/lib/sentiment4/bets.server").then(async (m) => dailyChecks.push(m.coverageCheck(await m.scoringLineage(sql, Date.now())))).catch(() => undefined);
           // card7: our own NBA chance, only while its record is switched on (amber only).
           await import("@/lib/card7/live.server").then(async (m) => { const c = await m.nbaCheck(sql); if (c) dailyChecks.push(c); }).catch(() => undefined);
+          // card2: the bookmakers' lines before the games, only while their reads are switched on (amber only).
+          await import("@/lib/card2/read.server").then(async (m) => { const c = await m.readCheck(sql); if (c) dailyChecks.push(c); }).catch(() => undefined);
           const daily = { ok: dailyChecks.length > 0 && dailyChecks.every((check) => check.ok), level: dailyChecks.length ? deadManLevel(dailyChecks) : "amber", checks: dailyChecks };
           const ok = health.checks.every((check) => check.ok);
           const detail = new URL(request.url).searchParams.get("detail") === "1";

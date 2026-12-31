@@ -9,7 +9,7 @@ import { hasColumn } from "../game-start.server.ts";
 import type { HotQuote } from "../bets-board.ts";
 import { chooseCards, laterState, WHY, type Card, type CardIn, type Shown, type Why } from "./card.ts";
 import { amountB, limitB } from "./card-b.ts";
-import { CARD_RULE_ID, CARDS_ID, CLOSED, BUYS_ID, COIN_KIND, JUDGE, NBA_KINDS, OPEN, RULE } from "./kinds.ts";
+import { CARD_RULE_ID, CARDS_ID, CLOSED, BUYS_ID, COIN_KIND, JUDGE, LINE_KIND, NBA_KINDS, OPEN, RULE } from "./kinds.ts";
 import { nextGame, questionsOf } from "./questions.ts";
 import { buyRows, cardRow, leanRows, type ShownRow } from "./shown.ts";
 import { closedCard, type SoFar } from "./words.ts";
@@ -43,9 +43,11 @@ const keyOf = (r: Pick<ShownRow, "what" | "venue" | "id" | "side" | "kind">) => 
 const COIN_ROW = `(what = 'card' and kind = '${COIN_KIND.kind}')`;
 /** card7: and so have the NBA cards (2026-12-31-card7-nba-cards-forward). */
 const NBA_ROW = `(what = 'card' and kind in (${NBA_KINDS.map((k) => `'${k.kind}'`).join(", ")}))`;
-/** Whose rows are counted together: hockey's cards with the BUYs and leans, the coin cards, the NBA cards. */
-export type Group = "main" | "coins" | "nba";
-const ROWS: Record<Group, string> = { main: `not ${COIN_ROW} and not ${NBA_ROW}`, coins: COIN_ROW, nba: NBA_ROW };
+/** card2: and so have the cards from the bookmakers' odds (2026-12-31-card2-line-cards-forward). */
+const LINE_ROW = `(what = 'card' and kind = '${LINE_KIND.kind}')`;
+/** Whose rows are counted together: hockey's cards with the BUYs and leans, the coin cards, the NBA cards, the bookmakers' odds. */
+export type Group = "main" | "coins" | "nba" | "lines";
+const ROWS: Record<Group, string> = { main: `not ${COIN_ROW} and not ${NBA_ROW} and not ${LINE_ROW}`, coins: COIN_ROW, nba: NBA_ROW, lines: LINE_ROW };
 export async function writeShown(sql: Sql, rows: readonly ShownRow[], now: number, most: number, group: Group = "main"): Promise<{ have: Set<string>; added: Map<string, number>; left: number }> {
   const one = [...new Map(rows.map((r) => [keyOf(r), r])).values()], at = new Date(now).toISOString(), day = nyDay(now);
   if (!one.length) return { have: new Set(), added: new Map(), left: 0 };
@@ -140,7 +142,7 @@ export async function endings(sql: Sql, cards: readonly Card[], now: number, of:
   return { free: true, won: new Map(cards.flatMap((c) => { const y = yes.get(`${c.venue}|${c.id}`); return y == null ? [] : [[c.key, (c.side === "yes") === y] as [string, boolean]]; })) };
 }
 
-export type CardsView = { at: string; cards: Card[]; past: Card[]; why: string; when: string; soFar: SoFar; /** card1: the count of coin cards, while they are on */ coinsSoFar?: SoFar | null; /** card7: the count of NBA cards, while they are on */ nbaSoFar?: SoFar | null };
+export type CardsView = { at: string; cards: Card[]; past: Card[]; why: string; when: string; soFar: SoFar; /** card1: the count of coin cards, while they are on */ coinsSoFar?: SoFar | null; /** card7: the count of NBA cards, while they are on */ nbaSoFar?: SoFar | null; /** card2: the count of cards from the bookmakers' odds, while they are on */ linesSoFar?: SoFar | null };
 const whenWords = (next: string | null) => `We look again every half hour.${next ? ` The next hockey game starts ${new Date(next).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}, New York time.` : " Most hockey games are in the evening."}`;
 /** One reason for an empty list, the commonest one. */
 export function whyNone(p: Picture | null, now: number): string {
@@ -176,20 +178,22 @@ async function readView(sql: Sql, now: number): Promise<CardsView | null> {
     return laterState(c, now, null, JUDGE.on, false, null);
   });
   const cards = old ? [] : all.filter((c) => c.state === "BET" || c.state === "PRACTICE ONLY"), gone = all.filter((c) => c.state === "PASS" || c.state === "DONE");
-  return { at: stored?.at ?? new Date(now).toISOString(), cards: [...cards, ...(nba?.cards ?? []), ...(coins?.cards ?? [])], past: [...(nba?.past ?? []), ...(coins?.past ?? []), ...gone, ...(stored?.past ?? []).map((c) => (c.state === "PASS" ? { ...laterState({ ...c, stateWhy: null }, now, null, JUDGE.on, false, null), ...(c.endsAt && now >= Date.parse(c.endsAt) ? {} : { state: "PASS" as const, stateWhy: c.stateWhy }) } : c))], why: bothWhy(bothWhy(whyNone(stored, now), nba?.why), coins?.why), when: whenWords(stored?.next && Date.parse(stored.next) > now ? stored.next : null), soFar: stored?.soFar ?? { cards: 0, games: 0, over: 0 }, ...(coins ? { coinsSoFar: coins.soFar } : {}), ...(nba ? { nbaSoFar: nba.soFar } : {}) };
+  // card2, last in the list: the bookmakers' odds, and never on a game that has a card above.
+  const lines = await import("../card2/cards.server.ts").then((m) => m.lineView(sql, now, [...cards, ...(nba?.cards ?? [])])).catch(() => null);
+  return { at: stored?.at ?? new Date(now).toISOString(), cards: [...cards, ...(nba?.cards ?? []), ...(coins?.cards ?? []), ...(lines?.cards ?? [])], past: [...(lines?.past ?? []), ...(nba?.past ?? []), ...(coins?.past ?? []), ...gone, ...(stored?.past ?? []).map((c) => (c.state === "PASS" ? { ...laterState({ ...c, stateWhy: null }, now, null, JUDGE.on, false, null), ...(c.endsAt && now >= Date.parse(c.endsAt) ? {} : { state: "PASS" as const, stateWhy: c.stateWhy }) } : c))], why: bothWhy(bothWhy(bothWhy(whyNone(stored, now), nba?.why), coins?.why), lines?.why), when: whenWords(stored?.next && Date.parse(stored.next) > now ? stored.next : null), soFar: stored?.soFar ?? { cards: 0, games: 0, over: 0 }, ...(coins ? { coinsSoFar: coins.soFar } : {}), ...(nba ? { nbaSoFar: nba.soFar } : {}), ...(lines ? { linesSoFar: lines.soFar } : {}) };
 }
 
 /** Counts only: the switch, what the last run made and why the rest has none, and the rows written. No result is read. */
 export async function cardsStatus(sql: Sql, now = Date.now()) {
   const on = await cardSwitch(sql), table = await hasColumn(sql, "bet_shown", "got_at"), pic = await kv<Picture>(sql, PICTURE_KEY);
   const rows = table ? await sql.query(`select what, kind, count(*)::int as rows, count(distinct unit)::int as units, count(got_at)::int as with_later_price, count(*) filter (where day = $1::date)::int as today, min(first_at) as first, max(last_at) as last from bet_shown group by 1, 2 order by 1, 2`, [nyDay(now)]) : "migration 0399 has not run";
-  const last = pic?.counts ?? null, coins = await import("../card1/coins.server.ts").then((m) => m.coinCardStatus(sql, now)).catch((e: unknown) => ({ on: false, note: e instanceof Error ? e.message.slice(0, 160) : "not read" })), nba = await import("../card7/cards.server.ts").then((m) => m.nbaCardStatus(sql, now)).catch((e: unknown) => ({ on: false, note: e instanceof Error ? e.message.slice(0, 160) : "not read" }));
+  const last = pic?.counts ?? null, coins = await import("../card1/coins.server.ts").then((m) => m.coinCardStatus(sql, now)).catch((e: unknown) => ({ on: false, note: e instanceof Error ? e.message.slice(0, 160) : "not read" })), nba = await import("../card7/cards.server.ts").then((m) => m.nbaCardStatus(sql, now)).catch((e: unknown) => ({ on: false, note: e instanceof Error ? e.message.slice(0, 160) : "not read" })), lines = await import("../card2/cards.server.ts").then((m) => m.lineCardStatus(sql, now)).catch((e: unknown) => ({ on: false, note: e instanceof Error ? e.message.slice(0, 160) : "not read" }));
   return {
     ok: true, ...on, rule: CARD_RULE_ID, judgedOn: JUDGE.on, madeAt: pic?.at ?? null, cardsNow: pic?.cards.length ?? 0,
     kinds: [
       ...OPEN.map((k) => ({ kind: k.name, mayHaveACard: true, checked: last?.checked[k.kind] ?? 0, cards: last?.cards[k.kind] ?? 0, whyNot: Object.fromEntries(Object.entries(last?.none[k.kind] ?? {}).map(([w, n]) => [WHY[w as Why], n])) })),
       ...Object.entries(CLOSED).map(([k, c]) => ({ kind: c.name, mayHaveACard: false, checked: last?.closed[k] ?? 0, cards: 0, whyNot: c.why, entries: c.entries })),
     ],
-    lastRun: last, coins, nba, rows, note: "Counts only. How a card or a BUY came out is read once, on the registered day.",
+    lastRun: last, coins, nba, lines, rows, note: "Counts only. How a card or a BUY came out is read once, on the registered day.",
   };
 }

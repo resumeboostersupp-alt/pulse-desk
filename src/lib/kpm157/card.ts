@@ -4,6 +4,7 @@
 import { legFee } from "../bets-strategy.ts";
 import { openKind, PASSED, RULE, type CardKind, type Part } from "./kinds.ts";
 import type { CoinFacts } from "../card1/ids.ts";
+import type { LineFacts } from "../card2/ids.ts";
 
 export type Side = "yes" | "no";
 export type State = "BET" | "PRACTICE ONLY" | "PASS" | "DONE";
@@ -21,6 +22,8 @@ export type CardIn = {
   score?: string | null; scoreAt?: string | null;
   /** card1: a bet on a coin's price. */
   coin?: CoinFacts;
+  /** card2: a chance taken from the bookmakers. */
+  line?: LineFacts;
 };
 export type Practice = { shares: number; cost: number; win: number };
 export type Card = {
@@ -33,6 +36,8 @@ export type Card = {
   practice: Practice; firstAt: string | null;
   /** card1: the coin's price when we looked, and between which prices the card holds. */
   coin?: CoinFacts;
+  /** card2: the chance is the bookmakers', not ours. */
+  line?: LineFacts;
 };
 export type NoCard = { why: Why };
 export type Why = keyof typeof WHY;
@@ -56,6 +61,7 @@ export const WHY = {
   still: "The coin would have to stand still for this one to hold.",
   early: "The game is more than a day away.",
   boardBuy: "The boards call this one a BUY. Its own test names no amount, so it gets no card.",
+  oldLine: "The bookmakers' odds we hold are too old.",
   recordFull: "We can write down no more cards today, and show none that is not written down.",
 } as const;
 
