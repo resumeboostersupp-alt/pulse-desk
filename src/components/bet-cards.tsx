@@ -21,6 +21,7 @@ import { BOOK_KEY, dayAmounts, mergeBooks, readBook, shownToday, type DayBook } 
 import { coinPage } from "@/lib/card1/words";
 import type { CardsView } from "@/lib/kpm157/store.server";
 import { ABOUT, buyWords, lookLine, lookTitle, oneOpen, soonestFirst } from "@/lib/card11/look";
+import { WhenKnow } from "@/components/when-know";
 import { closedCard, FOOT, HELP, moreOf, NOTHING, TITLE, usd } from "@/lib/kpm157/words";
 
 const TONE: Record<State, PillTone> = { BET: "up", "PRACTICE ONLY": "accent", PASS: "warn", DONE: "muted" };
@@ -211,6 +212,7 @@ export function BetCardsPart({ view, venue, now }: { view: CardsView; venue?: "k
             <ul className="grid items-start gap-3 pt-2 md:grid-cols-2">{past.map((c) => <BetCard key={c.key} card={c} view={view} mine={null} now={now} />)}</ul>
           </Fold>
         )}
+        {view.whenKnow && <WhenKnow view={view.whenKnow} />}
         <Fold summary="Your budget and loss limit">
           <div className="space-y-2 pt-1 text-sm">
             <p className="text-muted">Used only for cards that say BET. {bets ? "" : "There are none today. "}What you type stays on this device. We never see it.</p>

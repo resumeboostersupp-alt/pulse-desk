@@ -123,6 +123,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 (a held chance on rows about news and price). No request is added. Database window only.
 //   /api/jobs?mode=card-easy[-on|-off]            card20: the easier words on the bet cards, Best bets and beside BUYs that are two bets:
 //                                                 the switch, and what the stored rules of the open cards say. Database window only.
+//   /api/jobs?mode=card-when[-on|-off]            card42: per kind of bet card the day it is judged, rows so far and needed, the pace, and what each
+//                                                 answer changes: read-only counts of rows, and the switch. No result is read. Database window only.
 //   /api/jobs?mode=whole-rules[-on|-off]          kpm177: what the exchange's rule says on overtime, a tie, a move, a call-off or someone who does
 //                                                 not play: the switch, and counts per kind of bet of rules cut by us and read whole. No request
 //                                                 is added. Database window only.
@@ -1413,7 +1415,12 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, cards] = await Promise.all([import("@/lib/db"), import("@/lib/kpm157/store.server")]);
             const sql = await getSql(), noStore = { headers: { "cache-control": "no-store" } };
-            if (modeArg === "bet-cards-make") return Response.json(await cards.makeCards(sql, Date.now(), { dry: params.get("dry") === "1" }), noStore);
+            if (modeArg === "bet-cards-make") {
+              const dry = params.get("dry") === "1", made = await cards.makeCards(sql, Date.now(), { dry });
+              // card42: the counts under the cards, at most every three hours and only while their switch is on. A failure leaves the cards as they are.
+              if (!dry) await import("@/lib/card42/count.server").then((m) => m.refreshWhen(sql)).catch(() => null);
+              return Response.json(made, noStore);
+            }
             if (modeArg !== "bet-cards") return Response.json(await cards.setCardSwitch(sql, modeArg === "bet-cards-on"), noStore);
             return Response.json(await cards.cardsStatus(sql), noStore);
           }
@@ -1435,6 +1442,15 @@ export const Route = createFileRoute("/api/jobs")({
             const sql = await getSql();
             if (modeArg !== "card-days") await know.setKnow(sql, modeArg === "card-days-on");
             return Response.json(await know.knowStatus(sql), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "card-when" || modeArg === "card-when-on" || modeArg === "card-when-off") {
+            // card42: when each kind of card is judged, how far its count is and what each answer changes: the table, and the switch for the words under the cards. Counts of rows only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, when] = await Promise.all([import("@/lib/db"), import("@/lib/card42/count.server")]);
+            const sql = await getSql();
+            if (modeArg !== "card-when") await when.setWhen(sql, modeArg === "card-when-on");
+            return Response.json(await when.whenStatus(sql), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "card-winter" || modeArg === "card-winter-on" || modeArg === "card-winter-off") {
             // card18 (2026-12-31-card18-practice-size-seasons): the switch for what made-up winters did to a made-up $100, and its words. No row of a card is read, no amount is changed.

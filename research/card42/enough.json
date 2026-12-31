@@ -1,0 +1,408 @@
+{
+ "about": "Guesses of cards a day at low, middle and high; chance counts, no result. See enough.mjs.",
+ "rows": [
+  {
+   "kind": "Hockey",
+   "part": "winning by how much, before the game",
+   "id": "spread-before",
+   "from": "2027-01-03",
+   "judgedOn": "2027-07-01",
+   "needed": 100,
+   "seasonDaysLeft": 118,
+   "aDay": [
+    0.08,
+    0.25,
+    0.5
+   ],
+   "expected": [
+    9.8,
+    29.5,
+    59
+   ],
+   "enoughIn100": [
+    0,
+    0,
+    0
+   ],
+   "neededADay": 0.85,
+   "latestStart": [
+    null,
+    null,
+    null
+   ],
+   "day80In100": "2029-01-21"
+  },
+  {
+   "kind": "Hockey",
+   "part": "who wins, during the game",
+   "id": "winner-live",
+   "from": "2027-01-03",
+   "judgedOn": "2027-07-01",
+   "needed": 100,
+   "seasonDaysLeft": 118,
+   "aDay": [
+    0.25,
+    0.75,
+    1.5
+   ],
+   "expected": [
+    29.5,
+    88.5,
+    177
+   ],
+   "enoughIn100": [
+    0,
+    12,
+    100
+   ],
+   "neededADay": 0.85,
+   "latestStart": [
+    null,
+    null,
+    "2027-02-17"
+   ],
+   "day80In100": "2027-10-31"
+  },
+  {
+   "kind": "Hockey",
+   "part": "goals in all, during the game",
+   "id": "total-live",
+   "from": "2027-01-03",
+   "judgedOn": "2027-07-01",
+   "needed": 100,
+   "seasonDaysLeft": 118,
+   "aDay": [
+    0.08,
+    0.25,
+    0.5
+   ],
+   "expected": [
+    9.8,
+    29.5,
+    59
+   ],
+   "enoughIn100": [
+    0,
+    0,
+    0
+   ],
+   "neededADay": 0.85,
+   "latestStart": [
+    null,
+    null,
+    null
+   ],
+   "day80In100": "2029-01-21"
+  },
+  {
+   "kind": "Hockey",
+   "part": "long shots",
+   "id": "long-shot",
+   "from": "2027-01-03",
+   "judgedOn": "2027-07-01",
+   "needed": 100,
+   "seasonDaysLeft": 118,
+   "aDay": [
+    0.08,
+    0.25,
+    0.5
+   ],
+   "expected": [
+    9.8,
+    29.5,
+    59
+   ],
+   "enoughIn100": [
+    0,
+    0,
+    0
+   ],
+   "neededADay": 0.85,
+   "latestStart": [
+    null,
+    null,
+    null
+   ],
+   "day80In100": "2029-01-21"
+  },
+  {
+   "kind": "Bitcoin and Ether",
+   "part": "over 20 cents",
+   "id": "coin-day",
+   "from": "2027-01-01",
+   "judgedOn": "2028-01-08",
+   "needed": 100,
+   "seasonDaysLeft": 349,
+   "aDay": [
+    0.2,
+    0.7,
+    2
+   ],
+   "expected": [
+    69.8,
+    244.3,
+    698
+   ],
+   "enoughIn100": [
+    0,
+    100,
+    100
+   ],
+   "neededADay": 0.29,
+   "latestStart": [
+    null,
+    "2027-07-14",
+    "2027-10-22"
+   ],
+   "day80In100": "2027-06-04"
+  },
+  {
+   "kind": "Bitcoin and Ether",
+   "part": "long shots",
+   "id": "coin-long-shot",
+   "from": "2027-01-01",
+   "judgedOn": "2028-01-08",
+   "needed": 100,
+   "seasonDaysLeft": 349,
+   "aDay": [
+    0.09,
+    0.3,
+    0.86
+   ],
+   "expected": [
+    29.9,
+    104.7,
+    299.1
+   ],
+   "enoughIn100": [
+    0,
+    69,
+    100
+   ],
+   "neededADay": 0.29,
+   "latestStart": [
+    null,
+    null,
+    "2027-08-11"
+   ],
+   "day80In100": "2027-12-31"
+  },
+  {
+   "kind": "Weather long shots",
+   "part": "long shots on the day's high",
+   "id": "wx-long-shot",
+   "from": "2027-01-11",
+   "judgedOn": "2028-01-08",
+   "needed": 100,
+   "seasonDaysLeft": 339,
+   "aDay": [
+    0.7,
+    1.4,
+    2
+   ],
+   "expected": [
+    237.3,
+    474.6,
+    678
+   ],
+   "enoughIn100": [
+    100,
+    100,
+    100
+   ],
+   "neededADay": 0.29,
+   "latestStart": [
+    "2027-07-14",
+    "2027-09-29",
+    "2027-10-22"
+   ],
+   "day80In100": "2027-03-29"
+  },
+  {
+   "kind": "NBA",
+   "part": "who wins",
+   "id": "nba-winner",
+   "from": "2027-01-22",
+   "judgedOn": "2028-07-01",
+   "needed": 100,
+   "seasonDaysLeft": 294,
+   "aDay": [
+    0.4,
+    1.2,
+    2
+   ],
+   "expected": [
+    117.6,
+    352.8,
+    588
+   ],
+   "enoughIn100": [
+    96,
+    100,
+    100
+   ],
+   "neededADay": 0.34,
+   "latestStart": [
+    "2027-02-14",
+    "2028-02-01",
+    "2028-03-08"
+   ],
+   "day80In100": "2027-05-21"
+  },
+  {
+   "kind": "NBA",
+   "part": "winning by how much",
+   "id": "nba-spread",
+   "from": "2027-01-22",
+   "judgedOn": "2028-07-01",
+   "needed": 100,
+   "seasonDaysLeft": 294,
+   "aDay": [
+    0.2,
+    0.6,
+    1
+   ],
+   "expected": [
+    58.8,
+    176.4,
+    294
+   ],
+   "enoughIn100": [
+    0,
+    100,
+    100
+   ],
+   "neededADay": 0.34,
+   "latestStart": [
+    null,
+    "2027-11-02",
+    "2028-01-14"
+   ],
+   "day80In100": "2028-01-14"
+  },
+  {
+   "kind": "NBA",
+   "part": "points in all",
+   "id": "nba-total",
+   "from": "2027-01-22",
+   "judgedOn": "2028-07-01",
+   "needed": 100,
+   "seasonDaysLeft": 294,
+   "aDay": [
+    0.2,
+    0.6,
+    1
+   ],
+   "expected": [
+    58.8,
+    176.4,
+    294
+   ],
+   "enoughIn100": [
+    0,
+    100,
+    100
+   ],
+   "neededADay": 0.34,
+   "latestStart": [
+    null,
+    "2027-11-02",
+    "2028-01-14"
+   ],
+   "day80In100": "2028-01-14"
+  },
+  {
+   "kind": "NBA",
+   "part": "long shots",
+   "id": "nba-long-shot",
+   "from": "2027-01-22",
+   "judgedOn": "2028-07-01",
+   "needed": 100,
+   "seasonDaysLeft": 294,
+   "aDay": [
+    0.2,
+    0.6,
+    1
+   ],
+   "expected": [
+    58.8,
+    176.4,
+    294
+   ],
+   "enoughIn100": [
+    0,
+    100,
+    100
+   ],
+   "neededADay": 0.34,
+   "latestStart": [
+    null,
+    "2027-11-02",
+    "2028-01-14"
+   ],
+   "day80In100": "2028-01-14"
+  },
+  {
+   "kind": "Bookmakers' odds",
+   "part": "who wins, over 20 cents",
+   "id": "line-winner",
+   "from": "2027-01-03",
+   "judgedOn": "2028-07-08",
+   "needed": 100,
+   "seasonDaysLeft": 449,
+   "aDay": [
+    0.03,
+    0.12,
+    0.5
+   ],
+   "expected": [
+    13.5,
+    53.9,
+    224.5
+   ],
+   "enoughIn100": [
+    0,
+    0,
+    100
+   ],
+   "neededADay": 0.22,
+   "latestStart": [
+    null,
+    null,
+    "2027-11-12"
+   ],
+   "day80In100": "2030-02-24"
+  },
+  {
+   "kind": "Bitcoin in 15 minutes",
+   "part": "all buys on paper",
+   "id": "btc15",
+   "from": "2027-01-01",
+   "judgedOn": "2027-07-08",
+   "needed": 1800,
+   "seasonDaysLeft": 181,
+   "aDay": [
+    10,
+    15,
+    20
+   ],
+   "expected": [
+    1810,
+    2715,
+    3620
+   ],
+   "enoughIn100": [
+    60,
+    100,
+    100
+   ],
+   "neededADay": 9.94,
+   "latestStart": [
+    null,
+    "2027-02-28",
+    "2027-03-31"
+   ],
+   "day80In100": "2027-05-07"
+  }
+ ]
+}
