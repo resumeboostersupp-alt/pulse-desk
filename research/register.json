@@ -20165,6 +20165,92 @@
       "judge": "src/lib/kpm157/judge.server.ts, called by /api/jobs?mode=looks",
       "display": "None beyond counts.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm157-shown-buys-forward': running."
+    },
+    {
+      "id": "2026-12-31-card1-coin-cards-rule",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T01:33Z",
+      "family": "card1-2026-12-31",
+      "strategyMap": "rule",
+      "planItem": "The owner, 2026-12-31, after the first card: 'This is good add 50 more rounds and improve this'. Round card1: practice cards for the daily Bitcoin and Ether bets. Entered before their code and before any such card; no ending of a bet was read.",
+      "describes": "DESCRIPTIVE, no pass or fail: practice cards from our own coin chance ('coins-own-v1') are allowed, how they are chosen, what they say, and when they end. Everything 2026-12-31-kpm159-bet-card-rule says about a card holds here too unless this entry is stricter.",
+      "expected": "Written first. Most days no card or one, never more than one a coin and settling hour (five a day by the questions stored on 31 December). More than half of all views of a card see a coin price over 15 minutes old. On about one card in three the coin will have crossed the card's line within half an hour, so the line to check first matters more than the amount. No coin card earns the word BET in 2027.",
+      "whyAllowed": {
+        "2026-12-30-kpm158-coins-own-chance-buy-shown": "'One function hands a practice card its facts [...] It says practice only until this group is open. It gives no amount.' Practice cards are foreseen there. That function is not changed and still gives no amount; the amount comes from the card's own rule.",
+        "2026-12-30-kpm158-coins-own-chance-forward": "Its display line allows our chance beside a bet, untested, and changes no call. A card is no call: no BUY is added, changed or hidden on any board.",
+        "2026-12-31-kpm159-bet-card-rule": "'Coins: [...] Opens by an entry of its own.' This is that entry.",
+        "whatTheyCollect": "Nothing changes: the table coin_chances, the kept chances, their switches, hours, flags, looks and judge are read by nobody new and written by nobody new. A card reads the open question list of the last run and works the same chance out again on the newest stored coin price; it writes only into bet_shown.",
+        "hockey": "The hockey cards and the BUYs as shown keep their own $100, their own caps and their own 200 rows a day. Coin cards have a made-up $100 and a ceiling of 20 rows a day of their own and are left out of those counts."
+      },
+      "measuredFirst": "How far our chance moves while a coin price gets old, from the stored hourly prices of 1 March to 15 July 2025 (the fit and choosing parts of the history entry; the part kept aside was not opened), levels within 3% of the price with a chance of 10 to 90 in 100, an hour's real move scaled to shorter times by the square root. Share of cases in which the chance moved by more than 8 points: with 2 to 6 hours left 14% after 5 minutes, 31% after 15, 44% after 30; with 8 to 24 hours left 2%, 9% and 17%; at 8 hours 5%, 16% and 27%. Our coin price is stored twice an hour.",
+      "rule": {
+        "switches": "Only while the switch for cards, a switch for coin cards and both switches of kpm158 (record, show) are on. All off when the code is deployed.",
+        "which": "Questions that kpm158's two readings both take, with 8 to 24 hours left. Not under 8: twice-an-hour prices are too slow. Not over 24: there the test on past prices was no better than a plain curve.",
+        "range": "The kept range of the chance or 8 points either way, whichever is wider on each side. Eight is the older rule: the worst miss of a tenth in the history entry (chances of ending above, 75 said and 71 came true: 4.4 points) plus 3, rounded up. So the known lean lies inside the range on both sides, whichever way prices go next.",
+        "prices": "When a card is made the coin price and the bet's price are each at most 15 minutes old and at most 10 minutes apart, or there is no card: an older coin price beside a newer bet price makes gaps that are not there. The other limits (both prices there, at most 10 cents apart, 2 to 95 cents, $25 fits) are those of 2026-12-31-kpm159-bet-card-rule.",
+        "payUpTo": "The price we saw, rounded up to a whole cent. Never above the older rule's limit, mostly below it. What room is left goes into the next line.",
+        "checkFirst": "Every coin card names the coin price at which it stops holding: the farthest price, step by step away from the one we saw, at which the near end of the range still leaves 2 cents after the fee, rounded toward the price we saw to $10 for Bitcoin and $1 for Ether. 'Check first: Bitcoin must be above $X now.' A range question can have two such prices. No room for even that rounding: no card.",
+        "ends": "40 minutes after its coin price; or when a newer stored price of the coin is past the line; or when a newer stored price of the bet is above 'pay up to'; or when fewer than 8 hours are left at the next look.",
+        "oneCard": "At most one card for a coin and a settling minute, over both exchanges: the one with the most room after the fee at the near end. A card shown before goes first.",
+        "amount": "As in the older rule (a quarter of Kelly from the near end, 5% a bet, 1% for a long shot), and 5% in all for the coin cards that settle on one New York day, because Bitcoin and Ether move together. If a kind ever passes, a visitor's own caps still hold over all cards together.",
+        "longShots": "A price of 2 to 20 cents. A part of their own.",
+        "says": "Which price settles the bet and at which minute, in plain words, behind 'Show me more'."
+      },
+      "states": "As in the older rule. BET needs a pass of the kind's own part of 2026-12-31-card1-coin-cards-forward and a new entry. None today: real money reads $0.",
+      "unchanged": "Every running entry, record, judge, bar and day.",
+      "alsoMended": "The grading queue asks for the result of every card written down, in the same number of places. Before, a card's bet got a result only if another record held it.",
+      "storage": "The table that stands (bet_shown); at most 20 rows a New York day, expected 0 to 3. Coin rows are kept until 90 days after 2028-01-08.",
+      "multipleTesting": "No tested part.",
+      "display": "Among the cards of 'What to bet on'.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card1-coin-cards-rule' (descriptive record)."
+    },
+    {
+      "id": "2026-12-31-card1-coin-cards-forward",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T01:33Z",
+      "family": "card1-2026-12-31",
+      "strategyMap": [
+        [
+          "OWN",
+          "km",
+          "after"
+        ],
+        [
+          "OWN",
+          "pm",
+          "after"
+        ]
+      ],
+      "planItem": "The practice record of the coin cards. Entered before their code and before any card.",
+      "claim": "Buying the side a coin card names, at the price shown with the fee, and holding it to the end makes money.",
+      "expected": "Written first. DID NOT PASS (60%) or TOO FEW TO TELL (38%): a loss of 1 to 5 cents a share. Firms with faster prices watch these markets, and a gap we see is mostly one that our older price made.",
+      "rows": {
+        "from": "The first run after the coin switch is turned on. A card is written before it is shown; its first showing is never changed.",
+        "kept": "As for every card in bet_shown, with the coin's price, its time and the line to check first among the words, and the first price of the bet stored 1 to 60 minutes later.",
+        "leftOut": "Cards settling after 2027-12-15, voided and missing results; counted."
+      },
+      "parts": {
+        "coin-day": "a coin card at more than 20 cents",
+        "coin-long-shot": "a coin card at 2 to 20 cents"
+      },
+      "test": "One coin and settling minute is one case: the plain mean over its cards of 1 or 0 less the price shown and the fee, a share. The New York day of settling is the group for the error, because all coin cards of a day rest on nearly the same move.",
+      "passRule": "Judged once on 2028-01-08, each part on its own: at least 100 cases on at least 60 days, a mean above zero with t at least 2.5, above zero in each half by day, and a mean above zero for those who bought at the first price stored 1 to 60 minutes later, where it was still at or under 'pay up to'. Fewer: too few to tell. Anything else: did not pass.",
+      "power": "A rough sum, not a measurement: with a spread of about 45 cents a share and 150 days, a mean has an error of about 4 cents, so only a gain of 9 cents or more could pass. A smaller true gain would not be seen.",
+      "judgeOn": "2028-01-08, once, on cards settling by 2027-12-15 with a result stored by 2028-01-07",
+      "why2028": "The same contracts are held by 2026-12-30-kpm158-coins-own-chance-forward until its last look on 2027-12-31, and by 2026-12-08-sig-23-crypto-threshold-options-implied, 2026-12-08-sig-08-longshot-by-category-horizon, 2026-12-07-pm-source-vs-mid-forward and 2026-12-08-kalshi-dear-maker-tapes-forward until the same day. Nobody else may read how they ended before. The coin chance itself has its own looks on 2027-04-20 and 2027-07-20; they are that record's, not this one's.",
+      "mustAlsoReport": [
+        "the coins' practice budget of $100 as a curve in order of closing, its end and its worst fall",
+        "the same with $1 on every card",
+        "the share that came true beside the mean price and the mean chance",
+        "cards written, over, without a result"
+      ],
+      "heldBack": "Until the day only counts are shown, here and on the page. No result of a coin card is shown to anyone.",
+      "meaning": "A pass says that this kind of card made money after fees in these months. It is no promise and no advice. The word BET still needs a new entry.",
+      "multipleTesting": "Two parts at t 2.5 each; one entry in the whole-register count.",
+      "kill": "A change of the range, hours, ages, caps, unit, bar or day is a new version with a new entry.",
+      "judge": "src/lib/kpm157/judge.server.ts, called by /api/jobs?mode=looks",
+      "display": "'Not proven yet' on every card. The record so far as counts.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card1-coin-cards-forward': running."
     }
   ]
 }
