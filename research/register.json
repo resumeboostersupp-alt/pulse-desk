@@ -22259,6 +22259,49 @@
       "display": "Nowhere but through a card of 2026-12-31-card13-weather-cards-forward.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-wx1-weather-high-source-forward'.",
       "entered": "2026-12-31 by the wx1 builder, alone in its commit with its test-ledger line."
+    },
+    {
+      "id": "2026-12-31-earn11-signs-of-trouble",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T12:35Z",
+      "family": "earn11-2026-12-31",
+      "strategyMap": "reader",
+      "planItem": "earn11, signs of trouble across one company's papers (owner, 2026-12-30: \"analyze all related corporate docs that signal trends\"). Entered alone in its commit, before the finder was written and before one kept sentence was labelled. What had been seen is told under seenFirst.",
+      "claim": "Descriptive only. It fixes which papers may stand on a page as a sign of trouble, when a sign counts as put right, and how often a finder must be right about a company's own sentence before that sentence may be shown. No price is read, no gain is worked out, nothing says that a company will fail, and nothing feeds a buy or a sell.",
+      "seenFirst": "Counted before this entry, from copies of the site's own answers: companies with a stored warning filed in the last 12 months (late notice 151, old figures withdrawn 34, new doubt about going on 165, new weak controls 911, auditor resigned 16). Of 700 companies drawn by lot in round 7 the copy holds 18 stored sentences on doubt and 127 on weak controls. The builder read 12 and 25 of them and counted word patterns in the others without reading them: 68 of the other 102 on weak controls look like the auditor's standing words about how an audit is done. So the label the site shows today is expected to be wrong most of the time.",
+      "expected": "Written first. Weak controls: the finder takes 8 to 20 of the 102, right 85 to 100 in 100; as likely as not it ends as too few to tell. The stored label is right for fewer than 30 in 100 of the 102. Doubt: too few here for certain, so it waits for part two; there the finder passes. Late notices and withdrawn figures need no reading test: the form is the fact.",
+      "signs": {
+        "window": "papers filed in the last 365 days; one line a sign, its newest paper. Papers filed in 2023 and 2024 are never read.",
+        "late": "form NT 10-K or NT 10-Q (not an amended one). Put right: the first 10-K or 10-KT (for NT 10-Q: 10-Q or 10-QT), not an amended one, for the same period end, filed the same day or later. If either paper has no period end in the store, nothing is said of it but that we cannot match it.",
+        "withdrawn": "an 8-K whose items hold 4.02 (old figures can no longer be relied on). Afterwards: the first 10-K/A or 10-Q/A filed the same day or later is named with its date, and it is said that we did not check whether it holds the corrected figures. Never called put right.",
+        "doubt": "the stored event GC_NEW (the sentence is in this report and none was in the one before) whose sentence the finder takes. Afterwards: the newest later yearly or quarterly report that was read, if no such sentence was found in it, is named with its date.",
+        "weak": "the stored event MW_NEW, the same way.",
+        "cash-low": "the trend that passed in 2026-12-31-earn8-number-trends, as stored, with its reports."
+      },
+      "ordinary": "A change of auditor (8-K item 4.01) and papers that allow or make a sale of shares or debt (S-3, F-3, 424B) are ordinary for many companies. They are never a sign on their own: they stand only on a page that already has a sign, under words that say so.",
+      "leftOut": "Item 3.01 (exchange notice) also covers a company that moves to another exchange by its own wish or was bought, and no form says when a notice was settled. Item 2.04 (debt due sooner) also covers notes that holders may turn into shares because the stock rose. A date cannot tell these apart, so both are counted and not shown. An auditor that resigned rests on a sentence with too few cases and is not shown.",
+      "finder": {
+        "version": "ws1",
+        "task": "given one stored sentence, does it say that the company whose report it is has the thing at the time of the report: substantial doubt about its ability to go on; or a material weakness in its controls over financial reporting? Not taken: what could happen, how an audit or a check is done, what a word means, another company, a doubt or weakness said to be over, and a sentence cut off so that it cannot be told.",
+        "work": "all 18 sentences on doubt, the first 25 of the 127 on weak controls in the order of the copy, and the other kept report sentences that hold the words. Only these may be used to write and mend the finder."
+      },
+      "partOne": {
+        "lot": "the other 102 stored sentences on weak controls, papers of 2026, all of them, shuffled with seed 20261234",
+        "sheet": "a number and the sentence. No company, no date, no form, no answer of ours.",
+        "question": "The sentence is from a company's own yearly or quarterly report. Does it say that this company has, at the time of the report, a material weakness in its controls over financial reporting? Y yes; N no; U cannot be told from the sentence.",
+        "readers": "two AI readers started fresh, one after the other, blind to each other and to this rule; where they differ a third, as blind, decides by majority; three different answers: unclear, left out and counted. U counts as not there.",
+        "seal": "the lot, the answers and the finder's code are fixed by their fingerprints in a commit before they are laid side by side, once"
+      },
+      "partTwo": "For a sign that has too few in part one, and for doubt, which has no part one: a lot from the site's own store by a route that gives stored sentences and their papers only: events filed in 2018 to 2022, 2025 or 2026, no company of the 700 of round 7, one sentence a company, 150 a sign by lot (md5 of 'earn11 part two|' and the paper's number, smallest first), or all there are. Same sheet, question (for doubt: 'substantial doubt about its ability to continue as a going concern'), readers, bar and the same finder, fixed by the fingerprint of part one's seal. Judged once.",
+      "bar": "Each sign on its own: right at least 90 in 100 of what the finder takes; finds at least 70 in 100 of what the readers see; at least 12 taken and 12 there. Fewer: too few to tell. The 95% low end is told beside it. A sign that misses the bar or has too few stays off the page. A mended finder needs a new version, a new lot and a new entry.",
+      "alsoReported": "How many of the 102 say, by the readers, what the label the site shows today says ('Material weakness in controls (new)'). The stored sentence is the first in the report that holds the words, so a report may say it further down: a wrong sentence is not proof that the company has no such weakness. If under 90 in 100 are right, the fault is told to the integrator, and a switch of its own, off, lets that label and the one on doubt stand only where the finder takes the sentence. Stored events, the running records and their judges do not change.",
+      "page": "Behind its own switch, off. At most four signs, newest first, each with its paper, date and link, and what came afterwards. Beside them the good trends that passed in round 8; if those are not worked out, nothing is shown. No score, no number of signs, no order by number of signs, no call. It says that a sign is a fact about a paper, that many companies with such papers go on, that we have not tested whether they move a stock, and that no line does not mean all is well.",
+      "wordsRead": "Before hand-over two fresh AI readers, one after the other, read the page's words for ten made-up companies: what happened, when, what came afterwards, what it does not say. What they misread is mended and told in the note.",
+      "multipleTesting": "No tested part: nothing about any market is claimed.",
+      "unchanged": "Every running entry, record, judge, bar and day; every BUY.",
+      "kill": "No number here is changed after the lot is sealed.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-earn11-signs-of-trouble'.",
+      "entered": "2026-12-31 by the earn11 builder, alone in its commit."
     }
   ]
 }
