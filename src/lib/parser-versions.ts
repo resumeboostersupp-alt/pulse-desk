@@ -14,7 +14,7 @@
 /** key (or a prefix ending in ":"): [version, print of the code]. Written by scripts/parser-versions.mjs. */
 export const PARSERS: Readonly<Record<string, readonly [v: number, print: string]>> = {
   // table:start
-  "activity-index:dallas-wei": [1, "933245a1ec"],
+  "activity-index:dallas-wei": [1, "bbbce1ebfd"],
   "activity-index:indeed": [1, "ed4bb00532"],
   "feed:algo6-air": [1, "ff7610070c"],
   "feed:algo8-runs": [1, "be48bca3b5"],
@@ -50,7 +50,7 @@ export const PARSERS: Readonly<Record<string, readonly [v: number, print: string
   "feed:commod-eia-gas": [1, "009c0a472a"],
   "feed:commod-eia-petroleum": [1, "520af6cdcc"],
   "feed:commod-fao": [1, "54262d670d"],
-  "feed:commod-pink": [1, "4f64729e9d"],
+  "feed:commod-pink": [1, "a750ad552d"],
   "feed:commod-prices": [2, "03f4fb6406"],
   "feed:commod-real-yields": [1, "dd423d08e5"],
   "feed:commod-season": [1, "6c13c2f8a2"],
@@ -64,7 +64,7 @@ export const PARSERS: Readonly<Record<string, readonly [v: number, print: string
   "feed:deribit-big-trades": [1, "adee88f1c3"],
   "feed:deribit-oi-days": [1, "2915b079b7"],
   "feed:deribit-options-summary": [1, "b2eef8f8c5"],
-  "feed:deribit-vol": [1, "47048c267e"],
+  "feed:deribit-vol": [1, "3bfdf50e4f"],
   "feed:econ-calendar": [2, "5d036c4af0"],
   "feed:eia-weekly": [1, "493b3c575a"],
   "feed:epoch-models": [1, "1373d61c15"],
@@ -144,7 +144,7 @@ export const PARSERS: Readonly<Record<string, readonly [v: number, print: string
   "feed:s5-openaq": [1, "c1919e11e0"],
   "feed:s5-openfigi": [1, "a7879e3e50"],
   "feed:sentiment-mastodon": [1, "ab14eebc53"],
-  "feed:sentiment-sce": [1, "136cc55063"],
+  "feed:sentiment-sce": [1, "0aebfdfe03"],
   "feed:sentiment-vix": [1, "e17a97b43c"],
   "feed:sports-nhl": [1, "10a177d766"],
   "feed:src22-cftc-history": [1, "121b4b1588"],

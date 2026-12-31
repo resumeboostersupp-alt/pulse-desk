@@ -30,9 +30,18 @@ export type DeribitVol = {
 const num = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) ? x : null);
 const result = (json: unknown): unknown => (json && typeof json === "object" ? (json as { result?: unknown }).result : null);
 
-export const dvolUrl = (coin: DeribitCoin, now: number) => `${DERIBIT_API}/get_volatility_index_data?currency=${coin}&resolution=86400&start_timestamp=${now - 31 * 86400_000}&end_timestamp=${now}`;
+/** The days of candles the panel's figures are made from. */
+export const DVOL_DAYS = 31;
+/** `days`: more than the panel needs only while sent6 fills the past; one answer holds at most 1,000. */
+export const dvolUrl = (coin: DeribitCoin, now: number, days: number = DVOL_DAYS) => `${DERIBIT_API}/get_volatility_index_data?currency=${coin}&resolution=86400&start_timestamp=${now - days * 86400_000}&end_timestamp=${now}`;
 export const hvUrl = (coin: DeribitCoin) => `${DERIBIT_API}/get_historical_volatility?currency=${coin}`;
 export const fundingUrl = (coin: DeribitCoin, now: number) => `${DERIBIT_API}/get_funding_rate_history?instrument_name=${coin}-PERPETUAL&start_timestamp=${now - 26 * 3600_000}&end_timestamp=${now}`;
+
+/** A longer answer cut to the candles the usual request would have brought, so the panel's low and high stay 30-day ones. Pure. */
+export function lastDvolDays(json: unknown, now: number): unknown {
+  const data = (result(json) as { data?: unknown } | null)?.data;
+  return Array.isArray(data) ? { result: { data: data.filter((x) => !Array.isArray(x) || typeof x[0] !== "number" || x[0] >= now - DVOL_DAYS * 86400_000) } } : json;
+}
 
 /** DVOL daily candles [ms, open, high, low, close]: latest close, the close about 30 days back, the low and high. Pure. */
 export function parseDvolCandles(json: unknown): Pick<DeribitVol, "dvol" | "dvol30dAgo" | "dvolLow" | "dvolHigh"> {

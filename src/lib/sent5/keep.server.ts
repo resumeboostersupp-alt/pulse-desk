@@ -33,9 +33,17 @@ export async function keepDays(sql: Sql, spec: SeriesSpec, days: readonly DayVal
   const kept = new Set((await sql<{ d: string }>`select distinct period_start::text as d from observations where series_id = ${spec.seriesId}`).map((r) => r.d));
   const due = daysDue(days, kept, now);
   const n = await write(sql, spec, due.map(([d, v]) => ({ periodStart: d, value: v })), now);
-  // Looked at in full only when no older day is still waiting for the next read.
-  if (due.filter(([d]) => !kept.has(d)).length < KEEP.perRead) seen.set(sql, book.set(spec.seriesId, mark));
+  // Looked at in full only when no older day is still waiting for the next read; nothing written means the room is used up.
+  if (!n || due.filter(([d]) => !kept.has(d)).length < KEEP.perRead) seen.set(sql, book.set(spec.seriesId, mark));
   return n;
+}
+
+/** Whether a day older than the usual answer reaches (`usual` days) is not held yet, so a longer one is worth asking for. False once a longer one was looked at in full today. */
+export async function pastMissing(sql: Sql, spec: SeriesSpec, usual: number, now: number): Promise<boolean> {
+  if (seen.get(sql)?.get(spec.seriesId)?.startsWith(utcDay(now)) || !(await readSwitch(sql, "mood-days"))) return false;
+  const [held] = await sql<{ n: number }>`select count(distinct period_start)::int as n from observations
+    where series_id = ${spec.seriesId} and period_start > ${utcDay(now - KEEP.backDays * DAY)}::date and period_start <= ${utcDay(now - usual * DAY)}::date`;
+  return (held?.n ?? 0) < KEEP.backDays - usual;
 }
 
 /** Notes the survey's newest month with the time it was read. `rows` are [YYYY-MM, value], oldest first. */

@@ -391,6 +391,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=mood-days-dry                  sent5: the Sentiment tab's lines with the four new ones; read only.
 //   /api/jobs?mode=mood-days-lines-on|-off        sent5: show those four (needs fear-lines on as well).
 //   /api/jobs?mode=mood-days-positions            sent5: read only: weekly futures positions to the end of 2022, for scripts/sent5-count.mjs.
+//   /api/jobs?mode=survey-sheets-dry&dry=1        sent6: one read of the New York Fed's survey workbook (the file the site reads once a
+//                                                  day): its sheets' names, counts and headings. Stores nothing, hands out no reading.
 //   /api/jobs?mode=voices-check                   sent1: read only, counts only: what is held, the clock check, the privacy rule.
 //   /api/jobs?mode=src22-dry&feed=stations|positions&dry=1   one read of a new source; stores nothing.
 //   /api/jobs?mode=src22-on|src22-off&feed=...    the switch of that source (off until its dry read is clean).
@@ -1120,6 +1122,13 @@ export const Route = createFileRoute("/api/jobs")({
             if (modeArg === "mood-days-dry") return Response.json({ ok: true, ...(await (await import("@/lib/sent4/lines.server")).buildLines(sql, Date.now(), true)) }, head);
             const keep = await import("@/lib/sent5/keep.server");
             return Response.json({ ok: true, ...(modeArg === "mood-days-check" ? await keep.checkDays(sql) : await keep.positionsToCount(sql)) }, head);
+          }
+          if (modeArg === "survey-sheets-dry") {
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            if (params.get("dry") !== "1") return Response.json({ ok: false, note: "runs only as dry=1; it stores nothing" }, { status: 400 });
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/sent6/sheets.server")]);
+            return Response.json(await m.drySheets(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "mood-days-on" || modeArg === "mood-days-off" || modeArg === "mood-days-lines-on" || modeArg === "mood-days-lines-off") {
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]), which = modeArg.startsWith("mood-days-lines") ? "mood-days-lines" as const : "mood-days" as const;

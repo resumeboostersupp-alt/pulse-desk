@@ -108,21 +108,32 @@ export async function unzip(buf: Uint8Array, want: (name: string) => boolean, in
 
 const unxml = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
 
-/** Rows of one named sheet as cell text by column letter. Shared strings are resolved; numbers stay as written. */
-export async function xlsxSheet(buf: Uint8Array, sheetName: string, inflate?: Inflate): Promise<Array<Record<string, string>> | null> {
+export type SheetRows = Array<Record<string, string>>;
+/** A workbook's sheet names in their order, and the rows of any of them; null when it is not a workbook. */
+export async function openXlsx(buf: Uint8Array, inflate?: Inflate): Promise<{ names: string[]; rows: (sheetName: string) => SheetRows | null } | null> {
   const files = await unzip(buf, (n) => n === "xl/workbook.xml" || n === "xl/_rels/workbook.xml.rels" || n === "xl/sharedStrings.xml" || n.startsWith("xl/worksheets/sheet"), inflate);
   const wb = files.get("xl/workbook.xml");
   const rels = files.get("xl/_rels/workbook.xml.rels");
   if (!wb || !rels) return null;
-  const sheet = [...wb.matchAll(/<sheet\b[^>]*>/g)].map((m) => m[0]).find((tag) => unxml(tag.match(/name="([^"]*)"/)?.[1] ?? "") === sheetName);
+  const tags = [...wb.matchAll(/<sheet\b[^>]*>/g)].map((m) => ({ tag: m[0], name: unxml(m[0].match(/name="([^"]*)"/)?.[1] ?? "") }));
+  let shared: string[] | null = null;
+  const strings = () => (shared ??= [...(files.get("xl/sharedStrings.xml") ?? "").matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => unxml([...m[1].matchAll(/<t[^>]*>([^<]*)<\/t>/g)].map((t) => t[1]).join(""))));
+  return { names: tags.map((t) => t.name), rows: (sheetName) => sheetRows(files, rels, tags.find((t) => t.name === sheetName)?.tag, strings) };
+}
+
+/** Rows of one named sheet as cell text by column letter. Shared strings are resolved; numbers stay as written. */
+export async function xlsxSheet(buf: Uint8Array, sheetName: string, inflate?: Inflate): Promise<SheetRows | null> {
+  return (await openXlsx(buf, inflate))?.rows(sheetName) ?? null;
+}
+
+function sheetRows(files: ReadonlyMap<string, string>, rels: string, sheet: string | undefined, strings: () => string[]): SheetRows | null {
   const rid = sheet?.match(/r:id="([^"]*)"/)?.[1];
   const rel = rid ? [...rels.matchAll(/<Relationship\b[^>]*>/g)].map((m) => m[0]).find((tag) => tag.includes(`Id="${rid}"`)) : undefined;
   const target = rel?.match(/Target="([^"]*)"/)?.[1];
   if (!target) return null;
   const xml = files.get(target.startsWith("/") ? target.slice(1) : `xl/${target}`);
   if (!xml) return null;
-  const shared = [...(files.get("xl/sharedStrings.xml") ?? "").matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => unxml([...m[1].matchAll(/<t[^>]*>([^<]*)<\/t>/g)].map((t) => t[1]).join("")));
-  const rows: Array<Record<string, string>> = [];
+  const shared = strings(), rows: SheetRows = [];
   for (const row of xml.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)) {
     const cells: Record<string, string> = {};
     for (const c of row[1].matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
