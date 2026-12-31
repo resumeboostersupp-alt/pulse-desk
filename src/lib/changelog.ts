@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Sharp-rise scores measured again on prices that could be traded",
+    changes: [
+      { kind: "fix", text: "The sharp-rise tests were run again on prices as they really traded, because later share splits change saved prices. Every test that passed still passes, and every one that failed still fails. The pages now show both figures." },
+      { kind: "fix", text: "The stocks our sharp-rise lists rank highest fell hard a little more often than we said: 13.3% of the newest list's top 20 lost 25% within 10 sessions, not 12.4%." },
+      { kind: "fix", text: "The score behind the sharp-rise list uses the share price as one of its signs. Read on real past prices, its top tenth still rose 50% about 3.4 times as often as all stocks, and it still fell hard more often too." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Bets: what the exchange's rule says, or that we hold only its start",
     changes: [
       { kind: "feature", text: "A bet card now tells you if the exchange's rule is silent on overtime, a tie, a move or a call-off, or if we have only the start of that rule. (Only once kpm177's and card20's switches are on.)" },

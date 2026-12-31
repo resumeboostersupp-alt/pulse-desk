@@ -1,12 +1,12 @@
 {
- "upTo": "2026-12-31-wx2-three-weather-tests-will-not-be-run",
- "entries": 846,
+ "upTo": "2026-12-31-tests3e-sharp-rise-tests-on-traded-prices",
+ "entries": 847,
  "strategies": 390,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 15,
-  "described": 118,
+  "described": 119,
   "rule": 214
  },
  "counts": {
