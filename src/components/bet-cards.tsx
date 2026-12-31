@@ -1,14 +1,14 @@
 // kpm159: "What to bet on", the one part at the top of the Kalshi, Polymarket, Both and Best bets pages. The cards and their
 // words come from src/lib/kpm157; this file only draws them. Nothing is drawn while the switch is off. No link or button here places
 // a bet. A budget and a loss limit stay on this device: no request carries them.
-import { useEffect, useMemo, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { TestLink } from "@/components/ui/site-link";
 import { loadBetCards } from "@/lib/kpm157/cards.functions";
-import { bigPayouts, visitorAmounts, type Card, type Practice, type State } from "@/lib/kpm157/card";
+import { bigPayouts, type Card, type Practice, type State } from "@/lib/kpm157/card";
 import { CARDS_ID, isNba } from "@/lib/kpm157/kinds";
 import { COIN_CARDS_ID } from "@/lib/card1/ids";
 import { NBA_CARDS_ID } from "@/lib/card7/ids";
@@ -16,10 +16,12 @@ import { LINE_CARDS_ID } from "@/lib/card2/ids";
 import { WX_CARDS_ID } from "@/lib/card13/ids";
 import { KNOW_LABEL, knowOf, knowWords } from "@/lib/card15/know";
 import { madeUpRun, RUN_LABEL, runCaption, runChance, togetherWords, WINTER_LABEL, winterWords } from "@/lib/card18/winter";
+import { endsAt, oneOpenEasy, partsOf, runEasy, togetherEasy, winterEasy } from "@/lib/card20/card-words";
+import { BOOK_KEY, dayAmounts, mergeBooks, readBook, shownToday, type DayBook } from "@/lib/card20/day";
 import { coinPage } from "@/lib/card1/words";
 import type { CardsView } from "@/lib/kpm157/store.server";
 import { ABOUT, buyWords, lookLine, lookTitle, oneOpen, soonestFirst } from "@/lib/card11/look";
-import { closedCard, FOOT, HELP, moreOf, NOTHING, TITLE } from "@/lib/kpm157/words";
+import { closedCard, FOOT, HELP, moreOf, NOTHING, TITLE, usd } from "@/lib/kpm157/words";
 
 const TONE: Record<State, PillTone> = { BET: "up", "PRACTICE ONLY": "accent", PASS: "warn", DONE: "muted" };
 const MINE_KEY = "pd-bet-cards-mine", SEEN_KEY = "pd-bet-cards-on";
@@ -37,7 +39,7 @@ function Line({ label, children }: { label: string; children: string }) {
 
 const anchorOf = (c: Card) => `bet-card-${c.key.replace(/[^\w-]+/g, "-")}`;
 /** card11: the open cards in one look; a tap goes to the card. The address bar stays as it is, since the page reads its own links from there. */
-function OneLook({ cards, now }: { cards: readonly Card[]; now: number }) {
+function OneLook({ cards, now, easy }: { cards: readonly Card[]; now: number; easy?: boolean }) {
   const buy = buyWords(cards);
   const go = (e: MouseEvent, id: string) => {
     const el = document.getElementById(id);
@@ -49,13 +51,13 @@ function OneLook({ cards, now }: { cards: readonly Card[]; now: number }) {
   return (
     <div className="space-y-2 text-sm" data-one-look="">
       <p className="text-muted">{ABOUT}</p>
-      <h3 className="font-medium">{cards.length > 1 ? lookTitle(cards) : oneOpen(cards[0], now)}</h3>
+      <h3 className="font-medium">{cards.length > 1 ? lookTitle(cards) : easy ? oneOpenEasy(cards[0], now) : oneOpen(cards[0], now)}</h3>
       {cards.length > 1 && <ul className="divide-y divide-border rounded-xl border border-border">
         {cards.map((c) => { const l = lookLine(c, now), id = anchorOf(c); return (
           <li key={c.key}>
             <a href={`#${id}`} onClick={(e) => go(e, id)} className="grid min-h-11 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 px-3 py-2 no-underline hover:bg-surface-2 sm:grid-cols-[8.75rem_1fr_auto]">
               <span><Pill tone={TONE[c.state]} dot>{l.state}</Pill></span>
-              <span className="text-right text-muted sm:order-last">{l.ends}</span>
+              <span className="text-right text-muted sm:order-last">{easy ? endsAt(c, now) : l.ends}</span>
               <span className="col-span-2 min-w-0 break-words text-fg sm:col-span-1">{l.pick} <span className="whitespace-nowrap font-medium">{l.pay}</span></span>
             </a>
           </li>
@@ -67,41 +69,61 @@ function OneLook({ cards, now }: { cards: readonly Card[]; now: number }) {
 }
 
 /** card18: one made-up run of 50 bets, in order: a full box is a loss. */
-function RunPicture({ card }: { card: Card }) {
+function RunPicture({ card, easy }: { card: Card; easy?: boolean }) {
   const run = madeUpRun(runChance(card));
   return run && (
     <div className="space-y-1 pt-1" data-run-picture="">
       <div className="grid w-fit grid-cols-[repeat(25,0.5rem)] gap-0.5" aria-hidden="true">
         {run.won.map((w, i) => <span key={i} className={`size-2 rounded-[2px] border border-muted ${w ? "" : "bg-muted"}`} />)}
       </div>
-      <p>{runCaption(run)}</p>
+      <p>{easy ? runEasy(runCaption(run), card) : runCaption(run)}</p>
     </div>
   );
 }
 
-/** What stands behind "Show me more"; built when the fold is first opened. */
+/** What stands behind "Show me more"; built when the fold is first opened. card20: in five parts, in the order people ask, while that switch is on. */
 export function CardMore({ card, view, mine, now }: { card: Card; view: CardsView; mine: Practice | null; now: number }) {
+  const more = moreOf(card, now, card.coin ? (view.coinsSoFar ?? null) : isNba(card.kind) ? (view.nbaSoFar ?? null) : card.weather ? (view.wxSoFar ?? null) : card.line ? (view.linesSoFar ?? null) : view.soFar, mine);
+  const line = (m: { label: string; text: string }) => (
+    <div key={m.label}>
+      <dt className="font-medium">{m.label}</dt>
+      <dd className="text-muted">{m.text}{view.winter && m.label === RUN_LABEL && <RunPicture card={card} easy={view.easy} />}</dd>
+    </div>
+  );
+  const winter = view.winter && (
+    <div data-winter="">
+      <dt className="font-medium">{WINTER_LABEL}</dt>
+      <dd className="text-muted">{view.easy ? winterEasy(card.kind) : winterWords(card.kind)}</dd>
+    </div>
+  );
+  const know = view.know && (
+    <div data-know="">
+      <dt className="font-medium">{KNOW_LABEL}</dt>
+      <dd className="text-muted">{knowWords(knowOf(card.kind))}</dd>
+    </div>
+  );
+  const test = <TestLink id={card.coin ? COIN_CARDS_ID : isNba(card.kind) ? NBA_CARDS_ID : card.weather ? WX_CARDS_ID : card.line ? LINE_CARDS_ID : CARDS_ID}>How these cards are tested</TestLink>;
+  if (view.easy) return (
+    <div className="space-y-4 px-3 pb-3 text-sm" data-easy="">
+      {partsOf(card, more, view.rules, now).map((p) => (
+        <section key={p.group}>
+          <h4 className="font-semibold">{p.group}</h4>
+          <dl className="mt-1 space-y-2">
+            {p.lines.map(line)}
+            {p.group === "What could go wrong" && winter}
+            {p.group === "When we check" && know}
+          </dl>
+          {p.group === "When we check" && <p className="mt-2">{test}</p>}
+        </section>
+      ))}
+    </div>
+  );
   return (
     <dl className="space-y-2 px-3 pb-3 text-sm">
-      {moreOf(card, now, card.coin ? (view.coinsSoFar ?? null) : isNba(card.kind) ? (view.nbaSoFar ?? null) : card.weather ? (view.wxSoFar ?? null) : card.line ? (view.linesSoFar ?? null) : view.soFar, mine).map((m) => (
-        <div key={m.label}>
-          <dt className="font-medium">{m.label}</dt>
-          <dd className="text-muted">{m.text}{view.winter && m.label === RUN_LABEL && <RunPicture card={card} />}</dd>
-        </div>
-      ))}
-      {view.winter && (
-        <div data-winter="">
-          <dt className="font-medium">{WINTER_LABEL}</dt>
-          <dd className="text-muted">{winterWords(card.kind)}</dd>
-        </div>
-      )}
-      {view.know && (
-        <div data-know="">
-          <dt className="font-medium">{KNOW_LABEL}</dt>
-          <dd className="text-muted">{knowWords(knowOf(card.kind))}</dd>
-        </div>
-      )}
-      <div><TestLink id={card.coin ? COIN_CARDS_ID : isNba(card.kind) ? NBA_CARDS_ID : card.weather ? WX_CARDS_ID : card.line ? LINE_CARDS_ID : CARDS_ID}>How these cards are tested</TestLink></div>
+      {more.map(line)}
+      {winter}
+      {know}
+      <div>{test}</div>
     </dl>
   );
 }
@@ -129,27 +151,44 @@ export function BetCard({ card, view, mine, now }: { card: Card; view: CardsView
 
 /** The whole part from one picture; it reads nothing itself. */
 export function BetCardsPart({ view, venue, now }: { view: CardsView; venue?: "kalshi" | "polymarket"; now: number }) {
-  const [big, setBig] = useState(false), [mine, setMine] = useState<Mine>({ budget: "", loss: "" });
+  const [big, setBig] = useState(false), [mine, setMine] = useState<Mine>({ budget: "", loss: "" }), [settled, setSettled] = useState<Mine>({ budget: "", loss: "" });
   useEffect(() => {
     try {
       const v = JSON.parse(window.localStorage.getItem(MINE_KEY) ?? "null") as Partial<Mine> | null;
-      if (v) setMine({ budget: String(v.budget ?? ""), loss: String(v.loss ?? "") });
+      const was = { budget: String(v?.budget ?? ""), loss: String(v?.loss ?? "") };
+      if (v) { setMine(was); setSettled(was); }
     } catch { /* a private window keeps nothing */ }
   }, []);
+  // card20: an amount is shown only for what stands in the boxes a moment, since every amount shown counts for the day.
+  useEffect(() => {
+    const t = window.setTimeout(() => setSettled(mine), 1200);
+    return () => window.clearTimeout(t);
+  }, [mine]);
   const keep = (next: Mine) => {
     setMine(next);
     try { window.localStorage.setItem(MINE_KEY, JSON.stringify(next)); } catch { /* not kept past this visit */ }
   };
   const here = view.cards.filter((c) => !venue || c.venue === venue), elsewhere = view.cards.length - here.length, open = soonestFirst(here), list = big ? bigPayouts(here) : open;
-  const past = view.past.filter((c) => !venue || c.venue === venue), budget = amount(mine.budget), bets = view.cards.some((c) => c.state === "BET");
-  // Worked out over every card, so that the caps for one game and one day hold across both exchanges.
-  const amounts = useMemo(() => (budget == null ? null : visitorAmounts(view.cards, budget, amount(mine.loss))), [view.cards, budget, mine.loss]);
-  const other = venue === "kalshi" ? "Polymarket" : "Kalshi", together = view.winter ? togetherWords(open) : null;
+  const past = view.past.filter((c) => !venue || c.venue === venue), budget = amount(settled.budget), loss = amount(settled.loss), bets = view.cards.some((c) => c.state === "BET");
+  // Worked out over every card, so that the limits for one game and one day hold across both exchanges. card20: and together with what
+  // this device was shown before today, so that a card that is over still counts. The book stays on the device.
+  const cards = view.cards, held = useRef<DayBook>({}), [given, setGiven] = useState<{ amounts: Map<string, Practice>; today: number } | null>(null);
+  useEffect(() => {
+    if (budget == null) { setGiven(null); return; }
+    const at = Date.now();
+    let kept: string | null = null;
+    try { kept = window.localStorage.getItem(BOOK_KEY); } catch { /* a private window keeps nothing: this visit's own book is used */ }
+    const { amounts, book } = dayAmounts(cards, budget, loss, readBook(JSON.stringify(mergeBooks(held.current, readBook(kept, at))), at), at);
+    held.current = book;
+    try { if (Object.keys(book).length) window.localStorage.setItem(BOOK_KEY, JSON.stringify(book)); } catch { /* not kept past this visit */ }
+    setGiven({ amounts, today: shownToday(book, at) });
+  }, [cards, budget, loss]);
+  const other = venue === "kalshi" ? "Polymarket" : "Kalshi", together = view.winter ? (view.easy ? togetherEasy(open) : togetherWords(open)) : null;
   return (
     <Panel label={TITLE}>
       <PanelHeader title={TITLE} />
       <div className="space-y-3 px-4 py-3 sm:px-5">
-        {list.length > 0 && <OneLook cards={soonestFirst(list)} now={now} />}
+        {list.length > 0 && <OneLook cards={soonestFirst(list)} now={now} easy={view.easy} />}
         {here.length > 0 && <div className="flex flex-wrap gap-2" role="group" aria-label="Which cards">
           {([[false, "All cards"], [true, "Big payouts"]] as const).map(([v, name]) => (
             <button key={name} type="button" aria-pressed={big === v} onClick={() => setBig(v)} className={`min-h-11 rounded-full border px-4 text-sm ${big === v ? "border-primary text-primary" : "border-border text-muted hover:text-fg"}`}>{name}</button>
@@ -157,7 +196,7 @@ export function BetCardsPart({ view, venue, now }: { view: CardsView; venue?: "k
         </div>}
         {list.length ? (
           <ul className="grid items-start gap-3 md:grid-cols-2">
-            {list.map((c) => <BetCard key={c.key} card={c} view={view} mine={c.state === "BET" ? (amounts?.get(c.key) ?? null) : null} now={now} />)}
+            {list.map((c) => <BetCard key={c.key} card={c} view={view} mine={c.state === "BET" ? (given?.amounts.get(c.key) ?? null) : null} now={now} />)}
           </ul>
         ) : (
           <div className="space-y-2 text-sm" data-bet-cards-none="">
@@ -179,10 +218,11 @@ export function BetCardsPart({ view, venue, now }: { view: CardsView; venue?: "k
               {([["budget", "Budget in dollars"], ["loss", "Most you can lose in a day"]] as const).map(([k, name]) => (
                 <label key={k} className="flex flex-col gap-1">
                   <span>{name}</span>
-                  <input inputMode="decimal" autoComplete="off" value={mine[k]} onChange={(e) => keep({ ...mine, [k]: e.target.value })} className="min-h-11 w-44 rounded-lg border border-border bg-bg px-3" />
+                  <input inputMode="decimal" autoComplete="off" value={mine[k]} onChange={(e) => keep({ ...mine, [k]: e.target.value })} onBlur={() => setSettled(mine)} className="min-h-11 w-44 rounded-lg border border-border bg-bg px-3" />
                 </label>
               ))}
             </div>
+            {given && given.today > 0 && <p className="text-muted" data-shown-today="">Shown to you today: {usd(given.today)} in all. It counts until midnight in New York, also when a card is over.</p>}
           </div>
         </Fold>
         <p className="text-xs text-muted">

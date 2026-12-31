@@ -196,17 +196,3 @@ export const dayWords = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDa
 /** The "Big payouts" view: at least three times the cost back, the most room at the near end first. */
 export const pays = (c: Pick<Card, "price" | "fee">) => 1 / (c.price + c.fee);
 export const bigPayouts = (cards: readonly Card[]) => cards.filter((c) => pays(c) >= RULE.payout - EPS).sort((a, b) => b.room - a.room);
-
-/** A visitor's own amounts, for the cards that say BET only. Worked out on the visitor's device. */
-export function visitorAmounts(cards: readonly Card[], budget: number, lossLimit: number | null): Map<string, Practice> {
-  const out = new Map<string, Practice>(), full = fullLeft(budget > 0 ? budget : 0), used = new Map<string, number>();
-  let day = 0;
-  for (const c of cards) {
-    if (c.state !== "BET") continue;
-    const a = amountOf(c, budget, { event: full.event - (used.get(c.eventKey) ?? 0), day: full.day - day, ...(lossLimit == null ? {} : { loss: Math.max(0, lossLimit) - day }) });
-    out.set(c.key, a);
-    day += a.cost;
-    used.set(c.eventKey, (used.get(c.eventKey) ?? 0) + a.cost);
-  }
-  return out;
-}

@@ -6,7 +6,7 @@ import type { Edge, Verdict } from "../bet-verdict.ts";
 export const WAIT = { days: 90 } as const;
 const DAY = 86400_000, YEAR = 365.25 * DAY;
 /** Until when money is tied up: `until` null where the settling day is not known. Undefined stands for a row that is no pair. */
-export type Wait = { until: string | null };
+export type Wait = { until: string | null; /** card20: say first what must hold; set only while that switch is on */ easy?: true };
 
 const daysTo = (until: string, now: number) => (Date.parse(until) - now) / DAY;
 export const isLong = (w: Wait | null | undefined, now: number): boolean => w?.until != null && daysTo(w.until, now) > WAIT.days;
@@ -34,6 +34,17 @@ export function waitOfCall(v: Called | null | undefined, closesAt: string | null
 }
 
 const money = (x: number) => (x < 1 ? (Math.round(x * 100) < 1 ? "less than a cent" : `about ${Math.round(x * 100)} ${Math.round(x * 100) === 1 ? "cent" : "cents"}`) : `about $${x.toFixed(2)}`);
+/** card20: what must hold before $100 becomes more: two bets across the exchanges, two on one of them, or a whole set. */
+export type Needs = "both sites" | "both bets" | "whole set";
+const NEEDS: Record<Needs, string> = {
+  "both sites": "Only if you buy both sides at these prices, and both sites pay by the same rule",
+  "both bets": "Only if you buy both of the two bets at these prices",
+  "whole set": "Only if you get every bet in the set at these prices",
+};
+/** card20: the same figures as waitWords(), with the condition first. */
+export function waitWordsEasy(gain: number, w: Wait, now: number, fits: number | null, needs: Needs): string {
+  return `${NEEDS[needs]}: ${waitWords(gain, w, now, fits).replace(/, paid in ([^:]+): (.*?) a year\. Your money/, ", paid in $1. That is $2 a year. Your money")}`;
+}
 /** "$100 becomes about $100.90, paid in 2028: about 50 cents a year." `gain` is a share of the cost, after fees; `fits` the dollars there is room for. */
 export function waitWords(gain: number, w: Wait, now: number, fits: number | null = null): string {
   const head = `$100 becomes about $${(100 + 100 * gain).toFixed(2)}`, room = fits != null && fits < 100 ? ` Only about $${Math.max(1, Math.floor(fits))} fits at these prices.` : "";
@@ -46,15 +57,17 @@ export function waitWords(gain: number, w: Wait, now: number, fits: number | nul
 /** The same for a BUY on a board; null when it is no pair. */
 export function callWaitWords(v: (Called & { wait?: Wait }) | null | undefined, now: number): string | null {
   const e = pairEdge(v), cost = e?.other ? e.cost + e.other.cost : 0;
-  return e && v?.wait && cost > 0 ? waitWords(e.edge / cost, v.wait, now, e.contracts != null ? e.contracts * cost : null) : null;
+  if (!e || !v?.wait || !(cost > 0)) return null;
+  const fits = e.contracts != null ? e.contracts * cost : null;
+  return v.wait.easy ? `${waitWordsEasy(e.edge / cost, v.wait, now, fits, e.kind === "cross" ? "both sites" : "both bets")} With only one of the two you can lose all you pay.` : waitWords(e.edge / cost, v.wait, now, fits);
 }
 
 /** The verdicts of the stored rows, each BUY that is a pair with its wait. The map given is not changed. */
-export function withWaits<V extends Called>(rows: ReadonlyArray<{ venue: string; id: string; closesAt: string | null }>, verdicts: ReadonlyMap<string, V>): Map<string, V & { wait?: Wait }> {
+export function withWaits<V extends Called>(rows: ReadonlyArray<{ venue: string; id: string; closesAt: string | null }>, verdicts: ReadonlyMap<string, V>, easy = false): Map<string, V & { wait?: Wait }> {
   const out = new Map<string, V & { wait?: Wait }>(verdicts), pairs = [...verdicts].filter(([, v]) => pairEdge(v));
   if (!pairs.length) return out;
   const closes = new Map(rows.map((r) => [`${r.venue}|${r.id}`, r.closesAt]));
-  for (const [k, v] of pairs) { const w = waitOfCall(v, closes.get(k) ?? null, (venue, id) => closes.get(`${venue}|${id}`)); if (w) out.set(k, { ...v, wait: w }); }
+  for (const [k, v] of pairs) { const w = waitOfCall(v, closes.get(k) ?? null, (venue, id) => closes.get(`${venue}|${id}`)); if (w) out.set(k, { ...v, wait: easy ? { ...w, easy: true } : w }); }
   return out;
 }
 /** A list ordered by the gap to the other exchange: the gaps that gain, long waits last among them, then the rest as they stood. */

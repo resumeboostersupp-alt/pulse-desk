@@ -848,7 +848,8 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
   };
   // bets5: every open market's verdict (one context read per five minutes; pure arithmetic after).
   const ctx = await verdictContext(sql, now).catch(() => null);
-  const verdicts = withWaits(s.rows, boardVerdicts(s, ctx, now));
+  const easy = await import("@/lib/card20/easy.server").then((m) => m.easyOn(sql)).catch(() => false);
+  const verdicts = withWaits(s.rows, boardVerdicts(s, ctx, now), easy);
   const isBuy = (r: BoardBet) => verdicts.get(`${r.venue}|${r.id}`)?.call !== undefined && verdicts.get(`${r.venue}|${r.id}`)?.call !== "NO BET";
   // bets6: the BUY filters (edge size, record), read only with "Bets only".
   const record = boardRecord(ctx, both ? "kalshi" : venue);

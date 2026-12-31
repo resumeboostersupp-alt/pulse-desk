@@ -3,7 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { amountB, limitB } from "./card-b.ts";
-import { amountOf, bigPayouts, cardOf, chooseCards, feeOf, fullLeft, laterState, limitOf, visitorAmounts, type Card, type CardIn } from "./card.ts";
+import { amountOf, bigPayouts, cardOf, chooseCards, feeOf, fullLeft, laterState, limitOf, type Card, type CardIn } from "./card.ts";
+import { dayAmounts } from "../card20/day.ts";
 import { CARDS_ID, CARD_RULE_ID, CLOSED, JUDGE, OPEN, PASSED, RULE } from "./kinds.ts";
 import { madeUp, madeUpLive, T0 } from "./made-up.ts";
 
@@ -63,6 +64,7 @@ test("five bets on one game are one card, and a game or a day is never filled pa
 
 test("budget 0, a loss limit reached, and no amount without a pass", () => {
   const c = made(madeUp()), bet: Card = { ...c, state: "BET" };
+  const visitorAmounts = (cards: Card[], budget: number, loss: number | null) => dayAmounts(cards, budget, loss, {}, T0).amounts;
   assert.deepEqual(amountOf(c, 0, fullLeft(0)), { shares: 0, cost: 0, win: 0 });
   assert.equal(visitorAmounts([c], 1000, null).size, 0, "a practice card never takes a visitor's money");
   assert.equal(visitorAmounts([bet], 0, null).get(c.key)!.shares, 0);
