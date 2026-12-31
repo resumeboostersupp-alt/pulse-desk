@@ -628,6 +628,9 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
   // waited behind every newer one on every run the queue was full (76 on Kalshi, the oldest closed 20 days ago, while
   // 10,513 were graded in a day). Same 300 a run, same batches and pace.
   const lateSql = overdueSql("c", "coalesce(b.closes_at, g.marked)");
+  // kpm158: every question our own coin chance was written beside is owed a result too (coin_chances, migration 0397). Same
+  // queue, places and pace; left out until the table is there.
+  const coins = (await import("./game-start.server.ts").then((m) => m.hasColumn(sql, "coin_chances", "settles_at")).catch(() => false)) ? "union all select venue, id, closes_at from coin_chances where closes_at > now() - interval '200 days'" : "";
   const due = (await sql.query(`
     select venue, id, closes < now() - interval '14 days' as old, to_char(closes at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as closes_at from (
      select u.*, row_number() over (partition by u.venue order by (u.late and u.nl <= $2) desc, case when u.late and u.nl <= $2 then u.nl end asc, u.asked_at asc nulls first, u.closes desc) as n from (
@@ -653,6 +656,7 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
               -- bets13 2026-12-22: every market the Kalshi 91-99c maker test holds a paper order on is owed a result too
               -- (maker_markets, migration 0348), settled from bet_results as its entry says. Same queue and pace.
               union all select 'kalshi', ticker, close_at from maker_markets where close_at > now() - interval '200 days'
+              ${coins}
               -- bestbets 2026-12-12: every listing a written "Best bets right now" row names is owed a result too
               -- (both legs of a lock-in, and the other exchange's listing of a price saving), or the row could never be graded.
               union all select l.venue, l.id, e.due_at from estimates e

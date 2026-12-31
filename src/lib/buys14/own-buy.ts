@@ -165,8 +165,11 @@ export function withOwn(v: ShownVerdict, m: VerdictMarket, own: OwnBuys, now: nu
   const row = own.rows.get(m.id), open = row && own.groups[row.group];
   if (!open || v.wasCall || (v.call === "NO BET" && v.edges.length)) return v;
   const e = ownEdge(m, row, now);
-  if (!e) return v;
+  return e ? withEdge(v, m, e, open.record, open.registerId) : v;
+}
+/** The call once our own edge `e` stands beside the others: a BUY, or NO BET where another kind says the other side. Shared with kpm158's group "Coins". */
+export function withEdge(v: ShownVerdict, m: VerdictMarket, e: Edge, record: string, registerId: string): ShownVerdict {
   const edges = [e, ...v.edges];
   if (v.edges.some((x) => x.side !== e.side)) return { ...v, call: "NO BET", kind: null, edge: null, record: "", fill: null, reason: `edges disagree: ${edges.map((x) => `${EDGE_NAMES[x.kind].toLowerCase()} says ${x.side === "yes" ? "Yes" : "No"}`).join(", ")}`, edges };
-  return { ...v, call: e.side === "yes" ? "BUY YES" : "BUY NO", kind: "own", edge: e.edge, reason: e.reason, record: open.record, edges, fill: fillFor(m, e.side), proven: true, ruleId: open.registerId };
+  return { ...v, call: e.side === "yes" ? "BUY YES" : "BUY NO", kind: "own", edge: e.edge, reason: e.reason, record, edges, fill: fillFor(m, e.side), proven: true, ruleId: registerId };
 }

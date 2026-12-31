@@ -83,6 +83,8 @@ export type ShownVerdict = Verdict & {
   proven?: true;
   /** algo29: our own chance on an NFL or NHL game, before the start or with the score, as a line on the row; it never changes the call. */
   score?: import("./algo29/buy.ts").ScoreLine;
+  /** kpm158: our own chance on a daily Bitcoin or Ether question, as one sentence on the bet; it never changes the call. */
+  coin?: import("./kpm158/show.ts").CoinLine;
   ruleId?: string;
 };
 

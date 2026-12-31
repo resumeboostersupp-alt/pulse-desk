@@ -283,6 +283,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  record: keep the scores and write the chances; show: the line on a bet's row.
 //   /api/jobs?mode=algo29-status                  read only, counts only: rows, games, BUYs written and how old score and price were.
 //                                                  &what=late: BUY rows on NFL and NHL games made after a known start, by series, with games.
+//   /api/jobs?mode=kpm158-on|kpm158-off&what=record|show  our own chance on daily Bitcoin and Ether questions, both off until switched
+//                                                  on. record: work out and keep the chances; show: the sentence on a bet.
+//   /api/jobs?mode=kpm158-status                  read only, counts only: questions read, left out and why, chances and their age, rows, MB.
 //   /api/jobs?mode=algo26-starts[&record=<name>][&from=day&to=day]  read only, times only: rows of each forward record on games written over an
 //                                                  hour before the start, within it, after it, or with no start on record.
 //   /api/jobs?mode=algo27-prices[&what=buys][&after=<id>]  read only, times only: every daily price on a Kalshi game (or the boards'
@@ -1927,6 +1930,14 @@ export const Route = createFileRoute("/api/jobs")({
             if (modeArg === "algo29-status" && params.get("what") === "late") return Response.json(await (await import("@/lib/algo29/late.server")).lateBuys(sql, params.get("after")), { headers: { "cache-control": "no-store" } });
             const { scoreStatus, setScoreSwitch } = await import("@/lib/algo29/live.server");
             return Response.json(modeArg === "algo29-status" ? await scoreStatus(sql) : await setScoreSwitch(sql, params.get("what"), modeArg === "algo29-on"), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "kpm158-on" || modeArg === "kpm158-off" || modeArg === "kpm158-status") {
+            // kpm158: the switches and the counts of our own coin chance (kpm158/live.server.ts). Never a result.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const sql = await (await import("@/lib/db")).getSql();
+            const { coinStatus, setCoinSwitch } = await import("@/lib/kpm158/live.server");
+            return Response.json(modeArg === "kpm158-status" ? await coinStatus(sql) : await setCoinSwitch(sql, params.get("what"), modeArg === "kpm158-on"), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "algo21-on" || modeArg === "algo21-off") {
             // The learning engine, round 21: the switch of a judge built off (algo21/switch.server.ts).

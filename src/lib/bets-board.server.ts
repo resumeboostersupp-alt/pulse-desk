@@ -71,6 +71,8 @@ import { byEdge, EDGE_KINDS, EDGE_NAMES, countWords, hitWords, openState, record
 import { verdictContext, type VerdictContext } from "@/lib/bet-verdict.server";
 import { ladderEdges, shownVerdict, type ShownVerdict } from "@/lib/bets6";
 import { lineOf } from "@/lib/algo29/show";
+import { withCoin } from "@/lib/kpm158/coin-buy";
+import { lineFor as coinLineFor } from "@/lib/kpm158/show";
 import { withOwn } from "@/lib/buys14/own-buy";
 import { gateHistory } from "@/lib/bets7";
 import { pairCheckOf } from "@/lib/best-bets";
@@ -558,8 +560,8 @@ function visitorVerdicts(s: Stored, ctx: VerdictContext | null, now: number): Sh
 export function boardVerdicts(s: Stored, ctx: VerdictContext | null, now: number): Map<string, ShownVerdict> {
   const base = visitorVerdicts(s, ctx, now);
   // buys14 (2026-12-28-buys14-own-chance-buy-shown): null until one of our own forecasts has passed its after-fee test.
-  const own = ctx?.own, scores = ctx?.scores;
-  if (!own && !scores) return base;
+  const own = ctx?.own, scores = ctx?.scores, coins = ctx?.coins, coinBuys = ctx?.coinBuys;
+  if (!own && !scores && !coins && !coinBuys) return base;
   let out = ownKept.get(base);
   if (!out) {
     out = new Map(base);
@@ -571,6 +573,14 @@ export function boardVerdicts(s: Stored, ctx: VerdictContext | null, now: number
     if (scores?.games.length) for (const r of s.rows) {
       const key = `${r.venue}|${r.id}`, v = out.get(key), score = v ? lineOf(r, scores, v.call !== "NO BET") : null;
       if (v && score) out.set(key, { ...v, score });
+    }
+    // kpm158: our own chance on a daily Bitcoin or Ether question: a BUY only once its live test has passed (coinBuys is null
+    // until then), and one sentence on the bet, which changes no call.
+    if (coinBuys || coins) for (const r of s.rows) {
+      const key = `${r.venue}|${r.id}`, v = out.get(key), coin = coins ? coinLineFor(coins, r.venue, r.id) : null;
+      if (!v) continue;
+      const called = coinBuys ? withCoin(v, r, coinBuys, now) : v;
+      if (called !== v || coin) out.set(key, coin ? { ...called, coin } : called);
     }
     ownKept.set(base, out);
   }

@@ -197,7 +197,11 @@ export async function runVerdictJob(sql: Sql, opts: { now?: number } = {}): Prom
   // algo29: the chance that knows the score, beside each bet on a running NFL or NHL game (2026-12-30-algo29-score-buys-nhl-
   // forward and -nfl-forward). Last, in its own tables, off until switched on; it changes no verdict and never fails this job.
   const withScore = await import("./algo29/live.server.ts").then((m) => m.runScoreStep(sql, s.rows, Date.now())).then((r) => (r.on ? ` ${r.note}.` : "")).catch((e: unknown) => ` with the score (algo29): not run (${e instanceof Error ? e.message.slice(0, 120) : "error"}).`);
-  const note = `bets5 verdicts: ${buys} buys on the board, ${written} newly written (${Number(total) || 0} in all); ${graded} graded (${voided} void). ${shownRecord.line} Ladder (bets6): ${ladder.line}. ${fwd.length} bets8 forward picks this run. History v2 (bets8): ${forward["history-v2"].line}. Time decay (bets8): ${forward.decay.line}. ${polls.note}.${ownClosed.length ? ` Our own forecasts (buys14): ${ownClosed.join("; ")}.` : ""}${withScore}`;
+  // kpm158: our own chance on every open Bitcoin and Ether question, from the site's stored coin prices, and once a question beside
+  // the price (2026-12-30-kpm158-coins-own-chance-forward). Off until switched on; asks nobody; never fails this job.
+  const withCoins = await import("./kpm158/live.server.ts").then((m) => m.runCoinStep(sql, s.rows, Date.now())).then((r) => (r.on ? ` ${r.note}.` : "")).catch((e: unknown) => ` our coin chance (kpm158): not run (${e instanceof Error ? e.message.slice(0, 120) : "error"}).`);
+  await import("./kpm158/coin-buy.server.ts").then((m) => m.keepCoinClose(sql, now)).catch(() => null);
+  const note = `bets5 verdicts: ${buys} buys on the board, ${written} newly written (${Number(total) || 0} in all); ${graded} graded (${voided} void). ${shownRecord.line} Ladder (bets6): ${ladder.line}. ${fwd.length} bets8 forward picks this run. History v2 (bets8): ${forward["history-v2"].line}. Time decay (bets8): ${forward.decay.line}. ${polls.note}.${ownClosed.length ? ` Our own forecasts (buys14): ${ownClosed.join("; ")}.` : ""}${withScore}${withCoins}`;
   return { ran: true, written, buys, graded, voided, judged, note };
 }
 

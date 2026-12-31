@@ -44,4 +44,5 @@ export const januaryLooks = {
 export const dueDayFloors: Readonly<Record<string, number>> = {
   "2026-12-27-bp9-props-late-news-worth-forward": 5, "2026-12-28-bp13-props-after-fees-forward": 20, "2026-12-28-bp13-weather-after-fees-forward": 60,
   "2026-12-28-algo9-weather-morning-forward": 45, "2026-12-28-algo9-weather-morning-after-fees-forward": 60,
+  "2026-12-30-kpm158-coins-own-chance-forward": 60,
 };
