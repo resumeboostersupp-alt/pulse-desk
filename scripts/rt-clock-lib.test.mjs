@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { upkeepDue, beatOf, cadenceMin, chainOf, clockJobs, dueStarts, earliestPending, NEVER, nudgeDue, onStart, otherMissing, successorOf } from "./rt-clock-lib.mjs";
+import { upkeepDue, beatOf, cadenceMin, chainOf, clockJobs, dueStarts, earliestPending, lateDue, NEVER, nudgeDue, onStart, otherMissing, successorOf } from "./rt-clock-lib.mjs";
 
 const dir = new URL("../.github/workflows/", import.meta.url);
 const texts = Object.fromEntries(readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).map((f) => [f, readFileSync(new URL(f, dir), "utf8")]));
@@ -49,6 +49,16 @@ test("the nudge comes at the Watch's minutes, once a half hour", () => {
 });
 
 const run = (id, chain, status, created, started = created) => ({ id, display_title: `Clock ${chain}`, status, created_at: created, run_started_at: started });
+
+test("kpm174: the late read is asked for once a half hour, in minute 12 or 42, inside the lanes' 13 minutes", () => {
+  const day = at("2026-12-31T00:00:00Z"), calls = [];
+  for (let t = day, last = null; t < day + 86_400_000; t += 15_000) if (lateDue(t, last)) calls.push((last = t));
+  assert.equal(calls.length, 48);
+  for (const t of calls) assert.equal(new Date(t).getUTCMinutes() % 30, 12);
+  const clock = readFileSync(new URL("./rt-clock.mjs", import.meta.url), "utf8");
+  assert.equal(clock.match(/mode=late-bets/g).length, 1);
+  assert.match(clock, /if \(chain === "a"\) \{[\s\S]*lateDue\(now, lastLate\)[\s\S]*\}\n    await beat\(now\);/, "one chain asks, not both");
+});
 
 test("chains: a backup start starts what is missing; a duplicate leaves; a successor waits; each chain restarts the other", () => {
   const now = at("2026-12-19T22:00:00Z");

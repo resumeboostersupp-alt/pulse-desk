@@ -89,3 +89,18 @@ test("cicd4: the node_modules cache is keyed on the lock file, Node 22 and npm 1
     assert.ok(b.indexOf("id: nm") < b.indexOf("run: npm ci"), `${id}: the cache is read before the install`);
   }
 });
+
+// kpm174 (2026-12-31): our own CI held GitHub's machines when the half hour's data jobs needed them.
+test("kpm174: a pushed branch's CI that begins in minutes 3 to 12 of a half hour waits until 13; main and pull requests go on, and every check still needs its turn", async () => {
+  const turn = jobBlock("ci-turn"), { spawnSync } = await import("node:child_process");
+  assert.match(turn, /if: github\.event_name == 'push' && github\.ref != 'refs\/heads\/main'\n\s+run: \|/);
+  assert.doesNotMatch(turn, /uses:|strategy:/, "one machine, nothing to install");
+  for (const id of ["ci-build", "ci-tests", "ci-safety", "clock-ahead"]) assert.match(jobBlock(id), /\n?    needs: ci-turn\n/, id);
+  assert.match(jobBlock("clock-ahead"), /if: \$\{\{ !cancelled\(\) && \(.*github\.event_name == 'schedule'/, "the nightly guard does not need the job that is skipped at night");
+  // The job's own lines, with the clock and the wait stood in for.
+  const lines = turn.split("run: |\n")[1].replace(/^ {10}/gm, "");
+  const waits = (sec) => Number(/slept (\d+)/.exec(spawnSync("bash", ["-ec", `date() { echo ${1_800_000_000 + sec}; }\nsleep() { echo "slept $1"; }\n${lines}`], { encoding: "utf8" }).stdout)?.[1] ?? 0);
+  assert.equal(1_800_000_000 % 1800, 0);
+  for (const [sec, want] of [[0, 0], [179, 0], [180, 600], [300, 480], [406, 374], [779, 1], [780, 0], [1799, 0], [1800 + 600, 180]]) assert.equal(waits(sec), want, `${sec} s into the half hour`);
+  assert.ok(Number(/timeout-minutes: (\d+)/.exec(turn)[1]) * 60 > 600 + 60);
+});

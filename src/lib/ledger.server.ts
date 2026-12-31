@@ -1390,6 +1390,8 @@ export async function runBets(force = false, deadline = Date.now() + BETS_RUN_MS
     const graded = await part(trail, "grading", async () => ((await bets.gradingJobRecent(sql)) ? "graded by the grading job" : left() < LIMITS.BETS_SHARES.gradeFloor ? "grading skipped: out of time" : !(await bets.claim(sql, "grade-run", 5)) ? "graded recently" : await bets.gradeBets(sql, share(LIMITS.BETS_SHARES.grade)).catch(failed("grading"))));
     // The comparison of the two exchanges rides along, so a gap is written down within a quarter of an hour of opening.
     const watched = await part(trail, "gap check", () => bets.watchGaps(sql, share(LIMITS.BETS_SHARES.gaps)).catch(failed("gap check")));
+    // kpm174: what the list and the check read, kept now: the note below is lost when the lane leaves this run at its deadline.
+    await import("./kpm174/late.server.ts").then((m) => m.keepListNote(sql, refreshed, watched)).catch(() => undefined);
     // The forward record of outside sources: as many questions as its share of the run allows, each once a day.
     // audit20: within its own share (function-limits.ts BETS_SHARES.outside), not the run's whole end.
     const outside = await part(trail, "outside marks", () => import("@/lib/outside-ledger.server").then((m) => m.markOutside(sql, share(LIMITS.BETS_SHARES.outside))).catch(failed("outside marks")));

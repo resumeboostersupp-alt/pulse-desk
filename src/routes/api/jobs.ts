@@ -116,6 +116,11 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 after either name (line-read-on, line-cards-on, ...); line-cards: counts of both, read only.
 //   /api/jobs?mode=coin-places[-on|-off]          card3: the empty places of the regular gap check read coin bets that can have a card:
 //                                                 the switch, and the last run as counts. No request is added. Database window only.
+//   /api/jobs?mode=late-bets                      kpm174: the clock's one call in minute 12 of a half hour (rt-clock.mjs): the exchanges' lane when
+//                                                 no run of it began, or a read by name once Kalshi's own pause is over. Both off until
+//                                                 late-bets-on&what=start|pause (off: late-bets-off). Lanes' window (13 minutes) only.
+//   /api/jobs?mode=half-hours                     kpm174: read-only, the half hours of 14 days without a read of Kalshi's list, by cause, and
+//                                                 the switches. Database window only.
 //   /api/jobs?mode=kpm151-buys                    kpm151: read-only, what every BUY now on the two boards rests on, as counts;
 //                                                 no ending of a bet is read. Database window only.
 //   /api/jobs?mode=sig4-best-first-grade          sig4: read-only check of the Best buys report card's first grades (tiers,
@@ -1408,6 +1413,16 @@ export const Route = createFileRoute("/api/jobs")({
             if (modeArg !== "prices-missing") return Response.json(await gone.setGone(sql, params.get("what"), modeArg === "prices-missing-on"), noStore);
             const [{ coinCounts }, { gameCounts }] = await Promise.all([import("@/lib/kpm171/coins.server"), import("@/lib/kpm171/games.server")]);
             return Response.json({ ok: true, at: new Date().toISOString(), listings: await gone.goneCounts(sql), coins: await coinCounts(sql), games: await gameCounts(sql) }, noStore);
+          }
+          if (modeArg === "late-bets" || modeArg === "late-bets-on" || modeArg === "late-bets-off" || modeArg === "half-hours") {
+            // kpm174 (2026-12-31-kpm174-half-hours-without-kalshi): the late read of a half hour, its switches and the counts.
+            const [{ tickWindowOpen }, { laneWindowOpen }] = await Promise.all([import("@/lib/tick-window"), import("@/lib/jobs/lanes")]);
+            const now = Date.now(), call = modeArg === "late-bets";
+            if (!(call ? laneWindowOpen(new Date(now)) : tickWindowOpen(new Date(now)))) return Response.json({ ok: false, note: call ? "outside the lanes' window" : "outside the database window" }, { status: 409 });
+            const [{ getSql }, late] = await Promise.all([import("@/lib/db"), import("@/lib/kpm174/late.server")]);
+            const sql = await getSql(), noStore = { headers: { "cache-control": "no-store" } };
+            if (call) return Response.json(await late.runLate(sql, { now }), noStore);
+            return Response.json(modeArg === "half-hours" ? await late.lateStatus(sql, now) : await late.setLate(sql, params.get("what"), modeArg === "late-bets-on"), noStore);
           }
           if (modeArg === "weather-card-make" || modeArg === "weather-card-on" || modeArg === "weather-card-off" || modeArg === "weather-card-status") {
             // card13 (2026-12-31-card13-weather-high-forward, -weather-cards-forward): our new weather chance, its record and its

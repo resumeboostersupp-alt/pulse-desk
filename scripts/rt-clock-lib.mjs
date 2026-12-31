@@ -106,6 +106,15 @@ export function nudgeDue(nowMs, lastNudgeMs) {
   return lastNudgeMs == null || nowMs - lastNudgeMs > 20 * 60_000;
 }
 
+/**
+ * kpm174: the one late call for the exchanges' read, in minute 12 and 42: after the Watch's usual start (:08, :38) and still
+ * inside the lanes' 13 minutes. This job already has its machine, so it is not held up when GitHub has none left for the Watch.
+ */
+export const LATE_MINUTES = [12, 42];
+export function lateDue(nowMs, lastMs) {
+  return LATE_MINUTES.includes(new Date(nowMs).getUTCMinutes()) && (lastMs == null || nowMs - lastMs > 20 * 60_000);
+}
+
 /** A clock run as the runs list shows it: its chain from the run's title ("Clock a", "Clock b", "Clock start"). */
 export function chainOf(run) {
   const m = /^Clock (a|b|start)\b/.exec(String(run?.display_title ?? ""));

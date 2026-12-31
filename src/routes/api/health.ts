@@ -173,6 +173,8 @@ async function healthGet(request: Request): Promise<Response> {
           await import("@/lib/card2/read.server").then(async (m) => { const c = await m.readCheck(sql); if (c) dailyChecks.push(c); }).catch(() => undefined);
           // kpm171: listings that leave the stored list before their close, only while their log is switched on (amber only).
           await import("@/lib/kpm171/gone.server").then(async (m) => { const c = await m.goneCheck(sql); if (c) dailyChecks.push(c); }).catch(() => undefined);
+          // kpm174: half hours that passed without a read of Kalshi's list (amber at two in a row, never red).
+          await import("@/lib/kpm174/late.server").then(async (m) => dailyChecks.push(await m.halfHourCheck(sql))).catch(() => undefined);
           const daily = { ok: dailyChecks.length > 0 && dailyChecks.every((check) => check.ok), level: dailyChecks.length ? deadManLevel(dailyChecks) : "amber", checks: dailyChecks };
           const ok = health.checks.every((check) => check.ok);
           const detail = new URL(request.url).searchParams.get("detail") === "1";
