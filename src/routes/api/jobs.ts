@@ -92,6 +92,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 counts only, also while off); the switch. In the lanes' window; counts stand in bet-cards.
 //   /api/jobs?mode=btc15-buys-status|-on|-off     card5: would buying Kalshi's 15-minute Bitcoin question by our own chance have paid:
 //                                                 counts only, and the switch of its record. No exchange is asked, no result read.
+//   /api/jobs?mode=price-after-buy-counts         algo34: read-only, how many new BUYs a day, stored later prices and fit controls by kind;
+//                                                 never a later price of a BUY of ours, nor a result. Database window only.
 //   /api/jobs?mode=nba-chance-make|-status|-on|-off  card7: our own chance for NBA games before the start. -make: twice an hour from
 //                                                 bets5-verdicts.yml (dry=1: counts from what is kept; asks and writes nothing);
 //                                                 -on, -off with &what=record|cards; -status: counts only. Database window only.
@@ -1339,6 +1341,13 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, buys] = await Promise.all([import("@/lib/db"), import("@/lib/card5/record.server")]);
             const sql = await getSql(), noStore = { headers: { "cache-control": "no-store" } };
             return Response.json(modeArg === "btc15-buys-status" ? await buys.buysStatus(sql) : await buys.setBuys(sql, modeArg === "btc15-buys-on"), noStore);
+          }
+          if (modeArg === "price-after-buy-counts") {
+            // algo34 (2026-12-31-algo34-price-after-buy-counts): whether a test of prices after our BUYs could be judged. Reads only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { priceAfterCounts }] = await Promise.all([import("@/lib/db"), import("@/lib/algo34/counts.server")]);
+            return Response.json(await priceAfterCounts(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "nba-chance-make" || modeArg === "nba-chance-on" || modeArg === "nba-chance-off" || modeArg === "nba-chance-status") {
             // card7 (2026-12-31-card7-nba-before-start-forward, -nba-cards-forward): our own NBA chance, its record and its practice
