@@ -2,10 +2,12 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { Panel, PanelHeader } from "@/components/ui/panel";
-import { UntestedChip } from "@/components/ui/untested-chip";
+import { Pill } from "@/components/ui/pill";
+import { TestLink } from "@/components/ui/site-link";
 import { EXPLAIN, INDUSTRY_WORDS, LISTED, NAMES, monthOf, quarterWords, shortWords, spanWords, stockLine, turnHead, type Listed, type PageIndustry, type PageTurn, type TrendsPage } from "@/lib/trends/page";
 import { quarterEnd } from "@/lib/trends/across";
 import { turnResults } from "@/lib/trends/turn-results";
+import { turnsPay } from "@/lib/trends/turns-pay-results";
 import { loadStockTrendFn, loadTrendsFn } from "@/lib/trends/trends.functions";
 
 /** One read when shown, and again when `key` changes; undefined while it runs, null when it failed. */
@@ -23,7 +25,10 @@ const n = (x: number) => x.toLocaleString("en-US"), FEW = 10;
 const dayWords = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const paper = (url: string | null, text: string) => (url ? <a className="underline" href={url} target="_blank" rel="noreferrer noopener">{text}</a> : <>{text}</>);
 const pick = (on: boolean) => `min-h-9 rounded-md border px-2 text-xs ${on ? "border-primary text-primary" : "border-border text-muted"}`;
-const NOT_TESTED = "It does not say why: a one-time gain or a purchase can do it. It does not say if the stock will rise or fall. We have not tested that yet.";
+const WHY_NOT = "It does not say why: a one-time gain or a purchase can do it.";
+/** card3: the answer of 2026-12-31-earn7-do-turns-pay, scored once. */
+const TESTED = "We tested this against past prices: nothing clear. Such a change did not tell where the stock went next.";
+const pts = (x: number) => Math.abs(100 * x).toFixed(1);
 const Name = ({ s, onOpen }: { s: string; onOpen?: (symbol: string) => void }) => (onOpen ? <button type="button" className="cell-tap font-mono font-semibold hover:underline" onClick={() => onOpen(s)}>{s}</button> : <span className="font-mono font-semibold">{s}</span>);
 
 function Industry({ r, onOpen }: { r: PageIndustry; onOpen?: (symbol: string) => void }) {
@@ -60,14 +65,14 @@ export function CompanyDocumentsView({ got, onOpen }: { got: { page: TrendsPage 
   const page = got?.page, turns = (page?.turns ?? []).filter((t) => t.key === key), shown = all ? turns : turns.slice(0, FEW);
   return (
     <Panel label="Company documents">
-      <PanelHeader eyebrow="Catalysts · company documents" title="What company reports show now" aside={<UntestedChip note={NOT_TESTED} />}>
-        Companies whose own reports show that a trend just turned. {NOT_TESTED}
+      <PanelHeader eyebrow="Catalysts · company documents" title="What company reports show now" aside={<Pill tone="muted">Tested: nothing clear</Pill>}>
+        Companies whose own reports show that a trend just turned. {WHY_NOT} {TESTED} <TestLink id={turnsPay.registerId}>The test</TestLink>
       </PanelHeader>
       {got === undefined ? <p className="px-4 py-3 text-sm text-muted sm:px-5">Loading…</p> : !page ? <p className="px-4 py-3 text-sm text-muted sm:px-5">{got?.unavailable ?? "The list could not be read. Try again in a moment."}</p> : (
         <>
           <Part title="Industries where most companies turn the same way">
             {page.industries.length ? <ul className="divide-y divide-border">{page.industries.map((r) => <Industry key={`${r.key}:${r.industry}`} r={r} onOpen={onOpen} />)}</ul> : <p className="px-4 py-3 text-sm text-muted sm:px-5">None now. An industry is listed only when far more of its companies change one way than luck would give.</p>}
-            {page.industries.length ? <p className="border-t border-border px-4 py-2 text-xs text-muted sm:px-5">Listed only when far more companies go one way than luck would give. We have not counted how long this lasts for an industry.</p> : null}
+            {page.industries.length ? <p className="border-t border-border px-4 py-2 text-xs text-muted sm:px-5">Listed only when far more companies go one way than luck would give. We have not counted how long this lasts for an industry, and have not tested what its stocks do next.</p> : null}
           </Part>
           <Part title="Companies whose trend just turned">
             <div className="flex flex-wrap items-center gap-2 px-4 py-2 sm:px-5" role="group" aria-label="Which figure">{LISTED.map((k) => <button key={k} type="button" aria-pressed={k === key} className={pick(k === key)} onClick={() => { setKey(k); setAll(false); }}>{NAMES[k]} ({page.turns.filter((t) => t.key === k).length})</button>)}</div>
@@ -77,7 +82,8 @@ export function CompanyDocumentsView({ got, onOpen }: { got: { page: TrendsPage 
           </Part>
           <Fold className="border-t border-border" summary="How we decide that a trend turned">
             <p>A turn up: the figure was the lowest in more than a year, and then rose two quarters in a row. Together the two rises must reach a set amount: 5 percentage points for sales (from 10% to 15%, say), 2 for profit and for shares. A turn down works the other way: the highest in more than a year, then two quarters of falling. We use the number a company first reported, not later corrections. We never guess a missing number.</p>
-            <p className="mt-2">We tested how long turns last, not what the stock does. More than half of the change was still there through the next half year in this many of 100 cases: {LISTED.map((k) => `${NAMES[k].toLowerCase()} ${100 - Math.round(turnResults.readings[k].backIn100)}`).join(", ")}. Pure chance would give {LISTED.map((k) => 100 - Math.round(turnResults.readings[k].chanceBackIn100)).join(", ").replace(/, (\d+)$/, " and $1")}, so these turns last longer than chance. Turns in cash and in debt did not last longer than random ones, so we do not list them.</p>
+            <p className="mt-2">We tested how long turns last. More than half of the change was still there through the next half year in this many of 100 cases: {LISTED.map((k) => `${NAMES[k].toLowerCase()} ${100 - Math.round(turnResults.readings[k].backIn100)}`).join(", ")}. Pure chance would give {LISTED.map((k) => 100 - Math.round(turnResults.readings[k].chanceBackIn100)).join(", ").replace(/, (\d+)$/, " and $1")}, so these turns last longer than chance. Turns in cash and in debt did not last longer than random ones, so we do not list them.</p>
+            <p className="mt-2">We also tested what the stock does next, once, on {n(turnsPay.main.n)} past turns. Over the next {turnsPay.main.sessions} trading days the stocks went the way the turn pointed by {pts(turnsPay.main.mean)} percentage points more than similar stocks. That is small enough to be luck. Before 2021 it was {pts(turnsPay.main.before2021.mean)} points the wrong way, from 2021 {pts(turnsPay.main.from2021.mean)} points the right way.</p>
             <p className="mt-2 text-muted" data-lineage="sec-filing">Read on {dayWords(page.asOf)}: {LISTED.map((k) => `${NAMES[k].toLowerCase()} of ${n(page.reported[k])} companies`).join(", ")} with a report in the last 120 days and enough history. If a company is not here, we may just not have read enough of its reports. The counts leave out 2023 and 2024, which we keep for later tests.</p>
           </Fold>
         </>
@@ -92,7 +98,7 @@ export function StockTrendLine({ symbol }: { symbol: string }) {
   if (!got?.known) return null;
   return (
     <p className="mt-2 text-sm" data-testid="stock-trend-line">
-      <span className="font-medium">Its own reports: </span>{stockLine(got.trend)}{got.trend ? ` Newest report: ${dayWords(got.trend.filed)}.` : ""} <span className="text-muted">This does not say if the stock will rise or fall. </span><a className="underline" href="/?tab=catalysts&ct=search">All company documents</a>
+      <span className="font-medium">Its own reports: </span>{stockLine(got.trend)}{got.trend ? ` Newest report: ${dayWords(got.trend.filed)}.` : ""} <span className="text-muted">Tested against past prices: nothing clear. Such a change did not tell where the stock went next. </span><a className="underline" href="/?tab=catalysts&ct=search">All company documents</a>
     </p>
   );
 }
