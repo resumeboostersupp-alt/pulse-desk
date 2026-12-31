@@ -21,6 +21,7 @@ import { accelOf, type Accel } from "./attention-accel.ts";
 import { GAUGES, gaugeReading, parseSceStockRows, parseYahooCloses, putCallTotal, ratioSeries, sourceRow, SOURCE_DECISIONS, type DayValue, type GaugeId, type GaugeReading, type SourceRow } from "./sentiment-gauges.ts";
 import { FEED_MAX_AGE_HOURS } from "./source-watch.ts";
 import { signedFixed } from "./signed-text.ts";
+import { beside, keepSurvey } from "./sent5/keep.server.ts";
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -58,17 +59,22 @@ export function loadVixFamily(deps: FeedDeps = {}): Promise<FeedView<VixFamily>>
   }, deps);
 }
 
-export function loadSce(deps: FeedDeps = {}): Promise<FeedView<DayValue[]>> {
-  return loadFeed<DayValue[]>({
+export async function loadSce(deps: FeedDeps = {}): Promise<FeedView<DayValue[]>> {
+  let read: DayValue[] = [];
+  const view = await loadFeed<DayValue[]>({
     key: "feed:sentiment-sce", source: "New York Fed Survey of Consumer Expectations", refreshMs: DAY, budgetMs: 30_000, timeoutMs: 28_000,
     read: async (get) => {
       const bytes = await get(SCE_URL, { as: "bytes" });
       if (!(bytes instanceof Uint8Array)) return null;
       const { xlsxSheet } = await import("./outside/activity-feeds.ts");
       const rows = parseSceStockRows(await xlsxSheet(bytes, "Stock Prices"));
+      read = rows;
       return rows.length ? rows : null;
     },
   }, deps);
+  // sent5: when each new month was first read, which is all we can know of its release (switch mood-days).
+  if (read.length) await beside((sql) => keepSurvey(sql, read, deps.now ?? Date.now()), deps.sql);
+  return view;
 }
 
 export type TagCounts = Record<string, { readAt: string; n24: number; capped: boolean; days: Array<{ day: string; n24: number }> }>;

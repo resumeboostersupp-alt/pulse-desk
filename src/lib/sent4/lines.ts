@@ -1,7 +1,9 @@
 // sent4: fear and traders' positions, one line a market (register 2026-12-31-sent4-fear-and-positions-by-market).
 // Pure: what each line says, from the stored readings handed in. A description. It feeds no buy, lean or score.
 import { sent4Count } from "./count-results.ts";
-import { dayMs, moveBefore, placeOf, RULE, stepOf, weekMeans, type DayValue, type Kind, type Step } from "./rule.ts";
+import { sent5Count } from "../sent5/count-results.ts";
+import { moreHow, moreSaid } from "../sent5/words.ts";
+import { dayMs, fiveDaySums, monthEnd, moveBefore, placeOf, RULE, stepOf, weekMeans, type DayValue, type Kind, type Step } from "./rule.ts";
 
 export type Market = {
   id: string; name: string; kind: Kind;
@@ -38,7 +40,8 @@ export const MARKETS: readonly Market[] = [
 
 /** A futures market's newest week as the site's kept copy of the CFTC report holds it. */
 export type Held = { date: string; net: number; place: number | null; weeks: number };
-export type Reading = { date: string; place: number | null; net: number | null };
+/** `value` (sent5): the reading itself, where the line names it. `firstRead`: the day the site first read a survey's month. */
+export type Reading = { date: string; place: number | null; net: number | null; value?: number; firstRead?: string | null };
 
 const nyDayAndMinute = (now: number): { day: string; minute: number } => {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(now)).map((x) => [x.type, x.value]));
@@ -57,6 +60,22 @@ export function fundingReading(days: readonly DayValue[]): Reading | null {
   const { window, min } = RULE.funding, from = dayMs(last[0]) - window * 86_400_000;
   return { date: last[0], place: placeOf(xs.slice(0, -1).filter((x) => dayMs(x[0]) >= from).map((x) => x[1]), last[1], min), net: null };
 }
+/** The survey's newest month against the ten years before it. `months` are [YYYY-MM, value], oldest first. */
+export function surveyReading(months: readonly DayValue[], firstRead: string | null): Reading | null {
+  const last = months.at(-1);
+  if (!last) return null;
+  const { window, min } = RULE.survey;
+  return { date: monthEnd(last[0]), place: placeOf(months.slice(0, -1).slice(-window).map((x) => x[1]), last[1], min), net: null, value: last[1], firstRead };
+}
+/** The newest of a daily figure against those of the year before. */
+function yearReading(xs: readonly DayValue[], { window, min }: { window: number; min: number }): Reading | null {
+  const last = xs.at(-1);
+  if (!last) return null;
+  const from = dayMs(last[0]) - window * 86_400_000;
+  return { date: last[0], place: placeOf(xs.slice(0, -1).filter((x) => dayMs(x[0]) >= from).map((x) => x[1]), last[1], min), net: null, value: last[1] };
+}
+export const flowReading = (days: readonly DayValue[]): Reading | null => yearReading(fiveDaySums(days), RULE.flows);
+export const swingReading = (days: readonly DayValue[]): Reading | null => yearReading(weekMeans(days), RULE.swing);
 export const positionReading = (h: Held | undefined): Reading | null =>
   h ? { date: h.date, place: h.weeks - 1 >= RULE.positions.min ? h.place : null, net: h.net } : null;
 
@@ -69,14 +88,15 @@ export type Line = {
   date: string | null; age: string | null; place: number | null; move: number | null;
 };
 const DAY_SAID = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
+const MONTH_SAID = new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" });
 export const daySaid = (d: string): string => DAY_SAID.format(new Date(dayMs(d)));
 const ago = (n: number) => (n <= 0 ? "today" : n === 1 ? "1 day ago" : `${n} days ago`);
 
 export function shareSaid(m: Market): string {
-  const share = sent4Count.rows.find((r) => r.market === m.count)?.share;
+  const share = [...sent4Count.rows, ...sent5Count.rows].find((r) => r.market === (m.count ?? m.id))?.share;
   if (share == null) return "We have not yet counted how much of this reading is only the price move.";
   const much = share >= 50 ? "mostly" : share >= 25 ? "partly" : "only a little";
-  return `Readings like this are ${much} about the price itself: in past years, earlier price moves went with about ${Math.round(share)} in 100 of their ups and downs.`;
+  return `Readings like this are ${much} about the price itself: in past years, earlier price moves went with about ${Math.round(share)} in 100 of the ups and downs of such readings.`;
 }
 function sentence(m: Market, s: Step): string {
   if (m.kind === "fear") return s === "usual" ? "Traders are about as nervous as usual about US stocks." : `Traders are ${s === "more" ? "more nervous" : "calmer"} than usual about US stocks.`;
@@ -85,10 +105,11 @@ function sentence(m: Market, s: Step): string {
   return s === "usual" ? `Big funds are about as hopeful as usual about ${m.name}.` : `Big funds are ${s} hopeful than usual about ${m.name}.`;
 }
 /** "Higher than on 94 of every 100 days": a place in words, never 0 or 100. */
-function howSaid(m: Market, place: number, net: number | null): string {
-  const step = stepOf(place);
+function howSaid(m: Market, place: number, net: number | null, value?: number): string {
+  const step = stepOf(place), unit = m.kind === "positions" || m.kind === "survey" ? "in" : "on", spell = m.kind === "positions" ? "weeks" : m.kind === "survey" ? "months" : "days";
   const n = Math.min(99, Math.max(1, Math.round(place * 100))), low = n < 50, k = low ? 100 - n : n;
-  const than = `${low ? "lower" : "higher"} than ${m.kind === "positions" ? "in" : "on"} ${k} of 100 ${m.kind === "positions" ? "weeks" : "days"}`;
+  const than = `${low ? "lower" : "higher"} than ${unit} ${k} of 100 ${spell}`;
+  if (value != null) return moreHow(m, than, value, low, k);
   if (m.kind === "fear") return `What traders pay to insure against a fall was ${than} of the past three years.`;
   if (m.kind === "funding") return `What they paid over the last 7 days was ${than} of the past year.`;
   const side = net == null || net === 0 ? "" : ` ${(step === "more" && net < 0) || (step === "less" && net > 0) ? "That is against their own past: they still" : "They"} hold more bets on a ${net > 0 ? "rise" : "fall"} than on a ${net > 0 ? "fall" : "rise"}.`;
@@ -97,15 +118,17 @@ function howSaid(m: Market, place: number, net: number | null): string {
 export function lineOf(m: Market, r: Reading | null, closes: readonly DayValue[], now: number): Line {
   const none = (why: string, date: string | null = null): Line => ({ id: m.id, kind: m.kind, name: m.name, step: null, said: `${m.name[0]!.toUpperCase()}${m.name.slice(1)}: ${why}`, how: "", before: "", date, age: null, place: null, move: null });
   if (!r) return none("no reading, because nothing is stored.");
-  const old = Math.round((dayMs(nyDayAndMinute(now).day) - dayMs(r.date)) / 86_400_000);
-  if (old > RULE[m.kind].maxAgeDays) return none(`no reading. The last one is from ${daySaid(r.date)}, which is too old.`, r.date);
+  const old = Math.round((dayMs(nyDayAndMinute(now).day) - dayMs(r.date)) / 86_400_000), month = m.kind === "survey" ? MONTH_SAID.format(new Date(dayMs(r.date))) : null;
+  // A survey's age limit runs from the first day of the month it was asked in.
+  if (old + (month ? Number(r.date.slice(8)) - 1 : 0) > RULE[m.kind].maxAgeDays) return none(`no reading. The last one is from ${month ?? daySaid(r.date)}, which is too old.`, r.date);
   if (r.place == null) return none("no reading. We do not hold enough past to say what is usual.", r.date);
   const step = stepOf(r.place), move = moveBefore(m.over ? closes.map(([d, c]) => [d, 1 / c] as const) : closes, r.date);
   const pct = move == null ? null : Math.abs(move * 100).toFixed(1);
+  const span = month ? `the four weeks to the end of ${month}` : "the four weeks before";
   const before = pct == null ? "We have no price for the four weeks before."
-    : pct === "0.0" ? `${m.priceOf}: no change in price in the four weeks before.`
-    : `${m.priceOf} ${move! > 0 ? "rose" : "fell"} ${pct}% in the four weeks before.`;
-  return { id: m.id, kind: m.kind, name: m.name, step, said: sentence(m, step), how: howSaid(m, r.place, r.net), before: `${before} ${shareSaid(m)}`, date: r.date, age: `${m.kind === "positions" ? "Counted" : "From"} ${daySaid(r.date)}, ${ago(old)}`, place: r.place, move };
+    : pct === "0.0" ? `${m.priceOf}: no change in price in ${span}.`
+    : `${m.priceOf} ${move! > 0 ? "rose" : "fell"} ${pct}% in ${span}.`;
+  return { id: m.id, kind: m.kind, name: m.name, step, said: r.value != null ? moreSaid(m, step, r.value) : sentence(m, step), how: howSaid(m, r.place, r.net, r.value), before: `${before} ${shareSaid(m)}`, date: r.date, age: month ? `Asked in ${month}, which ended ${ago(old)}${r.firstRead ? `. We first saw the answers on ${daySaid(r.firstRead)}` : ""}` : `${m.kind === "positions" ? "Counted" : "From"} ${daySaid(r.date)}, ${ago(old)}`, place: r.place, move };
 }
 
 export const TITLE = "Fear and big traders' bets, market by market";

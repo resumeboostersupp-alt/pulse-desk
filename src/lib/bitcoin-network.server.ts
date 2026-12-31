@@ -2,15 +2,21 @@
 // network's fees, difficulty and hashrate from mempool.space. Kept in kv, paused a day after a refusal.
 // Context only; not used in any score.
 import { loadFeed, safeFeed, type FeedDeps, type FeedView } from "./feed-cache.server.ts";
-import { TFTC_DATA_URL, parseTftc, type EtfFlows } from "./outside/tftc-etf-flows.ts";
+import { TFTC_DATA_URL, parseTftc, tftcNets, type EtfFlows } from "./outside/tftc-etf-flows.ts";
+import { FLOWS } from "./sent5/keep.ts";
+import { beside, keepDays } from "./sent5/keep.server.ts";
 import type { OnchainView } from "./sources2.server.ts";
 import { MEMPOOL_API, parseDifficulty, parseFees, parseHashrate, type BitcoinNetwork } from "./outside/mempool-network.ts";
 
 const MIN = 60_000;
 
-export function loadEtfFlows(deps: FeedDeps = {}): Promise<FeedView<EtfFlows>> {
+export async function loadEtfFlows(deps: FeedDeps = {}): Promise<FeedView<EtfFlows>> {
   // The tracker updates once a day after the US close; three hours is plenty.
-  return loadFeed<EtfFlows>({ key: "feed:tftc-etf-flows", source: "TFTC ETF tracker", refreshMs: 180 * MIN, timeoutMs: 9000, read: async (get) => parseTftc(await get(TFTC_DATA_URL)) }, deps);
+  let answer: unknown = null;
+  const view = await loadFeed<EtfFlows>({ key: "feed:tftc-etf-flows", source: "TFTC ETF tracker", refreshMs: 180 * MIN, timeoutMs: 9000, read: async (get) => parseTftc((answer = await get(TFTC_DATA_URL))) }, deps);
+  // sent5: the same answer holds every day since the funds began; the day's number is kept from it (switch mood-days).
+  if (answer != null) await beside((sql) => keepDays(sql, FLOWS, tftcNets(answer), deps.now ?? Date.now()), deps.sql);
+  return view;
 }
 
 export function loadBitcoinNetwork(deps: FeedDeps = {}): Promise<FeedView<BitcoinNetwork>> {

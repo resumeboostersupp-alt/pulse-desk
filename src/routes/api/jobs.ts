@@ -382,6 +382,12 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=fear-lines-dry                 sent4: the lines of fear and big traders' bets as the page would show them, and
 //                                                  the markets without a price before; read only.
 //   /api/jobs?mode=fear-lines-on|fear-lines-off   sent4: show them on the Sentiment tab (off by default).
+//   /api/jobs?mode=mood-days-check                sent5: read only, counts only: the days kept of bitcoin fund money and of the coins'
+//                                                  options gauge, the survey months noted, and their room.
+//   /api/jobs?mode=mood-days-on|mood-days-off     sent5: keep them (off by default; no request of its own).
+//   /api/jobs?mode=mood-days-dry                  sent5: the Sentiment tab's lines with the four new ones; read only.
+//   /api/jobs?mode=mood-days-lines-on|-off        sent5: show those four (needs fear-lines on as well).
+//   /api/jobs?mode=mood-days-positions            sent5: read only: weekly futures positions to the end of 2022, for scripts/sent5-count.mjs.
 //   /api/jobs?mode=voices-check                   sent1: read only, counts only: what is held, the clock check, the privacy rule.
 //   /api/jobs?mode=src22-dry&feed=stations|positions&dry=1   one read of a new source; stores nothing.
 //   /api/jobs?mode=src22-on|src22-off&feed=...    the switch of that source (off until its dry read is clean).
@@ -1094,6 +1100,17 @@ export const Route = createFileRoute("/api/jobs")({
             const { getSql } = await import("@/lib/db");
             if (modeArg === "fear-lines-dry") return Response.json({ ok: true, ...(await (await import("@/lib/sent4/lines.server")).buildLines(await getSql())) }, { headers: { "cache-control": "no-store" } });
             return Response.json({ ok: true, "fear-lines": await (await import("@/lib/history/switches")).setSwitch(await getSql(), "fear-lines", modeArg === "fear-lines-on") });
+          }
+          if (modeArg === "mood-days-check" || modeArg === "mood-days-dry" || modeArg === "mood-days-positions") {
+            // sent5: store reads only, nothing written.
+            const { getSql } = await import("@/lib/db"), sql = await getSql(), head = { headers: { "cache-control": "no-store" } };
+            if (modeArg === "mood-days-dry") return Response.json({ ok: true, ...(await (await import("@/lib/sent4/lines.server")).buildLines(sql, Date.now(), true)) }, head);
+            const keep = await import("@/lib/sent5/keep.server");
+            return Response.json({ ok: true, ...(modeArg === "mood-days-check" ? await keep.checkDays(sql) : await keep.positionsToCount(sql)) }, head);
+          }
+          if (modeArg === "mood-days-on" || modeArg === "mood-days-off" || modeArg === "mood-days-lines-on" || modeArg === "mood-days-lines-off") {
+            const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]), which = modeArg.startsWith("mood-days-lines") ? "mood-days-lines" as const : "mood-days" as const;
+            return Response.json({ ok: true, [which]: await setSwitch(await getSql(), which, modeArg.endsWith("-on")) });
           }
           if (modeArg === "filings-before-2019-on" || modeArg === "filings-before-2019-off") {
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]);
