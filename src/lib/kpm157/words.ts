@@ -2,6 +2,7 @@
 // below and words.test.ts holds every card to it. Pure.
 import { dayWords, orderCost, pays, type Card, type Practice, type State } from "./card.ts";
 import { isMlb, isNba, isNfl, openKind, RULE } from "./kinds.ts";
+import { clockWords } from "../card1/ids.ts";
 import { checkFirst, coinMore } from "../card1/words.ts";
 import { NBA_FIRST, nbaMore } from "../card7/words.ts";
 import { NFL_FIRST, nflMore } from "../card8/words.ts";
@@ -12,8 +13,6 @@ export const TITLE = "What to bet on";
 export const HELP = { name: "National Problem Gambling Helpline (US)", phone: "1-800-697-3738", tel: "tel:+18006973738", url: "https://www.ncpgambling.org/help-treatment/" } as const;
 export const FOOT = "This is general maths, the same for everybody. It is not advice for you. You can lose what you bet. The rules on age and place are the exchange's.";
 export const NOTHING = "Nothing to bet on right now";
-/** card3: what "not proven yet" means, said where a visitor meets it. */
-export const NOT_PROVEN = "That means we do not know yet if cards like this one make money.";
 
 export const cents = (p: number) => { const c = Math.round(p * 1000) / 10; return `${Number.isInteger(c) ? c : c.toFixed(1)}¢`; };
 export const usd = (x: number) => (Number.isInteger(x) ? `$${x}` : `$${x.toFixed(2)}`);
@@ -41,16 +40,16 @@ export function usualLosingRun(p: number, n = 50): number {
 export type Closed = { state: State; note: string | null; what: string; pay: string; amount: string; why: string };
 export function closedCard(c: Card, mine: Practice | null = null): Closed {
   const need = c.price + c.fee, t = inTen(c.chance, need), a = c.practice;
-  const amount = c.state === "PASS" ? `$0. Skip this one now, and you can lose $0. If you made the practice bet before, you can still lose all ${usd(a.cost)} of it.`
+  const amount = c.state === "PASS" ? `$0. If you did not make this bet, you can lose $0. If you made the practice bet before, you can still lose all ${usd(a.cost)} of it.`
     : c.state === "DONE" ? `$0. It is over, so you can lose $0 more. The practice bet was ${usd(a.cost)} out of a made-up $${RULE.practice}.`
-    : c.state === "BET" ? (mine == null ? "Type your budget above to see an amount." : mine.shares > 0 ? `${usd(mine.cost)} at most. You can lose all of it.` : "$0. Your budget or loss limit leaves no room.")
-    : `$0 of real money: not proven yet. ${NOT_PROVEN} For practice: ${usd(a.cost)} out of a made-up $${RULE.practice}. You can lose all ${usd(a.cost)}.`;
+    : c.state === "BET" ? (mine == null ? "This kind has passed its test, so it may be real money. Type your budget below to see an amount." : mine.shares > 0 ? `${usd(mine.cost)} of real money at most. You can lose all of it.` : "$0. Your budget or loss limit leaves no room.")
+    : `$0 of real money: not proven yet. For practice, buy nothing: write down ${usd(a.cost)} out of a made-up $${RULE.practice}. You can lose all ${usd(a.cost)}.`;
   return {
-    state: c.state, note: c.stateWhy ?? (c.score && (c.state === "BET" || c.state === "PRACTICE ONLY") ? `Game on: ${c.score}. A new score ends this card.` : c.coin && (c.state === "BET" || c.state === "PRACTICE ONLY") ? checkFirst(c.coin) : isNba(c.kind) && (c.state === "BET" || c.state === "PRACTICE ONLY") ? NBA_FIRST : isNfl(c.kind) && (c.state === "BET" || c.state === "PRACTICE ONLY") ? NFL_FIRST : isMlb(c.kind) && (c.state === "BET" || c.state === "PRACTICE ONLY") ? MLB_FIRST : c.line && (c.state === "BET" || c.state === "PRACTICE ONLY") ? LINE_FIRST : null), what: `${c.what} ${c.state === "PASS" || c.state === "DONE" ? "The pick was" : "Pick"} ${c.pick} on ${venueName(c.venue)}.`,
+    state: c.state, note: (c.state === "PASS" && c.stateWhy ? `Skip this one. ${c.stateWhy}` : c.stateWhy) ?? (c.score && (c.state === "BET" || c.state === "PRACTICE ONLY") ? `Game on: ${c.score}. A new score ends this card, not a bet you made.` : c.coin && (c.state === "BET" || c.state === "PRACTICE ONLY") ? checkFirst(c.coin) : isNba(c.kind) && (c.state === "BET" || c.state === "PRACTICE ONLY") ? NBA_FIRST : isNfl(c.kind) && (c.state === "BET" || c.state === "PRACTICE ONLY") ? NFL_FIRST : isMlb(c.kind) && (c.state === "BET" || c.state === "PRACTICE ONLY") ? MLB_FIRST : c.line && (c.state === "BET" || c.state === "PRACTICE ONLY") ? LINE_FIRST : null), what: `${c.what} ${c.state === "PASS" || c.state === "DONE" ? "The pick was" : "Pick"} ${c.pick} on ${venueName(c.venue)}.`,
     pay: c.state === "PASS" ? `Nothing now. Before, we said up to ${cents(c.limit)} a share, when it cost ${cents(c.price)}.`
       : c.state === "DONE" ? `Nothing now. We had said up to ${cents(c.limit)} a share, when it cost ${cents(c.price)}.`
-      : `${cents(c.limit)} a share. It was ${cents(c.price)} when we looked. A share pays $1 if you are right and $0 if you are wrong.`,
-    amount, why: c.state === "PASS" ? "What we said before no longer holds. A new look may bring a new card." : c.state === "DONE" ? `${c.coin ? "The time is up" : "The game is over"}, so there is nothing left to pick.` : `${c.line ? lineWhy(say(t.a), t.of) : `We think this pick is right about ${say(t.a)} in ${t.of}.`} At this price it must be right about ${say(t.b)} in ${t.of} just to get your money back.`,
+      : `${cents(c.limit)} a share. It was ${cents(c.price)} at ${clockWords(Date.parse(c.priceAt))} (New York). A share pays $1 if right, $0 if wrong.`,
+    amount, why: c.state === "PASS" ? "What we said before no longer holds. A new look may bring a new card." : c.state === "DONE" ? `${c.coin ? "The time is up" : "The game is over"}, so there is nothing left to pick.` : `${c.line ? lineWhy(say(t.a), t.of) : `We think this pick is right about ${say(t.a)} in ${t.of}.`} At ${cents(c.price)} plus the fee, it must be right about ${say(t.b)} in ${t.of} to get your money back.${t.a / t.of < 0.5 ? " It is more likely wrong than right, but the price is low." : ""}`,
   };
 }
 

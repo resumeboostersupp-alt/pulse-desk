@@ -3,7 +3,7 @@
 import type { SoFar } from "../kpm157/words.ts";
 
 /** The note beside the state word: the one thing to look up before anything else. */
-export const NFL_FIRST = "Check first: who is hurt, and who plays quarterback. We do not know that, and the price may.";
+export const NFL_FIRST = "Check first: who is hurt, and who plays quarterback. The price may already show it, but our chance does not.";
 /** `day`: when the cards are counted, in words; the opening entry names it. */
 export function nflMore(limit: string, day: string | null = null) {
   return {

@@ -13,6 +13,7 @@ import { cardRow } from "../kpm157/shown.ts";
 import { cardSwitch, differs, endings, kv, PICTURE_OLD_MIN, put, shownBefore, soFar, writeShown } from "../kpm157/store.server.ts";
 import { closedCard, type SoFar } from "../kpm157/words.ts";
 import { nbaIn, nbaMaker } from "./cards.ts";
+import { eventsOf, markBuys } from "../card11/look.ts";
 import { LIVE, NBA_CARDS_ID, NBA_JUDGE } from "./ids.ts";
 import { recordSwitch, type Now } from "./live.server.ts";
 
@@ -50,7 +51,7 @@ export async function makeNbaCards(sql: Sql, r: Now, opts: { dry?: boolean } = {
   counts.notWritten = w.left;
   for (const x of made) if (!w.have.has(`card|${x.key}`)) (none[x.kind] ??= {}).recordFull = (none[x.kind].recordFull ?? 0) + 1;
   await sql.query(`delete from bet_shown where what = 'card' and kind in (${KINDS_SQL}) and first_at < $1::date and $2::timestamptz > $1::date + interval '${KEEP_DAYS_AFTER_JUDGE} days'`, [NBA_JUDGE.on, iso(now)]);
-  const shown = made.filter((x) => w.have.has(`card|${x.key}`)).map((x) => ({ ...x, firstAt: x.firstAt ?? iso(now) }));
+  const shown = markBuys(made.filter((x) => w.have.has(`card|${x.key}`)), eventsOf(all, buys ?? new Set())).map((x) => ({ ...x, firstAt: x.firstAt ?? iso(now) }));
   const old = await kv<NbaPicture>(sql, PICTURE_KEY), keys = new Set(shown.map((x) => x.key)), fresh = new Map(list.map((x) => [`${x.venue}|${x.id}`, x]));
   const before = [...(old?.cards ?? []), ...(old?.past ?? [])].filter((x, i, a) => !keys.has(x.key) && now - Date.parse(x.firstAt ?? x.priceAt) < PAST_H * HOUR && a.findIndex((y) => y.key === x.key) === i);
   const ends = await endings(sql, before, now, { on: NBA_JUDGE.on, id: NBA_CARDS_ID, parts: 4 });

@@ -14,6 +14,7 @@ import { cardSwitch, differs, endings, kv, PICTURE_KEY, PICTURE_OLD_MIN, put, sh
 import { closedCard, type SoFar } from "../kpm157/words.ts";
 import { gameOfCard, gapsOf, lineIn, lineMaker, type Gaps } from "./cards.ts";
 import { besideLines, listedStart } from "./games.ts";
+import { eventsOf, markBuys } from "../card11/look.ts";
 import { LINE, LINE_CARDS_ID, LINE_JUDGE } from "./ids.ts";
 import { freshLines, openOf, openWinners, readStatus, readSwitchOn } from "./read.server.ts";
 import { easternDay } from "../sports-slate.ts";
@@ -74,7 +75,7 @@ export async function makeLineCards(sql: Sql, now = Date.now(), opts: { dry?: bo
   counts.notWritten = w.left;
   if (w.left) why.recordFull = (why.recordFull ?? 0) + w.left;
   await sql.query(`delete from bet_shown where what = 'card' and kind = $3 and first_at < $1::date and $2::timestamptz > $1::date + interval '${KEEP_DAYS_AFTER_JUDGE} days'`, [LINE_JUDGE.on, iso(now), LINE_KIND.kind]);
-  const old = await kv<LinePicture>(sql, LINE_PICTURE), fresh = new Map(list.map((x) => [`${x.venue}|${x.id}`, x])), shown = made.filter((x) => w.have.has(`card|${x.key}`)).map((x) => ({ ...x, firstAt: x.firstAt ?? iso(now) }));
+  const old = await kv<LinePicture>(sql, LINE_PICTURE), fresh = new Map(list.map((x) => [`${x.venue}|${x.id}`, x])), withBuy = eventsOf(all, buys ?? new Set()), shown = markBuys(made.filter((x) => w.have.has(`card|${x.key}`)), withBuy).map((x) => ({ ...x, firstAt: x.firstAt ?? iso(now) }));
   const keys = new Set(shown.map((x) => x.key)), before = [...(old?.cards ?? []), ...(old?.past ?? [])].filter((x, i, a) => !keys.has(x.key) && now - Date.parse(x.firstAt ?? x.priceAt) < PAST_H * HOUR && a.findIndex((y) => y.key === x.key) === i);
   const ends = await endings(sql, before, now, { on: LINE_JUDGE.on, id: LINE_CARDS_ID, parts: 2 });
   // A card outlives the run that made it by at most 40 minutes of its line; without a newer line the last price alone can end it.
