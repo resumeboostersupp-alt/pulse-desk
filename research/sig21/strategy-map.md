@@ -2,15 +2,15 @@
 
 Written by scripts/sig21-map.mjs from the register, the test ledger and the results files. Do not edit by hand.
 
-The register up to 2026-12-31-earn9-trends-across-companies. Run the script again after new results; the test only fails when a new entry has no place.
+The register up to 2026-12-31-lag1-laggard-lists-companies-only. Run the script again after new results; the test only fails when a new entry has no place.
 
-833 register entries. 387 test a strategy and are on the map; 446 do not:
+834 register entries. 387 test a strategy and are on the map; 447 do not:
 
 - 98: how big a move, how often one comes, or a price range: no side to take
 - 11: a company, a player or a fantasy score, not a price
 - 14: how well a reader or matcher of words works
 - 114: a reading with no pass or fail, or a check of an alarm or an older result
-- 209: a data rule, a change to how an entry is read, or how a page shows something
+- 210: a data rule, a change to how an entry is read, or how a page shows something
 
 ## Counts
 

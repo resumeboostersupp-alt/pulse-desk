@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-31-earn9-trends-across-companies",
- "entries": 833,
+ "upTo": "2026-12-31-lag1-laggard-lists-companies-only",
+ "entries": 834,
  "strategies": 387,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 14,
   "described": 114,
-  "rule": 209
+  "rule": 210
  },
  "counts": {
   "passed": 23,

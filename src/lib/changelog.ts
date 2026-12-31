@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Likely laggards: companies only",
+    changes: [
+      { kind: "fix", text: "The monthly list of likely laggards will hold companies only. Funds could have been on it, and many funds trail the market almost by nature. No list had been written yet." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Filing trends across industries: too few to tell",
     changes: [
       { kind: "data", text: "We checked whether whole industries show the same trend in their reports, such as slower sales or more shares. In 964 checks only two were clear enough, both more shares at drug companies. That is too few to trust, so we show no such list." },
