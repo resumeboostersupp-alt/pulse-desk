@@ -25,6 +25,7 @@ const RIVAL: readonly Rule[] = [
   b(`\\b(?:companies|others)\\b[^.;:]{0,60}\\binvolved in the development of\\b${near(160)}\\b(?:such as|including)\\b${near(260)}`),
   b(`\\b(?:inhibitors?|products?|therap(?:y|ies)|drugs?|degraders?|agonists?) \\((?:such as|including)\\b${near(120)}`),
   a(`[^;:]{0,460}\\b(?:have stated that they|are (?:also )?(?:developing|attempting to develop)|(?:is|are) (?:a |our )?(?:\\w+ ){0,2}competitors?|compete[sd]? with ${WE}|(?:offer|sell|make|market)s? (?:\\w+ ){0,3}(?:that|which) competes? with (?:ours?|us|the company))\\b`),
+  a(`${near(60)}\\b(?:and|or) (?:many |several )?other (?:\\w+ ){0,2}(?:competitors|rivals)\\b`),
 ];
 const CUSTOMER: readonly Rule[] = [
   b(`\\b(?:our|the company['’]s|its|largest|major|significant|key|principal|new|existing) (?:\\w+ ){0,3}(?:customers?|tenants?|clients?|lessees?|purchasers?)\\b${near(30)}(?:such as|including|include[sd]?|like|are|is|was|were|,|\\()${near(120)}`),
@@ -38,6 +39,10 @@ const CUSTOMER: readonly Rule[] = [
   a(`,? (?:our|the company['’]s) (?:\\w+ ){0,2}(?:customer|tenant|client)\\b`),
   a(`(?:['’]s)? (?:has |have )?(?:agreed to (?:purchase|buy|lease)|purchase(?:s|d)|orders?|ordered|(?:cancell?ed|reduced|raised|cut|placed|increased|delayed) (?:its|their)? ?orders?|minimum (?:purchase|volume)|will (?:purchase|buy))\\b${near(80)}\\b(?:from (?:us|the company)|our)\\b`),
   a(`${near(60)}\\b(?:amounts? paid|will depend upon its ability to satisfy its minimum obligations)`), both(`\\bamounts? paid by `, " will depend"),
+  b(`\\b(?:capacity purchase|power purchase|offtake|off-take|purchase and sale) agreements? with ${near(40)}`),
+  b(`\\b(?:leasing|rental) revenues?\\b${near(160)}\\bwith ${near(20)}`),
+  a(`(?:['’]s)? (?:has |have )?(?:stopped|began|started|ceased) (?:buying|selling|carrying|ordering|purchasing)\\b${near(60)}\\bour\\b`),
+  a(`${near(40)}\\bpurchase (?:contract|agreement|commitment) with (?:us|the company)\\b`),
 ];
 const SUPPLIER: readonly Rule[] = [
   b(`\\b(?:rel(?:y|ies|ied|iance)|depend(?:s|ed|ent|ence)?) (?:\\w+ ){0,3}(?:up)?on\\b${near(100)}`),
@@ -49,6 +54,8 @@ const SUPPLIER: readonly Rule[] = [
   a(`${near(60)}\\b(?:is|was|are|were|remains?|as) (?:one of )?(?:our|the company['’]s|its|a) (?:\\w+ ){0,3}(?:suppliers?|vendors?|manufacturers?|providers?)\\b`),
   a(`,? (?:our|the company['’]s) (?:\\w+ ){0,3}(?:supplier|vendor|manufacturer|provider)\\b`),
   a(`,?(?: \\w+)? (?:supplies|manufactures|provides|hosts) (?:us|the company|our|to us)\\b`),
+  b(`\\b(?:available (?:only )?from|only source|sole source)\\b${near(40)}`),
+  a(`(?:['’]s)? (?:has |have )?(?:delayed|stopped|began|resumed|cut|reduced) (?:its |the )?(?:deliver(?:y|ies)|shipments?|suppl(?:y|ies))\\b${near(40)}\\bto (?:us|our|the company)\\b`),
 ];
 const PARTNER: readonly Rule[] = [
   b(`\\b(?:collaborat\\w+|joint ventures?|partner(?:ed|ing|ships?)?|alliances?|teamed|co-?(?:develop\\w*|commerciali[sz]\\w*|promot\\w*))\\b${near(110)}\\b(?:with|between|among|by and between|of)\\b${near(70)}`),
@@ -59,6 +66,10 @@ const PARTNER: readonly Rule[] = [
   a(`(?:,? Inc|,? Corporation|,? plc|,? AG)?,? (?:collaboration|joint venture|licen[sc]e|alliance|partnership|co-?development|option)(?: and \\w+)? (?:agreement|with|partner)`),
   a(`${near(120)}\\bgranted (?:us|the company)\\b${near(80)}\\blicen[sc]e`),
   a(`${near(200)}\\b(?:our (?:strategic )?collaboration|co-?develop|the collaboration|joint venture)\\b`),
+  b(`\\b(?:franchise|management|joint operating|operating|co-?marketing|distribution|co-?brand\\w*|commercial) agreements? with ${near(40)}`),
+  both(`\\b(?:collaboration|licen[sc]e)(?: and \\w+)? revenues?\\b[^;]{0,200}`, ` agreement`),
+  b(`\\binterest in\\b${near(80)}\\boperated by ${near(20)}`),
+  b(`\\b(?:renewed|extended|expanded) (?:our|the|its) (?:\\w+ ){0,3}agreement with ${near(20)}`),
 ];
 const RULES: ReadonlyArray<readonly [Tie, readonly Rule[]]> = [["rival", RIVAL], ["partner", PARTNER], ["customer", CUSTOMER], ["supplier", SUPPLIER]];
 
@@ -74,7 +85,7 @@ const COULD = /\b(?:[Ii]f|could|might|may|would|should|[Ii]n the event|[Pp]otent
 
 const hit = (r: Rule, before: string, after: string) => (!r.before || r.before.test(before)) && (!r.after || r.after.test(after));
 
-const LESS = /\b(?:terminat(?:ed|ion)|non-?renewals?|not (?:to )?(?:renew|proceed)\w*|churn|cancel(?:l?ed|l?ations?)|ended (?:our|its|the)|loss of|lost|bankruptcy|in dispute|breach(?:ed)?|ceased?|discontinued|w(?:ound|inding|ind) down|expired|delay(?:ed|s)?|lower (?:\w+ ){0,4}(?:volumes?|sales|revenues?|orders?|purchases|demand|rent))\b/i;
+const LESS = /\b(?:(?:agreement|contract|collaboration|partnership) (?:was |has )?ended|stopped|ended its|terminat(?:ed|ion)|non-?renewals?|not (?:to )?(?:renew|proceed)\w*|churn|cancel(?:l?ed|l?ations?)|ended (?:our|its|the)|loss of|lost|bankruptcy|in dispute|breach(?:ed)?|ceased?|discontinued|w(?:ound|inding|ind) down|expired|delay(?:ed|s)?|lower (?:\w+ ){0,4}(?:volumes?|sales|revenues?|orders?|purchases|demand|rent))\b/i;
 const FELL = /\b(?:sales|revenues?|volumes?|orders|purchases|rent)\b[^.;]{0,50}\b(?:decreas(?:e|ed)|declin(?:e|ed)|fell|dropped|reduced)\b|\b(?:decreas(?:e|ed)|declin(?:e|ed)|reduction) (?:of [^.;]{0,30})?(?:in|by) (?:\w+ ){0,4}(?:sales|revenues?|volumes?|orders|purchases|rent)\b/i;
 const MORE = /\b(?:entered into|signed|expand(?:s|ed)|extend(?:s|ed)|renewed|awarded|launched|new (?:\w+ ){0,2}(?:agreement|contract|customer|order|joint venture|collaboration|partnership|lease)|higher (?:\w+ ){0,4}(?:volumes?|sales|revenues?|orders?|purchases|demand|rent))\b/i;
 const ROSE = /\b(?:sales|revenues?|volumes?|orders|purchases|rent)\b[^.;]{0,50}\b(?:increas(?:e|ed)|grew|rose)\b|\bincreas(?:e|ed) (?:of [^.;]{0,30})?(?:in|by) (?:\w+ ){0,4}(?:sales|revenues?|volumes?|orders|purchases|rent)\b/i;

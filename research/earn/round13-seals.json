@@ -1,0 +1,10 @@
+{
+ "registerId": "2026-12-31-earn13-who-names-whom",
+ "codeSealed": "2026-12-31T21:41:00.849Z",
+ "code": {
+  "src/lib/trends/name-ties.ts": "79f2ac266d6491d1263a6dcba51068e43e93cc7bbe5d5666a5d60e00cdac60e5",
+  "src/lib/trends/who-names.ts": "18987eb6bff26d1d3212b09aeaa48ee1176e58f7a8a680c6fd6871b3ff7b52c9",
+  "scripts/earn13-names.mjs": "b8ee9d8545fd478b6a20aef6c6a29fbf942434ff734845eef3a9a29acad67b4d",
+  "scripts/earn11-signs.mjs": "55825043fd4eac87233bf9c05d2fa39fe82f2e86eb4d0103014f87ee5da3fede"
+ }
+}
