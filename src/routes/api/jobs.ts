@@ -90,6 +90,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 Database window only; no ending of a bet is read.
 //   /api/jobs?mode=coin-cards-make|-on|-off       card1: the coin cards of the same part, called by collect.yml after the lanes (dry=1:
 //                                                 counts only, also while off); the switch. In the lanes' window; counts stand in bet-cards.
+//   /api/jobs?mode=btc15-buys-status|-on|-off     card5: would buying Kalshi's 15-minute Bitcoin question by our own chance have paid:
+//                                                 counts only, and the switch of its record. No exchange is asked, no result read.
 //   /api/jobs?mode=nba-chance-make|-status|-on|-off  card7: our own chance for NBA games before the start. -make: twice an hour from
 //                                                 bets5-verdicts.yml (dry=1: counts from what is kept; asks and writes nothing);
 //                                                 -on, -off with &what=record|cards; -status: counts only. Database window only.
@@ -1326,6 +1328,14 @@ export const Route = createFileRoute("/api/jobs")({
             const sql = await getSql(), noStore = { headers: { "cache-control": "no-store" } };
             if (modeArg === "coin-cards-make") return Response.json(await coins.makeCoinCards(sql, Date.now(), { dry: params.get("dry") === "1" }), noStore);
             return Response.json(await coins.setCoinCards(sql, modeArg === "coin-cards-on"), noStore);
+          }
+          if (modeArg === "btc15-buys-status" || modeArg === "btc15-buys-on" || modeArg === "btc15-buys-off") {
+            // card5 (2026-12-31-card5-btc15-after-fees-forward): counts and the switch. The rows are written by the collector's btc step.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, buys] = await Promise.all([import("@/lib/db"), import("@/lib/card5/record.server")]);
+            const sql = await getSql(), noStore = { headers: { "cache-control": "no-store" } };
+            return Response.json(modeArg === "btc15-buys-status" ? await buys.buysStatus(sql) : await buys.setBuys(sql, modeArg === "btc15-buys-on"), noStore);
           }
           if (modeArg === "nba-chance-make" || modeArg === "nba-chance-on" || modeArg === "nba-chance-off" || modeArg === "nba-chance-status") {
             // card7 (2026-12-31-card7-nba-before-start-forward, -nba-cards-forward): our own NBA chance, its record and its practice

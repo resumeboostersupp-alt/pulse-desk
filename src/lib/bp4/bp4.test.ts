@@ -224,7 +224,7 @@ test("Climate rows with no chance of our own say why, in the site's plain words"
 test("the wiring: the btc15 row spreads the quote, the step moved to the bets lane, the settlement-day step and record are declared", async () => {
   const ledger = code("../ledger.server.ts");
   const btc = ledger.slice(ledger.indexOf("async function collectBtc"), ledger.indexOf("async function collectNfl"));
-  assert.match(btc, /btcQuote\(\(url, ms\) => getJson\(url, ms, "other", "btc quote"\), pulse\.settle\)/);
+  assert.match(btc, /btcQuote\(\(url, ms\) => getJson\(url, ms, "other", "btc quote"\)\.then\(hear\), pulse\.settle\)/);
   assert.match(btc, /secondsLeft: left, \.\.\.quote \}/);
   assert.match(btc, /catch/);
   // The step's note never carries kxWhy's words (a "failed" or "refused" note fails the whole step).
