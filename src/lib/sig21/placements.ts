@@ -717,5 +717,6 @@ export const NOT_STRATEGY: Record<Reason, readonly string[]> = {
     "2026-12-28-src21-federal-register-source-amendment",
     "2026-12-28-algo14-weather-morning-bulletin-copy",
     "2026-12-28-buys14-own-chance-buy-shown",
+    "2026-12-30-kpm158-coins-own-chance-buy-shown",
   ],
 };

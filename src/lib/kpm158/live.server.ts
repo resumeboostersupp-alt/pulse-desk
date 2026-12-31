@@ -9,19 +9,18 @@ import type { Sql } from "../db.ts";
 import type { BoardBet } from "../bets-board.ts";
 import { fillFor } from "../bets6.ts";
 import { flagFor } from "../bet-models/mismatch.ts";
-import { hasColumn } from "../game-start.server.ts";
 import { HOUR, NEED, OLD_MIN, ownChance, pastOf, VERSION, type Past } from "./chance.ts";
 import { CHOSEN, FITTED, SHOWN } from "./fitted.ts";
 import { FORWARD, RULE } from "./ids.ts";
 import { isRead, readCoin } from "./question.ts";
+import { coinTable as tableThere } from "./table.server.ts";
 import { lineFor, type CoinLine, type KeptCoins } from "./show.ts";
 
 export const SWITCH = "kpm158-switch", KEPT = "kpm158-coins";
-const TABLE = "coin_chances", MIN = 60_000, DAY = 24 * HOUR, WEEK_H = 168;
+const MIN = 60_000, DAY = 24 * HOUR, WEEK_H = 168;
 export type Switch = { record: boolean; show: boolean };
 const kv = async <T,>(sql: Sql, key: string): Promise<T | null> => { const [r] = await sql<{ value: unknown }>`select value from kv where key = ${key}`; return ((typeof r?.value === "string" ? JSON.parse(r.value) : r?.value) ?? null) as T | null; };
 const put = (sql: Sql, key: string, value: unknown) => sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(value)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
-export const tableThere = (sql: Sql) => hasColumn(sql, TABLE, "settles_at");
 
 export async function coinSwitch(sql: Sql): Promise<Switch> {
   const v = await kv<Partial<Switch>>(sql, SWITCH);
