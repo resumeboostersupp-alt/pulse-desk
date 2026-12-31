@@ -7,11 +7,13 @@
 import type { Kx } from "../bp4/btc-quote.ts";
 import type { Sql } from "../db.ts";
 import { hasColumn } from "../game-start.server.ts";
-import { readSwitch, setSwitch } from "../kpm156/reading.server.ts";
 import { buyOf, callOf, feeEach, quoteOf, type Quote } from "./buys.ts";
 import { BUYS_ID, JUDGE, RULE, VERSION } from "./ids.ts";
 
 export const SWITCH = "card5-btc15-buys-switch";
+/** Loaded late: that file names others by "@/", and the judge, which loads this one, is run where only relative paths are known. */
+const readSwitch = async (sql: Sql, key: string) => (await import("../kpm156/reading.server.ts")).readSwitch(sql, key);
+const setSwitch = async (sql: Sql, key: string, on: boolean) => (await import("../kpm156/reading.server.ts")).setSwitch(sql, key, on);
 export const buysTable = (sql: Sql): Promise<boolean> => hasColumn(sql, "btc15_buys", "pay_up_to").catch(() => false);
 export async function setBuys(sql: Sql, on: boolean) {
   if (on && !(await buysTable(sql))) return { ok: false, on: false, note: "migration 0405 has not run" };
