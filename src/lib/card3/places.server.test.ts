@@ -77,13 +77,13 @@ async function run(on: boolean, now: number, opts: { refuse?: boolean; empty?: b
     guard.forgetTurns(); guard.forgetRefusals();
   }
 }
-/** Every row of every table, moments left out, this part's own two values apart. */
+/** Every row of every table, moments left out (the ten-minute label of the request count too: it can turn between two runs), this part's own two values apart. */
 async function everything(sql: Sql) {
   const out: Record<string, string> = {};
   for (const { t } of (await sql.query("select table_name as t from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by 1")) as unknown as Array<{ t: string }>) {
     const rows = (await sql.query(`select * from "${t}" order by 1`)) as unknown as Array<Record<string, unknown>>;
     const kept = t === "kv" ? rows.filter((r) => ![places.PLACES_SWITCH_KEY, places.COIN_QUOTES_KEY].includes(String(r.key))) : rows;
-    if (kept.length) out[t] = JSON.stringify(kept).replace(/\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|\+00)?/g, "T").replace(/"(minutes|years|yearly|days|cash|age)":[\d.e-]+/g, '"$1":0');
+    if (kept.length) out[t] = JSON.stringify(kept).replace(/\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|\+00)?/g, "T").replace(/"\d{13}":/g, '"T":').replace(/"(minutes|years|yearly|days|cash|age)":[\d.e-]+/g, '"$1":0');
   }
   return out;
 }
