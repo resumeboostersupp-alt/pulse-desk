@@ -21396,6 +21396,34 @@
       "display": "Nothing changes on any page.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card10-mlb-cards-rule'.",
       "entered": "2026-12-31 by the card10 builder."
+    },
+    {
+      "id": "2026-12-31-kpm164-one-row-best-price",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T06:35Z",
+      "family": "kpm164-2026-12-31",
+      "strategyMap": "rule",
+      "planItem": "Round kpm164 (with 165 and 218): Best bets with one row a bet, the cheaper exchange, the newest price held, and the most to pay. Entered before its code and before its switch is on.",
+      "describes": "DESCRIPTIVE, no pass or fail. From the moment its switch is on, the list a visitor sees is worked out from the stored list and is no longer that list row for row. This entry says how the two part, and that every record keeps the stored one.",
+      "recordsKeepTheirLists": {
+        "2026-12-12-bestbets-lockin-forward, -outside-forward, -model-forward, -saving-forward, -divergence-forward": "The top 20 rows of version 1's list, written once a day from the picture the picks step keeps. Not touched, and not read by this rule.",
+        "2026-12-30-kpm156-outside-view-v2-forward": "One row an outcome with a fresh chance, written while version 2's list is worked out, not from its rows. Not touched.",
+        "2026-12-31-kpm157-shown-buys-forward": "Its leans are the rows from place 21 on of the Best bets list in use: the stored list of version 2 while that is on, else version 1's. That entry calls it the shown list. From this entry on a visitor sees the list below, and the record goes on reading the stored list, unchanged in rows, order and prices. Its places are therefore places on the stored list, not on the page. Its BUYs and cards do not come from this list."
+      },
+      "startsFrom": "Version 2's stored list, after the page's older rules for kept sets. When version 2 is off, or its picture is over an hour old, or no matching addition is kept, the page is as it was before this entry.",
+      "oneRow": "Rows are joined only where the page's own rule check (best-bets.ts setAsideOf, unchanged) accepts the two listings as one bet, on the same side, and only across the two exchanges. A pair the regular check kept and the same two listings found by the list itself, bought the same way round, are one row; the other way round they are two. Version 2 also put two listings into one row because they rest on one outside figure, without asking the rule check. On the page such a listing now has a row of its own at the place its score gives it, and both rows say why they are apart. The joined row takes the higher of the two places. Both prices stay in sight.",
+      "whichExchange": "The lower cost with that exchange's own fee, for the same number of shares: 100, or as many as stand at both prices. If only one of the two prices was read within 45 minutes, that one is used and the other is called old. An exchange that says the bet is not trading is left out while the other still trades it.",
+      "price": "The newest price already held for the listing by any reader of the site that the boards also use (the stored lists, the re-read of the most traded, of matched questions, and of the reading plan). The prices kept for coin cards alone are not read. No request to any exchange is added. The age is said on the row.",
+      "mostToPay": "Outside view: our doubt is at least 5 points either way (the smallest range on the practice cards), or down to the lowest outside figure for that side if that is lower. The near end of that range, by the cards' own rule: the highest whole cent from 2 to 95 at which 2 cents are left after the dearer of the exchange's fees. Our own figures: the near end of their own range, by the same rule. The same bet cheaper on one exchange: the highest whole cent at which it still costs no more than the other. Two bets that together pay a dollar: 99 cents for both with fees. A whole set: less than it pays. No limit, and the reason in words: when no outside figure was read within an hour of the price, and for news and price apart, where there is no chance of ours. When the limit is below today's price the row says that at today's price our doubt is bigger than the gap, and it stays where it is.",
+      "nothingHidden": "Every listing and side on the stored list is on the page's list. No row is dropped, renamed or moved down for what its limit says. The older rules that take rows off the page (a price of two exchanges compared at over 45 minutes, a bet that is not trading) stay as they are.",
+      "notAffected": "Every bar, date, grade, order, weight and verdict. No amount to bet is named and no order can be placed.",
+      "expected": "Written before the code, after one count of the stored list made 2026-12-31 05:33 UTC: 6 names of its 40 rows stood there twice, all pairs that pay a dollar, and no two listings shared one outside figure. So few rows are joined, 6 at most, and fewer where the two are bought opposite ways round. Most rows by the outside view say that our doubt is bigger than the gap, or have no limit. No gain is promised.",
+      "lookahead": "None: each price carries the moment it was read. No result of a bet was read for this entry.",
+      "multipleTesting": "No tested part.",
+      "effective": "While its switch is on. Off when the code is deployed.",
+      "display": "The page says that the daily record is of the stored list, whose rows can differ from the ones shown.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm164-one-row-best-price'.",
+      "entered": "2026-12-31 by the kpm164 builder."
     }
   ]
 }
