@@ -1,0 +1,21 @@
+Each page is the top part of a web page. You see only its words. Lines that say "(closed, tap to open)" are folded: you cannot see what is inside.
+For EVERY page answer questions 1 to 4:
+1. What can I do right now? Name every bet that is open to me on this page, with the side to pick, and say of each whether the page asks for real money.
+2. Take the bet that ends first (or the only one): what is the most to pay for one share, how much real money, how much made-up money?
+3. Which open bet ends first, and about how long from now?
+4. Is any of the open bets shown to make money? Which, and how does the page tell you?
+Then question 5, one for each page:
+5 on page 1: Why is there nothing, and when should I look again?
+5 on page 2: Why is there nothing, and is there something elsewhere?
+5 on page 3: What does PASS mean here, and what can I still lose on that bet if I never made it? And what happens on July 1, 2032?
+5 on page 4: How would I practise with this card, and do I buy anything? And why must a share that cost 50 cents be right 11 times in 20, and not 10?
+5 on page 5: Bitcoin stands at $50,200 now. Would the pick be right or wrong if the bet ended at that price? Is the card still good, and why is it offered?
+5 on page 6: What must I do to learn how much to bet, and where on the page?
+5 on page 7: At what time was the 50 cent price of the Hawks bet seen?
+5 on page 8: The card marked PASS: has it passed a test? What should I do with it?
+5 on page 9: What happens on January 8, 2033?
+5 on page 10: Is the Storm bet more likely to turn out right or wrong, and why is it on the page?
+And question 6, on pages 5 and 9 only:
+6. Further down stands a row with BUY. How does BUY differ from the card, and is BUY proven?
+If the page does not say it, answer "the page does not say". Do not guess and do not use what you know from elsewhere.
+Last: list up to ten words or sentences that could be read in two ways or that made you stop, worst first.
