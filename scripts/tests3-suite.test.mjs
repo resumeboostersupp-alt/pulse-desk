@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-export const SUITE = ["src/lib/tests3/open-counts.test.ts", "src/lib/tests3/round3c.test.ts", "src/lib/tests3/traded.test.ts"];
+export const SUITE = ["src/lib/tests3/open-counts.test.ts", "src/lib/tests3/round3c.test.ts", "src/lib/tests3/round3d.test.ts", "src/lib/tests3/steady-fit.test.ts", "src/lib/tests3/traded.test.ts"];
 const root = fileURLToPath(new URL("..", import.meta.url));
 const guard = fileURLToPath(new URL("./no-real-fetch.mjs", import.meta.url));
 // With NODE_TEST_CONTEXT set a failing child exits 0 and this suite could never fail.
