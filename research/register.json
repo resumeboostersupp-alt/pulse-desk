@@ -21603,6 +21603,95 @@
       "kill": "No number here is changed after the lot is drawn. Whether trends pay is not asked here; that is round 14's one test.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-earn8-number-trends'.",
       "entered": "2026-12-31 by the earn8 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-card13-weather-high-history",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T07:08Z",
+      "family": "card13-2026-12-31",
+      "strategyMap": [
+        [
+          "OWN",
+          "w",
+          "after"
+        ]
+      ],
+      "planItem": "Round card13 of the bet cards: may weather have practice cards, from a NEW version of our own chance? Alone in its commit, before any code of the model, any fit and any reading of a result.",
+      "claim": "HISTORY: for the day's high in seven cities, 'wx-card-v1', a chance worked out from three public forecasts and past readings and never from a price, is honest on days kept aside, and buying by the rule of the bet cards at prices that people really paid the evening before makes money after the fee.",
+      "expected": "Written first. Honest by its tenths: 65%. Cards above 20 cents: a LOSS of 2 to 6 cents a share, DID NOT PASS (90%). Long shots: a loss, DID NOT PASS (93%). About half of the city days give a card. The people who trade these bets read fresher and better forecasts than the three we use.",
+      "howLong": {
+        "how": "research/card13/power.mjs, made-up bets only, run before this entry. Cards of 11 January to 15 December 2027, bar t 2.5 by day and both halves above zero.",
+        "earliestDay": "2028-01-08. The same contracts are held until 2027-12-31 by open tests of the same question (2026-12-28-bp13-weather-after-fees-forward, 2026-12-28-algo9-weather-morning-after-fees-forward, 2026-12-08-bm-flags-weather-forward); by item 8 of 2026-12-29-algo20-open-test-contracts-rule no other test may look before.",
+        "highs": "Nine cities, so at most nine cards a day. A true gain of 2, 4 and 6 cents a share is seen by 2028-01-08 in 13, 56 and 91 of 100 made-up years with three cards a day, and in 26, 88 and 100 with six. By 2028-12-31: 28, 91 and 100 with three, 54, 100 and 100 with six.",
+        "lows": "Seven cities. The same days would do, but no past price of a daily low is held here, so the money half cannot be tried on the past.",
+        "dailyRain": "One city a day in the prices we hold. One card a day sees 4 cents in 17 of 100 by 2028-01-08 and in 40 of 100 by the end of 2028: it cannot answer.",
+        "monthlyRain": "About a dozen questions a month: it cannot answer.",
+        "so": "Only the highs are tried. Lows, rain and snow get no chance and no card from this round."
+      },
+      "newVersion": {
+        "whatDiffers": "The running versions take the plain mean of three forecasts and add the whole average miss of the last 21 days, with a bell curve. This one learns from past days how much of that recent miss to believe, how far to lean to each forecast, by city and season, and how wide to be, and it may use a curve with thicker tails. It holds nothing back for a price. Reason: a miss averaged over 21 days is mostly noise, and believing all of it moves the middle too far.",
+        "whyClean": "No row, field, coefficient, rule, word or day of a running entry is used or changed. No outcome of a contract held by an open test is read: the last contract here ended on 24 November 2025, the first row of any open test is of December 2026. Showing a card cannot change a temperature.",
+        "notClean": "Two of its inputs (which forecast stands apart, how far they disagree) are also in 2026-12-28-algo5-input-census-history, which chose them on days from 1 September 2025. That can only flatter this test."
+      },
+      "seenBefore": [
+        "2026-12-02-weather-bias-correction and 2026-12-02-weather-corrected-pick-hit: on 19 May to 24 November 2025 the price beat an older corrected chance of ours by about 0.02 Brier, in both halves, and its favourite range was right more often.",
+        "2026-12-28-bp13-own-chance-after-fees-history: the site's own chance lost 4.3 cents a share on 442 flags of December 2026 (t -1.8).",
+        "2026-12-02-kalshi-longshot-fills and 2026-12-02-archive-calibration-atlas read how contracts of these series ended by price band, without a forecast.",
+        "For this entry only column names, the wording of 40 contracts and the number of events a year were looked at. No price, no result, no reading and no forecast figure."
+      ],
+      "data": {
+        "readings": "The daily highs already stored from ACIS (data/cache/weather-bias-acis-*.json).",
+        "forecasts": "The day-before runs of GFS, ECMWF and ICON already stored from Open-Meteo (data/cache/weather-bias-om-*.json).",
+        "contractsAndPrices": "The third-party archive of Kalshi trades already on disk (data/cache/becker), read-only, to 24 November 2025.",
+        "network": "None. No host is asked for anything.",
+        "stations": "The station each contract names in the exchange's rules, as stored: NY KNYC, CHI KMDW, MIA KMIA, AUS KAUS, DEN KDEN, PHIL KPHL, LAX KLAX. Houston is left out: no station is stored for it."
+      },
+      "days": {
+        "fit": "2024-03-01 to 2025-03-31: readings and forecasts only",
+        "keptAside": "2025-04-01 to 2025-11-24, read once",
+        "halves": "the days that hold a card, in order, cut at the middle day"
+      },
+      "model": [
+        "'wx-card-v1'. No price enters.",
+        "1. A forecast's high f = the highest hourly value of its day-before run over the hours of the station's standard-time day that lie at or before 23:00 UTC of that day (local hour at most 23 less the station's offset). So every run used began at least 24 hours before, by 23:00 UTC of the day before. A forecast with a missing hour among them: no chance that day. m = the plain mean of the three.",
+        "2. The past: the days 2 to 22 before the day that have both a reading and m, at least 10. a = the mean of (reading less m) over them, S = their standard deviation (n - 1), at least 1.",
+        "3. Inputs: one; a; GFS less m, less its mean over the same past days; ECMWF less m, the same; m less the mean reading of days 2 to 8 before (at least 5, else 0); sine and cosine of 2 pi x day of year / 365.25. Seven in all.",
+        "4. Middle = m + x.b, b by city = a common part plus a city part, minimising the sum of (reading - m - x.b)^2 + 1 x |common|^2 + L x |city part|^2 with each input divided by its root mean square over the fit. L from 10, 30, 100, 300, 1000, 3000.",
+        "5. Width w = max(1, exp(c0 + c1 x ln S + c2 x ln(0.5 + highest less lowest of the three))); c0 from -1 to 1 by 0.1, c1 from 0, 0.25, 0.5, 0.75, 1, c2 from 0, 0.15, 0.3, 0.45. Curve F: normal, or logistic with scale w x sqrt(3) / pi.",
+        "6. Chance of a whole degree r: F((r + 0.5 - middle) / w) - F((r - 0.5 - middle) / w); of a range, the sum over its degrees; of 'above' or 'below', the tail.",
+        "7. THE FIT, each month of the 13 left out in turn, with 22 days either side of it left out too. L by the least mean squared miss of the month left out. Then, on those left-out middles, c0, c1, c2 and the curve by the least mean of -ln(chance of the degree read, at least 0.001). Ties to the first in the order written (normal first). Then b once more on the whole fit part with that L. Rounded to 6 decimals and frozen."
+      ],
+      "range": "Half width h: the left-out-month chances of the fit part on the real contracts of those days, beside whether the stored reading fell in them; the worst miss of a tenth with at least 200 rows, plus 3 points, at least 5, rounded up to a whole point. No price is read for it. Frozen before the days kept aside are read.",
+      "honest": "On the days kept aside, every contract of the seven cities whose words give a range: chance as in 6, came true as the exchange settled it. Rows are put in tenths by chance. HONEST when no tenth with at least 200 rows is off by more than 5 points.",
+      "cards": {
+        "window": "01:00 to 05:00 UTC on the day itself: evening to about midnight in the east, before any of the seven station days is an hour under way, and after every run used was out.",
+        "price": "For each contract and side, the first trade in the window in which somebody bought that side from a resting order: the price paid.",
+        "card": "The rule of 2026-12-31-kpm159-bet-card-rule: price from 2 to 95 cents and (our chance of that side - h) - price - fee at least 2 cents, fee as the site's own function gives it for Kalshi. At most one card a city and day: the one with the most room; a tie goes to the first ticker by letter, YES before NO.",
+        "notSeen": "The archive has no order book. So the rule's 'bid and ask at most 10 cents apart' and '$25 fits' cannot be applied; the number of contracts in the trade is reported."
+      },
+      "parts": {
+        "high": "cards above 20 cents",
+        "long-shot": "cards at 2 to 20 cents"
+      },
+      "measure": "1 or 0 as the exchange settled the bought side, less the price, less the fee, a share. Plain mean over cards; the day is the group for the error (CR1), as all cities share a weather map.",
+      "passRule": "Each part on its own, only if HONEST: at least 200 cards on at least 60 days; mean above 0 with t at least 2.25 (two parts); above 0 in both halves; and above 0 for a second buyer, who pays the first such trade 1 to 60 minutes after the card's. Fewer cards or days: TOO FEW TO TELL. Else DID NOT PASS.",
+      "whatFollows": "A part that passes may get practice cards by a new entry with its own forward record, switches off. A part that does not pass gets no card, no record and no table: weather stays closed. No second version is tried on these days.",
+      "power": "A rough sum: 700 cards, 47 cents spread, days counted: an error of about 2 cents. A true gain of 4 cents would pass about four times in ten, one of 6 cents about three times in four. A small true gain would be missed. The bar is not lowered for that: everything known before this entry points to a loss.",
+      "mustAlsoReport": [
+        "the frozen numbers, and whether one stands at the end of its row",
+        "the tenths",
+        "the miss of the middle beside the plain mean and beside the mean plus the whole 21-day miss",
+        "cards by city, by side, by month, and contracts in the trade",
+        "the same cards with no fee, and the share that came true beside the mean price and our mean chance",
+        "IN NO BAR: the same cards on 2024-04-01 to 2025-03-31 from the left-out-month chances of the fit part"
+      ],
+      "secondImplementation": "Two programs written apart, JavaScript and Python, tried first on made-up days. The same frozen numbers, the same cards, chances alike to 0.000001. The trades are taken out of the archive by one of them.",
+      "unchanged": "Every running entry, record, judge, bar, word and day. BUYs on the boards.",
+      "kill": "One reading of the days kept aside. No input, grid, window, day or bar is changed after it. A coding fault found later is told with both results.",
+      "multipleTesting": "Two parts, t 2.25 each; one entry in the whole-register count.",
+      "display": "One line in the Tests list. No card, no page of its own, no amount.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card13-weather-high-history'.",
+      "entered": "2026-12-31 by the card13 builder, in a commit of its own (with the made-up power sum it quotes)."
     }
   ]
 }
