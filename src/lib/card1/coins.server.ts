@@ -17,6 +17,7 @@ import { COIN_KIND, RULE } from "../kpm157/kinds.ts";
 import { cardRow } from "../kpm157/shown.ts";
 import { cardSwitch, endings, kv, PICTURE_OLD_MIN, put, shownBefore, soFar, writeShown } from "../kpm157/store.server.ts";
 import { closedCard, type SoFar } from "../kpm157/words.ts";
+import { withCoinQuotes } from "../card3/places.server.ts";
 import { COIN, COIN_FULL, coinIn, coinMaker, forDay, PAST_LINE, pastLine, type CoinAsk } from "./coins.ts";
 import { COIN_CARDS_ID, COIN_JUDGE, COIN_RULE_ID } from "./ids.ts";
 
@@ -51,7 +52,7 @@ async function readNow(sql: Sql, now: number): Promise<Read> {
   const [stored, newest, shut] = await Promise.all([
     sql.query(`select b.venue, b.id, b.event, b.outcome, b.price::float8 as price, b.bid::float8 as bid, b.ask::float8 as ask, b.bid_size::float8 as bid_size, b.ask_size::float8 as ask_size, b.fee_rate::float8 as fee_rate, b.closes_at, b.seen_at, r.rule
       from bets b left join bet_rules r on r.venue = b.venue and r.id = b.id where (b.venue, b.id) in (select * from unnest($1::text[], $2::text[]))`, [keys.map((k) => k[0]), keys.map((k) => k[1])]) as Promise<unknown> as Promise<Array<Record<string, unknown>>>,
-    newestAll(sql).catch(() => new Map<string, HotQuote>()), readShut(sql).catch(() => ({}))]);
+    newestAll(sql).catch(() => new Map<string, HotQuote>()).then((m) => withCoinQuotes(sql, m)), readShut(sql).catch(() => ({}))]);
   const n = (x: unknown) => (x == null ? null : Number(x));
   const rows = withHot(stored.map((r) => ({ venue: String(r.venue), id: String(r.id), event: String(r.event), outcome: String(r.outcome), rule: r.rule == null ? null : String(r.rule), closes: r.closes_at == null ? null : iso(new Date(r.closes_at as string).getTime()), price: n(r.price), bid: n(r.bid), ask: n(r.ask), bidSize: n(r.bid_size), askSize: n(r.ask_size), feeRate: n(r.fee_rate), seenAt: r.seen_at == null ? null : iso(new Date(r.seen_at as string).getTime()) })), newest);
   const asks = partShut(rows, shut).open.flatMap((r): CoinAsk[] => {
@@ -111,7 +112,7 @@ export async function coinView(sql: Sql, now: number): Promise<{ cards: Card[]; 
   if (!(await coinSwitchCards(sql)).on) return null;
   const pic = await kv<CoinPicture>(sql, COIN_PICTURE_KEY), p = pic?.v === 1 ? pic : null, held = p?.cards ?? [];
   const [newest, coins] = held.length ? await Promise.all([
-    import("@/lib/bets-board.server").then((m) => m.newestAll(sql)).catch(() => new Map<string, HotQuote>()),
+    import("@/lib/bets-board.server").then((m) => m.newestAll(sql)).catch(() => new Map<string, HotQuote>()).then((m) => withCoinQuotes(sql, m)),
     (sql.query(`select distinct on (symbol) symbol, at, price::float8 as price from price_points where symbol in ('BTC-USD', 'ETH-USD') and at > $1::timestamptz and at <= $2::timestamptz order by symbol, at desc`, [iso(now - 2 * HOUR), iso(now)]) as Promise<unknown> as Promise<Array<{ symbol: string; at: string; price: number }>>).catch(() => []),
   ]) : [new Map<string, HotQuote>(), []];
   const all = held.map((c): Card => {

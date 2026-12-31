@@ -96,6 +96,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=line-read|line-cards-make      card2: the bookmakers' lines of the games about to start, then the cards from them, called by
 //                                                 collect.yml after the lanes (dry=1: counts only, also while off; asks nobody). -on, -off
 //                                                 after either name (line-read-on, line-cards-on, ...); line-cards: counts of both, read only.
+//   /api/jobs?mode=coin-places[-on|-off]          card3: the empty places of the regular gap check read coin bets that can have a card:
+//                                                 the switch, and the last run as counts. No request is added. Database window only.
 //   /api/jobs?mode=kpm151-buys                    kpm151: read-only, what every BUY now on the two boards rests on, as counts;
 //                                                 no ending of a bet is read. Database window only.
 //   /api/jobs?mode=sig4-best-first-grade          sig4: read-only check of the Best buys report card's first grades (tiers,
@@ -1351,6 +1353,14 @@ export const Route = createFileRoute("/api/jobs")({
             if (modeArg === "line-cards-make") return Response.json(await cards.makeLineCards(sql, Date.now(), { dry }), noStore);
             if (modeArg === "line-cards") return Response.json(await cards.lineCardStatus(sql, Date.now()), noStore);
             return Response.json(await (modeArg.startsWith("line-read") ? read.setReadSwitch : cards.setLineCards)(sql, modeArg.endsWith("-on")), noStore);
+          }
+          if (modeArg === "coin-places" || modeArg === "coin-places-on" || modeArg === "coin-places-off") {
+            // card3 (2026-12-31-card3-coin-bet-places): its switch and the last run as counts. No exchange is asked here.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, places] = await Promise.all([import("@/lib/db"), import("@/lib/card3/places.server")]);
+            const sql = await getSql();
+            return Response.json(modeArg === "coin-places" ? await places.placesStatus(sql) : await places.setPlacesSwitch(sql, modeArg === "coin-places-on"), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "kpm151-buys") {
             // kpm151 (2026-12-30-kpm151-where-buys-go-wrong, item 3): counts over the BUYs on the boards. Read-only, store

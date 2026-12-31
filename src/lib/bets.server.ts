@@ -1,6 +1,8 @@
 // Pulls every open bet from Kalshi and the most traded from Polymarket, and
 // stores them so the site can search them. Read-only against both exchanges:
 // nothing here can place an order.
+import type { CoinPlaces } from "@/lib/card3/places";
+import { keepCoinQuotes, openCoinPlaces } from "@/lib/card3/places.server";
 import type { Terms } from "@/lib/bet-terms";
 import { polyRaw, type PolyRaw } from "@/lib/algo29/state";
 import { shutCounts, whyShut, type ShutWhy } from "@/lib/shut-markets";
@@ -1010,8 +1012,9 @@ export async function cashRate(sql: Sql): Promise<CashRate | null> {
  * every price level on Polymarket's books (one request), each exchange's own fee rate, and both sets of rules.
  * For the pairs with a gap it then reads Kalshi's full book too, and buys down both books a pair at a time for
  * as long as a pair still pays after both fees. A refusal stops it; the stored figures are then all there is.
+ * card3: `coins` writes coin bets into the places its three list requests leave empty; no pair's figure reads them.
  */
-async function checkLive(pairs: CrossGap[], cash: CashRate | null, deadline = Date.now() + 30000): Promise<{ at: string | null; checked: number; note: string; books?: BookReads }> {
+async function checkLive(pairs: CrossGap[], cash: CashRate | null, deadline = Date.now() + 30000, coins: CoinPlaces | null = null): Promise<{ at: string | null; checked: number; note: string; books?: BookReads }> {
   if (!pairs.length) return { at: null, checked: 0, note: "" };
   if (timeLeft(deadline) < 4000) return { at: null, checked: 0, note: "There was no time left in this run for the live check, so the figures below are the stored ones." };
   const size = (x: unknown) => {
@@ -1025,18 +1028,21 @@ async function checkLive(pairs: CrossGap[], cash: CashRate | null, deadline = Da
   const day = (x: unknown) => (typeof x === "string" && /^\d{4}-\d{2}-\d{2}/.test(x) ? x.slice(0, 10) : null);
   type Side = { bid: number | null; bidSize: number | null; ask: number | null; askSize: number | null; rules: string; closes: string | null; early: boolean; rate: number; buyYes: Level[] | null; buyNo: Level[] | null };
   const kalshi = new Map<string, Side>();
-  const k = await getJson(`${KALSHI}/markets?limit=100&tickers=${pairs.map((pair) => encodeURIComponent(pair.ids.kalshi)).join(",")}`, Math.min(12000, timeLeft(deadline)));
+  const ownK = new Set(pairs.map((pair) => pair.ids.kalshi)), ownP = new Set(pairs.map((pair) => pair.ids.polymarket));
+  const k = await getJson(`${KALSHI}/markets?limit=100&tickers=${[...pairs.map((pair) => pair.ids.kalshi), ...(coins?.fill("kalshi", [...ownK]) ?? [])].map(encodeURIComponent).join(",")}`, Math.min(12000, timeLeft(deadline)));
   if (isRefusal(k.status)) return { at: null, checked: 0, note: k.status === 429 && (k as { skipped?: boolean }).skipped ? "Kalshi refused a request a short while ago and is not asked again until that has cooled off, so the figures below are the stored ones." : "Kalshi refused the live check, so the figures below are the stored ones." };
   if (k.status !== 200 || !Array.isArray((k.body as { markets?: unknown } | null)?.markets)) return { at: null, checked: 0, note: "Kalshi did not answer the live check in time, so the figures below are the stored ones." };
   for (const m of (k.body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? []) {
     if (m.status !== "active" && m.status !== "open") continue;
+    coins?.hear("kalshi", String(m.ticker), { bid: unit(m.yes_bid_dollars), ask: unit(m.yes_ask_dollars), bidSize: size(m.yes_bid_size_fp) || null, askSize: size(m.yes_ask_size_fp) || null });
+    if (!ownK.has(String(m.ticker))) continue;
     kalshi.set(String(m.ticker), { bid: unit(m.yes_bid_dollars), bidSize: size(m.yes_bid_size_fp) || null, ask: unit(m.yes_ask_dollars), askSize: size(m.yes_ask_size_fp) || null, rules: [m.rules_primary, m.rules_secondary].filter((x) => typeof x === "string" && x).join(" "), closes: day(m.close_time), early: m.can_close_early === true, rate: 0.07, buyYes: null, buyNo: null });
   }
-  const g = await getJson(`${POLYMARKET}/markets?limit=100&${pairs.map((pair) => `id=${encodeURIComponent(pair.ids.polymarket)}`).join("&")}`, Math.min(12000, timeLeft(deadline)));
+  const g = await getJson(`${POLYMARKET}/markets?limit=100&${[...pairs.map((pair) => pair.ids.polymarket), ...(coins?.fill("polymarket", [...ownP]) ?? [])].map((id) => `id=${encodeURIComponent(id)}`).join("&")}`, Math.min(12000, timeLeft(deadline)));
   if (isRefusal(g.status)) return { at: null, checked: 0, note: "Polymarket refused the live check, so the figures below are the stored ones." };
   if (g.status !== 200 || !Array.isArray(g.body)) return { at: null, checked: 0, note: "Polymarket did not answer the live check in time, so the figures below are the stored ones." };
-  const token = new Map<string, string>();
-  const poly = new Map<string, Side>();
+  const token = new Map<string, string>(), tokenOfCoin = new Map<string, string>();
+  const poly = new Map<string, Side>(), coinSide = new Map<string, Side>();
   for (const m of Array.isArray(g.body) ? (g.body as Array<Record<string, unknown>>) : []) {
     if (m.closed === true || m.active === false) continue;
     let tokens: unknown = m.clobTokenIds;
@@ -1045,19 +1051,20 @@ async function checkLive(pairs: CrossGap[], cash: CashRate | null, deadline = Da
     } catch {
       tokens = null;
     }
-    if (Array.isArray(tokens) && tokens[0]) token.set(String(tokens[0]), String(m.id));
+    const mine = ownP.has(String(m.id));
+    if (Array.isArray(tokens) && tokens[0]) (mine ? token : tokenOfCoin).set(String(tokens[0]), String(m.id));
     const rate = polymarketRate(m);
     // A fee schedule the site cannot cost (exponent other than 1) leaves the pair unchecked rather than costed wrongly.
     if (rate == null) continue;
-    poly.set(String(m.id), { bid: unit(m.bestBid), bidSize: null, ask: unit(m.bestAsk), askSize: null, rules: typeof m.description === "string" ? m.description : "", closes: day(m.endDate), early: false, rate, buyYes: null, buyNo: null });
+    (mine ? poly : coinSide).set(String(m.id), { bid: unit(m.bestBid), bidSize: null, ask: unit(m.bestAsk), askSize: null, rules: typeof m.description === "string" ? m.description : "", closes: day(m.endDate), early: false, rate, buyYes: null, buyNo: null });
   }
   // The books give every price level with the size standing at it, and a fresher price than the listing.
   if (token.size && timeLeft(deadline) > 3000) {
-    const res = await fetchJson("https://clob.polymarket.com/books", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify([...token.keys()].map((id) => ({ token_id: id }))), timeoutMs: Math.min(10000, timeLeft(deadline)) });
+    const res = await fetchJson("https://clob.polymarket.com/books", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify([...token.keys(), ...tokenOfCoin.keys()].map((id) => ({ token_id: id }))), timeoutMs: Math.min(10000, timeLeft(deadline)) });
     const books = res.status === 200 ? (res.body as Array<{ asset_id?: string; bids?: Array<{ price: string; size: string }>; asks?: Array<{ price: string; size: string }> }> | null) : null;
     for (const book of Array.isArray(books) ? books : []) {
-      const id = token.get(String(book.asset_id ?? ""));
-      const side = id ? poly.get(id) : null;
+      const asset = String(book.asset_id ?? ""), id = token.get(asset) ?? tokenOfCoin.get(asset);
+      const side = id ? poly.get(id) ?? coinSide.get(id) : null;
       if (!side) continue;
       const levels = (list: Array<{ price: string; size: string }> | undefined) => (list ?? []).map((level) => ({ price: Number(level.price), size: size(level.size) })).filter((level) => level.price > 0 && level.price < 1 && level.size > 0);
       const asks = levels(book.asks).sort((x, y) => x.price - y.price);
@@ -1071,6 +1078,7 @@ async function checkLive(pairs: CrossGap[], cash: CashRate | null, deadline = Da
       side.buyNo = bids.map((level) => ({ price: 1 - level.price, size: level.size }));
     }
   }
+  if (coins) for (const [id, side] of [...poly, ...coinSide]) coins.hear("polymarket", id, { bid: side.bid, ask: side.ask, bidSize: side.bidSize || null, askSize: side.askSize || null });
   const rates = await kalshiRates(pairs.map((pair) => pair.ids.kalshi).filter((id) => kalshi.has(id)), deadline);
   for (const [id, side] of kalshi) side.rate = rates.get(id) ?? 0.07;
   type Way = { cheap: "kalshi" | "polymarket"; yesAsk: number; noBid: number; yesSize: number | null; noSize: number | null };
@@ -1308,7 +1316,7 @@ export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }
  * "yes" on the harder one can be sold for, buying the first and betting against the second pays at least a dollar
  * for less than a dollar. Found in the stored list, then the listed ones are asked of the exchange again.
  */
-async function ladderGaps(sql: Sql, deadline = Date.now() + 15000): Promise<{ gaps: LadderGap[]; checked: number }> {
+async function ladderGaps(sql: Sql, deadline = Date.now() + 15000, coins: CoinPlaces | null = null): Promise<{ gaps: LadderGap[]; checked: number }> {
   const rows = await sql<{ venue: string; id: string; event_id: string; event: string; outcome: string; bid: number; ask: number; url: string; fee_rate: number | null }>`
     select venue, id, event_id, event, outcome, bid, ask, url, fee_rate from bets
     where not exclusive and bid is not null and ask is not null and ask >= bid
@@ -1365,8 +1373,9 @@ async function ladderGaps(sql: Sql, deadline = Date.now() + 15000): Promise<{ ga
   const ids = (venue: string) => [...new Set(listed.filter((gap) => gap.venue === venue).flatMap((gap) => [gap.easy.id, gap.hard.id]))].slice(0, 100);
   const k = ids("kalshi");
   if (k.length && timeLeft(deadline) > 2000) {
-    const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${k.map(encodeURIComponent).join(",")}`, Math.min(10000, timeLeft(deadline)));
-    if (status === 200) for (const m of (body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? []) if (m && openOnExchange("kalshi", m)) now.set(`kalshi|${String(m.ticker)}`, { bid: unit(m.yes_bid_dollars), ask: unit(m.yes_ask_dollars), bidSize: size(m.yes_bid_size_fp), askSize: size(m.yes_ask_size_fp), rate: storedRate.get(`kalshi|${String(m.ticker)}`) ?? null });
+    const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${[...k, ...(coins?.fill("kalshi", k) ?? [])].map(encodeURIComponent).join(",")}`, Math.min(10000, timeLeft(deadline)));
+    if (status === 200) for (const m of (body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? []) if (m && openOnExchange("kalshi", m)) coins?.hear("kalshi", String(m.ticker), { bid: unit(m.yes_bid_dollars), ask: unit(m.yes_ask_dollars), bidSize: size(m.yes_bid_size_fp), askSize: size(m.yes_ask_size_fp) });
+    if (status === 200) for (const m of (body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? []) if (m && openOnExchange("kalshi", m) && k.includes(String(m.ticker))) now.set(`kalshi|${String(m.ticker)}`, { bid: unit(m.yes_bid_dollars), ask: unit(m.yes_ask_dollars), bidSize: size(m.yes_bid_size_fp), askSize: size(m.yes_ask_size_fp), rate: storedRate.get(`kalshi|${String(m.ticker)}`) ?? null });
   }
   const p = ids("polymarket");
   if (p.length && timeLeft(deadline) > 2000) {
@@ -1565,7 +1574,7 @@ const SAME_BET_LIMIT = 0.1;
  * Both are read from stored quotes, which are hours old, with no knowledge of how many shares stand
  * at those prices. Only rows read within two hours of each other are compared.
  */
-export async function betGaps(sql: Sql, deadline = Date.now() + 40000): Promise<BetGaps> {
+export async function betGaps(sql: Sql, deadline = Date.now() + 40000, coins: CoinPlaces | null = null): Promise<BetGaps> {
   await loadRefusals(sql);
   const rows = (await sql.query(GAP_PAIRS_SQL)) as Array<Record<string, unknown>>;
   const cross: CrossGap[] = [];
@@ -1636,11 +1645,11 @@ export async function betGaps(sql: Sql, deadline = Date.now() + 40000): Promise<
     .sort((a, b) => b.net - a.net)
     .slice(0, 40);
   const [meta] = await sql<{ at: string | null }>`select to_char(max(seen_at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at from bets`;
-  const ladder = await ladderGaps(sql, Math.min(deadline, Date.now() + 12000)).catch(() => ({ gaps: [] as LadderGap[], checked: 0 }));
+  const ladder = await ladderGaps(sql, Math.min(deadline, Date.now() + 12000), coins).catch(() => ({ gaps: [] as LadderGap[], checked: 0 }));
   const listed = cross.slice(0, 60);
   const cash = await cashRate(sql).catch(() => null);
   await seedSeriesRates(sql).catch(() => 0);
-  const live = await checkLive(listed, cash, deadline - 6000).catch((error: unknown) => ({ at: null, checked: 0, note: error instanceof Error ? error.message : "The live check failed." }));
+  const live = await checkLive(listed, cash, deadline - 6000, coins).catch((error: unknown) => ({ at: null, checked: 0, note: error instanceof Error ? error.message : "The live check failed." }));
   await checkFields(fields.filter((field) => field.ids.length <= 60).slice(0, 12), deadline).catch(() => undefined);
   await saveRefusals(sql);
   // Once checked, what can really be locked in decides the order: dollars after both fees, buying down both books,
@@ -1750,8 +1759,11 @@ export async function watchGaps(sql: Sql, deadline = Date.now() + 40000): Promis
   if (timeLeft(deadline) < 10000) return "gaps not checked: too little time left in this run";
   // Two nudges arriving together must not both ask the exchanges.
   if (!(await claim(sql, "gaps-watch", 10))) return "gaps check already running";
-  const gaps = await betGaps(sql, deadline);
+  // card3 (register 2026-12-31-card3-coin-bet-places): the empty places of this check's own requests; null while its switch is off.
+  const coins = await openCoinPlaces(sql);
+  const gaps = await betGaps(sql, deadline, coins);
   await keepValue(sql, "bet-gaps-last", gaps);
+  if (coins) await keepCoinQuotes(sql, coins);
   // audit21: the note says how many of Kalshi's books the check read, so a short read shows in the run's note (in words
   // noteState reads as neither a failure nor a pause: a short read is the check's own budget, not a fault).
   const books = gaps.books ? `, Kalshi books ${gaps.books.read} of ${gaps.books.wanted}${gaps.books.stopped ? ` (the rest on the best price: ${gaps.books.stopped === "refused" ? "after a refusal" : gaps.books.stopped === "pacer" ? "no pacer turn" : "the check's time"})` : ""}` : "";
