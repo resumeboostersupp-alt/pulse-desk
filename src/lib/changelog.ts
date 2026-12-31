@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Bookmakers' lines for every game",
+    changes: [
+      { kind: "feature", text: "Bets on who wins a game can now show what bookmakers say, in one line with its age: \"Bookmakers say about 6 in 10 (read 12 minutes ago).\" It is an outside chance, not ours." },
+      { kind: "data", text: "The site now keeps the line of every game on the bookmakers' lists it already reads, not only the one game it asked about. No request was added." },
+      { kind: "data", text: "Once per question, in the day before a game, the bookmakers' chance is kept beside the exchange's price when both were read within an hour of each other. The first answer is due on 15 May 2027." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Practice cards for Bitcoin and Ether",
     changes: [
       { kind: "feature", text: "Practice cards for daily Bitcoin and Ether bets with 8 to 24 hours left. Each names the coin price to check first, because coins move faster than we look. Untested, so real money reads $0." },

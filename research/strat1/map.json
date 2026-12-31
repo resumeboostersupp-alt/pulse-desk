@@ -1,6 +1,6 @@
 {
- "upTo": "2026-12-31-card1-coin-cards-forward",
- "onTheMap": 374,
+ "upTo": "2026-12-31-kpm166-game-lines-forward",
+ "onTheMap": 375,
  "markets": [
   {
    "id": "large",
@@ -4651,7 +4651,7 @@
     "fair": 18,
     "fragile": 2,
     "unfair": 9,
-    "live": 64,
+    "live": 65,
     "notrun": 7
    },
    "strategies": [
@@ -5105,6 +5105,11 @@
     ],
     [
      "2026-12-31-kpm157-shown-buys-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-31-kpm166-game-lines-forward",
      "live",
      "An outside source against the price"
     ],

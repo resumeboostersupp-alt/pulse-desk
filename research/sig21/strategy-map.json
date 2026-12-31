@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-31-card1-coin-cards-forward",
- "entries": 796,
- "strategies": 374,
+ "upTo": "2026-12-31-kpm166-game-lines-forward",
+ "entries": 798,
+ "strategies": 375,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 10,
   "described": 106,
-  "rule": 197
+  "rule": 198
  },
  "counts": {
   "passed": 22,
@@ -9854,6 +9854,16 @@
     [
      "2026-12-31-kpm157-shown-buys-forward",
      "after",
+     "running"
+    ],
+    [
+     "2026-12-31-kpm166-game-lines-forward",
+     "after",
+     "running"
+    ],
+    [
+     "2026-12-31-kpm166-game-lines-forward",
+     "score",
      "running"
     ]
    ]
