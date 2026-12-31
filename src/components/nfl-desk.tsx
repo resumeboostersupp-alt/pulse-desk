@@ -369,7 +369,7 @@ function Record({ view }: { view: NflDeskView }) {
       <Fold summary="Forward record from week 14 of 2026" hint={f ? `${f.graded} graded, filling in` : "not read"} className="border-t border-border">
         {f ? (
           <p className="text-sm">
-            {whole(f.written)} games written before kickoff; {whole(f.graded)} graded ({whole(f.withMarket)} with a market price). Log loss so far: model {num(f.modelLogLoss, 3)}, market {num(f.marketLogLoss, 3)}. Filling in: nothing is decided until {f.need} graded games or the end of the 2027 regular season.
+            {whole(f.written)} games written before kickoff; {whole(f.graded)} graded ({whole(f.withMarket)} with a market price). {NO_SCORE} The answer comes at {f.need} graded games or the end of the 2027 regular season.
             {" "}<span title={`Register ${CLV_ID}`}>{clvLine(f.clv)}</span>
           </p>
         ) : (
@@ -380,29 +380,9 @@ function Record({ view }: { view: NflDeskView }) {
         {view.anchoredForward ? (
           <div className="space-y-2">
             <p className="text-sm">
-              {whole(view.anchoredForward.written)} games written before kickoff; {whole(view.anchoredForward.graded)} graded, {whole(view.anchoredForward.moved)} where it differed from the market. Log loss so far: market-anchored {num(view.anchoredForward.anchoredLogLoss, 3)}, market {num(view.anchoredForward.marketLogLoss, 3)}; Brier {num(view.anchoredForward.anchoredBrier, 3)} against {num(view.anchoredForward.marketBrier, 3)} (lower is better). Filling in: nothing is decided until {view.anchoredForward.need} graded games or {view.anchoredForward.judgeDate}.
+              {whole(view.anchoredForward.written)} games written before kickoff; {whole(view.anchoredForward.graded)} graded, {whole(view.anchoredForward.moved)} where it differed from the market. {NO_SCORE} The answer comes at {view.anchoredForward.need} graded games or on {view.anchoredForward.judgeDate}.
               {" "}<span title={`Register ${CLV_ID}`}>{clvLine(view.anchoredForward.clv)}</span>
             </p>
-            {view.anchoredForward.graded > 0 && (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[360px] text-left text-sm">
-                  <thead className="text-xs text-muted">
-                    <tr>
-                      <th className="py-1 pr-3 font-normal">Chance band</th>
-                      <th className="py-1 text-right font-normal">Games, said, happened</th>
-                    </tr>
-                  </thead>
-                  <tbody className="font-mono text-xs">
-                    {view.anchoredForward.bands.filter((b) => b.n > 0).map((b) => (
-                      <tr key={b.from} className="border-t border-border">
-                        <td className="py-1 pr-3 font-sans">{Math.round(b.from * 100)}–{Math.round(b.to * 100)}%</td>
-                        <td className="py-1 text-right">{b.n} · {pct(b.said)} · {pct(b.happened)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
           </div>
         ) : (
           <p className="text-sm text-muted">The forward record could not be read just now.</p>
@@ -427,6 +407,9 @@ function Record({ view }: { view: NflDeskView }) {
   );
 }
 
+/** tests3: a test that is still open shows counts, never its running score: a score read early invites stopping early. */
+const NO_SCORE = "No score is shown while the test is open.";
+
 /** "How far to trust each number": the market, the two models, each with its test status and its record so far. */
 function TrustCard({ view }: { view: NflDeskView }) {
   const r = nflGameResults;
@@ -450,13 +433,13 @@ function TrustCard({ view }: { view: NflDeskView }) {
         {row(
           "Frozen game model",
           <Pill tone={MODEL_PASSED ? "up" : "down"} dot>{MODEL_PASSED ? "passed" : "tested: lost to the market"}</Pill>,
-          `Elo, EPA per play, rest, travel and quarterback changes. On the same ${whole(r.games)} games its log loss was ${num(r.overall.model.logLoss, 3)} against the market's ${num(r.overall.market.logLoss, 3)} (lower is better). Forward from week 14 of 2026: ${f ? `${whole(f.graded)} graded, model ${num(f.modelLogLoss, 3)} vs market ${num(f.marketLogLoss, 3)}` : "not read"}; nothing decided until ${f?.need ?? 400} games.`,
+          `Elo, EPA per play, rest, travel and quarterback changes. On the same ${whole(r.games)} games its log loss was ${num(r.overall.model.logLoss, 3)} against the market's ${num(r.overall.market.logLoss, 3)} (lower is better). Forward from week 14 of 2026: ${f ? `${whole(f.graded)} graded` : "not read"}; the answer comes at ${f?.need ?? 400} games.`,
         )}
         {row(
           "Market-anchored figure",
           <Pill tone="muted" dot>being tested</Pill>,
           af
-            ? `The market's chance moved at most 5 points for quarterback changes, starters out, rest, travel and weather. ${whole(af.graded)} ${af.graded === 1 ? "game" : "games"} graded so far: log loss ${num(af.anchoredLogLoss, 3)} against the market's ${num(af.marketLogLoss, 3)}, Brier ${num(af.anchoredBrier, 3)} against ${num(af.marketBrier, 3)}. Nothing decided until ${af.need} games or ${af.judgeDate}.`
+            ? `The market's chance moved at most 5 points for quarterback changes, starters out, rest, travel and weather. ${whole(af.graded)} ${af.graded === 1 ? "game" : "games"} graded so far. ${NO_SCORE} The answer comes at ${af.need} games or on ${af.judgeDate}.`
             : "Its forward record could not be read just now.",
         )}
       </ul>

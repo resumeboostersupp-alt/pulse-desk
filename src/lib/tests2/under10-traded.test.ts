@@ -35,9 +35,11 @@ test("the same-close averages are the rerun's, lower than the published ones, an
 });
 
 test("one plain line says what the pages used to say and why it changed", () => {
-  assert.match(U.earlierLine("A"), /as they really traded\. Before 2026-12-29 this page said the average was 1\.5% from the next open against 0\.6% .* changed by later share splits and merges\.$/);
-  assert.match(U.earlierLine("B"), /was 2\.2% from the next open against 0\.6%/);
-  assert.match(U.EARLIER_BOTH, /1\.5% for list A, 2\.2% for list B, 0\.6% for any cheap stock/);
+  assert.match(U.earlierLine("A"), /as they really traded\. Before 2026-12-29 this page said an average gain of 1\.5%, against 0\.6% for any cheap stock, when bought at the next open .* changed by later share splits and merges\.$/);
+  assert.match(U.earlierLine("B"), /gain of 2\.2%, against 0\.6%/);
+  assert.match(U.EARLIER_BOTH, /1\.5% for list A, 2\.2% for list B and 0\.6% for any cheap stock/);
+  // tests3: short enough for a phone, no sentence over 35 words.
+  for (const l of [U.earlierLine("A"), U.earlierLine("B"), U.EARLIER_BOTH]) for (const q of l.split(/\.\s/)) assert.ok(q.split(/\s+/).length <= 35, q);
   assert.match(U.TRADED_NOTE, /list A averages 0\.3%, list B 1\.1% and any cheap stock 0\.1%, and the leads on 30% rises are 6\.0 and 6\.8 points\. The verdict stands\./);
   const h = armBHistory(U.under10NextOpen as unknown as Rescore, null)!;
   assert.match(h.ranges, /average \+1\.1% against \+0\.1%/);

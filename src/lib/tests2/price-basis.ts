@@ -5,11 +5,12 @@
 // Why it matters: saved share prices are changed by every split that came later. A gain between two days does not mind.
 // A price LEVEL does ("$5 or more", "$1 to $10", a cost by price band): a stock that traded at $0.40 and later merged its
 // shares 1 for 20 stands in the file at $8. Such a study picks some stocks nobody could have picked that day.
-export type Basis = "as traded" | "no price level" | "later splits" | "not a share price" | "not a gain";
+export type Basis = "as traded" | "no price level" | "later splits" | "later splits, measured" | "not a share price" | "not a gain";
 export const BASIS_WORDS: Record<Basis, string> = {
   "as traded": "stocks were chosen on prices as they traded on the day",
   "no price level": "share or fund prices with later splits taken out, and no stock was chosen or charged by its price level, so later splits change nothing",
   "later splits": "stocks were chosen or charged by a price level read on prices later splits had moved; the size of the error has not been measured for this study",
+  "later splits, measured": "stocks were chosen by a price level read on prices later splits had moved; the same rules were run again on prices as they traded, and the pages show both figures",
   "not a share price": "bets, coins, futures, currencies or weather: there are no share splits",
   "not a gain": "its averages are errors, sizes or shares, not gains",
 };
@@ -19,11 +20,13 @@ export const PRICE_BASIS: Record<string, { basis: Basis; why: string }> = Object
   ...of("as traded", "its $5 rule undoes later splits", "picks-engine-results picks-models-results"),
   ...of("as traded", "its $5 floor is the traded close", "buys3/results buys5/results buys11/results sig25/results"),
   ...of("as traded", "its price floor and its cost by price read the close as it stood that day", "trends/turns-pay-results"),
-  ...of("later splits", "the $1 and $10 lines; the pages show the rerun in tests2/under10-traded.ts and read only the verdicts here", "cheap-stocks-results m6-next-open-results m7-vol-matched-results"),
-  ...of("later splits", "a $5 floor on the learn panel's closes, which stand on today's share count (2026-12-27-buys2-traded-close-addendum says why that is wrong)", "buys1/results"),
+  ...of("later splits, measured", "the $1 and $10 lines; the pages show the rerun in tests2/under10-traded.ts and read only the verdicts here", "cheap-stocks-results m6-next-open-results m7-vol-matched-results"),
+  ...of("later splits", "a $5 floor on the learn panel's closes, which stand on today's share count (2026-12-27-buys2-traded-close-addendum says why that is wrong). The shown BUY's test and the plain BUY were run again on traded prices by tests3 and stand beside it; its 47 splits by kind and its formula check were not", "buys1/results"),
+  ...of("later splits, measured", "a $5 floor on split-adjusted closes; run again in 2026-12-31-tests3-older-buy-and-swing-on-traded-prices", "swing-results"),
+  ...of("as traded", "tests3's reruns: every price line read on prices as they traded", "tests3/traded-results"),
   ...of("later splits", "a $1 floor and a 1% cost under $5, on closes on today's share count", "buys4/results learn/learn2-results learn/learn3-results learn/learn3-c-results learn/learn5-results learn/learn5-robust-results learn/learn6-results learn/learn8-results learn/wl-model-results learn/wl-challenger-results models5-b-results"),
   ...of("later splits", "a $1 or $5 floor on closes on today's share count", "ratings5/edge-results ratings6/results"),
-  ...of("later splits", "a $5 floor on split-adjusted closes", "swing-results swing2-results bb-squeeze-results catboll/bb-break-results"),
+  ...of("later splits", "a $5 floor on split-adjusted closes", "swing2-results bb-squeeze-results catboll/bb-break-results"),
   ...of("later splits", "a $1 floor on split-adjusted closes", "squeeze-results squeeze-v2-results squeeze-v3-results explosive-results explosive-v2-results explosive-v3-results explosive4-results explosive-closes-results explosive-contraction-results m9-explosive4-ablation-results drivers-results drivers-readings-results ticker-header-results exploder-exits-results catalyst-study-results"),
   ...of("later splits", "a cost by price band on split-adjusted prices", "m8-squeeze-vol-matched-results"),
   ...of("later splits", "one of its marks is a price under $10", "model-upgrade-results"),

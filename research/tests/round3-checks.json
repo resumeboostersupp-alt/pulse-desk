@@ -1,0 +1,4937 @@
+{
+ "about": "Round 3 of 10, the right answer key. One line an entry, to join with ledger-of-checks.json by id.",
+ "entries": [
+  {
+   "id": "2026-11-30-published-signals",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-11-30-likelier-side",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-11-30-fund-entry-exit",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-11-30-pullback-repeat",
+   "checks": {
+    "3": "not checked, because it was set aside and nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-11-30-pullback-corrected",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-01-short-horizon-signals",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-01-bet-trend-attention",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-01-better-than-price",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-01-polymarket-shrink",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-01-polymarket-cheap-yes",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-01-cheap-yes-forward",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-01-field-coherence",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-01-turn-of-month",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-01-derisking-matched-risk",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-01-lowvar-alpha",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-01-accuracy-audit",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-01-below-line-swing",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-01-check-flip-chance",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-01-volshare-episodes",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-01-cut-winners",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-01-deep-break-exit",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-01-trend-age",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-01-ten-month-fresh-markets",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-01-century-trend-yearly",
+   "checks": {
+    "3": "not checked, because it was set aside and nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-01-walkforward-family",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-outside-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-02-kalshi-longshot-fills",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-02-weather-bias-correction",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-02-archive-calibration-atlas",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-archive-discover-confirm",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-archive-same-question",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-swing-size-forecast",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-range-calibration",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-options-implied-swing",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-portfolio-comovement",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-xasset-swing-within",
+   "checks": {
+    "3": "not checked, because it was set aside and nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-02-xasset-flip-recal",
+   "checks": {
+    "3": "not checked, because it was set aside and nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-02-xasset-comovement-record",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-xasset-comovement-discover-confirm",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-xasset-swing-within-v2",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-xasset-flip-recal-v2",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-levels-fill-odds",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-levels-wait-or-now",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-stock-fund-range-repair",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-02-stock-weekly-ranges",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-devig-method",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-earnings-week-swing",
+   "checks": {
+    "3": "not checked, because it was set aside and nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-02-fomc-week-swing",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-polymarket-onchain-atlas",
+   "checks": {
+    "3": "not checked, because it was set aside and nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-02-bet-price-range",
+   "checks": {
+    "3": "not checked, because it was set aside and nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-02-live-scorecard-tier-test",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-our-pick-rule",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-02-weather-corrected-pick-hit",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-02-mortgage-treasury-conditional",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-02-props-sportsbook-line",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-02-props-model-gate",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-02-gas-weekly-3day",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-02-cheap-stock-jump",
+   "checks": {
+    "3": "checked in round 2: run again on prices as they traded; both figures are on the page"
+   }
+  },
+  {
+   "id": "2026-12-02-weather-forward-nbm",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-02-cheap-growth-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-02-options-unusual-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-02-model-stock-portfolio",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-entry-open-or-close",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-entry-all-at-once-or-spread",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-entry-after-earnings-gap",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-exploder-anatomy",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-exploder-score-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-02-exploder-exit-rules",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-02-picks-engine",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-price-target-12m",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-rule-sweep",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-02-earnings-beat",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-05-options-lean-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-05-breakout-rules-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-05-breakout-rules-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-05-nfl-game-model-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-05-nfl-game-model-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h1-days-to-cover",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h2-dtc-catalyst-rvol-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h3-otm-calls-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h4-dealer-delta-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h5-gap-rvol-daily",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h5-gap-rvol-5min-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h6-max-effect",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h8-crypto-flush-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-h8-crypto-flush-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-06-h9-maker-taker-split",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-06-h10-gap-sightings",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-06-cross-venue-lead-lag",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-06-large-trade-imbalance",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-06-paper-market-making",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-06-sentiment-agreement-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-06-nfl-game-anchored-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-06-explosive-board-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-06-indicator-direction-baselines",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-catalyst-range-coverage",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-catalyst-window-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-big-calls-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-props-usage-matchup-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-squeeze-setup-history",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-07-squeeze-watch-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-crypto-orderflow-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-after-hours-to-open-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-after-hours-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-drivers-ensemble-history",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-07-drivers-ensemble-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-crypto-drivers-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-crypto-drivers-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-catalyst-size-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-catalyst-size-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-squeeze-v2-history",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-07-squeeze-v2-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-buying-windows-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-explosive-v2-history",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-07-explosive-v2-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-explosive-lifecycle-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-cheap-accel-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-sentiment-gauges-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-headline-tone-v2-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-attention-accel-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-news-press-events-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-unusual-clusters-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-options-ivrank-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-options-unusual-strikes-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-options-skew-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-options-gex-range-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-congress-trades-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-congress-trades-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-drivers-readings-history",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-07-drivers-readings-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-pm-price-ladder-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-pm-source-vs-mid-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-sources-worldbank-fx",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-sources-owid-commodities",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-sec-fundamentals-history",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-picks-engine-harness",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-outlook-5d-harness",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-combined-passed-signals-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-sports-exchange-favourites-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-buying-windows-tiers-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-crypto-dev-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-crypto-dev-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-dfs-projection-vs-salary-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-explosive-v3-history",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-07-explosive-downside-history",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-07-explosive-assets-history",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-07-pead-history",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-07-congress-clusters-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-congress-fast-filers-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-congress-sells-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-congress-member-persistence-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-commodity-shock-headlines-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-squeeze-rebuilt-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-drivers-weighted-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-ticker-header-readings-history",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-07-congress-self-directed-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-big-move-either-way-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-picks-boosted-trees-holdout",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-combined-regime-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-explosive-direction-vote-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-explosive-direction-logit-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-explosive-direction-commodity-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-nfl-role-news-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-nfl-role-news-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-history-extremes",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-history-seasonality",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-history-lead-lag",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-history-crypto-weekend",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-history-signals-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-07-catalyst-size-partb-net",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-squeeze-rebuilt-placebo-v2",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-07-explosive-direction-trend-agree-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-08-catalyst-size-vs-implied-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-survivor-free-rules-history",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-kalshi-dear-maker-tapes-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-swing-scores-vs-implied-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-coverage-spike-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-swing-setups-history",
+   "checks": {
+    "3": "checked: 60 of 60 trades shown on the site agree in exit day, ending, result and lead over SPY; its $5 line was run again on prices as they traded by two programs, and its verdict stands"
+   }
+  },
+  {
+   "id": "2026-12-08-swing-setups-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-07-earnings-realized-vs-implied",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-10-earnings-announcement-premium",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-12-finra-short-volume",
+   "checks": {
+    "3": "not checked, because it was set aside and nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-14-weekly-industry-adj-reversal",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-24-dividend-initiations",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-01-weather-prob-vs-price",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-02-industry-momentum",
+   "checks": {
+    "3": "not checked, because it was set aside and nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-03-coin-xs-momentum",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-04-crypto-carry-crash",
+   "checks": {
+    "3": "not checked, because it was set aside and nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-05-sportsbook-consensus-vs-exchange",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-06-iv-spread",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-08-longshot-by-category-horizon",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-09-pre2001-osap-composite",
+   "checks": {
+    "3": "not checked, because it was set aside and nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-11-opportunistic-insider-buys",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-13-weather-intraday-observed",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-15-vol-managed-exposure",
+   "checks": {
+    "3": "not checked, because it was set aside and nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-16-implied-borrow",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-17-fx-carry",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-18-commodity-basis",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-19-cot-hedging-pressure",
+   "checks": {
+    "3": "not checked, because it was set aside and nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-20-fed-futures-vs-kalshi",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-21-stress-conditioned-ranges",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-22-cpi-nowcast-vs-kalshi",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-23-crypto-threshold-options-implied",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-sig-25-country-etf-value-momentum",
+   "checks": {
+    "3": "not checked, because it was set aside and nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-08-squeeze-v3-direction-history",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-08-squeeze-v3-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-favourite-longshot-bands-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-late-favourite-drift-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-nfl-injury-benefit-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-m4-vol-forecast-history",
+   "checks": {
+    "3": "not checked, because it was set aside and nothing rests on it"
+   }
+  },
+  {
+   "id": "2026-12-08-m4-direction-once-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-08-explosive4-stocks-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-08-explosive4-assets-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-08-explosive4-coins-vs-implied-history",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-08-explosive4-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-explosive4-implied-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-bm-flags-crypto-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-bm-flags-fed-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-bm-flags-econ-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-bm-flags-weather-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-bm-flags-sports-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-sw2-families-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-08-sw2-flagship-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-08-sw2-checklist-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-08-sw2-ensemble-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-08-sw2-ensemble-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-sw2-horizons-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-08-revgrowth-a-keeps-growing-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-08-revgrowth-b-keeps-pace-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-08-revgrowth-c-next-quarter-range-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-08-revgrowth-d-year-ahead-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-08-revgrowth-extras-history",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-revgrowth-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-explosive-board-forward-v2",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-picks-bets-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-picks-movers-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-picks-coins-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-picks-stocks-monthly-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-bet-media-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-s4-weather-observed-in-reference",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-s4-nbm-percentiles",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-s4-extra-forecasts",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-s4-eia-retail-gasoline",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-s4-global-temperature",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-08-s4-cfb-reference",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-09-tiingo-rule-sweep-sample",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-09-tiingo-explosive4-bars-survivor-audit",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-09-unlock-tomorrow-forecast",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-09-bet-media-forward-v2",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-12-sw2-ensemble-forward-v2",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-12-congress-lean-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-12-congress-lean-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-12-confluence-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-12-devig-two-way-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-12-bet-outside-view-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-12-bet-outside-view-history",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-13-bet-media-forward-v3",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-12-bestbets-lockin-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-12-bestbets-outside-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-12-bestbets-model-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-12-bestbets-saving-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-12-bestbets-divergence-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-12-shortage-tightness-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-12-shortage-tightness-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-12-shortage-producers-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-13-datafound-j1-filing-reaction",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-13-datafound-j5-halts-descriptive",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-12-m5-conformal-stocks-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-12-m5-conformal-assets-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-12-m5-conformal-price-12m-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-12-m5-calibration-weather-history",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-12-m5-shown-ranges-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-12-m5-conformal-stocks-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-12-m5-chance-table-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-12-m5-btc15-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-13-m5-drawer-horizons-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-13-m5-btc15-vs-exchange-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-13-m5-conformal-assets-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-13-m5-vol-panel-history",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-13-m5-regime-history",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-13-m5-ranker-history",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-13-m5-commodity-hp-history",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-13-m5-stage-b-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-13-m5-vol-forward-pages",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-13-catalysts4-event-study",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-13-catalysts4-after-the-news",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-13-catalysts4-explode-next-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-12-sentiment3-media-score-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-12-sentiment3-expert-blend-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-13-sentiment3-disagreement-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-13-sentiment3-analyst-trend-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-13-sentiment3-priced-in-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-12-u10explode-ground-rules",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-12-explosive-top10-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-13-under10-setup-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-13-explosive4-audit-and-volatility-rescore",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-13-explosive4-contraction-ablation",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-13-explosive-fuel-spark-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-bet-media-forward-v4",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-commodity-producer-next-day",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-index-yield-range-coverage",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-bet-media-forward-v5",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-bb-squeeze-expansion-history",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-14-bb-squeeze-direction-history",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-14-catalysts5-explosion-precursors-history",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-catalysts5-setup-lift-history",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-catalysts5-calendar-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-catalysts5-precursors-control-addendum",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-14-catalysts5-onset-day-addendum",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-14-catalysts5-data-addendum",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-14-bet-media-forward-v6",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-m6-next-open-rescore",
+   "checks": {
+    "3": "checked in round 2: run again on prices as they traded; both figures are on the page"
+   }
+  },
+  {
+   "id": "2026-12-14-m6-commodity-direction-roll-clean-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-cross-venue-match-precision",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-sentiment4-bet-stance-model",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-14-sentiment4-bet-leadlag",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-sentiment4-bet-gap",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-sentiment4-mood-calibration",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-sentiment4-asset-stance-model",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-14-sentiment4-asset-ic",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-sentiment4-event-study",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-weather-correction-cli-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-m6-register-wide-fdr",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-14-explosive-closes-only",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-filings-a1-lazy-prices-daily",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-filings-a2-lazy-prices-long",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-filings-b1-event-flags",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-filings-b2-guidance",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-filings-c1-fundamental-sorts",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-filings-d1-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-filings-e1-composite-candidate",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-14-filings-d1-forward-rows-addendum",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-14-filings-size-addendum",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-14-m7-cheap-arms-vol-matched",
+   "checks": {
+    "3": "checked in round 2: run again on prices as they traded; both figures are on the page"
+   }
+  },
+  {
+   "id": "2026-12-14-m7-cheap-arms-survivor-free",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-m7-forward-judge-day-ny",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-14-smalldeals-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-m8-squeeze-rebuilt-vol-matched",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-14-m8-forward-size-vol-companions",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-12-dividend-safety-cut-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-12-dividend-portfolios-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-m9-explosive4-earnings-short-ablation",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-14-m9-sw2-ensemble-vol-companion",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-m9-catalysts5-vol-companion",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-m9-live-vs-history-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-14-filings-f1-tone",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-smalldeals-firm-machine-labels",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-14-smalldeals-keyword-discovery",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-14-media5-lean-next-move",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-signals1-indicator-rule-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-bets5-verdict-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-media6-scorer",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-14-media6-entity-features-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-value1-value-score-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-19-catboll-squeeze-volume-break-history",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-19-sources2-onchain-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-14-learn1-wl-model-history",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-14-learn1-wl-model-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-learn1-wl-model-history-spy-addendum",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-14-learn1-wl-model-history-spy-addendum-2",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-19-learn1-wl-challenger-a1-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-19-learn1-wl-challenger-a2-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-19-learn1-wl-promotion-rule",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-19-learn1-wl-challenger-b-survivorship",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-19-learn1-wl-challenger-value-ranking",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-19-learn2-a2-rerun-fixed-export",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-19-learn2-wl-trade-less-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-19-bets6-ladder-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-20-screener2-wide-indicator-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-20-learn2-laggard-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-20-bets7-history-v2-backtest",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-20-bets7-time-decay-backtest",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-20-learn3-second-source-rerun",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-20-learn3-laggard-where",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-20-learn3-asset-trend",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-20-bets8-history-v2-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-20-bets8-time-decay-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-20-bets8-history-v3-backtest",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-20-learn3-event-family",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-20-learn3-combined-score",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-20-media7-scorer-v4",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-20-media7-pdufa-runup-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-20-screener3-wide-60-describe",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-20-screener3-opportunities-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-20-value1-value-score-forward-december-marks",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-20-value1-value-score-forward-common-shares-only",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-21-screener4-best-buys-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-20-nfl2-qb-starter-from-play-by-play",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-20-learn5-wl-refit-repaired-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-20-learn5-wl-promotion-rule",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-20-learn5-chance-recalibration-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-20-learn5-best-buy-formula",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-20-learn5-formula-robustness",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-20-lists1-scan-lists-common-shares-only",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-21-tabs20-history-price-screen",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-21-accuracy2-nfl-closing-line-value",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-21-learn6-champion-on-screened-export",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-21-learn6-signal-inputs-challenger",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-21-learn6-bets-why-study",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-21-learn7-quality-value-challenger",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-21-learn7-bets-mark-fill-study",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-21-audit1-dividend-marks-impossible-excluded",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-21-signals1-best-buys-formula-challenger",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-21-signals1-indicator-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-21-signals1-empty-session-not-recorded",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-21-formulas1-sentiment4-session-close",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-21-formulas1-cboe-sessions-calendar",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-21-ratings2-wide-unread-session",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-21-pipeline7-scan-store-by-session",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-21-pipeline7-screener-newest-read",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-21-bets11-mark-fill-floored-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-21-bets11-nfl-exchange-closing-line",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-21-ratings2-opportunities-unread-session",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-21-ratings2-scan-stock-label-closes",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-21-pipeline7-split-basis-nearer",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-21-ratings2-undervalued-sell-other-listings",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-21-ratings2-formula-tied-chances",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-21-pipeline8-early-read-second-source",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-21-learn8-formula-fair-ties",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-21-learn8-rating-base-rates",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-21-learn8-edge-scan",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-21-learn8-edge-scan-early-look",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-21-pipeline9-previous-session-close",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-21-pipeline9-holes-and-repeats",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-21-pipeline10-dropped-days",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-21-pipeline11-share-basis",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-22-pipeline12-same-day-shares",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-22-ratings4-union-long-store-wins",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-22-ratings4-buy-challengers-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-22-ratings4-newest-jump-not-rated",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-22-ratings5-edge-family",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-22-ratings5-insider-cluster-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-22-ratings5-survivorship-measure",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-22-ratings5-before-costs-breakeven",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-22-sentiment5-btc-fund-flows-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-22-formulas2-one-session-spike-not-a-price",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-22-formulas2-uncertain-copy-and-sub-cent-rows",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-22-formulas2-crowd-gap-clustered",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-22-ratings6-lag-short-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-22-ratings6-lag-short-attack",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-22-ratings6-dividend-family",
+   "checks": {
+    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+   }
+  },
+  {
+   "id": "2026-12-22-ratings6-forward-graders",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-22-sentiment5-inputs-fresh-and-matched",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-22-bets13-kalshi-dear-maker-recorder-rules",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-22-bets13-coverage-spike-grader-readings",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-22-outside1-ladder-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-22-outside1-ladder-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-22-sentiment6-matching-and-asof",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-22-outside2-class-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-22-outside2-matcher-corpus",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-22-outside2-view-history-age-split",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-22-outside2-ladder-forward-versions",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-22-datacheck2-one-basis-one-payment",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-22-datacheck2-pair-keys-once",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-22-sentiment7-no-lean-and-v3",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-22-sentiment7-live-record",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-22-sentiment7-event-score-change",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-22-sentiment7-bet-stance-lead-or-follow",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-22-sentiment7-corpus-pool-widened",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-22-outside3-corpus-as-drawn",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-22-outside3-combination",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-22-outside3-disagreement",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-22-outside3-edge-check",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-22-outside3-live-record-display",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-22-outside3-v3-measure",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-23-bets14-stance-first-seen-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-23-bets14-stance-first-seen-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-23-bets14-stance-model-key-amendment",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-23-models8-bet-pick-pooled-held-out",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-23-models8-bet-pick-recalibrated-held-out",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-23-models8-btc15-recalibrated-held-out",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-23-models8-challengers-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-23-models8-wl-chance-shrunk-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-23-models8-live-scorecard-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-23-ownerdec1-weather-pick-price-amendment",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-23-weak1-stance-fast-entry-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-23-weak1-stance-fast-entry-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-23-sig1-laggard-dollar-volume",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-23-sig1-insider-cluster-dollar-volume",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-23-sig1-insider-evidence-known-by-close",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-23-weak2-stance-maker-entry-history",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-23-weak2-stance-maker-entry-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-23-weak2-bet-input-age-read",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-23-sig2-pack-label-splits",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-23-sig2-liquid-five-volumes",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-23-sig2-best-tier-a-session",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-23-sig2-unlabelled-last-close-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-23-sig2-sig12-scoring-choices",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-23-audit16-gap-sightings-field-fee",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-24-weak3-weather-pick-own-amendment",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-24-weak3-pick-gap-why-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-24-weak3-weather-sharpened-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-24-weak3-props-stat-recalibrated-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-23-sig3-record-liquidity-basis",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-23-sig3-tier-a-board-sessions",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-23-sig3-laggard-list-in-force",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-23-sig3-squeeze-si-known-by-close",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-24-sig3-own-cost-reread",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-24-sig3-family-placebo-gross-one-sided",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-24-weak4-weather-observed-today-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-24-weak4-props-injury-news-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-24-weak4-gas-rbob-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-24-weak4-rain-month-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-24-sig4-value-list-in-force",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-24-sig4-month-flags-session",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-24-sig4-si-change-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-24-sig5-picks-first-session-deadline",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-24-sig5-si-change-cost-close",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-24-sig6-monthly-on-time",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-24-sig6-windows-from-registration",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-24-audit20-gap-sightings-at-size",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-24-audit20-register-wide-fdr",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-24-sig7-one-class-per-company",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-24-sig7-scan-marketstack-liquidity",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-24-models1-inventory-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-24-models1-weather-nws-blend-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-24-models1-economy-no-copied-pick",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-24-e2e1-polymarket-unknown-fee",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-24-weak7-rain-month-normals-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-24-sig8-first-one-class-records-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-24-audit21-gap-books-walked",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-24-models2-forward-plumbing-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-24-models2-weather-voices-station-shift-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-24-models2-nfl-favourite-tie-void",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-25-models2-injury-report-pre-kickoff-read",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-25-e2e3-board-cut-dollars",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-25-models3-nfl-tie-row-void",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-25-models3-props-injury-late-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-25-models3-weather-voices-ensemble-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-25-audit22-gap-record-at-100",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-25-audit22-gap-fields-at-sets",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-25-src2-cflmi-unemployment-chance-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-25-e2e4-squeeze-chart-by-session",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-25-e2e4-sec-ttm-same-twelve-months",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-25-models4-weather-obs-trail-read",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-25-models4-props-current-record-read",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-25-audit23-gap-reading-by-rule",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-25-audit23-settlement-cross-check",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-25-src3-kalshi-archive-settle",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-25-models5-props-injury-team-week-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-25-e2e6-record-write-counts",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-25-e2e6-squeeze-rvol2-by-session",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-25-e2e6-futures-rolls-kept-joined",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-25-src4-props-gate-archive-amendment",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-25-src4-sleeper-props-pre-kickoff-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-25-audit24-bar-volume-gaps",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-25-audit24-bars-b2-proposal",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-25-e2e7-gap-spells-joined-reading",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-25-src5-props-gate-settlement-value",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-25-src5-event-candles-same-quote",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-25-models7-props-gate-freeze-trigger",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-25-sig13-blank-check-trust-band",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-25-e2e8-gap-spell-two-missed",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-26-audit26-squeeze-under10-chart-for-session",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-26-models8-props-gate-exam-reader",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-26-models8-weather-challengers-write-time",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-26-sig14-sessions-read-v1-stocks",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-26-src6-props-exam-injury-site-read",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-26-e2e9-futures-tab-kept-rolls-direction",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-26-e2e9-futures-tab-kept-rolls-roll-clean",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-26-e2e9-roll-clean-roll-day-raw-step",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-26-sig15-blank-check-corpus",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-26-sig16-corpus-sic-source",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-26-bp2-props-role-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-26-bp2-scoreboard-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-26-bp3-props-book-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-26-bp3-props-count-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-26-bp3-props-book-v2-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-26-e2e10-props-hours-to-kickoff",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-26-audit27-weather-trace",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-26-bp4-weather-settlement-day-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-26-bp4-btc15-exchange-quote-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-26-bp5-weather-nbm-centre-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-26-audit28-metar-newest-report-age",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-26-algo1-learning-engine-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-27-algo2-learning-rule-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-27-sig17-weekly-scorecard-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-27-bp8-props-role-questionable-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-27-src7-s4-nbm-percentiles-input-amendment",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-27-src7-weather-more-stations-nbm-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-27-algo3-clv-leads-weather-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-27-algo3-clv-leads-props-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-27-algo3-skeptic-gate-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-27-algo3-edge-labels-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-26-models9-gtemp-ytd-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-27-e2e12-climate-store-ncei-feed",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-27-e2e12-climate-store-acis-feed",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-27-bp9-props-late-news-worth-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-27-sig18-blank-check-form-label",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-27-sig18-props-wide-gap-label",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-27-algo4-clv-v2-props-last-price-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-27-algo4-clv-censoring-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-27-algo4-conformal-intervals-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-27-algo4-conformal-weather-coverage-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-27-algo4-search-skips-repeats-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-27-models10-gtemp-rule-line-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-27-bp10-weather-gap-cells-read",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-27-buys1-signal-buy-why",
+   "checks": {
+    "3": "checked in part: every BUY, the strong and the other ones were run again on prices as they traded by two programs that agree; no lead either way. The other splits were not run again"
+   }
+  },
+  {
+   "id": "2026-12-27-buys1-formula-attack",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-27-buys1-strict-buy-history",
+   "checks": {
+    "3": "checked: run again on prices as they traded by two programs that agree; −0.19% over SPY, not −0.26%; the verdict stands"
+   }
+  },
+  {
+   "id": "2026-12-27-buys1-strict-buy-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-27-buys2-revenue-acceleration-buy",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-27-buys2-quality-value-buy",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-27-buys2-traded-close-addendum",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-27-buys2-history-source-addendum",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-27-bp11-weather-correction-age-read",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-27-bp11-weather-correction-acis-input",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-27-buys4-laggard-veto-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-27-buys4-no-call-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-27-buys3-company-base-recheck",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-27-buys3-round-trip-cost-record",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-27-buys3-failed-companies-bound",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-27-buys3-long-hold-liquid",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-models11-role-coverage-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-models11-previous-season-2024-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-models11-props-role-change-history",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-28-models11-thin-history-bias-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-buys5-filing-day-shift",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-buys6-strict-buy-shown",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-buys7-ten-fastest-forward-60",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-28-buys7-ten-fastest-forward-120",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-28-bp12-climate-gap-trace",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-bp12-nbm-denver-philadelphia-input",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-buys8-stopped-company-endings",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-buys8-strict-buy-stopped-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-28-buys8-fails-file-prices-dry",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-audit29-weekly-scorecard-shown-wording",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-audit29-accel-partial-revenue-left-out",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-algo5-input-census-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-algo5-missing-input-nightly-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-algo5-stock-records-watch-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-algo5-weather-width-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-28-algo5-weather-which-model-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-28-sig19-revenue-not-known-when-wrong",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-sig19-total-revenue-tag-rule",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-28-sig19-records-on-wrong-revenue-note",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-algo6-weather-joint-history",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-28-algo6-weather-ranges-history",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-28-algo6-props-shape-history",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-28-algo6-stock-watch-two-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-algo6-idea-kinds-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-algo6-weather-joint-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-28-algo6-props-shape-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-28-buys10-quality-value-readiness-addendum",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-buys10-quality-value-part-sales-addendum",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-algo7-weather-base-gap-read",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-28-algo7-weather-run-age-history",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-28-algo7-props-line-refresh-history",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-28-algo7-weather-family-one-count",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-28-bp13-buy-gate-map-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-bp13-own-chance-after-fees-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-bp13-weather-after-fees-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-28-bp13-props-after-fees-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-28-buys11-strict-buy-bad-stretches",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-buys11-strict-buy-crowding",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-buys11-spy-line-flips",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-algo8-weather-morning-write-history",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-28-algo8-shadow-looks-reading-rule",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-28-buys12-stock-idea-league-table",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-buys12-shown-calls-against-spy",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-buys13-noise-split",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-buys13-steady-buy-noise",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-buys13-steady-buy-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-28-algo9-overnight-write-why-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-algo9-weather-morning-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-28-algo9-weather-morning-after-fees-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-28-algo9-props-rungs-record",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-28-audit30-year-and-quarters-disagree",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-28-src21-role-news-source-stop-amendment",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-28-sig20-worked-out-figures-not-known-when-wrong",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-28-sig20-quality-value-doubtful-rows-addendum",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-src21-federal-register-source-amendment",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-28-algo13-college-elo-curve-fit-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-algo14-weather-morning-bulletin-copy",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-28-algo15-which-contracts-mispriced-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-buys14-own-chance-buy-shown",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-algo17-drift-alarm-own-chance",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-algo17-drift-alarm-v2-own-chance",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-28-weak46-own-chance-version",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-29-algo18-own-college-rating-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-29-sig21-empty-cells-batch",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-29-algo19-weekly-weak-spot",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-29-algo20-open-test-contracts-rule",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-29-audit31-debt-share-count-two-versions",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-29-audit31-sales-below-zero",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-29-algo21-overlapping-tests-end",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-29-algo21-voices-first-such-row",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-29-tests2-direction-fear-reading-day-before",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-29-tests2-under-ten-band-on-traded-prices",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-29-tests2-swing-forecast-rows-on-time",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-29-tests2-strict-buy-written-on-time",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-29-tests2-direction-positions-when-published",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-29-tests2-under-ten-same-close-on-traded-prices",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-29-tests2-strict-buy-from-next-close",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-29-sig23-coins-page-reading-record",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-29-sig23-commodities-page-reading-record",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-29-sig23-currencies-page-reading-record",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-29-weak48-weather-forward-short-wait-amendment",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-29-weak48-weather-forward-acis-dry",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-30-src22-dwd-station-forecast-feed",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-30-src22-futures-positions-history-feed",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-30-sig22-pages-buy-coins-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-sig22-pages-buy-commodities-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-sig22-pages-buy-currencies-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-sig22-coin-cells-batch",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-29-algo22-cheap-yes-rows",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-29-algo22-live-scorecard-rows",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-29-algo22-catalysts-calendar-rows",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-29-algo22-explode-next-rows",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-29-algo22-props-usage-matchup-rows",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-29-algo22-nfl-role-news-rows",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-30-kpm1-matched-pair-quotes",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-30-rise1-held-back-years",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-rise1-bar-fields-against-yahoo",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-rise1-big-rises-list",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-rise1-listings-gone-by-year",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-sig24-price-history-missing-sessions",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-kpm2-lockin-set-rule",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-30-kpm2-reading-plan",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-30-rise2-big-rises-list-v2",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-rise2-big-rises-list-v3",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-rise2-matched-controls-and-power",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-rise2-events-at-rises-first-look",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-rise2-gone-companies-price-test",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-rise3-after-results",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-algo23-round23-rows",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-30-kpm3-one-line-at-kalshi",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-30-rise4-after-company-news",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-sig24-missing-sessions-reread",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-sig24-repairs-reread",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-sig24-reread-result",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-buytest2-bench-check",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-buytest2-open-test-cautions",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-buytest2-bench-check-v2",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-sig25-faulty-ones-again",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-rise5-sector-waves",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-rise5-crash-rebounds",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-earn3-company-news-right-clock",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-earn3-filing-clock-correction",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-strat1-closes-bench-check",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-kpm5-lockin-pairs-unchecked",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-kpm5-cheap-yes-below",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-rise6-long-slow-winners",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-algo25-no-college-live-test",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-earn3-sector-waves-right-clock",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-rise7-rises-with-no-cause-found",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-rise7-after-rises-with-no-cause",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-algo26-rows-after-the-start",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-strat2-bond-line-check",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-strat2-bond-batch",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-earn-filings-readings-forward-right-clock",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-30-earn5-filings-forward-judge-rows",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-30-rise8-stocks-that-moved-with-it",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-rise8-papers-beside-rises",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-strat3-currency-line-check",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-algo27-prices-during-games",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-rise9-before-the-rise",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-audit32-price-clock-rule",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-30-audit32-currency-end-price",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-audit32-coin-close-of-its-day",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-cause1-news-archive-and-its-clock",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-cause6-drug-and-device-news",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-cause9-state-when-news-lands",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-cause3-companies-own-words",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-cause5-what-the-results-said",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-cause2-when-the-move-began",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-cause2-what-was-left",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-30-algo28-starts-still-not-known",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-cause2-days-drawn-again",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-kpm151-where-buys-go-wrong",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-fund1-what-funds-hold",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-sent1-how-a-voice-source-is-added",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-algo29-score-chance-history",
+   "checks": {
+    "3": "checked by round3_key.py: 60 of 60 NFL and 60 of 60 NHL final scores agree with the plays or goals counted one by one and with the separate tables"
+   }
+  },
+  {
+   "id": "2026-12-30-algo29-score-buys-nhl-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-30-algo29-score-buys-nfl-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-30-algo29-before-start-history",
+   "checks": {
+    "3": "checked in part: it uses the same games and final scores as 2026-12-30-algo29-score-chance-history (60 of 60 NFL and 60 of 60 NHL scores agree)"
+   }
+  },
+  {
+   "id": "2026-12-30-algo29-before-start-nhl-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-30-algo29-before-start-nfl-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-30-kpm156-outside-view-v2-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-30-kpm156-outside-chance-reading-places",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-kpm156-outside-matching-resumes",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-kpm156-party-source-read",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-kpm158-coins-own-chance-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-kpm158-coins-own-chance-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-30-kpm158-coins-own-chance-buy-shown",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-earn6-company-trends",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-earn6-document-words",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-30-earn6-filing-reaction-right-clock",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-30-earn6-industry-rule-stricter",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-31-kpm159-bet-card-rule",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-31-kpm159-practice-cards-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-31-kpm157-shown-buys-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-31-sent3-who-says-what-and-why",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-31-sent3-who-says-what-v2",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-31-card1-coin-cards-rule",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-31-card1-coin-cards-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-31-kpm166-listed-games-matched",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-31-kpm166-game-lines-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-31-earn7-kept-sentences-lot",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-31-earn7-forecast-label-lot",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-31-earn7-do-turns-pay",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-31-card7-nba-before-start-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-31-card7-nba-before-start-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-31-card7-nba-cards-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-31-card2-lines-on-time-rule",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-31-card2-names-matched",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-31-card2-line-cards-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-31-card3-coin-bet-places",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-31-card3-long-waits-last",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-31-algo30-three-tests-will-not-be-run",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-31-algo30-devig-two-way-reading",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-31-card5-btc15-after-fees-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-31-card8-nfl-v2-fit",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-31-card8-nfl-before-start-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-31-card8-nfl-cards-rule",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-31-algo34-price-after-buy-counts",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-31-card10-mlb-before-start-history",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-31-card10-mlb-before-start-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-31-card10-mlb-cards-rule",
+   "checks": {
+    "3": "not checked, because it is a rule, a repair or a count and has no outcome of its own"
+   }
+  },
+  {
+   "id": "2026-12-31-tests3-strict-buy-history-on-traded-prices",
+   "checks": {
+    "3": "checked: two programs written apart agree, and four planted mistakes each moved the figures"
+   }
+  },
+  {
+   "id": "2026-12-31-tests3-older-buy-and-swing-on-traded-prices",
+   "checks": {
+    "3": "checked: two programs written apart agree; the random draws are in the first only"
+   }
+  },
+  {
+   "id": "2026-12-31-tests3-answer-key-check",
+   "checks": {
+    "3": "checked: seven planted mistakes, one a kind, were each caught"
+   }
+  }
+ ]
+}

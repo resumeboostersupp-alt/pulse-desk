@@ -25,6 +25,7 @@ import { ENSEMBLE_FORWARD_ID, ENSEMBLE_ID } from "@/lib/swing2";
 import { linesOf, narrowNote } from "@/lib/swing2-lines";
 import type { SwingFor } from "@/lib/swing.server";
 import { swingHistory } from "@/lib/swing-results";
+import { SWING_TRADED } from "@/lib/tests3/traded";
 import { FAMILIES, RULES, familyOf, type FamilyId } from "@/lib/swing-rules";
 import {
   FAM_FILTER,
@@ -525,6 +526,7 @@ export function SwingTab() {
         <FamiliesTable tally={value?.tally?.families ?? null} />
         <div className="space-y-1 px-4 py-3 text-xs text-muted">
           <p>Each trade enters at the close after the trigger, ends at the first close past the reference stop (2 ATR) or target (3 ATR), or at the end of its window, and pays a 0.5% round trip. "Random entries" takes the same trades in randomly chosen liquid stocks on the same dates ({swingHistory.data.draws} draws). &quot;Weekly mean vs random&quot; is the test&apos;s own comparison: the mean over weeks of each week&apos;s average excess over SPY, for the family and for the random entries (the &quot;vs SPY&quot; column is the plain per-trade mean, which weights busy weeks more). &quot;Worst run&quot; is the deepest fall in the running sum of each week&apos;s average trade return minus SPY&apos;s, after costs: a sum of returns over SPY, not an account balance, so it can pass −100%. ATR is the simple mean of the last 14 true ranges; RSI(2) uses simple 2-day means, so any two down closes in a row read 0. A family passes only if it beats SPY by 2 standard errors in both halves, beats random entries, and survives a five-family false-discovery check; even then it shows here as passed only once its forward record (written live, so no company that later failed is missing) passes too.</p>
+          <p>{SWING_TRADED}</p>
           <p>The history uses today's listings, so companies that failed or were bought are missing; that flatters every long rule, and still none passed.</p>
         </div>
       </Section>
