@@ -18,11 +18,6 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-31",
-    title: "Best bets: one row a bet, the cheaper exchange, and the most to pay",
-    ],
-  },
-  {
-    date: "2026-12-31",
     title: "Past stock tests checked again on prices as they traded",
     changes: [
       { kind: "fix", text: "The stock BUY we show was 0.19% behind SPY in its past test on prices as they really traded. The pages said 0.26%, on prices changed by later share splits. Both now stand together, both are too small to tell from chance, and it still did not pass." },
