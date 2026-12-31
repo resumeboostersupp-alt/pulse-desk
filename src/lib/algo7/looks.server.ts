@@ -72,7 +72,8 @@ export async function readLooks(sql: Sql, list: readonly LookEntry[], now: numbe
   for (const e of list) {
     if (opts.only && e.entry.id !== opts.only) continue;
     const design = designOf(e.entry);
-    const prior = looks[e.entry.id] ?? [];
+    // kpm180: a recorded look counts from its own day on. Asked about an earlier day (a test with a made-up clock), it is not there yet.
+    const prior = (looks[e.entry.id] ?? []).filter((l) => l.date <= today);
     const counts = await e.counts(sql);
     const ended = prior.length > 0 && judgeSequential(design, [...prior], today).verdict !== "CONTINUE";
     // algo21: an overlapping test has one look and no later one.

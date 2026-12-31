@@ -335,6 +335,10 @@ export function lookDue(d: SequentialDesign, readSoFar: number, today: string): 
   return d.checkpoints[readSoFar].date <= today ? readSoFar : null;
 }
 
+const over = (l: Look, bound: number) => l.z != null && l.z >= bound;
+/** kpm180: why a look that was read is no pass. One over its boundary fell on another bar, and "below its boundary" would be false. */
+const short = (l: Look, bound: number) => (over(l, bound) ? `z ${l.z!.toFixed(2)} is over its boundary ${bound.toFixed(2)}, but not every other bar of the entry is met` : `below its boundary ${bound.toFixed(2)}`);
+
 /** Information fraction of a look: rows over the planned rows, capped at 1; the final look is always 1. */
 export function fractionOf(d: SequentialDesign, look: number, rows: number): number {
   if (look === d.checkpoints.length - 1) return 1;
@@ -381,11 +385,11 @@ export function judgeSequential(d: SequentialDesign, looks: Look[], today: strin
     if (last) {
       if (!enough) return { verdict: "TOO FEW TO TELL", at: i, bounds: plan.bounds, p: null, said: `TOO FEW TO TELL at the final checkpoint (${l.rows} rows, ${d.minRows} needed${l.tooFewDays ? "; too few due days for the entry's own words" : ""}).` };
       const p = l.z == null ? null : sequentialP(ts, plan.bounds, i, l.z);
-      return { verdict: "DID NOT PASS", at: i, bounds: plan.bounds, p, said: `DID NOT PASS: no checkpoint's z reached its boundary (final z ${l.z == null ? "unreadable" : l.z.toFixed(2)}, boundary ${plan.bounds[i].toFixed(2)}).` };
+      return { verdict: "DID NOT PASS", at: i, bounds: plan.bounds, p, said: over(l, plan.bounds[i]) ? `DID NOT PASS: at the final checkpoint ${short(l, plan.bounds[i])}.` : `DID NOT PASS: no checkpoint's z reached its boundary (final z ${l.z == null ? "unreadable" : l.z.toFixed(2)}, boundary ${plan.bounds[i].toFixed(2)}).` };
     }
   }
   const i = looks.length - 1;
-  return { verdict: "CONTINUE", at: i, bounds: plan.bounds, p: null, said: `Checkpoint ${i + 1} of ${d.checkpoints.length} read (${looks[i].date}): below its boundary ${plan.bounds[i].toFixed(2)}; the next is not before ${d.checkpoints[i + 1].date}.` };
+  return { verdict: "CONTINUE", at: i, bounds: plan.bounds, p: null, said: `Checkpoint ${i + 1} of ${d.checkpoints.length} read (${looks[i].date}): ${short(looks[i], plan.bounds[i])}; the next is not before ${d.checkpoints[i + 1].date}.` };
 }
 
 /**
