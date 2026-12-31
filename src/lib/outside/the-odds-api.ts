@@ -359,6 +359,22 @@ export function setOddsQuotaGate(g: OddsQuotaGate | null): void {
   quotaGate = g ?? DB_GATE;
 }
 
+/**
+ * kpm166: a list just paid for is kept whole (the line of every game on it), whoever asked for it: the outside pass or a page.
+ * No request; nothing while its switch is off, and nothing without a database. A failure never costs the reader its answer.
+ */
+export type ListKeeper = () => Promise<unknown>;
+const DB_KEEPER: ListKeeper = async () => {
+  if (typeof process === "undefined" || !process.env?.DATABASE_URL) return;
+  const [{ getSql }, { keepLines }] = await Promise.all([import("../db.ts"), import("../kpm166/lines.server.ts")]);
+  await keepLines(await getSql());
+};
+let listKeeper: ListKeeper = DB_KEEPER;
+/** For tests: replace the keeper (null restores it). */
+export function setListKeeper(k: ListKeeper | null): void {
+  listKeeper = k ?? DB_KEEPER;
+}
+
 /** One sport's list, read at most once every six hours and only within the day's and month's allowance. Never throws. */
 export async function loadSport(route: Route, key: string, now: number): Promise<Kept | null> {
   const id = `${route.sport}|${route.region}`;
@@ -395,6 +411,7 @@ export async function loadSport(route: Route, key: string, now: number): Promise
       if (!Array.isArray(body)) return kept ?? null;
       const fresh = { at: now, events: parseOdds(body, route.kind) };
       cache.set(id, fresh);
+      await listKeeper().catch(() => undefined);
       return fresh;
     } catch {
       return kept ?? null;
