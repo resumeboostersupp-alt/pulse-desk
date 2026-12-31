@@ -21854,6 +21854,38 @@
       "display": "Nothing on a visitor's page. One row on the health page.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm174-half-hours-without-kalshi' (descriptive record).",
       "entered": "2026-12-31 by the kpm174 builder."
+    },
+    {
+      "id": "2026-12-31-tests3c-win-rate-and-base-rates-on-traded-prices",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T08:18Z",
+      "family": "tests3c-2026-12-31",
+      "strategyMap": "described",
+      "planItem": "tests3 part B, second half (tests3-c): the past figures a visitor sees beside a stock BUY, a stock's win chance and the best-buy formula. Entered alone in its commit with its test-ledger row, before any figure of it was worked out.",
+      "corrects": [
+        "2026-12-14-learn1-wl-model-history",
+        "2026-12-21-learn8-rating-base-rates",
+        "2026-12-21-learn8-formula-fair-ties",
+        "2026-12-20-learn5-best-buy-formula"
+      ],
+      "claim": "Corrections, with no pass or fail of their own: what the older entries' own rules give with every price level read on prices as they traded on the day.",
+      "defect": "The older runs read \"close $1 or more\", \"1% cost under $5\" and the model's price-level input on closes changed by every later split. A stock that later merged its shares looks dearer in the past than it was: it could be let in under $1 and was charged half the cost. Nobody could have known that on the day.",
+      "rule": "Traded close = the saved close times every split factor in our price store dated after that day, up to the last saved day; a stock the store does not hold keeps its saved price and is counted. It replaces the close in the $1 line, the 1% cost under $5 and the price-level input (lnPrice). Everything else is the older entries': dates, inputs, fits, seeds, periods, bars.",
+      "part1": "The win-rate model wl-1 (20 and 5 sessions): the walk-forward run again. Shown: area under the curve, Brier beside the base's, top tenth less bottom tenth after costs with its t, how often SELL and STRONG SELL stocks went their way, and the share of all stocks that beat SPY.",
+      "part2": "The base rates: the Signal card's BUY, STRONG BUY and SELL and any stock on the same dates at 5, 20 and 60 sessions; the likely laggards at 20, 60 and 120; the model's sell bands. The panel, the 120-session chance and its walk are those of 2026-12-31-tests3-older-buy-and-swing-on-traded-prices, part 1's second reading.",
+      "part3": "The best-buy formula on its later dates at 20 and 60 sessions, with tied stocks level and in list order, weights as chosen by the older run (strong 1, insiders 0).",
+      "runs": "Each part (1) as published on the files held today and (2) with the rule above, beside the published figure. Part 1 reads only the saved charts and must give back the published figures to the last digit. Parts 2 and 3 read a price store read on 2026-12-30, not 2026-12-21, so (1) need only be near; the effect of traded prices is (2) less (1).",
+      "choice": "The older runs chose a model family, two sell cuts and two weights on earlier dates. The older choices are kept for the main figures. What the same rule would choose on traded prices is named; a different choice is NOT scored on the later dates.",
+      "secondProgram": "Written apart in another language from the entries' words, reading the raw charts and splits itself. It may take the first program's chances, because they come from fitted models; never its prices, costs, $1 line, readings or results. They agree when averages are within 0.02 points, shares within 0.2 points, counts within 1% and areas within 0.001. If not, the difference is reported and neither is picked.",
+      "alreadyRead": "All these days were judged by the older entries, so this is no fresh evidence. If a figure would now clear a bar it did not clear before, that is not a new pass. If the formula would no longer clear its bar at 20 sessions, that is said plainly wherever its pass is quoted.",
+      "expected": "Written first. Part 1: 1% to 4% of rows leave and under 0.5% join; the area moves by less than 0.005; the spread after costs moves by less than 0.4 points; the model still does not pass: 98%. Part 2: every share moves by less than 1 point; the BUYs still show no clear gap over any stock at 20 sessions: 95%; the laggards at 120 sessions still show one: 90%. Part 3: the fair figure at 20 sessions moves by less than 0.7 points and still clears its bar: 70%; 60 sessions still does not: 95%.",
+      "mustAlsoReport": "Rows that leave and join; the older bar lines for both runs; what the choice rule would pick; every figure whichever way it comes out.",
+      "unchanged": "The older entries, their verdicts, bars, dates and stored files, the live model and every live record. No outcome of an open test is read.",
+      "limits": "Today's listings only: failed companies are missing. A split the store does not list stays wrong. Bought at the closing price that made the reading, as before.",
+      "display": "Where a page gives one of these past figures, the older one and this one stand together.",
+      "multipleTesting": "No new cell: days already judged, the same rules.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-tests3c-win-rate-and-base-rates-on-traded-prices'.",
+      "entered": "2026-12-31 by the tests3-c builder, alone in its commit."
     }
   ]
 }
