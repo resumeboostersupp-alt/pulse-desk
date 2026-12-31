@@ -21008,6 +21008,139 @@
       "judge": "src/lib/card5/judge.server.ts, called by /api/jobs?mode=looks",
       "display": "The Tests page: running, with its day. Off until switched on.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card5-btc15-after-fees-forward': running."
+    },
+    {
+      "id": "2026-12-31-card8-nfl-v2-fit",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T04:44Z",
+      "family": "card8-2026-12-31",
+      "strategyMap": "rule",
+      "planItem": "Round card8 of the bet cards, part A: a second version of our own chance for NFL games before the start. Alone in its commit with the two entries that follow, before any code of the model, any fit and any reading of a result.",
+      "describes": "DESCRIPTIVE, no pass or fail: how 'nfl-v2' is made, which seasons it may be fitted on, and what will be said about the fit. No past season is left that could test it: 2022 to 2025 were read by 2026-12-30-algo29-score-chance-history and 2026-12-30-algo29-before-start-history. So the fit proves nothing; only 2026-12-31-card8-nfl-before-start-forward can.",
+      "whatWasWrong": "'score-v1' at 0:0 beat the plain share of past games for the NFL winner, spread and total, but was not honest enough (mean gap 3.5, 6.7 and 2.8 points; worst tenth 6.7, 8.7 and 4.0). Two causes are mended: it was too sure, and its margins came from a made-up scoring process and not from the margins that games really end with (3, 7, 6, 10 and 14 are common).",
+      "ownRatings": "'nfl-v2' does not take its margin from the frozen model of 2026-12-05-nfl-game-model-history. That entry's picks failed and it allows no pick and no stake size from that model. The new version uses past final scores and the home side only: no Elo of that model, no plays, no rest, no travel, no quarterback. It will know less, and that is expected to cost something.",
+      "expected": "Written first. The pull ends between 0.7 and 1.0 for the margin and between 0.4 and 0.9 for the total. On the fit seasons the winner's loss is about 0.63 to 0.65 against about 0.69 for the plain share, the spread better by 0.02 to 0.03, the total by 0.005 to 0.012. The shares of past margins are better than a bell curve of the same middle by less than 0.003 on the spread questions, mostly at the lines 3.5 and 6.5. All of this is on the seasons it was fitted on and is flattered by that.",
+      "seenBefore": "The published answers of the two algo29 entries (NFL 2022 to 2025, by season). Of the games file: its column names, the number of games a season, the neutral marks, the team names and the last day with a score. No margin, total, share or result was looked at in this round.",
+      "data": {
+        "file": "nflverse's games file (github.com/nflverse/nflverse-data, release 'schedules', games.csv.gz), the copy held since algo29 (SHA-256 79378d78d9aadaf771ee0a32238ce2bf7d88883a475061491a4a4a464e2514af), CC BY 4.0. Nothing is downloaded.",
+        "used": "Season, week, day, both teams, both scores, neutral floor. The file also holds bookmakers' lines, prices and totals: the readers of both programs take the seven columns by name and nothing else.",
+        "closed": "Games played in the calendar years 2023 and 2024 are dropped as the file is read: they are in no fit, no rating, no share and no count.",
+        "seasons": {
+          "setGoing": "2006 to 2019 only set the ratings going",
+          "shares": "the shares of past margins and totals are counted on 2012 to 2019, the seasons 'score-v1' was fitted on",
+          "fit": "2020, 2021 and 2022 up to 31 December 2022: the only games on which a number is chosen",
+          "after": "January and February 2025, the season of 2025 and the played weeks of 2026 only move the ratings on to where the live record starts. They are in no loss, no gap and no table."
+        }
+      },
+      "model": [
+        "All games of a week are answered from what was known before that week, then taken in together, so that the order within a week changes nothing. No team plays twice in a week. A playoff round is a week.",
+        "1. MARGIN. Raw expected home margin = H (0 on a neutral floor) + r(home) - r(away). After the game e = margin - raw; e' = e held between -C and C; r(home) + K x e', r(away) - K x e'. H + 0.002 x e for games that are not neutral.",
+        "2. TOTAL. Raw expected total = L + d(home) + d(away). f = total - raw; both d + J x f; L + A x f.",
+        "3. A NEW SEASON. For each season gone by since a team's last: r x S, d x T. H and L stay. Start: r, d 0; H 2.5; L 45. Teams that moved keep their numbers (STL to LA, SD to LAC, OAK to LV).",
+        "4. HOW SURE. One number for the margin and one for the total pull the view toward the middle: margin m = H (or 0) + a x (r(home) - r(away)); total t = L + b x (d(home) + d(away)). Below 1 it says that the ratings are too sure.",
+        "5. SHARES, NOT A BELL CURVE. n(k) = games of 2012 to 2019 whose margin was k points either way; q(k) = n(k)/2 for each side, n(0) for a tie. The chance of a home margin k is q(k) x exp(u x k - g x k x k), made to add up to 1, with u found by halving so that the mean is m. So 3, 7, 6, 10 and 14 stay as common as they were. g >= 0 makes the curve narrower than all games together, since here the teams are known. Totals the same way from n(total) of the same games, with k counted from 45, mean t and its own g.",
+        "6. CHANCES. Spread and total: the sum of the shares over the line. Winner: the share above 0 over the shares above and below 0; a tie is left out.",
+        "7. FITTED, every combination, ties to the first in this order. First K 0.04, 0.06, 0.08, 0.10, 0.12; S 0.4, 0.5, 0.6, 0.7, 0.8; C 14, 21, 28, 100, by the least mean squared miss of the raw margin. Then J 0.02, 0.03, 0.04, 0.06, 0.08; T 0.3, 0.5, 0.7; A 0.003, 0.006, 0.01, 0.02, the same for the raw total. Then a from 0.5 to 1.2 by 0.05 and its g from 0 to 0.0015 by 0.0001, by the least mean log loss over the winner and spread questions of a game; then b from 0.2 to 1.2 by 0.1 and its g on the same grid, over the total questions. Games on a neutral floor are not counted in a fit. Nothing is corrected afterwards."
+      ],
+      "questions": {
+        "winner": "home wins",
+        "spread": "home by over 3.5, 6.5, 9.5, 13.5; away by over the same",
+        "total": "over 37.5, 41.5, 44.5, 47.5, 51.5"
+      },
+      "mustReport": [
+        "the fitted numbers, and whether one stands at the end of its row",
+        "on the fit seasons, called flattered each time: loss beside the plain share, the tenths, the mean gap",
+        "the same with a bell curve of the same middle and its own best width, and with the pull at 1: what each mend is worth there",
+        "the shares of the margins 3, 6, 7, 10 and 14 used"
+      ],
+      "secondImplementation": "Two programs written apart, TypeScript (the engine of the site) and Python, each with its own reader and its own fit, tried first on made-up games. The same fitted numbers, chances alike to 0.000001.",
+      "limits": "Who is hurt, a change of quarterback, rest, travel, weather, trades and a new coach are not known to it. The overtime rule changed in 2017 and 2025 and the kick after a touchdown in 2015; the shares mix these years.",
+      "kill": "One fit. A better model is a new version with a new entry.",
+      "multipleTesting": "No tested part.",
+      "display": "Nothing on any page.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card8-nfl-v2-fit'.",
+      "entered": "2026-12-31 by the card8 builder, in a commit of its own."
+    },
+    {
+      "id": "2026-12-31-card8-nfl-before-start-forward",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T04:44Z",
+      "family": "card8-2026-12-31",
+      "strategyMap": [
+        [
+          "OWN",
+          "sp",
+          "score"
+        ]
+      ],
+      "planItem": "The live record of 'nfl-v2', written down before each game. It is its only test.",
+      "claim": "Before NFL games start, 'nfl-v2' gives a better chance than the plain share of recent games and is honest about how sure it is. Asked apart for the winner, the spread and the total.",
+      "expected": "Written first. Winner PASSES (60%), spread PASSES (60%), total DID NOT PASS or TOO FEW (60%). Worse than the exchanges' price for all three (95%): reported, not a bar.",
+      "rows": {
+        "from": "The first run after the switch 'record' is turned on, and only games that start after this entry. No game played before is ever scored.",
+        "results": "Final scores, coming games and starts from what the site already keeps of nflverse's files (kv nfl-desk-core, read for the NFL page at most every 6 hours). No request of its own; The Odds API is not asked; no contract's settlement is read.",
+        "questions": "At a run (twice an hour) from 3 hours before the start: for every game the 14 questions of 2026-12-31-card8-nfl-v2-fit, one row each, our chance and the plain share. These rows are the test. They need no exchange, so no game is lost because a bet is not listed.",
+        "bets": "Beside them, no test: the winner bets and, of the spreads and totals, the three of each on each exchange priced nearest 50 cents, with the stored bid, ask and their time. With no price of the last 45 minutes a row waits; in the last 40 minutes it is written without one.",
+        "never": "A row is never changed after it is written, but for the final score. It changes no call on the boards.",
+        "leftOut": "Games on a neutral floor. A game whose start is not known, whose week is not listed in time, or for which an earlier week's score of this season, or last season's, is missing: no row, counted with its reason. A tie: no case for the winner."
+      },
+      "plainShare": "The share of the last 800 games taken in (not neutral, ties left out for the winner) in which the same thing happened; for a total at the same distance from L of its week.",
+      "test": "The rows of a game and kind; one game is one case: the mean log loss (clipped to 1% and 99%) over its rows. Gain against the plain share; the New York day is the group for the error.",
+      "passRule": {
+        "better": "t at least 2, and a gain above zero in each half by date",
+        "calibrated": "the mean gap of the tenths at most 6 points (winner), 3 points (spread, total)",
+        "howSure": "the slope of what came on what was expected (the actual home margin, or total, less H or L, on our pulled view less the same) between 0.75 and 1.25",
+        "kind": "all three; each kind on its own",
+        "games": "at least 450 games for the winner and the spread, 900 for the total, on at least 60 days. Fewer: too few to tell. Anything else: did not pass."
+      },
+      "judgeOn": {
+        "winner": "2029-02-20, once, on games started through 2029-02-14",
+        "spread": "2029-02-20, once, on games started through 2029-02-14",
+        "total": "2031-02-20, once, on games started through 2031-02-14"
+      },
+      "power": {
+        "how": "Made-up games only, before any fit: a margin with an error of 13 points round a true middle that differs from game to game by 5 points (total: 13.3 and 3), scored on the questions above against the plain share, 400 times for each line. How often does a perfectly honest chance pass everything, and one that is 1.4 times too sure?",
+        "winner": "205 games 17% and 8%; 285 games 41% and 14%; 570 games 87% and 25%",
+        "spread": "285 games 79% and 28%; 570 games 95% and 29%",
+        "total": "285 games 18% and 13%; 570 games 56% and 25%; 1,140 games 87% and 35%",
+        "day": "The day of a kind is the first February on which an honest chance passes at least 80 times in 100. A season has 272 games and 13 in the playoffs. After the 2027 season (February 2028) no kind reaches it, so 200 games are not enough and February 2028 is too early. Winner and spread: after the 2028 season. Total: after the 2030 season.",
+        "limit": "The published gains of 'score-v1' (t 6.7, 4.7 and 3.0 on 1,139 games) would need about 205, 416 and 1,001 games for t 2 alone. A version that knows less may need more."
+      },
+      "mustAlsoReport": [
+        "the middle of the price beside ours on the bets that have one: log loss of both",
+        "the tenths of each kind",
+        "the record by season",
+        "games without rows, by reason"
+      ],
+      "heldBack": "Until the day only counts are shown.",
+      "meaning": "'Better than a plain share, and honest' only. Never 'beats the price' from this entry.",
+      "storage": "The table own_game_chances (0402), league 'NFL', version 'nfl-v2'. At most 500 rows a New York day and 40,000 in all, counted for this version alone; about 8,000 a season expected, under 1 MB a month. Kept until 90 days after the last judge's day.",
+      "besideNba": "The table's ceilings for the NBA are from now on counted for the NBA's own version, so that football rows never take a basketball row's place. 2026-12-31-card7-nba-before-start-forward keeps its own ceiling of 200 a day and 40,000; it has no row yet.",
+      "multipleTesting": "Three kinds, one look each.",
+      "kill": "A change of the model, a question, a bar, a day or a limit is a new version with a new entry; this record then ends as it stands.",
+      "judge": "src/lib/card8/judge.server.ts, called by /api/jobs?mode=looks",
+      "display": "Nowhere until a kind has passed.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card8-nfl-before-start-forward'.",
+      "entered": "2026-12-31 by the card8 builder, before any figure of the fit."
+    },
+    {
+      "id": "2026-12-31-card8-nfl-cards-rule",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T04:44Z",
+      "family": "card8-2026-12-31",
+      "strategyMap": "rule",
+      "planItem": "Football cards were closed by name in 2026-12-31-kpm159-bet-card-rule. This entry says how they may open, and prepares them.",
+      "describes": "DESCRIPTIVE, no pass or fail: three kinds of practice card for NFL games before the start (winner, spread, total) and their long shots are prepared and stay closed.",
+      "whyClosed": "Every kind that has a card today passed a test on past seasons first. 'nfl-v2' has none and can have none: all past seasons were read. A card now would rest on a chance nobody has tested.",
+      "opens": "A kind opens by a new entry, and only after its part of 2026-12-31-card8-nfl-before-start-forward has passed: the winner and the spread in February 2029 at the earliest, the total in February 2031. No setting, key or date does it. That new entry names the width of the range (8 points either way, or the worst tenth of the live record plus 3, whichever is wider), the switch, and the test of the cards' money with its day. The width cannot be known before.",
+      "whenOpen": "As for the NBA in 2026-12-31-card7-nba-cards-forward: the older card rule in every figure, a made-up $100 of its own, one card a game over all kinds and both exchanges, none on a bet the boards call a BUY, from 24 hours to 10 minutes before the start, never during a game, real money $0. The card says to look up first who is hurt and who plays quarterback.",
+      "expected": "Written first. At least one kind opens in 2029: 60%. No money is expected from it: 80%.",
+      "preparedNow": "The kinds and parts by name, their words, the pure step from a chance to a card, a group of their own in the counts, and the check that no game of the 32 teams can show two cards. Not built: the switch, the writer and the money test, which belong to the opening entry.",
+      "unchanged": "2026-12-05-nfl-game-model-history still allows no pick from its model; this one does not use it. Every running entry, record, judge, bar and day.",
+      "multipleTesting": "No tested part.",
+      "display": "Nothing changes on any page.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card8-nfl-cards-rule'.",
+      "entered": "2026-12-31 by the card8 builder."
     }
   ]
 }
