@@ -19,9 +19,9 @@ const all = () => [made(madeLine()), made(madeLine({ venue: "polymarket", pick: 
 test("the closed card says the chance is the bookmakers' and not ours, and never BUY", () => {
   const c = closedCard(all()[0]);
   assert.deepEqual([c.state, c.note], ["PRACTICE ONLY", "This chance is the bookmakers', not ours. Check first: is a top player out? If so, leave this one."]);
-  assert.match(c.why, /^The bookmakers' odds say this pick is right about \d+ times in \d+\. At this price it must be right about \d+ times in \d+ just to get your money back\.$/);
+  assert.match(c.why, /^The bookmakers' odds say this pick is right about \d+ times in \d+\. At \d+¢ plus the fee, it must be right about \d+ times in \d+ to get your money back\.$/);
   for (const card of all()) assert.doesNotMatch(JSON.stringify([closedCard(card), moreOf(card, L0, null)]), /\bBUY\b|We think|our number\b(?! is right)/);
-  assert.equal(closedCard({ ...all()[0], state: "PASS", stateWhy: WHY.oldLine }).note, "The bookmakers' odds we hold are too old.");
+  assert.equal(closedCard({ ...all()[0], state: "PASS", stateWhy: WHY.oldLine }).note, "Skip this one. The bookmakers' odds we hold are too old.");
   assert.doesNotMatch(closedCard({ ...all()[0], state: "DONE", stateWhy: "Over." }).why, /bookmakers/);
 });
 

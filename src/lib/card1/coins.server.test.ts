@@ -77,6 +77,20 @@ test("on: one row, then the card; kpm158's own rows and value are not touched, a
   assert.deepEqual([status.on, status.cardsNow, status.lastRun?.checked], [true, 1, 3]);
 });
 
+test("card11: a BUY shown lately on the same coin and minute marks the card for the page; an old one does not", async () => {
+  const sql = await ready();
+  await on(sql);
+  await coins.makeCoinCards(sql, NOW);
+  assert.equal((await coins.coinView(sql, NOW))!.cards[0].boardBuy, undefined);
+  const [row] = await rowsOf(sql), buy = { ...(row as any), what: "buy", kind: "fair", sources: [], edges: [] };
+  await store.writeShown(sql, [buy], NOW - 80 * MIN, 9);
+  await coins.makeCoinCards(sql, NOW);
+  assert.equal((await coins.coinView(sql, NOW))!.cards[0].boardBuy, undefined);
+  await store.writeShown(sql, [buy], NOW - 5 * MIN, 9);
+  await coins.makeCoinCards(sql, NOW);
+  assert.equal((await coins.coinView(sql, NOW))!.cards[0].boardBuy, true);
+});
+
 test("a newer price of the coin past the line, or of the bet above the limit, turns the card to PASS before the next run", async () => {
   const sql = await ready();
   await on(sql);
@@ -86,7 +100,7 @@ test("a newer price of the coin past the line, or of the bet above the limit, tu
   const v = (await coins.coinView(sql, NOW + 7 * MIN))!;
   assert.deepEqual([v.cards.length, v.past[0].state, v.past[0].stateWhy], [0, "PASS", "Bitcoin has moved too far since we looked."]);
   const old = (await coins.coinView(sql, NOW + 80 * MIN))!;
-  assert.deepEqual([old.cards.length, old.why], [0, "Our last look at the coin bets is too old to use."]);
+  assert.deepEqual([old.cards.length, old.why], [0, "Our last look at the Bitcoin and Ether bets is too old to use."]);
 });
 
 test("an old coin price beside a fresh bet price makes no card, and the empty list says so", async () => {
@@ -95,7 +109,7 @@ test("an old coin price beside a fresh bet price makes no card, and the empty li
   await sql.query("delete from price_points where at > $1", [iso(NOW - 20 * MIN)]);
   const run = await coins.makeCoinCards(sql, NOW);
   assert.deepEqual([run.counts!.cards, run.counts!.none.chance], [0, 3]);
-  assert.equal((await coins.coinView(sql, NOW))!.why, "We checked 3 coin bets just now. For all of them our prices were too old.");
+  assert.equal((await coins.coinView(sql, NOW))!.why, "We checked 3 Bitcoin and Ether bets just now. For all of them our prices were too old.");
 });
 
 test("card3: a bet read by the gap check's empty places gets its card, and a newer price there above the limit ends it", async () => {
@@ -122,7 +136,7 @@ test("a card that is over waits for its day: no result is told, and it stands in
   await sql.query("insert into bet_results (venue, id, yes, checked_at) values ('kalshi', $1, true, '2027-01-12T23:00:00Z')", [row.id]);
   await coins.makeCoinCards(sql, after);
   const v = (await coins.coinView(sql, after))!;
-  assert.deepEqual([v.past[0].state, v.past[0].stateWhy], ["DONE", "Over. We will show how these cards did on January 8, 2028."]);
+  assert.deepEqual([v.past[0].state, v.past[0].stateWhy], ["DONE", "Over. On January 8, 2028 we will show how these cards did."]);
   const { waitingSql } = await import("../bets-health.server.ts");
   assert.ok(waitingSql().includes("from bet_shown where what = 'card'") && !waitingSql(true, false).includes("bet_shown"));
 });

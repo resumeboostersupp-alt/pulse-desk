@@ -22,7 +22,7 @@ test("closed cards: the state word, four lines, and no link or button that place
   const page = html({ view: view([one, two]) }), said = wordsOf(page);
   assert.equal(page.match(/data-bet-card="PRACTICE ONLY"/g)?.length, 2);
   for (const w of ["What to bet on", "Pay up to", "How much", "Why", "not proven yet", "It is not advice for you", "You can lose what you bet", "1-800-697-3738"]) assert.ok(said.includes(w), w);
-  for (const link of [...page.matchAll(/href="([^"]+)"/g)].map((m) => m[1])) assert.match(link, /ncpgambling\.org|^tel:/, link);
+  for (const link of [...page.matchAll(/href="([^"]+)"/g)].map((m) => m[1])) assert.match(link, /ncpgambling\.org|^tel:|^#bet-card-/, link);
   assert.doesNotMatch(page, /kalshi\.com|polymarket\.com/i);
   assert.deepEqual([...page.matchAll(/<button[^>]*>([^<]*)</g)].map((m) => m[1]), ["All cards", "Big payouts"]);
 });

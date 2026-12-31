@@ -132,7 +132,7 @@ test("the judge: counts only until 2028-07-08, then each part once; the other pa
   const [row] = await sql.query<Record<string, any>>("select * from bet_shown");
   await sql.query("insert into bet_results (venue, id, yes, checked_at) values ($1, $2, true, '2027-01-14T23:00:00Z')", [row.venue, row.id]);
   await cards.makeLineCards(sql, NOW + 5 * HOUR);
-  assert.deepEqual((await cards.lineView(sql, NOW + 5 * HOUR, []))!.past.map((c) => [c.state, c.stateWhy]), [["DONE", "Over. We will show how these cards did on July 8, 2028."]]);
+  assert.deepEqual((await cards.lineView(sql, NOW + 5 * HOUR, []))!.past.map((c) => [c.state, c.stateWhy]), [["DONE", "Over. On July 8, 2028 we will show how these cards did."]]);
   const at = async (t: string) => await readOnce(sql, cardJudges(sql, 0), Date.parse(t)), mine = (xs: Awaited<ReturnType<typeof at>>) => xs.filter((e) => e.registerId === LINE_CARDS_ID);
   const early = await at("2028-07-07T12:00:00Z");
   assert.deepEqual(mine(early).map((e) => [e.part, e.look, e.counts.units]), [["line-winner", null, 1], ["line-long-shot", null, 0]]);

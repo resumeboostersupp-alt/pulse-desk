@@ -4,7 +4,6 @@
 //
 // IMPORTS: relative ".ts" paths and "@/" for what is loaded late, as the other steps.
 import { markBuys } from "../card11/look.ts";
-import { gameOf } from "../algo29/state.ts";
 import { lookedWords, nextLook } from "../card3/empty.ts";
 import type { Sql } from "../db.ts";
 import { hasColumn } from "../game-start.server.ts";
@@ -12,7 +11,7 @@ import type { HotQuote } from "../bets-board.ts";
 import { chooseCards, laterState, WHY, type Card, type CardIn, type Shown, type Why } from "./card.ts";
 import { amountB, limitB } from "./card-b.ts";
 import { CARD_RULE_ID, CARDS_ID, CLOSED, BUYS_ID, COIN_KIND, JUDGE, LINE_KIND, NBA_KINDS, NFL_KINDS, OPEN, RULE } from "./kinds.ts";
-import { nextGame, questionsOf } from "./questions.ts";
+import { gamesWithBuy, nextGame, questionsOf } from "./questions.ts";
 import { buyRows, cardRow, leanRows, type ShownRow } from "./shown.ts";
 import { closedCard, type SoFar } from "./words.ts";
 
@@ -100,8 +99,7 @@ async function readNow(sql: Sql, now: number): Promise<Read> {
   const START = { ahead: "over an hour before", inside: "within the hour before", started: "after the start", unknown: "start not known" } as const;
   const start = (venue: string, id: string) => { const x = rowStart([{ venue, id }], now, lines); return x ? START[x] : null; };
   const q = questionsOf(s.rows, kept), best = two ?? one?.best ?? null, buys = buyRows(s.rows, boardVerdicts(s, ctx, now), ctx?.refs ?? new Map(), s.matched, start);
-  const isBuy = new Set(buys.map((b) => `${b.venue}|${b.id}`)), games = (kept?.games ?? []).map((g) => g.g).filter((g) => g.league === "NHL");
-  const buyGames = new Set(games.length ? s.rows.filter((r) => isBuy.has(`${r.venue}|${r.id}`)).flatMap((r) => { const g = gameOf(r, games); return g ? [`NHL|${g.day}|${g.away}|${g.home}`] : []; }) : []);
+  const buyGames = gamesWithBuy(s.rows, new Set(buys.map((b) => `${b.venue}|${b.id}`)), kept);
   return { list: q.list, closed: q.closed as Record<string, number>, next: nextGame(kept, now), buys, buyGames, leans: leanRows(best?.rows ?? [], start, BUYS_ID), newest, note: kept ? "" : "no fresh chance of ours: algo29's step or its show switch is off, or its last run is over an hour old" };
 }
 

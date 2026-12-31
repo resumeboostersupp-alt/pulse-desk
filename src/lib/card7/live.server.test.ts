@@ -141,7 +141,7 @@ test("cards: one a game with the most room, written first, apart from hockey's c
   // Ten minutes before the start it is off; after the game it waits for its own day.
   const late = (await cards.nbaView(sql, START - 5 * MIN))!;
   assert.deepEqual([late.cards.length, late.past[0].stateWhy], [0, "Too late: the game is starting or has begun."]);
-  assert.equal((await cards.nbaView(sql, START + 4 * HOUR))!.past[0].stateWhy, "Over. We will show how these cards did on July 1, 2028.");
+  assert.equal((await cards.nbaView(sql, START + 4 * HOUR))!.past[0].stateWhy, "Over. On July 1, 2028 we will show how these cards did.");
   const status = (await store.cardsStatus(sql, NOW)).nba as Awaited<ReturnType<typeof cards.nbaCardStatus>>;
   assert.deepEqual([status.on, status.cardsNow], [true, 1]);
 });

@@ -4,7 +4,7 @@ import type { SoFar } from "../kpm157/words.ts";
 import { NBA_JUDGE } from "./ids.ts";
 
 /** The note beside the state word: the one thing to look up before anything else. */
-export const NBA_FIRST = "Check first: who is hurt or resting. The price may already show it, but our chance does not.";
+export const NBA_FIRST = "Check first: who is hurt or resting. Our chance leaves that out. If a main player is out, leave this one.";
 export function nbaMore(limit: string) {
   return {
     lean: "Where we and the price are far apart, the price often knows of a hurt player.",
