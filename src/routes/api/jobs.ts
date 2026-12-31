@@ -550,6 +550,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?fund=part|managers&quarter=DAY[&after=X]  positions, or managers for the sheet to be labelled, gzipped, for our
 //                                                  own study only: never into the repository, a log or an artifact.
 //   /api/jobs?fund=names&quarter=DAY[&lot=1][&go=1]  tickers for a quarter's stocks: counts, the 200 to read, kept with go=1.
+//   /api/jobs?fund=changes|refs|splits            fund2: whether the lists between the two newest quarters are due, and what the
+//                                                  job beside the packs needs for them (scripts/fund-changes.mjs). Reads only.
+//   POST /api/jobs?fund=changes|turned|lists&quarter=DAY  fund2: what that job made, once its two programs agree.
 //   /api/jobs?fund=trim[&go=1]                    empties the positions of quarters older than the newest two; sums stay.
 //   /api/jobs?rise=status                         rise1: what the 15-year price history holds, by first year and last month, the
 //                                                  work list's state, and the listings that stopped trading. Reads only.
@@ -711,11 +714,14 @@ export const Route = createFileRoute("/api/jobs")({
           try {
             const [{ getSql }, f] = await Promise.all([import("@/lib/db"), import("@/lib/funds/store.server")]), sql = await getSql();
             if (fundPost === "finish") return Response.json(await f.finish(sql, quarter, body as Parameters<typeof f.finish>[2]));
+            if (fundPost === "lists") { const c = await import("@/lib/funds/changes.server"); return Response.json(await c.storeLists(sql, quarter, body as Parameters<typeof c.storeLists>[2])); }
             if (!Array.isArray(body)) return Response.json({ ok: false, error: "a list is expected" }, { status: 400 });
             if (fundPost === "stocks") return Response.json({ ok: true, s: await f.storeStocks(sql, quarter, body) });
             if (fundPost === "reports") return Response.json({ ok: true, stored: await f.storeReports(sql, quarter, body) });
             if (fundPost === "lines") return Response.json({ ok: true, stored: await f.storeStockLines(sql, quarter, body) });
-            return Response.json({ ok: false, error: "fund is one of stocks, reports, lines, finish" }, { status: 400 });
+            if (fundPost === "changes") return Response.json({ ok: true, stored: await (await import("@/lib/funds/changes.server")).storeChanges(sql, quarter, body) });
+            if (fundPost === "turned") return Response.json({ ok: true, stored: await (await import("@/lib/funds/changes.server")).storeTurned(sql, quarter, body) });
+            return Response.json({ ok: false, error: "fund is one of stocks, reports, lines, finish, changes, turned, lists" }, { status: 400 });
           } catch (error) {
             // a database error may quote the row it choked on, and with it a stock number: only its name leaves
             return Response.json({ ok: false, error: error instanceof Error && /^(its tables|not the quarter|a stock number)/.test(error.message) ? error.message : "it could not be stored" }, { status: 500 });
@@ -2822,7 +2828,14 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const sql = await (await import("@/lib/db")).getSql(), f = await import("@/lib/funds/store.server"), noStore = { headers: { "cache-control": "no-store" } }, go = params.get("go") === "1", quarter = (params.get("quarter") ?? "").slice(0, 10), after = (params.get("after") ?? "").slice(0, 25);
             const packed = (b: Uint8Array, type: string) => new Response(new Uint8Array(b), { headers: { "content-type": type, "cache-control": "no-store" } });
-            if (fund === "status") return Response.json({ ok: true, ...(await f.fundStatus(sql)) }, noStore);
+            if (fund === "status") return Response.json({ ok: true, ...(await f.fundStatus(sql)), changes: await (await import("@/lib/funds/changes.server")).changesStatus(sql) }, noStore);
+            if (fund === "changes") return Response.json(await (await import("@/lib/funds/changes.server")).due(sql), noStore);
+            if (fund === "refs") return Response.json({ ok: true, rows: await (await import("@/lib/funds/changes.server")).refs(sql, quarter) }, noStore);
+            if (fund === "splits") {
+              // the pair whose changes are due, never dates of the caller's
+              const c = await import("@/lib/funds/changes.server"), d = await c.due(sql);
+              return Response.json({ ok: true, rows: d.go && d.before && d.quarter === quarter ? await c.splitsBetween(sql, d.before, d.quarter) : [] }, noStore);
+            }
             if (fund === "probe") return Response.json({ ok: true, probe: await f.probe(sql, go) }, noStore);
             if (fund === "next") return Response.json(await f.next(sql), noStore);
             if (fund === "piece") {
@@ -2833,7 +2846,7 @@ export const Route = createFileRoute("/api/jobs")({
             if (fund === "managers") return packed(await f.managersPart(sql, quarter, after), "application/gzip");
             if (fund === "names") return Response.json(await f.names(sql, quarter, { go, lot: params.get("lot") === "1" }), noStore);
             if (fund === "trim") return Response.json(await f.trim(sql, go), noStore);
-            return Response.json({ ok: false, error: "fund is one of status, probe, next, piece, part, managers, names, trim" }, { status: 400 });
+            return Response.json({ ok: false, error: "fund is one of status, probe, next, piece, part, managers, names, trim, changes, refs, splits" }, { status: 400 });
           }
           const c5 = params.get("catalysts5");
           if (c5) {

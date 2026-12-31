@@ -33,7 +33,7 @@ function world(other: (n: number, url: string, range?: string) => Answer = () =>
     asked.push({ url, range, at: t }); t += 700;
     const o = other(asked.length, url, range), none = new Uint8Array(0);
     if (o) { if (o.status === 403 || o.status === 429) throw new SecRefused(o.status, "", url); return { status: o.status, bytes: o.body ?? none, total: o.whole ? 5 : null }; }
-    if (url === SETS_PAGE) return { status: 200, bytes: new TextEncoder().encode(Object.keys(zips).map((k) => `<a href="/files/structureddata/data/form-13f-data-sets/${k}_form13f.zip">x</a>`).join("")), total: null };
+    if (url === SETS_PAGE) return { status: 200, bytes: new TextEncoder().encode(Object.keys(zips).map((k) => `<a href="/files/datastandardsinnovation/data/form-13f-data-sets/${k}_form13f.zip">x</a>`).join("")), total: null };
     if (url.includes("/submissions/")) return { status: 200, bytes: new TextEncoder().encode(JSON.stringify({ filings: { recent: { accessionNumber: [market.sets[1][0].acc], filingDate: ["2026-11-01"], acceptanceDateTime: ["2026-10-31T21:44:10.000Z"] } } })), total: null };
     const z = zips[/([^/]+)_form13f\.zip$/.exec(url)?.[1] ?? ""]; if (!z) return { status: 404, bytes: none, total: null };
     const from = range!.startsWith("-") ? Math.max(0, z.length - Number(range!.slice(1))) : Number(range!.split("-")[0]), to = range!.startsWith("-") ? z.length : Number(range!.split("-")[1]) + 1, bytes = new Uint8Array(z.subarray(from, to));
@@ -118,6 +118,11 @@ test("pieces: twelve a half hour, then the next turn; a changed file throws the 
   const w2 = world((n, _u, range) => (n > 8 && range && !range.startsWith("-") ? { status: 206, body: new Uint8Array(3) } : null)), sql2 = await ready(w2); w2.asked.push(...Array.from({ length: 7 }, () => ({ url: "", at: 0 }))); await F.next(sql2, w2.deps); const bad = await F.piece(sql2, 0, w2.deps); assert.equal("why" in bad && /changed/.test(bad.why), true); assert.equal((await F.readState(sql2)).plan, undefined); assert.equal((await F.readState(sql2)).odd?.n, 1);
   assert.deepEqual(await F.piece(sql2, 0, w2.deps), { ok: false, why: "no such piece in the plan", end: true }); assert.equal((await F.fundStatus(sql2, w2.at())).stocks, 0);
   const w3 = world((_n, url) => (url.includes("01sep2026") && w3on ? { status: 404 } : null)); let w3on = false; const sql3 = await ready(w3); w3on = true; assert.match((await F.next(sql3, w3.deps) as { why: string }).why, /was not read/); w3.asked.length = 0; assert.match(await why(sql3, w3), /asked again after three days/);
+});
+
+test("a file that has moved: its address is read from the SEC's own page, once, and the read goes on", async () => {
+  let moved = false; const other = (_n: number, url: string): Answer => (!moved ? null : url === SETS_PAGE ? { status: 200, body: new TextEncoder().encode(`<a href="/files/elsewhere/data/${"01sep2026-30nov2026"}_form13f.zip">x</a>`) } : url.includes("datastandardsinnovation") ? { status: 404 } : null);
+  const w = world(other), sql = await ready(w); moved = true; const r = await F.next(sql, w.deps); assert.equal(r.go, true); assert.equal(w.asked.length, 3); assert.match((await F.readState(sql)).plan!.url, /\/files\/elsewhere\//);
 });
 
 test("closed years cannot get in: not by a plan, not by a post, not by the table; a quarter whose lines do not add up is not usable", async () => {
