@@ -22,10 +22,10 @@ A study here is one whose record we opened. 42 were read as far as their summary
 | [Small coins and stablecoins](#smallcoins) | 7 | 0 | 2 | 0 | 0 | 0 |
 | [Options and how much things move](#options) | 11 | 4 | 1 | 1 | 7 | 5 |
 | [Between markets](#between) | 8 | 5 | 1 | 0 | 0 | 0 |
-| [Kalshi and Polymarket: economy and market prices](#kalshi) | 11 | 19 | 8 | 1 | 48 | 10 |
-| [Kalshi and Polymarket: politics and everything else](#politics) | 7 | 17 | 7 | 1 | 35 | 5 |
-| [Sports and player props](#sports) | 8 | 26 | 9 | 2 | 69 | 6 |
-| [Weather](#weather) | 8 | 13 | 5 | 5 | 57 | 11 |
+| [Kalshi and Polymarket: economy and market prices](#kalshi) | 11 | 19 | 9 | 1 | 48 | 9 |
+| [Kalshi and Polymarket: politics and everything else](#politics) | 7 | 17 | 8 | 1 | 35 | 4 |
+| [Sports and player props](#sports) | 8 | 26 | 10 | 2 | 69 | 5 |
+| [Weather](#weather) | 8 | 13 | 6 | 5 | 57 | 10 |
 
 One test often covers several markets, so the columns do not add up to the whole.
 
@@ -792,7 +792,7 @@ Other tests placed in this market (56):
 - 2026-12-12-bet-outside-view-forward: live record running (an outside source against the price)
 - 2026-12-12-bet-outside-view-history: live record running (an outside source against the price)
 - 2026-12-12-bestbets-outside-forward: live record running (an outside source against the price)
-- 2026-12-22-outside3-combination: written down, never run (an outside source against the price)
+- 2026-12-22-outside3-combination: tested, but not a fair test, or too weak to tell (an outside source against the price)
 - 2026-12-22-outside3-disagreement: live record running (an outside source against the price)
 - 2026-12-25-src2-cflmi-unemployment-chance-forward: live record running (an outside source against the price)
 - 2026-12-30-kpm156-outside-view-v2-forward: live record running (an outside source against the price)
@@ -871,7 +871,7 @@ Other tests placed in this market (46):
 - 2026-12-12-bet-outside-view-forward: live record running (an outside source against the price)
 - 2026-12-12-bet-outside-view-history: live record running (an outside source against the price)
 - 2026-12-12-bestbets-outside-forward: live record running (an outside source against the price)
-- 2026-12-22-outside3-combination: written down, never run (an outside source against the price)
+- 2026-12-22-outside3-combination: tested, but not a fair test, or too weak to tell (an outside source against the price)
 - 2026-12-22-outside3-disagreement: live record running (an outside source against the price)
 - 2026-12-30-kpm156-outside-view-v2-forward: live record running (an outside source against the price)
 - 2026-12-31-kpm157-shown-buys-forward: live record running (an outside source against the price)
@@ -960,7 +960,7 @@ Other tests placed in this market (85):
 - 2026-12-12-bet-outside-view-forward: live record running (an outside source against the price)
 - 2026-12-12-bet-outside-view-history: live record running (an outside source against the price)
 - 2026-12-12-bestbets-outside-forward: live record running (an outside source against the price)
-- 2026-12-22-outside3-combination: written down, never run (an outside source against the price)
+- 2026-12-22-outside3-combination: tested, but not a fair test, or too weak to tell (an outside source against the price)
 - 2026-12-22-outside3-disagreement: live record running (an outside source against the price)
 - 2026-12-30-kpm156-outside-view-v2-forward: live record running (an outside source against the price)
 - 2026-12-31-kpm157-shown-buys-forward: live record running (an outside source against the price)
@@ -1061,7 +1061,7 @@ Other tests placed in this market (70):
 - 2026-12-12-bet-outside-view-forward: live record running (an outside source against the price)
 - 2026-12-12-bet-outside-view-history: live record running (an outside source against the price)
 - 2026-12-12-bestbets-outside-forward: live record running (an outside source against the price)
-- 2026-12-22-outside3-combination: written down, never run (an outside source against the price)
+- 2026-12-22-outside3-combination: tested, but not a fair test, or too weak to tell (an outside source against the price)
 - 2026-12-22-outside3-disagreement: live record running (an outside source against the price)
 - 2026-12-30-kpm156-outside-view-v2-forward: live record running (an outside source against the price)
 - 2026-12-02-weather-corrected-pick-hit: fair test, did not pass (our own forecast against the price)

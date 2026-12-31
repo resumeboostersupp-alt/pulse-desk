@@ -3740,9 +3740,9 @@
     "size": 1,
     "fair": 18,
     "fragile": 1,
-    "unfair": 8,
+    "unfair": 9,
     "live": 48,
-    "notrun": 10
+    "notrun": 9
    },
    "strategies": [
     {
@@ -4162,7 +4162,7 @@
     ],
     [
      "2026-12-22-outside3-combination",
-     "notrun",
+     "unfair",
      "An outside source against the price"
     ],
     [
@@ -4264,9 +4264,9 @@
     "size": 0,
     "fair": 17,
     "fragile": 1,
-    "unfair": 7,
+    "unfair": 8,
     "live": 35,
-    "notrun": 5
+    "notrun": 4
    },
    "strategies": [
     {
@@ -4595,7 +4595,7 @@
     ],
     [
      "2026-12-22-outside3-combination",
-     "notrun",
+     "unfair",
      "An outside source against the price"
     ],
     [
@@ -4665,9 +4665,9 @@
     "size": 7,
     "fair": 19,
     "fragile": 2,
-    "unfair": 9,
+    "unfair": 10,
     "live": 69,
-    "notrun": 6
+    "notrun": 5
    },
    "strategies": [
     {
@@ -5105,7 +5105,7 @@
     ],
     [
      "2026-12-22-outside3-combination",
-     "notrun",
+     "unfair",
      "An outside source against the price"
     ],
     [
@@ -5294,9 +5294,9 @@
     "size": 3,
     "fair": 10,
     "fragile": 5,
-    "unfair": 5,
+    "unfair": 6,
     "live": 57,
-    "notrun": 11
+    "notrun": 10
    },
    "strategies": [
     {
@@ -5652,7 +5652,7 @@
     ],
     [
      "2026-12-22-outside3-combination",
-     "notrun",
+     "unfair",
      "An outside source against the price"
     ],
     [

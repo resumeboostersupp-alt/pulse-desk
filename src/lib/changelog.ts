@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Nine more tests get a judge, and a closed market day",
+    changes: [
+      { kind: "fix", text: "The Catalysts page no longer skips a company's report from 8 or 10 January 2025, beside a day the market was shut for mourning." },
+      { kind: "data", text: "We scored one combined outside view of bets against the market. There were 17 bets to judge it on and it needs 300, so it is too few to tell." },
+      { kind: "data", text: "Nine tests of whether news moves bets now each get one final answer on 30 June 2027." },
+      { kind: "data", text: "Each daily news mood for a bet now keeps the price of that moment, so we can later say what you would have paid." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Filings: a company's own sentence, read right",
     changes: [
       { kind: "fix", text: "The label \"Going-concern doubt\" was right only 71 of 90 times when we tested it. A better reading, right 238 of 243 times, is ready and off for now." },
