@@ -22531,6 +22531,43 @@
       "display": "Nothing new on a page. The time beside the prices is the time they were read, as before.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm178-politics-prices-by-name' (descriptive record).",
       "entered": "2026-12-31 by the kpm178 builder, alone, before the code."
+    },
+    {
+      "id": "2026-12-31-earn12-weak-controls-ws2",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T15:01Z",
+      "family": "earn12-2026-12-31",
+      "strategyMap": "reader",
+      "planItem": "earn12, can a company's own sentence about weak controls be read right? A second version of the finder (ws2) with its own lot, and a new way of picking the sentence beside the old one. Entered alone in its commit, before ws2 was written and before the lot was opened.",
+      "claim": "Descriptive only. It fixes how often a finder must be right about one stored sentence before that sentence may stand on a page or keep a label. No price is read, nothing says that a company will fail, and nothing feeds a buy or a sell.",
+      "seenFirst": "All 127 stored sentences on weak controls of round 7's companies, with the readers' answers for 102 of them, and the other kept report sentences that hold the words: these are what ws2 is written on. The site's file of stored sentences for this lot is saved but was not opened, not even for its number of rows; only its size (49 KB packed) is known. In part two of earn11 (doubt) the readers have answered and nothing was laid side by side yet.",
+      "expected": "Written first. Of 400 sentences the readers see 24 to 52 that say it (6 to 13 in 100). ws2 takes 20 to 50, right 88 to 98 in 100, and finds 72 to 92 in 100. It passes with a chance of about two in three; the likeliest miss is the share that is right, because older papers cut sentences in more ways than those worked on.",
+      "supersedes": "Part two of 2026-12-31-earn11-signs-of-trouble is NOT run for weak controls: ws1 stays 'too few to tell' there for good, and this lot, which that part would have used, belongs to ws2 alone. Part two for doubt is run as written, with ws1, and is not touched by this entry.",
+      "finder": {
+        "version": "ws2",
+        "file": "src/lib/trends/sign-words2.ts",
+        "task": "given one stored sentence, does it say that the company whose report it is has a material weakness in its controls over financial reporting at the time of the report? Not taken: what could happen, how an audit or a check is done, what a word means, another company, a weakness said to be over or only in the past, and a sentence cut off so that it cannot be told.",
+        "knownFaultsOfWs1": "misses 'because of the material weakness ... described below', 'notwithstanding this material weakness', 'a discussion of the related material weakness'; wrongly takes 'undetected material weaknesses ... could'."
+      },
+      "partOne": {
+        "lot": "the site's own answer to signs=lot&sign=weak: stored events MW_NEW of papers filed in 2018 to 2022, 2025 or 2026, one sentence a company, in the order of md5('earn11 part two|' and the paper's number), smallest first. Companies of round 7's 700 go out. The first 400 that are left, or all there are. Under 150 left: too few to tell.",
+        "sheet": "a number and the sentence. No company, no date, no form, no answer of ours.",
+        "question": "The sentence is from a company's own yearly or quarterly report. Does it say that this company has, at the time of the report, a material weakness in its internal control over financial reporting? Y yes; N no; U cannot be told from the sentence.",
+        "readers": "two AI readers started fresh, one after the other, blind to each other and to this rule; where they differ a third, as blind, decides by majority; three different answers: unclear, left out and counted. U counts as not there.",
+        "order": "ws2 is written, fixed by its fingerprint and committed; only then is the lot opened; the lot and the answers are fixed by their fingerprints in a commit; then they are laid side by side, once."
+      },
+      "bar": "right at least 90 in 100 of what ws2 takes; finds at least 70 in 100 of what the readers see; at least 12 taken and 12 there. Fewer: too few to tell. The 95% low end is told beside it. The bar is earn11's, unchanged. A mended finder needs a new version, a new lot and a new entry.",
+      "ifPassed": "A stored sentence that ws2 takes may stand as a sign on the page 'Worth checking in its papers' and keep the label 'Material weakness', behind a switch of its own that is off. If it does not pass or has too few, neither changes and ws1's stricter label stays as it is.",
+      "partTwo": {
+        "why": "The store keeps the first sentence of a report that holds the words, often the auditor's standing words, so a report that states a weakness further down is lost.",
+        "arm": "MW_SAID and GC_SAID: the first sentence of the report that the finder takes (ws2 for weak controls, ws1 for doubt), kept beside the registered events of 2026-12-14, which do not change in rule, rows, record or judge. Kept only for reports read from the day its own switch is turned on; one row a company, its newest report; at most 4 MB; a row goes 400 days after its report was filed.",
+        "test": "Picking one sentence out of thousands gives chance many more tries, so part one does not vouch for it. Its own lot: picked sentences, one a company, no company of part one or of round 7, 150 by md5('earn12 picked|' and the paper's number), or all there are once at least 100 are held; same sheet, question and readers; right at least 90 in 100, at least 12 there. What it misses cannot be measured from picked sentences and is said not to be known. Judged once, on or after 2027-04-15, when most yearly reports are in; by 2027-06-30 with fewer than 100: too few to tell. Until then no picked sentence stands on any page."
+      },
+      "multipleTesting": "No tested part: nothing about any market is claimed.",
+      "unchanged": "Every running entry, record, judge, bar and day; every BUY; every stored event.",
+      "kill": "No number here is changed after the lot is opened.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-earn12-weak-controls-ws2'.",
+      "entered": "2026-12-31 by the earn12 builder, alone in its commit."
     }
   ]
 }
