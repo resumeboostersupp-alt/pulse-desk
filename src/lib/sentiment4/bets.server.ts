@@ -87,6 +87,8 @@ async function stampLinks(sql: Sql, events: readonly Ev[], now: number): Promise
   return got.length;
 }
 
+/** The quote a mood mark was written beside: the bet as last seen, with when. */
+type Entry = { bid: number; ask: number; fee: number | null; at: string };
 /** Computes and keeps the moods of these events (bet_mood), and once a UTC day from 12:00 their forward marks. */
 export async function refreshMoods(sql: Sql, events: readonly Ev[], now: number): Promise<{ moods: number; marks: number }> {
   if (!events.length) return { moods: 0, marks: 0 };
@@ -134,7 +136,12 @@ export async function refreshMoods(sql: Sql, events: readonly Ev[], now: number)
   let marks = 0;
   if (new Date(now).getUTCHours() >= PENDING_RULE.markHourUtc) {
     const cat = new Map(events.map((e) => [`${e.venue}|${e.eventId}`, e.category]));
-    const markRows = moodRows.flatMap((r) => r.mood.moods.map((m) => ({ venue: r.venue, event_id: r.event_id, outcome_id: m.outcomeId ?? "", category: cat.get(`${r.venue}|${r.event_id}`) ?? "", mood: m })));
+    const markRows = moodRows.flatMap((r) => r.mood.moods.map((m) => ({ venue: r.venue, event_id: r.event_id, outcome_id: m.outcomeId ?? "", category: cat.get(`${r.venue}|${r.event_id}`) ?? "", mood: { ...m, entry: null as Entry | null } })));
+    // audit35: the entry quote with its time, as 2026-12-14-sentiment4-bet-leadlag asks. The list of bets keeps only its last
+    // quote, so one not written down with the mark is gone by the day the entry is judged.
+    const quotes = (await sql.query(`select b.venue, b.id, b.bid, b.ask, b.fee_rate, b.seen_at from bets b join unnest($1::text[], $2::text[]) as k(venue, id) on b.venue = k.venue and b.id = k.id where b.bid is not null and b.ask is not null and b.seen_at <= $3::timestamptz`, [markRows.map((r) => r.venue), markRows.map((r) => r.outcome_id), at]).catch(() => [])) as Array<{ venue: string; id: string; bid: unknown; ask: unknown; fee_rate: unknown; seen_at: string | Date }>;
+    const quoteOf = new Map(quotes.map((q) => [`${q.venue}|${q.id}`, { bid: Number(q.bid), ask: Number(q.ask), fee: q.fee_rate == null ? null : Number(q.fee_rate), at: new Date(q.seen_at).toISOString() }]));
+    for (const r of markRows) r.mood.entry = quoteOf.get(`${r.venue}|${r.outcome_id}`) ?? null;
     const got = (await sql.query(
       `insert into bet_mood_marks (venue, event_id, outcome_id, day, at, category, mood, versions)
        select x.venue, x.event_id, x.outcome_id, $2::date, $3::timestamptz, x.category, x.mood, $4 from jsonb_to_recordset($1::jsonb) as x(venue text, event_id text, outcome_id text, category text, mood jsonb)
