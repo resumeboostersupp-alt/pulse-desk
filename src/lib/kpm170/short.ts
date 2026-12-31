@@ -7,11 +7,12 @@ import { isCheapYes } from "../algo23/cheap-line.ts";
 import type { BestBet } from "../best-bets.ts";
 
 export const LOSE_ALL = "Not proven yet. You can lose all you pay.";
-export const ORDER_LINE = "Sets that pay back soon come first, then the widest gaps between our number and the price. First does not mean safe: a bet near the top can still cost too much.";
+export const ORDER_LINE = "First does not mean safe: a bet near the top can still cost too much. Sets that pay soon come first. Then come the widest gaps between the price and how likely the bet looks.";
 export const SHARE_LINE = "A share pays $1 if the bet is right, and $0 if it is wrong.";
-export const LOOKS_SAME = "Looks like another row, but it is not the same bet.";
+export const JUMP_LINE = "Bets on one question stand together, so the numbers can jump.";
+export const looksSame = (rank?: number) => `Looks like ${rank ? `#${rank}` : "another row"}, but it is not the same bet.`;
 export const CHEAP_SHORT = "Cheap Yes bets like this lost money in our test.";
-export const OLD_PRICE = "That price is old. Look at it there first.";
+export const HALF = "It fails if you can buy only one side.", PART = "It fails if you can buy only a part of it.";
 
 const side = (x: "yes" | "no") => (x === "yes" ? "Yes" : "No");
 const isSet = (r: BestBet) => r.setLegs.length > 0 || r.second != null;
@@ -19,18 +20,18 @@ const oldest = (r: BestBet, now: number) => isOld(r.leg.quoteAt, now) || (r.seco
 
 function limitShort(l: Limit, old: boolean): { text: string; dear: boolean } {
   const say = (text: string, dear = false) => ({ text, dear });
-  if (l.is === "upTo") return say(old ? `Pay at most ${cents(l.most)}.` : `Pay at most ${cents(l.most)}. The price is low enough now.`);
-  if (l.is === "doubt") return l.most == null ? say("Too dear at any price. Leave it.", true) : say(`Too dear ${old ? "when we looked" : "now"}. Leave it unless it falls to ${cents(l.most)}.`, true);
-  if (l.is === "cheaper") return say(`Not a tip, only the cheaper place. Pay at most ${cents(l.most)}.`);
+  if (l.is === "upTo") return say(`Pay at most ${cents(l.most)} plus fee.${old ? "" : " The price is low enough now."}`);
+  if (l.is === "doubt") return l.most == null ? say("No price is low enough for us. Leave it.", true) : say(`${old ? "It cost" : "Costs"} too much${old ? "" : " now"}. Leave it unless it falls to ${cents(l.most)} plus fee.`, true);
+  if (l.is === "cheaper") return say(`No tip. It costs less here than on the other site, up to ${cents(l.most)} plus fee.`);
   if (l.is === "both") return say("Pay at most 99¢ for the two, with fees.");
-  if (l.is === "bothGone") return say("Too dear now. Nothing is left to win.", true);
+  if (l.is === "bothGone") return say("Costs too much now. Nothing is left to win.", true);
   if (l.is === "set") return say(`Pay less than ${usd(l.pays)} for all of it, with fees.`);
-  return say(l.why === "old figure" ? "We name no safe price: our number is old." : l.why === "no chance of ours" ? "We name no safe price: we have no number for this." : "We name no safe price: we could not work one out.");
+  return say(l.why === "old figure" ? "We cannot say what to pay: our number is old." : l.why === "no chance of ours" ? "We cannot say what to pay: we have no number for this." : "We cannot say what to pay.");
 }
 
 export type Short = { pick: string; where: string; limit: string; dear: boolean; sure: "Not proven" | "Passed its test" | "Failed its test"; notes: string[] };
-/** The closed row; null for a row of the older list. */
-export function shortOf(r: BestBet, now: number): Short | null {
+/** The closed row; null for a row of the older list. `rankOf` gives the place of the row that looks the same. */
+export function shortOf(r: BestBet, now: number, rankOf?: ReadonlyMap<string, number>): Short | null {
   const one = r.one, l = r.leg, s = r.second, old = oldest(r, now);
   if (!one) return null;
   const on = r.outcome ? `${r.outcome}: ` : "", n = r.setLegs.length, cross = r.key.startsWith("lock-in:set:cross:");
@@ -43,9 +44,9 @@ export function shortOf(r: BestBet, now: number): Short | null {
   const where = n ? `${cross ? "" : `${VENUE[l.venue]}, `}${usd(r.cost)} for all of it, with fees, ${read}` : s ? `${cents(r.cost)} for the two, with fees, ${read}` : `${VENUE[l.venue]}, ${cents(l.price)} a share plus fee, ${read}`;
   const limit = limitShort(one.limit, old);
   return {
-    pick, where, limit: limit.text, dear: limit.dear,
+    pick, where, limit: `${old ? `Old price: look on ${(n && !cross) || !(n || s) ? VENUE[l.venue] : "both sites"} first. ` : ""}${limit.text}`, dear: limit.dear,
     sure: r.tested.badge === "Passed" ? "Passed its test" : r.tested.badge === "Did not pass" ? "Failed its test" : "Not proven",
-    notes: [...(old ? [OLD_PRICE] : []), ...(one.apart?.length ? [LOOKS_SAME] : []), ...(!isSet(r) && isCheapYes(l.side, l.price) ? [CHEAP_SHORT] : [])],
+    notes: [...(isSet(r) ? [s || cross ? HALF : PART] : []), ...(one.apart?.length ? [looksSame(one.apart.map((a) => rankOf?.get(a.with ?? "")).find((x) => x != null))] : []), ...(!isSet(r) && isCheapYes(l.side, l.price) ? [CHEAP_SHORT] : [])],
   };
 }
 
@@ -59,9 +60,9 @@ export function countLine(rows: readonly BestBet[], now: number): string | null 
   if (!singles.length) out.push("There is no single bet in this list right now.");
   else out.push(good ? `Right now ${good} of the ${singles.length} single bets in this list ${good === 1 ? "has" : "have"} a price we call low enough.` : "Right now no single bet in this list has a price we call low enough.");
   if (dear) out.push(`${dear} cost${dear === 1 ? "s" : ""} too much.`);
-  if (none) out.push(`For ${none} we cannot name a safe price.`);
+  if (none) out.push(`For ${none} we cannot say what to pay.`);
   if (old) out.push(`For ${old} the price we hold is old.`);
-  if (cheaper) out.push(`${cheaper} only show${cheaper === 1 ? "s" : ""} the cheaper exchange.`);
+  if (cheaper) out.push(`${cheaper} ${cheaper === 1 ? "is" : "are"} no tip, only a lower cost on one site.`);
   if (sets) out.push(`The other ${sets === 1 ? "row is a set" : `${sets} rows are sets`} of bets you buy together.`.replace("The other ", singles.length ? "The other " : "The "));
   return out.join(" ");
 }
