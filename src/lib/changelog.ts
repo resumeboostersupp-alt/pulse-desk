@@ -9,6 +9,20 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Why a bet leaves our price list",
+    changes: [
+      { kind: "data", text: "Our price list holds open bets only. A bet leaves it when its exchange no longer lists it as open, most often because the game or question is over. We can now count which bets leave, how soon and why. The count is off until we switch it on." },
+      { kind: "fix", text: "One of our own counts made it look as if most bets were lost from our price list within an hour. They had left it some hours later, and the count did not say out of how many. Now it does." },
+      { kind: "data", text: "A new check on our health page warns us if many bets leave the list long before they close, or leave and come back." },
+    ],
+  },
+  {
+    date: "2026-12-31",
+    title: "Best bets: one row a bet, the cheaper exchange, and the most to pay",
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Past stock tests checked again on prices as they traded",
     changes: [
       { kind: "fix", text: "The stock BUY we show was 0.19% behind SPY in its past test on prices as they really traded. The pages said 0.26%, on prices changed by later share splits. Both now stand together, both are too small to tell from chance, and it still did not pass." },

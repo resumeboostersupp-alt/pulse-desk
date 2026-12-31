@@ -94,6 +94,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 counts only, and the switch of its record. No exchange is asked, no result read.
 //   /api/jobs?mode=price-after-buy-counts         algo34: read-only, how many new BUYs a day, stored later prices and fit controls by kind;
 //                                                 never a later price of a BUY of ours, nor a result. Database window only.
+//   /api/jobs?mode=prices-missing[-on|-off]       kpm171: read-only counts: which bets leave the price list and by which door, why the coin
+//                                                 record has no row of an exchange, and which games the older outside pass asks about;
+//                                                 -on, -off with &what=log|controls. No exchange is asked. Database window only.
 //   /api/jobs?mode=nba-chance-make|-status|-on|-off  card7: our own chance for NBA games before the start. -make: twice an hour from
 //                                                 bets5-verdicts.yml (dry=1: counts from what is kept; asks and writes nothing);
 //                                                 -on, -off with &what=record|cards; -status: counts only. Database window only.
@@ -1362,6 +1365,16 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { priceAfterCounts }] = await Promise.all([import("@/lib/db"), import("@/lib/algo34/counts.server")]);
             return Response.json(await priceAfterCounts(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "prices-missing" || modeArg === "prices-missing-on" || modeArg === "prices-missing-off") {
+            // kpm171 (2026-12-31-kpm171-listings-that-leave): counts, and the switches of its log. No later price of ours, no result.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, gone] = await Promise.all([import("@/lib/db"), import("@/lib/kpm171/gone.server")]);
+            const sql = await getSql(), noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg !== "prices-missing") return Response.json(await gone.setGone(sql, params.get("what"), modeArg === "prices-missing-on"), noStore);
+            const [{ coinCounts }, { gameCounts }] = await Promise.all([import("@/lib/kpm171/coins.server"), import("@/lib/kpm171/games.server")]);
+            return Response.json({ ok: true, at: new Date().toISOString(), listings: await gone.goneCounts(sql), coins: await coinCounts(sql), games: await gameCounts(sql) }, noStore);
           }
           if (modeArg === "nba-chance-make" || modeArg === "nba-chance-on" || modeArg === "nba-chance-off" || modeArg === "nba-chance-status") {
             // card7 (2026-12-31-card7-nba-before-start-forward, -nba-cards-forward): our own NBA chance, its record and its practice
