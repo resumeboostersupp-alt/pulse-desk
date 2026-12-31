@@ -22,7 +22,7 @@ const CASES: ReadonlyArray<readonly [name: string, tie: string | null, turn: str
   ["Novartis", "partner", null, "Under the license agreement with Novartis, we receive royalties on net sales."],
   ["Shell", "partner", null, "We own the terminal through a joint venture with Shell."],
   ["Google", "rival", null, "We compete with Google, Microsoft and many smaller companies."],
-  ["Medtronic", "rival", null, "Our primary competitors include Medtronic, Abbott and Boston Scientific."],
+  ["Medtronic", "rival", null, "Our primary competitors include Medtronic, Stryker and Boston Scientific."],
   ["AbbVie", "rival", null, "Other companies are developing similar drugs, such as AbbVie and Amgen."],
   ["Adobe", "rival", null, "Adobe is our main competitor in this market."],
   ["Lockheed Martin", "customer", "better", "In August 2026 we were awarded a new contract to deliver parts to Lockheed Martin."],
