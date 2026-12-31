@@ -27,7 +27,6 @@ export const RELATED: Readonly<Record<string, readonly string[]>> = {
   events: ["live", "options", "congress"],
   options: ["congress", "events", "equity"],
   congress: ["options", "events", "equity"],
-  funds: ["congress", "options", "equity"],
   cryptodev: ["crypto", "events"],
   plays: ["works", "windows", "screener"],
   picks: ["works", "windows", "screener"],

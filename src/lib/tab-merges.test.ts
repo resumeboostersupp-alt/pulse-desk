@@ -177,7 +177,7 @@ test("merges 4, 7 and 10: the parts the review proposed, host first", () => {
   }
   // uiux7 (2026-12-13): proposal 9 is done now shortages is live; see the Strategic materials test below.
   assert.deepEqual(TAB_FAMILIES.map((f) => f.proposal).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  assert.equal(MENU_ITEMS.length, 45 - 8 - 5 - 1 + 1 + 1 + 1 + 1 - 1, "tabs11: Track record into Proof, one entry fewer; 45 pages, 37 entries after m1, 32 after m2, 31 after proposal 9, plus the Glossary (plainread), Small-company deals (smalldeals), Catalysts (catalysts5) and Undervalued (value1)");
+  assert.equal(MENU_ITEMS.length, 45 - 8 - 5 - 1 + 1 + 1 + 1 + 1 - 1 + 1, "fund2: one entry more, Hedge funds and other big investors; tabs11: Track record into Proof, one entry fewer; 45 pages, 37 entries after m1, 32 after m2, 31 after proposal 9, plus the Glossary (plainread), Small-company deals (smalldeals), Catalysts (catalysts5) and Undervalued (value1)");
 });
 
 test("Model lists says plainly that none of them passed, on every part", () => {

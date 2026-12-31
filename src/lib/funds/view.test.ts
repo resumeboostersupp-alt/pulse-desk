@@ -11,6 +11,7 @@ import { tsxImports, wordsOf } from "../test-tsx.ts";
 import * as C from "./changes.server.ts";
 import { changesOf, quarterFromPacks, shapeChanges, type PackedReport } from "./changes.ts";
 import { madeStore } from "./made-store.ts";
+import type { Move } from "./moves.ts";
 import * as V from "./view.server.ts";
 import * as W from "./view.ts";
 
@@ -41,7 +42,7 @@ test("nothing read yet: one honest line, nothing on a stock's page, and nothing 
 test("one quarter: the two lists it allows, and no word of buying or selling as a figure", async () => {
   const { sql } = await madeStore({ only: 1 }); await putUp(sql); const h = await home(sql), page = body(h);
   assert.deepEqual(W.listsFor(h.stamp).map((l) => l.label), ["Most widely held", "Biggest bets"]); assert.match(page, /held by \d+/); assert.ok(page.includes(W.ONE_QUARTER)); assert.doesNotMatch(page, /\d+ bought|Most bought|New positions|a quarter earlier/); assert.ok(page.includes(W.topWords(h.stamp)) && page.includes(W.NOBODY));
-  const m = (await V.loadManager(sql, h.managers[0].cik))!, one = draw(Page.ManagerPage, { v: m, open }); assert.equal(m.moves, null); assert.doesNotMatch(one, /first report|Bought more|turned over/); assert.match(one, DATES);
+  const m = (await V.loadManager(sql, h.managers[0].cik))!, one = draw(Page.ManagerPage, { v: m, open }); assert.equal(m.moves, null); assert.doesNotMatch(one, /first report|Bought more|swapped/); assert.match(one, DATES);
   const s = (await V.loadStock(sql, String(h.lists.stocks.widelyHeld![0].s)))!, two = draw(Page.StockPage, { v: s, open }); assert.equal(s.buyers, null); assert.doesNotMatch(two, /bought|sold|first report/i); assert.match(two, DATES);
 });
 
@@ -53,8 +54,8 @@ test("two quarters: every figure on the page is the store's, with both dates bes
   // a manager's page: the same changes as in the lists, each in its own part
   for (const cik of ["1003", t.wrongUnit, t.parent]) {
     const m = (await V.loadManager(sql, cik))!, mine = c.moves.filter((x) => x.fund === cik), n = (k: string) => mine.filter((x) => x.told === k).length; assert.ok(m.moves, cik);
-    for (const k of ["bought", "sold", "new", "closed"] as const) { assert.equal(m.moves[k].n, n(k), `${cik} ${k}`); for (const r of m.moves[k].rows) { const x = mine.find((y) => y.s === r.s)!; assert.equal(r.told, x.told); assert.ok(Math.abs(r.change! - (x.now - x.before)) < 1e-6); if (x.money != null) assert.ok(Math.abs(r.money! - x.money) <= 1e-6 * Math.abs(x.money)); } }
-    assert.ok(m.holds.every((r, i) => !i || (m.holds[i - 1].value ?? 0) >= (r.value ?? 0))); const drawn = draw(Page.ManagerPage, { v: m, open }); assert.match(drawn, DATES); assert.doesNotMatch(drawn, NEVER); assert.match(drawn, /turned over in the quarter/);
+    for (const k of ["bought", "sold", "new", "closed"] as const) { assert.equal(m.moves[k].n, n(k), `${cik} ${k}`); const rows: W.Position[] = m.moves[k].rows; for (const r of rows) { const x: Move = mine.find((y) => y.s === r.s)!; assert.equal(r.told, x.told); assert.ok(Math.abs(r.change! - (x.now - x.before)) < 1e-6); if (x.money != null) assert.ok(Math.abs(r.money! - x.money) <= 1e-6 * Math.abs(x.money)); } }
+    assert.ok(m.holds.every((r, i) => !i || (m.holds[i - 1].value ?? 0) >= (r.value ?? 0))); const drawn = draw(Page.ManagerPage, { v: m, open }); assert.match(drawn, DATES); assert.doesNotMatch(drawn, NEVER); assert.match(drawn, /swapped in the quarter/);
   }
   const child = (await V.loadManager(sql, t.child))!; assert.equal(child.moves, null); assert.match(draw(Page.ManagerPage, { v: child, open }), /also reported by MADE UP MANAGER 900000, so this report is left out/);
   const late = (await V.loadManager(sql, t.noEarlier))!; assert.equal(late.moves, null); assert.match(draw(Page.ManagerPage, { v: late, open }), /filed no report for 30 Jun 2026, so nothing can be called bought or new/); assert.equal(await V.loadManager(sql, t.noLater), null, "no report in the newest quarter"); assert.equal(await V.loadManager(sql, "x"), null);
@@ -78,6 +79,6 @@ test("search by name and ticker, and the line on a stock's page", async () => {
 test("the words: dates, money, missing figures never a zero, one and many", () => {
   assert.equal(W.dayWords("2026-09-05"), "5 Sep 2026"); assert.equal(W.dollars(2_140_000_000), "$2.1 billion"); assert.equal(W.dollars(-3_000_000), "$3.0 million"); assert.equal(W.dollars(250_000_000_000), "$250 billion"); assert.equal(W.dollars(999_960_000), "$1.0 billion"); assert.equal(W.dollars(950_000), "$950,000"); assert.equal(W.dollars(null), "not known"); assert.equal(W.share(null), "not known"); assert.equal(W.share(0.0004), "under 0.1%");
   const r = { s: 1, holders: 1, was: null, value: null, buyers: null, sellers: null, opened: null, closed: null, net: null, bets: 0 }; assert.deepEqual(W.rowWords("widelyHeld", r), { figure: "held by 1", under: "" }); assert.equal(W.rowWords("mostSold", { ...r, net: -2e9, buyers: 3, sellers: 1200 }).figure, "$2.0 billion less"); assert.equal(W.rowWords("mostSold", { ...r, net: -2e9, buyers: 3, sellers: 1200 }).under, "3 bought, 1,200 sold");
-  assert.equal(W.toldWords(null, true), "first report"); assert.equal(W.toldWords("not told", true), "too small to tell"); assert.equal(W.changeWords({ told: "not told", change: 5 }), "");
+  assert.equal(W.toldWords(null, true), "first report"); assert.equal(W.toldWords("not told", true), "too small to tell"); assert.equal(W.didWords("not told", 5, true), "too small to tell"); assert.equal(W.didWords("bought", 1200, true), "bought 1,200 more"); assert.equal(W.didWords("sold", -300, true), "sold 300"); assert.equal(W.didWords("closed", -5000, true), "closed, had 5,000"); assert.equal(W.didWords(null, 7, true), "first report");
   const all = [W.NOBODY, W.NOTHING_YET, W.ONE_QUARTER, W.MONEY_NOTE, ...W.LISTS.flatMap((l) => [l.label, l.what]), ...W.leftOut({ managers: 1, both: 1, doubles: 1, unitNotClear: 1, noTicker: 0.1, unclear: 1 })]; for (const x of all) assert.doesNotMatch(x, NEVER, x); assert.match(W.NOBODY, /has not been judged/);
 });

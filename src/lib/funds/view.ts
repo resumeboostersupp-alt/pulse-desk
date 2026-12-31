@@ -70,8 +70,12 @@ export function toldWords(t: Code | null, pair: boolean): string {
   if (t == null) return pair ? "first report" : "";
   return { bought: "bought more", sold: "sold some", new: "new", closed: "closed", same: "no change", "not told": "too small to tell" }[t];
 }
-/** A change in shares; empty when there is none to tell. */
-export const changeWords = (p: { told: Code | null; change: number | null }): string => (p.change == null || p.told == null || p.told === "same" || p.told === "not told" ? "" : `${n0(Math.abs(p.change))} shares ${p.change < 0 ? "fewer" : "more"}`);
+/** The same with its size: "bought 1,200 more", "sold 300", "new", "closed, had 5,000". change in shares. */
+export function didWords(t: Code | null, change: number | null, pair: boolean): string {
+  if (change == null || (t !== "bought" && t !== "sold" && t !== "closed")) return toldWords(t, pair);
+  const n = n0(Math.abs(change));
+  return t === "bought" ? `bought ${n} more` : t === "sold" ? `sold ${n}` : `closed, had ${n}`;
+}
 
 /** The one line on a stock's page. */
 export function stockLineWords(l: StockLineView): string {
