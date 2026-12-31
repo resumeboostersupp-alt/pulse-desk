@@ -20,7 +20,11 @@ export const HOLDERS: Readonly<Record<Sort, readonly string[]>> = {
   game: [...ANY, ...GAMES, "2026-12-30-algo29-score-buys-nfl-forward", "2026-12-30-algo29-before-start-nfl-forward", "2026-12-06-nfl-game-anchored-forward", "2026-12-31-card8-nfl-before-start-forward", "2026-12-31-card10-mlb-before-start-forward"],
 };
 /** An open forward test whose name says one of these holds that sort too, listed above or not. */
-const LATER: Readonly<Record<Sort, RegExp>> = { any: /-(bets\d*|kpm\d+|picks-bets|bestbets)-.*-forward/, props: /props/, weather: /weather/, coins: /crypto|coin|btc/, nfl: /nfl/, mlb: /mlb/, sports: /sports|game|nba|nhl/, game: /sports|game|nba|nhl|nfl|mlb/ };
+const LATER: Readonly<Record<Sort, RegExp>> = { any: /-(bets\d*|kpm\d+|picks-bets|bestbets)-.*-forward/, props: /-props-/, weather: /-weather-/, coins: /-(crypto|coins?|btc\d*)-/, nfl: /-nfl-/, mlb: /-mlb-/, sports: /-(sports|games?|nba|nhl)-/, game: /-(sports|games?|nba|nhl|nfl|mlb)-/ };
+/** Their names say coin, their rows are coins and not bets on an exchange. */
+const NOT_BETS = new Set(["2026-12-06-explosive-h8-crypto-flush-forward", "2026-12-07-crypto-orderflow-forward", "2026-12-07-crypto-drivers-forward", "2026-12-07-crypto-dev-forward", "2026-12-08-picks-coins-forward"]);
+/** A record that is only described is never judged, so it holds nothing. */
+const judged = (e: Entry) => !/^\s*none/i.test(String(e.passRule ?? ""));
 
 /** The sort of a contract, from its ticker, subject and question. */
 export function sortOf(b: { id: string; subject?: string; event?: string }): Sort {
@@ -39,8 +43,7 @@ export type Held = { open: string[]; /** the first day it can be free: the day a
 const next = (day: string) => new Date(Date.parse(day) + 86_400_000).toISOString().slice(0, 10);
 export function heldBy(sort: Sort, entries: readonly Entry[], isOpen: (id: string) => boolean): Held {
   const on = new Set(HOLDERS[sort]);
-  // With no subject and no league in the name, a contract may still be a game or a coin: "any" takes only its own list.
-  const mine = entries.filter((e) => (on.has(e.id) || (/-forward/.test(e.id) && LATER[sort].test(e.id))) && isOpen(e.id));
+  const mine = entries.filter((e) => (on.has(e.id) || (/-forward/.test(e.id) && !NOT_BETS.has(e.id) && judged(e) && LATER[sort].test(e.id))) && isOpen(e.id));
   const days = mine.map((e) => looksOf(e).map((l) => l.date).sort().at(-1) ?? null);
   const last = days.filter((d): d is string => d != null).sort().at(-1);
   return { open: mine.map((e) => e.id), notBefore: last ? next(last) : null, noDay: mine.filter((_, i) => days[i] == null).map((e) => e.id) };

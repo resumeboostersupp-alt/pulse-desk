@@ -88,6 +88,7 @@ test("who holds what: every named test is in the register, and the days that fol
   assert.ok(all("props") >= "2028-02-17" && all("weather") >= "2028-01-09" && all("any") >= "2028-01-01" && all("coins") >= "2028-01-09");
   assert.deepEqual(heldBy("props", register, () => false).open, []);
   assert.deepEqual(heldBy("props", [{ id: "2027-05-01-new-props-idea-forward" }], () => true), { open: ["2027-05-01-new-props-idea-forward"], notBefore: null, noDay: ["2027-05-01-new-props-idea-forward"] }, "a later test holds its contracts too");
+  assert.deepEqual(heldBy("nfl", [{ id: "2027-05-01-confluence-more-forward" }, { id: "2027-05-01-nfl-described-forward", passRule: "None: descriptive." }], () => true).open, [], "a name that only contains the letters, or a record nobody judges, holds nothing");
   assert.deepEqual([{ id: "KXNFLREC-26-A" }, { id: "KXNFLGAME-26-A" }, { id: "KXMLBGAME-27-A" }, { id: "KXHIGHNY-27" }, { id: "KXBTCD-27" }, { id: "KXNBAGAME-27" }, { id: "KXFED-27", subject: "Economics" }, { id: "123", event: "Will Bitcoin close above 90,000?" }].map(sortOf), ["props", "nfl", "mlb", "weather", "coins", "sports", "any", "coins"]);
 });
 
