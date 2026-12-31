@@ -5,19 +5,19 @@
 // IMPORTS: relative ".ts" paths, so the node test runs this file.
 import { bucketChance } from "../events.ts";
 import { WX } from "./fit.ts";
-import { LIVE } from "./ids.ts";
+import { LIVE, type Source } from "./ids.ts";
 
 export type City = keyof typeof WX.B;
-export type CityDef = { city: City; series: string; station: string; /** hours behind UTC, standard time all year */ off: number; name: string; place: string; /** what the stored rule must call the place */ rule: RegExp; kept: "board" | "more" };
+export type CityDef = { city: City; series: string; station: string; /** hours behind UTC, standard time all year */ off: number; name: string; place: string; /** what a rule in the older words must call the place */ rule: RegExp; /** what a rule in The Weather Company's words must call it, letter for letter (register 2026-12-31-wx1-weather-high-source-forward) */ said: string; kept: "board" | "more" };
 /** The seven cities, with the station the exchange's rules name. Boston and Washington have no fitted part, so no chance. */
 export const CITIES: readonly CityDef[] = [
-  { city: "AUS", series: "KXHIGHAUS", station: "KAUS", off: 6, name: "Austin", place: "Austin-Bergstrom Airport", rule: /\baustin\b.*\bbergstrom\b|\bbergstrom\b/i, kept: "board" },
-  { city: "CHI", series: "KXHIGHCHI", station: "KMDW", off: 6, name: "Chicago", place: "Chicago Midway Airport", rule: /\bmidway\b/i, kept: "board" },
-  { city: "DEN", series: "KXHIGHDEN", station: "KDEN", off: 7, name: "Denver", place: "Denver Airport", rule: /\bdenver\b/i, kept: "more" },
-  { city: "LAX", series: "KXHIGHLAX", station: "KLAX", off: 8, name: "Los Angeles", place: "Los Angeles Airport", rule: /\blos angeles\b.*\bairport\b/i, kept: "board" },
-  { city: "MIA", series: "KXHIGHMIA", station: "KMIA", off: 5, name: "Miami", place: "Miami Airport", rule: /\bmiami\b.*\bairport\b/i, kept: "board" },
-  { city: "NY", series: "KXHIGHNY", station: "KNYC", off: 5, name: "New York", place: "Central Park", rule: /\bcentral park\b/i, kept: "more" },
-  { city: "PHIL", series: "KXHIGHPHIL", station: "KPHL", off: 5, name: "Philadelphia", place: "Philadelphia Airport", rule: /\bphiladelphia\b.*\bairport\b/i, kept: "more" },
+  { city: "AUS", series: "KXHIGHAUS", station: "KAUS", off: 6, name: "Austin", place: "Austin-Bergstrom Airport", rule: /\baustin\b.*\bbergstrom\b|\bbergstrom\b/i, said: "Austin (CLIAUS)", kept: "board" },
+  { city: "CHI", series: "KXHIGHCHI", station: "KMDW", off: 6, name: "Chicago", place: "Chicago Midway Airport", rule: /\bmidway\b/i, said: "Chicago (CLIMDW)", kept: "board" },
+  { city: "DEN", series: "KXHIGHDEN", station: "KDEN", off: 7, name: "Denver", place: "Denver Airport", rule: /\bdenver\b/i, said: "Denver (CLIDEN)", kept: "more" },
+  { city: "LAX", series: "KXHIGHLAX", station: "KLAX", off: 8, name: "Los Angeles", place: "Los Angeles Airport", rule: /\blos angeles\b.*\bairport\b/i, said: "Los Angeles (CLILAX)", kept: "board" },
+  { city: "MIA", series: "KXHIGHMIA", station: "KMIA", off: 5, name: "Miami", place: "Miami Airport", rule: /\bmiami\b.*\bairport\b/i, said: "Miami (CLIMIA)", kept: "board" },
+  { city: "NY", series: "KXHIGHNY", station: "KNYC", off: 5, name: "New York", place: "Central Park", rule: /\bcentral park\b/i, said: "New York City (CLINYC)", kept: "more" },
+  { city: "PHIL", series: "KXHIGHPHIL", station: "KPHL", off: 5, name: "Philadelphia", place: "Philadelphia Airport", rule: /\bphiladelphia\b.*\bairport\b/i, said: "Philadelphia (CLIPHL)", kept: "more" },
 ];
 
 /** The three forecasts' high for the day, the misses and the models' record of days 2 to 22 before, the readings of days 2 to 8 before. */
@@ -57,17 +57,33 @@ function rangeIn(text: string): Range | null {
   add(/(?:less|lower) than\s*(-?\d+)/i, (x) => ({ lo: null, hi: x - 1 }));
   return found.length === 1 && (found[0].lo == null || found[0].hi == null || found[0].lo <= found[0].hi) ? found[0] : null;
 }
+/** Who decides, by the rule's own words; null when it names neither or both. Kalshi's rules named the Weather Service's report; since December 2026 at the latest they name The Weather Company. */
+export function sourceOf(rule: string | null): Source | null {
+  const twc = /\bWeather Company\b/i.test(rule ?? ""), nws = /\bNational Weather Service\b/i.test(rule ?? "");
+  return twc === nws ? null : twc ? "twc" : "nws";
+}
+/** The whole rule in the new words, as stored on 30 December 2026: place, date, degrees. One other word and it is not taken. */
+const TWC = /^If the maximum temperature recorded at (.+?) for ([A-Z][a-z]{2} \d{1,2}, \d{4}), is (between -?\d+--?\d+|less than -?\d+|greater than -?\d+)° fahrenheit according to The Weather Company, then the market resolves to Yes\.$/;
 /** The range a question asks about, or why it gets no chance. The rule, the label and the ticker must agree; anything unsure is left out. */
 export function readRange(c: CityDef, day: string, q: Question): Range | { why: string } {
-  const event = eventOf(c, day), rule = (q.rule ?? "").replace(/\*/g, "").replace(/\s+/g, " ");
+  const event = eventOf(c, day), rule = (q.rule ?? "").replace(/\*/g, "").replace(/\s+/g, " ").trim();
   if (!q.id.startsWith(`${event}-`)) return { why: "another day or city" };
   if (!rule) return { why: "no stored rule" };
-  const is = /^(.*?as reported by (?:the )?National Weather Service.{0,60}?Climatological Report \(Daily\)),? is (.*?),? (?:then )?the market resolves to Yes/i.exec(rule);
+  const by = sourceOf(rule), dateIn = (month: "long" | "short") => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month, day: "numeric", year: "numeric" });
+  if (by === "twc") {
+    const m = TWC.exec(rule);
+    if (!m) return { why: "the rule is not in the words we know" };
+    if (m[1] !== c.said) return { why: "the rule names another place" };
+    return m[2] === dateIn("short") ? degreesOf(q, `${m[3]}°`) : { why: "the rule names another day" };
+  }
+  const is = by !== "nws" ? null : /^(.*?as reported by (?:the )?National Weather Service.{0,60}?Climatological Report \(Daily\)),? is (.*?),? (?:then )?the market resolves to Yes/i.exec(rule);
   if (!is || !/(?:highest|maximum) temperature/i.test(is[1])) return { why: "the rule is not in the words we know" };
   if (!c.rule.test(is[1])) return { why: "the rule names another place" };
-  const date = new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" });
-  if (!is[1].includes(date)) return { why: "the rule names another day" };
-  const a = rangeIn(is[2]), b = rangeIn(q.outcome), t = /-([BT])(-?\d+(?:\.\d+)?)$/.exec(q.id);
+  return is[1].includes(dateIn("long")) ? degreesOf(q, is[2]) : { why: "the rule names another day" };
+}
+/** The degrees of the rule, when the label and the ticker say the same. */
+function degreesOf(q: Question, said: string): Range | { why: string } {
+  const a = rangeIn(said), b = rangeIn(q.outcome), t = /-([BT])(-?\d+(?:\.\d+)?)$/.exec(q.id);
   if (!a || !b || !same(a, b) || !t) return { why: "the degrees are not sure" };
   const n = Number(t[2]), ok = t[1] === "B" ? a.lo != null && a.hi != null && n >= a.lo && n <= a.hi : a.lo == null ? a.hi != null && (n === a.hi || n === a.hi + 1) : a.hi == null && (n === a.lo || n === a.lo - 1);
   return ok ? a : { why: "the degrees are not sure" };

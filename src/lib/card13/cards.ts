@@ -23,7 +23,7 @@ export function wxIn(x: CityNow, l: Line, day: string, at: number): CardIn {
     bid: l.bet.bid, ask: l.bet.ask, bidSize: l.bet.bidSize, askSize: l.bet.askSize, feeRate: l.bet.feeRate, priceAt: l.bet.seenAt,
     // The evening ends at 05:00 UTC, before the first of the seven station days begins.
     startsAt: `${day}T0${LIVE.toHour}:00:00.000Z`, endsAt: iso(endOfDay(day, x.c.off)),
-    weather: { city: x.c.name, place: x.c.place, day, lo: l.range.lo, hi: l.range.hi, nws: x.nws?.value ?? null, nwsAt: x.nws ? iso(x.nws.at) : null, forecastAt: iso(x.forecastAt!) },
+    weather: { city: x.c.name, place: x.c.place, day, lo: l.range.lo, hi: l.range.hi, nws: x.nws?.value ?? null, nwsAt: x.nws ? iso(x.nws.at) : null, forecastAt: iso(x.forecastAt!), by: l.source },
   };
 }
 /** Never more than one cent over the price seen, 20 cents, or the older rule's own limit. */
