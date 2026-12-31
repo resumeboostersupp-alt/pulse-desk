@@ -59,7 +59,7 @@ test("(1) the collector's Kalshi request names its caller and writes a refusal d
 test("(1) the collector's two Kalshi callers go through it: the crowd grader as 'grade crowd', the btc quote as 'btc quote'", () => {
   const ledger = read("src/lib/ledger.server.ts");
   assert.match(ledger, /if \(url\.includes\("kalshi\.com"\)\) return \(await import\("@\/lib\/audit28\/kalshi-json"\)\)\.kalshiJson\(url, ms, share, caller\);/);
-  assert.match(ledger, /btcQuote\(\(url, ms\) => getJson\(url, ms, "other", "btc quote"\), pulse\.settle\)/);
+  assert.match(ledger, /btcQuote\(\(url, ms\) => getJson\(url, ms, "other", "btc quote"\)\.then\(hear\), pulse\.settle\)/);
   assert.match(ledger, /getJson\(`https:\/\/api\.elections\.kalshi\.com\/trade-api\/v2\$\{path\}`, 15000, "grading", "grade crowd"\)/);
   assert.doesNotMatch(ledger, /noteRefusal\(new URL\(url\)\.host\)/, "no uncounted refusal left");
   // Every Kalshi URL the collector asks passes through getJson (no bare fetch of the exchange in ledger.server.ts).

@@ -109,16 +109,21 @@ async function collectBtc(sql: Sql): Promise<string> {
   // bp4 (register 2026-12-26-bp4-btc15-exchange-quote-forward; owner decision 12-26 item 4): Kalshi's own price for the
   // same window, from ONE request per write through the site-wide Kalshi queue (src/lib/bp4/write.server.ts btcQuote),
   // stored beside the estimate as kx / kxPast and never read into it. A failure leaves kx null with kxWhy.
+  let answer: unknown = null; // card5: the same answer also holds the number on offer
+  const hear = (json: unknown) => (answer = json);
   const quote = await (async () => {
     try {
-      return await (await import("@/lib/bp4/write.server")).btcQuote((url, ms) => getJson(url, ms, "other", "btc quote"), pulse.settle);
+      return await (await import("@/lib/bp4/write.server")).btcQuote((url, ms) => getJson(url, ms, "other", "btc quote").then(hear), pulse.settle);
     } catch {
       return { kx: null, kxWhy: "quote step failed", kxPast: [], kxV: "btc15-kx-v1" };
     }
   })();
   await writeEstimates(sql, [["btc15", "BTC-USD", pulse.settle, pulse.settle, Math.max(est.pAbove, 1 - est.pAbove), JSON.stringify({ side, pAbove: est.pAbove, low: est.low, high: est.high, mid: est.mid, line: pulse.line, price: pulse.last, secondsLeft: left, ...quote })]]);
+  // card5 (register 2026-12-31-card5-btc15-after-fees-forward): off until switched on. After the row, never before it; a failure here
+  // is kept out of this step. When on it may wait 20 seconds and ask Kalshi once more, for the open window only.
+  const buys = await import("@/lib/card5/record.server").then((m) => m.recordBuy(sql, { settle: pulse.settle, pAbove: est.pAbove, line: pulse.line, kx: quote.kx, answer }, { getJson: (url, ms) => getJson(url, ms, "other", "btc quote") })).catch(() => "buy record: not written this time");
   // The note never repeats kxWhy: its words ("failed", "refused") would mark the whole step failed (FAILED_NOTE).
-  return `btc 1${quote.kx ? " (exchange quote stored)" : " (no exchange quote this time; the row says why)"}`;
+  return `btc 1${quote.kx ? " (exchange quote stored)" : " (no exchange quote this time; the row says why)"}${buys ? `; ${buys}` : ""}`;
 }
 
 async function collectNfl(sql: Sql): Promise<string> {
