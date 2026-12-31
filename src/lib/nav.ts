@@ -10,7 +10,7 @@
  */
 
 export type Tab =
-  | "buy" | "picks" | "today" | "board" | "windows" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities" | "congress" | "sports" | "cryptodev" | "strategic" | "swing" | "desk" | "dividends" | "undervalued" | "glossary" | "deals" | "catalysts";
+  | "buy" | "picks" | "today" | "board" | "windows" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "funds" | "live" | "options" | "exploder" | "commodities" | "congress" | "sports" | "cryptodev" | "strategic" | "swing" | "desk" | "dividends" | "undervalued" | "glossary" | "deals" | "catalysts";
 
 export type NavItem = {
   id: Tab;
@@ -63,6 +63,7 @@ export const NAV: NavGroup[] = [
     items: [
       { id: "options", label: "Options flow & chains", hint: "Big and unusual option trades, chains, sentiment", was: ["Options"] },
       { id: "congress", label: "Politicians' trades", hint: "What House members disclosed buying and selling" },
+      { id: "funds", label: "Hedge funds and other big investors", hint: "What large managers of US stocks reported they held at a quarter's end, and what they bought and sold; up to 45 days late", was: ["Funds"] },
       { id: "events", label: "News", hint: "Headlines as they land, by company" },
       { id: "cryptodev", label: "Crypto developer activity", hint: "Which coins have the most coding work", was: ["Crypto dev ranking"] },
     ],
@@ -150,6 +151,7 @@ export const TAB_ALIASES: Readonly<Record<string, Tab>> = {
   pick: "picks", "picks-score": "picks",
   option: "options", "options-flow": "options", flow: "options", "unusual-options": "options", chain: "options", "options-chain": "options",
   politicians: "congress", "congress-trades": "congress", "politicians-trades": "congress", house: "congress", senate: "congress",
+  "hedge-funds": "funds", "hedge-fund": "funds", "13f": "funds", "big-investors": "funds", institutions: "funds", institutional: "funds", "fund-holdings": "funds", "institutional-holdings": "funds",
   news: "events", headlines: "events",
   "kalshi-board": "kalshi", "polymarket-board": "polymarket", poly: "polymarket", pm: "polymarket",
   both: "bets", "both-exchanges": "bets", compare: "bets", arbitrage: "bets", "kalshi-vs-polymarket": "bets",

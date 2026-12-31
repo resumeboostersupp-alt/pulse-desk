@@ -30,8 +30,9 @@ test("nothing is deleted: every page id is still a page, once, and still in NAV"
   // smalldeals (2026-12-13) adds Small-company deals under Find stocks.
   // catalysts5 (2026-12-14) adds Catalysts under Find stocks.
   // value1 (2026-12-14) adds Undervalued under Find stocks.
-  assert.deepEqual([...TAB_IDS].sort(), [...IDS_BEFORE, "glossary", "deals", "catalysts", "undervalued"].sort());
-  assert.equal(NAV_ITEMS.length, 49);
+  assert.deepEqual([...TAB_IDS].sort(), [...IDS_BEFORE, "glossary", "deals", "catalysts", "undervalued", "funds"].sort());
+  // fund2 (2026-12-31) adds Hedge funds and other big investors under Flows & filings.
+  assert.equal(NAV_ITEMS.length, 50);
 });
 
 test("merges 1, 2, 3, 5, 6 and 8: each family has the parts the review proposed, host first", () => {

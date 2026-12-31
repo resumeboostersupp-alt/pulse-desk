@@ -28,6 +28,7 @@ export const BAR_SHORT: Readonly<Record<string, string>> = {
   picks: "Pick score",
   options: "Options",
   congress: "Congress",
+  funds: "Funds",
   cryptodev: "Coin devs",
   bets: "Bets",
   weather: "Weather",

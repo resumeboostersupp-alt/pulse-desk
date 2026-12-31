@@ -40,6 +40,7 @@ export const TAB_SHELL: Readonly<Partial<Record<Tab, TabShellSpec>>> = {
   spikes: { question: "Which stocks traded far more than usual at the last close?", sections: ["Heavy-volume days", "What stored spikes went on to do", "Will it hold, or is it a fake spike?"], loading: "the last close's volume spikes", shape: "rows" },
   options: { question: "Where are the big and unusual option trades, and what do the chains say?", sections: ["Unusual options", "Big and unusual calls today", "Option chain", "Options activity", "Market sentiment gauges"], loading: "the unusual trades, the chains and the sentiment gauges", shape: "rows" },
   congress: { question: "What did House members disclose buying and selling, and when?", sections: ["Politicians' trades", "Members", "Filters"], loading: "the House disclosures", shape: "rows" },
+  funds: { question: "Which US stocks do hedge funds and other big investors hold, and what did they buy and sell last quarter?", sections: [], loading: "the stored reports", shape: "rows" },
   plays: { question: "Which stocks are this month's strongest tenth by 12-month return?", sections: ["This month's candidates", "Names under the other rules", "How long to hold"], loading: "this month's ranked list", shape: "rows" },
   picks: { question: "What does the one learned score say about every stock this month?", sections: ["Picks: one learned score", "The picks model's record on history", "Buy and sell rules, tested together"], loading: "this month's scores and the model's record", shape: "rows" },
 };
