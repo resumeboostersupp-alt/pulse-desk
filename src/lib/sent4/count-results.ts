@@ -1,6 +1,6 @@
 // Written by scripts/sent4-count.mjs. Register: 2026-12-31-sent4-fear-and-positions-by-market. Weeks to 2022-12-31; no price after a reading.
 import type { Counted } from "./count.ts";
-export const sent4Results: { registerId: string; countedOn: string; rows: Counted[]; forward: Record<"fear" | "positions" | "funding", { needed: number; aYear: number; years: number; open: boolean }> } = {
+export const sent4Count: { registerId: string; countedOn: string; rows: Counted[]; forward: Record<"fear" | "positions" | "funding", { needed: number; aYear: number; years: number; open: boolean }> } = {
  "registerId": "2026-12-31-sent4-fear-and-positions-by-market",
  "countedOn": "2026-12-31",
  "rows": [

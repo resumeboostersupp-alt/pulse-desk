@@ -51,8 +51,8 @@ const rows = [
 const forward = Object.fromEntries(["fear", "positions", "funding"].map((k) => [k, yearsNeeded(rows.filter((r) => r.kind === k))]));
 console.table(rows); console.table(forward);
 if (process.argv.includes("--write")) {
-  writeFileSync(new URL("../src/lib/sent4/results.ts", import.meta.url), `// Written by scripts/sent4-count.mjs. Register: ${SENT4_ID}. Weeks to ${COUNT.last}; no price after a reading.
+  writeFileSync(new URL("../src/lib/sent4/count-results.ts", import.meta.url), `// Written by scripts/sent4-count.mjs. Register: ${SENT4_ID}. Weeks to ${COUNT.last}; no price after a reading.
 import type { Counted } from "./count.ts";
-export const sent4Results: { registerId: string; countedOn: string; rows: Counted[]; forward: Record<"fear" | "positions" | "funding", { needed: number; aYear: number; years: number; open: boolean }> } = ${JSON.stringify({ registerId: SENT4_ID, countedOn: new Date().toISOString().slice(0, 10), rows, forward }, null, 1)};
+export const sent4Count: { registerId: string; countedOn: string; rows: Counted[]; forward: Record<"fear" | "positions" | "funding", { needed: number; aYear: number; years: number; open: boolean }> } = ${JSON.stringify({ registerId: SENT4_ID, countedOn: new Date().toISOString().slice(0, 10), rows, forward }, null, 1)};
 `);
 }

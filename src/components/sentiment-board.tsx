@@ -12,6 +12,7 @@ import { macroEntity } from "@/lib/sentiment-core/relevance";
 import { toneGate } from "@/lib/sentiment-core/measured";
 import { ReadFailed } from "@/components/ui/states";
 import { SentimentWhere } from "@/components/sentiment-where";
+import { FearLines } from "@/components/fear-lines";
 
 /** sentiment7 (no-lean rule): the line a board row shows in place of its media score when its market's headline matching is under the bar, or null. */
 const noToneOf = (symbol: string, cls: S3Class): string | null => {
@@ -195,6 +196,7 @@ export function SentimentBoard({ list, onOpen }: { list: BoardList; onOpen?: (sy
         Stored reads only. Each name's page has the full block: the parts behind the experts' number, the stories behind the media column, and what was looked for. Forward tests, judged once on 2027-06-30: {Object.values(S3_TESTS).join(", ")}.
       </p>
       <div className="px-4 pb-3">
+        <FearLines />
         <SentimentWhere />
       </div>
     </section>
