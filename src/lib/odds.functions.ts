@@ -60,8 +60,8 @@ export type EconEvent = {
   reads: CardReadFull[];
 };
 
-type KMarket = { ticker?: string; yes_sub_title?: string; title?: string; yes_bid_dollars?: string; yes_ask_dollars?: string; last_price_dollars?: string; volume_fp?: string; volume_24h_fp?: string; close_time?: string; strike_type?: string | null; floor_strike?: number | null; rules_primary?: string; rules_secondary?: string };
-type KEvent = { event_ticker?: string; series_ticker?: string; title?: string; sub_title?: string; category?: string; mutually_exclusive?: boolean; markets?: KMarket[] };
+export type KMarket = { ticker?: string; yes_sub_title?: string; title?: string; yes_bid_dollars?: string; yes_ask_dollars?: string; last_price_dollars?: string; volume_fp?: string; volume_24h_fp?: string; close_time?: string; strike_type?: string | null; floor_strike?: number | null; rules_primary?: string; rules_secondary?: string };
+export type KEvent = { event_ticker?: string; series_ticker?: string; title?: string; sub_title?: string; category?: string; mutually_exclusive?: boolean; markets?: KMarket[] };
 
 const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -272,12 +272,16 @@ export type Politics = {
   failed?: Array<"Kalshi" | "Polymarket">;
 };
 
-async function kalshiPolitics(): Promise<{ fields: Field[]; partial: boolean }> {
+/** What one read of Kalshi's politics questions gave. `events` and `pages` only from a walk of the whole list. */
+export type KalshiPolitics = { fields: Field[]; partial: boolean; events?: KEvent[]; pages?: number };
+
+async function kalshiPolitics(): Promise<KalshiPolitics> {
   const events: KEvent[] = [];
   // kpm173: the same pages are listened to for old prices of the Best bets list (places.server.ts openPages; null until switched on).
   const pages = await import("@/lib/kpm173/places.server").then((m) => m.openPages()).catch(() => null);
   let cursor = "";
   let partial = false;
+  let read = 0;
   // The listing cannot be filtered by subject, so a few pages are read and sorted here. The place in the list is
   // passed encoded (audit M7): a raw "+", "/" or "=" in it broke the next page. A page that fails keeps the pages
   // already read and marks the read as partial, rather than losing them all.
@@ -290,12 +294,18 @@ async function kalshiPolitics(): Promise<{ fields: Field[]; partial: boolean }> 
       partial = true;
       break;
     }
+    read += 1;
     pages?.hear(data.events ?? []);
     events.push(...(data.events ?? []).filter((e) => e.category === "Politics" || e.category === "Elections" || e.category === "World"));
     cursor = data.cursor ?? "";
     if (!cursor) break;
   }
   await pages?.keep();
+  return { fields: politicsFields(events), partial, events, pages: read };
+}
+
+/** Kalshi's politics questions as the page shows them, busiest first. */
+export function politicsFields(events: readonly KEvent[]): Field[] {
   const fields: Field[] = [];
   for (const event of events) {
     const outcomes: Outcome[] = [];
@@ -319,7 +329,7 @@ async function kalshiPolitics(): Promise<{ fields: Field[]; partial: boolean }> 
       exclusive: event.mutually_exclusive === true,
     });
   }
-  return { fields: fields.sort((a, b) => b.volume - a.volume), partial };
+  return fields.sort((a, b) => b.volume - a.volume);
 }
 
 type PolyMarket = PolyFieldMarket;
@@ -355,20 +365,38 @@ export const politicsAnswer = {
   refreshFor: (data: Politics) => (data.failed?.length ? PARTIAL_KEEP_MS : 10 * 60 * 1000),
 };
 
-export const loadPolitics = createServerFn({ method: "GET" }).handler(async (): Promise<Politics> => {
-  const { storedAnswer } = await import("@/lib/stored-answer.server");
-  return storedAnswer(politicsAnswer);
-});
+export const loadPolitics = createServerFn({ method: "GET" }).handler(async (): Promise<Politics> => politicsForPage());
 
-async function readPolitics(): Promise<Politics> {
+/** What a page load gets: the stored answer; kpm178, while its switch is on, may read the shown prices by name instead of walking Kalshi's list. */
+export async function politicsForPage(deps: import("@/lib/stored-answer.server").AnswerDeps = {}): Promise<Politics> {
+  const { storedAnswer } = await import("@/lib/stored-answer.server");
+  const { pageSpec } = await import("@/lib/kpm178/page.server");
+  const spec = await pageSpec(politicsAnswer, { read: readPolitics, poly: polyPolitics, ask: (path) => kalshi(path), fields: politicsFields }, deps).catch(() => politicsAnswer);
+  return storedAnswer(spec, deps);
+}
+
+/** What the daily record gets (ledger.server.ts collectCrowd): a walk of the whole list, as always. The page is told when the record has read. */
+export async function politicsForRecord(deps: import("@/lib/stored-answer.server").AnswerDeps = {}): Promise<Politics> {
+  const { storedAnswer } = await import("@/lib/stored-answer.server");
+  try {
+    return await storedAnswer(politicsAnswer, deps);
+  } finally {
+    await import("@/lib/kpm178/page.server").then((m) => m.recordHasRead(deps)).catch(() => undefined);
+  }
+}
+
+/** `by`: kpm178's own way to Kalshi's questions, and a Polymarket read already made. Without it both are read whole, side by side. */
+export type PoliticsBy = { kalshi?: () => Promise<KalshiPolitics>; poly?: Field[]; /** Kalshi questions the last walk held: a pair of one of them is never shown at an older, stored price. */ walked?: ReadonlySet<string> };
+export async function readPolitics(by: PoliticsBy = {}): Promise<Politics> {
   const readAt = new Date().toISOString();
   const failed: Politics["failed"] = [];
   const [kalshiRead, polyAll] = await Promise.all([
-    kalshiPolitics().catch(() => ({ fields: [] as Field[], partial: true })),
-    polyPolitics().catch(() => {
-      failed.push("Polymarket");
-      return [] as Field[];
-    }),
+    (by.kalshi ?? kalshiPolitics)().catch((): KalshiPolitics => ({ fields: [], partial: true })),
+    by.poly ??
+      polyPolitics().catch(() => {
+        failed.push("Polymarket");
+        return [] as Field[];
+      }),
   ]);
   if (kalshiRead.partial) failed.unshift("Kalshi");
   const kalshiAll = kalshiRead.fields;
@@ -379,7 +407,9 @@ async function readPolitics(): Promise<Politics> {
     const [{ getSql }, { storedPoliticsFields }] = await Promise.all([import("@/lib/db"), import("@/lib/politics-stored.server")]);
     return storedPoliticsFields(await getSql());
   })().catch(() => ({ kalshi: [] as Field[], poly: [] as Field[], failed: true }));
-  const matches = matchFields(matchInputs(kalshiAll, stored.kalshi), matchInputs(polyAll, stored.poly)).slice(0, 8);
+  const matches = matchFields(matchInputs(kalshiAll, stored.kalshi), matchInputs(polyAll, stored.poly))
+    .filter((match) => !(match.kalshi.storedAt && by.walked?.has(match.kalshi.id)))
+    .slice(0, 8);
   const trim = (field: Field): Field => ({ ...field, rules: undefined, outcomes: field.outcomes.slice(0, 5) });
   // Each shown question gets the crowd's pick and ours. All of them are asked at once and the whole round is given
   // twenty seconds: a question whose sources have not answered by then shows the crowd's pick as ours.
@@ -415,6 +445,11 @@ async function readPolitics(): Promise<Politics> {
     readAt,
     failed,
   };
+  // kpm178: a whole walk leaves its list behind for reads by name; nothing is kept while the switch is off.
+  if (kalshiRead.events && !kalshiRead.partial) {
+    const shown = [...kalshiAll.slice(0, 12), ...matches.map((match) => match.kalshi)].map((field) => field.id);
+    await import("@/lib/kpm178/page.server").then((m) => m.keepWalk(kalshiRead.events ?? [], shown, stored.kalshi.map((field) => field.id), kalshiRead.pages ?? 0)).catch(() => undefined);
+  }
   // A read where one venue failed or stopped part way is kept for a minute only (audit H3).
   // A full read is kept ten minutes (it was twenty): these markets trade around the clock; the page shows the read time.
   return data;

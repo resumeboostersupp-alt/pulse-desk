@@ -10,6 +10,7 @@ import { PhoneList } from "@/components/ui/phone-list";
 import { AnswerLine } from "@/components/ui/answer-line";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { CALL_OFF_LABEL, RULES_SHOWN } from "@/lib/kpm177/label";
 import { loadBigTrades, loadEventView, loadKalshiExchange, loadMarketBoard, loadMarketBook, loadMarketExtras, loadResolvedRecent, type Failed } from "@/lib/bets-board.functions";
 import { exchangeLine, tradeSummary, type ExchangeState } from "@/lib/kalshi-sources";
 import type { BoardRowOut, EventView, MarketBoard as Board, MarketBook, MarketExtras, ResolvedView } from "@/lib/bets-board.server";
@@ -226,6 +227,7 @@ function MarketDetail({ row }: { row: BoardRowOut }) {
         <div className="rounded-lg border border-border px-3 py-2">
           <p className="flex flex-wrap items-center gap-2"><VerdictBadge verdict={row.verdict} /> <span className="text-sm">{row.verdict.reason}</span></p>
           <CalledCheapLine verdict={row.verdict} venue={row.venue} className="mt-1" />
+          {row.callOff ? <p className="mt-1 text-sm"><span className="font-medium">{CALL_OFF_LABEL}:</span> {row.callOff}</p> : null}
           {row.verdict.edges.length > 1 ? (
             <ul className="mt-1 list-disc pl-5 text-xs text-muted">
               {row.verdict.edges.map((e) => <li key={e.kind}>{e.reason}</li>)}
@@ -324,6 +326,7 @@ function MarketDetail({ row }: { row: BoardRowOut }) {
       {x?.rules ? (
         <Fold inset summary="Rules as listed" hint="settlement wording">
           <p className="text-xs">{x.rules}</p>
+          {x.rules.length >= RULES_SHOWN ? <p className="mt-1 text-xs text-muted">This text stops at {RULES_SHOWN.toLocaleString("en-US")} letters. The rule may go on: read all of it on the bet's own page on {venue}.</p> : null}
         </Fold>
       ) : null}
       {x?.note ? <p className="text-xs text-muted">{x.note}</p> : null}

@@ -27,7 +27,7 @@ import { btcPulseNow, buildBoardRead, scoredBoardQuotes } from "@/lib/market.fun
 import { loadNfl } from "@/lib/nfl.functions";
 import { FACTORS, topTenth } from "@/lib/factors";
 import { points, POSITIONS, type Line, type Pos } from "@/lib/nfl-model";
-import { loadEconomy, loadPolitics } from "@/lib/odds.functions";
+import { loadEconomy, politicsForRecord } from "@/lib/odds.functions";
 import { loadPropsWithRungs } from "@/lib/props.functions";
 import { loadWeather } from "@/lib/weather.functions";
 import { SCREENS, SCREEN_HORIZON, sessionMetrics, type ScreenId } from "@/lib/screens";
@@ -388,7 +388,8 @@ async function collectCrowd(sql: Sql): Promise<string> {
       rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, ...oursField("Props", row.ours), ...shapeFields(shape, row.ticker), pastGames: row.games, pastAverage: row.average, hoursLeft: hoursTo(row.closes!), ...kickoffFields(game.when, Date.now()), b: sayFor("Props").b, priceAt: props?.readAt ?? null, ...feeFields(row.ours, row.bid, row.ask, props?.readAt, writeAt), ...rungFields(row), throughWeek: props?.throughWeek ?? null, seasonAt: props?.seasonBuiltAt ?? null, seasonFrom: props?.seasonFrom ?? null, seasonMissing: props?.seasonBehind ? props.seasonBehind.missing : null, ...newsFields(kickMs, writeAt, reportAt), ...(inj.get(row.ticker) ?? { oursInj: null }), ...bookFields(book, row.ticker), ...countFields(count, row.ticker, row.stat), ...roleQFields(roleQ, row.ticker), ...inj2Fields(inj2, row.ticker), ...roleFields(role, row.ticker) })]);
     }
   }
-  const politics = await loadPolitics().catch(() => null);
+  // kpm178: the record's own way to the politics answer: always a walk of Kalshi's whole list, whatever a page load read since.
+  const politics = await politicsForRecord().catch(() => null);
   for (const field of politics?.kalshi ?? []) {
     for (const outcome of field.outcomes) {
       // Each outcome is due at its own close, not the event's earliest (audit M6).
