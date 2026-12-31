@@ -168,6 +168,13 @@ test("a request by name that is refused ends that read: no walk after it, and th
   assert.deepEqual(gone.failed, ["Kalshi"]);
   assert.deepEqual(asked.slice(before).map((a) => [a.path, a.status]), [["names", 429]]);
   assert.equal(Object.values((await P.byNameStatus(sql)).pageReadsByDay)[0]?.byNameFailed! >= 1, true);
+  // kpm182: one failure is Kalshi's no; every page load after it, a minute apart, is our own pause and sent nothing.
+  await page(T0 + 9 * MIN + 2);
+  const day = Object.values((await P.byNameStatus(sql)).pageReadsByDay)[0];
+  assert.equal(day?.failedWhy?.["Kalshi refused"], 1);
+  assert.equal(day?.failedWhy?.["our own pause, nothing sent"], day!.byNameFailed! - 1);
+  assert.ok(day!.byNameFailed! >= 2);
+  assert.equal(asked.length, before + 1);
 });
 
 test("a read by name shows the last walk's questions at the prices of that moment, the pair of both exchanges too", async () => {
