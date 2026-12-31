@@ -190,7 +190,7 @@ export function sourceWords(c: { cli: number; ncei: number; preliminary: number;
   if (c.acis) parts.push(`${c.acis} of these days ${c.acis === 1 ? "comes" : "come"} from the NOAA regional climate centers (ACIS), an archive of the same station reports`);
   if (c.ncei) parts.push(`${c.ncei} of these days ${c.ncei === 1 ? "comes" : "come"} from NOAA's daily summaries, the rest from the climate reports${c.acis ? " or ACIS" : ""}`);
   if (c.preliminary) parts.push(`${c.preliminary} ${c.preliminary === 1 ? "report is" : "reports are"} still preliminary`);
-  if (c.differs) parts.push(`on ${c.differs} ${c.differs === 1 ? "day" : "days"} NOAA's daily summary differs from the climate report, and the report (what contracts settle on) is used`);
+  if (c.differs) parts.push(`on ${c.differs} ${c.differs === 1 ? "day" : "days"} NOAA's daily summary differs from the climate report, and the report is used`);
   return parts.length ? `${parts.join("; ")}.` : null;
 }
 

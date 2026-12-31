@@ -37,7 +37,7 @@ const flags = (family: string, needs: number, expected: number | null, why?: str
 export const GATES = {
   weatherFlags: flags("weather", 300, null, "no row can be written: both of its forecasts are refused by the outside record's own rule (2026-12-02-outside-forward, amendment 2)"),
   weatherOwn: { id: "2026-12-28-bp13-weather-after-fees-forward", asks: "does buying where our own temperature chance disagrees with the price pay after fees", kind: "money", firstOn: "2027-03-31", fullOn: "2027-12-31", needs: 300, expected: 9000, overall: 2, half: 0, crowding: 1.1 },
-  weatherPrice: { id: "2026-12-08-sig-01-weather-prob-vs-price", asks: "is a corrected blend forecast written at 18:00 closer than the price", kind: "price", firstOn: "2027-06-30", needs: 800, expected: null, overall: 2, half: 2, why: "its 18:00 write was never built" },
+  weatherPrice: { id: "2026-12-08-sig-01-weather-prob-vs-price", asks: "is a corrected blend forecast written at 18:00 closer than the price", kind: "price", firstOn: "2027-06-30", needs: 800, expected: null, overall: 2, half: 2, why: "it will not be run (closed 2026-12-31): its 18:00 write was never built" },
   propsGate: { id: "2026-12-02-props-model-gate", asks: "is the price, pulled a little toward our model, closer than the price itself", kind: "price", firstOn: "2027-02-16", needs: 2000, expected: 2850, overall: 2, half: null, sd: 0.094 },
   propsOwn: { id: "2026-12-28-bp13-props-after-fees-forward", asks: "does buying where our own player-prop chance disagrees with the price pay after fees", kind: "money", firstOn: "2027-02-17", fullOn: "2028-02-16", needs: 300, expected: 4000, overall: 2, half: 0, crowding: 2.9 },
   sportsFlags: flags("sports", 300, 300),

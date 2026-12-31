@@ -2919,7 +2919,7 @@ export const SITE_MAP: Readonly<Record<string, readonly SiteSection[]>> = {
   {
    "text": "Settlement stations: official reports and today's readings",
    "level": 2,
-   "shows": "For each station the temperature questions settle on: the Weather Service's daily climate report (the settling"
+   "shows": "For each station the temperature questions ask about: the Weather Service's daily climate report, the month so"
   },
   {
    "text": "Stations",

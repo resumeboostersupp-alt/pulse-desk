@@ -59,4 +59,6 @@ export const withoutCounts = (q: string) => q
   .replace(/jsonb_exists\((?:\w\.)?outcome(?:->'big')?, (?:'(?:noPrice|gaveUp|h20|h60)'|r->>0)\)/g, "")
   .replace(/\((?:\w\.)?outcome(?:->'h[26]0'->'(?:top|rest|avoid|other)')?->>'n'\)::int/g, "")
   .replace(/outcome->'h[26]0'->>'gradedAt'/g, "")
+  // wx2: whether the weather log's day holds the exchange's settlement, never which range it was.
+  .replace(/\b\w\.outcome->>'exchange' is not null/g, "")
   .replace("(select jsonb_agg(jsonb_build_object('h', x->'h', 'flagged', x->'flagged')) from jsonb_array_elements(k.value) x)) from jsonb_each(e.outcome->'keys') k", "");

@@ -46,7 +46,7 @@ test("all 25 of the 2026-12-08 family are listed, each with a missing input or a
     const s = SIGNALS_REGISTRY.find((x) => x.registerIds.includes(id));
     assert.ok(s, `${id} not in the registry`);
     assert.equal(s!.family, "signals-2026-12-08");
-    if (s!.firing.kind === "none") assert.match(s!.firing.why, /sig-(18|20|22)-/.test(id) ? /^This test will not be run: / : /owner: /);
+    if (s!.firing.kind === "none") assert.match(s!.firing.why, /sig-(01|13|18|20|22)-/.test(id) ? /^This test will not be run: / : /owner: /);
   }
 });
 

@@ -73,7 +73,7 @@ test("mergeDays: the climate report wins over NOAA's summary and the difference 
   assert.equal(m.get("2026-12-05")!.final, false);
   const c = sourceCounts([...m.values()]);
   assert.deepEqual(c, { cli: 2, ncei: 1, preliminary: 1, differs: 1 });
-  assert.match(sourceWords(c)!, /1 of these days comes from NOAA's daily summaries.*1 report is still preliminary.*on 1 day NOAA's daily summary differs from the climate report, and the report \(what contracts settle on\) is used/);
+  assert.match(sourceWords(c)!, /1 of these days comes from NOAA's daily summaries.*1 report is still preliminary.*on 1 day NOAA's daily summary differs from the climate report, and the report is used/);
   assert.equal(sourceWords({ cli: 21, ncei: 0, preliminary: 0, differs: 0 }), null);
   assert.equal(mergeDays(rows, "2026-12-04", "2026-12-04").size, 1);
 });

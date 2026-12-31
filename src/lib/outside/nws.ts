@@ -328,7 +328,7 @@ export const nwsReader: OutsideReader = async (question, now) => {
             url: `https://forecast.weather.gov/product.php?site=NWS&issuedby=${station.cli}&product=CLI&format=txt`,
             label: report.final ? `Official ${word} at ${station.name} on ${date}` : `Official ${word} so far at ${station.name} today`,
             value: report.final ? fmt(reading) : `${fmt(reading)}${report.asOfTime ? ` as of ${report.asOfTime}` : " so far"}`,
-            detail: `${observedDetail(kind, question.outcomes ?? [], reading, report.final)} This report is the document temperature questions are usually settled from.${note ? ` ${note}` : ""}`,
+            detail: `${observedDetail(kind, question.outcomes ?? [], reading, report.final)} The question's own rule says who decides. For a day's high or low, Kalshi's rules now name The Weather Company, which should give the same number.${note ? ` ${note}` : ""}`,
             asOf: product.issuanceTime && Number.isFinite(Date.parse(product.issuanceTime)) ? new Date(product.issuanceTime).toISOString() : new Date(now).toISOString(),
           });
         }

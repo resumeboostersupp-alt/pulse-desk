@@ -28,7 +28,7 @@ export function WeatherToday({ cities }: { cities: WeatherCity[] | null }) {
           {metarAt ? <ReadAt at={metarAt} every="10 min" /> : null}
         </div>
         <p className="text-xs text-muted">
-          "So far" is the highest (or lowest) airport report (METAR, aviationweather.gov) since midnight local standard time, the climate day the contracts settle on. The official figure is the Weather Service's climate report, which can differ by a degree, so a rung is only called out or reached with a one-degree margin. "Ours" is this site's three-model forecast, which lost its archive test against the crowd; the Weather Service's own forecast as a pick is being scored forward. {UNTESTED}
+          "So far" is the highest (or lowest) airport report (METAR, aviationweather.gov) since midnight local standard time, the day the questions ask about. The official figure is the Weather Service's climate report. It can differ by a degree, so a rung is only called out or reached with a one-degree margin. "Ours" is this site's three-model forecast, which lost its archive test against the crowd; the Weather Service's own forecast as a pick is being scored forward. {UNTESTED}
         </p>
         {live?.meta.metar.note ? <p className="mt-1 text-xs text-muted">{live.meta.metar.note}</p> : null}
       </div>

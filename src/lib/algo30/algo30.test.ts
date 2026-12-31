@@ -35,7 +35,8 @@ test("a closed test is neither a pass nor a fail, gives its reason, and still co
   }
   // every place that corrects for the number of tries lists what it leaves out; a closed test is on none of those lists
   for (const f of ["whole-register.mjs", "m6-register-fdr.mjs", "audit21-register-fdr.mjs"]) assert.doesNotMatch(readFileSync(new URL(`../../../scripts/${f}`, import.meta.url), "utf8"), /will not be run/, f);
-  assert.equal(judged.filter((j) => j.verdict === "will not be run").length, ids.length);
+  const closed = register.flatMap((e) => (Array.isArray(e.closed) ? (e.closed as Array<{ id: string }>).map((c) => c.id) : []));
+  assert.deepEqual(judged.filter((j) => j.verdict === "will not be run").map((j) => j.id).sort(), [...closed].sort(), "every test a dated entry closed, and no other");
   for (const { id } of by.get(CLOSED)!.notClosed as Array<{ id: string }>) assert.notEqual((await verdictFor(id, register)).verdict, "will not be run");
 });
 
