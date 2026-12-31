@@ -1,7 +1,7 @@
 {
- "upTo": "2026-12-31-earn7-do-turns-pay",
- "entries": 801,
- "strategies": 376,
+ "upTo": "2026-12-31-card7-nba-cards-forward",
+ "entries": 804,
+ "strategies": 379,
  "notStrategies": {
   "size": 98,
   "business": 11,
@@ -10149,6 +10149,11 @@
      "2026-12-31-card1-coin-cards-forward",
      "after",
      "running"
+    ],
+    [
+     "2026-12-31-card7-nba-cards-forward",
+     "after",
+     "running"
     ]
    ]
   },
@@ -10240,6 +10245,11 @@
     ],
     [
      "2026-12-31-card1-coin-cards-forward",
+     "after",
+     "running"
+    ],
+    [
+     "2026-12-31-card7-nba-cards-forward",
      "after",
      "running"
     ]
@@ -10347,6 +10357,16 @@
     [
      "2026-12-31-kpm159-practice-cards-forward",
      "after",
+     "running"
+    ],
+    [
+     "2026-12-31-card7-nba-before-start-history",
+     "score",
+     "passed"
+    ],
+    [
+     "2026-12-31-card7-nba-before-start-forward",
+     "score",
      "running"
     ]
    ]

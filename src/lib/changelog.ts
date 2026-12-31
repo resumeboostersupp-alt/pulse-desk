@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Our own chance for NBA games",
+    changes: [
+      { kind: "model", text: "Our own chance for NBA games before they start, from past scores only. On six parts of past seasons kept aside it beat two plain chances for the winner, the spread and the total, and a stated 60 came true about 60 times in 100. It does not know who is hurt. Off for now." },
+      { kind: "feature", text: "Practice cards for NBA games are ready, one a game, before the start only. Each says to look up who is hurt or resting first. Untested against prices, so real money reads $0. Off for now." },
+      { kind: "data", text: "Our NBA chances will be written down before each game with the price at that time, and judged once on July 1, 2027. The cards are judged on July 1, 2028." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Company documents in plain words",
     changes: [
       { kind: "fix", text: "\"Company documents\" now says in plain words what a company's sales, profit or share count is doing, when that changed, and what it was before. Before, sales that fell more slowly were called \"turned up\"." },

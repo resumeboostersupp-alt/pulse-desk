@@ -1,6 +1,6 @@
 {
- "upTo": "2026-12-31-earn7-do-turns-pay",
- "onTheMap": 376,
+ "upTo": "2026-12-31-card7-nba-cards-forward",
+ "onTheMap": 379,
  "markets": [
   {
    "id": "large",
@@ -3741,7 +3741,7 @@
     "fair": 18,
     "fragile": 1,
     "unfair": 8,
-    "live": 46,
+    "live": 47,
     "notrun": 10
    },
    "strategies": [
@@ -4226,6 +4226,11 @@
      "Our own forecast against the price"
     ],
     [
+     "2026-12-31-card7-nba-cards-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
      "2026-12-08-kalshi-dear-maker-tapes-forward",
      "notrun",
      "Resting orders on both sides"
@@ -4652,11 +4657,11 @@
    "unused": "New games only. The seasons on file have been used by the NFL model.",
    "next": "Live records run on every part. Wait for a season's worth.",
    "count": {
-    "size": 5,
+    "size": 6,
     "fair": 18,
     "fragile": 2,
     "unfair": 9,
-    "live": 65,
+    "live": 66,
     "notrun": 7
    },
    "strategies": [
@@ -5160,6 +5165,16 @@
     ],
     [
      "2026-12-31-kpm159-practice-cards-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-31-card7-nba-before-start-history",
+     "size",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-31-card7-nba-before-start-forward",
      "live",
      "Our own forecast against the price"
     ],
