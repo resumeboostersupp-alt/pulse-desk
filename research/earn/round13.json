@@ -1,0 +1,13 @@
+{
+ "whyFew": {
+  "liveAt1835Z": { "doubt": 22, "weak": 26 }, "liveAt2131Z": { "followed": 3801, "stored": { "doubt": 63, "weak": 770 }, "taken": { "doubt": 24, "weak": 26 } },
+  "expectedByRound12": { "doubt": [35, 100], "weak": [30, 80] },
+  "savedFilesLastYear": { "about": "one sentence a company from the two saved files, filed after 2025-12-31; stored / taken by the sealed finders", "doubt": { "onOurLists": [40, 16], "notOnOurLists": [76, 43] }, "weak": { "onOurLists": [165, 11], "notOnOurLists": [44, 12] } },
+  "round7CompaniesOnOurLists": { "about": "stored warnings of 2026 in the copy of round 7; stored / taken", "doubt": [5, 2], "weak": [107, 4] },
+  "readersLastYear": { "about": "the judged lots of round 12, reports after 2025-12-31: there / taken / right", "doubt": { "onOurLists": [12, 9, 9], "others": [31, 25, 25] }, "weakWs4Lot": { "onOurLists": [2, 2, 2], "others": [5, 4, 4] } },
+  "nameRule": "drops 0 of 16 on our lists",
+  "backYearsRead": { "2026-12-27": 2181, "2026-12-29": 2832, "2026-12-30": 3176, "companies": 5489 }
+ },
+ "names": { "registerId": "2026-12-31-earn13-who-names-whom", "finder": "tn1", "judged": false, "workedOn": { "round10Sentences": 68 }, "siteCount2026": { "lot": 491, "besideATieWord": 179, "supplier": 24, "enough": true } },
+ "store": { "table": "report_names", "worstCaseBytesACompany": 2851, "worstCaseMB": 15.6, "capMB": 20, "keepDays": 400 }
+}
