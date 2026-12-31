@@ -1,11 +1,11 @@
 {
- "upTo": "2026-12-31-wx1-weather-high-source-forward",
- "entries": 841,
+ "upTo": "2026-12-31-earn11-signs-of-trouble",
+ "entries": 842,
  "strategies": 388,
  "notStrategies": {
   "size": 98,
   "business": 11,
-  "reader": 14,
+  "reader": 15,
   "described": 117,
   "rule": 213
  },

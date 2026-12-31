@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Filings: signs in a company's papers, and a stricter weakness label",
+    changes: [
+      { kind: "feature", text: "Stock pages can show \"Signs of trouble in its papers\": a report announced late, old figures taken back, or cash running low. Each has its date, a link and what came afterwards, with the good trends beside it. It is off for now." },
+      { kind: "feature", text: "\"Company documents\" can list the companies that said a report would be late or that old figures can no longer be relied on. It is off for now." },
+      { kind: "data", text: "We checked the sentences behind our \"Material weakness\" label. Only 8 of 102 really said that the company has weak controls. A stricter label is ready and off for now." },
+      { kind: "data", text: "We do not show what companies write about weak controls or about doubt that they can go on as a sign of trouble. We had too few cases to know if our program reads them right." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Weather bets: the new source is read",
     changes: [
       { kind: "fix", text: "Kalshi's bets on a day's highest temperature now name The Weather Company as the one who decides. Our weather record can read those rules now. Before, it would have skipped every one of them." },
