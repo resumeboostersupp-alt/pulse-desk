@@ -1,11 +1,11 @@
 {
- "upTo": "2026-12-31-kpm166-game-lines-forward",
- "entries": 798,
- "strategies": 375,
+ "upTo": "2026-12-31-earn7-do-turns-pay",
+ "entries": 801,
+ "strategies": 376,
  "notStrategies": {
   "size": 98,
   "business": 11,
-  "reader": 10,
+  "reader": 12,
   "described": 106,
   "rule": 198
  },
@@ -3258,6 +3258,11 @@
      "2026-12-30-earn-filings-readings-forward-right-clock",
      "after",
      "running"
+    ],
+    [
+     "2026-12-31-earn7-do-turns-pay",
+     "after",
+     "not yet run"
     ]
    ]
   },
@@ -3314,6 +3319,11 @@
      "2026-12-30-earn-filings-readings-forward-right-clock",
      "after",
      "running"
+    ],
+    [
+     "2026-12-31-earn7-do-turns-pay",
+     "after",
+     "not yet run"
     ]
    ]
   },
@@ -3365,6 +3375,11 @@
      "2026-12-30-earn-filings-readings-forward-right-clock",
      "after",
      "running"
+    ],
+    [
+     "2026-12-31-earn7-do-turns-pay",
+     "after",
+     "not yet run"
     ]
    ]
   },

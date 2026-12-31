@@ -2,7 +2,7 @@
 
 Written by scripts/strat1-table.mjs. Verdicts come from the test ledger and the fairness audit, never by hand.
 
-Register up to 2026-12-31-kpm166-game-lines-forward. 18 markets, 189 strategies, 375 register entries placed.
+Register up to 2026-12-31-earn7-do-turns-pay. 18 markets, 189 strategies, 376 register entries placed.
 
 A study here is one whose record we opened. 42 were read as far as their summary; for the rest we saw little more than the title and authors, and the list at the end says which. We did not read the full papers, and a study is no proof that a strategy pays today.
 
@@ -10,7 +10,7 @@ A study here is one whose record we opened. 42 were read as far as their summary
 |---|---|---|---|---|---|---|
 | [Large US stocks: prices and factors](#large) | 20 | 29 | 21 | 5 | 25 | 6 |
 | [Small US stocks](#small) | 8 | 24 | 19 | 5 | 18 | 5 |
-| [Company facts](#facts) | 12 | 7 | 5 | 0 | 10 | 8 |
+| [Company facts](#facts) | 12 | 7 | 5 | 0 | 10 | 9 |
 | [Stock events](#events) | 12 | 12 | 5 | 0 | 21 | 5 |
 | [Foreign markets](#foreign) | 7 | 2 | 2 | 0 | 0 | 0 |
 | [Funds](#funds) | 13 | 13 | 10 | 7 | 8 | 0 |
@@ -277,13 +277,14 @@ Other tests placed in this market (61):
 | Watch for late filers | [Dee and others, 2010](https://doi.org/10.1016/j.racreg.2010.07.007) | Tested, but not a fair test, or too weak to tell | 2026-12-28-buys5-filing-day-shift<br>2026-12-21-learn8-edge-scan |  |
 | Own companies that raised their guidance | - | Written down, never run | 2026-12-14-filings-b2-guidance | No free feed of past guidance is stored |
 
-Other tests placed in this market (13):
+Other tests placed in this market (14):
 
 - 2026-12-12-dividend-portfolios-forward: live record running (own what pays more to hold)
 - 2026-12-14-filings-d1-forward: live record running (company accounts: cheap or good quality; earnings, sales growth and report dates)
 - 2026-12-14-filings-f1-tone: written down, never run (company accounts: cheap or good quality)
 - 2026-12-14-value1-value-score-forward: live record running (company accounts: cheap or good quality)
 - 2026-12-30-earn-filings-readings-forward-right-clock: live record running (company accounts: cheap or good quality; earnings, sales growth and report dates)
+- 2026-12-31-earn7-do-turns-pay: written down, never run (company accounts: cheap or good quality)
 - 2026-12-02-entry-after-earnings-gap: tested, but not a fair test, or too weak to tell (earnings, sales growth and report dates)
 - 2026-12-13-datafound-j1-filing-reaction: live record running (earnings, sales growth and report dates)
 - 2026-12-30-rise5-sector-waves: fair test, did not pass (earnings, sales growth and report dates)

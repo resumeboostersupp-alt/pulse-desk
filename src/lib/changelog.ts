@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Company documents in plain words",
+    changes: [
+      { kind: "fix", text: "\"Company documents\" now says in plain words what a company's sales, profit or share count is doing, when that changed, and what it was before. Before, sales that fell more slowly were called \"turned up\"." },
+      { kind: "feature", text: "Each list in \"Company documents\" says how often such a change lasted the next half year: 92, 85 and 89 of 100 past cases for sales, profit and share count." },
+      { kind: "fix", text: "\"Company documents\" shows the names of more companies, not only their tickers." },
+      { kind: "data", text: "We checked our word finders on report sentences they had not seen. Only the one for job cuts was good enough, on long new sentences. No page uses it yet." },
+      { kind: "data", text: "A new way to tell from a company's own sentence that it raised its forecast was right 37 times in 43. The one for a cut was right 9 times in 15 and is not used." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Bookmakers' lines for every game",
     changes: [
       { kind: "feature", text: "Bets on who wins a game can now show what bookmakers say, in one line with its age: \"Bookmakers say about 6 in 10 (read 12 minutes ago).\" It is an outside chance, not ours." },

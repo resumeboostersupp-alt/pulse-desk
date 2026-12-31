@@ -1,6 +1,6 @@
 {
- "upTo": "2026-12-31-kpm166-game-lines-forward",
- "onTheMap": 375,
+ "upTo": "2026-12-31-earn7-do-turns-pay",
+ "onTheMap": 376,
  "markets": [
   {
    "id": "large",
@@ -1172,7 +1172,7 @@
     "fragile": 0,
     "unfair": 5,
     "live": 10,
-    "notrun": 8
+    "notrun": 9
    },
    "strategies": [
     {
@@ -1396,6 +1396,11 @@
      "2026-12-30-earn-filings-readings-forward-right-clock",
      "live",
      "Company accounts: cheap or good quality; Earnings, sales growth and report dates"
+    ],
+    [
+     "2026-12-31-earn7-do-turns-pay",
+     "notrun",
+     "Company accounts: cheap or good quality"
     ],
     [
      "2026-12-02-entry-after-earnings-gap",
