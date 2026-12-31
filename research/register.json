@@ -22494,6 +22494,38 @@
       "kill": "No number here is changed after the lot is opened.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-earn12-weak-controls-ws2'.",
       "entered": "2026-12-31 by the earn12 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-earn12-doubt-ws3",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T15:02Z",
+      "family": "earn12-2026-12-31",
+      "strategyMap": "reader",
+      "planItem": "earn12: the finder for doubt about going on (ws1) did not pass part two of 2026-12-31-earn11-signs-of-trouble, and the label 'Going-concern doubt' on the site rests on it. One new version, with a lot nobody has read. Entered alone in its commit, before ws3 was written.",
+      "claim": "Descriptive only. It fixes how often a finder must be right about one stored sentence before that sentence may stand on a page. No price is read, nothing says that a company will fail, and nothing feeds a buy or a sell.",
+      "seenFirst": "The answer for ws1, judged once on 150 stored sentences: it took 90, 71 of them right (79 in 100, low end 69), and found 71 of the 82 the readers saw (87 in 100). It did not pass and stays so. Those 150 sentences with the readers' answers, and the 18 of round 7's companies, are what ws3 is written on. The other 419 sentences in the same saved file were not read; only how many there are is known.",
+      "expected": "Written first. Of 400 sentences the readers see 200 to 240 that say it. ws3 takes 180 to 230, right 89 to 97 in 100, and finds 78 to 92 in 100. It passes with a chance of about two in three; the likeliest miss is the share that is right, because of sentences cut off in ways not seen before.",
+      "supersedes": "Nothing. ws1's result stands. In 2026-12-31-earn12-weak-controls-ws2 the picked sentences on doubt (GC_SAID) were to be found by ws1; none has been picked, and ws3 takes its place there, whatever comes out here, because they have a test of their own.",
+      "finder": {
+        "version": "ws3",
+        "file": "src/lib/trends/sign-words3.ts",
+        "task": "given one stored sentence, does it say that the company whose report it is has substantial doubt about its ability to go on at the time of the report? Not taken: what could happen, how a check is done, what a rule asks, another company, a doubt said to be over or only in the past, and a sentence cut off so that it cannot be told.",
+        "knownFaultsOfWs1": "takes a sentence that begins in the middle ('raise substantial doubt about ...'), 'previously expressed', 'historically raised', 'no conditions ... that raise', 'alleviation of the substantial doubt', another company named in full; misses 'gives rise to', 'led to', 'has identified substantial doubt', 'substantial doubt about ... remains' or 'exists', and a doubt stated after words about what could happen."
+      },
+      "partOne": {
+        "lot": "the site's own answer to signs=lot&sign=doubt, saved before this round: stored events GC_NEW, one sentence a company, in the order of md5('earn11 part two|' and the paper's number), smallest first; companies of round 7's 700 out; the 150 judged for ws1 out; the next 400, or all there are. Under 150 left: too few to tell.",
+        "sheet": "a number and the sentence. No company, no date, no form, no answer of ours.",
+        "question": "The sentence is from a company's own yearly or quarterly report. Does it say that this company has, at the time of the report, substantial doubt about its ability to continue as a going concern? Y yes; N no; U cannot be told from the sentence.",
+        "readers": "two AI readers started fresh, one after the other, blind to each other and to this rule; where they differ a third, as blind, decides by majority; three different answers: unclear, left out and counted. U counts as not there.",
+        "order": "ws3 is written, fixed by its fingerprint and committed; only then is this lot opened; the lot and the answers are fixed by their fingerprints in a commit; then they are laid side by side, once."
+      },
+      "bar": "right at least 90 in 100 of what ws3 takes; finds at least 70 in 100 of what the readers see; at least 12 taken and 12 there. Fewer: too few to tell. The 95% low end is told beside it. The bar is earn11's, unchanged. If ws3 does not pass, no further version is tried on sentences from this file.",
+      "ifPassed": "A stored sentence that ws3 takes may stand as a sign on the page 'Worth checking in its papers' and keep the label 'Going-concern doubt', behind the same switch as ws2, off. If it does not pass or has too few, neither changes.",
+      "multipleTesting": "No tested part: nothing about any market is claimed. It is the second version tried for doubt, and the note says so.",
+      "unchanged": "Every running entry, record, judge, bar and day; every BUY; every stored event.",
+      "kill": "No number here is changed after the lot is opened.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-earn12-doubt-ws3'.",
+      "entered": "2026-12-31 by the earn12 builder, alone in its commit."
     }
   ]
 }
