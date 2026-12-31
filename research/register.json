@@ -21594,6 +21594,120 @@
       "display": "One line in the Tests list. No card, no page of its own, no amount.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card13-weather-high-history'.",
       "entered": "2026-12-31 by the card13 builder, in a commit of its own (with the made-up power sum it quotes)."
+    },
+    {
+      "id": "2026-12-31-card13-weather-high-forward",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T07:18Z",
+      "family": "card13-2026-12-31",
+      "strategyMap": [
+        [
+          "OWN",
+          "w",
+          "score"
+        ]
+      ],
+      "planItem": "The live record of the new weather chance 'wx-card-v1', written down the evening before each day. Entered before its code and before any row.",
+      "claim": "For the day's high in seven cities, the live 'wx-card-v1' is honest and better than the plain mean of the same three forecasts moved by the whole average miss of 21 days.",
+      "expected": "Written first. PASS 50%. Honest by its tenths 65%; better than the plain one 70%. High chances were too sure on the past days, on few rows, and that is expected again.",
+      "live": {
+        "forecast": "The site's own stored forecast for the day: each of the three forecasts' high over the whole station day, from the newest run the site had read, at most 3 hours before. The history took the run of the day before and only the hours to 23:00 UTC.",
+        "misses": "The stored misses of the last 21 finished days (days 2 to 22 before), read at most 12 hours before, over whole station days. At least 10.",
+        "week": "The stored readings of days 2 to 8 before the day, at least 5, else 0, as in the history.",
+        "why": "No new request may be made, so the live chance uses what the Weather page and the more-stations record already keep. A fresher run should be a little better; a high after 23:00 UTC now counts, which mostly matters in Los Angeles and Denver. The frozen figures are not changed for either.",
+        "missingInput": "Any input missing or too old: no chance for that city and day, counted with its reason."
+      },
+      "rows": {
+        "when": "At a run (twice an hour) from 01:00 to 05:00 UTC on the day itself, which is the evening before in every one of the seven cities: once a city and day, at the first run where it can be made.",
+        "what": "The inputs, the middle, the width, and for each open range the site holds of that day's high: our chance, the plain chance, the stored bid and ask and their time. A row is never changed.",
+        "station": "Only a range whose stored rule names the city's own station place, the National Weather Service's daily climate report and the same date, and whose rule, label and ticker give the same degrees. Anything unsure: no chance.",
+        "plain": "The mean of the three plus the mean miss, with a bell curve as wide as the misses' standard deviation, at least 1: worked out here from the same stored inputs, never read from a running record."
+      },
+      "clean": "No row, figure, rule, word, switch or judge of a running weather entry is used or changed. What the board stores is read, not written. The prices are written beside the chance and enter neither chance.",
+      "test": "HONEST: rows in tenths by chance, no tenth with at least 200 rows off by more than 5 points. BETTER: the plain version's squared error less ours, mean over a city's day, the day as the group.",
+      "passRule": "Judged once on 2028-01-08: at least 500 city days on at least 100 days; honest; and better with t at least 2 and above zero in both halves by day. Fewer: too few to tell. Anything else: did not pass.",
+      "judgeOn": "2028-01-08, once, on days up to 2027-12-15. Open tests hold the same contracts until 2027-12-31, and by item 8 of 2026-12-29-algo20-open-test-contracts-rule nobody may look before.",
+      "heldBack": "Until that day only counts are shown: no result, no reading, no miss.",
+      "mustAlsoReport": [
+        "the tenths",
+        "the middle of the stored price beside ours: squared error of both",
+        "city days without a chance, by reason"
+      ],
+      "meaning": "'Honest and better than our plain version' only. Never 'beats the price'.",
+      "storage": "Table weather_chances: at most 7 rows a day, about 2 kB each, about 5 MB a year; kept until 90 days after the judge's day.",
+      "switch": "weather-card record: off when the code is deployed.",
+      "kill": "A change of an input, a figure, the hours, a bar or a day is a new version with a new entry.",
+      "judge": "src/lib/card13/judge.server.ts, called by /api/jobs?mode=looks",
+      "display": "Nowhere but through a card of 2026-12-31-card13-weather-cards-forward.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card13-weather-high-forward'.",
+      "entered": "2026-12-31 by the card13 builder."
+    },
+    {
+      "id": "2026-12-31-card13-weather-cards-forward",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T07:18Z",
+      "family": "card13-2026-12-31",
+      "strategyMap": [
+        [
+          "OWN",
+          "w",
+          "after"
+        ]
+      ],
+      "planItem": "Practice cards on weather LONG SHOTS only (2 to 20 cents), the one part that passed 2026-12-31-card13-weather-high-history, with their own judged record. Entered before their code and before any card.",
+      "claim": "Buying the side a weather card names, at the price shown with the fee, and holding it to the end makes money.",
+      "expected": "Written first. DID NOT PASS (75%), TOO FEW TO TELL (15%), PASSES (10%). The past gain rests on one part of the test at t 2.37, barely over its bar of 2.25, with a first half near zero; the price is mostly better informed. Our number for the picks was about twice too high on the past days (said 34 in 100, came true 16) and is expected to be again.",
+      "why": "The history entry says: 'A part that passes may get practice cards by a new entry with its own forward record, switches off. A part that does not pass gets no card.' Long shots passed. Cards above 20 cents did not, so they stay closed, as do lows, rain and snow.",
+      "doubts": [
+        "337 cards on 181 days, +4.6 cents a share after the fee, t 2.37: it would not survive a correction for the whole register.",
+        "Halves +0.4 and +10.0 cents: all of it came in the second.",
+        "By price, looked at after the reading and so no evidence of its own: 187 cards at 10 cents or less +1.5 cents, 150 dearer ones +8.6.",
+        "The archive has no order book: a first trade may have been an old resting order that nobody else could have had. The second buyer still made 4.5 cents, on 219 cards.",
+        "336 of the 337 picks were YES: a bet that the price is too sure of its favourite range."
+      ],
+      "power": {
+        "how": "research/card13/power-long.mjs, made-up bets only, run before this entry.",
+        "result": "With 1.4 cards a day (the past pace) a true gain of 2, 4.6 and 6 cents is seen by 2028-01-08 in 9, 59 and 86 of 100 made-up years; by the end of 2028 in 23, 95 and 100. A true loss of 3 cents shows as clear in 44 by 2028-01-08.",
+        "so": "The day can miss a real gain of the size seen. It is still the first day allowed, and the same as the coins'. 'Did not pass' then means 'not shown', and a longer record needs a new entry."
+      },
+      "cardRule": {
+        "base": "2026-12-31-kpm159-bet-card-rule in every figure, unless this entry is stricter: near end 7 points under our chance, at least 2 cents of room after the fee, price at most 45 minutes old, bid and ask at most 10 cents apart, $25 for sale at the price, at most $1 of a made-up $100 a card.",
+        "when": "From 01:00 to 04:50 UTC on the day itself, the evening before in New York time, before any of the seven station days has begun. No card after that: the day's reading can then begin to be known.",
+        "which": "For each city and day the range and side with the most room over ALL prices, as in the history. If that one costs more than 20 cents, the city gets no card at that run. At most one card a city and day, ever: once shown, no other takes its place.",
+        "payUpTo": "One cent over the price seen, never above 20 cents nor above the base rule's limit. Stricter than the base: our number is known to be too high here, so it may not set how much more to pay.",
+        "notWithABuy": "A bet that carries a BUY on the boards at that moment gets no card. The BUY, its record and its words are not touched.",
+        "switches": "The switch for all cards, this chance's record and the switch for weather cards, all on. All off when the code is deployed.",
+        "own": "A part of its own, its own made-up $100 and caps, its own ceiling of 10 rows a day."
+      },
+      "words": {
+        "chance": "The card never gives our number for the pick as what we think. It says what picks like it did on the past days: how many came true, what they cost and what they paid back, and that this may have been luck. Our number stands behind 'Show me more' with the sentence that it was about twice too high.",
+        "mostlyLose": "It says that most such picks lose.",
+        "checkFirst": "The newest official forecast of the National Weather Service. If its high is more than 4 degrees off the range, leave the pick. This check is not part of the test: every card counts, checked or not.",
+        "where": "What is measured (the highest temperature of the day), at which station, on which day, and in whose report."
+      },
+      "rows": "As for every card in bet_shown, with the first price stored 1 to 60 minutes later.",
+      "clean": "The same contracts are held by open tests until 2027-12-31: no result of any of them is read, here or on the page, before this entry's own day.",
+      "parts": {
+        "wx-long-shot": "any weather card; all are at 2 to 20 cents"
+      },
+      "test": "One city's day is one case: 1 or 0 less the price shown and the fee, a share. The day is the group for the error.",
+      "passRule": "Judged once on 2028-01-08: at least 100 cases on at least 60 days, a mean above zero with t at least 2.5, above zero in each half by day, and a mean above zero for those who bought at the first price stored 1 to 60 minutes later, where it was still at or under 'pay up to'. Fewer: too few to tell. Anything else: did not pass.",
+      "judgeOn": "2028-01-08, once, on days up to 2027-12-15 with a result stored by the day before",
+      "mustAlsoReport": [
+        "the practice budget of $100 as a curve, its end and its worst fall",
+        "the same with $1 on every card",
+        "the share that came true beside the mean price and the mean chance"
+      ],
+      "states": "BET needs a pass here and a new entry. None today: real money reads $0.",
+      "heldBack": "Until the day only counts are shown, here and on the page.",
+      "meaning": "A pass says that this kind of card made money after fees in these months. It is no promise and no advice.",
+      "multipleTesting": "One part at t 2.5; one entry in the whole-register count.",
+      "unchanged": "Every running entry, record, judge, bar and day.",
+      "kill": "A change of the range, hours, caps, unit, bar or day is a new version with a new entry.",
+      "judge": "src/lib/kpm157/judge.server.ts, called by /api/jobs?mode=looks",
+      "display": "'Not proven yet' on every card.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card13-weather-cards-forward'.",
+      "entered": "2026-12-31 by the card13 builder, after 2026-12-31-card13-weather-high-history was read."
     }
   ]
 }
