@@ -19,10 +19,10 @@ export const wxWhy = (need: string, price: number) =>
 export function wxMore(c: Card, f: WxFacts) {
   return {
     sure: `Not at all. Our own sum gives this pick ${inHundred(c.chance)} in 100. On past days that was about twice too high: it said 34 in 100, and 16 came true. So do not trust that number.`,
-    decides: `The highest temperature of the day at ${f.place}, in whole degrees Fahrenheit. Kalshi takes it from the daily climate report of the National Weather Service. The day there runs from midnight to midnight in winter time, all year.`,
+    decides: f.by === "twc" ? `The highest temperature of the day at ${f.place}, in whole degrees Fahrenheit. The rule says that The Weather Company decides. We take its number to be the same as in the daily report of the National Weather Service. We have not proved that. We count the day from midnight to midnight in winter time, all year.` : `The highest temperature of the day at ${f.place}, in whole degrees Fahrenheit. Kalshi takes it from the daily climate report of the National Weather Service. The day there runs from midnight to midnight in winter time, all year.`,
     rests: "Three public weather forecasts, and how far off they were at this place in the last three weeks. We do not see the newest forecasts that others pay for.",
     looked: `Forecasts: ${clock(f.forecastAt)}. Price: ${clock(c.priceAt)}. This card is good until ${clock(c.goodUntil)}.`,
-    ends: `The day ends at ${clock(c.endsAt!)}. The report comes out the next morning, and Kalshi pays after that.`,
+    ends: f.by === "twc" ? `The day ends at ${clock(c.endsAt!)}. Kalshi pays after The Weather Company's number for the day is out.` : `The day ends at ${clock(c.endsAt!)}. The report comes out the next morning, and Kalshi pays after that.`,
     change: `A price above ${cents(c.limit)}, or a new forecast that is far from ${f.lo == null ? `${f.hi} or less` : f.hi == null ? `${f.lo} or more` : `${f.lo} to ${f.hi}`} degrees.`,
     soFar: (s: SoFar) => `${s.cards} practice weather ${s.cards === 1 ? "card" : "cards"} so far; ${s.over} ${s.over === 1 ? "is" : "are"} over. How they ended is counted once, on ${dayWords(WX_JUDGE.on)}. Other tests hold the same bets until then.`,
   };

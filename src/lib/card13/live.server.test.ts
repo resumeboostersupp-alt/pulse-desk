@@ -9,7 +9,7 @@ import { readOnce } from "../algo11/once.server.ts";
 
 aliasImports({ "@/lib/db": DB_STUB });
 const live = await import("./live.server.ts"), cards = await import("./cards.server.ts"), store = await import("../kpm157/store.server.ts");
-const { weatherJudge } = await import("./judge.server.ts"), { cardJudges } = await import("../kpm157/judge.server.ts"), { LIVE, RECORD_ID, WX_CARDS_ID } = await import("./ids.ts"), { CITIES, eventOf } = await import("./wx.ts");
+const { weatherJudge } = await import("./judge.server.ts"), { cardJudges } = await import("../kpm157/judge.server.ts"), { LIVE, RECORD_ID, SOURCE_RECORD_ID, WX_CARDS_ID } = await import("./ids.ts"), { CITIES, eventOf } = await import("./wx.ts");
 
 const MIN = 60_000, HOUR = 60 * MIN, DAY = "2027-02-10", NOW = Date.parse(`${DAY}T01:35:00Z`), iso = (t: number) => new Date(t).toISOString();
 const PLACE: Record<string, string> = { AUS: "Austin Bergstrom", CHI: "Chicago Midway, IL", DEN: "Denver, CO", LAX: "Los Angeles Airport, CA", MIA: "Miami International Airport", NY: "Central Park, New York", PHIL: "Philadelphia International Airport" };
@@ -20,11 +20,11 @@ const put = (sql: Sql, key: string, value: unknown) => sql.query("insert into kv
 async function keep(sql: Sql, now = NOW, over: Record<string, Parameters<typeof keptOf>[1]> = {}) {
   for (const [key, of] of [["weather-board-inputs", "board"], ["src7-wx-more-inputs", "more"]] as const) await put(sql, key, { cool: {}, cities: Object.fromEntries(CITIES.filter((c) => c.kept === of).map((c) => [c.series, keptOf(now, over[c.city])])) });
 }
-async function bet(sql: Sql, city: string, lo: number, bid: number, ask: number, o: { place?: string; min?: number } = {}) {
+async function bet(sql: Sql, city: string, lo: number, bid: number, ask: number, o: { place?: string; min?: number; twc?: boolean } = {}) {
   const c = CITIES.find((x) => x.city === city)!, event = eventOf(c, DAY), id = `${event}-B${lo}.5`;
   await sql.query(`insert into bets (venue, id, event_id, event, outcome, other, category, price, bid, ask, volume_day, volume, closes_at, url, match_key, fee_rate, settles, bid_size, ask_size, exclusive, seen_at)
     values ('kalshi', $1, $2, $3, $4, '', 'Climate and Weather', $5, $6, $5, 5000, 5000, $7, '', '', null, '', 5000, 5000, true, $8)`, [id, event, `Highest temperature in ${c.name}?`, `${lo}° to ${lo + 1}°`, ask, bid, `${DAY}T23:59:00Z`, iso(NOW - (o.min ?? 5) * MIN)]);
-  await sql.query("insert into bet_rules (venue, id, rule, at) values ('kalshi', $1, $2, now())", [id, `If the highest temperature recorded in ${o.place ?? PLACE[city]} for February 10, 2027 as reported by the National Weather Service's Climatological Report (Daily), is between ${lo}-${lo + 1}°, then the market resolves to Yes.`]);
+  await sql.query("insert into bet_rules (venue, id, rule, at) values ('kalshi', $1, $2, now())", [id, o.twc ? `If the maximum temperature recorded at ${o.place ?? c.said} for Feb 10, 2027, is between ${lo}-${lo + 1}° fahrenheit according to The Weather Company, then the market resolves to Yes.` : `If the highest temperature recorded in ${o.place ?? PLACE[city]} for February 10, 2027 as reported by the National Weather Service's Climatological Report (Daily), is between ${lo}-${lo + 1}°, then the market resolves to Yes.`]);
   return id;
 }
 async function ready() {
@@ -136,4 +136,38 @@ test("the judges: counts only until 8 January 2028, then once; no other part cou
   assert.deepEqual([(await rowsOf(sql)).length, (await shown(sql)).length], [3, 1]);
   await live.makeWx(sql, Date.parse("2028-04-08T12:05:00Z"));
   assert.deepEqual([(await rowsOf(sql)).length, (await shown(sql)).length], [0, 0]);
+});
+
+test("The Weather Company's words: the same chance under the new entry's own rows, both sources in one day give none, and the status counts them", async () => {
+  const sql = await migratedDb(), old = await ready();
+  await keep(sql);
+  await bet(sql, "CHI", 43, 0.24, 0.26, { twc: true }); await bet(sql, "CHI", 45, 0.1, 0.12, { twc: true }); await bet(sql, "CHI", 47, 0.6, 0.62, { twc: true, place: "Chicago (CLIORD)" });
+  await bet(sql, "NY", 45, 0.2, 0.22);
+  await bet(sql, "MIA", 45, 0.36, 0.38); await bet(sql, "MIA", 47, 0.3, 0.31, { twc: true });
+  await on(sql); await on(old);
+  assert.deepEqual((await live.makeWx(old, NOW)).record, { written: 3 });
+  const run = await live.makeWx(sql, NOW), of = (name: string) => run.cities!.find((c) => c.city === name)!;
+  assert.deepEqual([run.ok, run.record], [true, { written: 2 }], JSON.stringify(run));
+  assert.deepEqual(of("Chicago").questions, { "The Weather Company": { read: 2, refused: 1, why: { "the rule names another place": 1 } } });
+  assert.match(of("Chicago").ruleSays!, /CLIORD/);
+  assert.deepEqual([of("Miami").why, of("Miami").chance, of("Miami").questions], ["the questions of the day name two different sources", false, { "National Weather Service": { read: 1, refused: 0, why: {} }, "The Weather Company": { read: 1, refused: 0, why: {} } }]);
+  const [chi, ny] = await rowsOf(sql), was = (await rowsOf(old))[0];
+  assert.deepEqual([chi.version, chi.inputs.decides, ny.version, "decides" in ny.inputs], ["wx-card-v1-twc", "The Weather Company", "wx-card-v1", false]);
+  // Only the reader is new: the same middle, width and chances as under the older words.
+  assert.deepEqual([chi.middle, chi.width, chi.ranges], [was.middle, was.width, was.ranges.slice(0, 2)]);
+  const card = (await cards.wxView(sql, NOW + MIN))!.cards[0];
+  assert.deepEqual([card.id, card.weather?.by, card.state], ["KXHIGHCHI-27FEB10-B45.5", "twc", "PRACTICE ONLY"]);
+  // The words change during the evening: the city's day keeps its one row.
+  await sql.query("update bet_rules set rule = $1 where id = 'KXHIGHNY-27FEB10-B45.5'", ["If the maximum temperature recorded at New York City (CLINYC) for Feb 10, 2027, is between 45-46° fahrenheit according to The Weather Company, then the market resolves to Yes."]);
+  assert.deepEqual((await live.makeWx(sql, NOW + 30 * MIN)).record, { written: 0 });
+  assert.equal((await live.wxCheck(sql, NOW + HOUR))?.level, "green");
+  const s = await live.wxStatus(sql, NOW);
+  assert.deepEqual((s.rows as unknown as Array<{ city: string; version: string }>).map((r) => [r.city, r.version]), [["CHI", "wx-card-v1-twc"], ["NY", "wx-card-v1"]]);
+  // Each entry is read from its own rows, on the same day; the new one also looks at the official readings the site keeps.
+  await sql.query("insert into bet_results (venue, id, yes, reason, checked_at) select 'kalshi', id, id like '%45.5', '', '2027-02-11T18:00:00Z' from bets");
+  await sql.query("insert into climate_acis (station, day, high, low, read_at) values ('KMDW', $1, 45, 30, '2027-02-14T12:00:00Z')", [DAY]);
+  const read = async (at: string) => (await readOnce(sql, weatherJudge(sql, 0), Date.parse(at))).map((e) => ({ id: e.registerId, units: e.counts.units, verdict: e.look?.cell.own?.verdict ?? null, same: (e.look?.also as { sameReading?: { cityDays: number; same: number } } | undefined)?.sameReading }));
+  assert.deepEqual((await read("2028-01-07T12:00:00Z")).map((e) => [e.id, e.units, e.verdict]), [[RECORD_ID, 1, null], [SOURCE_RECORD_ID, 1, null]]);
+  const [a, b] = await read("2028-01-08T12:00:00Z");
+  assert.deepEqual([a.verdict, a.same, b.verdict, b.same?.cityDays, b.same?.same], ["TOO FEW TO TELL", undefined, "TOO FEW TO TELL", 1, 1]);
 });
