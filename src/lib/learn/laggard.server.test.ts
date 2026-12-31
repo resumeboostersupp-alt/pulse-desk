@@ -156,7 +156,7 @@ const FIRST = "2027-01-04";
 const OUT: Listing[] = [
   ...Array.from({ length: 60 }, (_, j): Listing => [`BND${j}`, "f", `Bond Fund ${j} ETF`, null]),
   ["PFDA", "p", "Company 1 Inc. 6% Preferred", "3674"], ["RGTIW", "s", "Company 2, Inc.", "3674"], ["CEFX", "s", "General Holders Investors, Inc.", null],
-  ["SPCX", "s", "Harbor Capital Corp XII", "6770"], ["ACQX", "s", "Harbor Acquisition Corp.", "3674"], ["ROYX", "s", "Old Basin Royalty Trust", "6792"], ["NEWX", "s", "Never Read Inc.", ""],
+  ["HBTX", "s", "Harbor Capital Corp XII", "6770"], ["ACQX", "s", "Harbor Acquisition Corp.", "3674"], ["ROYX", "s", "Old Basin Royalty Trust", "6792"], ["NEWX", "s", "Never Read Inc.", ""],
 ];
 async function market(others: Listing[], listed: Listing[], o: { builtOn?: string; stocks?: number } = {}) {
   const sql = await migratedDb();
@@ -187,7 +187,7 @@ test("lag1: funds, a preferred share, a warrant, a blank check and unknown listi
   const [a] = await stored(plain), [b] = await stored(sql);
   assert.deepEqual([b.rows, b.placebo, b.eligible], [a.rows, a.placebo, 330]);
   assert.ok([...b.rows, ...b.placebo].every((r) => /^T\d{3}$/.test(String(r[0]))));
-  assert.deepEqual(b.pool, { registerId: "2026-12-31-lag1-laggard-lists-companies-only", before: 398, companies: 330, left: { fund: 60, "blank check": 2, preferred: 1, warrant: 1, "no industry code": 1, trust: 1, "nothing known": 1, "not on the list of securities": 1 } });
+  assert.deepEqual(b.pool, { registerId: "2026-12-31-lag1-laggard-lists-companies-only", proofId: "2026-12-31-lag2-laggard-lists-second-proof-of-a-company", by: { "SEC code": 330, revenue: 0, industry: 0 }, before: 398, companies: 330, left: { fund: 60, "blank check": 2, preferred: 1, warrant: 1, "no industry code": 1, trust: 1, "nothing known": 1, "not on the list of securities": 1 } });
 });
 
 test("lag1: an old, short or missing list of securities means no list and nothing stored; the next run with a sound one writes it", async () => {
@@ -198,7 +198,7 @@ test("lag1: an old, short or missing list of securities means no list and nothin
   await sql`delete from kv where key = 'security-master'`;
   assert.match((await L.runLaggards(sql, { model: MODEL })).note, /could not be read/);
   await sql`insert into kv (key, value, at) values ('security-master', '{"day":"2027-01-05"}'::jsonb, now())`;
-  await sql`update security_ids set valid_to = '2027-01-04' where value like 'Z%'`;
+  await sql`update security_ids set valid_to = '2027-01-03' where value like 'Z%'`;
   assert.match((await L.runLaggards(sql, { model: MODEL })).note, /holds only 3\d\d stocks for that day/);
   // No industry code kept: the kind of company is not known, so no list either.
   await sql`update security_ids set valid_to = null`;
@@ -213,4 +213,31 @@ test("lag1: an old, short or missing list of securities means no list and nothin
   assert.equal(run.ok, true, run.note);
   assert.match(run.note, /33 of 330 eligible names, companies only/);
   assert.ok((await stored(sql))[0].rows.some((r) => r[0] === "T000"));
+});
+
+test("lag2: a foreign company with an industry label and no SEC code gets in, a fund with a label does not, and a stock dropped on the list day is still held", async () => {
+  // BABA and BP have a label in the site's own stock lists; PDI is a fund with one; GAM's label is one funds carry too.
+  const extra: Listing[] = [["BABA", "a", "Alibaba Group Holding Limited", ""], ["BP", "s", "BP p.l.c.", ""], ["MKTX", "s", "MarketAxess Holdings, Inc.", "6200"], ["PDI", "f", "PIMCO Dynamic Income Fund", ""], ["GAM", "s", "General American Investors, Inc.", ""], ["JEF", "s", "Set Aside Inc.", ""], ["LEFT", "s", "Gone Before Inc.", "3674"]];
+  const sql = await market(extra, extra);
+  await sql`update security_ids set valid_to = ${FIRST}::date where value = 'MKTX'`;
+  await sql`update security_ids set valid_to = '2026-12-31' where value = 'LEFT'`;
+  // Revenue set aside as uncertain is still a sign of a business.
+  await sql`insert into kv (key, value, at) values ('sec-fundamentals:JEF', '{"data":{"ttm":{"revenue":null},"quarters":[{"revenue":null}],"years":[],"held":{"why":"most","ttm":null,"quarters":[["2026-09-30",5000000,null]],"years":[]}}}'::jsonb, now()), ('sec-fundamentals:GAM', '{"data":null}'::jsonb, now())`;
+  const c = await L.poolCounts(sql, { model: MODEL });
+  assert.ok(c.ok);
+  assert.deepEqual(c.cameInBy, { "SEC code": 331, revenue: 1, industry: 2 });
+  assert.deepEqual(c.details.byIndustryOnly.map((x) => [x.s, x.label]).sort(), [["BABA", "Business Services"], ["BP", "Integrated oil Companies"]]);
+  assert.deepEqual(Object.fromEntries(Object.entries(c.byKind).map(([k, v]) => [k, v.symbols])), { fund: ["PDI"], "nothing known": ["GAM"], "not on the list of securities": ["LEFT"] });
+  assert.deepEqual(c.details.nothingKnown, [{ s: "GAM", cik: true, secFigures: false, label: "Investment Managers", unit: false }]);
+  assert.deepEqual(c.details.notOnTheList, [{ s: "LEFT", held: [{ mark: "s", from: "2020-01-01", to: "2026-12-31" }] }]);
+  // The same companies keep their scores when a fund and an unknown listing stand beside them.
+  const same = extra.filter(([s]) => !["PDI", "GAM", "LEFT"].includes(s));
+  const plain = await market(same, same);
+  await plain`insert into kv (key, value, at) values ('sec-fundamentals:JEF', '{"data":{"ttm":{"revenue":5000000}}}'::jsonb, now())`;
+  for (const db of [sql, plain]) assert.equal((await L.runLaggards(db, { model: MODEL })).ok, true);
+  const [a] = await stored(sql), [b] = await stored(plain), pick = (d: Stored) => new Map(d.rows.map((r) => [r[0], r[3]]));
+  assert.equal(a.eligible, 334);
+  assert.equal(b.eligible, 334);
+  assert.deepEqual([...pick(a).keys()].filter((s) => !pick(b).has(s)), []);
+  for (const [s, score] of pick(a)) assert.equal(pick(b).get(s), score, String(s));
 });

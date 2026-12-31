@@ -13,7 +13,7 @@ import { sessionAfter } from "../signals/forward.ts";
 import { WORLD_SUFFIX } from "../marketstack.ts";
 import { WINDOW, WL } from "./wl-model.ts";
 import * as G from "./laggard.ts";
-import { POOL_ID, companiesOnly, countsOf, type Pool } from "./laggard-companies.ts";
+import { POOL_ID, PROOF_ID, companiesOnly, countsOf, keyOf, type Known, type Pool } from "./laggard-companies.ts";
 
 export const RECORD_KEY = "learn2-laggard-record";
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
@@ -23,9 +23,9 @@ const foreign = (s: string) => { const m = /\.([A-Z]{4,5})$/.exec(s.toUpperCase(
 export type LaggardView = { registerId: string; version: string; day: string; at: string; eligible: number; names: number; symbols: string[] };
 export type LaggardRecordView = G.LiveRecord & { at: string; waiting: number; outcomes: G.ListOutcome[] };
 /** lag1: the rule a stored list was made by, with its counts. */
-type PoolNote = { registerId: string; before: number; companies: number; left: ReturnType<typeof countsOf> };
+type PoolNote = { registerId: string; /** lag2: how a company is known to be one. */ proofId: string; by: Record<keyof Pool["by"], number>; before: number; companies: number; left: ReturnType<typeof countsOf> };
 type ListDetail = { registerId: string; version: string; day: string; eligible: number; cols: string[]; rows: G.ListRow[]; placebo: G.ListRow[]; pool: PoolNote };
-const noteOf = (p: Pool, before: number): PoolNote => ({ registerId: POOL_ID, before, companies: p.companies.length, left: countsOf(p.left) });
+const noteOf = (p: Pool, before: number): PoolNote => ({ registerId: POOL_ID, proofId: PROOF_ID, by: { "SEC code": p.by["SEC code"].length, revenue: p.by.revenue.length, industry: p.by.industry.length }, before, companies: p.companies.length, left: countsOf(p.left) });
 
 /** The month's first stored SPY session, given SPY's stored days (closes_daily). */
 export function firstOfMonth(spyDays: readonly string[], month: string): string | null {
@@ -33,7 +33,7 @@ export function firstOfMonth(spyDays: readonly string[], month: string): string 
 }
 
 type Listed = { rows: ReturnType<typeof G.liveRows>; got: ReturnType<typeof G.laggardList> };
-type Inputs = { day: string; spy: { d: string[]; c: number[] }; series: Map<string, G.LiveSeries>; reported: Map<string, string>; industry: Map<string, string>; /** Enough history and trading, before the companies-only rule. */ candidates: string[]; pool: Pool };
+type Inputs = { day: string; spy: { d: string[]; c: number[] }; series: Map<string, G.LiveSeries>; reported: Map<string, string>; industry: Map<string, string>; /** Enough history and trading, before the companies-only rule. */ candidates: string[]; pool: Pool; known: ReadonlyMap<string, Known> };
 
 /** What a session's list is made from, as known at that close, with the companies among the candidates; writes nothing. */
 async function inputsOf(sql: Sql, day: string, spyRows: ReadonlyArray<{ day: string; c: number }>): Promise<Inputs> {
@@ -63,8 +63,8 @@ async function inputsOf(sql: Sql, day: string, spyRows: ReadonlyArray<{ day: str
   // lag1 (register 2026-12-31-lag1-laggard-lists-companies-only): funds and the like go before anything is ranked.
   const candidates = cand.filter((s) => (dvs.get(s)?.dv ?? 0) >= WL.minDollarVol);
   const { readMaster } = await import("./laggard-companies.server.ts");
-  const pool = companiesOnly(day, candidates, await readMaster(sql, day, candidates), G.MIN_NAMES);
-  return { day, spy, series, reported, industry, candidates, pool };
+  const master = await readMaster(sql, day, candidates, industry), pool = companiesOnly(day, candidates, master, G.MIN_NAMES);
+  return { day, spy, series, reported, industry, candidates, pool, known: master.known };
 }
 
 /** The rows and the list of the named stocks alone: ranks, industry averages, the tenth and the 300 names all come from them. */
@@ -98,17 +98,25 @@ export async function poolCounts(sql: Sql, opts: { model?: G.Frozen } = {}) {
   const before = listFrom(inp, inp.candidates, model), after = listFrom(inp, pool.companies, model);
   const old = (before.got?.list ?? []).map((r) => r[0]), now = (after.got?.list ?? []).map((r) => r[0]);
   const kind = new Map(Object.entries(pool.left).flatMap(([k, v]) => v!.map((s) => [s, k] as const)));
-  const byKind: Record<string, { pool: number; listed: number; examples: string[] }> = {};
-  for (const [k, v] of Object.entries(pool.left)) byKind[k] = { pool: v!.length, listed: 0, examples: v!.slice(0, 15) };
+  const byKind: Record<string, { pool: number; listed: number; symbols: string[] }> = {};
+  for (const [k, v] of Object.entries(pool.left)) byKind[k] = { pool: v!.length, listed: 0, symbols: v! };
+  // lag2: what is kept of each name that nothing is known of, or that our list of securities did not hold that day.
+  const { heldWhen } = await import("./laggard-companies.server.ts");
+  const missing = pool.left["not on the list of securities"] ?? [], spans = await heldWhen(sql, missing);
+  const why = {
+    nothingKnown: (pool.left["nothing known"] ?? []).map((s) => { const k = inp.known.get(keyOf(s)); return { s, cik: k?.cik ?? false, secFigures: k?.figures ?? false, label: k?.industry ?? null, unit: k?.unit ?? false }; }),
+    byIndustryOnly: pool.by.industry.map((s) => { const k = inp.known.get(keyOf(s)); return { s, cik: k?.cik ?? false, secFigures: k?.figures ?? false, label: k?.industry ?? null }; }),
+    notOnTheList: missing.map((s) => ({ s, held: spans.get(keyOf(s)) ?? [] })),
+  };
   for (const s of old) if (kind.has(s)) byKind[kind.get(s)!].listed++;
   const buys = new Set((await sql<{ symbol: string }>`select symbol from screener_rows where day = (select max(day) from screener_rows) and verdict in (1, 2) and kind in ('stock', 'adr')`).map((r) => r.symbol.replace(/\./g, "-")));
   const onBuys = (xs: readonly string[]) => xs.filter((s) => buys.has(s.replace(/\./g, "-")));
   const [kept] = await sql<{ lists: number; unmarked: number }>`select count(*)::int as lists, (count(*) filter (where coalesce(detail->'pool'->>'registerId', '') <> ${POOL_ID}))::int as unmarked from estimates where kind = ${G.LIST_KIND} and subject = 'stocks'`;
   return {
-    ok: true as const, registerId: POOL_ID, day, sound: pool.why == null, why: pool.why,
+    ok: true as const, registerId: POOL_ID, proofId: PROOF_ID, day, sound: pool.why == null, why: pool.why,
     stocks: { withHistoryAndTrading: pool.stocks, kindKnown: pool.stocksKnown },
     pool: { before: before.rows.length, after: after.rows.length }, listed: { before: old.length, after: now.length, stay: now.filter((s) => old.includes(s)).length, leave: old.filter((s) => kind.has(s)).length },
-    byKind, joined: now.filter((s) => !old.includes(s)).slice(0, 400), olderBuysListed: { before: onBuys(old), after: onBuys(now) },
+    cameInBy: noteOf(pool, inp.candidates.length).by, byKind, details: why, joined: now.filter((s) => !old.includes(s)).slice(0, 400), olderBuysListed: { before: onBuys(old), after: onBuys(now) },
     storedLists: { lists: Number(kept?.lists ?? 0), withoutThisRule: Number(kept?.unmarked ?? 0) },
     note: "Counts and symbols only. Nothing is written and no later price is read.",
   };
