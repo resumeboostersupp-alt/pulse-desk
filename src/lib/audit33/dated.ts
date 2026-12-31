@@ -8,23 +8,24 @@ import { looksOf, type Entry, type Look } from "../algo10/calendar.ts";
 export type Reading = {
   id: string; /** the first day it may be read */ from: string; /** its last day, where the entry names one */ to?: string;
   /** what to call: a path on the site ("/api/...") or a script ("scripts/..."); null when nothing in the code can do it */ call: string | null;
+  /** the first day no open test holds its contracts any more, where that is later than `from`: it is not late before then */ heldUntil?: string;
   how: string; /** the note that holds the answer, once read */ written?: string;
 };
 const j = "/api/jobs?mode=", b14 = "/api/bets14?mode=";
 /** Readings nothing starts by itself. A person calls them on or after `from`, then writes the answer down and names the note. */
 export const READINGS: readonly Reading[] = [
-  { id: "2026-12-22-outside3-combination", from: "2026-12-31", call: null, how: "Scored once beside the outside view's history. No code scores it." },
-  { id: "2026-12-22-outside2-view-history-age-split", from: "2026-12-31", call: null, how: "The outside view's history told apart by the age of its source. No code works it out." },
+  { id: "2026-12-22-outside3-combination", from: "2026-12-31", call: `${j}outside-history-rest`, how: "Look first, then the same with &go=1, once. After the history has judged itself." },
+  { id: "2026-12-22-outside2-view-history-age-split", from: "2026-12-31", call: `${j}outside-history-rest`, how: "The same call answers both." },
   { id: "2026-12-25-e2e6-futures-rolls-kept-joined", from: "2027-01-08", call: "/api/collect?only=audit1&family=e2e9&step=kept-joins", how: "Was a gasoline contract change kept by 8 January?" },
   { id: "2026-12-26-e2e9-futures-tab-kept-rolls-direction", from: "2027-01-08", call: "/api/collect?only=audit1&family=e2e9&step=kept-joins", how: "Was a kept contract change laid on a row by 8 January?" },
-  { id: "2026-12-25-models4-props-current-record-read", from: "2027-01-12", to: "2027-02-15", call: null, how: `${j}models4-check gives how many rows there are. No route works out the figures the entry asks for.` },
+  { id: "2026-12-25-models4-props-current-record-read", from: "2027-01-12", to: "2027-02-15", heldUntil: "2028-02-17", call: `${j}models4-props-read`, how: "Counts from its first day. The scoring (&go=1, once) refuses while an open test holds the contracts; that ends after its last day." },
   { id: "2026-12-31-algo34-price-after-buy-counts", from: "2027-01-14", to: "2027-02-28", call: `${j}price-after-buy-counts`, how: "Its counts say for which kinds a test may be built." },
-  { id: "2026-12-25-models4-weather-obs-trail-read", from: "2027-01-20", to: "2027-02-15", call: null, how: `${j}models4-check gives how many rows there are. No route works out the figure the entry asks for.` },
+  { id: "2026-12-25-models4-weather-obs-trail-read", from: "2027-01-20", to: "2027-02-15", heldUntil: "2028-01-09", call: `${j}models4-weather-read`, how: "Without &go=1 it answers the first part (are the readings on the rows?) from its first day. The second part (&go=1, once) refuses while an open test holds the contracts; that ends after its last day." },
   { id: "2026-12-25-e2e4-squeeze-chart-by-session", from: "2027-02-15", call: "/api/collect?only=audit1&family=e2e4&step=sessions-read", how: "Read once at 20 written sessions, or on this day with fewer." },
   { id: "2026-12-25-e2e6-squeeze-rvol2-by-session", from: "2027-02-15", call: "/api/collect?only=audit1&family=e2e4&step=sessions-read", how: "Read with the squeeze chart reading." },
   { id: "2026-12-26-sig14-sessions-read-v1-stocks", from: "2027-02-15", call: "/api/collect?only=audit1&family=e2e4&step=sessions-read", how: "The same reading, on the stocks the first version scored." },
   { id: "2026-12-02-props-model-gate", from: "2027-02-16", call: `${j}props-gate-decide`, how: "Look first, then the same with &go=1, once. Then scripts/backtest-props-gate.mjs --decision <saved answer>." },
-  { id: "2026-12-30-kpm151-where-buys-go-wrong", from: "2027-02-17", call: null, how: "Player props first, weather from 2027-03-31, the rest from 2027-06-30. The two map programs exist; nothing hands them rows." },
+  { id: "2026-12-30-kpm151-where-buys-go-wrong", from: "2027-02-17", heldUntil: "2028-01-01", call: `${j}buys-map`, how: "Counts a kind at a time. &go=1 reads the kinds that are free, each once: none before 2028, because other open tests hold the same contracts." },
   { id: "2026-12-26-e2e9-roll-clean-roll-day-raw-step", from: "2027-02-26", call: "/api/collect?only=audit1&family=e2e9&step=kept-joins", how: "Does every kept contract change have its marked row?" },
   { id: "2026-12-06-h10-gap-sightings", from: "2027-03-06", call: "/api/collect?only=audit23&step=rules", how: `One reading, by rule; ${b14}e2e7-spells gives the joined spells.` },
   { id: "2026-12-22-outside1-ladder-forward", from: "2027-03-22", call: "/api/jobs?outside1=forward", how: "Its judge runs only when called." },
@@ -92,7 +93,7 @@ export function passedDays(entries: readonly Entry[], today: string, open: (id: 
     const r = mine.get(e.id);
     if (r) {
       // A described record has no verdict, so only its note ends it; a judged one ends with its verdict too.
-      if (!r.written && late(r.from) && (open(e.id) || !isJudged(e))) out.push({ id: e.id, day: r.from, why: r.call ? `waits for a call: ${r.call}` : "nothing in the code reads it" });
+      if (!r.written && late(r.heldUntil && r.heldUntil > r.from ? r.heldUntil : r.from) && (open(e.id) || !isJudged(e))) out.push({ id: e.id, day: r.from, why: r.call ? `waits for a call: ${r.call}` : "nothing in the code reads it" });
       continue;
     }
     if (!open(e.id)) continue;

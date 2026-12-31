@@ -29,6 +29,6 @@ export async function testDays(sql: Sql, now: number = Date.now(), register?: En
   const open = new Set<string>();
   for (const e of entries) if (verdictState((await verdictFor(e.id, entries)).verdict) === "open") open.add(e.id);
   const today = new Date(now).toISOString().slice(0, 10);
-  const waiting = READINGS.filter((r) => !r.written).map((r) => ({ id: r.id, from: r.from, to: r.to ?? null, call: r.call, how: r.how, due: r.from <= today }));
+  const waiting = READINGS.filter((r) => !r.written).map((r) => ({ id: r.id, from: r.from, to: r.to ?? null, heldUntil: r.heldUntil ?? null, call: r.call, how: r.how, due: (r.heldUntil && r.heldUntil > r.from ? r.heldUntil : r.from) <= today }));
   return { ok: true, today, waiting, passed: await passedNow(sql, now, entries, (id) => open.has(id)) };
 }

@@ -75,10 +75,12 @@ export async function writeValueSnaps(sql: Sql): Promise<string> {
       const r = (await sql.query(`${SNAPS_SQL} returning id`, [venue])) as unknown[];
       snaps += r.length;
     }
+    // audit34: the first price in the hour after each BUY, kept before the path is dropped. A fault here never stops the rest.
+    const got = await import("./audit34/got.server.ts").then((m) => m.keepGot(sql)).then((n) => (n ? `, ${n} prices after a BUY` : ""), (e: unknown) => `, prices after a BUY failed: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"}`);
     await sql.query(`delete from bet_snaps where at < now() - interval '30 hours'`);
     const entered = ((await sql.query(`${LATE_ENTRY_SQL} returning id`)) as unknown[]).length;
     const exited = ((await sql.query(`${LATE_EXIT_SQL} returning l.id`)) as unknown[]).length;
-    return `value: ${snaps} price points, ${entered} late entries, ${exited} late exits`;
+    return `value: ${snaps} price points, ${entered} late entries, ${exited} late exits${got}`;
   } catch (error) {
     return `value snaps failed: ${error instanceof Error ? error.message : "unknown"}`;
   }
