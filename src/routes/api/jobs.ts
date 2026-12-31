@@ -307,11 +307,13 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  closes already stored (sig24/history-fills.server.ts); -undo&run=NAME,
 //                                                  -on, -off and -check beside it; -screener&dry=1|&run=NAME and
 //                                                  -screener-undo&run=NAME for the Screener's packs. Store reads only.
-//   /api/jobs?mode=voices-dry&feed=mastodon|lemmy|speeches&dry=1   sent1: one read of a new source; stores nothing, prints
+//   /api/jobs?mode=voices-dry&feed=mastodon|lemmy|speeches|writing&dry=1   sent1: one read of a new source; stores nothing, prints
 //                                                  counts and no words of a post.
 //   /api/jobs?mode=voices-on|voices-off&feed=...  sent1: the switch of that source (off until its dry read is clean).
 //   /api/jobs?mode=voices-lot&feed=mastodon|lemmy[&seed=]  sent1: 200 pairs of a post's words and its subject, for our own
 //                                                  hand reading only: never into the repository, a log or an artifact.
+//   /api/jobs?mode=views-check[&go=1]             sent3: how many stored headlines carry an outside view, by source and kind,
+//                                                and the kept list's state; counts only. go=1 works the list out now.
 //   /api/jobs?mode=voices-check                   sent1: read only, counts only: what is held, the clock check, the privacy rule.
 //   /api/jobs?mode=src22-dry&feed=stations|positions&dry=1   one read of a new source; stores nothing.
 //   /api/jobs?mode=src22-on|src22-off&feed=...    the switch of that source (off until its dry read is clean).
@@ -1842,6 +1844,13 @@ export const Route = createFileRoute("/api/jobs")({
             if (modeArg !== "src21-compare") return Response.json(await m.setCompare(await getSql(), modeArg === "src21-compare-on"), noStore);
             return Response.json(await (params.get("dry") === "1" ? m.compareDry(await getSql()) : m.compareKept(await getSql())), noStore);
           }
+          if (modeArg === "views-check") {
+            // sent3 (2026-12-31): the store's own headlines; no outside host.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/views/board.server")]);
+            return Response.json(await m.checkViews(await getSql(), params.get("go") === "1"), { headers: { "cache-control": "no-store" } });
+          }
           if (modeArg === "voices-dry" || modeArg === "voices-on" || modeArg === "voices-off" || modeArg === "voices-check" || modeArg === "voices-lot") {
             // sent1 (2026-12-30): public posts, public comments and central banks' speeches. No page, chance or test reads them.
             const { tickWindowOpen } = await import("@/lib/tick-window");
@@ -1851,7 +1860,7 @@ export const Route = createFileRoute("/api/jobs")({
             if (modeArg === "voices-check") return Response.json(await m.checkVoices(await getSql()), noStore);
             const feed = m.FEEDS.find((f) => f === params.get("feed"));
             if (!feed) return Response.json({ ok: false, note: `feed must be one of ${m.FEEDS.join(", ")}` }, { status: 400 });
-            if (modeArg === "voices-lot") return feed === "speeches" ? Response.json({ ok: false, note: "speeches have no lot" }, { status: 400 }) : Response.json(await m.voicesLot(await getSql(), feed, (params.get("seed") ?? "").slice(0, 60) || "sent1 pairs 2026-12-30"), noStore);
+            if (modeArg === "voices-lot") return feed === "speeches" || feed === "writing" ? Response.json({ ok: false, note: "speeches and articles have no lot" }, { status: 400 }) : Response.json(await m.voicesLot(await getSql(), feed, (params.get("seed") ?? "").slice(0, 60) || "sent1 pairs 2026-12-30"), noStore);
             if (modeArg !== "voices-dry") return Response.json(await m.setVoices(await getSql(), feed, modeArg === "voices-on"), noStore);
             if (params.get("dry") !== "1") return Response.json({ ok: false, note: "the read runs here only as dry=1 (it stores nothing); the collector keeps it once switched on" }, { status: 400 });
             return Response.json(await m.dryVoices(feed), noStore);

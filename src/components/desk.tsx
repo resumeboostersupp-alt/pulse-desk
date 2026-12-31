@@ -1495,6 +1495,8 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
     // No chart for this one (its history failed): the backdrop goes ahead with the stored tilt.
     return seriesError && !loadingSeries ? null : undefined;
   }, [selected, series, loadingSeries, seriesError]);
+  // sent3: the last closes of any open chart, for what the price did before the views on its page.
+  const sayingCloses = useMemo(() => (seriesHere ? seriesHere.bars.filter((b) => Number.isFinite(b.c) && b.c > 0).slice(-40).map((b) => [new Date(b.t).toISOString().slice(0, 10), b.c] as const) : null), [seriesHere]);
   // The chart's daily volumes and split days, for FINRA's week-matched dark-pool share (finra-ats.ts).
   const chartVolumes = useMemo(() => (selected && selected.kind === "equity" && series && series.id === selected.id ? series.bars.filter((b) => typeof b.v === "number" && Number.isFinite(b.v)).slice(-80).map((b) => [new Date(b.t).toISOString().slice(0, 10), b.v as number] as const) : null), [selected, series]);
   const chartSplitDays = useMemo(() => (series?.events?.splits ?? []).map((sp) => new Date(sp.t).toISOString().slice(0, 10)), [series]);
@@ -2764,7 +2766,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
                           {selected.kind === "equity" && (<div className="mb-4 empty:hidden"><Suspense fallback={null}><SmallDealsBlock symbol={selected.symbol} /></Suspense></div>)}
                           {/* tabs38: on a phone "What people are saying" (two untested scores and their stories) starts closed as one
                               line: it was 2,688 px of markets:stock's 16,447 px (live check 51513720952). A computer shows it whole. */}
-                          <PhoneFold holds="what people are saying (experts and media; untested)" className="mb-4"><div className="empty:hidden"><Suspense fallback={null}><SayingBlock symbol={selected.symbol} kind={selected.kind} name={selected.name} /></Suspense></div></PhoneFold>
+                          <PhoneFold holds="what people are saying (experts and media; untested)" className="mb-4"><div className="empty:hidden"><Suspense fallback={null}><SayingBlock symbol={selected.symbol} kind={selected.kind} name={selected.name} closes={sayingCloses} /></Suspense></div></PhoneFold>
                           {selected.kind !== "fx" && (<div className="mb-4"><Suspense fallback={null}><BreakoutChecklist id={selected.id} kind={selected.kind} name={selected.name} /></Suspense></div>)}
                           {status && (
                             <Fold inset summary="Where it stands against its trend line (a description, not a tested rule)" className="mt-4">

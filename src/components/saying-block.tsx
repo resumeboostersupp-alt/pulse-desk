@@ -17,6 +17,7 @@ import { NewsSentimentLine } from "@/components/news-sentiment-line";
 import { viewEvidence } from "@/lib/sentiment5/score";
 import { agreementForView } from "@/lib/sentiment7/agreement";
 import { ReadFailed } from "@/components/ui/states";
+import { OutsideViews } from "@/components/outside-views";
 
 const TOPIC: Record<string, string> = { earnings: "Earnings", guidance: "Guidance", analyst: "Analyst action", legal: "Legal or regulatory", product: "Product", deal: "Deal or contract", financing: "Financing", management: "Management", macro: "Macro", supply: "Supply", security: "Security", holders: "Holders and flows", "price move": "Price move" };
 const day = (iso: string | null) => (iso ? new Date(iso.length <= 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "–");
@@ -61,7 +62,8 @@ function Score({ value, word, sub }: { value: number | null; word: string; sub: 
   );
 }
 
-export function SayingBlockView({ view }: { view: S3View }) {
+type Closes = ReadonlyArray<readonly [string, number]> | null;
+export function SayingBlockView({ view, closes = null }: { view: S3View; /** The page's own daily closes, for the move before the views. */ closes?: Closes }) {
   const m = view.media;
   const e = view.experts;
   const live = e.blend.parts.filter((p) => p.value != null && !p.stale);
@@ -84,7 +86,8 @@ export function SayingBlockView({ view }: { view: S3View }) {
           <span className="text-xs" title="Neither score has a passed test. Both are registered forward tests; until one passes these are descriptions, not signals."><TrustLine trust={line.trust} compact /></span>
           <span className="text-xs text-muted">stored reads only · as of {day(view.at)}</span>
         </div>
-        <ul className="mt-1 text-xs text-muted" data-saying-limits>{view.limits.map((l) => <li key={l}>{l}</li>)}</ul>
+        {/* sent3: who says what, and why, first; the block's limits moved to the fold at its foot. */}
+        {view.views && <OutsideViews part={view.views} closes={closes} />}
         <Plain line={line} compact className="simple-only mt-2" />
         <p className="mt-1 text-sm" data-saying-disagree><span className="font-medium">Against the other readings: </span>{agree.line}</p>
       </header>
@@ -162,7 +165,8 @@ export function SayingBlockView({ view }: { view: S3View }) {
         </p>
       )}
       <Fold lazy summary={`Everything read (${m.all.length} stored headline${m.all.length === 1 ? "" : "s"}) and how it is scored`} className="border-t border-border px-4 py-2">
-        <p className="text-xs text-muted">{m.lookedFor}</p>
+        <ul className="text-xs text-muted" data-saying-limits>{view.limits.map((l) => <li key={l}>{l}</li>)}</ul>
+        <p className="mt-1 text-xs text-muted">{m.lookedFor}</p>
         <p className="mt-1 text-xs text-muted">
           Of {m.counts.stored} stored: {m.counts.about} about it, {m.counts.mention} only mention it, {m.counts.unrelated} do not name it. Of those about it: {m.counts.independent} counted, {m.counts.company} the company's own releases, {m.counts.promoter} paid third-party releases, {m.counts.notCounted} from stock-pick and templated sites (shown, never counted).
         </p>
@@ -175,7 +179,7 @@ export function SayingBlockView({ view }: { view: S3View }) {
 }
 
 /** One market page's block. Renders nothing until the stored read answers; says so when the store does not. */
-export function SayingBlock({ symbol, kind, name }: { symbol: string; kind: string; name?: string }) {
+export function SayingBlock({ symbol, kind, name, closes }: { symbol: string; kind: string; name?: string; closes?: Closes }) {
   const load = useServerFn(loadSentiment3);
   const [state, setState] = useState<{ key: string; view: S3View | null; unavailable: string | null } | null>(null);
   const key = `${kind}:${symbol}`;
@@ -190,5 +194,5 @@ export function SayingBlock({ symbol, kind, name }: { symbol: string; kind: stri
   }, [key, load, symbol, kind, name]);
   if (!state || state.key !== key) return null;
   if (state.unavailable) return <div className="rounded-xl border border-border bg-surface px-4 py-3" data-saying-block><ReadFailed what="What people are saying" detail={state.unavailable} /></div>;
-  return state.view ? <SayingBlockView view={state.view} /> : null;
+  return state.view ? <SayingBlockView view={state.view} closes={closes} /> : null;
 }

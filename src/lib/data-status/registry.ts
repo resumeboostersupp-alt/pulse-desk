@@ -175,10 +175,16 @@ export const DATASETS: readonly Dataset[] = [
     waiting: "built, off until its dry read is clean (/api/jobs?mode=voices-on&feed=mastodon)", waitsOn: "voices-mastodon-mode",
   },
   {
-    id: "bank-speeches", name: "Central banks' speeches", what: "The title, day and bank of each speech by a central bank, for what is said about rates and currencies.",
+    id: "views-board", name: "Whose views the headlines carry", what: "The stocks, coins, commodities and currencies most outsiders had a view on in seven days, counted twice a day from headlines already stored.",
+    tables: [], kv: ["feed:views-board"], newest: "select max(at) as newest from kv where key = 'feed:views-board'", rule: { kind: "hours", hours: 36 },
+    validity: [{ id: "empty", text: "lists kept without one headline read", sql: "select count(*)::int as bad from kv where key = 'feed:views-board' and coalesce((value->'data'->'held'->>'read')::int, 0) = 0" }],
+    usedBy: "the Sentiment tab", source: "the site's own stored headlines",
+  },
+  {
+    id: "bank-speeches", name: "Central banks' speeches and articles", what: "The title, day and bank of each speech by a central bank and of each article by its economists, for what is said about rates and currencies.",
     tables: ["bank_speeches"], newest: "select max(read_at) as newest from bank_speeches", rule: { kind: "hours", hours: 24 * 21 },
     validity: [{ id: "day", text: "speeches dated after they were read", sql: "select count(*)::int as bad from bank_speeches where day > read_at::date + 1" }],
-    usedBy: "nothing yet: the coming round on currencies and rates", source: "Bank for International Settlements and the Federal Reserve Board",
+    usedBy: "nothing yet: the coming round on currencies and rates", source: "Bank for International Settlements, the Federal Reserve Board, the New York Fed and the European Central Bank",
     waiting: "built, off until its dry read is clean (/api/jobs?mode=voices-on&feed=speeches)", waitsOn: "voices-speeches-mode",
   },
   {

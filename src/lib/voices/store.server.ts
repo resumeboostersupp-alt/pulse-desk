@@ -4,6 +4,8 @@
 //   feed:voices-mastodon   mastodon.social         7 public tag pages every half hour, 2.5 seconds apart, no key
 //   feed:voices-lemmy      lemmy.world             1 public community page every half hour (its robots file: 60 s), no key
 //   feed:voices-speeches   www.bis.org, www.federalreserve.gov   one feed each every six hours, no key
+//   feed:voices-writing    libertystreeteconomics.newyorkfed.org, www.federalreserve.gov, www.ecb.europa.eu   sent3: what
+//                          the banks' economists write, one feed each every twelve hours, no key
 //
 // Terms, read before the first request: research/sent/sources.json. The rules (once, clock, people) are the register's:
 // 2026-12-30-sent1-how-a-voice-source-is-added. Only the collector's warm step asks. A refusal pauses the feed for a day
@@ -13,16 +15,16 @@ import { FeedRefused, loadFeed, makeGetter, safeFeed, type FeedDeps, type FeedVi
 import { ruleFor } from "../feed-classes.ts";
 import { oldPauseLapsed } from "../ingest/stored-pauses.ts";
 import type { Sql } from "../db.ts";
-import { bisSpeeches, clockOf, fedSpeeches, hash, lemmyItems, mastodonItems, minuteOfDay, toStore, type RawItem, type Speech, type VoiceItem, type VoiceSource } from "./items.ts";
+import { bankWriting, bisSpeeches, clockOf, fedSpeeches, hash, lemmyItems, mastodonItems, minuteOfDay, toStore, type RawItem, type Speech, type VoiceItem, type VoiceSource, WRITING, type WritingSource } from "./items.ts";
 import { makeMatcher, RULES_VERSION, subjectsOf, type Matcher } from "./match.ts";
 import { BIS_HOST, BIS_URL, COMMUNITIES, communityUrl, FED_HOST, FED_URL, LEMMY_HOST, MASTODON_HOST, TAG_GAP_MS, TAGS, TAGS_A_RUN, tagUrl, turn } from "./places.ts";
 
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
-export const FEEDS = ["mastodon", "lemmy", "speeches"] as const;
+export const FEEDS = ["mastodon", "lemmy", "speeches", "writing"] as const;
 export type VoiceFeed = (typeof FEEDS)[number];
-export const KEY: Record<VoiceFeed, string> = { mastodon: "feed:voices-mastodon", lemmy: "feed:voices-lemmy", speeches: "feed:voices-speeches" };
-export const EVERY_MS: Record<VoiceFeed, number> = { mastodon: 30 * MIN, lemmy: 30 * MIN, speeches: 6 * HOUR };
-export const SOURCE: Record<VoiceFeed, string> = { mastodon: "Mastodon (public posts under fixed tags)", lemmy: "Lemmy (lemmy.world communities)", speeches: "Central bank speeches (BIS and Federal Reserve)" };
+export const KEY: Record<VoiceFeed, string> = { mastodon: "feed:voices-mastodon", lemmy: "feed:voices-lemmy", speeches: "feed:voices-speeches", writing: "feed:voices-writing" };
+export const EVERY_MS: Record<VoiceFeed, number> = { mastodon: 30 * MIN, lemmy: 30 * MIN, speeches: 6 * HOUR, writing: 12 * HOUR };
+export const SOURCE: Record<VoiceFeed, string> = { mastodon: "Mastodon (public posts under fixed tags)", lemmy: "Lemmy (lemmy.world communities)", speeches: "Central bank speeches (BIS and Federal Reserve)", writing: "Central banks' economists (New York Fed, Federal Reserve, ECB)" };
 export const modeKey = (feed: VoiceFeed) => `voices-${feed}-mode`;
 export const offText = (feed: VoiceFeed) => `off until its dry read is clean and mode=voices-on&feed=${feed} is called`;
 /** Rows a table may hold; at the ceiling its reader stops until the owner decides. */
@@ -81,6 +83,16 @@ async function readPages(get: Getter, feed: "mastodon" | "lemmy", from: number, 
 async function readSpeeches(get: Getter): Promise<{ rows: Speech[]; bis: number; fed: number } | null> {
   const bis = bisSpeeches(String((await get(BIS_URL, { as: "text" })) ?? "")), fed = fedSpeeches(String((await get(FED_URL, { as: "text" })) ?? ""));
   return bis?.length || fed?.length ? { rows: [...(bis ?? []), ...(fed ?? [])], bis: bis?.length ?? 0, fed: fed?.length ?? 0 } : null;
+}
+type Written = { rows: Speech[]; by: Record<WritingSource, number | null> };
+/** The three feeds one after the other. One that does not answer leaves the others; a refusal ends the run. */
+async function readWriting(get: Getter): Promise<Written | null> {
+  const rows: Speech[] = [], by = { liberty: null, "feds-notes": null, "ecb-blog": null } as Written["by"];
+  for (const s of Object.keys(WRITING) as WritingSource[]) {
+    const got = await get(WRITING[s].url, { as: "text" }).then((x) => bankWriting(String(x ?? ""), s), (e) => { if (e instanceof FeedRefused) throw e; return null; });
+    if (got) { by[s] = got.length; rows.push(...got); }
+  }
+  return rows.length ? { rows, by } : null;
 }
 
 // ------------------------------------------------------------------ the store
@@ -197,6 +209,18 @@ async function loadSpeeches(sql: Sql, deps: VoicesDeps): Promise<FeedView<Speech
     },
   }, { ...deps, sql: sql as FeedDeps["sql"], now });
 }
+export type WritingKept = Written["by"] & { added: number };
+async function loadWriting(sql: Sql, deps: VoicesDeps): Promise<FeedView<WritingKept>> {
+  const now = deps.now ?? Date.now();
+  return loadFeed<WritingKept>({
+    key: "feed:voices-writing", source: SOURCE.writing, refreshMs: EVERY_MS.writing, budgetMs: 28_000, timeoutMs: 9000,
+    read: async (get) => {
+      if (await full(sql, "bank_speeches")) throw new Error("its table is at its ceiling");
+      const got = await readWriting(get);
+      return got ? { ...got.by, added: await storeSpeeches(sql, got.rows, now) } : null;
+    },
+  }, { ...deps, sql: sql as FeedDeps["sql"], now });
+}
 
 /** Due: on, and the copy older than its refresh time. Off: only to renew the marker. The first feed also carries the cleaner. */
 export async function voicesDue(sql: Sql, feed: VoiceFeed, now: number): Promise<boolean> {
@@ -226,16 +250,20 @@ export async function warmVoices(sql: Sql, feed: VoiceFeed, deps: VoicesDeps = {
   // The "off" marker holds a read time but no figures; it is cleared so the first read after the switch is not put off.
   if (store?.off) await put(sql, KEY[feed], {});
   const d = { ...deps, now };
-  return feed === "speeches" ? safeFeed(loadSpeeches(sql, d), SOURCE.speeches) : feed === "mastodon" ? safeFeed(loadMastodon(sql, d), SOURCE.mastodon) : safeFeed(loadLemmy(sql, d), SOURCE.lemmy);
+  return feed === "writing" ? safeFeed(loadWriting(sql, d), SOURCE.writing) : feed === "speeches" ? safeFeed(loadSpeeches(sql, d), SOURCE.speeches) : feed === "mastodon" ? safeFeed(loadMastodon(sql, d), SOURCE.mastodon) : safeFeed(loadLemmy(sql, d), SOURCE.lemmy);
 }
 
 // ------------------------------------------------------------------ the dry reads: counts printed, nothing kept, no words
 
-const HOSTS: Record<VoiceFeed, string> = { mastodon: MASTODON_HOST, lemmy: LEMMY_HOST, speeches: `${BIS_HOST}, ${FED_HOST}` };
+const HOSTS: Record<VoiceFeed, string> = { mastodon: MASTODON_HOST, lemmy: LEMMY_HOST, speeches: `${BIS_HOST}, ${FED_HOST}`, writing: Object.values(WRITING).map((w) => w.host).join(", ") };
 export async function dryVoices(feed: VoiceFeed, deps: VoicesDeps = {}) {
   const now = deps.now ?? Date.now(), base = { feed, at: new Date(now).toISOString(), host: HOSTS[feed], stored: "nothing (dry read)" };
   const get = makeGetter(deps.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a)), 10_000, Date.now() + 40_000);
   try {
+    if (feed === "writing") {
+      const got = await readWriting(get);
+      return got ? { ok: Object.values(got.by).every((n) => (n ?? 0) > 0), ...base, ...got.by, newest: got.rows.map((r) => r.at ?? r.day).sort().at(-1), clock: clockOf(got.rows.flatMap((r) => (r.at ? [minuteOfDay(r.at)] : []))), titles: Object.keys(WRITING).flatMap((s) => got.rows.filter((r) => r.source === s).slice(0, 2).map((r) => `${s}: ${r.title}`)) } : { ok: false, ...base, note: "no article could be read" };
+    }
     if (feed === "speeches") {
       const got = await readSpeeches(get);
       return got ? { ok: got.bis > 0 && got.fed > 0, ...base, bis: got.bis, fed: got.fed, newest: got.rows.map((r) => r.day).sort().at(-1), bankNotNamed: got.rows.filter((r) => r.who === "a central bank").length, titles: got.rows.slice(0, 3).map((r) => `${r.who}: ${r.title}`) } : { ok: false, ...base, note: "no speech could be read" };
@@ -261,8 +289,10 @@ export async function checkVoices(sql: Sql, now: number = Date.now()) {
   const kinds = await sql`select source, split_part(subject, ':', 1) as kind, count(distinct subject)::int as subjects, sum(voices)::int as voices, sum(links)::int as links, sum(programs)::int as programs, sum(doubles)::int as doubles, sum(good)::int as good, sum(bad)::int as bad from voice_hours where hour > ${new Date(now - DAY).toISOString()}::timestamptz group by 1, 2 order by 1, 2`;
   const top = await sql`select source, subject, sum(voices)::int as voices from voice_hours where hour > ${new Date(now - DAY).toISOString()}::timestamptz and subject <> 'all' group by 1, 2 order by 3 desc, 2 limit 25`;
   const [hours] = await sql<{ n: number; mb: string }>`select count(*)::int as n, pg_size_pretty(pg_total_relation_size('voice_hours') + pg_total_relation_size('voice_items') + pg_total_relation_size('bank_speeches')) as mb from voice_hours`;
+  const written = await sql<{ source: string; at: string | Date }>`select source, at from bank_speeches where at is not null`;
+  const minutes = Object.fromEntries([...new Set(written.map((r) => r.source))].map((s) => [s, clockOf(written.filter((r) => r.source === s).map((r) => minuteOfDay(new Date(r.at).toISOString())))]));
   const [speeches] = await sql<Record<string, unknown>>`select count(*)::int as n, max(day)::text as newest from bank_speeches`;
-  return { ok: true, at: new Date(now).toISOString(), rules: RULES_VERSION, feeds, held, clocks, lastDay: kinds, mostNamed: top, hoursKept: hours.n, room: hours.mb, speeches };
+  return { ok: true, at: new Date(now).toISOString(), rules: RULES_VERSION, feeds, held, clocks, lastDay: kinds, mostNamed: top, hoursKept: hours.n, room: hours.mb, speeches, bankClocks: minutes };
 }
 
 /** For our own hand reading only (register, "matching"): the drawn lot, words and subject, no writer, no number. Never into the repository, a page or a log. */
