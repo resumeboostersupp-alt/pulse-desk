@@ -123,6 +123,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 (a held chance on rows about news and price). No request is added. Database window only.
 //   /api/jobs?mode=card-easy[-on|-off]            card20: the easier words on the bet cards, Best bets and beside BUYs that are two bets:
 //                                                 the switch, and what the stored rules of the open cards say. Database window only.
+//   /api/jobs?mode=whole-rules[-on|-off]          kpm177: what the exchange's rule says on overtime, a tie, a move, a call-off or someone who does
+//                                                 not play: the switch, and counts per kind of bet of rules cut by us and read whole. No request
+//                                                 is added. Database window only.
 //   /api/jobs?mode=late-bets                      kpm174: the clock's one call in minute 12 of a half hour (rt-clock.mjs): the exchanges' lane when
 //                                                 no run of it began, or a read by name once Kalshi's own pause is over. Both off until
 //                                                 late-bets-on&what=start|pause (off: late-bets-off). Lanes' window (13 minutes) only.
@@ -1448,6 +1451,15 @@ export const Route = createFileRoute("/api/jobs")({
             const sql = await getSql();
             if (modeArg !== "card-easy") await easy.setEasy(sql, modeArg === "card-easy-on");
             return Response.json(await easy.easyStatus(sql), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "whole-rules" || modeArg === "whole-rules-on" || modeArg === "whole-rules-off") {
+            // kpm177: the switch, and counts from stored rules. No result, price or grade is read; no exchange is asked.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, whole] = await Promise.all([import("@/lib/db"), import("@/lib/kpm177/whole.server")]);
+            const sql = await getSql();
+            if (modeArg !== "whole-rules") await whole.setWhole(sql, modeArg === "whole-rules-on");
+            return Response.json(await whole.wholeStatus(sql), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "btc15-buys-status" || modeArg === "btc15-buys-on" || modeArg === "btc15-buys-off") {
             // card5 (2026-12-31-card5-btc15-after-fees-forward): counts and the switch. The rows are written by the collector's btc step.

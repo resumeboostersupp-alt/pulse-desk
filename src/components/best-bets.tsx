@@ -30,6 +30,7 @@ import { plainBestBet } from "@/lib/plain/say-b";
 import { trustBadgeOfState } from "@/lib/plain/trust";
 import { faceOf, RECORD_LINE } from "@/lib/kpm164/words";
 import { easyFace, easyShort } from "@/lib/card20/best-words";
+import { CALL_OFF_LABEL } from "@/lib/kpm177/label";
 import { countLine, JUMP_LINE, LOSE_ALL, ORDER_LINE, SHARE_LINE, shortOf } from "@/lib/kpm170/short";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
@@ -149,13 +150,13 @@ const plainOf = (r: BestBet) =>
   plainBestBet({ name: r.name, side: r.leg.side, venue: VENUE[r.leg.venue], cost: r.cost, second: r.second ? { venue: VENUE[r.second.venue], side: r.second.side } : null, implied: r.implied ?? null, reasonLabel: r.reason.label, reasonSentence: r.reason.sentence, reasonWhat: REASON_WHAT[r.reason.type], badge: r.tested.badge, record: r.tested.record, testId: r.tested.testId, stale: r.stale, set: r.setLegs.length ? { outlay: r.cost, pays: r.cost + (r.payoff.perShare ?? 0) } : null });
 
 /** kpm164: what to pick, where and at what price, the most to pay, why, and how sure we are, in easy words. */
-function Face({ r, now, easy }: { r: BestBet; now: number; easy?: boolean }) {
+function Face({ r, now, easy, callOff }: { r: BestBet; now: number; easy?: boolean; callOff?: string }) {
   const f = easy ? easyFace(r, now) : faceOf(r, now);
   if (!f) return null;
   return (
     <div data-one-row={r.one!.limit.is}>
       <dl className="mt-1 space-y-1 text-sm" suppressHydrationWarning>
-        {f.lines.map((l) => (
+        {[...f.lines, ...(callOff ? [{ label: CALL_OFF_LABEL, text: callOff }] : [])].map((l) => (
           <div key={l.label} className="sm:flex sm:gap-2">
             <dt className="shrink-0 font-semibold sm:w-28">{l.label}</dt>
             <dd className={l.label === "Pay at most" ? "font-medium" : ""} suppressHydrationWarning>{l.text}</dd>
@@ -168,7 +169,7 @@ function Face({ r, now, easy }: { r: BestBet; now: number; easy?: boolean }) {
 }
 
 /** kpm170: a row told short: the bet, where, the most to pay and one word on how sure; a tap opens the rest under it. */
-function ShortRow({ r, now, ranks, easy, onOpen }: { r: BestBet; now: number; easy?: boolean; ranks: ReadonlyMap<string, number>; onOpen: () => void }) {
+function ShortRow({ r, now, ranks, easy, callOff, onOpen }: { r: BestBet; now: number; easy?: boolean; callOff?: string; ranks: ReadonlyMap<string, number>; onOpen: () => void }) {
   const s = (easy ? easyShort : shortOf)(r, now, ranks)!, wait = rowWaitWords(r, now, easy);
   return (
     <li className="border-t border-border first:border-t-0">
@@ -193,7 +194,7 @@ function ShortRow({ r, now, ranks, easy, onOpen }: { r: BestBet; now: number; ea
           {wait ? <span className="block text-xs" data-wait="" suppressHydrationWarning>{wait}</span> : null}
         </summary>
         <div className="px-4 pb-3">
-          <Face r={r} now={now} easy={easy} />
+          <Face r={r} now={now} easy={easy} callOff={callOff} />
           <div className="detail-only mt-1 space-y-1">
             <RowBody r={r} />
           </div>
@@ -365,7 +366,7 @@ export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
             <section key={g.eventKey} aria-label={g.title} className="border-t border-border">
               <h3 className="bg-surface-2 px-4 py-1.5 text-sm font-semibold leading-snug">{g.title}</h3>
               <ol>
-                {g.rows.map((r) => (r.one ? <ShortRow key={r.key} r={r} now={now} ranks={ranks} easy={part.easy} onOpen={() => setOpen(r.key)} /> : <Row key={r.key} r={r} now={now} onOpen={() => setOpen(r.key)} />))}
+                {g.rows.map((r) => (r.one ? <ShortRow key={r.key} r={r} now={now} ranks={ranks} easy={part.easy} callOff={part.callOffs?.[r.key]} onOpen={() => setOpen(r.key)} /> : <Row key={r.key} r={r} now={now} onOpen={() => setOpen(r.key)} />))}
               </ol>
             </section>
           ))}

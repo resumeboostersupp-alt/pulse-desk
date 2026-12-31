@@ -98,7 +98,7 @@ export async function claim(sql: Sql, key: string, minutes: number): Promise<boo
  * last one stopped (`from`) and reports where it stopped in turn. Over a few
  * refreshes every market is covered; reaching the end starts again from the top.
  */
-async function kalshiBets(deadline: number, from: string): Promise<{ bets: Bet[]; pages: number; whole: boolean; refused: boolean; next: string; failed: boolean; ended: boolean }> {
+async function kalshiBets(deadline: number, from: string, points?: number): Promise<{ bets: Bet[]; pages: number; whole: boolean; refused: boolean; next: string; failed: boolean; ended: boolean }> {
   const bets: Bet[] = [];
   let cursor = from;
   let pages = 0;
@@ -111,7 +111,7 @@ async function kalshiBets(deadline: number, from: string): Promise<{ bets: Bet[]
     if (step.kind === "failed") return { bets, pages, whole: false, refused: false, next: cursor, failed: true, ended: false };
     // A cursor the exchange no longer recognises: start again from the top next time.
     if (step.kind === "restart") return { bets, pages, whole: false, refused: false, next: "", failed: false, ended: false };
-    for (const event of step.events) bets.push(...fromKalshi(event as Parameters<typeof fromKalshi>[0]));
+    for (const event of step.events) bets.push(...fromKalshi(event as Parameters<typeof fromKalshi>[0], points));
     // The end of the list. It is the whole list only if this pass began at the top.
     if (step.kind === "end") return { bets, pages: pages + 1, whole: !from, refused: false, next: "", failed: false, ended: true };
     cursor = step.next;
@@ -120,7 +120,7 @@ async function kalshiBets(deadline: number, from: string): Promise<{ bets: Bet[]
   return { bets, pages, whole: false, refused: false, next: cursor, failed: false, ended: false };
 }
 
-async function polymarketBets(deadline: number): Promise<{ bets: Bet[]; pages: number; refused: boolean; scores: PolyRaw[] }> {
+async function polymarketBets(deadline: number, points?: number): Promise<{ bets: Bet[]; pages: number; refused: boolean; scores: PolyRaw[] }> {
   const bets: Bet[] = [];
   // algo29: what these same answers say of the score of a running NFL or NHL game; no request of its own.
   const scores: PolyRaw[] = [];
@@ -132,7 +132,7 @@ async function polymarketBets(deadline: number): Promise<{ bets: Bet[]; pages: n
     if (!Array.isArray(body) || !body.length) break;
     const readAt = new Date().toISOString();
     for (const event of body) {
-      bets.push(...fromPolymarket(event as Parameters<typeof fromPolymarket>[0]));
+      bets.push(...fromPolymarket(event as Parameters<typeof fromPolymarket>[0], points));
       const score = polyRaw(event, readAt);
       if (score) scores.push(score);
     }
@@ -325,8 +325,10 @@ export async function refreshBets(sql: Sql, force = false, deadline = Date.now()
   const from = typeof place?.value === "string" ? place.value.replace(/^"|"$/g, "") : "";
   // A pass of Kalshi's whole list starts when a refresh begins at the top; its start is kept until it reaches the end.
   if (!from) await sql`insert into kv (key, value, at) values ('bets-pass', ${JSON.stringify(startedAt?.at ?? "")}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
-  const kalshi = await kalshiBets(started + budget / 2, from);
-  const poly = await polymarketBets(Date.now() + budget / 2);
+  // kpm177: while its switch is on, a game's terms keep every sentence on overtime, a tie, a move or a call-off. The same requests, and `rule` is written as before.
+  const points = (await import("@/lib/kpm177/whole.server").then((m) => m.wholeOn(sql)).catch(() => false)) ? started : undefined;
+  const kalshi = await kalshiBets(started + budget / 2, from, points);
+  const poly = await polymarketBets(Date.now() + budget / 2, points);
   // algo29: kept only while its switch is on (/api/jobs?mode=algo29-on&what=record); never fails the refresh.
   if (poly.scores.length) await import("@/lib/algo29/live.server").then((m) => m.keepPolyScores(sql, poly.scores)).catch(() => 0);
   const saveCursor = () => sql`insert into kv (key, value, at) values ('bets-cursor', ${JSON.stringify(kalshi.next)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;

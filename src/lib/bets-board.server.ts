@@ -12,6 +12,7 @@
 import type { Sql } from "@/lib/db";
 import { spellCities } from "@/lib/bet-media/teams";
 import { settleSentence } from "@/lib/plain/bet-line";
+import { shownTerms } from "./kpm177/shown.server.ts";
 import { clashes, kalshiTerms, pairKind, pairParts, polymarketTerms, storedTerms, type Terms } from "./bet-terms.ts";
 import { sameSource } from "./best-price.ts";
 import {
@@ -1095,7 +1096,9 @@ async function readExtras(sql: Sql, venue: "kalshi" | "polymarket", id: string, 
     out.note = "This market is no longer in the stored list.";
     return out;
   }
-  out.terms = storedTerms(venue, row.rule as string | null, row.terms);
+  // kpm177: the added sentences only while their switch is on; off, the panel is as before whatever is stored.
+  const told = await shownTerms(sql, venue);
+  out.terms = told(storedTerms(venue, row.rule as string | null, row.terms));
   const get = (url: string) => getJson(url, { timeoutMs: Math.min(8000, Math.max(500, timeLeft(deadline))), share: "live" });
   const host = hostOf(venue === "kalshi" ? KALSHI : GAMMA);
   if (refusedSince(host) != null) {
@@ -1110,7 +1113,7 @@ async function readExtras(sql: Sql, venue: "kalshi" | "polymarket", id: string, 
     refused ||= isRefusal(m.status) || isRefusal(book.status);
     const market = (m.body as { market?: Record<string, unknown> } | null)?.market;
     if (market) {
-      out.terms = kalshiTerms(market) ?? out.terms;
+      out.terms = told(kalshiTerms(market), market) ?? out.terms;
       const due = typeof market.expected_expiration_time === "string" ? Date.parse(market.expected_expiration_time) : NaN;
       const close = typeof market.close_time === "string" ? Date.parse(market.close_time) : NaN;
       out.eventTime = Number.isFinite(due) && (!Number.isFinite(close) || Math.abs(close - due) >= 3600000) ? new Date(due).toISOString() : null;
@@ -1144,7 +1147,7 @@ async function readExtras(sql: Sql, venue: "kalshi" | "polymarket", id: string, 
     refused ||= isRefusal(m.status);
     const market = Array.isArray(m.body) ? (m.body[0] as Record<string, unknown> | undefined) : undefined;
     if (market) {
-      out.terms = polymarketTerms(market) ?? out.terms;
+      out.terms = told(polymarketTerms(market), market) ?? out.terms;
       out.rules = typeof market.description === "string" ? market.description.replace(/\s+/g, " ").trim().slice(0, 1500) : "";
       if (typeof market.resolutionSource === "string" && /^https?:\/\//.test(market.resolutionSource)) out.sources = [{ name: hostOf(market.resolutionSource), url: market.resolutionSource }];
       let tokens: unknown = market.clobTokenIds;
