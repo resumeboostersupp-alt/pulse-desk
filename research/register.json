@@ -22526,6 +22526,37 @@
       "kill": "No number here is changed after the lot is opened.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-earn12-doubt-ws3'.",
       "entered": "2026-12-31 by the earn12 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-earn12-weak-controls-ws4",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T15:10Z",
+      "family": "earn12-2026-12-31",
+      "strategyMap": "reader",
+      "planItem": "earn12: ws2 did not pass (2026-12-31-earn12-weak-controls-ws2). One more version for sentences on weak controls, with a lot nobody has read, and the last one on sentences from this file. Entered alone in its commit, before ws4 was written.",
+      "claim": "Descriptive only. It fixes how often a finder must be right about one stored sentence before that sentence may stand on a page. No price is read, nothing says that a company will fail, and nothing feeds a buy or a sell.",
+      "seenFirst": "The answer for ws2, judged once on 400 stored sentences: it took 24, 18 of them right (75 in 100, low end 55), and found 18 of the 28 the readers saw (64 in 100). It did not pass and stays so. Four of the ten it missed open with 'We have identified a material weakness' and were lost to one fault: the pattern ran on to a later 'may identify additional material weaknesses'. Five of the six it took wrongly tell of an earlier year. Those 400 sentences, the 127 of round 7's companies and all their answers are what ws4 is written on. The other 592 companies' sentences in the same saved file were not read; only how many there are is known.",
+      "expected": "Written first. Of 400 sentences the readers see 20 to 40 that say it. ws4 takes 18 to 38, right 85 to 97 in 100, and finds 75 to 93 in 100. It passes with a chance of about one in two; the likeliest miss is the share that is right, since three wrong ones among 28 are enough.",
+      "supersedes": "Nothing. The answers for ws1 and ws2 stand. In 2026-12-31-earn12-weak-controls-ws2 the picked sentences (MW_SAID) were to be found by ws2; none has been picked, and ws4 takes its place there, whatever comes out here, because they have a test of their own.",
+      "finder": {
+        "version": "ws4",
+        "file": "src/lib/trends/sign-words4.ts",
+        "task": "given one stored sentence, does it say that the company whose report it is has a material weakness in its controls over financial reporting at the time of the report? Not taken: what could happen, how an audit or a check is done, what a word means, another company, a weakness said to be over or placed in an earlier year or report, and a sentence cut off so that it cannot be told."
+      },
+      "partOne": {
+        "lot": "the site's own answer to signs=lot&sign=weak, saved before this round: stored events MW_NEW, one sentence a company, in the order of md5('earn11 part two|' and the paper's number), smallest first; companies of round 7's 700 out; the 400 judged for ws2 out; the next 400, or all there are.",
+        "sheet": "a number and the sentence. No company, no date, no form, no answer of ours.",
+        "question": "The sentence is from a company's own yearly or quarterly report. Does it say that this company has, at the time of the report, a material weakness in its internal control over financial reporting? Y yes; N no; U cannot be told from the sentence.",
+        "readers": "two AI readers started fresh, one after the other, blind to each other and to this rule; where they differ a third, as blind, decides by majority; three different answers: unclear, left out and counted. U counts as not there.",
+        "order": "ws4 is written, fixed by its fingerprint and committed; only then is this lot opened; the lot and the answers are fixed by their fingerprints in a commit; then they are laid side by side, once."
+      },
+      "bar": "right at least 90 in 100 of what ws4 takes; finds at least 70 in 100 of what the readers see; at least 12 taken and 12 there. Fewer: too few to tell. The 95% low end is told beside it. The bar is earn11's, unchanged. If ws4 does not pass, no further version is tried on sentences from this file.",
+      "ifPassed": "A stored sentence that ws4 takes may stand as a sign on the page 'Worth checking in its papers' and keep the label 'Material weakness', behind the same switch as ws3, off. If it does not pass or has too few, neither changes.",
+      "multipleTesting": "No tested part: nothing about any market is claimed. It is the third version tried for weak controls, each on a lot of its own, and the note and the page's results say so.",
+      "unchanged": "Every running entry, record, judge, bar and day; every BUY; every stored event.",
+      "kill": "No number here is changed after the lot is opened.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-earn12-weak-controls-ws4'.",
+      "entered": "2026-12-31 by the earn12 builder, alone in its commit."
     }
   ]
 }
