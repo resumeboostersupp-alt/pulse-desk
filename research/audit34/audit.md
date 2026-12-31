@@ -48,7 +48,7 @@ Rule: 2026-12-29-algo20-open-test-contracts-rule. "When it is not clear whether 
 | Games | 2026-12-31-card2-line-cards-forward | 2028-07-09 |
 | Baseball | 2026-12-31-card10-mlb-before-start-forward | 2028-11-21 |
 
-NFL games: 2026-12-31-card8-nfl-before-start-forward is judged in 2029 and 2031 by its own words, but the calendar cannot read those days. The call lists it under `noDay`. So NFL, and any game whose league the name does not tell, stays held until its verdict is written, whatever day the call prints.
+Some open tests name no day the calendar can read. The call lists them under `noDay`: 2026-12-07-props-usage-matchup-forward (props), two 15-minute Bitcoin tests (coins), and for NFL 2026-12-05-nfl-game-model-forward, 2026-12-07-nfl-role-news-forward and 2026-12-31-card8-nfl-before-start-forward (its own words: 2029 and 2031). Those bets stay held until the verdicts are written, whatever day the call prints. A game whose league its name does not tell counts as held by the tests of every league.
 
 kpm151's own table took fewer tests as holders and gave 2027-06-30. Later entries (card2 among them) name the three tests in the first row as holders of the same bets. The stricter reading was taken.
 
