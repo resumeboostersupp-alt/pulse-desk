@@ -7,7 +7,9 @@ import { storedTerms } from "../bet-terms.ts";
 import type { HeldRule } from "../card20/rules.ts";
 import type { Sql } from "../db.ts";
 import { readSwitch, setSwitch } from "../kpm156/reading.server.ts";
-import { pairLine } from "./pair.ts";
+import type { BoardRowOut, MarketBoard } from "../bets-board.server.ts";
+import { pairEdge } from "../card3/wait.ts";
+import { oneSiteLine, pairLine } from "./pair.ts";
 
 export const WHOLE_SWITCH_KEY = "kpm177-whole-rules";
 const KEPT_MS = 60_000, kept = new WeakMap<object, { at: number; p: Promise<boolean> }>();
@@ -25,14 +27,56 @@ export async function setWhole(sql: Sql, on: boolean) {
   return s;
 }
 
-/** The list as it came while the switch is off; on, each row of one bet on each site gets its line. No row, order or amount changes. */
-export async function withCallOffs(sql: Sql, part: BestBetsPart): Promise<BestBetsPart> {
-  const two = part.rows.flatMap((r) => (r.second && !r.setLegs.length && r.second.venue !== r.leg.venue ? [{ key: r.key, legs: [r.leg, r.second] as const }] : []));
-  if (!two.length || !(await wholeOn(sql))) return part;
-  const legs = two.flatMap((r) => r.legs);
+type Listing = { venue: string; id: string };
+/** The stored rules of these listings, by "venue|id". */
+async function heldOf(sql: Sql, legs: readonly Listing[]): Promise<Map<string, HeldRule>> {
+  if (!legs.length) return new Map();
   const rows = (await sql.query(`select r.venue, r.id, r.rule, to_jsonb(r)->'terms' as terms from unnest($1::text[], $2::text[]) as x(venue, id) join bet_rules r on r.venue = x.venue and r.id = x.id`, [legs.map((l) => l.venue), legs.map((l) => l.id)])) as Array<{ venue: string; id: string; rule: string | null; terms: unknown }>;
-  const held = new Map(rows.map((r): [string, HeldRule] => [`${r.venue}|${r.id}`, { rule: r.rule, terms: storedTerms(r.venue, r.rule, r.terms) }]));
-  return { ...part, callOffs: Object.fromEntries(two.map((r) => [r.key, pairLine(r.legs.map((l) => ({ venue: l.venue, held: held.get(`${l.venue}|${l.id}`) })))])) };
+  return new Map(rows.map((r): [string, HeldRule] => [`${r.venue}|${r.id}`, { rule: r.rule, terms: storedTerms(r.venue, r.rule, r.terms) }]));
+}
+/** One stored rule of each Kalshi question, one read whole before one of which only the start is kept. */
+async function heldOfEvents(sql: Sql, events: readonly string[]): Promise<Map<string, HeldRule>> {
+  if (!events.length) return new Map();
+  const rows = (await sql.query(`select distinct on (b.event_id) b.event_id, r.rule, to_jsonb(r)->'terms' as terms from bets b join bet_rules r on r.venue = b.venue and r.id = b.id where b.venue = 'kalshi' and b.event_id = any($1::text[]) order by b.event_id, (r.terms is null), b.id`, [events])) as Array<{ event_id: string; rule: string | null; terms: unknown }>;
+  return new Map(rows.map((r): [string, HeldRule] => [r.event_id, { rule: r.rule, terms: storedTerms("kalshi", r.rule, r.terms) }]));
+}
+/** The question a Kalshi address opens: its last part (bets.ts). */
+const kalshiEvent = (url: string): string | null => /^https:\/\/kalshi\.com\/markets\/[^/]+\/[^/]+\/([^/?#]+)$/.exec(url)?.[1]?.toUpperCase() ?? null;
+
+/**
+ * The list as it came while the switch is off; on, each row of two bets on two sites gets its line, and so does a set of bets on one site
+ * (kpm178). `pairs`: the two listings of a kept set across the sites, by row key. No row, order or amount changes.
+ */
+export async function withCallOffs(sql: Sql, part: BestBetsPart, pairs: Readonly<Record<string, { kalshi: string; polymarket: string }>> = {}): Promise<BestBetsPart> {
+  const two: Array<{ key: string; legs: Listing[] }> = [], sets: Array<{ key: string; venue: string; of: number; event: string | null }> = [];
+  for (const r of part.rows) {
+    const p = pairs[r.key];
+    if (r.second && !r.setLegs.length && r.second.venue !== r.leg.venue) two.push({ key: r.key, legs: [r.leg, r.second] });
+    else if (r.setLegs.length && p) two.push({ key: r.key, legs: [{ venue: "kalshi", id: p.kalshi }, { venue: "polymarket", id: p.polymarket }] });
+    else if (r.setLegs.length > 1 && !r.key.startsWith("lock-in:set:cross:")) sets.push({ key: r.key, venue: r.leg.venue, of: r.setLegs.length, event: r.leg.venue === "kalshi" ? kalshiEvent(r.leg.url) : null });
+  }
+  if ((!two.length && !sets.length) || !(await wholeOn(sql))) return part;
+  const [held, events] = await Promise.all([heldOf(sql, two.flatMap((r) => r.legs)), heldOfEvents(sql, sets.flatMap((s) => s.event ?? []))]);
+  return { ...part, callOffs: Object.fromEntries([
+    ...two.map((r) => [r.key, pairLine(r.legs.map((l) => ({ venue: l.venue, held: held.get(`${l.venue}|${l.id}`) })))]),
+    ...sets.map((s) => [s.key, oneSiteLine(s.venue, s.of, [s.event ? events.get(s.event) : undefined], s.event != null)]),
+  ]) };
+}
+
+/**
+ * kpm178: the same line for the rows of a board whose BUY is two bets, on two sites or on one. The rows as they came while the switch is off or
+ * where no BUY is a pair; the call, its order and its amounts are never touched. Only the page's own function calls it: no record sees it.
+ */
+async function boardCallOffs(sql: Sql, rows: readonly BoardRowOut[]): Promise<BoardRowOut[]> {
+  const two = new Map(rows.flatMap((r) => { const o = pairEdge(r.verdict)?.other; return o ? [[`${r.venue}|${r.id}`, { venue: o.venue as string, id: o.id }] as const] : []; }));
+  if (!two.size || !(await wholeOn(sql))) return [...rows];
+  const held = await heldOf(sql, rows.flatMap((r) => { const o = two.get(`${r.venue}|${r.id}`); return o ? [{ venue: r.venue, id: r.id }, o] : []; }));
+  return rows.map((r) => {
+    const o = two.get(`${r.venue}|${r.id}`);
+    if (!o) return r;
+    const sides = [{ venue: r.venue, held: held.get(`${r.venue}|${r.id}`) }, { venue: o.venue, held: held.get(`${o.venue}|${o.id}`) }];
+    return { ...r, callOff: o.venue === r.venue ? oneSiteLine(r.venue, 2, sides.map((s) => s.held)) : pairLine(sides) };
+  });
 }
 
 const SAID = `concat_ws(' ', r.rule, r.terms->>'must', r.terms->>'tie', r.terms->>'off', r.terms->>'part', r.terms->>'gap', r.terms->>'early', r.terms->>'more')`;
@@ -59,4 +103,13 @@ export async function wholeStatus(sql: Sql) {
     ok: counts.failed == null, ...(await readSwitch(sql, WHOLE_SWITCH_KEY)), counts: counts.rows, failed: counts.failed, examples,
     note: "read_whole: kpm4 read both rule texts, but keeps only the first sentence on a tie and on a call-off. every_sentence: all sentences on the five points are kept too (kpm177, only games a card can be about, from eight days before). says_*: counted by words, among read_whole. No result or price is read.",
   };
+}
+
+/** The same for every list of one board. One read of the rules for all of them. */
+export async function boardWithCallOffs(sql: Sql, board: MarketBoard): Promise<MarketBoard> {
+  const { lead, picks } = board, lists = [board.rows, lead.movers, lead.fresh, lead.closing, lead.volume, picks.rows], told = await boardCallOffs(sql, lists.flat());
+  if (!told.some((r) => r.callOff)) return board;
+  let at = 0;
+  const [rows, movers, fresh, closing, volume, picked] = lists.map((l) => told.slice(at, (at += l.length)));
+  return { ...board, rows, lead: { ...lead, movers, fresh, closing, volume }, picks: { ...picks, rows: picked } };
 }

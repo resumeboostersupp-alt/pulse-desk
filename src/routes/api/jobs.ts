@@ -132,6 +132,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=own-checks                     kpm175: read-only, requests to Kalshi and refusals by who asked (our live check, visitors,
 //                                                 jobs), nine days, and every caller of the last day. own-checks-on lets five boards answer
 //                                                 our own live check from the stored copy (off: own-checks-off).
+//   /api/jobs?mode=politics-by-name[-on|-off]     kpm178: counts of how page loads read the Politics prices (the walk of Kalshi's list, or the
+//                                                 shown questions by name), and the switch. Asks nobody.
 //   /api/jobs?mode=half-hours                     kpm174: read-only, the half hours of 14 days without a read of Kalshi's list, by cause, and
 //                                                 the switches. Database window only.
 //   /api/jobs?mode=kpm151-buys                    kpm151: read-only, what every BUY now on the two boards rests on, as counts;
@@ -1485,6 +1487,15 @@ export const Route = createFileRoute("/api/jobs")({
             if (modeArg !== "prices-missing") return Response.json(await gone.setGone(sql, params.get("what"), modeArg === "prices-missing-on"), noStore);
             const [{ coinCounts }, { gameCounts }] = await Promise.all([import("@/lib/kpm171/coins.server"), import("@/lib/kpm171/games.server")]);
             return Response.json({ ok: true, at: new Date().toISOString(), listings: await gone.goneCounts(sql), coins: await coinCounts(sql), games: await gameCounts(sql) }, noStore);
+          }
+          if (modeArg === "politics-by-name" || modeArg === "politics-by-name-on" || modeArg === "politics-by-name-off") {
+            // kpm178 (2026-12-31-kpm178-politics-prices-by-name): the switch and counts of page loads. Stored rows only: nobody is asked.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, page] = await Promise.all([import("@/lib/db"), import("@/lib/kpm178/page.server")]);
+            const sql = await getSql();
+            if (modeArg !== "politics-by-name") await page.setByName(sql, modeArg === "politics-by-name-on");
+            return Response.json(await page.byNameStatus(sql), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "own-checks" || modeArg === "own-checks-on" || modeArg === "own-checks-off") {
             // kpm175 (2026-12-31-kpm175-our-own-checks-ask-less): who asks Kalshi, and the switch. Stored rows only: nobody is asked.

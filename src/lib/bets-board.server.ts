@@ -371,6 +371,8 @@ export type BoardRowOut = BoardBet & {
   /** bets5: BUY YES, BUY NO or NO BET with its reason and tested record (bet-verdict.ts); bets6: with the depth behind a
    * BUY and the quote's time (bets6.ts). Absent from an older server. */
   verdict?: ShownVerdict | null;
+  /** kpm178: for a BUY that is two bets, what each one's stored rule holds on a call-off; only on the page's own answer, while kpm177's switch is on. */
+  callOff?: string;
 };
 
 export type TestedPicks = {

@@ -57,6 +57,10 @@ export type AnswerSpec<T> = {
    * starts at PRICED_REFRESH_AT of that age.
    */
   priced?: boolean;
+  /** kpm178: a second kv key whose copy of this answer counts too; the newer of the two is used. */
+  alsoIn?: string;
+  /** kpm178: asked after a read: the kv key it is kept under in place of "page:<name>"; undefined for that one. */
+  storeIn?: () => string | undefined;
 };
 
 /** A priced answer starts its refresh at this share of its refresh age. */
@@ -91,9 +95,17 @@ async function sqlOf(deps: AnswerDeps): Promise<Sql> {
   return deps.sql ?? (await (await import("@/lib/db")).getSql());
 }
 
-async function readKept<T>(sql: Sql, name: string): Promise<Kept<T> | null> {
+async function readKept<T>(sql: Sql, name: string, alsoIn?: string): Promise<Kept<T> | null> {
+  if (alsoIn) {
+    const [own, other] = await Promise.all([readKey<T>(sql, ANSWER_KEY_PREFIX + name), readKey<T>(sql, alsoIn)]);
+    return other && (!own || other.at > own.at) ? other : own;
+  }
+  return readKey<T>(sql, ANSWER_KEY_PREFIX + name);
+}
+
+async function readKey<T>(sql: Sql, key: string): Promise<Kept<T> | null> {
   try {
-    const [row] = await sql<{ value: unknown }>`select value from kv where key = ${ANSWER_KEY_PREFIX + name}`;
+    const [row] = await sql<{ value: unknown }>`select value from kv where key = ${key}`;
     const k = row ? asJson<Kept<T>>(row.value) : null;
     return k && typeof k.at === "number" && Number.isFinite(k.at) && "data" in k ? k : null;
   } catch {
@@ -101,8 +113,8 @@ async function readKept<T>(sql: Sql, name: string): Promise<Kept<T> | null> {
   }
 }
 
-async function saveKept<T>(sql: Sql, name: string, kept: Kept<T>): Promise<void> {
-  await sql`insert into kv (key, value, at) values (${ANSWER_KEY_PREFIX + name}, ${JSON.stringify(kept)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+async function saveKept<T>(sql: Sql, key: string, kept: Kept<T>): Promise<void> {
+  await sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(kept)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
 }
 
 /** Takes the refresh lock when it is free or expired. True when this caller holds it. */
@@ -135,7 +147,7 @@ async function readAndStore<T>(sql: Sql, spec: AnswerSpec<T>, clock: () => numbe
     noteLatency(`${spec.name}.refresh`, clock() - started);
     if (spec.keep ? spec.keep(data) : true) {
       // The copy is dated when its read began: a copy is never taken as newer than its figures.
-      await saveKept(sql, spec.name, { v: 1, at: started, refreshMs: spec.refreshFor ? spec.refreshFor(data) : spec.refreshMs, build, data }).catch(() => undefined);
+      await saveKept(sql, spec.storeIn?.() ?? ANSWER_KEY_PREFIX + spec.name, { v: 1, at: started, refreshMs: spec.refreshFor ? spec.refreshFor(data) : spec.refreshMs, build, data }).catch(() => undefined);
     }
     return data;
   })();
@@ -170,7 +182,7 @@ export async function storedAnswerWithState<T>(spec: AnswerSpec<T>, deps: Answer
   const build = deps.build ?? BUILD_ID;
   const t0 = clock();
   const sql = await sqlOf(deps);
-  const kept = await readKept<T>(sql, spec.name);
+  const kept = await readKept<T>(sql, spec.name, spec.alsoIn);
   const now = clock();
   const done = (data: T, state: AnswerState, at: number | null) => {
     noteLatency(spec.name, clock() - t0, sql, defer);
