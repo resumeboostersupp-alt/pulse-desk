@@ -2,11 +2,12 @@
 another language than the site; it reads the kept charts, FINRA reports, the site's list of stocks (names and sectors) and
 the price store's splits itself. No code of the site is called. The fits run in round3d_fit.c, the squeeze rows of part 6
 come from round3d_squeeze.py's `rows`.
-usage: round3e_rise.py rows  <plain|traded> [moved|late|level]    every stock once: readings, signs and outcomes
+usage: round3e_rise.py rows  <plain|traded> [moved|late|level|calendar]    every stock once: readings, signs and outcomes
        round3e_rise.py judge <plain|traded> [moved|late|level]    the figures of parts 1 to 5
        round3e_rise.py squeeze <plain|traded> [moved|late]        part 6
  moved: the split factors turned over; late: outcomes counted from a session too late; level: the score's price condition
- left on the saved price
+ left on the saved price; calendar: not a mistake but a look at a cause: the report dates counted as the site counts them,
+ with 9 January 2025 (the market was closed) taken for a session
 SIG24_CACHE, SIG24_SCRATCH, SIG24_FINRA, TESTS3C_KEPT (the kept cache), TESTS3_PARTS, TESTS3E_SECOND (scratch), TESTS3E_SQUEEZE (rows of round3d_squeeze.py), TESTS3D_FIT"""
 import array, bisect, datetime, glob, gzip, json, math, os, re, subprocess, sys
 from collections import defaultdict
@@ -86,7 +87,7 @@ def signs(c, v, i, w, hist, spy, fund):
             int(c[i] > mean(c[i - 199:i + 1])), int(c[i] >= 0.85 * max(c[i - 59:i + 1])), int(c[i] < 1.25 * low), r(20)]
 
 def rows(mode, bad):
-    spyc = bars.spy(); ses = sorted(spyc); rep = reports(ses); cut = splits() if mode == "traded" else {}; who = listed(); late = 1 if bad == "late" else 0
+    spyc = bars.spy(); ses = sorted(spyc); rep = reports(sorted(ses + ["2025-01-09"]) if bad == "calendar" else ses); cut = splits() if mode == "traded" else {}; who = listed(); late = 1 if bad == "late" else 0
     fund = {}
     for f in set(FUND.values()): b = bars.one(os.environ["TESTS3C_KEPT"].rstrip("/") + f"/exploder/yahoo-{f}.json"); fund[f] = dict(zip(b["d"], b["c"]))
     master = [d for d in ses if "2021-12-02" <= d <= "2026-12-01"]; grid = {master[s]: k for k, s in enumerate(range(250, len(master) - 60, 10))}

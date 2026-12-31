@@ -3,6 +3,7 @@ import { exploderExitsResults, type ExitArm, type ExitHalf, type ExitSplitHalf, 
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { againLine } from "@/lib/sig25/said";
+import { EXITS_TRADED } from "@/lib/tests3/round3e";
 import { fmtPct } from "@/components/ui/format";
 
 // A section for the sharp-rise study page: register entry 2026-12-02-exploder-exit-rules. Every figure is
@@ -144,6 +145,7 @@ export function ExploderExits() {
       <div className="mt-2 space-y-3 text-sm">
         <p>{x.findings[0]}</p>
         <p className="text-muted">{x.findings[1]}</p>
+        <p>{EXITS_TRADED}</p>
         <p>{againLine("STOP")}</p>
         <p>
           Four selling rules, fixed before any was computed, were run on the score's picks and compared with simply holding each for 60 sessions. A rule passed only if, in both halves, it beat holding by at least 2.5 standard errors, its middle result was no worse, its average beat all stocks held, and its timing beat random timing.

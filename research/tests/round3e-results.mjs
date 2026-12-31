@@ -57,8 +57,10 @@ const sameRows = less(L1.rows[1], list(`${A}/rise-traded-v3.txt`)).size === 0; i
 const both = (out, tag) => ({ rows: lists(out, "stock-days", ...L1.rows, L2.rows, list(`${B}/rise-list-${tag}.txt`), 0.95), picks: lists(out, "picks", ...L1.picks, L2.picks, list(`${B}/picks-${tag}.txt`), 0.9) });
 const two = (tag) => json(`${B}/rise-judge-${tag}.json`), sq = (tag) => (existsSync(`${B}/rise-squeeze-${tag}.json`) ? json(`${B}/rise-squeeze-${tag}.json`) : null);
 const differ = { plain: compare(one.plain, two("plain"), sq("plain")), traded: compare(one.traded, two("traded"), sq("traded")) }, named = both(differ.traded, "traded"), planted = {}, broke = {};
-for (const bad of ["moved", "late", "level"]) { const out = compare(one.traded, two(`traded${bad}`), sq(`traded${bad}`), false); both(out, `traded${bad}`); broke[bad] = out.filter((x) => !differ.traded.includes(x)); planted[bad] = broke[bad].length; }
-console.log(JSON.stringify({ named, differ, planted, broke: Object.fromEntries(Object.entries(broke).map(([k, x]) => [k, x.filter((y) => / that /.test(y)).concat(x.slice(0, 6))])) }, null, 1));
+for (const bad of ["moved", "late", "level"]) { const out = compare(one.traded, two(`traded${bad}`), sq(`traded${bad}`), false); both(out, `traded${bad}`); const known = new Set(differ.traded.map((x) => x.split(":")[0])); broke[bad] = out.filter((x) => !known.has(x.split(":")[0])); planted[bad] = broke[bad].length; }
+// Not registered, a look at a cause: the second program with 9 January 2025 counted as a session, as the site counts it.
+const calendar = Object.fromEntries(MODES.map((m) => { const out = compare(one[m], two(`${m}calendar`), sq(m)); if (m === "traded") lists(out, "stock-days", ...L1.rows, list(`${B}/rise-list-plaincalendar.txt`), list(`${B}/rise-list-tradedcalendar.txt`), 0.95); return [m, out]; }));
+console.log(JSON.stringify({ named, differ, calendar, planted, broke: Object.fromEntries(Object.entries(broke).map(([k, x]) => [k, x.filter((y) => / that /.test(y)).concat(x.slice(0, 6))])) }, null, 1));
 
 const g = (x) => ({ mean: r(x.mean), t: r(x.t, 2) });
 const model = (a, v) => a[v].targets.map((t) => ({ target: t.target, verdict: t.verdict, uses: t.uses, rows: t.rows, over1: g(t.gainV1), overBase: g(t.gainBase), bhP: r(t.bhP, 5), slope: t.calibration.slope, top: t.top20[v], top1: t.top20.v1, all: t.top20.base, down: t.top20[`${v}Down`], down1: t.top20.v1Down, allDown: t.top20.baseDown }));
@@ -74,6 +76,7 @@ const slim = (a) => ({
 });
 const changed = []; for (const [k, name] of [["v2", "v2"], ["v3", "v3"]]) for (const ing of one.plain[k].ingredients) for (const t of ing.perTarget) { const now = one.traded[k].ingredients.find((x) => x.id === ing.id).perTarget.find((x) => x.target === t.target); if (now.verdict !== t.verdict) changed.push({ study: name, sign: ing.id, name: ing.name, target: t.target, was: t.verdict, now: now.verdict }); }
 const bare = (x) => JSON.stringify(x, (k, v) => (k === "generatedAt" || k === "entrySha256" ? undefined : v));
-const out = { registerId: "2026-12-31-tests3e-sharp-rise-tests-on-traded-prices", rows: named.rows, picks: named.picks, differ, planted, changed,
-  untouched: { coins: bare(one.plain.v1.explosiveH8History) === bare(one.traded.v1.explosiveH8History), assets: bare(one.plain.assets) === bare(one.traded.assets) || "regime only", earnings: bare(one.plain.pead) === bare(one.traded.pead) }, plain: slim(one.plain), traded: slim(one.traded) };
+const tested = (x) => [x.verdict, x.rows, x.tests]; // the market's mood, reported only, reads the stocks and may move
+const out = { registerId: "2026-12-31-tests3e-sharp-rise-tests-on-traded-prices", rows: named.rows, picks: named.picks, differ, calendar, planted, changed,
+  untouched: { coins: bare(one.plain.v1.explosiveH8History) === bare(one.traded.v1.explosiveH8History), assets: bare(tested(one.plain.assets)) === bare(tested(one.traded.assets)), earnings: bare(one.plain.pead) === bare(one.traded.pead) }, plain: slim(one.plain), traded: slim(one.traded) };
 if (!process.env.TESTS3E_LOOK) writeFileSync(new URL("../../src/lib/tests3/round3e-results.ts", import.meta.url), `// Written by research/tests/round3e-results.mjs. Do not edit by hand. "differ" lists every limit on which two programs\n// written apart do not agree; "planted" counts the limits each planted mistake broke. Months judged before: no new pass.\nexport const round3eResults = ${JSON.stringify(out, null, 1)} as const;\n`);

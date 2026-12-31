@@ -2,6 +2,7 @@ import { explosiveV3Results as R } from "@/lib/explosive-v3-results";
 import { AnswerLine } from "@/components/ui/answer-line";
 import { D_WORDS, R_WORDS, REGIME_WORDS, type Regime } from "@/lib/explosive-v3";
 import { TRUST_WORDS, stockAnswer, stockReadingTrust, type Trust } from "@/lib/explosive-v3-plain";
+import { V3_TRADED } from "@/lib/tests3/round3e";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Fold } from "@/components/ui/fold";
 import { fmtSignedPct } from "@/components/ui/format";
@@ -75,6 +76,7 @@ export function ExplosiveV3() {
               {" "}<Chip trust={t.verdict === "PASSED" ? "passed" : "no edge"} />
             </li>
           ))}
+          <li>{V3_TRADED}</li>
           {trees ? (
             <li>
               <b>Boosted trees</b> (+25% within 2 weeks): {trees.verdict === "BEAT THE BASELINE" ? "beat the plain logistic model" : "did not beat the plain logistic model"} on held-out months (top 10 each date: trees {in100(trees.precisionAt10.trees)}, logistic {in100(trees.precisionAt10.baseline)}, old score {in100(trees.precisionAt10.v1)}). They rank big movers, not direction. History only; not used for a live list this round.

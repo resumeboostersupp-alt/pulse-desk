@@ -10,6 +10,7 @@ import { loadSinceDay, type SinceDay } from "@/lib/board-trends.functions";
 import { StockFactsFor } from "@/components/stock-facts";
 import { fmtPct } from "@/components/ui/format";
 import { signedFixed } from "@/lib/signed-text";
+import { SCORE_TRADED } from "@/lib/tests3/round3e";
 
 // The forward test of the exploder score (register 2026-12-02-exploder-score-forward), for the
 // study page only. Every figure is read from rows the collector and grader wrote, or from
@@ -354,6 +355,7 @@ export function ExploderForward() {
             <p className="text-xs text-muted">
               History, later half of the study ({exploderResults.halves.check.from} to {exploderResults.halves.check.to}): the score's picks rose sharply far more often than any stock, and fell hard far more often too. The typical pick ended the {WINDOW} at {signed(history.top.medianRet60)}, against {signed(history.base.medianRet60)} for any stock.
             </p>
+            <p className="text-xs text-muted">{SCORE_TRADED}</p>
           </>
         ) : (
           <p className="text-muted">The study built no score, so there is nothing to test forward.</p>

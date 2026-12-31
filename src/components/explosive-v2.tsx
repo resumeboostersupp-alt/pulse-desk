@@ -18,6 +18,7 @@ import { CatalystChip } from "@/components/catalysts";
 import { SqueezeChips, useSqueezeMap } from "@/components/squeeze-watch";
 import { fmtPct } from "@/components/ui/format";
 import { readFailedText } from "@/lib/tabs34/read-failed";
+import { V2_TRADED } from "@/lib/tests3/round3e";
 
 // explosive-v2 on the Explosive tab (owner 2026-12-07: "upgrade how we can identify assets and stocks that are about to
 // explode"). Register entries 2026-12-07-explosive-v2-history (verdicts below, read from the generated results file)
@@ -265,7 +266,7 @@ export function ExplosiveV2({ onOpen }: { onOpen?: Open }) {
         <p className="mt-1 text-xs text-muted">{NOT_ADVICE}</p>
       </PanelHeader>
       <div className="space-y-4 px-4 py-3 sm:px-5">
-                <p className="text-xs text-muted">{plainly()}</p>
+                <p className="text-xs text-muted">{plainly()} {V2_TRADED}</p>
 
         <section aria-label="This week's v2 list">
           <div className="flex flex-wrap items-center gap-2 text-xs">
