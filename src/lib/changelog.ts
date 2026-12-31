@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Which bet tests can give an answer, and when",
+    changes: [
+      { kind: "data", text: "We worked out which of our bet tests can answer first. It is the one on temperature bets, on March 31, 2027. It would show a gain of about 4 cents a share or more. We expect that these bets lose." },
+      { kind: "data", text: "We looked for a faster honest test of our bet cards and found none. A better forecast would help more than twice as many cards." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Fear and positions, market by market",
     changes: [
       { kind: "feature", text: "The Sentiment tab can say, market by market, whether traders are more nervous or more hopeful than usual, how old that is and what the price did before." },
