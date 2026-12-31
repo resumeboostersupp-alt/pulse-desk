@@ -15,16 +15,16 @@ test("a late notice: put right only by the report of the same time, and never gu
   const nt = p("a", "NT 10-K", "2026-03-31", "2025-12-31");
   const right = say([nt, p("b", "10-Q", "2026-04-02", "2025-12-31"), p("c", "10-K", "2026-04-14", "2025-12-31"), p("d", "10-K/A", "2026-04-02", "2025-12-31")]).signs;
   assert.equal(right.length, 1); assert.deepEqual(right[0]?.after, { form: "10-K", day: "2026-04-14", url: "https://example.test/c" });
-  assert.match(signWords(first(right), day, "2026-12-31").then, /^Put right: the report came on 2026-04-14\.$/);
+  assert.match(signWords(first(right), day, "2026-12-31").then, /^The report came on 2026-04-14, 14 days after this notice\.$/);
   const waiting = say([nt, p("c", "10-K", "2026-04-14", "2024-12-31")]).signs; assert.equal(waiting[0]?.after, null); assert.match(signWords(first(waiting), day, "2026-12-31").then, /We had not seen that report by 2026-12-31/);
   for (const papers of [[p("a", "NT 10-K", "2026-03-31", null), p("c", "10-K", "2026-04-14", "2025-12-31")], [nt, p("c", "10-K", "2026-04-14", null)]]) { const s = say(papers).signs; assert.equal(s[0]?.after, null); assert.match(signWords(first(s), day, "2026-12-31").then, /We cannot tell/); }
   assert.deepEqual(say([p("a", "NT 10-K/A", "2026-03-31", "2025-12-31")]).signs, [], "a changed notice is no new notice");
   assert.equal(say([p("a", "NT 10-Q", "2026-05-15", "2026-03-31"), p("b", "10-Q", "2026-05-15", "2026-03-31")]).signs[0]?.after?.form, "10-Q", "the same day counts");
 });
 
-test("withdrawn figures: a changed report is named, never called put right; a heading is not found inside another number", () => {
+test("withdrawn figures: a changed report is named, and that we did not check it; a heading is not found inside another number", () => {
   const s = say([p("a", "8-K", "2026-08-01", null, "4.02,9.01"), p("b", "10-Q/A", "2026-07-01"), p("c", "10-K/A", "2026-09-10")]).signs;
-  assert.equal(s[0]?.after?.day, "2026-09-10"); assert.doesNotMatch(signWords(first(s), day, "2026-12-31").then, /Put right/); assert.match(signWords(first(s), day, "2026-12-31").then, /did not check/);
+  assert.equal(s[0]?.after?.day, "2026-09-10"); assert.match(signWords(first(s), day, "2026-12-31").then, /did not check/);
   assert.deepEqual(say([p("a", "8-K", "2026-08-01", null, "14.02,4.021")]).signs, []);
 });
 
