@@ -221,8 +221,9 @@ test("the names kept beside the list are its Kalshi bets", async () => {
 });
 
 test("two runs, one of which crosses into the next slot of the request count, still compare equal", async () => {
-  const slots = (n: number) => ({ key: "exchange-requests:a", value: { retry: {}, buckets: n === 1 ? { "1": { kalshi: { other: 5, alone: 2 }, polymarket: { other: 1 } } } : { "1": { kalshi: { other: 3 } }, "2": { polymarket: { other: 1 }, kalshi: { alone: 2, other: 2 } } } } });
+  type Slots = Record<string, Record<string, Record<string, number>>>;
+  const slots = (n: number): { key: string; value: { retry: object; buckets: Slots } } => ({ key: "exchange-requests:a", value: { retry: {}, buckets: n === 1 ? { "1": { kalshi: { other: 5, alone: 2 }, polymarket: { other: 1 } } } : { "1": { kalshi: { other: 3 } }, "2": { polymarket: { other: 1 }, kalshi: { alone: 2, other: 2 } } } } });
   assert.deepEqual(JSON.stringify(oneSlot(slots(2))), JSON.stringify(oneSlot(slots(1))));
-  const more = slots(2); (more.value.buckets as Record<string, Record<string, Record<string, number>>>)["2"].kalshi.other = 3;
+  const more = slots(2); more.value.buckets["2"].kalshi.other = 3;
   assert.notEqual(JSON.stringify(oneSlot(more)), JSON.stringify(oneSlot(slots(1))), "one request more is still seen");
 });
