@@ -21424,6 +21424,34 @@
       "display": "The page says that the daily record is of the stored list, whose rows can differ from the ones shown.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm164-one-row-best-price'.",
       "entered": "2026-12-31 by the kpm164 builder."
+    },
+    {
+      "id": "2026-12-31-kpm171-listings-that-leave",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T07:21Z",
+      "family": "kpm171-2026-12-31",
+      "strategyMap": "described",
+      "planItem": "Round kpm171: why a bet leaves our price list. Entered alone, before its code and before any live count of its own. It counts and sets one alarm limit. It is not a test.",
+      "describes": "DESCRIPTIVE, no pass or fail. Which listings leave the stored list of open bets, by which of its four doors, how soon after a price was read, and how many come back.",
+      "seenBefore": "One answer of price-after-buy-counts (2026-12-31 07:00 UTC): 338 stored prices around four showings had no listing left when the count ran. No other count of this kind was seen.",
+      "doors": {
+        "event read again": "An event was in an exchange's answer and this listing of it was not among the open ones",
+        "end of a pass": "Kalshi's whole list was walked to its end and the listing was not in it",
+        "exchange says closed": "Polymarket was asked by name about a listing past its closing time by over a day, and said it no longer trades",
+        "two days unread": "Not read for two days"
+      },
+      "log": "Table listings_gone (migration 0412), while its switch is on: a listing with trades in the last day that is taken off the list gets one row with its question, subject, closing time, last read, the time it left and the door. No price and no result is kept. Rows go after three days. The four deletions themselves do not change.",
+      "measure": "At the end of each refresh, by exchange: of the listings with a stored price read 60 to 100 minutes before, how many are no longer listed. Beside it the same share for listings that left EARLY: not a sports bet, and the closing time still ahead. A listing that is gone and not in the log counts as early.",
+      "limit": "The health row turns amber when, for either exchange, more than 5 in 100 of the listings that are not sports bets and whose close is still ahead have left early, with at least 200 such listings read; or when more than 5 in 100 of the listings logged in 24 hours are back on the list, with at least 100 logged. Both limits are fixed here, before the first live count. They are not moved to make a row green.",
+      "expected": "Written first. All listings gone within about an hour: 1 to 8 in 100 on Polymarket, most in the American evening when games end; under 2 in 100 on Kalshi, whose list takes hours to walk. Left early: under 2 in 100 on both. Door: 'event read again' for over 90 in 100 of those gone within an hour. Back again: under 1 in 100.",
+      "controls": "2026-12-31-algo34-price-after-buy-counts says that a control is picked by what was known at the moment of the showing. Its code also asked that the control still be listed when the count runs, hours later, which leaves out bets that ended in between. A second switch, off, lets that count take question, subject and closing time of a listing that has left from the log. Its cut before an event's end, its limits and its decision do not change. If the switch is turned on, it is before that entry's first reading day (2027-01-14), and the day is written in the round's note; showings before the log began keep the older way.",
+      "never": "No later price of a BUY, lean or card of ours is read, and no result of any contract.",
+      "unchanged": "No request to any exchange is added. No list, BUY, record, rule or judge changes. 2026-12-30-kpm158-coins-own-chance-forward and 2026-12-02-outside-forward are only counted here.",
+      "multipleTesting": "None: nothing is tested.",
+      "effective": "Both switches are off when the code is deployed.",
+      "display": "Nothing on a visitor's page. One row on the health page while the log is on.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm171-listings-that-leave' (descriptive record).",
+      "entered": "2026-12-31 by the kpm171 builder."
     }
   ]
 }
