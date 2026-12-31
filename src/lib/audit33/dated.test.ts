@@ -50,6 +50,7 @@ test("the lists hold: known entries, one place each, and every named call exists
   for (const r of READINGS) {
     assert.match(r.from, /^20\d\d-\d\d-\d\d$/, r.id);
     assert.ok(!r.to || r.to > r.from, r.id);
+    if (r.heldUntil) assert.ok(/^20\d\d-\d\d-\d\d$/.test(r.heldUntil) && r.heldUntil > r.from, r.id);
     if (r.written) assert.ok(existsSync(root(r.written)), `${r.id}: ${r.written} is not there`);
     if (!r.call) continue;
     const [path, query] = r.call.split("?");
@@ -77,6 +78,8 @@ test("a passed day is named after a week, until its answer is written down", () 
   assert.deepEqual(named("2027-03-08", { written: 1 }), ["described 2027-02-10"], "the first look of each is written down; the second is not due");
   assert.deepEqual(named("2027-04-08", { written: 1, calls: [{ ...calls[0], written: "research/x.md" }] }), ["two-looks 2027-04-01"]);
   assert.deepEqual(named("2027-04-08", { open: [], calls: [{ ...calls[0], written: "research/x.md" }] }), [], "with every verdict written there is nothing to name");
+  assert.deepEqual(named("2027-04-08", { written: 1, calls: [{ ...calls[0], heldUntil: "2027-06-01" }] }), ["two-looks 2027-04-01"], "a reading whose contracts another test still holds is not late");
+  assert.deepEqual(named("2027-06-08", { open: ["2027-01-01-described"], calls: [{ ...calls[0], heldUntil: "2027-06-01" }] }), ["described 2027-02-10"]);
   const why = (kept: boolean) => passedDays(made, "2027-02-08", () => true, () => 0, () => kept, []).map((p) => p.why);
   assert.deepEqual([why(true), why(false)], [["its answer is stored and waits to be written down"], ["no answer is stored"]]);
 });

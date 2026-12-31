@@ -318,6 +318,12 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 tests whose day passed with no answer written down. No answer is read.
 //   /api/jobs?mode=props-gate-decide[&go=1]       audit33: decides the props gate once, from 2027-02-16 10:00 UTC (audit33/gate-decision.server.ts);
 //                                                 without go=1 only counts. Refuses before that day without reading anything.
+//   /api/jobs?mode=outside-history-rest[&go=1]    audit34: scores the two readings kept beside the outside view's history, once
+//   /api/jobs?mode=models4-props-read[&go=1]      audit34: our prop chance from a current record against the price, once
+//   /api/jobs?mode=models4-weather-read[&go=1]    audit34: are the evening's temperature readings on the rows, and did their trend
+//                                                 say which way we missed, once
+//   /api/jobs?mode=buys-map[&go=1]                audit34: where BUYs go wrong (kpm151), each kind once. All four: counts only
+//                                                 without go=1, and no ending is read while an open test holds the contracts.
 //   /api/jobs?mode=algo10-calendar[&year=2027]    the learning engine round 10: every look the register names in a year, by date,
 //                                                  with rows so far, rows needed and the chance it is ready. Read only.
 //   /api/jobs?mode=looks[&dry=1][&id=<entry>]     the learning engine round 11: every look the site can read, by date, or one
@@ -2166,6 +2172,19 @@ export const Route = createFileRoute("/api/jobs")({
             if (modeArg !== "algo8-runs-dry") return Response.json(await m.setRunsMode(await getSql(), modeArg === "algo8-runs-on"), noStore);
             if (params.get("dry") !== "1") return Response.json({ ok: false, note: "the read runs here only as dry=1 (it stores nothing); the warm job keeps it once switched on" }, { status: 400 });
             return Response.json(await m.runsDry(await getSql()), noStore);
+          }
+          if (modeArg === "outside-history-rest" || modeArg === "models4-props-read" || modeArg === "models4-weather-read" || modeArg === "buys-map") {
+            // audit34: four readings somebody starts. Counts first; go=1 scores once, keeps the answer and refuses while an open
+            // test holds the contracts. Inside the database window only. No outside request.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            const sql = await getSql(), go = params.get("go") === "1";
+            const out =
+              modeArg === "outside-history-rest" ? await (await import("@/lib/audit34/view-rest.server")).outsideHistoryRest(sql, { go })
+              : modeArg === "buys-map" ? await (await import("@/lib/audit34/buys-map.server")).buysMap(sql, { go })
+              : await (await import("@/lib/audit34/models4.server")).models4Read(sql, modeArg === "models4-props-read" ? "props" : "trail", { go });
+            return Response.json(out, { status: out.ok ? 200 : 409, headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "test-days" || modeArg === "props-gate-decide") {
             // audit33: what somebody has to start, and the one step that decides the props gate. Inside the database window only.

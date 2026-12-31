@@ -4,7 +4,7 @@
 // name (LATER). Pure: the register and the ledger's state are handed in.
 import { looksOf, type Entry } from "../algo10/calendar.ts";
 
-export type Sort = "any" | "props" | "weather" | "coins" | "nfl" | "mlb" | "sports";
+export type Sort = "any" | "props" | "weather" | "coins" | "nfl" | "mlb" | "sports" | "game";
 /** Tests that hold contracts of every sort on both exchanges. */
 const ANY = ["2026-12-08-sig-08-longshot-by-category-horizon", "2026-12-07-pm-source-vs-mid-forward", "2026-12-08-kalshi-dear-maker-tapes-forward", "2026-12-08-favourite-longshot-bands-forward", "2026-12-14-bets5-verdict-forward", "2026-12-19-bets6-ladder-forward", "2026-12-20-bets8-history-v2-forward", "2026-12-08-picks-bets-forward", "2026-12-12-bet-outside-view-forward", "2026-12-30-kpm156-outside-view-v2-forward", "2026-12-12-bestbets-lockin-forward", "2026-12-12-bestbets-outside-forward", "2026-12-12-bestbets-model-forward", "2026-12-12-bestbets-saving-forward", "2026-12-12-bestbets-divergence-forward", "2026-12-31-kpm157-shown-buys-forward"];
 const GAMES = ["2026-12-08-sig-05-sportsbook-consensus-vs-exchange", "2026-12-08-bm-flags-sports-forward", "2026-12-30-algo29-score-buys-nhl-forward", "2026-12-30-algo29-before-start-nhl-forward", "2026-12-31-kpm159-practice-cards-forward", "2026-12-31-kpm166-game-lines-forward", "2026-12-31-card7-nba-cards-forward", "2026-12-31-card2-line-cards-forward"];
@@ -16,9 +16,11 @@ export const HOLDERS: Readonly<Record<Sort, readonly string[]>> = {
   nfl: [...ANY, ...GAMES, "2026-12-30-algo29-score-buys-nfl-forward", "2026-12-30-algo29-before-start-nfl-forward", "2026-12-06-nfl-game-anchored-forward", "2026-12-31-card8-nfl-before-start-forward"],
   mlb: [...ANY, ...GAMES, "2026-12-31-card10-mlb-before-start-forward"],
   sports: [...ANY, ...GAMES],
+  // A game whose league the name does not tell: held by the tests of every league.
+  game: [...ANY, ...GAMES, "2026-12-30-algo29-score-buys-nfl-forward", "2026-12-30-algo29-before-start-nfl-forward", "2026-12-06-nfl-game-anchored-forward", "2026-12-31-card8-nfl-before-start-forward", "2026-12-31-card10-mlb-before-start-forward"],
 };
 /** An open forward test whose name says one of these holds that sort too, listed above or not. */
-const LATER: Readonly<Record<Sort, RegExp>> = { any: /-(bets\d*|kpm\d+|picks-bets|bestbets)-.*-forward/, props: /props/, weather: /weather/, coins: /crypto|coin|btc/, nfl: /nfl/, mlb: /mlb/, sports: /sports|game|nba|nhl/ };
+const LATER: Readonly<Record<Sort, RegExp>> = { any: /-(bets\d*|kpm\d+|picks-bets|bestbets)-.*-forward/, props: /props/, weather: /weather/, coins: /crypto|coin|btc/, nfl: /nfl/, mlb: /mlb/, sports: /sports|game|nba|nhl/, game: /sports|game|nba|nhl|nfl|mlb/ };
 
 /** The sort of a contract, from its ticker, subject and question. */
 export function sortOf(b: { id: string; subject?: string; event?: string }): Sort {
@@ -28,7 +30,8 @@ export function sortOf(b: { id: string; subject?: string; event?: string }): Sor
   if (/\bMLB\b|KXMLB|\/mlb-|world series|pro baseball/i.test(words)) return "mlb";
   if (/weather|climate/i.test(s) || /^KX(HIGH|LOW|RAIN|SNOW|TEMP|GTEMP)/.test(b.id) || /temperature/i.test(b.event ?? "")) return "weather";
   if (/crypto|coin/i.test(s) || /^KX(BTC|ETH|SOL|XRP|DOGE)/.test(b.id) || /bitcoin|ethereum|\b(btc|eth|solana|xrp|dogecoin)\b/i.test(b.event ?? "")) return "coins";
-  if (/sport/i.test(s) || /^KX(NBA|NHL|NCAA|WNBA|EPL|MLS|UFC|ATP|WTA)/.test(b.id)) return "sports";
+  if (/^KX(NBA|NHL|NCAA|WNBA|EPL|MLS|UFC|ATP|WTA)/.test(b.id)) return "sports";
+  if (/sport/i.test(s)) return "game";
   return "any";
 }
 
