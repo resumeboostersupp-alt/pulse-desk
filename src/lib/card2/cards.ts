@@ -65,8 +65,8 @@ export function gapsOf(list: readonly CardIn[], now: number): Gaps {
 }
 
 /** The game of a card of another kind ("Seattle Kraken at Vancouver Canucks"), in this file's own name for it; null when it is no game of the big leagues. */
-export function gameOfCard(c: Pick<Card, "kind" | "event" | "startsAt">): string | null {
-  const league = c.kind.startsWith("nhl-") ? "NHL" : c.kind.startsWith("nba-") ? "NBA" : null, t = c.event.split(" at "), start = Date.parse(c.startsAt ?? "");
+export function gameOfCard(c: Pick<Card, "event" | "startsAt"> & { kind: string }): string | null {
+  const league = c.kind.startsWith("nhl-") ? "NHL" : c.kind.startsWith("nba-") ? "NBA" : c.kind.startsWith("nfl-") ? "NFL" : null, t = c.event.split(" at "), start = Date.parse(c.startsAt ?? "");
   if (!league || t.length !== 2 || !Number.isFinite(start)) return null;
   const [a, h] = t.map((n) => teamsFor(n).filter((x) => x.league === league)).map((x) => (x.length === 1 ? x[0].abbr : null));
   return a && h ? gameName(league, easternDay(start), a, h) : null;

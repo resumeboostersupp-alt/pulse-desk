@@ -246,7 +246,7 @@ export type NflCore = {
    * the games file's two moneylines as read after the game (the closing line, margin removed proportionally), for the
    * closing-line value of 2026-12-21-accuracy2-nfl-closing-line-value; absent from figures stored before it.
    */
-  results: Array<{ id: string; week: number; home: string; away: string; homeScore: number; awayScore: number; close?: number | null }>;
+  results: Array<{ id: string; week: number; home: string; away: string; homeScore: number; awayScore: number; close?: number | null; /** card8: set only for a game on a neutral floor */ neutral?: true }>;
   depthAt: string | null;
   injuryWeek: number | null;
   leftOut: string[];
@@ -462,7 +462,7 @@ export function buildCore(args: { games: Game[]; stats: TeamGame[]; injuries: In
     matchups,
     teams,
     moved: { week: lastPlayedWeek, elo, epa, lines, qb, injuries: inj },
-    results: seasonGames.filter(played).map((g) => ({ id: g.id, week: g.week, home: g.home, away: g.away, homeScore: g.homeScore!, awayScore: g.awayScore!, close: marketChance(g.homeMl, g.awayMl) })),
+    results: seasonGames.filter(played).map((g) => ({ id: g.id, week: g.week, home: g.home, away: g.away, homeScore: g.homeScore!, awayScore: g.awayScore!, close: marketChance(g.homeMl, g.awayMl), ...(g.neutral ? { neutral: true as const } : {}) })),
     depthAt: depth?.at || null,
     injuryWeek: injuryWeeks.length ? Math.max(...injuryWeeks) : null,
     leftOut: args.leftOut ?? [],

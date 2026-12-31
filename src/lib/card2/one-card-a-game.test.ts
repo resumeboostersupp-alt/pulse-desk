@@ -4,6 +4,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { teamsFor } from "../bet-media/teams.ts";
 import { nickOf } from "../card7/bets.ts";
+import { nickOf as nflNick } from "../card8/cards.ts";
+import { NFL_KINDS } from "../kpm157/kinds.ts";
+import { TEAMS } from "../nfl-data.ts";
 import { gameOfCard } from "./cards.ts";
 import { lineGame } from "./games.ts";
 
@@ -19,6 +22,18 @@ test("every NBA team: our card's game and the bookmakers' game are the same one"
       const card = gameOfCard({ kind, event: `${nickOf(abbr(away))} at ${nickOf(abbr(home))}`, startsAt: start });
       if (!line || card !== line) bad.push(`${away} at ${home}, ${kind}: ${card} against ${line}`);
     }
+  });
+  assert.deepEqual(bad, []);
+});
+
+const NFL_NAMES = "Arizona Cardinals,Atlanta Falcons,Baltimore Ravens,Buffalo Bills,Carolina Panthers,Chicago Bears,Cincinnati Bengals,Cleveland Browns,Dallas Cowboys,Denver Broncos,Detroit Lions,Green Bay Packers,Houston Texans,Indianapolis Colts,Jacksonville Jaguars,Kansas City Chiefs,Las Vegas Raiders,Los Angeles Chargers,Los Angeles Rams,Miami Dolphins,Minnesota Vikings,New England Patriots,New Orleans Saints,New York Giants,New York Jets,Philadelphia Eagles,Pittsburgh Steelers,San Francisco 49ers,Seattle Seahawks,Tampa Bay Buccaneers,Tennessee Titans,Washington Commanders".split(",");
+test("every NFL team: a football card, once opened, comes to the bookmakers' game", () => {
+  // The short names are nflverse's, which the football record uses (LA for the Rams).
+  const start = "2027-01-10T18:00:00Z", bad: string[] = [], nicks = TEAMS.map((t) => nflNick(t.abbr));
+  assert.deepEqual([NFL_NAMES.length, new Set(nicks).size, nicks.includes(null)], [32, 32, false]);
+  NFL_NAMES.forEach((home, i) => {
+    const away = NFL_NAMES[(i + 7) % 32], nick = (n: string) => nicks.find((k) => n.endsWith(` ${k}`)) ?? "?", line = lineGame({ league: "NFL", home, away, start });
+    for (const { kind } of NFL_KINDS) { const card = gameOfCard({ kind, event: `${nick(away)} at ${nick(home)}`, startsAt: start }); if (!line || card !== line) bad.push(`${away} at ${home}, ${kind}: ${card} against ${line}`); }
   });
   assert.deepEqual(bad, []);
 });

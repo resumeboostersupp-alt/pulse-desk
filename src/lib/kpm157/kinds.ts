@@ -15,6 +15,13 @@ export const RULE = {
 } as const;
 
 export type Part = "spread-before" | "winner-live" | "total-live" | "long-shot" | "coin-day" | "coin-long-shot" | "nba-winner" | "nba-spread" | "nba-total" | "nba-long-shot" | "line-winner" | "line-long-shot";
+/** card8 (register 2026-12-31-card8-nfl-cards-rule): football before the start, PREPARED AND CLOSED. A kind moves into OpenKind and openKind() only by a new entry, after its part of 2026-12-31-card8-nfl-before-start-forward has passed; that entry names the width of the range, the switch and the money test. */
+export const NFL_KINDS = [
+  { kind: "nfl-winner", part: "nfl-winner", longShot: "nfl-long-shot", live: false, name: "Football, who wins, before the game" },
+  { kind: "nfl-spread", part: "nfl-spread", longShot: "nfl-long-shot", live: false, name: "Football, winning by how much, before the game" },
+  { kind: "nfl-total", part: "nfl-total", longShot: "nfl-long-shot", live: false, name: "Football, points in all, before the game" },
+] as const;
+export const isNfl = (kind: string): boolean => kind.startsWith("nfl-");
 export type OpenKind = { kind: "nhl-spread-before" | "nhl-winner-live" | "nhl-total-live" | "coin-day" | "nba-winner" | "nba-spread" | "nba-total" | "line-winner"; part: Exclude<Part, "long-shot" | "coin-long-shot" | "nba-long-shot" | "line-long-shot">; /** its part at 20 cents or less */ longShot: "long-shot" | "coin-long-shot" | "nba-long-shot" | "line-long-shot"; live: boolean; /** half the width of our range */ half: number; name: string };
 export const OPEN: readonly OpenKind[] = [
   { kind: "nhl-spread-before", part: "spread-before", longShot: "long-shot", live: false, half: 0.08, name: "Hockey, winning by how much, before the game" },
@@ -41,7 +48,7 @@ export const PASSED: Readonly<Record<Part, { entry: string; on: string } | null>
 export const CLOSED = {
   weather: { name: "Weather", why: "Two running tests say that this chance is shown nowhere, and nowhere as a bet.", entries: ["2026-12-28-algo6-weather-joint-forward", "2026-12-28-algo5-weather-width-forward", "2026-12-28-algo5-weather-which-model-forward", "2026-12-28-bp13-weather-after-fees-forward", "2026-12-28-buys14-own-chance-buy-shown"] },
   props: { name: "Player props", why: "Two running tests say that this chance is shown nowhere, and nowhere as a bet.", entries: ["2026-12-28-algo6-props-shape-forward", "2026-12-28-bp13-props-after-fees-forward", "2026-12-28-buys14-own-chance-buy-shown"] },
-  nfl: { name: "Football games", why: "Our football forecast did not pass its test on past seasons. Its rules then allow no pick and no amount.", entries: ["2026-12-05-nfl-game-model-history"] },
+  nfl: { name: "Football games", why: "Our first football forecast did not pass its test on past seasons. A second one has not been tested yet, so it gives no pick and no amount.", entries: ["2026-12-05-nfl-game-model-history", "2026-12-31-card8-nfl-cards-rule"] },
   gamesNotPassed: { name: "Hockey bets of other kinds", why: "Our chance for this kind was not honest enough on past seasons.", entries: ["2026-12-30-algo29-score-chance-history", "2026-12-30-algo29-before-start-history"] },
   boardBuys: { name: "BUYs on the boards", why: "Their test says that the page names no amount for them. They stay on the boards.", entries: ["2026-12-14-bets5-verdict-forward", "2026-12-19-bets6-ladder-forward"] },
   leans: { name: "Leans in Best bets", why: "Their test says that no order or amount is named.", entries: ["2026-12-12-bet-outside-view-forward", "2026-12-30-kpm156-outside-view-v2-forward"] },

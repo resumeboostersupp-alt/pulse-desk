@@ -157,12 +157,12 @@ export type Line = { bet: Quoted; g: Game; ask: Ask; seen: Seen; p: number; shar
 export type Now = { at: number; games: KeptGames; results: KeptResults; /** games of the next 48 hours */ ahead: Array<{ g: Game; seen: Seen; /** why it has no chance */ why: string | null }>; lines: Line[]; requests: number; note: string };
 export const TOO_FEW = `a team has fewer than ${RULE.games} results read`, STALE = "the finished scores are over four days old", OLD_LIST = "the list of games is over 12 hours old";
 
-/** The open winner, spread and total bets stored for the NBA in the last 12 hours, with the newest price held of each. */
-async function storedBets(sql: Sql, now: number): Promise<Quoted[]> {
+/** The open winner, spread and total bets stored for a league in the last 12 hours, with the newest price held of each. */
+export async function storedBets(sql: Sql, now: number, league: "NBA" | "NFL" = "NBA"): Promise<Quoted[]> {
   const [{ readShut }, { newestAll }] = await Promise.all([import("@/lib/shut-markets.server"), import("@/lib/bets-board.server")]);
   const [rows, newest, shut] = await Promise.all([
     sql.query(`select venue, id, event, outcome, other, url, price::float8 as price, bid::float8 as bid, ask::float8 as ask, bid_size::float8 as bid_size, ask_size::float8 as ask_size, fee_rate::float8 as fee_rate, seen_at from bets
-      where seen_at > $1::timestamptz - interval '12 hours' and ((venue = 'kalshi' and id ~ '^KXNBA(GAME|SPREAD|TOTAL)-') or (venue = 'polymarket' and url like '%/event/nba-%'))`, [iso(now)]) as Promise<unknown> as Promise<Any[]>,
+      where seen_at > $1::timestamptz - interval '12 hours' and ((venue = 'kalshi' and id ~ $2) or (venue = 'polymarket' and url like $3))`, [iso(now), `^KX${league}(GAME|SPREAD|TOTAL)-`, `%/event/${league.toLowerCase()}-%`]) as Promise<unknown> as Promise<Any[]>,
     newestAll(sql).catch(() => new Map<string, HotQuote>()), readShut(sql).catch(() => ({}))]);
   const n = (x: unknown) => (x == null ? null : Number(x));
   return partShut(withHot(rows.map((r) => ({ venue: String(r.venue), id: String(r.id), event: String(r.event), outcome: String(r.outcome), other: r.other ? String(r.other) : null, url: String(r.url ?? ""), price: n(r.price), bid: n(r.bid), ask: n(r.ask), bidSize: n(r.bid_size), askSize: n(r.ask_size), feeRate: n(r.fee_rate), seenAt: r.seen_at == null ? null : iso(new Date(r.seen_at as string).getTime()) })), newest), shut).open;
@@ -199,18 +199,27 @@ export async function readNow(sql: Sql, now: number, get: Get | null): Promise<N
 // ------------------------------------------------------------------ the record
 
 const middle = (b: Quoted) => (b.bid != null && b.ask != null ? (b.bid + b.ask) / 2 : null);
-const freshAt = (b: Quoted, now: number) => middle(b) != null && b.seenAt != null && now - Date.parse(b.seenAt) <= LIVE.freshMin * MIN;
+export const freshAt = (b: Quoted, now: number) => middle(b) != null && b.seenAt != null && now - Date.parse(b.seenAt) <= LIVE.freshMin * MIN;
 /** The bets to write down now: every winner bet, and of a game's spreads and totals on an exchange the three priced nearest 50 cents, once each. */
-export function toWrite(lines: readonly Line[], had: ReadonlyMap<string, { game: string; venue: string; kind: Kind }>, now: number): Line[] {
-  const groups = new Map<string, Line[]>(), out: Line[] = [];
-  for (const l of lines) if (l.g.start - now <= LIVE.writeFromH * HOUR && l.g.start > now) { const k = `${gameName(l.g)}|${l.bet.venue}|${l.ask.kind}`; groups.set(k, [...(groups.get(k) ?? []), l]); }
+export function toWrite<L extends Pick<Line, "bet" | "g" | "ask">>(lines: readonly L[], had: ReadonlyMap<string, { game: string; venue: string; kind: Kind }>, now: number, nameOf: (g: Game) => string = gameName): L[] {
+  const groups = new Map<string, L[]>(), out: L[] = [];
+  for (const l of lines) if (l.g.start - now <= LIVE.writeFromH * HOUR && l.g.start > now) { const k = `${nameOf(l.g)}|${l.bet.venue}|${l.ask.kind}`; groups.set(k, [...(groups.get(k) ?? []), l]); }
   for (const [k, list] of groups) {
-    const l0 = list[0], written = [...had.values()].filter((h) => `${h.game}|${h.venue}|${h.kind}` === k).length, off = (l: Line) => { const m = middle(l.bet); return m == null ? 1 : Math.abs(m - 0.5); };
+    const l0 = list[0], written = [...had.values()].filter((h) => `${h.game}|${h.venue}|${h.kind}` === k).length, off = (l: L) => { const m = middle(l.bet); return m == null ? 1 : Math.abs(m - 0.5); };
     const open = list.filter((l) => !had.has(`${l.bet.venue}|${l.bet.id}`)).sort((a, b) => off(a) - off(b) || (a.bet.id < b.bet.id ? -1 : 1));
     const take = l0.ask.kind === "winner" ? open : open.slice(0, Math.max(0, LIVE.perKind - written));
     out.push(...take.filter((l) => freshAt(l.bet, now) || l.g.start - now <= LIVE.lastMin * MIN));
   }
   return out;
+}
+
+export type ChanceRowIn = { version: string; venue: string; id: string; at: string; day: string; league: string; game: string; game_day: string; starts_at: string; kind: Kind; side: Ask["side"]; line: number; p: number; p_plain: number; bid: number | null; ask: number | null; price_at: string | null };
+/** Adds rows up to the version's own ceilings (card8: each version is counted alone, so that one league never takes another's place); a row already there stays as it is. */
+export async function insertRows(sql: Sql, rows: readonly ChanceRowIn[], day: string, version: string, most: { rowsPerDay: number; rowsInAll: number }): Promise<number> {
+  const [c] = (await sql.query("select count(*)::int as n, count(*) filter (where day = $1::date)::int as today from own_game_chances where version = $2", [day, version])) as Array<{ n: number; today: number }>;
+  const fit = rows.slice(0, Math.max(0, Math.min(most.rowsPerDay - Number(c.today), most.rowsInAll - Number(c.n))));
+  const cols = "version text, venue text, id text, at timestamptz, day date, league text, game text, game_day date, starts_at timestamptz, kind text, side text, line real, p real, p_plain real, bid real, ask real, price_at timestamptz", names = cols.split(", ").map((x) => x.split(" ")[0]).join(", ");
+  return fit.length ? ((await sql.query(`insert into own_game_chances (${names}) select ${names} from jsonb_to_recordset($1::jsonb) as x(${cols}) on conflict do nothing returning 1`, [JSON.stringify(fit)])) as unknown[]).length : 0;
 }
 
 export type RecordRun = { written: number; notWritten: number; finals: number };
@@ -221,10 +230,7 @@ export async function writeRecord(sql: Sql, r: Now): Promise<RecordRun> {
     const had = new Map(((await sql.query("select venue, id, game, kind from own_game_chances where version = $1 and game = any($2::text[])", [VERSION, [...new Set(near.map((l) => gameName(l.g)))]])) as Array<{ venue: string; id: string; game: string; kind: Kind }>).map((x) => [`${x.venue}|${x.id}`, x]));
     const rows = toWrite(near, had, now).map((l) => { const fresh = freshAt(l.bet, now); return { version: VERSION, venue: l.bet.venue, id: l.bet.id, at: iso(now), day, league: "NBA", game: gameName(l.g), game_day: l.g.day, starts_at: iso(l.g.start), kind: l.ask.kind, side: l.ask.side, line: l.ask.line, p: l.p, p_plain: l.share, bid: fresh ? l.bet.bid : null, ask: fresh ? l.bet.ask : null, price_at: fresh ? l.bet.seenAt : null }; });
     if (rows.length) {
-      const [c] = (await sql.query("select count(*)::int as n, count(*) filter (where day = $1::date)::int as today from own_game_chances", [day])) as Array<{ n: number; today: number }>;
-      const fit = rows.slice(0, Math.max(0, Math.min(LIVE.rowsPerDay - Number(c.today), LIVE.rowsInAll - Number(c.n))));
-      const cols = "version text, venue text, id text, at timestamptz, day date, league text, game text, game_day date, starts_at timestamptz, kind text, side text, line real, p real, p_plain real, bid real, ask real, price_at timestamptz", names = cols.split(", ").map((x) => x.split(" ")[0]).join(", ");
-      if (fit.length) run.written = ((await sql.query(`insert into own_game_chances (${names}) select ${names} from jsonb_to_recordset($1::jsonb) as x(${cols}) on conflict do nothing returning 1`, [JSON.stringify(fit)])) as unknown[]).length;
+      run.written = await insertRows(sql, rows, day, VERSION, LIVE);
       run.notWritten = rows.length - run.written;
     }
   }
