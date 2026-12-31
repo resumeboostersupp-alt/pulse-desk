@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Five readings get a program, and the price after a BUY is kept",
+    changes: [
+      { kind: "feature", text: "Every test that a person has to start now has one button-press call. It shows counts first, scores once, and refuses while another test still needs the same bets." },
+      { kind: "data", text: "We now keep the first price seen in the hour after each BUY, so we can later say what you could really have paid." },
+      { kind: "fix", text: "Two news tests due on 30 June 2027 now get one final answer on that day, not a word that changes as days come in." },
+      { kind: "fix", text: "The Data status page no longer calls a test late while another test still holds its bets." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Filings: signs in a company's papers, and a stricter weakness label",
     changes: [
       { kind: "feature", text: "Stock pages can show \"Worth checking in its papers\": a report announced late, old figures taken back, or cash running low. Each has its date, a link and what came afterwards, with the good trends beside it. It is off for now." },
