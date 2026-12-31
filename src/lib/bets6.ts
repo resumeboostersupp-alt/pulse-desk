@@ -88,6 +88,8 @@ export type ShownVerdict = Verdict & {
   /** kpm166: the bookmakers' chance on a game's question, as one sentence on the bet; an outside chance, never our own. */
   line?: import("./kpm166/show.ts").LineOnBet;
   ruleId?: string;
+  /** card3: on a BUY that is two bets bought together, until when the money is tied up; put on for the page only. */
+  wait?: import("./card3/wait.ts").Wait;
 };
 
 /**

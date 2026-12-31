@@ -5,6 +5,7 @@
 // from bet_marks / bet_results / bet_late at most every six hours by one caller), the regular checks' kept lock-in sets
 // (kv, never re-run from here), and the price path of the cards on screen from bet_snaps. The bets run copies the
 // stored quotes it has just refreshed into bet_snaps and bet_late (writeValueSnaps); that is the only writer.
+import { longLast, withWaits, type Wait } from "@/lib/card3/wait";
 import { setFresh } from "@/lib/mispriced";
 import { lockShut } from "@/lib/shut-markets";
 import type { Sql } from "@/lib/db";
@@ -449,11 +450,13 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timi
   const inCoverage = coverage ? inScope.filter((c) => (coverage === "few" ? n(c) < 3 : n(c) >= 3)) : inScope;
   const sorted = vb.sortCards(filter.view || filter.media || filter.beyond ? inCoverage.filter((c) => vb.passes(stored.get(c.key), filter)) : inCoverage, stored, sort);
   at = Date.now();
-  const verdictOf = cardVerdicts(inScope, rows, boardVerdicts(s, ctx, now));
+  const verdictOf = cardVerdicts(inScope, rows, withWaits(rows, boardVerdicts(s, ctx, now)));
   if (timings) timings["verdicts (no query)"] = Date.now() - at;
   const isBuy = (c: { key: string }) => (verdictOf.get(c.key)?.call ?? "NO BET") !== "NO BET";
   const betsOn = q.bets === true;
-  const kept = betsOn ? sorted.filter(isBuy).sort((a, b) => (verdictOf.get(b.key)?.edge ?? -Infinity) - (verdictOf.get(a.key)?.edge ?? -Infinity)) : sorted;
+  const byGain = betsOn ? sorted.filter(isBuy).sort((a, b) => (verdictOf.get(b.key)?.edge ?? -Infinity) - (verdictOf.get(a.key)?.edge ?? -Infinity)) : sorted;
+  // card3: BUYs that tie money up for over 90 days last; none is left out.
+  const kept = betsOn ? longLast(byGain, (c) => (verdictOf.get(c.key) as { wait?: Wait } | undefined)?.wait, now) : byGain;
   const offset = Math.max(0, Math.min(Math.floor(Number(q.offset) || 0), Math.max(0, kept.length - 1)));
   const cards = kept.slice(offset, offset + VALUE_PAGE);
   // outside1: each event's outside-view ladder (no query: the stored rows, the kept base rates and the cards).

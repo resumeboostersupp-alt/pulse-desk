@@ -2,6 +2,7 @@
 // re-reads from what is already stored, kept beside version 1's picture, and written down once a day. NO OUTSIDE HOST.
 // Version 1's list, its record and its judge neither read nor wait for anything here. The page shows it only while its
 // switch is on.
+import { rowWaitWords, shownOrder } from "@/lib/best-bets-shown";
 import type { Sql } from "@/lib/db";
 import type { BestBet, BestBetsPart } from "@/lib/best-bets";
 import { outsideView, weightOf } from "@/lib/bet-outside/outside-view";
@@ -176,12 +177,16 @@ export async function shownView2(sql: Sql, now = Date.now()): Promise<BestBetsPa
   }
 }
 
+const r3 = (x: number) => Math.round(x * 1000) / 1000;
+/** One row of the status. card3: a pair or a single bet has its cost a share; a kept set has the dollars that fill all of it and, apart from that, what one sure dollar costs. */
+export const statusLine = (r: BestBet, now: number) => ({ name: r.name, on: r.leg.venue, side: r.leg.side, ...(r.setLegs.length ? { fillWholeSetDollars: Math.round(r.cost * 100) / 100, costToGetOneDollar: r3(1 / (1 + r.payoff.pct)) } : { cost: r3(r.cost) }), ...(rowWaitWords(r, now) ? { wait: rowWaitWords(r, now) } : {}), chance: r.implied == null ? null : Math.round(r.implied * 1000) / 1000, why: r.reason.type, ...(r.noFresh ? { noFresh: true } : {}), ...(r.twins ? { alsoListed: r.twins.length } : {}) });
+
 /** The switch, the last picture's counts, and the rows that differ, by name. No result is read. */
 export async function view2Status(sql: Sql): Promise<Record<string, unknown>> {
   const [sw, k, one, day, rows] = await Promise.all([
     readSwitch(sql, VIEW2_SWITCH_KEY), read<Kept>(sql, VIEW2_KEY), read<{ best?: BestBetsPart }>(sql, "top-picks-view"), read<{ done: string | null; share?: unknown }>(sql, VIEW2_DAY_KEY),
     sql.query(`select count(*)::int as rows, count(distinct (venue, event_id))::int as questions from outside_view2_marks`).catch(() => null) as Promise<Array<Record<string, unknown>> | null>,
   ]);
-  const line = (r: BestBet) => ({ name: r.name, on: r.leg.venue, side: r.leg.side, cost: Math.round(r.cost * 1000) / 1000, chance: r.implied == null ? null : Math.round(r.implied * 1000) / 1000, why: r.reason.type, ...(r.noFresh ? { noFresh: true } : {}), ...(r.twins ? { alsoListed: r.twins.length } : {}) });
-  return { ok: true, ...sw, register: V2_ID, madeAt: k?.at ?? null, counts: k?.counts ?? null, differs: k?.differs ?? null, record: rows ? { ...rows[0], lastDay: day?.done ?? null, share: day?.share ?? {} } : "no table yet", version1: one?.best?.rows.map(line) ?? [], version2: k?.part.rows.map(line) ?? [] };
+  const now = Date.now(), shown = (p: BestBetsPart | undefined) => shownOrder(p?.rows ?? [], now).map((r) => statusLine(r, now));
+  return { ok: true, ...sw, register: V2_ID, madeAt: k?.at ?? null, counts: k?.counts ?? null, differs: k?.differs ?? null, record: rows ? { ...rows[0], lastDay: day?.done ?? null, share: day?.share ?? {} } : "no table yet", version1: shown(one?.best), version2: shown(k?.part) };
 }

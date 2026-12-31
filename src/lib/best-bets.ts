@@ -354,6 +354,8 @@ export type BestBet = {
   tested: Tested;
   wrongIf: string;
   closesAt: string | null;
+  /** card3: a kept set only: when its last leg settles, as the regular check kept it. Shown only: no order or record reads it. */
+  tiedUntil?: string | null;
   payoff: Payoff;
   rules: RuleSide[];
   comparable: Comparable | null;
@@ -475,7 +477,7 @@ export function mediaStale(m: Pick<MediaIn, "at">, now: number): boolean {
 /** A kept pair that adds to under $1 but is not called a lock-in, with what differs or cannot be confirmed (kpm5). */
 export type NotLockIn = { key: string; name: string; why: string };
 
-export type LockIn = { /** The rule check of a pair of questions; absent = not checked, so not a lock-in. */ check?: PairCheck | null; kind: string; venue: string; title: string; legs: Array<{ event: string; url: string }>; labels?: string[]; rule?: number | null; profit: number; outlay: number; checkedAt: string; url: string };
+export type LockIn = { /** The rule check of a pair of questions; absent = not checked, so not a lock-in. */ check?: PairCheck | null; kind: string; venue: string; title: string; legs: Array<{ event: string; url: string }>; labels?: string[]; rule?: number | null; profit: number; outlay: number; checkedAt: string; url: string ; /** card3: days from the check to the last leg's close (bet-value.ts KeptLock). */ days?: number | null };
 export type Paths = ReadonlyMap<string, ReadonlyArray<readonly [number, number]>>;
 
 export type BestBetsInput = {
@@ -705,6 +707,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
       cost: l.outlay,
       closesAt: null,
       payoff: { days: null, perShare: l.profit, pct: ret, annual: null, line: `The set costs $${l.outlay.toFixed(2)} and pays $${(l.outlay + l.profit).toFixed(2)} whichever way it settles: ${(ret * 100).toFixed(1)}% after fees, at the sizes the check found. The money is tied up until every leg settles.` },
+      tiedUntil: l.days != null && Number.isFinite(l.days) && Number.isFinite(Date.parse(l.checkedAt)) ? new Date(Date.parse(l.checkedAt) + l.days * 86400_000).toISOString() : null,
       drawer: { venue, id: "" },
       ...(l.kind === "field-yes" ? { setRule: l.rule ?? null } : {}),
       ...(l.check?.same ? { pairChecked: true as const } : {}),

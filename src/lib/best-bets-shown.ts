@@ -6,10 +6,29 @@
 // written from it and its tests do not read this file. Pure.
 import { MAX_COMPARE_AGE_MIN, notCompared, quoteMinutes, tooOldToCompare, type QuoteLeg } from "./quote-age.ts";
 import { agoWords, payoff, staleLine, type BestBet, type BestBetsPart, type Leg } from "./best-bets.ts";
+import { isLong, longLast, waitWords, type Wait } from "./card3/wait.ts";
 import { ORDER_SHARES, realCost, realCostWords } from "./real-cost.ts";
 
 export type AgedRow = { key: string; name: string; label: string; why: string; /** Its exchange said a leg is not trading. */ closed?: boolean };
-export type ShownBest = { part: BestBetsPart; aged: AgedRow[] };
+export type ShownBest = { part: BestBetsPart; aged: AgedRow[]; /** card3: how many rows stand last because they tie money up for more than 90 days. */ long: number };
+
+/** card3: until when a lock-in ties money up; undefined for every other row. */
+export function waitOfRow(r: BestBet): Wait | undefined {
+  if (r.reason.type !== "lock-in") return undefined;
+  return { until: r.setLegs.length ? (r.tiedUntil ?? null) : r.closesAt };
+}
+/** "$100 becomes about $100.90 ..." on a lock-in; null on every other row. */
+export function rowWaitWords(r: BestBet, now: number): string | null {
+  const w = waitOfRow(r), sizes = [r.leg.size, r.second?.size].filter((x): x is number => x != null && x > 0);
+  return w ? waitWords(r.payoff.pct, w, now, r.setLegs.length ? r.cost : sizes.length ? Math.min(...sizes) * r.cost : null) : null;
+}
+/** card3 (register 2026-12-31-card3-long-waits-last): the rows as a visitor sees them, long waits last, each in a group of its own so that no other row of the same question pulls it up. */
+export function shownOrder(rows: readonly BestBet[], now: number): BestBet[] {
+  return longLast(rows, waitOfRow, now).map((r, i) => {
+    const long = isLong(waitOfRow(r), now);
+    return { ...r, rank: i + 1, ...(long ? { eventKey: `${r.eventKey}|long`, payoff: { ...r.payoff, line: r.payoff.line.replace(" Over a year away: no yearly rate is shown.", "") } } : {}) };
+  });
+}
 
 /** The two prices a row compares; [] for a row that rests on one exchange's price. */
 export function comparedLegs(r: BestBet): QuoteLeg[] {
@@ -94,11 +113,12 @@ export function shownBest(part: BestBetsPart, now: number): ShownBest {
   return {
     part: {
       ...part,
-      rows,
+      rows: shownOrder(rows, now),
       total: part.total - left.length,
       setAside: part.setAside.map((s) => ({ ...s, kalshi: later(s.kalshi), polymarket: later(s.polymarket) })),
       header: { ...h, lockIns, outsideGaps, modelFlags, modelLeans, savings, divergences, line: said.join("; ") },
     },
     aged: left,
+    long: rows.filter((r) => isLong(waitOfRow(r), now)).length,
   };
 }
