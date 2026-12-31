@@ -35,6 +35,8 @@ const { fit } = JSON.parse(readFileSync(`${out}/fit-ts.json`, "utf8")), PART = (
 /** Plain Elo and the teams' last ten totals, the two plain opponents. */
 const elo = { t: {}, V: RULE.start.V, W: RULE.start.W };
 const eloOf = (k, season) => { const x = elo.t[k]; return x ? { e: 1500 + (x.e - 1500) * 0.75 ** Math.max(0, season - x.season), tens: x.tens } : { e: 1500, tens: [] }; };
+/** Read afresh: two teams played twice on 7 March 2008 (a game played again), and both totals count. */
+const tensOf = (team, total) => [...(elo.t[teamKey(team)]?.tens ?? []), total].slice(-10);
 const rows = [], skipped = { neutral: 0, tooFew: 0 }, w = emptyWalk();
 const inScope = (g) => (what === "judge" ? g.season > FIT[1] : g.season >= FIT[0] && g.season <= FIT[1]);
 for (const d of days) {
@@ -58,8 +60,8 @@ for (const d of days) {
     const gap = h.e - a.e + (g.neutral ? 0 : 100), m = g.homePts - g.awayPts, total = g.homePts + g.awayPts, shift = 20 * ((m > 0 ? 1 : 0) - 1 / (1 + 10 ** (-gap / 400)));
     elo.V += RULE.missStep * ((m - gap / 28) ** 2 - eV);
     if (h.tens.length && a.tens.length) elo.W += RULE.missStep * ((total - mean([mean(h.tens), mean(a.tens)])) ** 2 - eW);
-    elo.t[teamKey(g.home)] = { e: h.e + shift, season: g.season, tens: [...h.tens, total].slice(-10) };
-    elo.t[teamKey(g.away)] = { e: a.e - shift, season: g.season, tens: [...a.tens, total].slice(-10) };
+    elo.t[teamKey(g.home)] = { e: h.e + shift, season: g.season, tens: tensOf(g.home, total) };
+    elo.t[teamKey(g.away)] = { e: a.e - shift, season: g.season, tens: tensOf(g.away, total) };
   }
   takeDay(w, d.games, fit);
 }
