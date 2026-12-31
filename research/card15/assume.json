@@ -1,0 +1,21 @@
+{
+  "about": "card15: what the two programs of proof time are handed. Cards a day are GUESSES unless `from` names a count; no card of any kind had been written by 31 December 2026, 06:40 UTC. No price, result or later price is in this file.",
+  "tie": 0.05,
+  "tieSays": "How far the cards of one day share their luck (as in research/card13/power.mjs); a guess.",
+  "parts": [
+    { "id": "hockey", "kind": "Hockey, its biggest part", "aDay": 0.75, "low": 0.25, "high": 1.5, "from": "guess: 0 to 3 hockey cards a day over all four parts (card1 note); half of the middle", "cost": [0.21, 0.80], "start": "2027-01-03", "judge": "2027-07-01", "lastDay": "2027-06-15", "units": 100, "days": 20, "t": 2.5, "seasons": [["10-05", "04-15", 1], ["04-17", "06-15", 0.25]] },
+    { "id": "coins", "kind": "Bitcoin and Ether, over 20 cents", "aDay": 0.7, "low": 0.2, "high": 2, "from": "guess: 1 a day in all, most of them over 20 cents; three looks on 31 December gave none", "tie": 0.5, "cost": [0.21, 0.80], "start": "2027-01-01", "judge": "2028-01-08", "lastDay": "2027-12-15", "units": 100, "days": 60, "t": 2.5, "seasons": [["01-01", "12-31", 1]] },
+    { "id": "weather", "kind": "Weather long shots", "aDay": 1.4, "low": 0.7, "high": 2, "from": "count on past days: 337 on 238 days (card13)", "cost": [0.03, 0.19], "start": "2027-01-11", "judge": "2028-01-08", "lastDay": "2027-12-15", "units": 100, "days": 60, "t": 2.5, "seasons": [["01-01", "12-31", 1]] },
+    { "id": "nba", "kind": "NBA, its biggest part", "aDay": 1.2, "low": 0.4, "high": 2, "from": "guess: 2 to 4 NBA cards a day over all four parts (card7 note)", "cost": [0.21, 0.80], "start": "2027-01-22", "judge": "2028-07-01", "lastDay": "2028-06-20", "units": 100, "days": 40, "t": 2.5, "seasons": [["10-20", "04-11", 1], ["04-17", "06-20", 0.3]] },
+    { "id": "lines", "kind": "Who wins a game, by the bookmakers' odds", "aDay": 0.12, "low": 0.03, "high": 0.5, "from": "the entry's own words: fewer than one a week", "cost": [0.21, 0.80], "start": "2027-01-03", "judge": "2028-07-08", "lastDay": "2028-06-20", "units": 100, "days": 40, "t": 2.5, "seasons": [["09-05", "06-15", 1]] },
+    { "id": "nfl", "kind": "Football (closed)", "aDay": 0.7, "low": 0.3, "high": 1.5, "from": "guess: 5 cards a week of about 16 games; no kind may open before 20 February 2029", "cost": [0.21, 0.80], "start": "2029-09-06", "judge": null, "lastDay": null, "units": 100, "days": 40, "t": 2.5, "seasons": [["09-06", "02-10", 1]] },
+    { "id": "mlb", "kind": "Baseball, winning by how much (closed)", "aDay": 0.7, "low": 0.3, "high": 2, "from": "guess; the kind is closed, and needs an entry of its own before 24 March 2027 for this start", "cost": [0.21, 0.80], "start": "2027-03-24", "judge": null, "lastDay": null, "units": 100, "days": 40, "t": 2.5, "seasons": [["03-24", "10-31", 1]] },
+    { "id": "btc15", "kind": "Bitcoin, 15 minutes (a record, no card)", "aDay": 15, "low": 10, "high": 20, "from": "expected in its entry: 7 to 20 buys a day; its counts begin on 1 January 2027", "cost": [0.05, 0.95], "start": "2027-01-01", "judge": "2027-07-08", "lastDay": "2027-06-30", "units": 1800, "days": 120, "t": 2.9, "seasons": [["01-01", "12-31", 1]] }
+  ],
+  "extra": [
+    { "id": "hockey-rest", "aDay": 0.75, "cost": [0.03, 0.80], "like": "hockey" },
+    { "id": "coins-long", "aDay": 0.3, "cost": [0.03, 0.19], "like": "coins" },
+    { "id": "nba-rest", "aDay": 1.8, "cost": [0.21, 0.80], "like": "nba" }
+  ],
+  "until": "2036-12-31"
+}

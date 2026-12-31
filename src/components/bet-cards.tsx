@@ -14,6 +14,7 @@ import { COIN_CARDS_ID } from "@/lib/card1/ids";
 import { NBA_CARDS_ID } from "@/lib/card7/ids";
 import { LINE_CARDS_ID } from "@/lib/card2/ids";
 import { WX_CARDS_ID } from "@/lib/card13/ids";
+import { KNOW_LABEL, knowOf, knowWords } from "@/lib/card15/know";
 import { coinPage } from "@/lib/card1/words";
 import type { CardsView } from "@/lib/kpm157/store.server";
 import { ABOUT, buyWords, lookLine, lookTitle, oneOpen, soonestFirst } from "@/lib/card11/look";
@@ -86,6 +87,12 @@ export function BetCard({ card, view, mine, now }: { card: Card; view: CardsView
               <dd className="text-muted">{m.text}</dd>
             </div>
           ))}
+          {view.know && (
+            <div data-know="">
+              <dt className="font-medium">{KNOW_LABEL}</dt>
+              <dd className="text-muted">{knowWords(knowOf(card.kind))}</dd>
+            </div>
+          )}
           <div><TestLink id={card.coin ? COIN_CARDS_ID : isNba(card.kind) ? NBA_CARDS_ID : card.weather ? WX_CARDS_ID : card.line ? LINE_CARDS_ID : CARDS_ID}>How these cards are tested</TestLink></div>
         </dl>
       </Fold>

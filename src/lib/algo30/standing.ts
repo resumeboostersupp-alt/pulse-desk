@@ -6,7 +6,7 @@ import { guessTable } from "./guesses.ts";
 import { nextAnswers, type Answer } from "./next-answers.ts";
 
 /** The words are made here, on the server: the page takes the type only, so the ledger is not sent to a visitor. */
-export type Standing = { words: { lead: string; lines: string[] }; count: Count; guesses: ReturnType<typeof guessTable>; next: Answer[] };
+export type Standing = { words: { lead: string; lines: string[] }; count: Count; guesses: ReturnType<typeof guessTable>; next: Answer[]; /** card15: only while its switch is on */ know?: boolean };
 export function standingOf(entries: readonly RegisterEntry[], judged: readonly Judged[], today: string): Standing {
   const open = new Set(judged.filter((j) => verdictState(j.verdict) === "open").map((j) => j.id));
   const count = countOf(entries, judged);
