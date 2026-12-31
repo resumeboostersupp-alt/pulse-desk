@@ -22108,6 +22108,38 @@
       "multipleTesting": "No new cell: months already judged, the same rules.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-tests3d-squeeze-tests-with-a-steady-fit-and-traded-prices'.",
       "entered": "2026-12-31 by the tests3-d builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-tests3d-bollinger-squeeze-tests-on-traded-prices",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T10:27Z",
+      "family": "tests3d-2026-12-31",
+      "strategyMap": "described",
+      "planItem": "tests3-d, second family: the Bollinger squeeze tests, whose $5 line stood on prices later splits had moved. Entered alone in its commit with its test-ledger row, before any figure of it was worked out.",
+      "corrects": [
+        "2026-12-14-bb-squeeze-expansion-history",
+        "2026-12-14-bb-squeeze-direction-history",
+        "2026-12-19-catboll-squeeze-volume-break-history"
+      ],
+      "claim": "Corrections, with no pass or fail of their own: what the older entries' own rules give with the $5 line read on prices as they traded on the day.",
+      "defect": "The older runs read \"close $5 or more\" on closes changed by every later split. A stock that later merged its shares stands too high in the past, one that later split stands too low.",
+      "rule": "Traded close = the saved close times every split factor in our price store dated after that day, up to the last saved day; a stock the store does not hold keeps its saved price and is counted. It replaces the close in the $5 line and nowhere else: the $20 million a day, the 30% jump, the bands, the swing, the trades, the costs, the periods and the bars are the older entries'.",
+      "runs": "Each study (1) as published, which must give back the published figures to the last digit on the kept files, or the difference is reported, and (2) with the rule above.",
+      "part1": "After a tight band, how much larger the move over 5, 10 and 20 sessions is than for stocks of the same recent swing (mean difference D with its t, and the ratio), in the first and the held-out period.",
+      "part2": "Buying the break upward after a tight band, held 10 sessions: the gain against SPY after costs by weeks, with its t, against all such breaks.",
+      "part3": "The same break on 1.5 times the usual volume, held 10 sessions.",
+      "secondProgram": "Written apart in another language, reading the raw charts and the splits itself. It takes nothing from the first. The draws of random stand-ins are in the first only.",
+      "agree": "The two agree when: the lists of stock-days that leave and that join, compared name by name, share at least 95 of 100 of all the names on either list; each D is within 0.002 and each ratio within 0.005; trades are within 1 in 100, each weekly gain within 0.03 points; each t within 0.15; and every bar both work out reads the same. If not, the difference is reported and neither is picked.",
+      "planted": "Three mistakes are put into the second program, one at a time, and each must break at least one limit above: the factors turned over (must break the lists), no cost, and a buy one session late. One that no limit catches is reported as a fault of this entry.",
+      "alreadyRead": "All these dates were judged by the older entries, so this is no fresh evidence. A bar cleared now that was not cleared before is not a new pass. A bar no longer cleared is said plainly wherever the pass is quoted.",
+      "expected": "Written first. 0.1% to 1.5% of stock-days leave, and 0.1% to 1.5% join, because stocks that later split are read too low on the saved prices. Part 1: every D moves by less than 0.01, every bar is still met: 97%. Part 2: still well behind SPY after costs in both periods, the weekly gain moves by less than 0.1 points: 90%. Part 3: the same, no edge: 95%.",
+      "mustAlsoReport": "Stock-days that leave and join; every figure whichever way it comes out.",
+      "unchanged": "The older entries, their verdicts, bars, dates and stored files, the live squeeze list and every live record. No outcome of an open test is read.",
+      "limits": "Today's listings only: failed companies are missing. A split the store does not list stays wrong. Closes only.",
+      "display": "Where a page gives one of these past figures, the older one and this one stand together.",
+      "multipleTesting": "No new cell: dates already judged, the same rules.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-tests3d-bollinger-squeeze-tests-on-traded-prices'.",
+      "entered": "2026-12-31 by the tests3-d builder, alone in its commit."
     }
   ]
 }
