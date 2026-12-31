@@ -20574,6 +20574,39 @@
       "kill": "A changed definition is a new dated entry. Nothing found: the page says so, and no further cut of these same events is tried.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-earn7-do-turns-pay'.",
       "entered": "2026-12-31 by the earn7 builder."
+    },
+    {
+      "id": "2026-12-31-card3-coin-bet-places",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T03:24Z",
+      "family": "card3-2026-12-31",
+      "strategyMap": "rule",
+      "planItem": "Round card3, item 1: a fixed place in the present readings for the open Bitcoin and Ether bets that can have a card. Entered before its code and before its switch is on. No rule for a card, no limit, bar, cell, judge date or grade changes.",
+      "expected": "Written first. The number of coin bets left out because our price of the bet was too old falls from about half of those looked at to under a third. More of them end as 'too dear' or 'thin' instead. Cards stay rare: most days none or one. No card and no gain is promised.",
+      "amends": "Which listings the regular gap check asks about. The older entries 2026-12-30-kpm156-outside-chance-reading-places and 2026-12-30-kpm2-reading-plan are not touched: their places and their weights stay.",
+      "defect": "A dry count on 2026-12-31 at 03:11 UTC looked at 182 coin bets and made no card. For 93 our price of the bet was over 15 minutes old or over 10 minutes from the coin's price. The lists are read in turns, hours apart; the re-read of the most traded markets runs in the first minutes of the half hour, and the coin's price is stored about minute 10.",
+      "rule": "While the switch is on, the regular gap check (the collector's own, about minute 9 of the half hour) fills the empty places of requests it sends anyway: the one to Kalshi and the one to Polymarket about the pairs across the two exchanges, and the one to Kalshi about ladders. Each holds at most 60 names of its own and room for 100. The names added are the open Bitcoin and Ether questions our own coin chance already covers, with 8 to 24 hours left, none known to be over; the most open ones first, by our own chance (p times one less p). The Polymarket names join the one request for order books as well, because Polymarket's list gives no size and a bet with no known size can have no card.",
+      "requests": "None added. No request is sent that would not have been sent, none asks for more than 100 names. When the gap check sends no such request, no coin bet is read. A check that a visitor's click starts adds none.",
+      "whosePlace": "Nobody's. The places were empty. The gap check's own names stand first and are asked as before.",
+      "notAffected": "The added quotes are kept in one value of their own that only the coin cards read. They are not written to bets, bet_snaps, the pair re-read's or the reading plan's quotes, the gaps kept or the gap record, so no board, no list and no running record reads another figure. The record of coin cards (2026-12-31-card1-coin-cards-forward) keeps its rule for a card word for word; the prices that rule asks for are there more often.",
+      "storage": "One stored value, replaced at each run; at most 180 quotes. Turned off, it is deleted.",
+      "effective": "Runs while its switch is on. Off when the code is deployed.",
+      "lookahead": "None: each quote carries the moment it was read.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card3-coin-bet-places': descriptive record."
+    },
+    {
+      "id": "2026-12-31-card3-long-waits-last",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T03:24Z",
+      "family": "card3-2026-12-31",
+      "strategyMap": "rule",
+      "planItem": "Round card3, item 4: lock-ins and BUYs across the two exchanges that tie money up for years say so in plain words and stand after those that settle soon. Entered before its code.",
+      "describes": "DESCRIPTIVE, no pass or fail: an order and words, on what a visitor sees only.",
+      "defect": "Version 2 of the outside view lists about 28 lock-ins on the 2028 Democratic nominee at the top, each a gain of about a cent or less on a dollar. They are ranked by the gain and nothing says that the money is away until 2028.",
+      "rule": "A set that locks in money, or a BUY that rests on two bets bought together, whose last leg settles more than 90 days from now stands after every other row that promises a gain in the same list. In Best bets, in version 2 of the outside view and in the lists of BUYs that is every other row; in the list of all questions on both exchanges it is every question with a gap left after fees, and the questions with none follow. Among themselves both groups keep the order they had. An order a visitor picks (by closing day, by money traded and so on) stays as picked. One whose settling day we do not know stands after those that settle within 90 days and before the long ones, and says that we do not know the day. Each row says how much $100 becomes after fees, the year or month it is paid, and the gain a year as a plain share: gain divided by years. Ninety days is a round number chosen for reading; it was not fitted to any result.",
+      "notAffected": "No BUY is made, dropped, hidden or renamed. The lists as stored, their rank, the daily record of the first rows and every running record keep the older order. A row's place in the record is therefore the one it was made with, not always the one a visitor saw.",
+      "multipleTesting": "No tested part.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card3-long-waits-last': descriptive record."
     }
   ]
 }
