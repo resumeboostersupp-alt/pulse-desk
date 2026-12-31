@@ -13,6 +13,7 @@
 // /api/collect?only=audit1&family=screener, inputs.records; the Best buys record writes its first after the 12-22
 // close; the laggard list's first is 2027-01-04, as its record says). Pure: the pages, the tools and the tests run it.
 import { learn8Bases } from "./learn/learn8-arms.ts";
+import { cardTraded } from "./tests3/round3c.ts";
 import { nextSession } from "./nyse-calendar.ts";
 import { ratingWords, recordFor, type Board, type Call } from "./rating-words.ts";
 import type { Verdict } from "./test-ledger.ts";
@@ -79,7 +80,7 @@ export function historyClause(board: StockBoard, call: Call, strong = false, bas
   const way = call === "sell" ? "trailed SPY" : "beat SPY";
   const clear = x.gapT != null && Math.abs(x.gapT) >= 2 && (x.hit > x.base);
   const scan = board === "stocks-wide" ? " on $1B+ stocks" : "";
-  return `on past dates${scan} (${String(x.from).slice(0, 7)} to ${String(x.to).slice(0, 7)}, today's listings only) its calls ${way} after costs over ${h} sessions ${pc(x.hit)} of the time, any stock ${pc(x.base)}${clear ? " (a gap on past dates, overlapping windows; not a verdict)" : ": no edge shown"}`;
+  return `on past dates${scan} (${String(x.from).slice(0, 7)} to ${String(x.to).slice(0, 7)}, today's listings only) its calls ${way} after costs over ${h} sessions ${pc(x.hit)} of the time, any stock ${pc(x.base)}${clear ? " (a gap on past dates, overlapping windows; not a verdict)" : ": no edge shown"} (${name === "likely laggard" ? "not comparable with a rerun on today's list, which holds many bond funds" : cardTraded(rating, h) ?? "not run again"})`;
 }
 
 /**

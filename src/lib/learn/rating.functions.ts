@@ -31,6 +31,7 @@ export const loadModelRating = createServerFn({ method: "POST" })
     const empty: ModelRatingAnswer = { symbol: data.symbol, day: null, rating: null, heldBack: null, heldBackWhy: null, chance20: null, chance5: null, details: [], forwardId: WL_FORWARD_ID, unavailable: null };
     try {
       const [{ wlResults }, R, W, { baseFor }] = await Promise.all([import("@/lib/learn/wl-model-results"), import("@/lib/learn/ratings.server"), import("@/lib/learn/wl-model"), import("@/lib/learn/learn8-arms")]);
+      const { modelTraded } = await import("@/lib/tests3/round3c");
       if (!wlResults || wlResults.smoke) return { ...empty, unavailable: "The model's history run is not in this build yet." };
       if (!kept || Date.now() - kept.at > KEEP_MS) {
         const { getSql } = await import("@/lib/db");
@@ -55,6 +56,7 @@ export const loadModelRating = createServerFn({ method: "POST" })
         if (band.failsIn.length) details.push(`Under 50% in: ${band.failsIn.join(", ")}.`);
       } else details.push(`HOLD: the chance is not far enough from the middle for a call that held up in held-out tests (${range}). Calls are made only where they did.`);
       details.push(`Whole model, held-out ${range} (${rep.dates} dates, n=${rep.n.toLocaleString("en-US")}): AUC ${rep.auc?.toFixed(3) ?? "–"}; top tenth minus bottom tenth ${pct(rep.spreadAfterCosts.mean)} per 20 sessions after costs (t ${rep.spreadAfterCosts.t?.toFixed(1) ?? "–"}) — ${rep.spreadAboveCosts ? "above costs" : "NOT above costs"}.`);
+      details.push(...modelTraded(held ?? shown));
       details.push(`Trained on ${wlResults.data.stocks.toLocaleString("en-US")} of today's listed stocks (survivors only), ${wlResults.data.from} to ${wlResults.data.to}; chances are calibrated; cuts chosen on ${h20.selection.from} to ${h20.selection.to}, before the dates above. Model ${wlResults.version} (${h20.chosen}).`);
       details.push(`Live record: not tested yet (${WL_FORWARD_ID}); every rating from ${view.day} on is recorded and graded 20 sessions later.`);
       // The chance itself is shown only when the model passed its held-out test (spread above costs, AUC above 0.5,

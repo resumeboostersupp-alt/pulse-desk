@@ -21,6 +21,7 @@ import { squeezeV3History } from "@/lib/squeeze-v3-results";
 import { costLine, wilsonRange } from "@/lib/trade-cost";
 import { AMBER } from "@/components/growth-row";
 import { TodayContextLine, useTodayContext, type ContextRead } from "@/components/today-context-line";
+import { INPUTS_TRADED, MOVES_TRADED } from "@/lib/tests3/round3c";
 import { ClosesOnlyFold } from "@/components/explosive-closes-fold";
 import { useSqueezeMap } from "@/components/squeeze-watch";
 import { SymbolCatalystTypeChip } from "@/components/catalyst-id-chips";
@@ -266,6 +267,7 @@ export function ExplosiveToday({ onOpen }: { onOpen?: OpenStock }) {
         <Fold summary="How this is made" hint="the tests behind the chance and the scorecard" className="mt-2 rounded-lg border border-border">
           <div className="space-y-1.5 text-xs">
             <p title={explosive4Stocks.answer}>The chance: register {STOCKS_ID}. {explosive4Stocks.headline}</p>
+            <p data-testid="moves-traded">{MOVES_TRADED}</p>
             <p>{testedOn("big-move", view.rows.length).full}</p>
             {VOL ? <p>How much is volatility: the model's miss score (Brier, lower is better) was {VOL.model.toFixed(4)} against {VOL.base.toFixed(4)} for always saying the average; recent swings alone scored {VOL.vol.toFixed(4)}, which is {Math.round(VOL.share * 100)}% of the model's gain.</p> : null}
             {AUDIT ? <p title={`Register ${AUDIT_ID}: diagnostic, published either way`}>{AUDIT.topTen} {AUDIT.relative}</p> : null}
@@ -273,6 +275,7 @@ export function ExplosiveToday({ onOpen }: { onOpen?: OpenStock }) {
             {CONTRACTION_LINE ? <p>{CONTRACTION_LINE}</p> : null}
             {ABLATION ? <p data-testid="ablation-earn">{ABLATION.earn}</p> : null}
             {ABLATION ? <p data-testid="ablation-short">{ABLATION.short}</p> : null}
+            <p>{INPUTS_TRADED}</p>
             <p>The model's own live record: register {FORWARD_ID}. The top-10 scorecard: register {TOP_ID}. The rules every later version must follow (a fixed number of tries, new months only, stricter bars for anything signed): register {RULES_ID}.</p>
             <p className="text-muted">Tested on stocks still listed today, so companies that failed are missing from the history. Size, not direction. A list of past patterns, not advice; no orders, no sizing.</p>
           </div>

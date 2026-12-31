@@ -43,8 +43,8 @@ test("the check can fail: a new study with an average, opened by a page, is caug
   assert.deepEqual(plant('import { r } from "@/lib/new-results";', 'export const r = {"n": 3};'), []);
 });
 
-/** Counted on 2026-12-29 (40) and after tests3 (36). A study may leave this list when its figures are measured on traded prices; none may join it. */
-const KNOWN = 36;
+/** Counted on 2026-12-29 (40) and after tests3 (36, then 29). A study may leave this list when its figures are measured on traded prices; none may join it. */
+const KNOWN = 29;
 test("no new study chooses or charges stocks by a price level that later splits have moved", () => {
   assert.ok(TO_MEASURE.length <= KNOWN, `${TO_MEASURE.length} studies: choose on the price as it traded (the learn export's split factors, as scripts/buys5.mjs does)`);
 });

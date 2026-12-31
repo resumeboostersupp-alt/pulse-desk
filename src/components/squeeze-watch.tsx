@@ -11,6 +11,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadSqueezeForStock, loadSqueezeWatchView, type SqueezeLoad, type SqueezeStockLoad, type SqueezeViewRow } from "@/lib/squeeze.functions";
 import { squeezeHistory } from "@/lib/squeeze-results";
 import { squeezeV2History } from "@/lib/squeeze-v2-results";
+import { SQUEEZE_TRADED } from "@/lib/tests3/round3c";
 import { squeezeRebuiltHistory } from "@/lib/squeeze-rebuilt-results";
 import { squeezeV3History } from "@/lib/squeeze-v3-results";
 import { BOTH_WAYS, V3_FORWARD_ID, V3_HISTORY_ID, v3Reading, v3UpChance, type V3Tally } from "@/lib/squeeze-v3";
@@ -699,6 +700,7 @@ function V2Findings() {
     <div className="space-y-2">
       <p>{h.headline}</p>
       <p className="text-muted">{h.answer}</p>
+      <p>{SQUEEZE_TRADED}</p>
       <div className="overflow-x-auto">
         <table className="first-frozen w-full min-w-[860px] text-left text-xs">
           <thead className="text-muted">

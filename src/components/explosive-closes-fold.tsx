@@ -6,6 +6,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadExplosiveCloses, type ClosesLoad } from "@/lib/explosive-closes.functions";
 import { CLOSES_FIRST_DAY, CLOSES_ID, tallyLine } from "@/lib/explosive-closes";
 import { explosiveClosesOnly } from "@/lib/explosive-closes-results";
+import { CLOSES_TRADED } from "@/lib/tests3/round3c";
 import { inHundred } from "@/lib/explosive4";
 import { Fold } from "@/components/ui/fold";
 import { Pill } from "@/components/ui/pill";
@@ -49,7 +50,7 @@ function Body() {
         </>
       ) : null}
       <p className="text-muted" title={`Register ${CLOSES_ID}. Fit on history, not this version's test.`}>
-        Fit on history (not its test): on {H.rows.toLocaleString("en-US")} held-out stock-days from {H.judgedFrom}, its top tenth moved 25% {pc(H.closes.top10Rate)} of the time, against {pc(H.full.top10Rate)} for the full model and {pc(H.swingsAlone.top10Rate)} for recent swings alone; any stock {pc(H.closes.rate)}.
+        Fit on history (not its test): on {H.rows.toLocaleString("en-US")} held-out stock-days from {H.judgedFrom}, its top tenth moved 25% {pc(H.closes.top10Rate)} of the time, against {pc(H.full.top10Rate)} for the full model and {pc(H.swingsAlone.top10Rate)} for recent swings alone; any stock {pc(H.closes.rate)}. {CLOSES_TRADED}
         Two checks with made-up inputs found nothing. Stocks that failed are missing from that history.
       </p>
     </div>
