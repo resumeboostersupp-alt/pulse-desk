@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-kpm156-party-source-read",
- "entries": 782,
- "strategies": 369,
+ "upTo": "2026-12-30-kpm158-coins-own-chance-buy-shown",
+ "entries": 785,
+ "strategies": 371,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 7,
   "described": 103,
-  "rule": 194
+  "rule": 195
  },
  "counts": {
   "passed": 22,
@@ -10059,6 +10059,21 @@
      "2026-12-26-bp4-btc15-exchange-quote-forward",
      "score",
      "running"
+    ],
+    [
+     "2026-12-30-kpm158-coins-own-chance-history",
+     "score",
+     "passed"
+    ],
+    [
+     "2026-12-30-kpm158-coins-own-chance-forward",
+     "after",
+     "running"
+    ],
+    [
+     "2026-12-30-kpm158-coins-own-chance-forward",
+     "score",
+     "running"
     ]
    ]
   },
@@ -10130,6 +10145,21 @@
     ],
     [
      "2026-12-23-models8-challengers-forward",
+     "score",
+     "running"
+    ],
+    [
+     "2026-12-30-kpm158-coins-own-chance-history",
+     "score",
+     "passed"
+    ],
+    [
+     "2026-12-30-kpm158-coins-own-chance-forward",
+     "after",
+     "running"
+    ],
+    [
+     "2026-12-30-kpm158-coins-own-chance-forward",
      "score",
      "running"
     ]

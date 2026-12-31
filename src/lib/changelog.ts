@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Our own chance for daily Bitcoin and Ether bets",
+    changes: [
+      { kind: "feature", text: "Bets on where Bitcoin or Ether ends at a set time can now show our own chance, worked out only from the coin's past prices. It is marked untested, and it changes no call." },
+      { kind: "model", text: "Our coin chance was tested on 140 days it had not seen. With up to a day left it missed by less than a plain bell curve, near the price and far from it. It has not been shown to beat the price of a bet." },
+      { kind: "data", text: "Once per question, 12 to 15 hours before it settles, our coin chance is kept beside the exchange's price. The first answer is due on 20 April 2027." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Why a board has no BUY, and newer chances",
     changes: [
       { kind: "fix", text: "A board with no BUY now says why, with the counts: how many prices are fresh, how many have an outside chance, and how close the best pair comes." },

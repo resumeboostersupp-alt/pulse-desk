@@ -1,6 +1,6 @@
 {
- "upTo": "2026-12-30-kpm156-party-source-read",
- "onTheMap": 369,
+ "upTo": "2026-12-30-kpm158-coins-own-chance-buy-shown",
+ "onTheMap": 371,
  "markets": [
   {
    "id": "large",
@@ -3732,11 +3732,11 @@
    "unused": "Past days: none that a buyer's price can be put to. New days come every day.",
    "next": "The live record is the only honest way on. Spend the round on making each record long enough to end.",
    "count": {
-    "size": 0,
+    "size": 1,
     "fair": 18,
     "fragile": 1,
     "unfair": 8,
-    "live": 43,
+    "live": 44,
     "notrun": 10
    },
    "strategies": [
@@ -4197,6 +4197,16 @@
     ],
     [
      "2026-12-24-weak4-gas-rbob-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-30-kpm158-coins-own-chance-history",
+     "size",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-30-kpm158-coins-own-chance-forward",
      "live",
      "Our own forecast against the price"
     ],
