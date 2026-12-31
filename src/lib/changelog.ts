@@ -8,6 +8,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-31",
+    title: "Why a board has no BUY, and newer chances",
+    changes: [
+      { kind: "fix", text: "A board with no BUY now says why, with the counts: how many prices are fresh, how many have an outside chance, and how close the best pair comes." },
+      { kind: "fix", text: "The Both board shows every question listed on both exchanges, not only the heavily traded ones." },
+      { kind: "fix", text: "Outside figures are now matched to every open question in turn. Before, the less traded ones were never reached and old figures stayed." },
+      { kind: "fix", text: "Polymarket's rule on the 2028 nominees names the party as its source. We now read it, so these questions can be compared with Kalshi's." },
+      { kind: "data", text: "We now keep how each PredictIt figure was made: from a two-sided quote, or from a last trade that can be days old." },
+      { kind: "model", text: "A second version of the outside view sets the newest chance beside the newest price. It is untested, off for now, and has its own forward record." },
+    ],
+  },
+  {
     date: "2026-12-30",
     title: "Our own chance for football and hockey games",
     changes: [

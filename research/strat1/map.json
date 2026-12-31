@@ -1,6 +1,6 @@
 {
- "upTo": "2026-12-30-algo29-before-start-nfl-forward",
- "onTheMap": 368,
+ "upTo": "2026-12-30-kpm156-party-source-read",
+ "onTheMap": 369,
  "markets": [
   {
    "id": "large",
@@ -3736,7 +3736,7 @@
     "fair": 18,
     "fragile": 1,
     "unfair": 8,
-    "live": 42,
+    "live": 43,
     "notrun": 10
    },
    "strategies": [
@@ -4171,6 +4171,11 @@
      "An outside source against the price"
     ],
     [
+     "2026-12-30-kpm156-outside-view-v2-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
      "2026-12-02-gas-weekly-3day",
      "notrun",
      "Our own forecast against the price"
@@ -4225,7 +4230,7 @@
     "fair": 17,
     "fragile": 1,
     "unfair": 7,
-    "live": 33,
+    "live": 34,
     "notrun": 5
    },
    "strategies": [
@@ -4564,6 +4569,11 @@
      "An outside source against the price"
     ],
     [
+     "2026-12-30-kpm156-outside-view-v2-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
      "2026-12-08-s4-global-temperature",
      "notrun",
      "Our own forecast against the price"
@@ -4616,7 +4626,7 @@
     "fair": 18,
     "fragile": 2,
     "unfair": 9,
-    "live": 61,
+    "live": 62,
     "notrun": 7
    },
    "strategies": [
@@ -5064,6 +5074,11 @@
      "An outside source against the price"
     ],
     [
+     "2026-12-30-kpm156-outside-view-v2-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
      "2026-12-02-props-sportsbook-line",
      "live",
      "An outside source against the price"
@@ -5195,7 +5210,7 @@
     "fair": 10,
     "fragile": 4,
     "unfair": 5,
-    "live": 51,
+    "live": 52,
     "notrun": 11
    },
    "strategies": [
@@ -5557,6 +5572,11 @@
     ],
     [
      "2026-12-22-outside3-disagreement",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-30-kpm156-outside-view-v2-forward",
      "live",
      "An outside source against the price"
     ],
