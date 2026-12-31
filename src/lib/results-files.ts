@@ -137,6 +137,7 @@ export const RESULTS_FILES: Record<string, () => Promise<Record<string, unknown>
   "src/lib/swing-results.ts": () => import("./swing-results.ts"),
   "src/lib/swing2-results.ts": () => import("./swing2-results.ts"),
   "src/lib/swing-size-results.ts": () => import("./swing-size-results.ts"),
+  "src/lib/algo30/devig-results.ts": () => import("./algo30/devig-results.ts"),
   "src/lib/swing-within-results.ts": () => import("./swing-within-results.ts"),
   "src/lib/swing-within-v2-results.ts": () => import("./swing-within-v2-results.ts"),
   "src/lib/trend-age-results.ts": () => import("./trend-age-results.ts"),

@@ -246,6 +246,7 @@ import { weatherPick } from "@/lib/weather-pick-results";
 import { ReadAt } from "@/components/ui/read-at";
 import { EconomyExtras } from "@/components/economy-extras";
 import { EconLead, MacroLead, RegisterLead } from "@/components/proof-tabs";
+import { Standing } from "@/components/standing";
 import { WideTable } from "@/components/ui/wide-table";
 import { WeatherOutlooks } from "@/components/weather-outlooks";
 import { PoliticsLead, WeatherLead } from "@/components/bet-tab-leads";
@@ -4596,6 +4597,7 @@ function Report({ record, screener, nfl, checkedAt }: { record: RecordResult | n
         </p>
       </section>
       <ViewBar />
+      <View k="register"><Standing /></View>
       <View k="register"><RegisterLead /></View>
       {/* tabs11: moved here from Track record, so "Every test ... on the Tests tab" (Bets) lands on the edge table it names. */}
       <View k="edge"><PmEdgeTable /></View>

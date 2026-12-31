@@ -27,7 +27,7 @@ export async function build(entries = read("research/register.json").entries, ha
   const kinds = new Map(), kindOf = async (id) => {
     if (kinds.has(id)) return kinds.get(id);
     const call = audit.get(id), verdict = (await verdictFor(id, entries)).verdict;
-    const k = FAIR_SINCE.has(id) || call === "fair test and failed" || (call !== "not a fair test" && call !== "fragile pass" && verdict === "did not pass") ? "fair" : call === "pass that holds, not about profit" || NO_PRICE_SINCE.has(id) ? "size" : call === "fragile pass" ? "fragile" : call === "not a fair test" || verdict === "too few to tell" ? "unfair" : verdict === "running" ? "live" : verdict === "not yet run" ? "notrun" : `? ${verdict}`;
+    const k = FAIR_SINCE.has(id) || call === "fair test and failed" || (call !== "not a fair test" && call !== "fragile pass" && verdict === "did not pass") ? "fair" : call === "pass that holds, not about profit" || NO_PRICE_SINCE.has(id) ? "size" : call === "fragile pass" ? "fragile" : call === "not a fair test" || verdict === "too few to tell" ? "unfair" : verdict === "running" ? "live" : verdict === "not yet run" || verdict === "will not be run" ? "notrun" : `? ${verdict}`;
     if (k.startsWith("?")) wrong.push(`${id}: no word for the verdict ${verdict}`);
     kinds.set(id, k); return k;
   };

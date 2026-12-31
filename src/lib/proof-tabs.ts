@@ -148,7 +148,7 @@ export function ledgerSentence(c: LedgerCounts): string {
     `${c.failed} did not pass`,
     c.tooFew ? `${c.tooFew} had too few cases to tell` : "",
     c.open ? `${c.open} ${c.open === 1 ? "is" : "are"} still collecting or not yet run` : "",
-    c.other ? `${c.other} ${c.other === 1 ? "is" : "are"} void, withdrawn or a plain record` : "",
+    c.other ? `${c.other} ${c.other === 1 ? "is" : "are"} void, withdrawn, closed or a plain record` : "",
   ].filter(Boolean);
   return `Of ${c.total} tests written down before their data was read, ${bits.slice(0, -1).join(", ")}${bits.length > 1 ? " and " : ""}${bits[bits.length - 1]}.`;
 }

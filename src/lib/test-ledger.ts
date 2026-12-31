@@ -25,17 +25,19 @@ export const BP9_LATE_NEWS_ENTRY = { id: "2026-12-27-bp9-props-late-news-worth-f
  * so it decided nothing. withdrawn: a later register entry found a fault in its measure and withdrew its result.
  * descriptive record: published whatever it shows, with no pass or fail. running: a forward record that fills over
  * time in the database. not yet run: written down in advance, with no results file and no forward record yet.
+ * will not be run: closed by a later dated entry because what it needs is not held; neither a pass nor a fail, and it still
+ * counts as a try wherever tests are corrected for how many were tried (algo30).
  * see results file: the file alone cannot settle the rule (or could not be read).
  */
-export type Verdict = "passed" | "passed in part" | "did not pass" | "too few to tell" | "void" | "withdrawn" | "descriptive record" | "running" | "not yet run" | "see results file";
+export type Verdict = "passed" | "passed in part" | "did not pass" | "too few to tell" | "void" | "withdrawn" | "descriptive record" | "running" | "not yet run" | "will not be run" | "see results file";
 
-export const VERDICTS: readonly Verdict[] = ["passed", "passed in part", "did not pass", "too few to tell", "void", "withdrawn", "descriptive record", "running", "not yet run", "see results file"];
+export const VERDICTS: readonly Verdict[] = ["passed", "passed in part", "did not pass", "too few to tell", "void", "withdrawn", "descriptive record", "running", "not yet run", "will not be run", "see results file"];
 
 /**
  * The one comparison every page makes of a verdict: which pass-or-fail state it is in. "open": nothing is decided yet
  * (a forward record running, a test not yet run, or a file that cannot settle it). Pages bucket and count by this.
  */
-export type VerdictState = "pass" | "part" | "fail" | "too few" | "void" | "record" | "open";
+export type VerdictState = "pass" | "part" | "fail" | "too few" | "void" | "record" | "open" | "closed";
 export const VERDICT_STATE: Record<Verdict, VerdictState> = {
   passed: "pass",
   "passed in part": "part",
@@ -46,6 +48,7 @@ export const VERDICT_STATE: Record<Verdict, VerdictState> = {
   "descriptive record": "record",
   running: "open",
   "not yet run": "open",
+  "will not be run": "closed",
   "see results file": "open",
 };
 /** A verdict's state; anything that is not a known verdict is "open" (decided nothing that a page may count). */
@@ -169,6 +172,19 @@ function yearlySources(id: string, exportName: "worldBankFxResults" | "owidCommo
 /** A test written down but not yet run: it has no results file and no forward record yet, so it decides nothing. */
 function notYetRun(id: string): LedgerSource {
   return { file: null, exportName: null, fields: [], read: async () => ({ registerId: id, verdict: "not yet run", said: "Written down in advance; not yet run." }) };
+}
+
+/** A test a later dated entry closed without a run (its `closed` list names this id and says why). Without such an entry it reads "not yet run". */
+function willNotBeRun(id: string): LedgerSource {
+  return {
+    file: null,
+    exportName: null,
+    fields: [],
+    read: async (register) => {
+      const by = register.flatMap((e) => (Array.isArray(e.closed) ? (e.closed as Array<{ id?: unknown; why?: unknown }>).filter((c) => c?.id === id).map((c) => ({ day: String(e.registered ?? ""), why: String(c.why ?? "") })) : []))[0];
+      return by ? { registerId: id, verdict: "will not be run", said: `Closed on ${by.day} without a run: neither a pass nor a fail. ${by.why}` } : { registerId: id, verdict: "not yet run", said: "Written down in advance; not yet run." };
+    },
+  };
 }
 
 /** A test whose result a later register entry withdrew; the withdrawing entry is found by its faultFound naming this id. */
@@ -1164,7 +1180,7 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-08-sig-06-iv-spread": { ...notYetRun("2026-12-08-sig-06-iv-spread"), name: "Whether stocks whose call options are dear against their puts beat those where puts are dear" },
   "2026-12-08-sig-08-longshot-by-category-horizon": { ...notYetRun("2026-12-08-sig-08-longshot-by-category-horizon"), name: "Whether correcting Kalshi prices for long-shot bias, by category and horizon, beats the raw price" },
   "2026-12-08-sig-09-pre2001-osap-composite": models4Signal("sig-09", "Whether a composite of stock factors that held before 2001 still beats the market after"),
-  "2026-12-12-devig-two-way-history": { ...notYetRun("2026-12-12-devig-two-way-history"), name: "Whether the power method of removing a bookmaker's margin beats plain scaling on two-way NFL moneylines" },
+  "2026-12-12-devig-two-way-history": { file: "src/lib/algo30/devig-results.ts", exportName: "devigTwoWay", fields: ["registerId", "verdict", "used", "logLoss.first.t", "logLoss.second.t"], name: "Whether the power method of removing a bookmaker's margin beats plain scaling on two-way NFL moneylines", read: async () => { const r = (await import("./algo30/devig-results.ts")).devigTwoWay; return { registerId: r.registerId, verdict: r.verdict, said: `${r.used.toLocaleString("en-US")} games, seasons ${r.seasons.join(" to ")}. The rule asked for t of 2 or more in both halves; it was ${r.logLoss.first.t.toFixed(2)} and ${r.logLoss.second.t.toFixed(2)}. The two ways differ by ${(r.meanDifference * 100).toFixed(1)} points on average. Two-way lines stay on plain scaling.` }; } },
   "2026-12-08-sig-11-opportunistic-insider-buys": { ...notYetRun("2026-12-08-sig-11-opportunistic-insider-buys"), name: "Whether insiders' out-of-routine buys are followed by higher returns" },
   "2026-12-08-sig-13-weather-intraday-observed": { ...notYetRun("2026-12-08-sig-13-weather-intraday-observed"), name: "Whether the day's observed temperatures so far beat the Kalshi price late in the day" },
   // Sources round 4 (family sources4-2026-12-08): forward only, written down before any outcome; none is scored yet.
@@ -1179,11 +1195,11 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-08-sig-15-vol-managed-exposure": familyResult("2026-12-08-sig-15-vol-managed-exposure", "sig15Results", "Whether holding less stock when recent swings are high gives a better return for the risk"),
   "2026-12-08-sig-16-implied-borrow": { ...notYetRun("2026-12-08-sig-16-implied-borrow"), name: "Whether stocks that options say are costly to borrow do worse" },
   "2026-12-08-sig-17-fx-carry": models4Signal("sig-17", "Whether high-interest currencies beat low-interest ones after costs"),
-  "2026-12-08-sig-18-commodity-basis": { ...notYetRun("2026-12-08-sig-18-commodity-basis"), name: "Whether commodities whose futures curve slopes down beat those whose curve slopes up" },
+  "2026-12-08-sig-18-commodity-basis": { ...willNotBeRun("2026-12-08-sig-18-commodity-basis"), name: "Whether commodities whose futures curve slopes down beat those whose curve slopes up" },
   "2026-12-08-sig-19-cot-hedging-pressure": models4Signal("sig-19", "Whether heavy producer hedging in the CFTC report says which way a future goes"),
-  "2026-12-08-sig-20-fed-futures-vs-kalshi": { ...notYetRun("2026-12-08-sig-20-fed-futures-vs-kalshi"), name: "Whether Fed funds futures beat Kalshi's price on the Fed's decision" },
+  "2026-12-08-sig-20-fed-futures-vs-kalshi": { ...willNotBeRun("2026-12-08-sig-20-fed-futures-vs-kalshi"), name: "Whether Fed funds futures beat Kalshi's price on the Fed's decision" },
   "2026-12-08-sig-21-stress-conditioned-ranges": { ...notYetRun("2026-12-08-sig-21-stress-conditioned-ranges"), name: "Whether widening the site's weekly price ranges on stressful days keeps them right as often as they say" },
-  "2026-12-08-sig-22-cpi-nowcast-vs-kalshi": { ...notYetRun("2026-12-08-sig-22-cpi-nowcast-vs-kalshi"), name: "Whether the Cleveland Fed's inflation nowcast beats Kalshi's price on the CPI print" },
+  "2026-12-08-sig-22-cpi-nowcast-vs-kalshi": { ...willNotBeRun("2026-12-08-sig-22-cpi-nowcast-vs-kalshi"), name: "Whether the Cleveland Fed's inflation nowcast beats Kalshi's price on the CPI print" },
   "2026-12-08-sig-23-crypto-threshold-options-implied": { ...notYetRun("2026-12-08-sig-23-crypto-threshold-options-implied"), name: "Whether coin options' chances beat Kalshi and Polymarket on coin price questions" },
   "2026-12-08-sig-25-country-etf-value-momentum": models4Signal("sig-25", "Whether cheap, rising country funds beat the average country fund"),
   // Squeeze-v3 (signals2 builder, research/squeeze3-design.md): which way a big mover goes, registered before any fit.
@@ -1420,7 +1436,7 @@ export const LEDGER: Record<string, LedgerSource> = {
       return { registerId: "2026-12-19-learn1-wl-challenger-a2-history", verdict: pass.length === hs.length ? "passed" : pass.length ? "passed in part" : "did not pass", said: `${pass.length ? "Passed on survivors only. " : ""}${said}. ${promoted.length ? `Promoted at ${promoted.join(" and ")} sessions, not live yet.` : "Not promoted: the champion keeps rating."}` };
     },
   },
-  "2026-12-19-learn1-wl-challenger-value-ranking": { ...notYetRun("2026-12-19-learn1-wl-challenger-value-ranking"), name: "The challengers' inputs ranked by expected predictive value before any result was read (checked against the measured importance)" },
+  "2026-12-19-learn1-wl-challenger-value-ranking": { file: null, exportName: null, fields: [], name: "The challengers' inputs ranked by expected predictive value before any result was read, set beside what was measured", read: async () => ({ registerId: "2026-12-19-learn1-wl-challenger-value-ranking", verdict: "descriptive record" as const, said: (await import("./algo30/value-ranking.ts")).rankingSaid() }) },
   "2026-12-19-learn1-wl-promotion-rule": { ...notYetRun("2026-12-19-learn1-wl-promotion-rule"), name: "The rule a challenger must meet to replace the winners and losers champion (pass, beat it on the same rows by t 2, survive Holm)" },
   "2026-12-19-learn1-wl-challenger-b-survivorship": { ...notYetRun("2026-12-19-learn1-wl-challenger-b-survivorship"), name: "How much testing on today's listed stocks flatters the winners and losers model (Tiingo sample with dead names; totals only)" },
   // learn2 (2026-12-19): the A2 rerun on the fixed export and the trade-less model, written down before any run.
@@ -2681,6 +2697,8 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-31-card7-nba-before-start-history": { file: "src/lib/card7/nba-before-start-results.ts", exportName: "nbaBeforeStart", name: "Our own chance for an NBA game before it starts", fields: ["registerId", "kinds.*.kind", "kinds.*.passes"], read: async () => { const { nbaBeforeStart: r } = await import("./card7/nba-before-start-results.ts"); return fromArms(r.registerId, r.kinds.map((k) => ({ label: k.kind, ok: k.passes })), "From past final scores, home and who played the day before: on six parts of past seasons kept aside, better than two plain chances, and a stated 60 came true about 60 times in 100. It does not know who is hurt, and it says nothing about beating a price."); } },
   "2026-12-31-card7-nba-before-start-forward": { file: null, exportName: null, fields: [], name: "Our own NBA chance, written down before each game, against the plain share of recent games", read: async () => ({ registerId: "2026-12-31-card7-nba-before-start-forward", verdict: "running" as const, said: "Off until switched on. A chance is written in the last three hours before a game, with the price at that time. Judged once on 2027-07-01 by final scores. Until then only counts are shown." }) },
   "2026-12-31-card7-nba-cards-forward": { file: null, exportName: null, fields: [], name: "Practice bets on the NBA cards: do they make money after fees", read: async () => ({ registerId: "2026-12-31-card7-nba-cards-forward", verdict: "running" as const, said: "Off until switched on. Every card is written down before its game, with the price and the practice amount. Judged once on 2028-07-01. Expected: it does not pass, because the price knows who is hurt and we do not. Until then only counts are shown." }) },
+  "2026-12-31-algo30-three-tests-will-not-be-run": { file: null, exportName: null, fields: [], name: "Three tests that will not be run, and why (it changes no rule or verdict)", read: async () => ({ registerId: "2026-12-31-algo30-three-tests-will-not-be-run", verdict: "descriptive record" as const, said: "Decided 2026-12-31. Each of the three needs figures the site does not hold and has no program. They are neither a pass nor a fail, and still count as tried wherever many tests are corrected for." }) },
+  "2026-12-31-algo30-devig-two-way-reading": { file: null, exportName: null, fields: [], name: "How the two-way margin test is read: which copy, which seasons, which order (written before its programs)", read: async () => ({ registerId: "2026-12-31-algo30-devig-two-way-reading", verdict: "descriptive record" as const, said: "Written 2026-12-31 before either program existed. It fixes what 2026-12-12-devig-two-way-history left open and changes none of its rules. Its answer is on that test." }) },
   "2026-12-31-kpm159-bet-card-rule": { file: null, exportName: null, fields: [], name: "Rule: which bets may have a card, what it says, and how the amount is worked out (no pass or fail)", read: async () => ({ registerId: "2026-12-31-kpm159-bet-card-rule", verdict: "descriptive record" as const, said: "A card names a side, the most to pay and a small amount. Only a chance that no running test forbids to show may have one: today hockey. Until a kind of card has passed its own test, the amount is out of a made-up $100 and real money reads $0." }) },
   "2026-12-31-kpm159-practice-cards-forward": { file: null, exportName: null, fields: [], name: "Practice bets on the cards, NHL: do they make money after fees", read: async () => ({ registerId: "2026-12-31-kpm159-practice-cards-forward", verdict: "running" as const, said: "Every card is written down before its event ends, with the price and the practice amount. Judged once on 2027-07-01, each kind on its own, on at least 100 games. Expected: it does not pass. Until then only counts are shown." }) },
   "2026-12-31-kpm157-shown-buys-forward": { file: null, exportName: null, fields: [], name: "BUYs exactly as shown on Kalshi and Polymarket, and the leans of Best bets below its first 20: do they make money after fees", read: async () => ({ registerId: "2026-12-31-kpm157-shown-buys-forward", verdict: "running" as const, said: "An older record keeps the first rule's BUYs, which are often not what the page shows. This one keeps what a visitor saw. Judged once on 2027-07-01, each kind on its own. Until then only counts are shown." }) },

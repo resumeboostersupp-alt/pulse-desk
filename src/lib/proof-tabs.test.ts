@@ -108,7 +108,7 @@ test("macro lead: no edge names the states on now and says none is a call; a pas
 test("register counts and sentence", () => {
   const c = ledgerCounts([{ verdict: "passed" }, { verdict: "did not pass" }, { verdict: "did not pass" }, { verdict: "running" }, { verdict: "passed in part" }, { verdict: "void" }, { verdict: "too few to tell" }]);
   assert.deepEqual(c, { total: 7, passed: 1, part: 1, failed: 2, tooFew: 1, open: 1, other: 1 });
-  assert.equal(ledgerSentence(c), "Of 7 tests written down before their data was read, 1 passed, 1 passed in part, 2 did not pass, 1 had too few cases to tell, 1 is still collecting or not yet run and 1 is void, withdrawn or a plain record.");
+  assert.equal(ledgerSentence(c), "Of 7 tests written down before their data was read, 1 passed, 1 passed in part, 2 did not pass, 1 had too few cases to tell, 1 is still collecting or not yet run and 1 is void, withdrawn, closed or a plain record.");
   assert.equal(ledgerSentence(ledgerCounts([{ verdict: "did not pass" }])), "Of 1 tests written down before their data was read, 0 passed and 1 did not pass.");
   assert.equal(ledgerSentence(ledgerCounts([])), "No registered test could be read.");
 });

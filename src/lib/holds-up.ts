@@ -55,7 +55,7 @@ export const HOLDS_UP: readonly HoldsUpEntry[] = [
   { id: "earnings-week-ranges", group: "size", point: 3, claim: "Weekly stock ranges break more often in earnings weeks", registerId: "2026-12-07-catalyst-range-coverage", live: null, caveat: "The widening it tried did not repair the range." },
   { id: "bb-squeeze-size", group: "size", point: 1, claim: "After a Bollinger squeeze, moves are bigger than for stocks equally quiet today", registerId: "2026-12-14-bb-squeeze-expansion-history", live: null, caveat: "Against the stock's own calm; not larger in plain size." },
   { id: "weather-correction", group: "price", point: 4, claim: "The per-station correction of the weather forecast, against the uncorrected forecast", registerId: "2026-12-02-weather-bias-correction", live: { test: "2026-12-14-weather-correction-cli-forward", what: "the corrected against the uncorrected chance", judged: "2027-04-07" }, caveat: "That past test read an older source of station readings, which the site no longer uses; the live test reads the current one. Still worse than the exchange's own price, on history and live: the price is shown first." },
-  { id: "devig", group: "price", point: 4, claim: "Taking a bookmaker's margin out of the odds by the power method", registerId: "2026-12-02-devig-method", live: null, caveat: "A very small gain, not in every league." },
+  { id: "devig", group: "price", point: 4, claim: "Taking a bookmaker's margin out of the odds by the power method", registerId: "2026-12-02-devig-method", live: null, caveat: "A very small gain, not in every league. On NFL games, which have two sides, it did not pass." },
 ];
 
 /** Words that make a claim about direction or return; a "holds up" claim may use none of them (holds-up.test.ts). */

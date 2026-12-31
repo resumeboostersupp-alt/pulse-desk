@@ -35,6 +35,7 @@ export function trustKindOfState(state: VerdictState, liveOpen = false): TrustKi
     case "fail": return "failed";
     case "too few": return "too-few";
     case "void": return "void";
+    case "closed":
     case "record":
     case "open": return "untested";
   }

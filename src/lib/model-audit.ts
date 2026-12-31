@@ -164,10 +164,10 @@ export const MODEL_AUDIT: readonly AuditRow[] = [
     registerIds: ["2026-12-08-bm-flags-sports-forward", "2026-12-02-outside-forward"],
     weaknesses: [
       {
-        kind: "calibration", severity: "medium", checked: AUDIT_DATE,
-        text: "Bookmaker lines for US games still have the margin removed by plain scaling, which shows long shots a little too likely. The method that passed the site's test (the power method) is used only for soccer lines and player props.",
+        kind: "calibration", severity: "low", checked: "algo30, 2026-12-31",
+        text: "Bookmaker lines for US games have the margin removed by plain scaling. The power method passed the site's test on soccer; on 5,280 past NFL games it was not better in both halves, so plain scaling stays for games with two sides.",
         evidence: "the-odds-api.ts proportional(), bookmaker-lines.ts fairChances(), nfl-game-model.ts marketChance(), sources4 college football: each is named \"margin removed proportionally\" in a registered procedure (2026-12-02-outside-forward, 2026-12-05/06 NFL entries, 2026-12-08-s4-cfb-reference), so the scored paths were left as they are. On a -300 / +250 line the two methods differ by about 1.2 points.",
-        fix: "Owner decision: the power method was tested on three-way soccer odds only. Either register a two-way test first, or show the power figure beside the scored one. Nothing rewired in this audit.",
+        fix: "Done: the two-way test (2026-12-12-devig-two-way-history) was run on 2026-12-31 and did not pass.",
       },
       {
         kind: "thin inputs", severity: "medium", checked: "betsmodel and graderfix reports, 2026-12-09",

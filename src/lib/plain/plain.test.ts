@@ -20,7 +20,7 @@ test("the owner's defaults are the ones shipped", () => {
 });
 
 test("every ledger verdict maps to one of the seven kinds, and none is upgraded", () => {
-  const want: Record<string, string> = { passed: "passed", "passed in part": "part", "did not pass": "failed", "too few to tell": "too-few", void: "void", withdrawn: "void", "descriptive record": "untested", running: "untested", "not yet run": "untested", "see results file": "untested" };
+  const want: Record<string, string> = { passed: "passed", "passed in part": "part", "did not pass": "failed", "too few to tell": "too-few", void: "void", withdrawn: "void", "descriptive record": "untested", running: "untested", "not yet run": "untested", "will not be run": "untested", "see results file": "untested" };
   for (const v of VERDICTS) assert.equal(trustKindOfVerdict(v), want[v], v);
   assert.equal(trustKindOfVerdict("passed", true), "passed-past");
   // A word the ledger does not know is never a pass.

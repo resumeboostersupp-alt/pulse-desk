@@ -270,7 +270,7 @@ export function registerView(entries: readonly RegisterLite[], verdicts: Readonl
     const v = verdicts.get(e.id);
     if (!v) continue;
     byVerdict[v.verdict] = (byVerdict[v.verdict] ?? 0) + 1;
-    if (v.state === "record") {
+    if (v.state === "record" || v.state === "closed") { // closed: neither judged nor waiting (algo30)
       records++;
       continue;
     }

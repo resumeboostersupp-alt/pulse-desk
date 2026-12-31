@@ -171,7 +171,7 @@ test("a word outside the list throws for the ledger and is simply not a match fo
 });
 
 test("verdictState covers every verdict, and a page's comparison is typed", () => {
-  for (const v of VERDICTS) assert.ok(["pass", "part", "fail", "too few", "void", "record", "open"].includes(verdictState(v)), v);
+  for (const v of VERDICTS) assert.ok(["pass", "part", "fail", "too few", "void", "record", "open", "closed"].includes(verdictState(v)), v);
   assert.equal(verdictState("not yet run"), "open");
   assert.equal(verdictState("running"), "open");
   assert.equal(verdictState("whatever"), "open");

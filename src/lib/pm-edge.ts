@@ -76,6 +76,7 @@ export function edgeWord(verdict: string, kind: PmTest["kind"]): EdgeWord {
       return "too few to tell";
     case "void":
     case "withdrawn":
+    case "will not be run":
       return "void";
     case "descriptive record":
       return "descriptive";

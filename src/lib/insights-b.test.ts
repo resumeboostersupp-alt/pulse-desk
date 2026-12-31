@@ -11,7 +11,7 @@ import { callScorecard } from "./call-scorecard.server.ts";
 import { lead, passedHeadline, passedTable, type TestLite } from "./passed-table.ts";
 import { HISTORY_FORWARD_ID, cellFigures, historyToday, holidayAfter, sessionInView } from "./history-today.ts";
 import { historyResults } from "./history-results.ts";
-import { DEVIG_TWO_WAY_TEST, fairPair, fairPairPower, powerBeside } from "./outside/espn.ts";
+import { fairPair } from "./outside/espn.ts";
 import { power } from "./bet-models/devig.ts";
 import { LEDGER, verdictFor, type RegisterEntry } from "./test-ledger.ts";
 import { PAUSE_KEYS } from "./source-watch.ts";
@@ -241,31 +241,19 @@ test("history today: the price readings need over five years of closes, leave ou
   assert.ok(isSession("2026-12-15") && nextSession("2026-12-15") === "2026-12-16");
 });
 
-// ------------------------------------------------------------------ the power-method figure beside the scored one
+// ------------------------------------------------------------------ the power-method figure that stood beside the scored one
 
-test("two-way de-vig: the power figure is beside, never in place; its test is registered and not yet run", async () => {
-  const plain = fairPair(-400, 300)!;
-  const pow = fairPairPower(-400, 300)!;
-  assert.ok(Math.abs(plain[0] + plain[1] - 1) < 1e-12 && Math.abs(pow[0] + pow[1] - 1) < 1e-9);
-  assert.ok(pow[0] > plain[0], "the power method takes more of the margin from the long shot");
-  assert.deepEqual(pow.map((x) => Math.round(x * 1e6)), power([1 / 0.8, 1 / 0.25])!.map((x) => Math.round(x * 1e6)));
-  const even = fairPairPower(-110, -110)!;
-  assert.ok(Math.abs(even[0] - 0.5) < 1e-9, "an even line is the same by both methods");
-  assert.equal(fairPairPower(null, 300), null);
-  assert.equal(fairPairPower(150, 150), null, "a book with no margin is left alone");
-  const pct = (x: number) => `${Math.round(x * 100)}%`;
-  const s = powerBeside(-400, 300, "Home", 0, pct);
-  assert.equal(s, ` By the power method the same lines give Home ${pct(pow[0])}; that method passed the site's test on three-way soccer odds only, and its test on two-way lines like these is written down and not yet run, so the first figure is the one the site scores.`);
-  assert.equal(powerBeside(null, 300, "Home", 0, pct), "");
-  const e = register.find((x) => x.id === DEVIG_TWO_WAY_TEST);
-  assert.ok(e && e.registered === "2026-12-12");
-  assert.match(String(e.passRule), /t >= 2\.0 in BOTH halves/);
-  assert.equal((await verdictFor(DEVIG_TWO_WAY_TEST, register)).verdict, "not yet run");
+test("two-way de-vig: its test did not pass, so the readers show the plain figure alone", async () => {
+  const id = "2026-12-12-devig-two-way-history";
+  const e = register.find((x) => x.id === id);
+  assert.match(String(e?.passRule), /on a fail they stay on plain scaling and the power figure shown beside it is taken down/);
+  assert.equal((await verdictFor(id, register)).verdict, "did not pass");
   assert.equal((await verdictFor("2026-12-02-devig-method", register)).verdict, "passed");
-  // The readers still score the plain figure: the sentence is appended after it.
-  for (const f of ["./outside/nfl-lines.ts", "./outside/basketball-model.ts", "./outside/mma.ts"]) {
+  const plain = fairPair(-400, 300)!;
+  assert.ok(Math.abs(plain[0] + plain[1] - 1) < 1e-12);
+  for (const f of ["./outside/nfl-lines.ts", "./outside/basketball-model.ts", "./outside/mma.ts", "./outside/espn.ts"]) {
     const src = readFileSync(new URL(f, import.meta.url), "utf8");
     assert.match(src, /fairPair\(/);
-    assert.match(src, /cut (is )?taken out\.\$\{[^`]*powerBeside\(/, `${f}: the power sentence follows the plain one`);
+    assert.doesNotMatch(src, /powerBeside|fairPairPower|By the power method/, f);
   }
 });

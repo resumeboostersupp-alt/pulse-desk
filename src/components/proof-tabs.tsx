@@ -292,7 +292,7 @@ export function RegisterLead({ forModel = false, given }: { forModel?: boolean; 
       </p>
       {passed.length > 0 ? (
         <div className="mt-1 max-w-[70ch] text-xs text-muted">
-          Passed outright, newest first:
+          Passed outright on past days, newest first (most show a better chance or the size of a move, not a gain after costs):
           <ul className="mt-1 list-disc space-y-0.5 pl-4">
             {passed.slice(0, SHOW).map((t) => (
               <li key={t.id}>
