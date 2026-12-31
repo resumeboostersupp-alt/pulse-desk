@@ -154,7 +154,8 @@ test("pacer counts: a route's end writes the exchanges' counts even within a min
     if (text.includes("insert into kv") && String(params?.[0] ?? "").startsWith(COUNTS_KEY_PREFIX)) writes.push(String(params?.[1]));
     return [];
   } };
-  const now = Date.now();
+  // The counts are kept by ten minutes: a start inside one, never at its end, or the second request falls into the next (a red run at 12:50:00).
+  const now = Math.floor(Date.now() / 600_000) * 600_000 + 1000;
   count("api.elections.kalshi.com", "other", "sent", now, "/markets/*/orderbook");
   await flushCounts(sql, now);
   assert.equal(writes.length, 1, "the pacer's own first flush");

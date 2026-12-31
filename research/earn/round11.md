@@ -108,6 +108,9 @@ Storage: under 1 MB in the key store.
 - A changed yearly report may hold only other parts, not new figures. The page says we did not check.
 - The second part of the brief (keep sentences that name another company) was not begun: it needs a table and changes the report reader.
 
+- The first CI run was red for a test that is not of this round: the exchange pacer's (`src/lib/e2e4/e2e4.test.ts`) counts two requests a second
+  apart and failed because the run crossed 12:50:00, the end of a ten-minute span. Its start now always lies inside one.
+
 ## Changelog lines
 
 - feature: Stock pages can show "Signs of trouble in its papers": a report announced late, old figures taken back, or cash running low. Each has its date, a link and what came afterwards, with the good trends beside it. It is off for now.
