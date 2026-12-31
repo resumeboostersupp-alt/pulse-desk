@@ -19,9 +19,9 @@ const GROUPS: ReadonlyArray<{ why: readonly Why[]; say: (n: number) => string }>
 
 export const agoWords = (at: string, now: number): string => { const m = Math.floor((now - Date.parse(at)) / MIN); return m < 1 ? "just now" : `${m} ${are(m, "minute", "minutes")} ago`; };
 
-/** "We checked 182 coin bets 12 minutes ago. 14 cost more than we think they are worth, and for 93 our prices were too old. The other 75 failed our other checks." */
+/** "We checked 182 Bitcoin and Ether bets 12 minutes ago. 14 cost more than we think they are worth, and for 93 our prices were too old. The other 75 failed our other checks." */
 export function lookedWords(l: Look, noun: string, now: number): string {
-  const n = l.checked, first = `We checked ${n} ${noun} ${are(n, "bet", "bets")} ${agoWords(l.at, now)}.`;
+  const n = l.checked, first = `We checked ${n} ${n === 1 ? noun.replace(" and ", " or ") : noun} ${are(n, "bet", "bets")} ${agoWords(l.at, now)}.`;
   const all = GROUPS.map((g) => ({ g, n: g.why.reduce((a, w) => a + (l.none[w] ?? 0), 0) })).filter((x) => x.n > 0);
   const dear = all.filter((x) => x.g.why[0] === "tooDear"), rest = all.filter((x) => !dear.includes(x)).sort((a, b) => b.n - a.n);
   // Too dear comes first, being the reason that says most; then the largest others. What is left over is counted, not named.

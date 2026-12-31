@@ -1,7 +1,7 @@
 // kpm159: "What to bet on", the one part at the top of the Kalshi, Polymarket, Both and Best bets pages. The cards and their
 // words come from src/lib/kpm157; this file only draws them. Nothing is drawn while the switch is off. No link or button here places
 // a bet. A budget and a loss limit stay on this device: no request carries them.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { Panel, PanelHeader } from "@/components/ui/panel";
@@ -15,6 +15,7 @@ import { NBA_CARDS_ID } from "@/lib/card7/ids";
 import { LINE_CARDS_ID } from "@/lib/card2/ids";
 import { coinPage } from "@/lib/card1/words";
 import type { CardsView } from "@/lib/kpm157/store.server";
+import { ABOUT, buyWords, lookLine, lookTitle, oneOpen, soonestFirst } from "@/lib/card11/look";
 import { closedCard, FOOT, HELP, moreOf, NOTHING, TITLE } from "@/lib/kpm157/words";
 
 const TONE: Record<State, PillTone> = { BET: "up", "PRACTICE ONLY": "accent", PASS: "warn", DONE: "muted" };
@@ -31,10 +32,41 @@ function Line({ label, children }: { label: string; children: string }) {
   );
 }
 
+const anchorOf = (c: Card) => `bet-card-${c.key.replace(/[^\w-]+/g, "-")}`;
+/** card11: the open cards in one look; a tap goes to the card. The address bar stays as it is, since the page reads its own links from there. */
+function OneLook({ cards, now }: { cards: readonly Card[]; now: number }) {
+  const buy = buyWords(cards);
+  const go = (e: MouseEvent, id: string) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    e.preventDefault();
+    el.scrollIntoView({ block: "start" });
+    el.focus({ preventScroll: true });
+  };
+  return (
+    <div className="space-y-2 text-sm" data-one-look="">
+      <p className="text-muted">{ABOUT}</p>
+      <h3 className="font-medium">{cards.length > 1 ? lookTitle(cards) : oneOpen(cards[0], now)}</h3>
+      {cards.length > 1 && <ul className="divide-y divide-border rounded-xl border border-border">
+        {cards.map((c) => { const l = lookLine(c, now), id = anchorOf(c); return (
+          <li key={c.key}>
+            <a href={`#${id}`} onClick={(e) => go(e, id)} className="grid min-h-11 gap-x-3 gap-y-1 px-3 py-2 no-underline hover:bg-surface-2 sm:grid-cols-[8.5rem_1fr_auto] sm:items-center">
+              <span><Pill tone={TONE[c.state]} dot>{l.state}</Pill></span>
+              <span className="min-w-0 break-words text-fg">{l.pick}</span>
+              <span className="text-muted">{l.pay}</span>
+            </a>
+          </li>
+        ); })}
+      </ul>}
+      {buy && <p>{buy}</p>}
+    </div>
+  );
+}
+
 export function BetCard({ card, view, mine, now }: { card: Card; view: CardsView; mine: Practice | null; now: number }) {
   const w = closedCard(card, mine);
   return (
-    <li className="min-w-0 rounded-xl border border-border bg-bg" data-bet-card={card.state}>
+    <li id={anchorOf(card)} tabIndex={-1} className="min-w-0 scroll-mt-28 rounded-xl border border-border bg-bg" data-bet-card={card.state}>
       <div className="space-y-2 px-3 py-3">
         <p className="flex flex-wrap items-center gap-2 text-sm"><Pill tone={TONE[card.state]} dot>{w.state}</Pill>{w.note && <span className="font-medium">{w.note}</span>}</p>
         {card.coin && (card.state === "BET" || card.state === "PRACTICE ONLY") && <p className="text-sm"><a className="inline-flex min-h-11 items-center underline sm:min-h-0" href={coinPage(card.coin)} data-coin-price="">See the {card.coin.name} price now</a></p>}
@@ -73,7 +105,7 @@ export function BetCardsPart({ view, venue, now }: { view: CardsView; venue?: "k
     setMine(next);
     try { window.localStorage.setItem(MINE_KEY, JSON.stringify(next)); } catch { /* not kept past this visit */ }
   };
-  const here = view.cards.filter((c) => !venue || c.venue === venue), elsewhere = view.cards.length - here.length, list = big ? bigPayouts(here) : here;
+  const here = view.cards.filter((c) => !venue || c.venue === venue), elsewhere = view.cards.length - here.length, open = soonestFirst(here), list = big ? bigPayouts(here) : open;
   const past = view.past.filter((c) => !venue || c.venue === venue), budget = amount(mine.budget), bets = view.cards.some((c) => c.state === "BET");
   // Worked out over every card, so that the caps for one game and one day hold across both exchanges.
   const amounts = useMemo(() => (budget == null ? null : visitorAmounts(view.cards, budget, amount(mine.loss))), [view.cards, budget, mine.loss]);
@@ -82,11 +114,12 @@ export function BetCardsPart({ view, venue, now }: { view: CardsView; venue?: "k
     <Panel label={TITLE}>
       <PanelHeader title={TITLE} />
       <div className="space-y-3 px-4 py-3 sm:px-5">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Which cards">
+        {list.length > 0 && <OneLook cards={soonestFirst(list)} now={now} />}
+        {here.length > 0 && <div className="flex flex-wrap gap-2" role="group" aria-label="Which cards">
           {([[false, "All cards"], [true, "Big payouts"]] as const).map(([v, name]) => (
             <button key={name} type="button" aria-pressed={big === v} onClick={() => setBig(v)} className={`min-h-11 rounded-full border px-4 text-sm ${big === v ? "border-primary text-primary" : "border-border text-muted hover:text-fg"}`}>{name}</button>
           ))}
-        </div>
+        </div>}
         {list.length ? (
           <ul className="grid items-start gap-3 md:grid-cols-2">
             {list.map((c) => <BetCard key={c.key} card={c} view={view} mine={c.state === "BET" ? (amounts?.get(c.key) ?? null) : null} now={now} />)}

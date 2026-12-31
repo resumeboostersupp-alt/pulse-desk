@@ -23,6 +23,6 @@ export function coinMore(c: Card, f: CoinFacts) {
     rests: `Only on how much ${f.name} moved in the last 30 days, and its price when we looked. We do not know what the news will bring.`,
     looked: `The bet: ${clock(c.priceAt)}. ${f.name}: ${coinUsd(f.price)}, ${clock(f.at)}. This card is good until ${clock(c.goodUntil)}. We look twice an hour, and coins move faster than that.`,
     change: `A price above ${cents(c.limit)}${w ? `, or ${f.name} no longer ${w}. Our page for ${f.name} shows its price now` : ""}.`,
-    soFar: (s: SoFar) => `${s.cards} practice coin ${s.cards === 1 ? "card" : "cards"} so far; ${s.over} ${s.over === 1 ? "is" : "are"} over. How they ended is counted once, on ${dayWords(COIN_JUDGE.on)}. Other tests hold the same bets until then.`,
+    soFar: (s: SoFar) => `${s.cards} practice ${s.cards === 1 ? "card" : "cards"} on Bitcoin and Ether so far; ${s.over} ${s.over === 1 ? "is" : "are"} over. How they ended is counted once, on ${dayWords(COIN_JUDGE.on)}. Other tests hold the same bets until then.`,
   };
 }

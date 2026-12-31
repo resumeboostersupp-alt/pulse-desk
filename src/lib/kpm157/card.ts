@@ -38,6 +38,8 @@ export type Card = {
   coin?: CoinFacts;
   /** card2: the chance is the bookmakers', not ours. */
   line?: LineFacts;
+  /** card11: the boards had a BUY on the same event when the card was made. */
+  boardBuy?: boolean;
 };
 export type NoCard = { why: Why };
 export type Why = keyof typeof WHY;
@@ -170,7 +172,7 @@ export function laterState(c: Card, now: number, fresh: CardIn | null, resultOn:
   const as = (state: State, stateWhy: string): Card => ({ ...c, state, stateWhy });
   const end = time(c.endsAt), start = time(c.startsAt), live = openKind(c.kind)?.live === true;
   if (end != null && now >= end) {
-    if (!free || won == null) return as("DONE", free ? "Over. No result is stored yet." : `Over. We will show how these cards did on ${dayWords(resultOn)}.`);
+    if (!free || won == null) return as("DONE", free ? "Over. No result is stored yet." : `Over. On ${dayWords(resultOn)} we will show how these cards did.`);
     return as("DONE", won ? "The pick was right." : "The pick was wrong.");
   }
   if (!live && start != null && now >= start - RULE.beforeStartMin * MIN) return as("PASS", "Too late: the game is starting or has begun.");

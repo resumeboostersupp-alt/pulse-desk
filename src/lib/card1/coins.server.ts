@@ -19,6 +19,7 @@ import { cardSwitch, endings, kv, PICTURE_OLD_MIN, put, shownBefore, soFar, writ
 import { closedCard, type SoFar } from "../kpm157/words.ts";
 import { withCoinQuotes } from "../card3/places.server.ts";
 import { lookedWords } from "../card3/empty.ts";
+import { eventsOf, markBuys } from "../card11/look.ts";
 import { COIN, COIN_FULL, coinIn, coinMaker, forDay, PAST_LINE, pastLine, type CoinAsk } from "./coins.ts";
 import { COIN_CARDS_ID, COIN_JUDGE, COIN_RULE_ID } from "./ids.ts";
 
@@ -69,6 +70,12 @@ export const coinsDiffer = (cards: readonly Card[]) => cards.filter((c) => {
   return most == null || c.limit > most + 1e-9 || c.price > c.limit + 1e-9 || (!c.firstAt && c.practice.shares > b.shares);
 }).length;
 
+/** card11: the settling times that also carry a BUY on the boards, from the BUYs written down as shown in the last runs. Read here, so the page reads nothing more. */
+async function buyEvents(sql: Sql, list: ReadonlyArray<{ venue: string; id: string; eventKey: string }>, now: number): Promise<Set<string>> {
+  const rows = list.length ? ((await (sql.query(`select distinct venue, id from bet_shown where what = 'buy' and last_at > $3::timestamptz - interval '${PICTURE_OLD_MIN} minutes' and (venue, id) in (select * from unnest($1::text[], $2::text[]))`, [list.map((x) => x.venue), list.map((x) => x.id), iso(now)]) as Promise<unknown>).catch(() => [])) as Array<{ venue: string; id: string }>) : [];
+  return eventsOf(list, new Set(rows.map((r) => `${r.venue}|${r.id}`)));
+}
+
 /** One run. `dry`: work it out and count, write nothing; it does so with this part's switch off as well. */
 export async function makeCoinCards(sql: Sql, now = Date.now(), opts: { dry?: boolean } = {}): Promise<{ ok: boolean; on: boolean; counts?: CoinCounts; note?: string }> {
   const [cards, own, table] = await Promise.all([cardSwitch(sql), coinSwitchCards(sql), hasColumn(sql, "bet_shown", "got_at")]), on = cards.on && own.on;
@@ -90,7 +97,7 @@ export async function makeCoinCards(sql: Sql, now = Date.now(), opts: { dry?: bo
   counts.notWritten = w.left;
   if (w.left) add("recordFull", w.left);
   await sql.query(`delete from bet_shown where what = 'card' and kind = $3 and first_at < $1::date and $2::timestamptz > $1::date + interval '${KEEP_DAYS_AFTER_JUDGE} days'`, [COIN_JUDGE.on, iso(now), COIN_KIND.kind]);
-  const shown = made.filter((x) => w.have.has(`card|${x.key}`)).map((x) => ({ ...x, firstAt: x.firstAt ?? iso(now) }));
+  const shown = markBuys(made.filter((x) => w.have.has(`card|${x.key}`)), await buyEvents(sql, list, now)).map((x) => ({ ...x, firstAt: x.firstAt ?? iso(now) }));
   const old = await kv<CoinPicture>(sql, COIN_PICTURE_KEY), keys = new Set(shown.map((x) => x.key)), fresh = new Map(list.map((x) => [`${x.venue}|${x.id}`, x]));
   const before = [...(old?.cards ?? []), ...(old?.past ?? [])].filter((x, i, all) => !keys.has(x.key) && now - Date.parse(x.firstAt ?? x.priceAt) < PAST_H * HOUR && all.findIndex((y) => y.key === x.key) === i);
   const ends = await endings(sql, before, now, { on: COIN_JUDGE.on, id: COIN_CARDS_ID, parts: 2 });
@@ -101,10 +108,10 @@ export async function makeCoinCards(sql: Sql, now = Date.now(), opts: { dry?: bo
 
 /** Why there is no coin card: the last run's own counts, with its age (card3/empty.ts). */
 export function whyNoCoin(p: CoinPicture | null, now: number): string {
-  if (!p || now - Date.parse(p.at) > PICTURE_OLD_MIN * MIN) return "Our last look at the coin bets is too old to use.";
+  if (!p || now - Date.parse(p.at) > PICTURE_OLD_MIN * MIN) return "Our last look at the Bitcoin and Ether bets is too old to use.";
   const { checked, none, cards } = p.counts;
-  if (!checked) return p.counts.note ? "We have no fresh chance for coin bets right now." : "No Bitcoin or Ether bet ends in the next 8 to 24 hours.";
-  return lookedWords({ at: p.counts.at, checked, cards, none }, "coin", now);
+  if (!checked) return p.counts.note ? "We have no fresh chance for Bitcoin and Ether bets right now." : "No Bitcoin or Ether bet ends in the next 8 to 24 hours.";
+  return lookedWords({ at: p.counts.at, checked, cards, none }, "Bitcoin and Ether", now);
 }
 
 /** What the page adds to its cards; null while a switch is off. A newer stored price of the coin or the bet can only turn a card to PASS. */

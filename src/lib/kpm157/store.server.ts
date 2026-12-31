@@ -3,6 +3,8 @@
 // exchange is asked. Rows are written first and the picture for the page after, so nothing is shown that is not written down.
 //
 // IMPORTS: relative ".ts" paths and "@/" for what is loaded late, as the other steps.
+import { markBuys } from "../card11/look.ts";
+import { gameOf } from "../algo29/state.ts";
 import { lookedWords, nextLook } from "../card3/empty.ts";
 import type { Sql } from "../db.ts";
 import { hasColumn } from "../game-start.server.ts";
@@ -89,7 +91,7 @@ export async function soFar(sql: Sql, now: number, group: Group = "main"): Promi
   return { cards: Number(r.cards), games: Number(r.games), over: Number(r.over) };
 }
 
-type Read = { list: CardIn[]; closed: Record<string, number>; next: string | null; buys: ShownRow[]; leans: ShownRow[]; newest: ReadonlyMap<string, HotQuote>; note: string };
+type Read = { list: CardIn[]; closed: Record<string, number>; next: string | null; buys: ShownRow[]; /** card11: hockey games that carry a BUY on the boards */ buyGames: Set<string>; leans: ShownRow[]; newest: ReadonlyMap<string, HotQuote>; note: string };
 /** Everything the step reads: the visitor's boards, our kept chances, the shown Best bets list. */
 async function readNow(sql: Sql, now: number): Promise<Read> {
   const [{ visitorBoard, boardVerdicts, newestAll }, { verdictContext }, { shownLines }, { shownView2 }, { newestLines }, { rowStart }] = await Promise.all([
@@ -97,8 +99,10 @@ async function readNow(sql: Sql, now: number): Promise<Read> {
   const [s, ctx, kept, newest, two, one, lines] = await Promise.all([visitorBoard(sql, now), verdictContext(sql, now).catch(() => null), shownLines(sql, now), newestAll(sql), shownView2(sql, now), kv<{ best?: { rows: import("../best-bets.ts").BestBet[] } }>(sql, "top-picks-view"), newestLines(sql).catch(() => new Map<string, string>())]);
   const START = { ahead: "over an hour before", inside: "within the hour before", started: "after the start", unknown: "start not known" } as const;
   const start = (venue: string, id: string) => { const x = rowStart([{ venue, id }], now, lines); return x ? START[x] : null; };
-  const q = questionsOf(s.rows, kept), best = two ?? one?.best ?? null;
-  return { list: q.list, closed: q.closed as Record<string, number>, next: nextGame(kept, now), buys: buyRows(s.rows, boardVerdicts(s, ctx, now), ctx?.refs ?? new Map(), s.matched, start), leans: leanRows(best?.rows ?? [], start, BUYS_ID), newest, note: kept ? "" : "no fresh chance of ours: algo29's step or its show switch is off, or its last run is over an hour old" };
+  const q = questionsOf(s.rows, kept), best = two ?? one?.best ?? null, buys = buyRows(s.rows, boardVerdicts(s, ctx, now), ctx?.refs ?? new Map(), s.matched, start);
+  const isBuy = new Set(buys.map((b) => `${b.venue}|${b.id}`)), games = (kept?.games ?? []).map((g) => g.g).filter((g) => g.league === "NHL");
+  const buyGames = new Set(games.length ? s.rows.filter((r) => isBuy.has(`${r.venue}|${r.id}`)).flatMap((r) => { const g = gameOf(r, games); return g ? [`NHL|${g.day}|${g.away}|${g.home}`] : []; }) : []);
+  return { list: q.list, closed: q.closed as Record<string, number>, next: nextGame(kept, now), buys, buyGames, leans: leanRows(best?.rows ?? [], start, BUYS_ID), newest, note: kept ? "" : "no fresh chance of ours: algo29's step or its show switch is off, or its last run is over an hour old" };
 }
 
 const count = <T,>(xs: readonly T[], f: (x: T) => string) => xs.reduce<Record<string, number>>((a, x) => ({ ...a, [f(x)]: (a[f(x)] ?? 0) + 1 }), {});
@@ -122,7 +126,7 @@ export async function makeCards(sql: Sql, now = Date.now(), opts: { dry?: boolea
   await fillGot(sql, r.newest, now);
   await sql.query(`delete from bet_shown where ${ROWS.main} and first_at < $1::date and $2::timestamptz > $1::date + interval '${KEEP_DAYS_AFTER_JUDGE} days'`, [JUDGE.on, new Date(now).toISOString()]);
   // Only what is written down is shown; a card the ceiling left out is counted and not shown.
-  const shown = cards.filter((x) => c.have.has(`card|${x.key}`)).map((x) => ({ ...x, firstAt: x.firstAt ?? new Date(now).toISOString() }));
+  const shown = markBuys(cards.filter((x) => c.have.has(`card|${x.key}`)), r.buyGames).map((x) => ({ ...x, firstAt: x.firstAt ?? new Date(now).toISOString() }));
   for (const x of cards.filter((y) => !c.have.has(`card|${y.key}`))) (none[x.kind] ??= {}).recordFull = (none[x.kind].recordFull ?? 0) + 1;
   const old = await kv<Picture>(sql, PICTURE_KEY), now1 = new Set(shown.map((x) => x.key)), fresh = new Map(r.list.map((x) => [`${x.venue}|${x.id}|${x.kind}`, x]));
   const before = [...(old?.cards ?? []), ...(old?.past ?? [])].filter((x, i, all) => !now1.has(x.key) && now - Date.parse(x.firstAt ?? x.priceAt) < PAST_H * 3600_000 && all.findIndex((y) => y.key === x.key) === i);
