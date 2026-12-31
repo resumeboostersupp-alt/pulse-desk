@@ -136,6 +136,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 our own live check from the stored copy (off: own-checks-off).
 //   /api/jobs?mode=politics-by-name[-on|-off]     kpm178: counts of how page loads read the Politics prices (the walk of Kalshi's list, or the
 //                                                 shown questions by name), and the switch. Asks nobody.
+//   /api/jobs?mode=price-ages                     kpm182: read-only, how old the stored Kalshi prices are by the half hour they were read in, how
+//                                                 much of it is lost half hours, and the day's refusals. Database window only.
 //   /api/jobs?mode=half-hours                     kpm174: read-only, the half hours of 14 days without a read of Kalshi's list, by cause, and
 //                                                 the switches. Database window only.
 //   /api/jobs?mode=kpm151-buys                    kpm151: read-only, what every BUY now on the two boards rests on, as counts;
@@ -1556,6 +1558,13 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, own] = await Promise.all([import("@/lib/db"), import("@/lib/kpm175/own.server")]);
             const sql = await getSql();
             return Response.json(modeArg === "own-checks" ? await own.whoAsks(sql) : await own.setOwnChecks(sql, modeArg === "own-checks-on"), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "price-ages") {
+            // kpm182: counts of the stored prices' ages beside the lost half hours. Stored rows only: nobody is asked.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { priceAges }] = await Promise.all([import("@/lib/db"), import("@/lib/kpm182/ages.server")]);
+            return Response.json(await priceAges(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "late-bets" || modeArg === "late-bets-on" || modeArg === "late-bets-off" || modeArg === "half-hours") {
             // kpm174 (2026-12-31-kpm174-half-hours-without-kalshi): the late read of a half hour, its switches and the counts.

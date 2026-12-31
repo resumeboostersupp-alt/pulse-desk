@@ -34,6 +34,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
+  actions: read
   contents: read
   issues: write
 
@@ -48,13 +49,21 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+      # kpm182: a timetable start that GitHub gives hours late, after the clock has begun the same hour's check, opens no page.
+      - name: Whether this start is a second one for the same hour
+        id: due
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/accuracy-late.mjs
       - name: Install the browser (Playwright, the version the lock file names, outside the project)
+        if: steps.due.outputs.run != 'no'
         run: |
           v=$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")
           npm install --no-save --no-package-lock --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" "playwright@$v"
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
       - name: Recompute every page's figures
         id: check
+        if: steps.due.outputs.run != 'no'
         env:
           ACCURACY_RED_EXIT: "0"
           ACCURACY_ONLY: ${{ github.event.inputs.only || '' }}
@@ -77,7 +86,7 @@ jobs:
           if [ -n "$n" ]; then gh issue comment "$n" -R "$GITHUB_REPOSITORY" --body-file body.md; else gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body-file body.md; fi
           echo "$FAIL figures wrong: issue updated"
       - name: Keep the report
-        if: always()
+        if: always() && steps.due.outputs.run != 'no'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: accuracy-check
