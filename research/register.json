@@ -21008,6 +21008,89 @@
       "judge": "src/lib/card5/judge.server.ts, called by /api/jobs?mode=looks",
       "display": "The Tests page: running, with its day. Off until switched on.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card5-btc15-after-fees-forward': running."
+    },
+    {
+      "id": "2026-12-31-algo34-price-after-buy-counts",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T05:30Z",
+      "family": "algo34-2026-12-31",
+      "strategyMap": "described",
+      "planItem": "algo30's round 34: do prices move toward our Kalshi and Polymarket BUYs after we show them? Entered alone, before its code. It fixes how the cases are counted and when a test may be built. It is not that test.",
+      "describes": "Descriptive only, with no pass or fail. It counts whether the question can be answered in a sensible time, kind by kind. A test itself needs an entry of its own, and only BUYs first shown after that entry's day would count.",
+      "expected": "Written first. No kind can be judged within half a year: 80%. Leans of Best bets can: 20%. Any other kind: under 5%. algo30's guess of early February is wrong by months.",
+      "expectedCounts": {
+        "leans, new questions a day": "5 to 10 in the first days, then 1 to 3, because the list repeats itself",
+        "outside-chance BUYs on the boards": "0 to 1 a day",
+        "BUYs from our own chance": "0 before 2027-02-17",
+        "hockey cards": "0 to 3 games a day, and none until our chance is written",
+        "Bitcoin and Ether cards": "0 to 2 a day",
+        "NBA cards": "none before about 2027-01-21",
+        "cards from bookmakers' odds": "0 to 1 a day",
+        "a stored price near one day later": "50 to 80 in 100 leans",
+        "a stored price near one hour later": "60 to 90 in 100 on Polymarket, 30 to 60 on Kalshi",
+        "at least two fit controls": "70 to 95 in 100"
+      },
+      "seenBefore": "No later price of any BUY of ours was read, and no ending. Read: one stored list of 30 December (the 20 leans below the first 20 were 13 questions, most of them years from their end); 171 bets written by Best bets in 17 days; the dry runs of 31 December (4 BUYs, all of them pairs, 20 leans, no card); and the size of one-day moves on two stored lists of 14 December, any bet, not ours: 7.1 cents at prices of 20 to 80 cents with over 90 days left, 10 to 11 with 1 to 90 days left (as the root of the mean square). Those lists favour busy questions, so quiet ones move less.",
+      "notAsked": "Pairs across the exchanges, ladders, lock-ins and price savings. Such a BUY is two bets at once. It pays by the gap between them and does not need either price to move, so the question does not fit it.",
+      "kinds": {
+        "fair": "BUY on the boards by an outside chance",
+        "own": "BUY on the boards by our own chance",
+        "leans": "Best bets by an outside view, a model or a difference with the news, places 1 to 20 and below",
+        "hockey": "hockey cards",
+        "coins": "Bitcoin and Ether cards",
+        "nba": "NBA cards",
+        "lines": "cards from bookmakers' odds"
+      },
+      "oneMeasure": "The middle of bid and ask for our side, later less at the showing, less the mean of the same for its controls. Leans and board BUYs: one day later (the stored price nearest to 24 hours, from 22 to 26). Cards: one hour later (nearest to 60 minutes, from 45 to 90), because most of their bets end within a day. The other wait is counted beside it.",
+      "unit": "One question or game is one case, at its first showing only; its rows are averaged. Cases of one day move together: 0.2 of the spread is taken as shared within a day. That share is assumed, not measured.",
+      "control": "Up to 5 bets we did not show, picked by what was known at that moment: same exchange, same subject, another question, the price of our side within 5 cents, the time to the end between half and double ours, a bid and an ask at most 10 cents apart, read within 45 minutes before to 10 minutes after the showing. Closest price first. A question that carries any BUY, lean or card of ours is never a control. Under 2 controls: counted as without one.",
+      "theCut": [
+        "A later price counts only when it was read before the bet can have been decided, by time and not by the price itself.",
+        "Games and every other sports bet: strictly before the start. If the start is known to the day only, before that day begins in New York. Start not known: left out.",
+        "Weather: at least 30 hours before the close, since the day itself decides it. Everything else: at least one hour before the close. No close known: left out.",
+        "A bet that the exchange calls not trading is left out from then on.",
+        "What is left out is counted by reason, never dropped in silence."
+      ],
+      "never": "For a BUY of ours the count reads whether and when a later price was stored, never the price. Moves are measured on controls only, and only their size. A control whose later price is under 3 or over 97 cents when it was not before may have been decided early: left out and counted, so the size is a little too small. No result of any contract is read.",
+      "effect": "2 cents. A board BUY claims at least 2 cents after the fee, so about 4 cents between our chance and the middle price; if others came half way to us, the price would move 2. Getting in and out costs 2 to 5 cents, so a smaller move could not pay anyone. 1 cent is reported beside it.",
+      "power": {
+        "how": "Days = (2.9 + 0.84)^2 x spread^2 x share / effect^2. 2.9 is about what the correction over this register asks, 0.84 stands for seeing a true move 80 times in 100. Share = 1 / cases a day when there is one or fewer, else 0.2 + 0.8 / cases a day. Spread = that of a control's move times the root of 1 + 1 / number of controls.",
+        "daysNeeded": {
+          "1 cases a day": {
+            "moves of 7 cents, looking for 2": 206,
+            "moves of 7 cents, looking for 1": 822,
+            "moves of 10 cents, looking for 2": 420,
+            "moves of 10 cents, looking for 1": 1679
+          },
+          "3 cases a day": {
+            "moves of 7 cents, looking for 2": 96,
+            "moves of 7 cents, looking for 1": 384,
+            "moves of 10 cents, looking for 2": 196,
+            "moves of 10 cents, looking for 1": 783
+          },
+          "5 cases a day": {
+            "moves of 7 cents, looking for 2": 74,
+            "moves of 7 cents, looking for 1": 296,
+            "moves of 10 cents, looking for 2": 151,
+            "moves of 10 cents, looking for 1": 604
+          },
+          "20 cases a day": {
+            "moves of 7 cents, looking for 2": 49,
+            "moves of 7 cents, looking for 1": 197,
+            "moves of 10 cents, looking for 2": 101,
+            "moves of 10 cents, looking for 1": 403
+          }
+        },
+        "so": "With 1 case a day even a 2 cent move takes 7 to 14 months, and a 1 cent move years. Early February is about 40 days away: even 20 cases a day with moves of 7 cents need 49 days."
+      },
+      "decision": "Read once a kind has 14 days since its first row, from 2027-01-14 on and by 2027-02-28 at the latest, on the last 7 full days of questions not seen before. A TEST MAY BE BUILT for a kind when the days needed for 2 cents are at most 183. NOT JUDGEABLE: more than that. TOO EARLY: no 14 days by the last date, or under 30 measured control groups; then no test is built either. Where under 70 in 100 cases have a stored later price or two controls, the prices must first be kept, and the kind waits for that.",
+      "meaning": "Even a pass of such a test would only say that other traders came to agree with us. It is not profit. The same figure after the spread and the fee would stand beside it.",
+      "unchanged": "Every BUY, its order and its words; every running test, its rows, bar and day.",
+      "multipleTesting": "No tested part.",
+      "kill": "A change of a kind, a wait, the control, the cut, the effect or the decision is a new entry.",
+      "display": "None. /api/jobs?mode=price-after-buy-counts, reads only.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-algo34-price-after-buy-counts' (descriptive record).",
+      "entered": "2026-12-31 by the algo34 builder, before its code."
     }
   ]
 }
