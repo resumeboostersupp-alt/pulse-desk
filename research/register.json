@@ -21424,6 +21424,33 @@
       "display": "The page says that the daily record is of the stored list, whose rows can differ from the ones shown.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm164-one-row-best-price'.",
       "entered": "2026-12-31 by the kpm164 builder."
+    },
+    {
+      "id": "2026-12-31-tests3-strict-buy-history-on-traded-prices",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T06:28Z",
+      "family": "tests3-2026-12-31",
+      "strategyMap": "described",
+      "planItem": "tests3 (round 3 of the audit of all tests: the right answer key), part B, the first study: the past test of the stock BUY every page shows. Entered alone in its commit with its test-ledger row, before any figure of it was worked out.",
+      "corrects": [
+        "2026-12-27-buys1-strict-buy-history"
+      ],
+      "claim": "A correction, with no pass or fail of its own: what the older entry's own rule gives when every price level in it is read on prices as they traded on the day.",
+      "defect": "The older test read \"close $1 or more\", \"close $5 or more\" and \"1% cost under $5\" on closes changed by every later split. A company that later split its shares looks cheaper in the past than it was and could be left out; one that later merged its shares looks dearer and could be let in. Nobody could have known either on the day.",
+      "rule": "Traded close = the stored close times every stored split factor dated after that day, up to the last day of that stock's own prices (factors of the source its closes come from). It replaces the close in four places: the $1 line for eligible stocks, the $5 line, the 1% cost under $5 for the BUYs and for every stock beside them, and the $1 line and costs of the 120-session chance that names likely laggards. Everything else is the older entry's: dates, periods, 20 sessions, the three switches, SPY, the laggard tenth, left-out windows with a jump of 3 times, the draws and their seed, every bar.",
+      "runs": "(1) as published, on the price files held today; (2) the same files with the rule above. The published run read the price store on 2026-12-27; the files held were read on 2026-12-30, so (1) need not equal the published figure to the last digit. (1) and (2) are printed beside each other and beside the published figure. The effect of traded prices is (2) minus (1).",
+      "mainFigure": "The rule that is shown (strong reading, within 5% of the 52-week high, SPY above its 200-day average), confirmation dates from 2020-04-01, 20 sessions: average against SPY after costs with its t, average against stocks as easy to trade with its t, names, dates, both halves.",
+      "choice": "The older entry chose its rule on dates to 2019. That choice is worked out again on traded prices and named. If it would be another rule, that rule is NOT scored on the later dates: a second pick after the answer is known is not a test.",
+      "secondProgram": "Written apart in another language, from the entries' words, reading the raw files itself. It takes only the list of likely laggards from the first, because that comes from a fitted model; it also gives the figures with no laggard check, which owe nothing to the first. The two agree when the averages are within 0.02 points and the names within 1%. If they do not, the difference is reported and neither is picked.",
+      "alreadyRead": "These days were scored by the older entry and read again by 2026-12-28-buys11-strict-buy-bad-stretches (traded $5 floor, funds left out, no laggard check, SPY both ways) and by 2026-12-30-sig24-reread-result (missing price days put back: -0.35% against SPY, +0.51% against stocks as easy to trade). So this is no fresh evidence, whatever it says.",
+      "expected": "Written first. Against SPY the published -0.26% moves by less than 0.10 points because of traded prices, more likely up than down; still no clear lead or lag (t between -1.6 and 0). Against stocks as easy to trade, +0.59% moves by less than 0.10 points. Fewer than 2% of the BUYs leave and fewer than 4% join. The choice on dates to 2019 stays the same: 80%. The older verdict, did not pass, would be the same: 98%.",
+      "mustAlsoReport": "BUYs that leave and join and why; the older entry's bar lines for both runs; the figures whichever way they come out.",
+      "unchanged": "The older entry, its verdict, bars, dates and stored file, and the live record that starts on 2027-01-04. No outcome of an open test is read.",
+      "limits": "Today's listings only, as before: failed companies are missing. A split no source lists stays wrong. Bought at the closing price that made the BUY, as before.",
+      "display": "Every page that gives the past figure shows the older one and this one together, with the reason in one line.",
+      "multipleTesting": "No new cell: days already judged, the same rule.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-tests3-strict-buy-history-on-traded-prices'.",
+      "entered": "2026-12-31 by the tests3 builder, alone in its commit."
     }
   ]
 }
