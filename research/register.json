@@ -20447,6 +20447,59 @@
       "multipleTesting": "One new primary cell, entered in the whole-register step by its stagewise-ordering p.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm166-game-lines-forward' (reads sequentialLedgerRead).",
       "entered": "2026-12-31 by the kpm166 builder, before the code and before one line was kept."
+    },
+    {
+      "id": "2026-12-31-earn7-kept-sentences-lot",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T02:13Z",
+      "family": "earn7-2026-12-31",
+      "strategyMap": "reader",
+      "planItem": "earn7 item 2: a first lot for the finders of report words, from sentences the site already keeps, because the reader of whole reports is off and has read nothing. Entered before one kept sentence was drawn for it, read or labelled. 2026-12-30-earn6-document-words stands unchanged beside it.",
+      "claim": "Descriptive only. How often each of the eight finders (demand, prices, hiring, layoffs, backlog, supply, customers, going-concern) is right, and how much it finds, on sentences of yearly and quarterly reports that the site keeps already. No price is read.",
+      "expected": "Written first. Version 1: layoffs and backlog are right 85 times in 100 or more; customers near it; demand, prices and hiring under it; supply too few to tell or under it; going concern too few to tell. Version 2, written on the first half: two or three more subjects reach the bar. No more than five of eight in all.",
+      "sentences": "Of each yearly or quarterly report read, the site keeps up to five sentences a section (risk factors, management's discussion, legal, controls) that were not in the same company's report a year earlier: the longest ones, 60 to 600 characters. They are read through the site's own filings search, one company at a time, yearly and quarterly reports of the last 365 days, looking for the word 'the'; it gives at most three sentences a report. Sentences kept because a warning rule found them are left out: that rule is the going-concern finder itself.",
+      "notTheSameAs": "The reader of 2026-12-30-earn6-document-words sees every sentence of a section. This lot sees long, new sentences only. So a pass here covers sentences kept this way and nothing else, and the lot from the reader's own papers is still needed before that reader's output is shown.",
+      "lot": {
+        "companies": "in the order of md5('earn7 kept 20261231|' + cik) over the companies with stored figures, until every subject has 45 sentences taken by its finder, or 700 companies have been asked, or two of the site's reading windows are used",
+        "draw": "by sha256('earn7 kept 20261231|' + number of the sentence), at most two of a company: 30 taken by each subject's finder of version 1 as 'happened' (a sentence taken by several stands for the first subject, in the order of the list above, that still has room); 60 that name a subject and no finder took; 40 of all the others, so that sentences no list of words points at are looked at too. Where there are fewer, all there are",
+        "halves": "each group dealt out in turn: one half to work on, one kept apart"
+      },
+      "labels": "Two readings of every sentence by two AI readers started fresh. Each sees the number, the whole sentence and the question, and not the finder, its answer, the group, the company or the other reader. Question: which of the eight does the sentence say HAPPENED or IS SO? What could, may or might happen: none. Where the two differ the sentence is unclear, named, and left out. The files of the half kept apart are sealed by their SHA-256 in a commit before they are opened.",
+      "versions": "Version 1 is as committed in earn6. Version 2 may be written on the first half's sentences and labels only, and is committed before the half kept apart is opened. Both are judged on that half, once. It is a new lot for both: neither was written on it.",
+      "bar": "As in 2026-12-30-earn6-document-words: right at least 85 in 100 of what it takes, at least 70 in 100 of what is there found, at least 12 sentences of the subject by the labels; fewer is too few to tell.",
+      "alsoSaid": "The lower end of 'right' (Wilson, 90 in 100 sure). The share found when each group counts for as many sentences as it was drawn from: the plain share flatters, because the lot is rich in sentences the finder took. A page that says how much is found must use this one.",
+      "kill": "A subject below the bar stays off every page. A further change of the rules is a new version, a new lot and a new entry.",
+      "display": "Nothing is shown from it in this round.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-earn7-kept-sentences-lot'.",
+      "entered": "2026-12-31 by the earn7 builder."
+    },
+    {
+      "id": "2026-12-31-earn7-forecast-label-lot",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T02:13Z",
+      "family": "earn7-2026-12-31",
+      "strategyMap": "reader",
+      "planItem": "earn7 item 5: the label of a results release's forecast (raised, cut, kept) as a version of its own, asked for by 2026-12-30-earn6-document-words ('forecastLabel'). Entered with its plan before the new rules were written and before one sentence was drawn for it.",
+      "claim": "Descriptive only. Whether rules can tell from a company's own forecast sentence that it raised, cut or kept its own forecast of sales or profit. No price is read. The stored label (version fl1) and the registered checks that read it are not touched.",
+      "expected": "Written first. Raised reaches the bar. Kept is near it. Cut does not on the first try: words like 'lower' and 'reduced' mostly speak of costs, debt and taxes.",
+      "seenBefore": "cause5 read 220 stored sentences of 2026 that carry the label raised or cut (cut right 24 in 109). Those releases are left out of both parts.",
+      "partA": {
+        "what": "300 stored forecast sentences, drawn from releases of the last 365 days. No request to the SEC: the site keeps one forecast sentence of each release it read.",
+        "lot": "companies in the order of md5('earn7 forecast 20261231|' + cik); one release a company, by lot; 100 where the present rule, asked again on the sentence alone, says raised, 100 cut, 50 kept, 50 none of these",
+        "halves": "each group dealt out in turn, 150 to work on and 150 kept apart",
+        "question": "Does the sentence say that the company itself now RAISED, CUT (or withdrew) or KEPT its own forecast of its sales or profit? Otherwise: none."
+      },
+      "partB": {
+        "what": "what part A cannot see: a release whose better sentence was never kept, and releases said to have none. 150 whole releases drawn by lot from 2025, 2026 and 2019 to 2022, at most two a company, none filed in 2023 or 2024.",
+        "cost": "Two requests to the SEC each, 300 in all; half of the 600 earn6 thought of, because part A needs none. Last in line: after the same-day papers, the 508 that wait, cause3's list and the fund reader.",
+        "when": "Only if part A passes for raised or for cut. Until part B is judged a page may say what a sentence says, never that a company raised or cut nothing."
+      },
+      "labels": "Two AI readers started fresh, blind to the rule, to its answer and to each other; where they differ the sentence is unclear and left out; sealed by SHA-256 before the judging.",
+      "bar": "On the half kept apart, for raised and for cut each: right at least 85 in 100, at least 70 in 100 found, at least 12 by the labels. Judged once.",
+      "kill": "Under the bar, the label stays off every page; a further change is a new version with a new lot.",
+      "display": "None before part A is judged.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-earn7-forecast-label-lot'.",
+      "entered": "2026-12-31 by the earn7 builder."
     }
   ]
 }
