@@ -10,6 +10,7 @@ import { TestLink } from "@/components/ui/site-link";
 import { loadBetCards } from "@/lib/kpm157/cards.functions";
 import { bigPayouts, visitorAmounts, type Card, type Practice, type State } from "@/lib/kpm157/card";
 import { CARDS_ID } from "@/lib/kpm157/kinds";
+import { COIN_CARDS_ID } from "@/lib/card1/ids";
 import type { CardsView } from "@/lib/kpm157/store.server";
 import { closedCard, FOOT, HELP, moreOf, NOTHING, TITLE } from "@/lib/kpm157/words";
 
@@ -20,7 +21,7 @@ const amount = (x: string): number | null => { const n = Number(x.replace(/[$,\s
 
 function Line({ label, children }: { label: string; children: string }) {
   return (
-    <div className="grid grid-cols-[5.5rem_1fr] gap-x-2 text-sm">
+    <div className="grid grid-cols-[4.75rem_1fr] gap-x-2 sm:grid-cols-[5.5rem_1fr] text-sm">
       <dt className="text-muted">{label}</dt>
       <dd className="min-w-0 break-words">{children}</dd>
     </div>
@@ -32,7 +33,7 @@ export function BetCard({ card, view, mine, now }: { card: Card; view: CardsView
   return (
     <li className="min-w-0 rounded-xl border border-border bg-bg" data-bet-card={card.state}>
       <div className="space-y-2 px-3 py-3">
-        <p className="flex flex-wrap items-center gap-2 text-sm"><Pill tone={TONE[card.state]} dot>{w.state}</Pill>{w.note && <span>{w.note}</span>}</p>
+        <p className="flex flex-wrap items-center gap-2 text-sm"><Pill tone={TONE[card.state]} dot>{w.state}</Pill>{w.note && <span className="font-medium">{w.note}</span>}</p>
         <dl className="space-y-1.5">
           <Line label="What">{w.what}</Line>
           <Line label="Pay up to">{w.pay}</Line>
@@ -42,13 +43,13 @@ export function BetCard({ card, view, mine, now }: { card: Card; view: CardsView
       </div>
       <Fold lazy summary="Show me more" className="border-t border-border">
         <dl className="space-y-2 px-3 pb-3 text-sm">
-          {moreOf(card, now, view.soFar, mine).map((m) => (
+          {moreOf(card, now, card.coin ? (view.coinsSoFar ?? null) : view.soFar, mine).map((m) => (
             <div key={m.label}>
               <dt className="font-medium">{m.label}</dt>
               <dd className="text-muted">{m.text}</dd>
             </div>
           ))}
-          <div><TestLink id={CARDS_ID}>How these cards are tested</TestLink></div>
+          <div><TestLink id={card.coin ? COIN_CARDS_ID : CARDS_ID}>How these cards are tested</TestLink></div>
         </dl>
       </Fold>
     </li>
@@ -83,18 +84,19 @@ export function BetCardsPart({ view, venue, now }: { view: CardsView; venue?: "k
           ))}
         </div>
         {list.length ? (
-          <ul className="grid gap-3 md:grid-cols-2">
+          <ul className="grid items-start gap-3 md:grid-cols-2">
             {list.map((c) => <BetCard key={c.key} card={c} view={view} mine={c.state === "BET" ? (amounts?.get(c.key) ?? null) : null} now={now} />)}
           </ul>
         ) : (
-          <div className="text-sm" data-bet-cards-none="">
+          <div className="space-y-2 text-sm" data-bet-cards-none="">
             <p className="font-medium">{big && here.length ? "No big payout is worth it right now" : NOTHING}</p>
-            <p className="text-muted">{big && here.length ? "None of the cards pays three times its cost or more." : elsewhere > 0 ? `No card here. There ${elsewhere === 1 ? "is 1" : `are ${elsewhere}`} on ${other}.` : view.why} {view.when}</p>
+            <p className="text-muted">{big && here.length ? "None of the cards pays three times its cost or more." : elsewhere > 0 ? `No card here. There ${elsewhere === 1 ? "is 1" : `are ${elsewhere}`} on ${other}.` : view.why}</p>
+            <p className="text-muted">{view.when}</p>
           </div>
         )}
         {past.length > 0 && (
           <Fold lazy summary={`Shown earlier (${past.length})`}>
-            <ul className="grid gap-3 pt-2 md:grid-cols-2">{past.map((c) => <BetCard key={c.key} card={c} view={view} mine={null} now={now} />)}</ul>
+            <ul className="grid items-start gap-3 pt-2 md:grid-cols-2">{past.map((c) => <BetCard key={c.key} card={c} view={view} mine={null} now={now} />)}</ul>
           </Fold>
         )}
         <Fold summary="Your budget and loss limit">

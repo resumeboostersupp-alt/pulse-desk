@@ -103,10 +103,12 @@ test("counts only until the day; then each part is read once and kept", async ()
   await sql.query(`insert into bet_shown (what, venue, id, side, kind, rule, day, first_at, last_at, unit, unit_day, held_until, closes_at, price, fee, words) values ('card', 'kalshi', 'A', 'yes', 'nhl-spread-before', '', '2027-01-10', '2027-01-10T20:00Z', '2027-01-10T20:00Z', 'g', '2027-01-10', '2027-06-30', '2027-01-11T02:00Z', 0.5, 0.02, '{"part":"spread-before"}'),
     ('buy', 'kalshi', 'B', 'yes', 'fair', '', '2027-01-10', '2027-01-10T20:00Z', '2027-01-10T20:00Z', 'q', '2027-01-10', '2027-06-30', '2027-01-11T02:00Z', 0.5, 0.02, '{}'), ('buy', 'kalshi', 'W', 'yes', 'fair', '', '2027-01-10', '2027-01-10T20:00Z', '2027-01-10T20:00Z', 'w', '2027-01-10', '2027-12-31', '2027-01-11T02:00Z', 0.5, 0.02, '{}')`);
   await sql.query(`insert into bet_results (venue, id, yes, checked_at) values ('kalshi', 'A', true, '2027-01-11'), ('kalshi', 'B', true, '2027-01-11'), ('kalshi', 'W', true, '2027-01-11')`);
-  const early = await readOnce(sql, cardJudges(sql, 0), Date.parse("2027-06-30T23:00:00Z"));
+  // The two entries of this file; the coin cards' own parts are judged later (card1/coins.server.test.ts).
+  const ours = () => cardJudges(sql, 0).filter((e) => e.id === CARDS_ID || e.id === BUYS_ID);
+  const early = await readOnce(sql, ours(), Date.parse("2027-06-30T23:00:00Z"));
   assert.ok(early.every((e) => e.look === null) && early.length === 8);
   assert.deepEqual(early.filter((e) => e.part === "fair" || e.part === "spread-before").map((e) => e.counts.units), [1, 1], "weather, held longer, is not in the count");
-  const due = await readOnce(sql, cardJudges(sql, 0), Date.parse("2027-07-01T12:00:00Z"));
+  const due = await readOnce(sql, ours(), Date.parse("2027-07-01T12:00:00Z"));
   assert.ok(due.every((e) => e.look?.cell.own?.verdict === "TOO FEW TO TELL"), JSON.stringify(due.map((e) => e.counts.note)));
   assert.deepEqual([...new Set(due.map((e) => e.registerId))], [CARDS_ID, BUYS_ID]);
   assert.deepEqual(await rowsForMap(sql, "2027-06-30", new Set<Kind>(["fair"])), [], "not before the day");

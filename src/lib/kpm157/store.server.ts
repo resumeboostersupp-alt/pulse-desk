@@ -3,12 +3,13 @@
 // exchange is asked. Rows are written first and the picture for the page after, so nothing is shown that is not written down.
 //
 // IMPORTS: relative ".ts" paths and "@/" for what is loaded late, as the other steps.
+import { bothWhy } from "../card1/words.ts";
 import type { Sql } from "../db.ts";
 import { hasColumn } from "../game-start.server.ts";
 import type { HotQuote } from "../bets-board.ts";
 import { chooseCards, laterState, WHY, type Card, type CardIn, type Shown, type Why } from "./card.ts";
 import { amountB, limitB } from "./card-b.ts";
-import { CARD_RULE_ID, CARDS_ID, CLOSED, BUYS_ID, JUDGE, OPEN, RULE } from "./kinds.ts";
+import { CARD_RULE_ID, CARDS_ID, CLOSED, BUYS_ID, COIN_KIND, JUDGE, OPEN, RULE } from "./kinds.ts";
 import { nextGame, questionsOf } from "./questions.ts";
 import { buyRows, cardRow, leanRows, type ShownRow } from "./shown.ts";
 import { closedCard, type SoFar } from "./words.ts";
@@ -16,14 +17,15 @@ import { closedCard, type SoFar } from "./words.ts";
 export const SWITCH_KEY = "kpm157-switch", PICTURE_KEY = "kpm157-cards";
 /** Places kept free for cards in the day's 200 rows. */
 const FOR_CARDS = 50;
-const KEEP_DAYS_AFTER_JUDGE = 90, PAST_H = 36, PICTURE_OLD_MIN = 75;
+const KEEP_DAYS_AFTER_JUDGE = 90, PAST_H = 36;
+export const PICTURE_OLD_MIN = 75;
 
 export type Counts = { at: string; checked: Record<string, number>; cards: Record<string, number>; none: Record<string, Partial<Record<Why, number>>>; closed: Record<string, number>; buys: Record<string, number>; leans: number; written: Record<string, number>; notWritten: number; programsDiffer: number; note: string };
 export type Picture = { v: 1; at: string; cards: Card[]; past: Card[]; next: string | null; counts: Counts; soFar: SoFar };
 
 const json = <T,>(v: unknown): T | null => { try { return (typeof v === "string" ? JSON.parse(v) : (v ?? null)) as T | null; } catch { return null; } };
-const kv = async <T,>(sql: Sql, key: string): Promise<T | null> => json<T>(((await sql.query(`select value from kv where key = $1`, [key])) as Array<{ value: unknown }>)[0]?.value);
-const put = (sql: Sql, key: string, value: unknown) => sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [key, JSON.stringify(value)]);
+export const kv = async <T,>(sql: Sql, key: string): Promise<T | null> => json<T>(((await sql.query(`select value from kv where key = $1`, [key])) as Array<{ value: unknown }>)[0]?.value);
+export const put = (sql: Sql, key: string, value: unknown) => sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [key, JSON.stringify(value)]);
 const nyDay = (t: number) => new Date(t).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 
 export const cardSwitch = async (sql: Sql): Promise<{ on: boolean; since: string | null }> => (await import("../kpm156/reading.server.ts")).readSwitch(sql, SWITCH_KEY);
@@ -37,13 +39,15 @@ const NAMES = COLS.split(", ").map((c) => c.split(" ")[0]).join(", ");
 const keyOf = (r: Pick<ShownRow, "what" | "venue" | "id" | "side" | "kind">) => `${r.what}|${r.venue}|${r.id}|${r.side}|${r.kind}`;
 
 /** Writes first showings and moves last_at of the others. Returns the keys that stand in the table now, and how many were left out by the ceiling. */
-export async function writeShown(sql: Sql, rows: readonly ShownRow[], now: number, most: number): Promise<{ have: Set<string>; added: Map<string, number>; left: number }> {
+/** card1: coin cards have a ceiling of their own and stand outside every other count (2026-12-31-card1-coin-cards-rule). */
+const COIN_ROW = `(what = 'card' and kind = '${COIN_KIND.kind}')`;
+export async function writeShown(sql: Sql, rows: readonly ShownRow[], now: number, most: number, coins = false): Promise<{ have: Set<string>; added: Map<string, number>; left: number }> {
   const one = [...new Map(rows.map((r) => [keyOf(r), r])).values()], at = new Date(now).toISOString(), day = nyDay(now);
   if (!one.length) return { have: new Set(), added: new Map(), left: 0 };
   const seen = (await sql.query(`update bet_shown s set last_at = $2::timestamptz, times = s.times + 1 from jsonb_to_recordset($1::jsonb) as x(what text, venue text, id text, side text, kind text)
      where s.what = x.what and s.venue = x.venue and s.id = x.id and s.side = x.side and s.kind = x.kind returning s.what, s.venue, s.id, s.side, s.kind`, [JSON.stringify(one.map(({ what, venue, id, side, kind }) => ({ what, venue, id, side, kind }))), at])) as ShownRow[];
   const have = new Set(seen.map(keyOf)), fresh = one.filter((r) => !have.has(keyOf(r)));
-  const [{ n }] = (await sql.query(`select count(*)::int as n from bet_shown where day = $1::date`, [day])) as Array<{ n: number }>;
+  const [{ n }] = (await sql.query(`select count(*)::int as n from bet_shown where day = $1::date and ${coins ? "" : "not "}${COIN_ROW}`, [day])) as Array<{ n: number }>;
   const fit = fresh.slice(0, Math.max(0, most - Number(n)));
   const done = fit.length ? ((await sql.query(`insert into bet_shown (${NAMES}, day, first_at, last_at) select ${NAMES}, $2::date, $3::timestamptz, $3::timestamptz from jsonb_to_recordset($1::jsonb) as x(${COLS}) on conflict do nothing returning what, venue, id, side, kind`, [JSON.stringify(fit), day, at])) as ShownRow[]) : [];
   const added = new Map<string, number>();
@@ -66,13 +70,13 @@ export async function fillGot(sql: Sql, newest: ReadonlyMap<string, HotQuote>, n
 }
 
 /** Cards shown in the last days, for the caps: what each game and this New York day already carry. */
-async function shownBefore(sql: Sql, now: number): Promise<Shown[]> {
-  const rows = (await sql.query(`select venue, id, side, kind, unit, cost, shares, words, first_at, day::text as day from bet_shown where what = 'card' and first_at > $1::timestamptz - interval '9 days'`, [new Date(now).toISOString()])) as Array<Record<string, unknown>>;
+export async function shownBefore(sql: Sql, now: number, coins = false): Promise<Array<Shown & { eventDay: string }>> {
+  const rows = (await sql.query(`select venue, id, side, kind, unit, unit_day::text as unit_day, cost, shares, words, first_at, day::text as day from bet_shown where what = 'card' and ${coins ? "" : "not "}${COIN_ROW} and first_at > $1::timestamptz - interval '9 days'`, [new Date(now).toISOString()])) as Array<Record<string, unknown>>;
   const today = nyDay(now);
-  return rows.map((r) => ({ key: `${r.venue}|${r.id}|${r.side}|${r.kind}`, eventKey: String(r.unit), cost: Number(r.cost), shares: Number(r.shares), win: Number(json<{ win?: number }>(r.words)?.win ?? 0), firstAt: new Date(r.first_at as string).toISOString(), today: String(r.day).slice(0, 10) === today }));
+  return rows.map((r) => ({ key: `${r.venue}|${r.id}|${r.side}|${r.kind}`, eventKey: String(r.unit), eventDay: String(r.unit_day).slice(0, 10), cost: Number(r.cost), shares: Number(r.shares), win: Number(json<{ win?: number }>(r.words)?.win ?? 0), firstAt: new Date(r.first_at as string).toISOString(), today: String(r.day).slice(0, 10) === today }));
 }
-export async function soFar(sql: Sql, now: number): Promise<SoFar> {
-  const [r] = (await sql.query(`select count(*)::int as cards, count(distinct unit)::int as games, count(*) filter (where ends_at < $1::timestamptz)::int as over from bet_shown where what = 'card'`, [new Date(now).toISOString()])) as SoFar[];
+export async function soFar(sql: Sql, now: number, coins = false): Promise<SoFar> {
+  const [r] = (await sql.query(`select count(*)::int as cards, count(distinct unit)::int as games, count(*) filter (where ends_at < $1::timestamptz)::int as over from bet_shown where what = 'card' and ${coins ? "" : "not "}${COIN_ROW}`, [new Date(now).toISOString()])) as SoFar[];
   return { cards: Number(r.cards), games: Number(r.games), over: Number(r.over) };
 }
 
@@ -107,7 +111,7 @@ export async function makeCards(sql: Sql, now = Date.now(), opts: { dry?: boolea
   counts.written = Object.fromEntries([...c.added, ...b.added]);
   counts.notWritten = c.left + b.left;
   await fillGot(sql, r.newest, now);
-  await sql.query(`delete from bet_shown where first_at < $1::date and $2::timestamptz > $1::date + interval '${KEEP_DAYS_AFTER_JUDGE} days'`, [JUDGE.on, new Date(now).toISOString()]);
+  await sql.query(`delete from bet_shown where not ${COIN_ROW} and first_at < $1::date and $2::timestamptz > $1::date + interval '${KEEP_DAYS_AFTER_JUDGE} days'`, [JUDGE.on, new Date(now).toISOString()]);
   // Only what is written down is shown; a card the ceiling left out is counted and not shown.
   const shown = cards.filter((x) => c.have.has(`card|${x.key}`)).map((x) => ({ ...x, firstAt: x.firstAt ?? new Date(now).toISOString() }));
   for (const x of cards.filter((y) => !c.have.has(`card|${y.key}`))) (none[x.kind] ??= {}).recordFull = (none[x.kind].recordFull ?? 0) + 1;
@@ -120,18 +124,18 @@ export async function makeCards(sql: Sql, now = Date.now(), opts: { dry?: boolea
 }
 
 /** How cards ended: read only once this record's own judge has read all its parts, on or after its day. Until then no result is looked at. */
-async function endings(sql: Sql, cards: readonly Card[], now: number): Promise<{ free: boolean; won: Map<string, boolean> }> {
+export async function endings(sql: Sql, cards: readonly Card[], now: number, of: { on: string; id: string; parts: number } = { on: JUDGE.on, id: CARDS_ID, parts: 4 }): Promise<{ free: boolean; won: Map<string, boolean> }> {
   const none = { free: false, won: new Map<string, boolean>() };
-  if (new Date(now).toISOString().slice(0, 10) < JUDGE.on) return none;
+  if (new Date(now).toISOString().slice(0, 10) < of.on) return none;
   const { algo11Params } = await import("../algo11/params.ts");
-  const [{ n }] = (await sql.query(`select count(*)::int as n from kv where key like $1`, [`${algo11Params.keyPrefix}${CARDS_ID}#%`])) as Array<{ n: number }>;
-  if (Number(n) < 4) return none;
+  const [{ n }] = (await sql.query(`select count(*)::int as n from kv where key like $1`, [`${algo11Params.keyPrefix}${of.id}#%`])) as Array<{ n: number }>;
+  if (Number(n) < of.parts) return none;
   const rows = cards.length ? ((await sql.query(`select venue, id, yes from bet_results where yes is not null and (venue, id) in (select * from unnest($1::text[], $2::text[]))`, [cards.map((c) => c.venue), cards.map((c) => c.id)])) as Array<{ venue: string; id: string; yes: boolean }>) : [];
   const yes = new Map(rows.map((r) => [`${r.venue}|${r.id}`, r.yes]));
   return { free: true, won: new Map(cards.flatMap((c) => { const y = yes.get(`${c.venue}|${c.id}`); return y == null ? [] : [[c.key, (c.side === "yes") === y] as [string, boolean]]; })) };
 }
 
-export type CardsView = { at: string; cards: Card[]; past: Card[]; why: string; when: string; soFar: SoFar };
+export type CardsView = { at: string; cards: Card[]; past: Card[]; why: string; when: string; soFar: SoFar; /** card1: the count of coin cards, while they are on */ coinsSoFar?: SoFar | null };
 const whenWords = (next: string | null) => `We look again every half hour.${next ? ` The next hockey game starts ${new Date(next).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}, New York time.` : " Most hockey games are in the evening."}`;
 /** One reason for an empty list, the commonest one. */
 export function whyNone(p: Picture | null, now: number): string {
@@ -156,6 +160,7 @@ export async function cardsView(sql: Sql, now = Date.now()): Promise<CardsView |
 }
 async function readView(sql: Sql, now: number): Promise<CardsView | null> {
   if (!(await cardSwitch(sql)).on) return null;
+  const coins = await import("../card1/coins.server.ts").then((m) => m.coinView(sql, now)).catch(() => null);
   const pic = await kv<Picture>(sql, PICTURE_KEY), stored = pic?.v === 1 ? pic : null;
   const newest = stored?.cards.length ? await import("@/lib/bets-board.server").then((m) => m.newestAll(sql)).catch(() => new Map<string, HotQuote>()) : new Map<string, HotQuote>();
   const old = stored != null && now - Date.parse(stored.at) > PICTURE_OLD_MIN * 60_000;
@@ -165,20 +170,20 @@ async function readView(sql: Sql, now: number): Promise<CardsView | null> {
     return laterState(c, now, null, JUDGE.on, false, null);
   });
   const cards = old ? [] : all.filter((c) => c.state === "BET" || c.state === "PRACTICE ONLY"), gone = all.filter((c) => c.state === "PASS" || c.state === "DONE");
-  return { at: stored?.at ?? new Date(now).toISOString(), cards, past: [...gone, ...(stored?.past ?? []).map((c) => (c.state === "PASS" ? { ...laterState({ ...c, stateWhy: null }, now, null, JUDGE.on, false, null), ...(c.endsAt && now >= Date.parse(c.endsAt) ? {} : { state: "PASS" as const, stateWhy: c.stateWhy }) } : c))], why: whyNone(stored, now), when: whenWords(stored?.next && Date.parse(stored.next) > now ? stored.next : null), soFar: stored?.soFar ?? { cards: 0, games: 0, over: 0 } };
+  return { at: stored?.at ?? new Date(now).toISOString(), cards: [...cards, ...(coins?.cards ?? [])], past: [...(coins?.past ?? []), ...gone, ...(stored?.past ?? []).map((c) => (c.state === "PASS" ? { ...laterState({ ...c, stateWhy: null }, now, null, JUDGE.on, false, null), ...(c.endsAt && now >= Date.parse(c.endsAt) ? {} : { state: "PASS" as const, stateWhy: c.stateWhy }) } : c))], why: bothWhy(whyNone(stored, now), coins?.why), when: whenWords(stored?.next && Date.parse(stored.next) > now ? stored.next : null), soFar: stored?.soFar ?? { cards: 0, games: 0, over: 0 }, ...(coins ? { coinsSoFar: coins.soFar } : {}) };
 }
 
 /** Counts only: the switch, what the last run made and why the rest has none, and the rows written. No result is read. */
 export async function cardsStatus(sql: Sql, now = Date.now()) {
   const on = await cardSwitch(sql), table = await hasColumn(sql, "bet_shown", "got_at"), pic = await kv<Picture>(sql, PICTURE_KEY);
   const rows = table ? await sql.query(`select what, kind, count(*)::int as rows, count(distinct unit)::int as units, count(got_at)::int as with_later_price, count(*) filter (where day = $1::date)::int as today, min(first_at) as first, max(last_at) as last from bet_shown group by 1, 2 order by 1, 2`, [nyDay(now)]) : "migration 0399 has not run";
-  const last = pic?.counts ?? null;
+  const last = pic?.counts ?? null, coins = await import("../card1/coins.server.ts").then((m) => m.coinCardStatus(sql, now)).catch((e: unknown) => ({ on: false, note: e instanceof Error ? e.message.slice(0, 160) : "not read" }));
   return {
     ok: true, ...on, rule: CARD_RULE_ID, judgedOn: JUDGE.on, madeAt: pic?.at ?? null, cardsNow: pic?.cards.length ?? 0,
     kinds: [
       ...OPEN.map((k) => ({ kind: k.name, mayHaveACard: true, checked: last?.checked[k.kind] ?? 0, cards: last?.cards[k.kind] ?? 0, whyNot: Object.fromEntries(Object.entries(last?.none[k.kind] ?? {}).map(([w, n]) => [WHY[w as Why], n])) })),
       ...Object.entries(CLOSED).map(([k, c]) => ({ kind: c.name, mayHaveACard: false, checked: last?.closed[k] ?? 0, cards: 0, whyNot: c.why, entries: c.entries })),
     ],
-    lastRun: last, rows, note: "Counts only. How a card or a BUY came out is read once, on the registered day.",
+    lastRun: last, coins, rows, note: "Counts only. How a card or a BUY came out is read once, on the registered day.",
   };
 }

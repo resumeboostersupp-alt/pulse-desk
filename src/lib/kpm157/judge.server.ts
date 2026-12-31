@@ -11,7 +11,8 @@ import type { OnceEntry } from "../algo11/once.server.ts";
 import { hasColumn } from "../game-start.server.ts";
 import { KINDS, mayRead, type BuyRow, type Kind, type StartState } from "../kpm151/row.ts";
 import { feeOf } from "./card.ts";
-import { BUYS_ID, CARDS_ID, JUDGE, type Part } from "./kinds.ts";
+import { BUYS_ID, CARDS_ID, COIN_KIND, JUDGE, type Part } from "./kinds.ts";
+import { COIN_CARDS_ID, COIN_JUDGE } from "../card1/ids.ts";
 
 type Other = { venue: string; id: string; side: "yes" | "no"; cost: number };
 export type Row = {
@@ -49,8 +50,9 @@ export const shownResult = (r: Row): number | null => { const e = endOf(r); retu
 /** Bought at the first price stored later, where it was still at or under the limit. */
 export const laterResult = (r: Row): number | null => { const e = endOf(r); return typeof e === "string" || e.got == null || (r.limit_price != null && r.got_price! > r.limit_price + 1e-9) ? null : e.paid - e.got; };
 
-export function cellOf(rows: readonly Row[], laterToo: boolean): OnceCell {
-  const c = onceCell(unitValues(rows, shownResult), { rows: JUDGE.units, days: JUDGE.days, t: JUDGE.t }), later = unitValues(rows, laterResult).map((x) => x.d);
+type Bars = { on: string; eventBy: string; units: number; days: number; t: number };
+export function cellOf(rows: readonly Row[], laterToo: boolean, bars: Bars = JUDGE): OnceCell {
+  const c = onceCell(unitValues(rows, shownResult), { rows: bars.units, days: bars.days, t: bars.t }), later = unitValues(rows, laterResult).map((x) => x.d);
   const ok = c.barsOk && (!laterToo || (later.length > 0 && mean(later) > 0));
   return { ...c, barsOk: ok, own: { verdict: !c.enough ? "TOO FEW TO TELL" : ok ? "PASSES" : "DID NOT PASS" } };
 }
@@ -84,7 +86,9 @@ const FROM = `from bet_shown s left join bet_results r on r.venue = s.venue and 
   left join bet_results q on q.venue = l.o->>'venue' and q.id = l.o->>'id' and q.checked_at < $1::date`;
 const PART: Record<string, string> = {
   "spread-before": "s.what = 'card' and s.words->>'part' = 'spread-before'", "winner-live": "s.what = 'card' and s.words->>'part' = 'winner-live'", "total-live": "s.what = 'card' and s.words->>'part' = 'total-live'", "long-shot": "s.what = 'card' and s.words->>'part' = 'long-shot'",
-  fair: "s.what = 'buy' and s.kind = 'fair'", cross: "s.what = 'buy' and s.kind = 'cross'", ladder: "s.what = 'buy' and s.kind = 'ladder'", leans: "s.what = 'lean'", cards: "s.what = 'card'",
+  fair: "s.what = 'buy' and s.kind = 'fair'", cross: "s.what = 'buy' and s.kind = 'cross'", ladder: "s.what = 'buy' and s.kind = 'ladder'", leans: "s.what = 'lean'", cards: `s.what = 'card' and s.kind <> '${COIN_KIND.kind}'`,
+  // card1 (register 2026-12-31-card1-coin-cards-forward).
+  "coin-day": "s.what = 'card' and s.words->>'part' = 'coin-day'", "coin-long-shot": "s.what = 'card' and s.words->>'part' = 'coin-long-shot'", "coin-cards": `s.what = 'card' and s.kind = '${COIN_KIND.kind}'`,
 };
 /** What another test holds past our day is written down and counted, not judged. */
 const SCOPE = "s.unit_day <= $2::date and s.held_until < $1::date";
@@ -93,20 +97,24 @@ const SELECT = `select s.what, s.venue, s.id, s.side, s.kind, s.words->>'part' a
 const tidy = (r: Record<string, unknown>): Row => ({ ...(r as Row), edges: (typeof r.edges === "string" ? JSON.parse(r.edges) : r.edges) ?? [], first_at: new Date(r.first_at as string).toISOString(), ends_at: r.ends_at == null ? null : new Date(r.ends_at as string).toISOString(), closes_at: r.closes_at == null ? null : new Date(r.closes_at as string).toISOString(), price_at: r.price_at == null ? null : new Date(r.price_at as string).toISOString() });
 
 export function cardJudges(sql: Sql, _now: number): OnceEntry[] {
-  const args = [JUDGE.on, JUDGE.eventBy];
-  const rows = async (part: string) => ((await sql.query(`${SELECT} where ${PART[part]} and ${SCOPE}`, args)) as Array<Record<string, unknown>>).map(tidy);
+  const argsOf = (part: string) => (part.startsWith("coin-") ? [COIN_JUDGE.on, COIN_JUDGE.eventBy] : [JUDGE.on, JUDGE.eventBy]);
+  const rows = async (part: string) => ((await sql.query(`${SELECT} where ${PART[part]} and ${SCOPE}`, argsOf(part))) as Array<Record<string, unknown>>).map(tidy);
   const counts = (part: string) => async (): Promise<Counts> => {
     if (!(await hasColumn(sql, "bet_shown", "got_at"))) return { units: 0, graded: 0, dueDays: 0, note: "its table is not there yet" };
     // Whether a result is stored, never which.
-    const [c] = (await sql.query(`select count(distinct s.unit)::int as units, count(distinct s.unit) filter (where r.venue is not null)::int as graded, count(distinct s.unit_day) filter (where r.venue is not null)::int as days from bet_shown s left join bet_results r on r.venue = s.venue and r.id = s.id and r.checked_at < $1::date where ${PART[part]} and ${SCOPE}`, args)) as Array<{ units: number; graded: number; days: number }>;
-    return { units: Number(c.units), graded: Number(c.graded), dueDays: Number(c.days), note: part === "leans" || part in { fair: 1, cross: 1, ladder: 1 } ? "units are questions" : "units are games" };
+    const [c] = (await sql.query(`select count(distinct s.unit)::int as units, count(distinct s.unit) filter (where r.venue is not null)::int as graded, count(distinct s.unit_day) filter (where r.venue is not null)::int as days from bet_shown s left join bet_results r on r.venue = s.venue and r.id = s.id and r.checked_at < $1::date where ${PART[part]} and ${SCOPE}`, argsOf(part))) as Array<{ units: number; graded: number; days: number }>;
+    return { units: Number(c.units), graded: Number(c.graded), dueDays: Number(c.days), note: part === "leans" || part in { fair: 1, cross: 1, ladder: 1 } ? "units are questions" : part.startsWith("coin-") ? "units are a coin and a settling minute" : "units are games" };
   };
   const one = (id: string, part: string): OnceEntry => ({
     id, part, date: JUDGE.on, bar: "own", counts: counts(part), cell: async () => cellOf(await rows(part), part === "spread-before"),
     also: async () => ({ ...report(await rows(part)), ...(part === "spread-before" ? { everyCard: practiceCurve(await rows("cards")) } : {}) }),
   });
+  const coin = (part: string): OnceEntry => ({
+    id: COIN_CARDS_ID, part, date: COIN_JUDGE.on, bar: "own", counts: counts(part), cell: async () => cellOf(await rows(part), true, COIN_JUDGE),
+    also: async () => ({ ...report(await rows(part)), ...(part === "coin-day" ? { everyCard: practiceCurve(await rows("coin-cards")) } : {}) }),
+  });
   const cards: Part[] = ["spread-before", "winner-live", "total-live", "long-shot"];
-  return [...cards.map((p) => one(CARDS_ID, p)), ...["fair", "cross", "ladder", "leans"].map((p) => one(BUYS_ID, p))];
+  return [...cards.map((p) => one(CARDS_ID, p)), ...["fair", "cross", "ladder", "leans"].map((p) => one(BUYS_ID, p)), coin("coin-day"), coin("coin-long-shot")];
 }
 
 // ------------------------------------------------------------------ kpm151's map

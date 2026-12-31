@@ -88,6 +88,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=bet-cards[-make|-on|-off]      kpm157, kpm159: "What to bet on": counts of the cards by kind and why the others have
 //                                                 none; -make writes what was shown and the cards (dry=1: counts only); the switch.
 //                                                 Database window only; no ending of a bet is read.
+//   /api/jobs?mode=coin-cards-make|-on|-off       card1: the coin cards of the same part, called by collect.yml after the lanes (dry=1:
+//                                                 counts only, also while off); the switch. In the lanes' window; counts stand in bet-cards.
 //   /api/jobs?mode=kpm151-buys                    kpm151: read-only, what every BUY now on the two boards rests on, as counts;
 //                                                 no ending of a bet is read. Database window only.
 //   /api/jobs?mode=sig4-best-first-grade          sig4: read-only check of the Best buys report card's first grades (tiers,
@@ -1300,6 +1302,16 @@ export const Route = createFileRoute("/api/jobs")({
             if (modeArg === "bet-cards-make") return Response.json(await cards.makeCards(sql, Date.now(), { dry: params.get("dry") === "1" }), noStore);
             if (modeArg !== "bet-cards") return Response.json(await cards.setCardSwitch(sql, modeArg === "bet-cards-on"), noStore);
             return Response.json(await cards.cardsStatus(sql), noStore);
+          }
+          if (modeArg === "coin-cards-make" || modeArg === "coin-cards-on" || modeArg === "coin-cards-off") {
+            // card1 (2026-12-31-card1-coin-cards-rule): the cards for daily Bitcoin and Ether bets. Stored rows only: no exchange is
+            // asked, no ending of a bet read. The Watch calls -make when its lanes have ended, mostly in minute 10 or 11.
+            const minute = new Date().getUTCMinutes() % 30;
+            if (minute >= 20) return Response.json({ ok: false, note: "outside the first twenty minutes of the half hour" }, { status: 409 });
+            const [{ getSql }, coins] = await Promise.all([import("@/lib/db"), import("@/lib/card1/coins.server")]);
+            const sql = await getSql(), noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg === "coin-cards-make") return Response.json(await coins.makeCoinCards(sql, Date.now(), { dry: params.get("dry") === "1" }), noStore);
+            return Response.json(await coins.setCoinCards(sql, modeArg === "coin-cards-on"), noStore);
           }
           if (modeArg === "kpm151-buys") {
             // kpm151 (2026-12-30-kpm151-where-buys-go-wrong, item 3): counts over the BUYs on the boards. Read-only, store
