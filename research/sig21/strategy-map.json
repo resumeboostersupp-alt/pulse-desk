@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-30-earn6-industry-rule-stricter",
- "entries": 789,
- "strategies": 371,
+ "upTo": "2026-12-31-kpm157-shown-buys-forward",
+ "entries": 792,
+ "strategies": 373,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 8,
   "described": 106,
-  "rule": 195
+  "rule": 196
  },
  "counts": {
   "passed": 22,
@@ -9307,6 +9307,11 @@
      "2026-12-30-kpm156-outside-view-v2-forward",
      "after",
      "running"
+    ],
+    [
+     "2026-12-31-kpm157-shown-buys-forward",
+     "after",
+     "running"
     ]
    ]
   },
@@ -9373,6 +9378,11 @@
      "2026-12-30-kpm156-outside-view-v2-forward",
      "after",
      "running"
+    ],
+    [
+     "2026-12-31-kpm157-shown-buys-forward",
+     "after",
+     "running"
     ]
    ]
   },
@@ -9429,6 +9439,11 @@
      "2026-12-30-kpm156-outside-view-v2-forward",
      "after",
      "running"
+    ],
+    [
+     "2026-12-31-kpm157-shown-buys-forward",
+     "after",
+     "running"
     ]
    ]
   },
@@ -9483,6 +9498,11 @@
     ],
     [
      "2026-12-30-kpm156-outside-view-v2-forward",
+     "after",
+     "running"
+    ],
+    [
+     "2026-12-31-kpm157-shown-buys-forward",
      "after",
      "running"
     ]
@@ -9551,6 +9571,11 @@
      "2026-12-30-kpm156-outside-view-v2-forward",
      "after",
      "running"
+    ],
+    [
+     "2026-12-31-kpm157-shown-buys-forward",
+     "after",
+     "running"
     ]
    ]
   },
@@ -9617,6 +9642,11 @@
      "2026-12-30-kpm156-outside-view-v2-forward",
      "after",
      "running"
+    ],
+    [
+     "2026-12-31-kpm157-shown-buys-forward",
+     "after",
+     "running"
     ]
    ]
   },
@@ -9673,6 +9703,11 @@
      "2026-12-30-kpm156-outside-view-v2-forward",
      "after",
      "running"
+    ],
+    [
+     "2026-12-31-kpm157-shown-buys-forward",
+     "after",
+     "running"
     ]
    ]
   },
@@ -9727,6 +9762,11 @@
     ],
     [
      "2026-12-30-kpm156-outside-view-v2-forward",
+     "after",
+     "running"
+    ],
+    [
+     "2026-12-31-kpm157-shown-buys-forward",
      "after",
      "running"
     ]
@@ -9808,6 +9848,11 @@
     ],
     [
      "2026-12-30-kpm156-outside-view-v2-forward",
+     "after",
+     "running"
+    ],
+    [
+     "2026-12-31-kpm157-shown-buys-forward",
      "after",
      "running"
     ]
@@ -10262,6 +10307,11 @@
     [
      "2026-12-30-algo29-before-start-nfl-forward",
      "score",
+     "running"
+    ],
+    [
+     "2026-12-31-kpm159-practice-cards-forward",
+     "after",
      "running"
     ]
    ]

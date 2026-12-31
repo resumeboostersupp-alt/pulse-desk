@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "What to bet on: practice cards",
+    changes: [
+      { kind: "feature", text: "\"What to bet on\" sits at the top of the Kalshi, Polymarket, Both and Best bets pages: what to pick, the most to pay, how much and why, in four short lines." },
+      { kind: "feature", text: "No kind of card has passed its test, so every amount is out of a made-up $100 and real money reads $0. Hockey is the first kind; most days show few cards or none." },
+      { kind: "feature", text: "\"Big payouts\" lists the cards that pay three times their cost or more, and says how often each is expected to lose." },
+      { kind: "data", text: "Every BUY and every card is now written down exactly as shown, with the first price a reader could have had later. It is judged once, on July 1, 2027." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Company documents: whose numbers just turned",
     changes: [
       { kind: "feature", text: "Catalysts has a new part, \"Company documents\". It lists the industries and companies whose reported sales growth, profit margin or share count has just turned, with both reports linked. It has not been tested against prices." },
