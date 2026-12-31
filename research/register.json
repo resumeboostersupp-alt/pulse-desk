@@ -21224,6 +21224,178 @@
       "display": "None. /api/jobs?mode=price-after-buy-counts, reads only.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-algo34-price-after-buy-counts' (descriptive record).",
       "entered": "2026-12-31 by the algo34 builder, before its code."
+    },
+    {
+      "id": "2026-12-31-card10-mlb-before-start-history",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T05:43Z",
+      "family": "card10-2026-12-31",
+      "strategyMap": [
+        [
+          "OWN",
+          "sp",
+          "score"
+        ]
+      ],
+      "planItem": "Round card10 of the bet cards: a chance of our own for baseball (MLB) games before they start. Alone in its commit with the two entries that follow, before any code of the model, any fit and any reading of a result.",
+      "claim": "Before an MLB game starts, 'mlb-v1', worked out from past final scores, home, park and who played the day before, is better than the plain share of recent games in which the same thing happened, and it is honest: of the times it says 60%, about 60 in 100 come true. Asked apart for the winner, winning by 1.5 runs or more, and the runs in all.",
+      "expected": "Written first. Baseball games are close to even, so all gains are small. Winner: loss about 0.681 to 0.685 against about 0.690 for the plain share, PASSES (80%). Winning by 1.5: gain about 0.003 to 0.006 a row, PASSES (75%). Runs in all: gain about 0.003 to 0.006, mostly from the park, PASSES (65%). All three: 50%. Against plain Elo the winner is better by less than 0.002, and that may not reach t 3. Expected to be worse than the exchanges' price: it knows who pitches and we do not.",
+      "seenBefore": "Of the file only its column names, the number of games a season and a kind, the innings planned, the parks' names and the last day of each season were looked at. No share, margin, total or winner was.",
+      "olderEntries": "No entry holds an MLB chance of our own. How MLB bets ended was read for games of 2025 (2026-12-02-archive-calibration-atlas and 2026-12-02-archive-same-question), of 2023 and 2024 on Polymarket (the same), and of 2026 (2026-12-01-accuracy-audit reads Kalshi's MLB winners and Polymarket's sports bets of December 2025 to October 2026). So 2025 and 2026 cannot be kept aside. No entry names or reads an MLB game of 2017 to 2022.",
+      "source": {
+        "file": "Retrosheet's gameinfo.zip (www.retrosheet.org/downloads/, the publisher's own page of files to take), downloaded once on 2026-12-31, 7,462,174 bytes, SHA-256 8e03935a4dbd421c2691d5b6905f209d72fcb39cf7dfd9e19eeacfa960c035a5; the file in it, gameinfo.csv, 48e0a9f9923891181467cafa9ddb2fd7cc83d385845796d303d066aece182eb5. Kept in a scratch folder, not in this repository.",
+        "terms": "Its notice: free for any use, selling included. One condition: its credit line must stand prominently where the data is passed on or a product is made from it.",
+        "robots": "robots.txt closes /gamelogs/ and /boxesetc/ to every robot. The game logs named in the round's brief are therefore NOT read. /downloads/ is open.",
+        "origin": "Retrosheet compiled the games itself and holds the copyright.",
+        "notUsed": "mlb.com and its statistics service: its terms of use forbid automated scripts that collect information and any use but private, non-commercial. ESPN and every copy of it. No permitted source without a new account names the starting pitchers before a game."
+      },
+      "data": {
+        "used": "Day, both teams, the park, the innings planned, the kind of game, both runs. No column of pitchers, prices or anything else is read.",
+        "closed": "Games played in the calendar years 2023 and 2024 are dropped as the file is read: they are in no fit, no rating, no share and no count.",
+        "seasons": {
+          "start": "2003 to 2009 only set the ratings going",
+          "fit": "2010 to 2016",
+          "keptAside": "five parts, read once: 2017, 2018, 2019, 2021, 2022",
+          "ratingsOnly": "2020 (60 games a team, with rules of its own) moves the ratings and is in no count",
+          "beside": "2025 and 2026 are reported beside, in no bar: how bets on them ended has been read, and they are the first seasons under the rules of 2023 (pitch clock, limits on the shift)"
+        },
+        "sevenInnings": "Games planned for seven innings (double headers of 2020 and 2021, 232 games) are left out altogether, and counted.",
+        "extraInnings": "Since 2020 an extra inning of the regular season starts with a runner on second. Those games stay in. The shares of 2021 come from 2017 to 2019, before that rule, and those of 2022 from one season with it and two without: a known fault of up to about one game in ten, taken as it is.",
+        "leftOut": "The All-Star game. Games in which either team has fewer than 10 games since the file began or since a hole of over 200 days (they move the ratings). A level game is no case for the winner. All counted. Playoffs stay in."
+      },
+      "model": [
+        "'mlb-v1'. No price and no bookmaker's line enters anywhere. All games of a day are answered from what was known before that day; then all are taken in together. So the second game of a double header does not know the first.",
+        "1. MARGIN. Raw expected home margin = H + gap, gap = r(home) - r(away) + B x (away played yesterday - home played yesterday). After the game e = margin - raw; e' = e held between -C and C; r(home) + K x e', r(away) - K x e'. H + 0.0005 x e.",
+        "2. RUNS IN ALL. Raw expected total = L + sum, sum = d(home) + d(away) + P(park). f = total - raw; both d + J x f; P(park) + Q x f; L + A x f.",
+        "3. A NEW SEASON. For each season gone by since a team's last: r x S, d x T. H, L and P stay. Start: r, d, P 0; H 0.15; L 9. A new park starts at 0. The franchise keeps its numbers when it moves (MON to WAS, FLO to MIA, OAK to ATH).",
+        "4. HOW SURE. margin m = H + a x gap; total t = L + b x sum.",
+        "5. SHARES OF REAL SCORES, NOT A BELL CURVE. For a season, n(k) = games of the three seasons before it in the file (without 2020) whose home margin was k, home and away kept apart, and the same for totals. The home side does not bat again once it leads, so a home win by one is more common than an away win by one. The chance of k is n(k) x exp(u x k), made to add up to 1, with u found by halving so that the mean is m (or t).",
+        "6. CHANCES. Winning by 1.5 and the runs in all: the sum of the shares over the line. Winner: the share above 0 over the shares above and below 0.",
+        "7. FITTED on 2010 to 2016, every combination, ties to the first in this order. K 0.004, 0.006, 0.008, 0.012, 0.016, 0.024; S 0.4, 0.5, 0.6, 0.7, 0.8; C 4, 6, 8, 100; B 0, 0.05, 0.1, 0.2, by the least mean squared miss of the raw margin. J 0.002, 0.003, 0.004, 0.006, 0.009, 0.014; T 0.3, 0.5, 0.7, 0.9; Q 0.002, 0.004, 0.008, 0.016; A 0.0005, 0.001, 0.002, the same for the raw total. Then a from 0.5 to 1.2 by 0.1 by the least mean log loss over the winner and margin questions of a game, and b on the same row over the total questions. Nothing is corrected afterwards."
+      ],
+      "questions": {
+        "winner": "home wins",
+        "spread": "home by over 1.5; away by over 1.5",
+        "total": "over 7.5, 8.5, 9.5"
+      },
+      "plainShare": "For each question, the share of the last 2,430 counted games before that day in which it came true (level games left out for the winner); for a total at the same distance from L of its day.",
+      "besideIt": {
+        "note": "Plain opponents, reported with their t, no bar: a model that does not beat them is honest and yet no cleverer than they are, and the note must say so.",
+        "elo": "Winner and margin: Elo from 1500, K 4, 24 points for home, two thirds carried to the next season (per season gone by); the shares of 5 leaned until the winner's chance is Elo's.",
+        "park": "Runs in all: L plus the sum of (total less L of its day) over the last 81 games in that park, divided by (81 + their number); the shares of 5 leaned to it."
+      },
+      "measure": "Log loss clipped to 1% and 99%. One game is one case: the mean over its rows of a kind. The day is the group for the error. Tenths by the chance of the row as asked.",
+      "passRule": {
+        "better": "t at least 3 against the plain share, and a gain above zero in each of the five parts kept aside",
+        "calibrated": "no tenth that holds rows of at least 200 games is off by more than 5 points, and the mean gap over all rows is at most 2 points",
+        "howSure": "between 0.75 and 1.25: the sum over all rows of (our chance less the plain share) x (1 or 0, what came, less the plain share), divided by the sum of the squares of the first. An honest chance gives 1; one 1.4 times too sure gives about 0.71",
+        "kind": "a kind passes with all three. Each stands alone.",
+        "else": "did not pass, with the figures; shown nowhere"
+      },
+      "whyHowSure": "Baseball chances lie close to 50. A chance that always says the plain share is honest by its tenths and useless. The tenths alone would let one pass that is far too sure.",
+      "power": {
+        "how": "research/card10/power.mjs, made-up games only, run before this entry: how often does a perfectly honest chance pass ALL bars together on 12,000 games, and one that is 1.4 times too sure? 'Knows' is the spread of what the model knows of a game, in runs; 0.4 to 0.7 is the guess.",
+        "winner": "knows 0.40: 79% and 40%; 0.55: 92% and 57%; 0.70: 94% and 64%",
+        "spread": "81% and 35%; 97% and 25%; 95% and 18%",
+        "total": "73% and 27%; 97% and 29%; 99% and 25%",
+        "limit": "For the winner a chance 1.4 times too sure passes about half the time. A pass is no proof of a perfect number."
+      },
+      "mustAlsoReport": [
+        "the fitted numbers, and whether one stands at the end of its row",
+        "the tenths and the gain in each part",
+        "2025 and 2026 beside, each alone",
+        "the plain opponents",
+        "how often the chance lies more than 5 points from the plain share: how useful it is at all",
+        "the loss when results reach the ratings two days late"
+      ],
+      "secondImplementation": "Two programs written apart, TypeScript (the engine of the site) and Python, each with its own reader and its own fit, tried first on made-up games. The same fitted numbers, the same pass or fail, chances alike to 0.000001.",
+      "limits": "Who pitches is the largest thing it does not know. Injuries, line-ups, weather, trades and travel neither.",
+      "kill": "One run on the seasons kept aside. No line, bar, number or season is changed after it. A better model is a new version with a new entry.",
+      "multipleTesting": "Three kinds, one look each.",
+      "meaning": "'Better than a plain share, and honest' only. Never 'beats the price'.",
+      "display": "Nothing on any page.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card10-mlb-before-start-history'.",
+      "entered": "2026-12-31 by the card10 builder, in a commit of its own."
+    },
+    {
+      "id": "2026-12-31-card10-mlb-before-start-forward",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T05:43Z",
+      "family": "card10-2026-12-31",
+      "strategyMap": [
+        [
+          "OWN",
+          "sp",
+          "score"
+        ]
+      ],
+      "planItem": "The live record of 'mlb-v1', written down before each game.",
+      "claim": "Before MLB games start, 'mlb-v1' gives a better chance than the plain share of recent games and is honest about how sure it is. Asked apart for the winner, winning by 1.5 runs or more, and the runs in all.",
+      "expected": "Written first. Winner PASSES (60%), margin PASSES (55%), runs in all PASSES (50%). Worse than the exchanges' price for all three (95%): reported, not a bar. Too few games because the 2027 season is cut short: 10%.",
+      "onlyWhat": "A kind that did not pass 2026-12-31-card10-mlb-before-start-history is still written down and judged here, and stays without a card.",
+      "rows": {
+        "from": "The first run after the switch 'record' is turned on, and only games that start after this entry. No game played before is ever scored.",
+        "results": "Final scores from The Odds API (baseball_mlb), a source the site already holds a key for: two credits a read, one read every two days, at most 32 credits a month of the site's 400, and none in a month without games. Its terms allow keeping the data and showing what is worked out from it, not passing it on as a feed. It does not say where it takes scores from, beyond 'publicly accessible sources' and feeds with permission. Never a contract's settlement.",
+        "start": "The same source's list of coming games, no credit, read at most four times a day. The ratings start from the end of Retrosheet's file (the World Series of 2026), carried over the winter.",
+        "questions": "At a run (twice an hour) from 3 hours before the start: for every game the six questions of the history entry, one row each, our chance and the plain share. These rows are the test. They need no exchange.",
+        "bets": "Beside them, no test: on each exchange the one winner, one margin and one total bet priced nearest 50 cents, with the stored bid, ask and their time. With no price of the last 45 minutes a row waits; in the last 40 minutes it is written without one. On a day with two games of the same teams no bet is matched unless the listing's own start time tells which game it is.",
+        "park": "The list names no park: each home team's own park of 2026 is taken. A game moved elsewhere is taken as listed: a limit.",
+        "never": "A row is never changed after it is written, but for the final score. It changes no call on the boards.",
+        "leftOut": "No row, counted with its reason: a team with fewer than 10 results since a hole of over 200 days, scores over four days old although games were played, a list of games over 12 hours old, a game on no list in time. A game put off and played later the same day keeps its rows; on another day it is a new game and the old rows get no score."
+      },
+      "shares": "The shares of real scores (step 5 of the history entry) are those of 2022, 2025 and 2026 for the whole life of the record; they are not counted again for 2028.",
+      "plainShare": "As in the history entry, going on from its last games.",
+      "test": "The rows of a game and kind; one game is one case: the mean log loss (clipped to 1% and 99%) over its rows. Gain against the plain share; the New York day is the group for the error.",
+      "passRule": {
+        "better": "t at least 2, and a gain above zero in each half by date",
+        "calibrated": "the mean gap of the tenths at most 3 points",
+        "howSure": "between 0.75 and 1.25, as the history entry defines it",
+        "kind": "all three; each kind on its own",
+        "games": "at least 3,600 games on at least 200 days. Fewer: too few to tell. Anything else: did not pass."
+      },
+      "judgeOn": "2028-11-20, once for each kind, on games started through 2028-11-12",
+      "power": {
+        "how": "research/card10/power.mjs, made-up games, before any fit: honest passes all bars, and 1.4 times too sure passes all bars.",
+        "oneSeason": "2,400 games, knows 0.55 runs: winner 59% and 47%, margin 67% and 34%, runs in all 62% and 30%. The same with 0.40: 26%, 36% and 27% for an honest one",
+        "threeQuarters": "3,600 games, knows 0.55: 71% and 61%; 84% and 33%; 84% and 37%",
+        "twoSeasons": "4,900 games, knows 0.55: 84% and 63%; 92% and 38%; 93% and 33%. With 0.40: 62%, 73% and 63%",
+        "day": "The day is the first autumn on which an honest chance that knows 0.55 runs passes at least 80 times in 100 for every kind: after TWO seasons. The hope of a verdict within months, which the round's brief had, does not hold: baseball games are too close to even.",
+        "limit": "If it knows only 0.40 runs, an honest chance fails about one time in three."
+      },
+      "season2027": "The owners locked the players out on 2 December 2026. Opening day is planned for 24 March 2027 and may move, or games may be lost. The day of the judge does not move with it. With fewer than 3,600 games the word is 'too few to tell'.",
+      "mustAlsoReport": [
+        "the middle of the price beside ours on the bets that have one: log loss of both",
+        "the tenths of each kind",
+        "the record by season",
+        "games without rows, by reason"
+      ],
+      "heldBack": "Until the day only counts are shown.",
+      "meaning": "'Better than a plain share, and honest' only. Never 'beats the price' from this entry.",
+      "storage": "The table own_game_chances (0402), league 'MLB', version 'mlb-v1'. At most 260 rows a New York day and 70,000 in all, counted for this version alone; about 180 a day expected, under 2 MB a month. Kept until 90 days after the judge's day.",
+      "multipleTesting": "Three kinds, one look each.",
+      "kill": "A change of the model, a question, a bar, a day or a limit is a new version with a new entry; this record then ends as it stands.",
+      "judge": "src/lib/card10/judge.server.ts, called by /api/jobs?mode=looks",
+      "display": "Nowhere until a new entry says so.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card10-mlb-before-start-forward'.",
+      "entered": "2026-12-31 by the card10 builder, before any figure of the history entry."
+    },
+    {
+      "id": "2026-12-31-card10-mlb-cards-rule",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T05:43Z",
+      "family": "card10-2026-12-31",
+      "strategyMap": "rule",
+      "planItem": "When baseball games may get a practice card. Prepares them and keeps them closed.",
+      "describes": "DESCRIPTIVE, no pass or fail: three kinds of practice card for MLB games before the start (winner, winning by how much, runs in all) and their long shots are prepared and stay closed.",
+      "opens": "A kind opens by a new entry of its own, and only if it passed 2026-12-31-card10-mlb-before-start-history, as for the NBA. That entry names the width of the range (8 points either way, or the worst tenth of the history test plus 3, whichever is wider), the switch, and the test of the cards' money with its day and power. No setting, key or date opens a kind.",
+      "whenOpen": "The older card rule in every figure, a made-up $100 of its own, one card a game over all kinds and both exchanges, none on a bet the boards call a BUY, from 24 hours to 10 minutes before the start, never during a game, real money $0. While no permitted source names the starting pitchers the card says first: 'We do not know who pitches.'",
+      "expected": "Written first. At least one kind passes the history test: 90%. Few cards even when open: our chances lie within about 10 points of even, and a card needs about 12 points between us and the price. No money is expected from them: 85%.",
+      "preparedNow": "The kinds and parts by name, their words, the pure step from a chance to a card, a group of their own in the counts, and the check that no game of the 30 teams can show two cards. Not built: the switch, the writer and the money test, which belong to the opening entry.",
+      "unchanged": "Every running entry, record, judge, bar and day.",
+      "multipleTesting": "No tested part.",
+      "display": "Nothing changes on any page.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card10-mlb-cards-rule'.",
+      "entered": "2026-12-31 by the card10 builder."
     }
   ]
 }
