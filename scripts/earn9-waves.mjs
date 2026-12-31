@@ -32,7 +32,7 @@ export const unpack = (rows) => rows.map((c) => ({ id: c.id, industry: c.industr
 export const quartersIn = (cos, today) => [...new Set(cos.flatMap((c) => [...c.readings.keys()]))].filter((q) => daysFor(q, today)).sort();
 export function byLot(cos, today, from, to, seed = SEED) {
   const rand = dice(seed), names = cos.map((c) => c.industry), quarters = quartersIn(cos, today), out = [];
-  for (let k = 0; k < to; k++) { const deal = shuffled(names, rand); if (k < from) continue; let looked = 0, lines = 0, withLine = 0, quartersLooked = 0; for (const q of quarters) { const cells = cellsAt(cos, q, today, undefined, deal), n = cells.filter((c) => c.line).length; if (cells.length) quartersLooked++; looked += cells.length; lines += n; if (n) withLine++; } out.push({ deal: k, looked, lines, withLine, quarters: quartersLooked }); }
+  for (let k = 0; k < to; k++) { const deal = shuffled(names, rand); if (k < from) continue; let looked = 0, sizes = 0, lines = 0, withLine = 0, quartersLooked = 0; for (const q of quarters) { const cells = cellsAt(cos, q, today, undefined, deal), n = cells.filter((c) => c.line).length; if (cells.length) quartersLooked++; looked += cells.length; sizes += cells.filter((c) => c.size).length; lines += n; if (n) withLine++; } out.push({ deal: k, looked, sizes, lines, withLine, quarters: quartersLooked }); }
   return out;
 }
 /** Lines of one industry and kind in quarters that follow each other are one run. */

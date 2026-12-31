@@ -10,7 +10,7 @@ import { setSwitch } from "../history/switches.ts";
 import { KINDS, SIDE, type Kind } from "./numbers.ts";
 import { HEADS, SHOWN, figuresOf, headOf, pick, type Line } from "./numbers-page.ts";
 import { numbersResults } from "./numbers-results.ts";
-import { MORE_ROOM, buildNumbers, keepMore, mayKeepMore, morePart, numbersStatus, readKind, readMeta, readStockNumbers } from "./numbers.server.ts";
+import { MORE_ROOM, buildNumbers, industriesHeld, keepMore, mayKeepMore, morePart, numbersStatus, readKind, readMeta, readStockNumbers } from "./numbers.server.ts";
 
 const END = (i: number) => new Date(Date.UTC(2024, 9 + 3 * i, 0)).toISOString().slice(0, 10), plus = (d: string, n: number) => new Date(Date.parse(d) + n * 86_400_000).toISOString().slice(0, 10), NOW = Date.parse(plus(END(8), 60));
 const SALES = [100, 105, 110, 115, 120, 122, 123, 124, 124], SHARES = [50, 50, 50, 50, 50, 51, 52, 53, 54];
@@ -52,4 +52,10 @@ test("the words of each line", () => {
   assert.deepEqual(figuresOf(line("sales-slower", 0.18, 0.043)), ["Sales of the 12 months to September 2026 were 4.3% higher than in the 12 months before.", "A year earlier (to September 2025) they were 18% higher than in the 12 months before."]); assert.equal(headOf(line("sales-slower", 0.18, -0.02)), "Sales were growing, and now fall");
   assert.equal(figuresOf(line("gross-better", 0.401, 0.44))[0], "Of every $100 of sales, $44.00 was left after paying to make or buy what it sold, in the 12 months to September 2026."); assert.match(figuresOf(line("gross-better", -0.05, 0.02))[1], /nothing was left: it paid \$105\.00 for every \$100 of sales/);
   assert.match(figuresOf(line("cash-low", 22, 8.6))[0], /would last about 9 months from then\.$/); assert.match(figuresOf(line("cash-low", null, 8.6))[1], /took in more cash than it used/); assert.match(figuresOf(line("shares-more", 50e6, 56e6))[0], /^56\.0 million shares in the report for September 2026, 12% more than a year earlier\.$/); assert.match(figuresOf(line("shares-fewer", 2.5e9, 2.4e9))[0], /^2\.40 billion shares .* 4\.0% fewer/);
+});
+test("earn9, companies that can be read by industry: counts now and a year before, no word of a trend, nothing written", async () => {
+  const sql = await migratedDb(); await filed(sql, "7", "AAPL"); await filed(sql, "8", "JPM"); const kv = async () => Number((await sql<{ n: number }>`select count(*)::int as n from kv`)[0].n), before = await kv();
+  const h = await industriesHeld(sql, NOW); assert.equal(h.quarter, "2026Q3"); assert.deepEqual(h.days, { now: "2026-11-29", then: "2025-11-29" }); assert.equal(h.industries, 1, "a bank is not counted");
+  assert.deepEqual([h.rows[0]?.industry, h.enough["shares-more"], h.enoughWords], [undefined, 0, 0], "under five companies an industry is counted, not listed"); assert.equal(await kv(), before);
+  assert.equal((await industriesHeld(sql, Date.parse("2026-11-10"))).quarter, "2026Q2");
 });
