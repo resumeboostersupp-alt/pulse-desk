@@ -2,7 +2,24 @@
  "about": "Committed before the labels of the half kept apart were opened and before version 2 of the finders was judged (register 2026-12-31-earn7-kept-sentences-lot).",
  "keptSentences": {
   "lotSha256": "3bf0b4e4e041059dca36ec44bb3440a2ea61a1fe202e462b13d2f5591ef11746",
-  "apart": ["4201ad79bbacd0c996dd5fe546d7cb787a030367da9605a76f517ecc67ee209b", "7f098f0f7419881dcc8eb2f85a116f5d98fad76f8c653ac8c5e96488ea8c706a"],
-  "work": ["0c746dbc66fb0518d64041c6b0f5e56761a546ee5e26bec6f19b38d7cd76c4a8", "70311647e80640ee67c24a408dee897581fa3c2b8a7de5d0643a79f6b141283f"]
+  "apart": [
+   "4201ad79bbacd0c996dd5fe546d7cb787a030367da9605a76f517ecc67ee209b",
+   "7f098f0f7419881dcc8eb2f85a116f5d98fad76f8c653ac8c5e96488ea8c706a"
+  ],
+  "work": [
+   "0c746dbc66fb0518d64041c6b0f5e56761a546ee5e26bec6f19b38d7cd76c4a8",
+   "70311647e80640ee67c24a408dee897581fa3c2b8a7de5d0643a79f6b141283f"
+  ]
+ },
+ "forecastLabelPartA": {
+  "lotSha256": "4beed8c3280b62960e770ff2398caf8575ede5569fd0551f217452556407ae8c",
+  "apart": [
+   "3c3837ea5f8ebe07a7b7f9971d684cfac11c544ff71c3beebb0c967fd7f4ec4c",
+   "5e71b5ce7391feac8a1c6ba4f5e3f394a5a411805f5566eda7ed851527b32c49"
+  ],
+  "work": [
+   "eb39a933256b7ec988f48e6eba4d3702c51feab9b3d0b86f6ec65dc67af914c7",
+   "ff2ef1a3c65b74206df0a7fa56cba5c2e54d9777bef25d20cecfb047452345f1"
+  ]
  }
 }
