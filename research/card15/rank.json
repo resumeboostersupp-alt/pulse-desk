@@ -1,0 +1,97 @@
+[
+ {
+  "kind": "Ether, 15 minutes",
+  "endingsADayInSeason": 48,
+  "cardsADay": 15,
+  "start": "2027-02-01",
+  "notBefore": "2027-07-08",
+  "first": {
+   "middle": {
+    "2": "2028-11-06",
+    "4": "2027-07-27",
+    "6": "2027-07-08"
+   },
+   "half the cards": {
+    "2": "2030-01-06",
+    "4": "2027-11-06",
+    "6": "2027-10-27"
+   }
+  }
+ },
+ {
+  "kind": "Soccer matches",
+  "endingsADayInSeason": 36,
+  "cardsADay": 5.4,
+  "start": "2027-03-01",
+  "notBefore": "2028-01-08",
+  "first": {
+   "middle": {
+    "2": "2031-05-07",
+    "4": "2028-03-27",
+    "6": "2028-01-08"
+   },
+   "half the cards": {
+    "2": "2034-12-07",
+    "4": "2029-02-17",
+    "6": "2028-01-27"
+   }
+  }
+ },
+ {
+  "kind": "Weather: lows, and more cities",
+  "endingsADayInSeason": 12,
+  "cardsADay": 1.8,
+  "start": "2027-03-01",
+  "notBefore": "2028-01-08",
+  "first": {
+   "middle": {
+    "2": null,
+    "4": "2029-09-06",
+    "6": "2028-04-17"
+   },
+   "half the cards": {
+    "2": null,
+    "4": "2032-01-06",
+    "6": "2029-04-27"
+   }
+  }
+ },
+ {
+  "kind": "College basketball, men and women",
+  "endingsADayInSeason": 40,
+  "cardsADay": 6,
+  "start": "2027-11-05",
+  "notBefore": "2028-01-08",
+  "first": {
+   "middle": {
+    "2": "2035-11-27",
+    "4": "2029-11-27",
+    "6": "2028-04-06"
+   },
+   "half the cards": {
+    "2": null,
+    "4": "2031-03-09",
+    "6": "2029-02-27"
+   }
+  }
+ },
+ {
+  "kind": "College football",
+  "endingsADayInSeason": 12,
+  "cardsADay": 1.8,
+  "start": "2027-08-28",
+  "notBefore": "2028-01-08",
+  "first": {
+   "middle": {
+    "2": null,
+    "4": "2034-12-27",
+    "6": "2030-11-06"
+   },
+   "half the cards": {
+    "2": null,
+    "4": null,
+    "6": "2033-12-07"
+   }
+  }
+ }
+]

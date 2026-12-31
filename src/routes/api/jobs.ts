@@ -1375,6 +1375,15 @@ export const Route = createFileRoute("/api/jobs")({
             if (modeArg === "coin-cards-make") return Response.json(await coins.makeCoinCards(sql, Date.now(), { dry: params.get("dry") === "1" }), noStore);
             return Response.json(await coins.setCoinCards(sql, modeArg === "coin-cards-on"), noStore);
           }
+          if (modeArg === "card-days" || modeArg === "card-days-on" || modeArg === "card-days-off") {
+            // card15: the switch for what each practice card's day can tell, and its words. No row of a card is read.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, know] = await Promise.all([import("@/lib/db"), import("@/lib/card15/know.server")]);
+            const sql = await getSql();
+            if (modeArg !== "card-days") await know.setKnow(sql, modeArg === "card-days-on");
+            return Response.json(await know.knowStatus(sql), { headers: { "cache-control": "no-store" } });
+          }
           if (modeArg === "btc15-buys-status" || modeArg === "btc15-buys-on" || modeArg === "btc15-buys-off") {
             // card5 (2026-12-31-card5-btc15-after-fees-forward): counts and the switch. The rows are written by the collector's btc step.
             const { tickWindowOpen } = await import("@/lib/tick-window");

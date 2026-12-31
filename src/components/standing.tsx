@@ -6,6 +6,7 @@ import { Fold } from "@/components/ui/fold";
 import { Pill } from "@/components/ui/pill";
 import { TestLink } from "@/components/ui/site-link";
 import type { Standing as View } from "@/lib/algo30/standing";
+import { KNOW, KNOW_FOOT, KNOW_TITLE, knowWords } from "@/lib/card15/know";
 import { loadStanding } from "@/lib/algo30/standing.functions";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -46,6 +47,14 @@ export function StandingCard({ view, year }: { view: View; year: string }) {
           {small.length ? <Fold summary={`${small.length} smaller steps on the way`} className="-mx-4"><Rows rows={small} year={year} /></Fold> : null}
           <p className="text-xs text-muted">With too few cases on its day, a test says "too few to tell".</p>
         </>
+      ) : null}
+      {view.know ? (
+        <Fold summary={KNOW_TITLE} className="-mx-4">
+          <ul className="max-w-[70ch] divide-y divide-border text-sm" data-know="">
+            {KNOW.map((k) => <li key={k.id} className="py-2"><p className="font-medium">{k.name}</p><p className="text-muted">{knowWords(k)}</p></li>)}
+          </ul>
+          <p className="pb-2 text-xs text-muted">{KNOW_FOOT}</p>
+        </Fold>
       ) : null}
       <Fold summary="How good were our own guesses?" hint={`${g.total.right} of ${g.total.guesses} came out as we said`} className="-mx-4">
         <div className="pb-2 text-xs">
