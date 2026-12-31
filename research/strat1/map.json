@@ -1,6 +1,6 @@
 {
- "upTo": "2026-12-31-card7-nba-cards-forward",
- "onTheMap": 379,
+ "upTo": "2026-12-31-card2-line-cards-forward",
+ "onTheMap": 380,
  "markets": [
   {
    "id": "large",
@@ -4661,7 +4661,7 @@
     "fair": 18,
     "fragile": 2,
     "unfair": 9,
-    "live": 66,
+    "live": 67,
     "notrun": 7
    },
    "strategies": [
@@ -5120,6 +5120,11 @@
     ],
     [
      "2026-12-31-kpm166-game-lines-forward",
+     "live",
+     "An outside source against the price"
+    ],
+    [
+     "2026-12-31-card2-line-cards-forward",
      "live",
      "An outside source against the price"
     ],

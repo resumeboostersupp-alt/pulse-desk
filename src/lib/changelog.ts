@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Bookmakers' odds on time, and their cards",
+    changes: [
+      { kind: "feature", text: "Practice cards from bookmakers' odds, for who wins NBA, NHL, NFL and men's college games. Each card says that the chance is the bookmakers' and not ours. Untested, so real money reads $0." },
+      { kind: "data", text: "Bookmakers' odds can now be read about an hour before the games with the most open bets, at most three times a day." },
+      { kind: "fix", text: "Men's college basketball teams are matched by a fixed list of 365 schools. On one stored listing 65 of 68 games were matched, against 18 before." },
+      { kind: "fix", text: "Every practice card now says what \"not proven yet\" means." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Our own chance for NBA games",
     changes: [
       { kind: "model", text: "Our own chance for NBA games before they start, from past scores only. On six parts of past seasons kept aside it beat two plain chances for the winner, the spread and the total, and a stated 60 came true about 60 times in 100. It does not know who is hurt. Off for now." },

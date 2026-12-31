@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-31-card7-nba-cards-forward",
- "entries": 804,
- "strategies": 379,
+ "upTo": "2026-12-31-card2-line-cards-forward",
+ "entries": 807,
+ "strategies": 380,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 12,
   "described": 106,
-  "rule": 198
+  "rule": 200
  },
  "counts": {
   "passed": 22,
@@ -9879,6 +9879,11 @@
     [
      "2026-12-31-kpm166-game-lines-forward",
      "score",
+     "running"
+    ],
+    [
+     "2026-12-31-card2-line-cards-forward",
+     "after",
      "running"
     ]
    ]
