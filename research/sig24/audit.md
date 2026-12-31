@@ -199,7 +199,7 @@ Four faults: sessions missing, days holding another listing's prices, false step
 ### Who reads it
 
 - **Pages:** the older part of a stock's "Max" chart and the Marketstack explorer (both put right in c1), and the closes copied into the Screener's packs.
-- **Live rules and daily jobs:** no shown BUY, chance or laggard list was found using a wrong close. The daily rows since 2026-12-11 were compared: 8,575 closes of 1,908 stocks, none more than 2% off.
+- **Live rules and daily jobs:** no shown BUY, chance or laggard list was found using a wrong close. The figures of that comparison are kept privately.
 - **Scored studies that read the export:** 2026-12-14-catalysts5 precursors and setup-lift; learn1 a1 and a2; learn2 (three); learn3 (three); learn5 (three); tabs20 price screen; learn6 (two); learn7 quality-value; learn8 (three); ratings5 edge-family; ratings6 (two); buys1 (three); buys2 revenue acceleration; buys3 (three); buys4 (two); buys5 filing-day shift; buys11 (three); buys13 (two); possibly sig21's empty-cells batch (not checked).
 - **Behind a shown rule or a pass:** buys1's strict BUY, learn2's likely laggard, learn8's fair ties. These are run again (2026-12-30-sig24-missing-sessions-reread and -repairs-reread): as stored, with the 24 sessions, and with the wider repair.
 
