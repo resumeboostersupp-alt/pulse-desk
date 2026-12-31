@@ -1,0 +1,15 @@
+{
+ "registerId": "2026-12-31-earn11-signs-of-trouble",
+ "part": "two, doubt",
+ "sealed": "2026-12-31T15:01:44.261Z",
+ "lot": "8593f40c2eccb48380eede1dc87f6f7ed52d3c9ad09e22d8b3c5cbd67819c62f",
+ "labels": {
+  "a.txt": "9f3a5441c144d21a8678dd66f0c2f090c4f335d0b096ff0bc377372d9143279e",
+  "b.txt": "5eb9bb29d9c30817a3a9d4fd566028a9f6690704056ae6d705d155be2bc9a35d",
+  "c.txt": "a44be1ffffb624ee6fd141730a4096d3d293444a760122faf5e3e1ce84d3f035"
+ },
+ "code": {
+  "src/lib/trends/sign-words.ts": "5a8650bf0257b4094d7b306ce14f1697cb08f48b45ae6694be019dd979fff9f9",
+  "scripts/earn11-signs.mjs": "55825043fd4eac87233bf9c05d2fa39fe82f2e86eb4d0103014f87ee5da3fede"
+ }
+}
