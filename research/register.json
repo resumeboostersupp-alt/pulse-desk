@@ -20361,6 +20361,92 @@
       "judge": "src/lib/kpm157/judge.server.ts, called by /api/jobs?mode=looks",
       "display": "'Not proven yet' on every card. The record so far as counts.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card1-coin-cards-forward': running."
+    },
+    {
+      "id": "2026-12-31-kpm166-listed-games-matched",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T00:42Z",
+      "family": "kpm166-2026-12-31",
+      "strategyMap": "rule",
+      "planItem": "kpm166 brief, points 2 and 3: every game on the bookmakers' lists the site already reads, set beside the exchanges' open winner questions.",
+      "expected": "Written first. No wrong pair in 300 or more, and 'not sure' for 10 to 25 in 100 of the real ones, most of them colleges and clubs whose short names differ.",
+      "rule": "When a list is read for one question, every game on it is kept: league, both teams, start, each side's chance with the bookmaker's margin taken out, source, time. No request is added; a line is written only from an answer already in hand, one row a game, written over when a newer list is read.",
+      "margin": "Three-way soccer lines: the power method, which passed 2026-12-02-devig-method. Two-way lines: plain scaling, because 2026-12-12-devig-two-way-history has not been run and says two-way lines stay on it until then. The power figure is worked out beside it and the range covers both. No other method is fitted.",
+      "severalBooks": "Each book's margin comes out first, then a plain average over at least 3 books. Books copy each other and are not independent, so the range never gets narrower with their number: at least 3 points each way for an average, 5 for one book. One game on several lists: The Odds API's average, then Football-Data, then Bovada, the order the site already uses; they are never averaged together.",
+      "lineTime": "The line's time is the oldest 'last seen' stamp of the books used; a book last seen over 30 minutes before the list was read is left out. For Bovada it is the time of the read, for Football-Data the time its file was made.",
+      "match": "Two programs, which must name the same game and the same side; otherwise 'not sure' and no line. First: the names in the question's title and outcome, and the sport in its rule. Second: on Kalshi the day, time and team codes of the ticker, on Polymarket the game's own start time and the names in its rule. The start must fit: the ticker's New York day and time, or within 30 minutes of Polymarket's game start. Women's, youth, reserve and computer games never match a men's list. Only the winner of the whole game, or the draw where the line has one: no spread, total, half, set or player.",
+      "test": "At least 300 pairs made from real open questions of 31 December 2026, each beside a list that writes the teams in full, with near misses: another day, one team swapped, the same names in the women's game, and both games of one city. PASSES with no wrong pair and at least 70 in 100 of the true ones found. The bookmakers' own answers cannot be read from the builder's machine, so the list's names come from fixed team tables and Polymarket's full names. How the two programs do on live lists is counted by the status route.",
+      "kinds": "Winner only. The Odds API is asked for the winner alone, so it holds no spread or total. Football-Data's totals are days old. Bovada's spreads and totals are not kept by the present reader.",
+      "multipleTesting": "No tested part.",
+      "unchanged": "outside_marks, bet_refs, the outside view v1 and v2, and every running record: none is written to or read differently. Our own chance never uses a line.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm166-listed-games-matched' (descriptive record).",
+      "entered": "2026-12-31 by the kpm166 builder, before the code and before one pair was set together."
+    },
+    {
+      "id": "2026-12-31-kpm166-game-lines-forward",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T00:42Z",
+      "family": "kpm166-2026-12-31",
+      "strategyMap": [
+        [
+          "OUT",
+          "sp",
+          "after"
+        ],
+        [
+          "OUT",
+          "sp",
+          "score"
+        ]
+      ],
+      "planItem": "kpm166 brief, point 4: the bookmakers' line as an outside chance on every listed game.",
+      "claim": "FORWARD: on open Kalshi and Polymarket questions about who wins one game, buying the side a bookmakers' line favours at the asking price makes money after the fee, when line and price are at most 60 minutes apart and the start is over an hour away.",
+      "expected": "Written first. DID NOT PASS (90%). The exchanges follow the books closely, so gaps left after the fee will be few, 0 to 5 a day, and often mean that one side is out of date. Most gaps seen without the 60 minutes will be gone with it.",
+      "line": "As 2026-12-31-kpm166-listed-games-matched: margin out, books joined, range and time. OUTSIDE chance only.",
+      "data": "Table game_line_marks (migration 0400): one row a question, written once and never edited, at the first run in the 24 hours before the start at which the line and the exchange's bid and ask are at most 60 minutes apart, the bid and ask at most 30 minutes old, and the start over an hour away. It holds the line's chance and range, its source, number of books and time, the start, bid, ask, their time and fee rate, and the flag. A question with a line but no such moment gets no row and is counted. Rows count for games starting on or after 2027-01-08 00:00 UTC; earlier ones are kept, marked and never judged.",
+      "flag": "src/lib/bet-models/mismatch.ts flagFor, unchanged: a two-sided price no wider than 10 cents, and the near end of the range beats the asking price and its fee by 2 cents. Where the exchange gives the size, $25 must fill at that price.",
+      "cell": "Result per flagged share = 1 if the bought side won, else 0, less cost with fee; mean with t clustered by the UTC day the game starts.",
+      "sequential": {
+        "version": "seq-v1",
+        "alpha": 0.025,
+        "spending": "obf",
+        "plannedRows": 800,
+        "checkpoints": [
+          {
+            "date": "2027-05-15",
+            "rows": 200
+          },
+          {
+            "date": "2027-09-15",
+            "rows": 450
+          },
+          {
+            "date": "2027-12-31"
+          }
+        ],
+        "minRows": 150,
+        "statistic": "mean result per flagged share after the fee (unit = the one row a question has, when it carries a flag, settled yes or no), clustered t by the UTC day the game starts (CR1), to z through the Student tail with G - 1 df",
+        "hash": "618d9c0bdb43c643"
+      },
+      "passRule": "By the sequential design (bp7, seq-v1), looks 2027-05-15 with at least 200 settled flags, 2027-09-15 with at least 450, 2027-12-31 (final). PASSES at the first look whose z clears that look's boundary (one-sided 0.025 over all looks) with both halves of the days above zero and at least 60 days. DID NOT PASS at the final look otherwise; TOO FEW TO TELL under 150 settled flags or 60 days at the final look.",
+      "power": "A rough sum, not a measurement: with a spread of about 45 cents a share the record can show a gain of about 7 cents with 150 flags and 3 to 4 with 800. Smaller gains cannot be told from luck in 2027.",
+      "outcome": "How a contract settled is read by the judge only, on a look's day, from the site's stored results. Until then counts only. Other open tests hold the same contracts; no reader of theirs is changed.",
+      "heldBack": "Until a look, counts only.",
+      "mustAlsoReport": [
+        "log loss and Brier of the line and of the price's middle on every settled row",
+        "calibration in tenths of both",
+        "by exchange, source, sport and side",
+        "flags on long shots (cost under 20 cents) alone",
+        "questions with a line that got no row, and why"
+      ],
+      "judge": "src/lib/kpm166/judge.server.ts, called by /api/jobs?mode=looks",
+      "size": "Lines: one row a game, at most 5,000, dropped 3 days after the start, about 2 MB and not growing. Marks: at most 200 a run and 20,000 in all, then it stops and says so; about 50 to 200 a day, 1 to 2 MB a month, 8 MB at the ceiling; dropped 60 days after the last look.",
+      "kill": "The line, range, 60 minutes, flag and looks never change under this entry; a change is a new version with a new entry.",
+      "display": "Three switches, all off. Recording. Showing: one sentence on the bet, 'Bookmakers say about 6 in 10 (read 12 minutes ago).', which changes no call. Calling: the outside kind of BUY under the present rule for outside chances (src/lib/bet-verdict.ts fairEdge, unchanged), only where the site has no other outside chance on the bet, with line and price at most 60 minutes apart, marked not tested yet. No other kind of BUY changes; where one says the other side, the bet says NO BET as today.",
+      "unchanged": "2026-12-08-bm-flags-sports-forward and every other record that holds a bookmaker's line: none of their rows, rules or endings is touched or read.",
+      "multipleTesting": "One new primary cell, entered in the whole-register step by its stagewise-ordering p.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm166-game-lines-forward' (reads sequentialLedgerRead).",
+      "entered": "2026-12-31 by the kpm166 builder, before the code and before one line was kept."
     }
   ]
 }
