@@ -17,7 +17,8 @@ export type Team = { r: number; d: number; season: number; last: string; n: numb
 export type Walk = { day: string; H: number; L: number; V: number; W: number; teams: Record<string, Team>; /** the last games not on a neutral floor: margin, and total less L of its day */ past: Array<readonly [number, number]> };
 export const RULE = { games: 10, holeDays: 200, share: 2460, homeStep: 0.002, missStep: 1 / 800, start: { H: 3, L: 190, V: 144, W: 324 } } as const;
 
-const MOVED: Record<string, string> = { NJN: "BRK", SEA: "OKC", CHA: "CHO", CHH: "CHO", NOH: "NOP", NOK: "NOP", VAN: "MEM" };
+/** Teams that moved keep their numbers; and the site's own short names for two teams the history file writes otherwise. */
+const MOVED: Record<string, string> = { NJN: "BRK", BKN: "BRK", PHX: "PHO", SEA: "OKC", CHA: "CHO", CHH: "CHO", NOH: "NOP", NOK: "NOP", VAN: "MEM" };
 export const teamKey = (t: string): string => MOVED[t] ?? t;
 const dayNo = (day: string) => Math.round(Date.parse(`${day}T00:00:00Z`) / 86_400_000);
 /** The season a day falls in, by the year it ends: July to December belong to the next year, but for the late end of 2020. */
@@ -34,10 +35,10 @@ function teamOn(w: Walk, team: string, g: { day: string; season: number }, f: Fi
 }
 
 export type Seen = { margin: number; total: number; sdMargin: number; sdTotal: number; L: number; /** games each team has behind it since the last hole, the fewer */ games: number };
-/** What is expected of a game on a day after every game taken in. */
-export function look(w: Walk, g: Meeting, f: Fit): Seen {
-  const h = teamOn(w, g.home, g, f), a = teamOn(w, g.away, g, f), day = dayNo(g.day), tired = (t: Team) => (t.last && day - dayNo(t.last) === 1 ? 1 : 0);
-  return { margin: (g.neutral ? 0 : w.H) + h.r - a.r + f.B * (tired(a) - tired(h)), total: w.L + h.d + a.d, sdMargin: Math.sqrt(w.V), sdTotal: Math.sqrt(w.W), L: w.L, games: Math.min(h.n, a.n) };
+/** What is expected of a game on a day after every game taken in. `played`: who played the day before, where the list of games says so and the result is not in yet. */
+export function look(w: Walk, g: Meeting, f: Fit, played?: { home: boolean; away: boolean }): Seen {
+  const h = teamOn(w, g.home, g, f), a = teamOn(w, g.away, g, f), day = dayNo(g.day), tired = (t: Team, said?: boolean) => (said || (t.last && day - dayNo(t.last) === 1) ? 1 : 0);
+  return { margin: (g.neutral ? 0 : w.H) + h.r - a.r + f.B * (tired(a, played?.away) - tired(h, played?.home)), total: w.L + h.d + a.d, sdMargin: Math.sqrt(w.V), sdTotal: Math.sqrt(w.W), L: w.L, games: Math.min(h.n, a.n) };
 }
 /** Takes the finished games of one day in, all from what stood before it. */
 export function takeDay(w: Walk, games: readonly Played[], f: Fit): void {
