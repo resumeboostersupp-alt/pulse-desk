@@ -29,7 +29,7 @@ export function WhenKnow({ view }: { view: WhenView }) {
         </dl>
       </Fold>
       <Fold summary={OTHERS} inset lazy>
-        <p className="text-muted">{OTHERS_ABOUT}</p>
+        <p className="text-muted">{OTHERS_ABOUT}{view.othersMore ? ` ${view.othersMore}` : ""}</p>
         <Lines lines={view.others} />
       </Fold>
     </section>

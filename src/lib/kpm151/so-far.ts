@@ -23,7 +23,7 @@ const dayWords = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateStrin
 const n0 = (n: number) => n.toLocaleString("en-US");
 
 /** `own`: when our own forecasts' tests first speak, for the exchange that carries them. */
-export function soFar(p: { venue: string; name: string; now: Readonly<Record<string, number>>; written: Written | null; hits: Partial<Record<AnyEdgeKind, HitSummary | null>>; states: Partial<Record<AnyEdgeKind, string | undefined>>; /** The ladder record's own words, kept for both exchanges together (bets6.ts). */ ladderWords?: string | null; own?: string | null; today: string }): SoFar {
+export function soFar(p: { venue: string; name: string; now: Readonly<Record<string, number>>; written: Written | null; hits: Partial<Record<AnyEdgeKind, HitSummary | null>>; states: Partial<Record<AnyEdgeKind, string | undefined>>; /** The ladder record's own words, kept for both exchanges together (bets6.ts). */ ladderWords?: string | null; own?: string | null; /** kpm180: groups of our own chance whose test passed and that are open now */ passed?: readonly string[]; today: string }): SoFar {
   const rows = ORDER.map((kind): SoFarRow => {
     const h = p.hits[kind], ladder = kind === "ladder" ? (p.ladderWords ?? "") : "";
     // The ladder's words carry a result only once its test is judged.
@@ -36,5 +36,5 @@ export function soFar(p: { venue: string; name: string; now: Readonly<Record<str
     return { kind, name: NAMES[kind] ?? EDGE_NAMES[kind], now: p.now[kind] ?? 0, written: p.written ? (p.written[p.venue]?.[kind] ?? 0) : null, settled, ...(kind === "ladder" ? { both: true as const } : {}), answer, ...(kind === "history" ? { past: HISTORY_REPLAY } : {}) };
   });
   const total = Object.values(p.now).reduce((a, b) => a + b, 0), judged = rows.some((r) => !r.answer.startsWith("Too early") && !r.answer.startsWith("Its test is due"));
-  return { rows, line: `BUYs on ${p.name} now: ${n0(total)}. ${judged ? "Right and wrong are given for each kind whose test has been read." : "No kind has a finished test yet, so none is shown to be right more often than its price says."}${p.own ? ` ${p.own}` : ""}` };
+  return { rows, line: `BUYs on ${p.name} now: ${n0(total)}. ${judged ? "Right and wrong are given for each kind whose test has been read." : p.passed?.length ? `Only BUYs by our own chance (${p.passed.join(", ")}) come from a kind that passed its test. No kind in the list below has a finished test yet.` : "No kind has a finished test yet, so none is shown to be right more often than its price says."}${p.own ? ` ${p.own}` : ""}` };
 }

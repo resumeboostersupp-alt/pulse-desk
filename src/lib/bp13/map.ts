@@ -5,6 +5,7 @@
 //
 // IMPORTS: relative ".ts" paths and type-only imports, so the node test runs this file.
 import type { Subject } from "../bets-board.ts";
+import { ownAnswer, type Looks } from "../kpm180/own-answer.ts";
 import { brierUnit, moneyUnit, passChance } from "./power.ts";
 
 export type Gate = {
@@ -95,13 +96,39 @@ export function nextAnswer(subject: Subject | null, today: string): { family: Fa
   return open[0] ?? null;
 }
 
+const NO_BUY = (subject: string | null | undefined) => `No BUY${subject ? ` in ${subject}` : ""} right now: no price clears our rule after fees`;
+const familyOf = (subject: string | null | undefined) => FAMILIES_MAP.find((f) => f.subject === subject)?.subject ?? null;
+const noForecast = (subject: string | null | undefined, known: Subject | null) => !!subject && (!known || !FAMILIES_MAP.some((f) => f.subject === known && f.gates.length));
+
 /** One sentence for a board with no BUY: why, and when the first answer is due. It never promises a BUY. */
 export function noBuySentence(subject: string | null | undefined, today: string): string {
-  const known = FAMILIES_MAP.find((f) => f.subject === subject)?.subject ?? null;
-  const where = subject ? ` in ${subject}` : "";
-  const start = `No BUY${where} right now: no price clears our rule after fees`;
-  if (subject && (!known || !FAMILIES_MAP.some((f) => f.subject === known && f.gates.length))) return `${start}, and we make no forecast of our own here to test against the price.`;
+  const known = familyOf(subject), start = NO_BUY(subject);
+  if (noForecast(subject, known)) return `${start}, and we make no forecast of our own here to test against the price.`;
   const next = nextAnswer(known, today);
   if (!next) return `${start}, and no test that could change this is due.`;
   return `${start}, and our first test of whether such bets pay after fees${subject ? "" : ` (${next.family.name.toLowerCase()})`} is read on ${dayWords(next.gate.firstOn)}, which may well say no.`;
+}
+
+const OWN_KEYS = ["weatherOwn", "propsOwn"] as const;
+/**
+ * kpm180: the same sentence once a test of our own has had its first day. noBuySentence knows first days only, so from 1 April 2027 it
+ * would say that no test is due in Weather while two more looks are, and it would call a later test "our first". Until the
+ * first of those days is over, and no look is recorded, this is noBuySentence to the letter. Behind the switch card-when.
+ */
+export function noBuySentenceNow(subject: string | null | undefined, today: string, looks?: Looks): string {
+  const known = familyOf(subject), start = NO_BUY(subject);
+  const own = OWN_KEYS.map((k) => ({ id: GATES[k].id, family: FAMILIES_MAP.find((f) => f.gates.includes(k))!, at: ownAnswer(k, today, looks) }));
+  if (noForecast(subject, known) || own.every((o) => o.at.is === "waiting" && o.at.read === 0)) return noBuySentence(subject, today);
+  const mine = own.filter((o) => known == null || o.family.subject === known), first = nextAnswer(known, today);
+  const due = [
+    ...mine.flatMap((o) => (o.at.is === "waiting" || o.at.is === "late" ? [{ on: o.at.on, late: o.at.is === "late", again: o.at.read > 0, family: o.family }] : [])),
+    ...(first && !own.some((o) => o.id === first.gate.id) ? [{ on: first.gate.firstOn, late: false, again: false, family: first.family }] : []),
+  ].sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0))[0];
+  const passed = mine.find((o) => o.at.is === "passed");
+  if (passed && passed.at.is === "passed" && subject) return `${start}, though our own chance passed its test of such bets on ${dayWords(passed.at.on)}.`;
+  if (!due) return `${start}, and no test that could change this is due.`;
+  const what = `test of whether such bets pay after fees${subject ? "" : ` (${due.family.name.toLowerCase()})`}`;
+  if (due.late) return `${start}, and our ${what} was due on ${dayWords(due.on)} but its answer is not here yet.`;
+  if (due.again) return `${start}, and our ${what} is read again on ${dayWords(due.on)}, which may well say no.`;
+  return `${start}, and our ${mine.some((o) => o.at.is !== "waiting" || o.at.read > 0) ? "next" : "first"} ${what} is read on ${dayWords(due.on)}, which may well say no.`;
 }

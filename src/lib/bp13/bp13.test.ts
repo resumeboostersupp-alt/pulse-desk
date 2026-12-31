@@ -129,7 +129,7 @@ test("the writers: Weather, the extra stations and Props pass their own quote; t
   const ledger = read("../ledger.server.ts");
   assert.equal(ledger.match(/\.\.\.feeFields\(row\.ours, row\.bid, row\.ask, /g)!.length, 2);
   assert.match(read("../src7/more.ts"), /\.\.\.feeFields\(row\.ours, row\.bid, row\.ask, city\.readAt, writeAt\)/);
-  assert.match(read("../bets-board.server.ts"), /=== 0 \? \{ why: noBuySentence\(/);
+  assert.match(read("../bets-board.server.ts"), /=== 0 \? \{ why: \(ctx\?\.afterWords \? noBuySentenceNow : noBuySentence\)\(/);
   assert.match(read("../../components/bet-board.tsx"), /board\.bets\?\.why && /);
 });
 

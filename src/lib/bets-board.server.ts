@@ -81,7 +81,7 @@ import { gateHistory } from "@/lib/bets7";
 import { pairCheckOf } from "@/lib/best-bets";
 import { marksOf, ruleMarks, startsOf } from "@/lib/rule-marks.server";
 import { closeIsStart } from "@/lib/plain/bet-terms-words";
-import { noBuySentence } from "@/lib/bp13/map";
+import { noBuySentence, noBuySentenceNow } from "@/lib/bp13/map";
 import { emptyLine, funnelOf, type Board, type BoardFunnel } from "@/lib/kpm156/funnel";
 import { getJson, hostOf, isRefusal, refusedSince, timeLeft } from "@/lib/bets-guard";
 import { parseKalshiTrades, parsePolyBook, parseSeriesMeta, type SeriesMeta, type Trade } from "@/lib/kalshi-sources";
@@ -898,7 +898,7 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
     read: s.rows.length,
     capped: s.rows.length >= BOARD_ROW_LIMIT,
     rule: BOARD_RULE,
-    bets: { on: betsOnly, total: betsTotal, bySubject, ...((q.subject ? bySubject[q.subject] ?? 0 : betsTotal) === 0 ? { why: noBuySentence(q.subject, new Date(now).toISOString().slice(0, 10)) } : {}), ...(!q.subject && betsTotal === 0 ? emptyNow(s, ctx, both ? "both" : venue, now) : {}) },
+    bets: { on: betsOnly, total: betsTotal, bySubject, ...((q.subject ? bySubject[q.subject] ?? 0 : betsTotal) === 0 ? { why: (ctx?.afterWords ? noBuySentenceNow : noBuySentence)(q.subject, new Date(now).toISOString().slice(0, 10)) } : {}), ...(!q.subject && betsTotal === 0 ? emptyNow(s, ctx, both ? "both" : venue, now) : {}) },
     record,
     ...(soFarPart ? { soFar: soFarPart } : {}),
     ...(venue === "kalshi" && ctx?.own ? { own: Object.entries(ctx.own.groups).map(([g, x]) => `${g === "Props" ? "Player props" : g}: ${x.record}.`) } : {}),
@@ -930,7 +930,7 @@ async function boardSoFar(sql: Sql, ctx: VerdictContext | null, venue: "kalshi" 
   for (const v of said) if (v && v.call !== "NO BET" && v.kind) count[v.proven ? "own" : v.kind] = (count[v.proven ? "own" : v.kind] ?? 0) + 1;
   const today = new Date(now).toISOString().slice(0, 10);
   const rec = ctx?.record, own = rec?.own;
-  return soFar({ venue, name: venue === "kalshi" ? "Kalshi" : "Polymarket", now: count, written: await writtenKept(sql, now), hits: { ...rec?.byVenue?.[venue] }, states: { cross: own?.cross?.state, history: own?.history?.state, fair: own?.fair?.state }, ladderWords: ctx?.ladderWords ?? null, own: venue === "kalshi" ? ownLine(today) : null, today });
+  return soFar({ venue, name: venue === "kalshi" ? "Kalshi" : "Polymarket", now: count, written: await writtenKept(sql, now), hits: { ...rec?.byVenue?.[venue] }, states: { cross: own?.cross?.state, history: own?.history?.state, fair: own?.fair?.state }, ladderWords: ctx?.ladderWords ?? null, own: venue === "kalshi" ? ownLine(today) : null, passed: venue === "kalshi" ? [...Object.keys(ctx?.own?.groups ?? {}).map((g) => (g === "Props" ? "player props" : g.toLowerCase())), ...(ctx?.coinBuys?.venues.includes("kalshi") ? ["Bitcoin and Ether"] : [])] : ctx?.coinBuys?.venues.includes(venue) ? ["Bitcoin and Ether"] : [], today });
 }
 
 /** bets6: each edge kind's written BUYs on this exchange so far (every exchange's when the record has no split yet). */

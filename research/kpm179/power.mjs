@@ -3,7 +3,9 @@
 //   node --experimental-strip-types research/kpm179/power.mjs [id ...]     writes power.json (keeps what is there)
 import { readFileSync, writeFileSync } from "node:fs";
 import { boundaries, normCdf, sequentialP, tToZ } from "../../src/lib/bp7/sequential.ts";
-const A = JSON.parse(readFileSync(new URL("assume.json", import.meta.url), "utf8")), DAY = 86_400_000, ms = (d) => Date.parse(`${d}T00:00:00Z`);
+// kpm180: KPM_POWER_DIR names another folder with its own assume.json; power.json is then written there.
+const HERE = process.env.KPM_POWER_DIR ? new URL(`file://${process.env.KPM_POWER_DIR}/`) : import.meta.url;
+const A = JSON.parse(readFileSync(new URL("assume.json", HERE), "utf8")), DAY = 86_400_000, ms = (d) => Date.parse(`${d}T00:00:00Z`);
 let s = 179; const from = (id) => { s = 179; for (const c of id) s = (Math.imul(s, 31) + c.charCodeAt(0)) | 0; }; // each test starts from its own name, so any run of it gives the same figures
 const rnd = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const gauss = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
@@ -54,7 +56,7 @@ function passes(p, rate, gain, tries) {
 }
 const GAINS = [0, 0.02, 0.03, 0.04, 0.05, 0.06, 0.08, 0.1, 0.12, 0.16, 0.2];
 const eighty = (curve) => { for (let i = 1; i < curve.length; i++) if (curve[i][1] >= 0.8) { const [a, x] = curve[i - 1], [b, y] = curve[i]; return Math.round(1000 * (a + ((b - a) * (0.8 - x)) / (y - x))) / 10; } return null; };
-const file = new URL("power.json", import.meta.url); let out = {}; try { out = JSON.parse(readFileSync(file, "utf8")); } catch { /* the first run */ }
+const file = new URL("power.json", HERE); let out = {}; try { out = JSON.parse(readFileSync(file, "utf8")); } catch { /* the first run */ }
 const ask = process.argv.slice(2), row = (name, looks, curves) => ({ name, looks: looks.map((d, k) => ({ day: d, smallestCents: eighty(curves.map(([g, b]) => [g, b[k]])), foundIn100: Object.fromEntries(curves.filter(([g]) => [0, 0.02, 0.03, 0.04, 0.06].includes(g)).map(([g, b]) => [`${Math.round(g * 100)}c`, Math.round(1000 * b[k]) / 10])) })) });
 for (const p of A.money) {
   if (ask.length && !ask.includes(p.id)) continue; from(p.id);

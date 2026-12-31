@@ -1,12 +1,12 @@
 # kpm179, way ONE: the smallest true gain each test would find 8 times in 10, by a sum. No made-up seasons.
-#   python3 research/kpm179/formula.py > research/kpm179/formula.json
+#   python3 research/kpm179/formula.py > research/kpm179/formula.json          (kpm180: an assume file may be named: formula.py research/kpm180/assume.json)
 # Error of a mean = spread / sqrt(cases) x sqrt(1 + (cases a day - 1) x shared luck). Needed gain = (bar + 0.84) x error.
 # A sequential look asks for its own bound (O'Brien-Fleming spending, worked out here apart from the site's code) or the register's, whichever is
 # higher. The p handed to the register counts what earlier looks have already used up, so a late look can be unable to meet it at all.
-import json, math, os
+import json, math, os, sys
 from datetime import date, timedelta
 from statistics import NormalDist
-N = NormalDist(); H = os.path.dirname(os.path.abspath(__file__)); A = json.load(open(os.path.join(H, "assume.json"))); D = date.fromisoformat
+N = NormalDist(); H = os.path.dirname(os.path.abspath(__file__)); A = json.load(open(sys.argv[1] if len(sys.argv) > 1 else os.path.join(H, "assume.json"))); D = date.fromisoformat
 def w(d, seasons):
     k = d.strftime("%m-%d")
     for a, b, x in seasons:
