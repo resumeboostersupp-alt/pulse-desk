@@ -1,6 +1,7 @@
-// sent3: the one judging of the reader of views (register 2026-12-31-sent3-who-says-what-and-why, "bar").
+// sent3: the one judging of the reader of views (register 2026-12-31-sent3-who-says-what-v2; version 1 was judged by
+// this script at commit 7c8222b7c: research/sent/round3.json). ALL=1 with learn opens all 900 pairs of the first lot, as version 2 may.
 //   node --experimental-strip-types scripts/sent3-judge.mjs <lot.json> <labels folder> learn          free to run while the rules are written
-//   node --experimental-strip-types scripts/sent3-judge.mjs <lot.json> <labels folder> sealed         once; writes research/sent/round3.json and
+//   node --experimental-strip-types scripts/sent3-judge.mjs <lot.json> <labels folder> sealed         once; writes research/sent/round3-v2.json and
 //                                                                                       src/lib/views/reader-results.ts
 // The lot (headlines) lies outside the repository. What is written holds place number, kind, heap and labels only.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -20,8 +21,8 @@ export function readLabels(text) {
     return { n: Number(n), holds: f[0], speaker: dash(f[1], "unsure"), direction: dash(f[2], "none"), reason: dash(f[3], "none"), span: dash(f[4], "none"), sure: dash(f[5], "none") };
   });
 }
-const lot = JSON.parse(readFileSync(lotFile, "utf8")).filter((p) => p.half === half);
-const files = readdirSync(dir).filter((f) => f.startsWith(`${half}-`) && f.endsWith(".lab")).sort();
+const lot = JSON.parse(readFileSync(lotFile, "utf8")).filter((p) => p.half === half || (half === "learn" && process.env.ALL));
+const files = readdirSync(dir).filter((f) => (f.startsWith(`${half}-`) || (half === "learn" && process.env.ALL && f.startsWith("sealed-"))) && f.endsWith(".lab")).sort();
 const raw = files.map((f) => readFileSync(`${dir}/${f}`, "utf8")).join("");
 const labels = new Map(readLabels(raw).map((l) => [l.n, l]));
 const missing = lot.filter((p) => !labels.has(p.n));
@@ -38,7 +39,7 @@ if (half === "learn") {
     if (bad.length && (process.env.WRONG === "1" || bad.includes(process.env.WRONG))) console.log(`${p.n} ${t.cls} ${t.a} [${t.name}] {${t.outlet}} ${t.t}\n     label ${Object.values(L).slice(1).join("|")}\n     read  ${[R.holds, R.speaker, R.direction, R.reason, R.span, R.sure].join("|")} name=${R.name}`);
   }
 } else {
-  const out = `${ROOT}research/sent/round3.json`;
+  const out = `${ROOT}research/sent/round3-v2.json`;
   if (existsSync(out) && !process.env.SENT3_AGAIN) throw new Error("judged already: a sealed half is read once");
   const byKind = Object.fromEntries(["stock", "coin", "other"].map((k) => [k, judgeViews(pairs.filter((p) => p.kind === k))["holds:view"]]));
   const again = existsSync(`${dir}/again-1.lab`) ? readLabels(readFileSync(`${dir}/again-1.lab`, "utf8")) : [];
@@ -46,7 +47,7 @@ if (half === "learn") {
   const both = again.filter((l) => first.has(l.n)), v = (l) => l.holds === "view" && l.speaker !== "company";
   const bothViews = both.filter((l) => v(l) && v(first.get(l.n)));
   const agree = { pairs: both.length, outsideView: both.filter((l) => v(l) === v(first.get(l.n))).length, views: bothViews.length, ...Object.fromEntries(["speaker", "direction", "reason", "span", "sure"].map((f) => [f, bothViews.filter((l) => l[f] === first.get(l.n)[f]).length])) };
-  const json = { registerId: "2026-12-31-sent3-who-says-what-and-why", half: "sealed", pairs: pairs.length, labelsSha256: createHash("sha256").update(raw).digest("hex"), labelledBy: "a separate AI reader per batch, not a person", classes: result, outsideViewByKind: byKind, twoReaders: agree, rows: pairs.map((p) => [p.n, p.kind, p.net ? "net" : "rest", ...FIELDS.map((f) => p.label[f]), ...FIELDS.map((f) => p.read[f])]) };
+  const json = { registerId: "2026-12-31-sent3-who-says-what-v2", half: "sealed", pairs: pairs.length, labelsSha256: createHash("sha256").update(raw).digest("hex"), labelledBy: "a separate AI reader per batch, not a person", classes: result, outsideViewByKind: byKind, notCalledAView: { pairs: pairs.filter((p) => p.read.holds !== "view").length, aViewByTheLabel: pairs.filter((p) => p.read.holds !== "view" && p.label.holds === "view" && p.label.speaker !== "company").length }, twoReaders: agree, rows: pairs.map((p) => [p.n, p.kind, p.net ? "net" : "rest", ...FIELDS.map((f) => p.label[f]), ...FIELDS.map((f) => p.read[f])]) };
   writeFileSync(out, `${JSON.stringify(json)}\n`);
   writeFileSync(`${ROOT}src/lib/views/reader-results.ts`, `// Written by scripts/sent3-judge.mjs from the sealed half, once. Do not edit by hand.\nimport type { ClassScore } from "./part.ts";\nexport const readerResults: { registerId: string; pairs: number; classes: Record<string, ClassScore> } = ${JSON.stringify({ registerId: json.registerId, pairs: json.pairs, classes: result }, null, 1)};\n`);
   console.log(JSON.stringify({ byKind, agree, sha: json.labelsSha256 }));
