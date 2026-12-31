@@ -12,6 +12,7 @@ export const CHANGELOG: Release[] = [
     title: "Why Kalshi's prices were hours old",
     changes: [
       { kind: "fix", text: "Our hourly accuracy check no longer runs a second time when GitHub starts it late. That leaves more room for reading Kalshi's prices." },
+      { kind: "fix", text: "A forecast or survey put out early for a holiday no longer carries the coming day's date." },
       { kind: "data", text: "We now count which half hours passed without new Kalshi prices, and how much older that made them." },
     ],
   },

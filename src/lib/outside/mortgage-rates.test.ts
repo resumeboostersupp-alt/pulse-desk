@@ -91,6 +91,8 @@ test("no chance for touch questions, other surveys, a published week, too little
   assert.equal(out.chance, undefined);
   const short = buildMortgageRead({ question: q({}), match: { mode: "close", pmmsSettled: true }, rows: rows.slice(-150), now })!;
   assert.equal(short.chance, undefined);
+  const noon = Date.parse(`${rows[rows.length - 1].date}T16:00:00Z`), at = (t: number) => buildMortgageRead({ question: q({}), match: { mode: "touch", pmmsSettled: true }, rows, now: t })!.asOf;
+  assert.deepEqual([at(noon - 20 * 3600_000), at(noon + 3600_000)], [new Date(noon - 20 * 3600_000).toISOString(), new Date(noon).toISOString()], "put out the day before a holiday: as of the reading, not tomorrow");
   const near = buildMortgageRead({ question: q({ closesAt: "2026-12-01T18:00:00Z" }), match: { mode: "close", pmmsSettled: true }, rows, now })!;
   assert.equal(near.chance, undefined);
   // "Week of Dec 14" is a Monday: that week's Thursday release or the one before is not certain.

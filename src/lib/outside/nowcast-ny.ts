@@ -137,7 +137,7 @@ export function buildNyRead(q: OutsideQuestion, want: { quarter: number; year: n
       band +
       beside +
       ` It is a model estimate, not the official figure, and early in a quarter it can miss by a couple of points.`,
-    asOf: new Date(updated).toISOString(),
+    asOf: new Date(Math.min(updated, now)).toISOString(), // a file put out early for a holiday carries the coming day: never later than the reading
   }];
 }
 

@@ -76,6 +76,9 @@ test("builds a context read beside GDPNow, with no chance", () => {
   assert.equal(r.url, "https://www.newyorkfed.org/research/policy/nowcast");
   // A stale file says nothing; GDPNow for another quarter is left out.
   assert.deepEqual(buildNyRead(question, { quarter: 4, year: 2026 }, parseNyNowcast(CSV)!, null, Date.parse("2027-01-20T00:00:00Z")), []);
+  const ny = parseNyNowcast(CSV)!, noon = Date.parse(`${ny.date}T16:00:00Z`), early = noon - 20 * 3600_000;
+  assert.equal(buildNyRead(question, { quarter: 4, year: 2026 }, ny, null, early)[0].asOf, new Date(early).toISOString(), "put out the day before a holiday: as of the reading, not tomorrow");
+  assert.equal(buildNyRead(question, { quarter: 4, year: 2026 }, ny, null, noon + 3600_000)[0].asOf, new Date(noon).toISOString());
   const noBeside = buildNyRead(question, { quarter: 4, year: 2026 }, parseNyNowcast(CSV)!, { ...parseGdpNowFeed(FEED)!, quarter: 3 }, NOW);
   assert.ok(!/GDPNow/.test(noBeside[0].detail));
 });

@@ -82,7 +82,7 @@ export function buildMortgageRead(args: { question: OutsideQuestion; match: Mort
     label: "Latest US 30-year fixed mortgage rate (Freddie Mac survey)",
     value: `${pct(last.rate30)} on ${dayText(last.date)} (${pointsText(last.rate30 - prev.rate30)} on the week)`,
     detail: `Freddie Mac's weekly survey put the average 30-year fixed mortgage rate at ${pct(last.rate30)} for the week of ${dayText(last.date)}, against ${pct(prev.rate30)} a week earlier${yearAgo ? ` and ${pct(yearAgo.rate30)} a year earlier` : ""}. It is an average of loan applications from the week before, released on Thursdays (a day earlier in holiday weeks), so it trails daily rate quotes.`,
-    asOf: `${last.date}T16:00:00.000Z`,
+    asOf: new Date(Math.min(Date.parse(`${last.date}T16:00:00Z`), now)).toISOString(), // a survey put out early for a holiday carries the coming day: never later than the reading
   };
   const lead = question.outcomes[0];
   const level = lead ? parsePctLevel(lead.label, question.title) : null;
