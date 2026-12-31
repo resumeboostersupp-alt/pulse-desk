@@ -18,6 +18,7 @@ import { ageCheck, spanWords } from "../health.ts";
 import { lastClosedSession, newYorkNow, nextSession, sessionCloseMs, sessionsBetween } from "../nyse-calendar.ts";
 import { hasRawSql, rawMomentSql } from "../filings/clock.ts";
 import { CLOCK_ALARM_SQL } from "../audit32/price-clock.ts";
+import { DAYS_ALARM_SQL } from "../audit33/dated.ts";
 import { EOD_ALARM_SQL, GAP_ALARM_SQL, MIXED_ALARM_SQL, WRONG_ALARM_SQL } from "../sig24/gap-alarms.ts";
 
 /** How old a dataset may get. `sessions`: market sessions behind the last closed one; `hours`: plain hours. */
@@ -727,6 +728,12 @@ export const DATASETS: readonly Dataset[] = [
     tables: [], kv: ["price-clocks"], newest: kvAt("price-clocks"), rule: { kind: "hours", hours: 48 },
     validity: [{ id: "close-from-the-start", text: "markets, currencies aside, whose close lies at the day's open or moves with the day before", sql: CLOCK_ALARM_SQL }],
     usedBy: "the records that grade a call on a daily close", source: "the daily charts the site already reads (no request of its own)",
+  },
+  {
+    id: "test-days", name: "Tests whose day has come", what: "Each test on this site says beforehand on which day it is read. A test is named here when its day passed a week ago and no answer was written down.",
+    tables: [], kv: ["test-days"], newest: kvAt("test-days"), rule: { kind: "hours", hours: 48 },
+    validity: [{ id: "day-passed", level: "amber", text: "tests whose day passed without a written answer", sql: DAYS_ALARM_SQL }],
+    usedBy: "this page and /api/jobs?mode=test-days", source: "the list of tests written down in advance, checked once a day (no request of its own)",
   },
   {
     id: "saved-under-10", name: "Saved copy: Under $10", what: "The Under $10 lists kept for when the live read fails.",

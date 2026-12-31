@@ -18,14 +18,14 @@ import { MODEL_VERSION, teamCode, type MGame, type Params, type Pos } from "../m
 import { GATE_PARAMS, GATE_PARAMS_HASH } from "../models7/params.ts";
 import { LEARN_INJURIES_2026 } from "../models7/injuries-learn-2026.ts";
 import { EXAM_INJURIES_2026 } from "./injuries-exam-2026.ts";
-import { chancesHash, examSummary, examUnits, readyToDecide, type ExamRow, type GameRow, type Injuries } from "./exam.ts";
+import { chancesHash, examSummary, examUnits, readyToDecide, type ExamRow, type ExamUnit, type GameRow, type Injuries } from "./exam.ts";
 import { unionDoc, EXAM_INJ_KEY, type ExamStore } from "../src6/exam-injuries.ts";
 
 export const EXAM_REGISTER_ID = "2026-12-26-models8-props-gate-exam-reader";
 
 type SeasonLike = { year: number; pos: Record<string, string>; games: Array<MGame & { qb?: { home?: { pid: string }; away?: { pid: string } } }> };
 export type ExamInjuryDoc = { weeks: number[]; reads: Array<{ readAt: string; weeks: number[] }>; lists: Injuries };
-export type ExamCheckOpts = { season?: SeasonLike; params?: Params; paramsHash?: string; examInjuries?: ExamInjuryDoc; learnInjuries?: Injuries };
+export type ExamCheckOpts = { season?: SeasonLike; params?: Params; paramsHash?: string; examInjuries?: ExamInjuryDoc; learnInjuries?: Injuries; /** audit33: the decision step takes the same rows and chances this check counts */ take?: (rows: ExamRow[], units: ExamUnit[]) => void };
 
 const asObj = (v: unknown): Record<string, unknown> => {
   try {
@@ -110,6 +110,7 @@ export async function models8ExamCheck(sql: Sql, opts: ExamCheckOpts = {}): Prom
   const gameRows = new Map<string, GameRow>();
   if (ids.length) for (const r of await sql<{ subject: string; made_at: string | Date; detail: unknown }>`select subject, made_at, detail from estimates where kind = 'game' and slot = 'line' and subject = any(${ids})`) gameRows.set(r.subject, r);
   const units = examUnits({ rows, games, posOf, gameRows, injuriesOf: injuriesFor(opts.learnInjuries ?? LEARN_INJURIES_2026, exam), params, b });
+  opts.take?.(rows, units);
   const seasonWeeks = [...new Set(games.filter((g) => g.lines.length).map((g) => g.week))].sort((x, y) => x - y);
   return {
     ok: true,

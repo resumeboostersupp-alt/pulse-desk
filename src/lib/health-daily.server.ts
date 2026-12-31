@@ -284,6 +284,8 @@ export async function gatherFacts(sql: Sql, deps: Deps, now: Date = new Date()):
       ? await safe(async () => {
           const [{ looksUnjudged }, { verdictState }] = await Promise.all([import("./algo21/counted.server.ts"), import("./test-ledger.ts")]);
           const open = new Set(files.filter((x) => verdictState(x.verdict) === "open").map((x) => x.registerId));
+          // audit33: the tests whose day went by with no answer written down, kept for the Data status page. Never an answer itself.
+          await safe(async () => (await import("./audit33/dated.server.ts")).keepPassedDays(sql, at, entriesList, (id) => open.has(id)), null);
           return looksUnjudged(sql, at, { entries: entriesList, open: (id) => open.has(id) });
         }, null)
       : null,
