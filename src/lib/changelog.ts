@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "When will we know if a kind of card can be trusted",
+    changes: [
+      { kind: "feature", text: "Under the bet cards you can now see on which day we check each kind of card, how many bets we have counted, and how many we need. It does not say if the bets win or lose. (Only once the switch is on.)" },
+      { kind: "feature", text: "You can read what happens on that day. A pass changes no card by itself, and real money stays at $0 until the owner allows it. (Only once the switch is on.)" },
+      { kind: "data", text: "We worked out which kinds of card may have too few bets on their day. Hockey is one: its first check, on July 1, 2027, will most likely be too early." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Nine more tests get a judge, and a closed market day",
     changes: [
       { kind: "fix", text: "The Catalysts page no longer skips a company's report from 8 or 10 January 2025, beside a day the market was shut for mourning." },
