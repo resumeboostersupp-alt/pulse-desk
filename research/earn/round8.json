@@ -1,0 +1,729 @@
+{
+ "registerId": "2026-12-31-earn8-number-trends",
+ "status": "scored",
+ "drawnFrom": {
+  "units": 30083,
+  "companies": 1090
+ },
+ "judged": 304,
+ "workedOn": 56,
+ "kinds": {
+  "sales-faster": {
+   "taken": 48,
+   "right": 41,
+   "there": 44,
+   "found": 41,
+   "rightLow": 0.728,
+   "answer": "did not pass"
+  },
+  "sales-slower": {
+   "taken": 42,
+   "right": 39,
+   "there": 43,
+   "found": 39,
+   "rightLow": 0.81,
+   "answer": "passed"
+  },
+  "gross-better": {
+   "taken": 31,
+   "right": 31,
+   "there": 38,
+   "found": 31,
+   "rightLow": 0.89,
+   "answer": "passed"
+  },
+  "gross-worse": {
+   "taken": 28,
+   "right": 27,
+   "there": 39,
+   "found": 27,
+   "rightLow": 0.823,
+   "answer": "did not pass"
+  },
+  "first-profit": {
+   "taken": 23,
+   "right": 14,
+   "there": 15,
+   "found": 14,
+   "rightLow": 0.408,
+   "answer": "did not pass"
+  },
+  "first-loss": {
+   "taken": 10,
+   "right": 9,
+   "there": 12,
+   "found": 9,
+   "rightLow": 0.596,
+   "answer": "too few to tell"
+  },
+  "cash-turned": {
+   "taken": 5,
+   "right": 4,
+   "there": 6,
+   "found": 4,
+   "rightLow": 0.376,
+   "answer": "too few to tell"
+  },
+  "cash-low": {
+   "taken": 28,
+   "right": 27,
+   "there": 27,
+   "found": 27,
+   "rightLow": 0.823,
+   "answer": "passed"
+  },
+  "shares-more": {
+   "taken": 28,
+   "right": 28,
+   "there": 39,
+   "found": 28,
+   "rightLow": 0.879,
+   "answer": "passed"
+  },
+  "shares-fewer": {
+   "taken": 25,
+   "right": 25,
+   "there": 34,
+   "found": 25,
+   "rightLow": 0.867,
+   "answer": "passed"
+  }
+ },
+ "caught": {
+  "shares-fewer": {
+   "split": 3,
+   "lone": 8
+  },
+  "shares-more": {
+   "lone": 34,
+   "split": 20
+  },
+  "first-loss": {
+   "lone": 10,
+   "corrected": 2
+  },
+  "cash-turned": {
+   "lone": 7
+  },
+  "sales-faster": {
+   "lone": 5
+  },
+  "gross-better": {
+   "lone": 8,
+   "corrected": 2
+  },
+  "sales-slower": {
+   "lone": 8
+  },
+  "gross-worse": {
+   "lone": 7,
+   "corrected": 1
+  },
+  "first-profit": {
+   "lone": 2,
+   "corrected": 1
+  }
+ },
+ "differences": [
+  [
+   "A025",
+   "any",
+   "cash-turned",
+   "taken",
+   "X",
+   ""
+  ],
+  [
+   "A031",
+   "any",
+   "shares-fewer",
+   "missed",
+   "D",
+   "lone"
+  ],
+  [
+   "A040",
+   "cash-low",
+   "gross-worse",
+   "missed",
+   "D",
+   ""
+  ],
+  [
+   "A047",
+   "profit-down",
+   "gross-better",
+   "missed",
+   "U",
+   ""
+  ],
+  [
+   "A048",
+   "profit-down",
+   "first-loss",
+   "missed",
+   "D",
+   "lone"
+  ],
+  [
+   "A048",
+   "profit-down",
+   "shares-fewer",
+   "missed",
+   "D",
+   ""
+  ],
+  [
+   "A051",
+   "any",
+   "gross-worse",
+   "missed",
+   "D",
+   ""
+  ],
+  [
+   "A055",
+   "gross-up",
+   "shares-fewer",
+   "missed",
+   "D",
+   ""
+  ],
+  [
+   "A058",
+   "profit-down",
+   "shares-fewer",
+   "missed",
+   "D",
+   "lone"
+  ],
+  [
+   "A061",
+   "cash-low",
+   "cash-low",
+   "taken",
+   "N",
+   ""
+  ],
+  [
+   "A065",
+   "profit-up",
+   "gross-worse",
+   "missed",
+   "D",
+   ""
+  ],
+  [
+   "A068",
+   "cash-up",
+   "cash-turned",
+   "missed",
+   "U",
+   "lone"
+  ],
+  [
+   "A077",
+   "any",
+   "cash-turned",
+   "missed",
+   "U",
+   "lone"
+  ],
+  [
+   "A080",
+   "profit-down",
+   "shares-more",
+   "missed",
+   "U",
+   "lone"
+  ],
+  [
+   "A096",
+   "any",
+   "first-profit",
+   "taken",
+   "X",
+   ""
+  ],
+  [
+   "A096",
+   "any",
+   "shares-fewer",
+   "missed",
+   "D",
+   ""
+  ],
+  [
+   "A097",
+   "profit-up",
+   "shares-more",
+   "missed",
+   "U",
+   "split"
+  ],
+  [
+   "A098",
+   "sales-down",
+   "gross-worse",
+   "missed",
+   "D",
+   "lone"
+  ],
+  [
+   "A098",
+   "sales-down",
+   "first-loss",
+   "taken",
+   "X",
+   ""
+  ],
+  [
+   "A105",
+   "sales-up",
+   "sales-faster",
+   "missed",
+   "U",
+   "lone"
+  ],
+  [
+   "A108",
+   "any",
+   "sales-slower",
+   "taken",
+   "X",
+   ""
+  ],
+  [
+   "A109",
+   "profit-down",
+   "first-loss",
+   "missed",
+   "D",
+   "corrected"
+  ],
+  [
+   "A110",
+   "gross-down",
+   "first-loss",
+   "missed",
+   "D",
+   "lone"
+  ],
+  [
+   "A111",
+   "cash-low",
+   "shares-more",
+   "missed",
+   "U",
+   "split"
+  ],
+  [
+   "A113",
+   "gross-down",
+   "gross-worse",
+   "missed",
+   "D",
+   ""
+  ],
+  [
+   "A118",
+   "any",
+   "shares-more",
+   "missed",
+   "U",
+   "split"
+  ],
+  [
+   "A119",
+   "gross-down",
+   "sales-slower",
+   "missed",
+   "D",
+   "lone"
+  ],
+  [
+   "A130",
+   "any",
+   "shares-more",
+   "missed",
+   "U",
+   ""
+  ],
+  [
+   "A133",
+   "profit-up",
+   "gross-better",
+   "missed",
+   "U",
+   "corrected"
+  ],
+  [
+   "A133",
+   "profit-up",
+   "first-profit",
+   "missed",
+   "U",
+   "corrected"
+  ],
+  [
+   "A137",
+   "cash-up",
+   "sales-slower",
+   "missed",
+   "D",
+   ""
+  ],
+  [
+   "A141",
+   "profit-down",
+   "gross-worse",
+   "missed",
+   "D",
+   "lone"
+  ],
+  [
+   "A144",
+   "profit-up",
+   "sales-slower",
+   "taken",
+   "X",
+   ""
+  ],
+  [
+   "A145",
+   "cash-up",
+   "first-profit",
+   "taken",
+   "X",
+   ""
+  ],
+  [
+   "A153",
+   "sales-up",
+   "gross-worse",
+   "missed",
+   "D",
+   ""
+  ],
+  [
+   "A160",
+   "profit-up",
+   "shares-fewer",
+   "missed",
+   "D",
+   "lone"
+  ],
+  [
+   "A170",
+   "shares-up",
+   "shares-more",
+   "missed",
+   "U",
+   ""
+  ],
+  [
+   "A172",
+   "cash-up",
+   "first-profit",
+   "taken",
+   "X",
+   ""
+  ],
+  [
+   "A173",
+   "gross-down",
+   "gross-worse",
+   "missed",
+   "D",
+   ""
+  ],
+  [
+   "A186",
+   "sales-up",
+   "sales-faster",
+   "missed",
+   "U",
+   ""
+  ],
+  [
+   "A188",
+   "profit-up",
+   "first-profit",
+   "taken",
+   "X",
+   ""
+  ],
+  [
+   "A193",
+   "any",
+   "gross-worse",
+   "missed",
+   "D",
+   ""
+  ],
+  [
+   "A198",
+   "profit-up",
+   "first-profit",
+   "taken",
+   "X",
+   ""
+  ],
+  [
+   "A199",
+   "gross-up",
+   "gross-better",
+   "missed",
+   "U",
+   ""
+  ],
+  [
+   "A207",
+   "profit-up",
+   "first-profit",
+   "taken",
+   "X",
+   ""
+  ],
+  [
+   "A212",
+   "cash-low",
+   "shares-more",
+   "missed",
+   "U",
+   "split"
+  ],
+  [
+   "A213",
+   "any",
+   "first-profit",
+   "taken",
+   "X",
+   ""
+  ],
+  [
+   "A219",
+   "profit-up",
+   "gross-better",
+   "missed",
+   "U",
+   ""
+  ],
+  [
+   "A224",
+   "any",
+   "shares-fewer",
+   "missed",
+   "D",
+   ""
+  ],
+  [
+   "A226",
+   "cash-up",
+   "sales-faster",
+   "taken",
+   "N",
+   ""
+  ],
+  [
+   "A226",
+   "cash-up",
+   "shares-fewer",
+   "missed",
+   "D",
+   "lone"
+  ],
+  [
+   "A228",
+   "profit-down",
+   "shares-fewer",
+   "missed",
+   "D",
+   ""
+  ],
+  [
+   "A229",
+   "any",
+   "shares-more",
+   "missed",
+   "U",
+   "split"
+  ],
+  [
+   "A231",
+   "shares-up",
+   "gross-worse",
+   "missed",
+   "D",
+   ""
+  ],
+  [
+   "A232",
+   "gross-up",
+   "shares-more",
+   "missed",
+   "U",
+   "split"
+  ],
+  [
+   "A244",
+   "profit-down",
+   "gross-better",
+   "missed",
+   "U",
+   ""
+  ],
+  [
+   "A253",
+   "shares-down",
+   "gross-worse",
+   "missed",
+   "D",
+   ""
+  ],
+  [
+   "A255",
+   "sales-up",
+   "gross-better",
+   "missed",
+   "U",
+   ""
+  ],
+  [
+   "A256",
+   "cash-low",
+   "shares-more",
+   "missed",
+   "U",
+   "split"
+  ],
+  [
+   "A258",
+   "shares-down",
+   "gross-worse",
+   "missed",
+   "D",
+   ""
+  ],
+  [
+   "A261",
+   "shares-down",
+   "sales-faster",
+   "taken",
+   "N",
+   ""
+  ],
+  [
+   "A264",
+   "gross-up",
+   "first-profit",
+   "taken",
+   "X",
+   ""
+  ],
+  [
+   "A265",
+   "shares-down",
+   "sales-faster",
+   "taken",
+   "X",
+   ""
+  ],
+  [
+   "A265",
+   "shares-down",
+   "gross-worse",
+   "taken",
+   "X",
+   ""
+  ],
+  [
+   "A266",
+   "any",
+   "sales-slower",
+   "missed",
+   "D",
+   ""
+  ],
+  [
+   "A272",
+   "profit-down",
+   "sales-faster",
+   "taken",
+   "X",
+   ""
+  ],
+  [
+   "A274",
+   "any",
+   "sales-slower",
+   "missed",
+   "D",
+   "lone"
+  ],
+  [
+   "A276",
+   "profit-up",
+   "gross-better",
+   "missed",
+   "U",
+   "corrected"
+  ],
+  [
+   "A277",
+   "cash-up",
+   "shares-more",
+   "missed",
+   "U",
+   "split"
+  ],
+  [
+   "A285",
+   "sales-up",
+   "sales-faster",
+   "taken",
+   "X",
+   ""
+  ],
+  [
+   "A286",
+   "shares-down",
+   "first-profit",
+   "taken",
+   "X",
+   ""
+  ],
+  [
+   "A290",
+   "cash-up",
+   "sales-faster",
+   "taken",
+   "X",
+   ""
+  ],
+  [
+   "A292",
+   "gross-up",
+   "sales-faster",
+   "missed",
+   "U",
+   ""
+  ],
+  [
+   "A295",
+   "gross-up",
+   "sales-slower",
+   "taken",
+   "X",
+   ""
+  ],
+  [
+   "A303",
+   "any",
+   "sales-faster",
+   "taken",
+   "X",
+   ""
+  ]
+ ]
+}

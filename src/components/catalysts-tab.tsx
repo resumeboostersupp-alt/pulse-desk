@@ -16,6 +16,7 @@ import { CsvButton } from "@/components/ui/csv-button";
 import { WhatMovesStocks } from "@/components/catalyst-study";
 import { CourtDockets } from "@/components/sources5-readings";
 import { CompanyDocuments } from "@/components/company-documents";
+import { CompanyNumbers } from "@/components/company-numbers";
 import { FilingsSearch } from "@/components/filings-search";
 import { loadCatalysts5CalendarFn, loadCatalysts5JustFn, loadCatalysts5TallyFn, loadCatalysts5TimelineFn, type CalendarView, type ForwardTally, type JustRow, type TimelineItem } from "@/lib/catalysts5.functions";
 import { CSV_HEADER, DEFAULT_FILTERS, KIND_LABEL, calendarGrid, catalystCall, csvRows, filterRows, sortRows, type CapBand, type Filters, type PriceBand, type SortKey, type UpcomingRow } from "@/lib/catalysts5/calendar";
@@ -493,7 +494,7 @@ export function CatalystsTab({ onOpen }: { onOpen?: Open }) {
         week: got === undefined ? loading : view ? <ThisWeek view={view} onOpen={onOpen} /> : missing,
         upcoming: got === undefined ? loading : view ? <Upcoming view={view} onOpen={onOpen} /> : missing,
         just: <><Just onOpen={onOpen} /><CourtDockets /></>,
-        search: <div className="space-y-4"><CompanyDocuments onOpen={onOpen} /><FilingsSearch onOpen={onOpen} /></div>,
+        search: <div className="space-y-4"><CompanyDocuments onOpen={onOpen} /><CompanyNumbers onOpen={onOpen} /><FilingsSearch onOpen={onOpen} /></div>,
         history: <HistoryExplorer onOpen={onOpen} />,
         record: <ForwardRecord />,
         status: got === undefined ? loading : view ? <DataStatus view={view} /> : missing,

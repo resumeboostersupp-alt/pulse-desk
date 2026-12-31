@@ -17,8 +17,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    # Up to 30 minutes' wait for the window, one call, slack.
-    timeout-minutes: 40
+    # Two calls, up to 30 minutes' wait for the window before each, slack.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,3 +39,17 @@ jobs:
           # 409: started outside the window, nothing asked. Anything else must be a 200 that says ok.
           if [ "$code" = "409" ]; then exit 0; fi
           if [ "$code" != "200" ] || [ "$(jq -r '.ok' run.json)" != "true" ]; then echo "::error::the run did not answer"; exit 1; fi
+      # earn8: "What the numbers show", from the same store. While its switch is off the site answers "off" and does nothing.
+      - name: What the numbers show
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          waited=$(bash scripts/wait-db-window.sh 1 6)
+          code=$(curl -sS -o numbers.json -w "%{http_code}" --max-time 150 -A "github-actions-company-trends" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?numbers=build" || echo 000)
+          note=$(jq -r '.note // "no answer"' numbers.json 2>/dev/null || echo "no answer")
+          echo "HTTP $code: $note"
+          echo "- HTTP $code: $note" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" = "409" ]; then exit 0; fi
+          if [ "$code" != "200" ] || [ "$(jq -r '.ok' numbers.json)" != "true" ]; then echo "::error::the run did not answer"; exit 1; fi
