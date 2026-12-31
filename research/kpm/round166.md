@@ -8,9 +8,27 @@ the code. Everything is off until switched on. No request is added. Our own chan
 The site reads a whole list of games to answer one question, uses one line, and throws the rest away. On 30 December (round 156) 794
 open games were reached and none had a line that could be set beside a price; four lines were stored that day.
 
+The count route went live during this round. Its reading at 01:31 UTC on 31 December, questions on one game:
+
+| Gate | Kalshi | Polymarket |
+|---|---|---|
+| Open | 1,622 | 131 |
+| Closing within 14 days | 1,593 | 131 |
+| Asked about since midnight UTC | 0 | 0 |
+| With a bookmakers' line stored in 26 hours | 0 | 0 |
+| Line from before the start, price fresh | 0 | 0 |
+
+(The day was 91 minutes old. This counts every question on a game, spreads and totals too, not only who wins.)
+
+**The Odds API last gave a stored figure on 3 December,** though its credits are still used (12 requests in the 24 hours to 23:01 on 30 December, 6 of them
+by the bets run, 4 by page views, 2 by the connection check; none refused). The reader is not broken: given made-up odds for the real titles stored on
+31 December, it returns a chance for 16 of 16 NFL, 25 of 28 NBA and 28 of 31 NHL games, but for only 18 of 68 men's college games and none of 17 soccer
+games (some had begun, and the team names came from fixed tables, so part of the misses may be the trial's own). What is likely, not shown: the pass takes ten Kalshi questions a run, soonest closing first, and seldom comes to a game; and Polymarket's titles
+("Bulls vs. Celtics") name no league, so its games are never looked up at all (0 of 131 here).
+
 ## What it does now
 
-1. When the outside pass ends, every game on the lists it has just read is kept: teams, start, each side's chance with the
+1. Whenever a list of The Odds API is read, by the outside pass or by a page, and when the outside pass ends, every game on the lists in hand is kept: teams, start, each side's chance with the
    bookmaker's margin taken out, source, and the time the line stood.
 2. Twice an hour the open "who wins this game" questions on Kalshi and Polymarket are set beside those games.
 3. A line within an hour of a fresh price can be shown, handed to a bet card, and, with a third switch, make the present outside kind
@@ -65,6 +83,11 @@ One request brings a whole league and costs one credit, whatever its number of g
 Women's college basketball has 73, but no list the site reads carries it. The ten leagues above hold 181 of the 321 open games counted.
 The board shows only the most traded questions, so the real numbers are higher. Nothing was changed: another choice of leagues also changes
 what the running outside records are fed.
+
+**This is what decides how much the round is worth.** It keeps every list that is read; it does not make the site read one. If the pass does not come to a
+game of a league, that league has no list. The mend is a step that reads a league's list on purpose, not built because no request was to be added.
+Room for it: the site's own cap is 400 a month, about 13 a day; 279 were used in 30 days, about 9 a day. So three more a day fit: men's college
+basketball, NHL and NBA, once each, shortly before the evening's games (127 of the 321 open games).
 
 ## Not known
 

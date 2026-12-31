@@ -1,5 +1,6 @@
 // kpm166: the stored side of the bookmakers' lines (register 2026-12-31-kpm166-listed-games-matched and -game-lines-forward).
-// 1. keepLines: at the end of the outside pass, every game of the lists it has just read is kept. Asks nobody.
+// 1. keepLines: when a list of The Odds API is read (by the pass or a page) and when the outside pass ends, every game of the
+//    lists in hand is kept. Asks nobody.
 // 2. runLineStep: a last step of the BUY job, twice an hour: the open winner questions are set beside the kept lines by two
 //    programs, the result goes into one stored value, and once a question the line is written beside the price.
 // Both are OFF until switched on (/api/jobs?mode=kpm166-on&what=record). Nothing here writes to outside_marks, bet_refs or any

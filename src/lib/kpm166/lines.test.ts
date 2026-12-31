@@ -5,7 +5,7 @@ import { power, proportional } from "../bet-models/devig.ts";
 import type { VerdictMarket } from "../bet-verdict.ts";
 import type { ShownVerdict } from "../bets6.ts";
 import type { BovEvent } from "../outside/bookmaker-lines.ts";
-import type { OddsEvent } from "../outside/the-odds-api.ts";
+import { heldEvents, loadSport, NCAAB, resetOddsApiState, setListKeeper, setOddsQuotaGate, type OddsEvent } from "../outside/the-odds-api.ts";
 import { FORWARD, RULE } from "./ids.ts";
 import { bovadaLine, footballDataLine, joined, oddsApiLine } from "./lines.ts";
 import { gameCard, inTen, lineWords, withLine, type KeptLines, type LineOnBet, type ShownLines } from "./show.ts";
@@ -104,4 +104,17 @@ test("a card: side, chance, age and the highest price worth paying; or no card w
   const why = [gameCard("kalshi", "K", null, q(), NOW), gameCard("kalshi", "K", L({ start: iso(NOW + 30 * MIN) }), q(), NOW), gameCard("kalshi", "K", L(), q({ seenAt: iso(NOW - 40 * MIN) }), NOW), gameCard("kalshi", "K", L({ said: iso(NOW - 80 * MIN) }), q(), NOW), gameCard("kalshi", "K", L(), q({ bid: null }), NOW), gameCard("kalshi", "K", L({ p: 0.51, low: 0.48, high: 0.54 }), q(), NOW), gameCard("kalshi", "K", L(), q({ askSize: 3 }), NOW)];
   assert.equal(new Set(why.map((x) => (x.card ? "" : x.why))).size, 7);
   assert.ok(why.every((x) => !x.card));
+});
+test("a list just read is handed on once, whoever asked; a keeper that fails costs the reader nothing", async () => {
+  const real = globalThis.fetch;
+  let kept = 0, asked = 0;
+  globalThis.fetch = (async () => (asked++, new Response(JSON.stringify([]), { status: 200 }))) as typeof fetch;
+  setOddsQuotaGate({ take: async () => true, note: async () => undefined });
+  setListKeeper(async () => { kept += heldEvents().length; throw new Error("no database"); });
+  try {
+    resetOddsApiState();
+    assert.ok(await loadSport(NCAAB, "made-up", NOW));
+    assert.ok(await loadSport(NCAAB, "made-up", NOW + HOUR));
+    assert.deepEqual([kept, asked], [1, 1], "the second answer came from memory");
+  } finally { globalThis.fetch = real; setOddsQuotaGate(null); setListKeeper(null); resetOddsApiState(); }
 });
