@@ -83,6 +83,20 @@ test("a control that may have been decided is left out and counted; one without 
   assert.deepEqual([r.groups[0].n, r.controlsLeftOut.oneDay.maybeDecided, r.controlsLeftOut.oneDay.listingGone], [2, 1, 1]);
 });
 
+test("kpm171: a bet that has left the list since can be compared with only while that switch is on; ours never is", async () => {
+  const { sql, t } = await seeded(), { CONTROLS_SWITCH } = await import("../kpm171/gone.server.ts");
+  // KXD-1 and another bet on our own question leave the list after the showing; both are in the log.
+  await sql.query(`delete from bets where id in ('KXD-1', 'KXA-2')`);
+  for (const [id, ev] of [["KXD-1", "KXD"], ["KXA-2", "KXA"]]) await sql.query(`insert into listings_gone (venue, id, event_id, subject, closes_at, seen_at, left_at, door) values ('kalshi', $1, $2, 'Politics', $3, $4, $4, 'event read again')`, [id, ev, iso(NOW + 900 * H), iso(t + 25 * H)]);
+  const off = await priceAfterCounts(sql, NOW);
+  assert.ok(off.ok);
+  assert.deepEqual([off.groups[0].n, off.controlsLeftOut.oneDay.listingGone, off.listingsRead.oneDay, off.goneButKnownFromTheLog.oneDay], [2, 2, 5, 0]);
+  await sql.query(`insert into kv (key, value, at) values ($1, '{"on":true}'::jsonb, now())`, [CONTROLS_SWITCH]);
+  const on = await priceAfterCounts(sql, NOW);
+  assert.ok(on.ok);
+  assert.deepEqual([on.groups[0], on.controlsLeftOut.oneDay.listingGone, on.goneButKnownFromTheLog.oneDay], [{ kind: "leans", wait: "day", unit: "best|kalshi|KXA", shownAt: iso(t), n: 3, sumSq: 8 }, 0, 2], "the same as if it had stayed; the bet on our own question is not taken");
+});
+
 test("Best bets' first 20 count from their own record; pairs and unnamed kinds stand apart; a repeat is no new case", async () => {
   const { sql, t } = await seeded();
   const best = (day: string, reason: string, id: string, at: number) => sql.query(`insert into estimates (kind, subject, slot, made_at, due_at, detail) values ('best-bet', $1, $2, $3, $4, $5::jsonb)`, [`best:${reason}:${id}`, day, iso(at), iso(NOW + 900 * H), JSON.stringify({ v: 1, reason, legs: [{ venue: "kalshi", id, side: "yes" }], closesAt: iso(NOW + 900 * H) })]);

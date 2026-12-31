@@ -84,7 +84,9 @@ export async function priceAfterCounts(sql: Sql, now = Date.now()) {
 
   // The controls of the showings whose first price is still kept.
   const ourEvents = new Set([...shown, ...top].filter((r) => r.venue && r.id).map((r) => `${r.venue}|${eventOf(String(r.venue), String(r.id))}`)), ourBets = new Set(rows.map(key));
-  const groups: Group[] = [], tried = new Map<string, { cases: number; noFirstPrice: number; under2: number; with2: number }>(), looked = { hour: [0, 0], day: [0, 0] }, fresh = () => ({ maybeDecided: 0, noLaterPrice: 0, listingGone: 0 }), left = { hour: fresh(), day: fresh() };
+  // kpm171 (2026-12-31-kpm171-listings-that-leave): while its switch is on, what a listing that has left since was, from the log.
+  const gone = await import("../kpm171/gone.server.ts").then((m) => m.goneFacts(sql));
+  const groups: Group[] = [], tried = new Map<string, { cases: number; noFirstPrice: number; under2: number; with2: number }>(), looked = { hour: [0, 0], day: [0, 0] }, read1 = { hour: 0, day: 0 }, fromLog = { hour: 0, day: 0 }, fresh = () => ({ maybeDecided: 0, noLaterPrice: 0, listingGone: 0 }), left = { hour: fresh(), day: fresh() };
   for (const wait of ["day", "hour"] as const) {
     const due = recent.filter((c) => now >= c.at + RULE[wait].to && now - c.at <= SNAPS_KEEP), moments = [...new Set(due.map((c) => c.at))].sort((a, b) => b - a);
     looked[wait] = [Math.min(moments.length, MOST_MOMENTS), moments.length];
@@ -93,10 +95,13 @@ export async function priceAfterCounts(sql: Sql, now = Date.now()) {
       for (const venue of new Set(now1.flatMap((c) => c.rows.map((r) => r.venue)))) {
         const raw = await read(sql, AROUND_SQL, [venue, iso(t - RULE.before), iso(t + RULE.after), iso(t)]);
         // Only what could be a control or is ours needs its start looked up.
-        await learn(raw.filter((r) => r.event_id != null).map((r) => ({ venue, id: String(r.id) })));
+        const was = gone ? await gone(venue, raw.filter((r) => r.event_id == null).map((r) => String(r.id))) : new Map<string, Listed>();
+        await learn(raw.filter((r) => r.event_id != null || was.has(String(r.id))).map((r) => ({ venue, id: String(r.id) })));
+        read1[wait] += raw.length;
         for (const r of raw) {
-          if (r.event_id == null && !ourBets.has(`${venue}|${r.id}`)) { left[wait].listingGone += 1; continue; }
-          const l = r.event_id == null ? undefined : listedOf(r), id = { venue, id: String(r.id) };
+          if (r.event_id == null && was.has(String(r.id))) fromLog[wait] += 1;
+          else if (r.event_id == null && !ourBets.has(`${venue}|${r.id}`)) { left[wait].listingGone += 1; continue; }
+          const l = r.event_id == null ? was.get(String(r.id)) : listedOf(r), id = { venue, id: String(r.id) };
           around.set(key(id), { ...bet(id, l), event: l?.event ?? eventBy(venue, id.id), bid: Number(r.bid), ask: Number(r.ask) });
         }
       }
@@ -146,7 +151,7 @@ export async function priceAfterCounts(sql: Sql, now = Date.now()) {
         decision: decide({ today, daysOfRows, groups: s.groups, days, stored: m.stored + m.notStored ? m.stored / (m.stored + m.notStored) : null, controlled: tr?.cases ? tr.with2 / tr.cases : null }),
       };
     }),
-    notAsked, notNamed, controlsLeftOut: { oneHour: left.hour, oneDay: left.day }, momentsRead: { oneHour: looked.hour, oneDay: looked.day }, groups,
-    note: "Counts and times. No later price of a BUY, lean or card of ours is read, and no result. 'groups' holds only how far the moves of other bets lay apart; add several calls with research/algo34/pool.ts.",
+    notAsked, notNamed, controlsLeftOut: { oneHour: left.hour, oneDay: left.day }, listingsRead: { oneHour: read1.hour, oneDay: read1.day }, goneButKnownFromTheLog: { oneHour: fromLog.hour, oneDay: fromLog.day }, momentsRead: { oneHour: looked.hour, oneDay: looked.day }, groups,
+    note: "Counts and times. No later price of a BUY, lean or card of ours is read, and no result. 'groups' holds only how far the moves of other bets lay apart; add several calls with research/algo34/pool.ts. 'listingGone' counts every stored price around every showing whose bet has left the list by the time of this call, hours later; it is a part of 'listingsRead', not of the bets picked to compare with.",
   };
 }

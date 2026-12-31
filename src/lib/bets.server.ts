@@ -1,6 +1,7 @@
 // Pulls every open bet from Kalshi and the most traded from Polymarket, and
 // stores them so the site can search them. Read-only against both exchanges:
 // nothing here can place an order.
+import type { LeaveLog } from "@/lib/kpm171/gone.server";
 import type { CoinPlaces } from "@/lib/card3/places";
 import { keepCoinQuotes, openCoinPlaces } from "@/lib/card3/places.server";
 import type { Terms } from "@/lib/bet-terms";
@@ -147,7 +148,7 @@ export const SWEEP_PER_REFRESH = 500;
  * not read, and that Polymarket now says no longer trade. A bet left out of the reply, or still open (Polymarket
  * often trades past the listed end date), stays. Returns how many were taken off. Never throws.
  */
-async function sweepClosedListed(sql: Sql, since: string | null, deadline: number): Promise<number> {
+async function sweepClosedListed(sql: Sql, since: string | null, deadline: number, log: LeaveLog): Promise<number> {
   const rows = (await sql
     .query(
       `select id from bets where venue = 'polymarket' and closes_at < now() - interval '1 day' and ($1::timestamptz is null or seen_at < $1::timestamptz)
@@ -163,8 +164,9 @@ async function sweepClosedListed(sql: Sql, since: string | null, deadline: numbe
     if (isRefusal(status) || status !== 200) break;
     const said = staleListedIds(batch, body);
     if (said.gone.length) {
-      const out = (await sql.query(`delete from bets where venue = 'polymarket' and id = any($1::text[]) returning id`, [said.gone]).catch(() => [])) as unknown[];
+      const out = (await sql.query(`delete from bets where venue = 'polymarket' and id = any($1::text[]) returning ${log.cols}`, [said.gone]).catch(() => [])) as unknown[];
       gone += out.length;
+      await log.note("exchange says closed", out);
     }
   }
   return gone;
@@ -367,11 +369,14 @@ export async function refreshBets(sql: Sql, force = false, deadline = Date.now()
   // Within an event read just now, a bet that was not in the answer has closed or settled: the exchanges list only
   // open markets. It is taken off now rather than shown as open for two more days.
   const read = eventsRead(all);
+  // kpm171: what leaves by the four deletions below is written down with its door while that log is on; they themselves do not change.
+  const log = await (await import("@/lib/kpm171/gone.server")).leaveLog(sql);
   let closed = 0;
   for (const venue of ["kalshi", "polymarket"] as const) {
     if (!read[venue].length) continue;
-    const gone = (await sql.query(`delete from bets where venue = $1 and event_id = any($2::text[]) and seen_at < $3::timestamptz returning id`, [venue, read[venue], startedAt?.at])) as unknown[];
+    const gone = (await sql.query(`delete from bets where venue = $1 and event_id = any($2::text[]) and seen_at < $3::timestamptz returning ${log.cols}`, [venue, read[venue], startedAt?.at])) as unknown[];
     closed += gone.length;
+    await log.note("event read again", gone);
   }
   // A whole pass of Kalshi's list has reached its end: an event it did not see has closed (Kalshi lists open events only).
   const endOfPass = kalshi.ended;
@@ -381,8 +386,9 @@ export async function refreshBets(sql: Sql, force = false, deadline = Date.now()
     if (passStart) {
       const [n] = (await sql.query(`select count(*) filter (where seen_at >= $1::timestamptz)::int as seen, count(*) filter (where seen_at < $1::timestamptz)::int as old from bets where venue = 'kalshi'`, [passStart])) as unknown as Array<{ seen: number; old: number }>;
       if (mayPrunePass({ whole: true, refused: false, seenInPass: Number(n?.seen ?? 0), notSeen: Number(n?.old ?? 0) })) {
-        const gone = (await sql.query(`delete from bets where venue = 'kalshi' and seen_at < $1::timestamptz returning id`, [passStart])) as unknown[];
+        const gone = (await sql.query(`delete from bets where venue = 'kalshi' and seen_at < $1::timestamptz returning ${log.cols}`, [passStart])) as unknown[];
         closed += gone.length;
+        await log.note("end of a pass", gone);
       }
     }
   }
@@ -394,12 +400,13 @@ export async function refreshBets(sql: Sql, force = false, deadline = Date.now()
   // algo27: the starts of games the stores hold now, kept before a listing or a schedule's week goes. Never fails the run.
   if (await claim(sql, "game-starts-kept", 60).catch(() => false)) await import("./game-start.server.ts").then((m) => m.keepStarts(sql)).catch(() => 0);
   // A bet that has not been seen for two days has closed or been delisted.
-  await sql`delete from bets where seen_at < now() - interval '2 days'`;
+  await log.note("two days unread", (await sql.query(`delete from bets where seen_at < now() - interval '2 days' returning ${log.cols}`)) as unknown[]);
   // Polymarket bets past their closing time by over a day that this refresh did not read (their event is no longer
   // among the 600 most traded): asked about by id, a hundred to a request, and taken off when Polymarket says they
   // no longer trade. Five requests at most a refresh (2026-12-08: 14,466 such bets were still listed).
-  const swept = await sweepClosedListed(sql, startedAt?.at ?? null, deadline);
+  const swept = await sweepClosedListed(sql, startedAt?.at ?? null, deadline, log);
   closed += swept;
+  await log.done();
   // Kalshi's own settlement sources for the series of matched questions, a few a run (bestbets).
   const seriesDocs = new Map<string, unknown>();
   const series = await readSeriesSources(sql, deadline, seriesDocs);
