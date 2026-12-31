@@ -16,6 +16,7 @@ import { catalystSizeResults } from "@/lib/catalyst-size-results";
 import { sentimentGaugesResults } from "@/lib/sentiment-gauges-results";
 import { picksEngineResults } from "@/lib/picks-engine-results";
 import { upgradeResults } from "@/lib/model-upgrade-results";
+import { COMBINED_STEADY, MOVES_STEADY } from "@/lib/tests3/round3d";
 import { bigMoveAnswer, boostLine, regimeLine, upgradeVerdict, BIG_MOVE_ID, BOOST_ID, REGIME_ID } from "@/lib/model-upgrade";
 import { AnswerLine } from "@/components/ui/answer-line";
 import { fmtSignedPct, toneOfText } from "@/components/ui/format";
@@ -172,7 +173,7 @@ export function CalibrationCharts() {
             <p className="mt-2 text-sm text-muted">{DASH} Not scored yet.</p>
           )}
           <p className="mt-1 text-xs text-muted">
-            Dashed: what it said; solid: what happened. Verdict: {verdictOf(R.combined) ?? "not yet run"}{combinedMargin(R.combined)}; calibration slope {tText(R.combined.vsBase?.calibration.slope)} (1 is perfect). It was tested for a 25% rise against squeeze v2 alone, not against the stock's recent swing; the same inputs also flag big falls, so it is not a call on direction, and for a 25% move either way they added nothing to recent swing ({upgradeVerdict(U.bigMove) ?? "not yet run"}, {BIG_MOVE_ID}). {R.combined.predictedFrom ?? DASH} to {R.combined.predictedTo ?? DASH}, survivors only.
+            Dashed: what it said; solid: what happened. Verdict: {verdictOf(R.combined) ?? "not yet run"}{combinedMargin(R.combined)}; calibration slope {tText(R.combined.vsBase?.calibration.slope)} (1 is perfect). {COMBINED_STEADY} It was tested for a 25% rise against squeeze v2 alone, not against the stock's recent swing; the same inputs also flag big falls, so it is not a call on direction, and for a 25% move either way they added nothing to recent swing ({upgradeVerdict(U.bigMove) ?? "not yet run"}, {BIG_MOVE_ID}). {R.combined.predictedFrom ?? DASH} to {R.combined.predictedTo ?? DASH}, survivors only.
           </p>
         </figure>
       </div>
@@ -403,7 +404,7 @@ export function ModelUpgrades() {
         ) : (
           <p className="text-sm">
             <span className="font-medium">A 25% move either way: </span>
-            {ans.answer}
+            {ans.answer} {MOVES_STEADY}
           </p>
         )}
         {big === "passed" && buckets.length ? (

@@ -12,6 +12,7 @@ import { loadSqueezeForStock, loadSqueezeWatchView, type SqueezeLoad, type Squee
 import { squeezeHistory } from "@/lib/squeeze-results";
 import { squeezeV2History } from "@/lib/squeeze-v2-results";
 import { SQUEEZE_TRADED } from "@/lib/tests3/round3c";
+import { REBUILT_TRADED, V2_STEADY, V3_STEADY } from "@/lib/tests3/round3d";
 import { squeezeRebuiltHistory } from "@/lib/squeeze-rebuilt-results";
 import { squeezeV3History } from "@/lib/squeeze-v3-results";
 import { BOTH_WAYS, V3_FORWARD_ID, V3_HISTORY_ID, v3Reading, v3UpChance, type V3Tally } from "@/lib/squeeze-v3";
@@ -243,7 +244,7 @@ const callOf = (r: SqueezeViewRow): SqueezeCall => callFromV2(r.v2?.p ?? null, r
 const v2Up25 = (r: SqueezeViewRow) => v2Readings(r.v2?.p ?? null, squeezeV2History).find((x) => x.target === "UP25_10") ?? null;
 /** Squeeze v3's +25% chance (owner 2026-12-14: shown in place of v2's), from v3's saved fit of the arm that passed. */
 const v3Up25 = (r: SqueezeViewRow) => v3UpChance(r.v2?.p ?? null, r.v3?.p ?? null, V3);
-const V3_UP_WORDS = `Squeeze-v3's chance of +25% within 10 sessions (${V3_HISTORY_ID}, the +25% part passed on 2022-2026 history: Brier gain over v2 t ${V3.upChance.gainV2.t ?? "–"}, over the base t ${V3.upChance.gainBase.t ?? "–"}; live record filling in). ${testedOn("squeeze").short} Counted from the close of the flag day; a reader could act a session later at the earliest. Size of a rise only: it says nothing about a fall.`;
+const V3_UP_WORDS = `Squeeze-v3's chance of +25% within 10 sessions (${V3_HISTORY_ID}, the +25% part passed on 2022-2026 history: Brier gain over v2 t ${V3.upChance.gainV2.t ?? "–"}, over the base t ${V3.upChance.gainBase.t ?? "–"}; live record filling in). ${V3_STEADY} ${testedOn("squeeze").short} Counted from the close of the flag day; a reader could act a session later at the earliest. Size of a rise only: it says nothing about a fall.`;
 
 /** The five stages in plain words ("stage 3 of 5: short sellers piling in, …"); the stage names and reasons are in the ⓘ. */
 function StagePlain({ r }: { r: SqueezeViewRow }) {
@@ -359,9 +360,9 @@ function CallSummary({ rows }: { rows: SqueezeViewRow[] }) {
           ? "The rebuilt score has not been scored on history yet, so every answer is description only."
           : tested && VM && VM.jumpVerdict !== "PASS ON HISTORY"
             ? // sig1: the registered display rule (2026-12-14-m8-squeeze-rebuilt-vol-matched) leads, as squeezeCall's rows do.
-              `How far to trust it: not as a tested call. The rebuilt score passed against all stocks (${REBUILT_ID}), but not against stocks that swing as much. ${volMatchedLine(VM)} So every "likely" here is a description.`
+              `How far to trust it: not as a tested call. The rebuilt score passed against all stocks (${REBUILT_ID}), but not against stocks that swing as much. ${volMatchedLine(VM)} ${REBUILT_TRADED} So every "likely" here is a description.`
             : tested
-            ? `How far to trust it: the rebuilt score passed its history test (${REBUILT_ID}): ${RB.answer} ${placeboLine(RB, mathfixA.squeezePlacebo)} ${volMatchedLine(VM)}`
+            ? `How far to trust it: the rebuilt score passed its history test (${REBUILT_ID}): ${RB.answer} ${placeboLine(RB, mathfixA.squeezePlacebo)} ${REBUILT_TRADED} ${volMatchedLine(VM)}`
             : `How far to trust it: not as a forecast. The rebuilt score failed its history test (${REBUILT_ID}, ${RB.verdict}): ${RB.answer} Every "likely" here is a description.`}
       </span>
     </p>
@@ -701,6 +702,7 @@ function V2Findings() {
       <p>{h.headline}</p>
       <p className="text-muted">{h.answer}</p>
       <p>{SQUEEZE_TRADED}</p>
+      <p>{V2_STEADY}</p>
       <div className="overflow-x-auto">
         <table className="first-frozen w-full min-w-[860px] text-left text-xs">
           <thead className="text-muted">

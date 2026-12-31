@@ -17,6 +17,7 @@ import { isBuyCode, recordLine } from "@/lib/signals/asset-signal";
 import { verdictWord } from "@/lib/rating-words";
 import { SignalCellView, useSignalCells, type SignalCell } from "@/components/signals-today";
 import { bbDirectionResults, bbExpansionResults } from "@/lib/bb-squeeze-results";
+import { BREAK_TRADED, EXPANSION_TRADED } from "@/lib/tests3/round3d";
 
 /**
  * "Tightest Bollinger bands" on the Swing setups tab (bbsqueeze stage a, 2026-12-14; owner: "give me a list of stocks
@@ -188,9 +189,9 @@ export function BbSqueeze() {
         <p>
           <span className="font-semibold">{record.tested ? (record.verdict === "passed" ? "Tested: passed." : `Tested: ${record.verdict}.`) : "Not tested yet."}</span>{" "}
           {record.tested && record.verdict !== "passed" ? `On held-out years, stocks meeting this rule did not beat SPY after costs (${record.effect}; ${record.cases}), so meeting it is shown, not counted as a reason to buy.` : record.tested ? `${record.effect}, ${record.cases}.` : "Until its test passes, meeting it is shown, not counted as a reason to buy."}{" "}
-          <TestLink id={BREAK_RULE_ID}>the test</TestLink>
+          {BREAK_TRADED} <TestLink id={BREAK_RULE_ID}>the test</TestLink>
         </p>
-        <p>{EXPANSION_LINE} <TestLink id={BB_EXPANSION_TEST}>the test</TestLink></p>
+        <p>{EXPANSION_LINE} {EXPANSION_TRADED} <TestLink id={BB_EXPANSION_TEST}>the test</TestLink></p>
         <p className="text-muted">{EXPANSION_SIZE_LINE}</p>
         <p className="text-muted">
           Our other tests: {DIRECTION_LINE} without the volume rule (<TestLink id={BB_TREND_TEST}>squeeze break with the trend</TestLink>). Where the price sits in its band did not tell next week&apos;s direction (<TestLink id={BB_DIRECTION_TEST}>direction test</TestLink>). The tight-range breakout setup did not beat costs (<TestLink id={BB_BREAKOUT_TEST}>breakout test</TestLink>).
