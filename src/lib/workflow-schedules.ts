@@ -12,6 +12,8 @@ export const WORKFLOW_SCHEDULES: WorkflowSchedule[] = [
   { workflow: "Past headlines (cause1)", file: "cause-news.yml", crons: ["4,34 * * * *"] },
   { workflow: "Companies' own papers (cause3)", file: "cause-papers.yml", crons: ["3,33 * * * *"] },
   { workflow: "Watch", file: "collect.yml", crons: ["7,37 * * * *"] },
+  { workflow: "Turns in company reports (earn6)", file: "company-trends.yml", crons: ["31 3 * * 2-6"] },
+  { workflow: "Words of company reports (earn6)", file: "company-words.yml", crons: ["6,36 * * * *"] },
   { workflow: "Crypto developer activity", file: "crypto-dev.yml", crons: ["1 0,6,12,18 * * *"] },
   { workflow: "Standing data check", file: "datacheck.yml", crons: ["4,34 * * * *"] },
   { workflow: "Database health", file: "db-health.yml", crons: ["50 13 * * *"] },

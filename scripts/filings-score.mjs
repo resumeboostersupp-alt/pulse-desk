@@ -8,7 +8,7 @@
 // dates name is still waiting. A test that is not ready is written as "not ready" with the reason, and nothing about it is
 // computed.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { ARMS, MEASURES, cells, costAt, detectSplits, eventVerdict, holm, legMonth, marketValue, matchedExcess, mean, monthlyVerdict, nwT, quintiles, readiness, sizeBand } from "./filings-score-lib.mjs";
+import { ARMS, MEASURES, cells, costAt, detectSplits, eventVerdict, firstWarnings, holm, legMonth, marketValue, matchedExcess, mean, monthlyVerdict, nwT, quintiles, readiness, sizeBand } from "./filings-score-lib.mjs";
 import { parseWithOpens } from "./backtest-m6-next-open.mjs";
 
 const OUT = process.argv[2] ?? "filings-results.json";
@@ -201,15 +201,23 @@ function scoreA2() {
 function scoreB1() {
   const out = {};
   const ps = [];
+  // A repeat within 365 days is not a new event (the entry). Every stored warning is read for it, also those before 2021.
+  const said = [];
+  for (const [s, list] of bySym) for (const r of list) for (const arm of r.arms ?? []) said.push({ cik: r.cik ?? s, arm, day: r.entry_session ?? (r.accepted_at ?? r.filed).slice(0, 10), r });
+  const first = new Map(ARMS.map((arm) => [arm, new Set()]));
+  for (const x of firstWarnings(said)) first.get(x.arm)?.add(x.r);
+  const isNew = (r, arm) => first.get(arm).has(r);
   for (const arm of ARMS) {
     const evs = [];
     let withPrices = 0;
     let all = 0;
+    let repeats = 0;
     for (const [s, list] of bySym) {
       for (const r of list) {
         if (!r.arms?.includes(arm) || !r.entry_session) continue;
         const acc = (r.accepted_at ?? r.filed).slice(0, 10);
         if (acc < "2021-01-01" || acc > "2026-08-31") continue;
+        if (!isNew(r, arm)) { repeats++; continue; }
         all++;
         const b = loadDaily().get(s);
         const ei = b?.idx.get(r.entry_session);
@@ -225,7 +233,7 @@ function scoreB1() {
       }
     }
     const v = eventVerdict(evs);
-    out[arm] = { ...v, events: all, withPrices, h20: mean(evs.map((e) => e.ex20).filter((x) => x != null)), h120: mean(evs.map((e) => e.ex120).filter((x) => x != null)) };
+    out[arm] = { ...v, events: all, repeats, withPrices, h20: mean(evs.map((e) => e.ex20).filter((x) => x != null)), h120: mean(evs.map((e) => e.ex120).filter((x) => x != null)) };
     ps.push(v.p ?? 1);
   }
   const keep = holm(ps);

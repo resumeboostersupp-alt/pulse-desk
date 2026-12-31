@@ -255,7 +255,8 @@ test("the panel and the row flags read the store; the forward record writes even
   assert.equal(v.papers[0].simDoc, 0.7);
   assert.equal(v.papers[0].changes[0].label, "Risk factors");
   assert.match(v.papers[0].url ?? "", /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/1234\//);
-  assert.equal(v.guidance?.cls, "RAISED");
+  assert.ok(v.guidance); // the stored label is not sent to a page (earn6)
+  assert.ok(!("cls" in v.guidance));
   assert.equal(v.verdicts.similarity, "not yet run");
   assert.equal((await filingsView(sql, "NOPE")).status, "unread");
   // the event is older than 365 days on the test's clock, so no row flag

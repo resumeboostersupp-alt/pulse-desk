@@ -282,6 +282,9 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
   let slowest = 0;
   let evidenceKept = 0;
   let triedNew = 0;
+  // earn6: the same downloaded file also gives the quarters' first-filed figures (trends/figures.ts): no request of its own, off by default.
+  let figuresKept = 0;
+  const keep = await import("./trends/store.server.ts").then(async (m) => ((await m.mayKeep(sql)) ? m.keepFigures : null)).catch(() => null);
   const done = async (note: string) => {
     if (triedNew) await sql`insert into kv (key, value, at) values (${EVIDENCE_TRIED_KEY}, ${JSON.stringify(tried)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
     // Served asks are taken out of the stored queue one by one, in the database, so an ask added while this pass ran is kept.
@@ -300,6 +303,7 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
       else failed++;
       if (payerSet.has(s) && (got.status === "ok" || got.status === "none")) payersRead++;
       if (fillSet.has(s) && got.status === "ok") fillRead++;
+      if (keep && got.raw != null && (await keep(sql, s, got.raw).catch(() => 0)) > 0) figuresKept++;
       // Read (with figures or with none to read): the ask is served. A read that did not answer stays asked.
       if (askedSet.has(s) && (got.status === "ok" || got.status === "none")) served.add(s);
       // A wide-list company's evidence is kept from the same file too (no extra request); it is not put first for it.
@@ -323,5 +327,5 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
   const left = Math.max(0, order.length - reads);
   const fillLeft = Math.max(0, fill.length - Math.max(0, reads - order.length));
   const waiting = [...cheap].filter((s) => !settled.has(s)).length - evidenceKept - triedNew;
-  return done(`sec figures read ${ok} with figures, ${none} without${failed ? `, ${failed} not answered` : ""}; ${left} due${cheap.size ? `; evidence kept for ${evidenceKept} Under $10 card${evidenceKept === 1 ? "" : "s"}, ${Math.max(0, waiting)} still to read` : ""}${payers.length ? `; ${payersRead} dividend payer${payersRead === 1 ? "" : "s"} read` : ""}${fill.length ? `; ${fillRead} read for the Undervalued quality figures, ${fillLeft} still without them` : ""} (${passTiming(budget, slowest, reads)})`);
+  return done(`sec figures read ${ok} with figures, ${none} without${failed ? `, ${failed} not answered` : ""}; ${left} due${cheap.size ? `; evidence kept for ${evidenceKept} Under $10 card${evidenceKept === 1 ? "" : "s"}, ${Math.max(0, waiting)} still to read` : ""}${payers.length ? `; ${payersRead} dividend payer${payersRead === 1 ? "" : "s"} read` : ""}${fill.length ? `; ${fillRead} read for the Undervalued quality figures, ${fillLeft} still without them` : ""}${figuresKept ? `; first-filed quarters kept for ${figuresKept}` : ""} (${passTiming(budget, slowest, reads)})`);
 }

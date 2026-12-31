@@ -40,7 +40,8 @@ export type FilingsView = {
   newest: Array<{ accession: string; what: string; form: string; filed: string; acceptedAt: string | null; url: string | null; waiting: boolean }>;
   papers: PaperView[];
   events: Array<{ arm: string; label: string; filed: string; url: string | null; quote: string | null }>;
-  guidance: { cls: string; filed: string; url: string | null; sentence: string | null } | null;
+  /** The release's own sentence only. The stored label (raised, cut, kept) is not sent: "cut" was right 24 times in 109 (register 2026-12-30-earn6-document-words). */
+  guidance: { filed: string; url: string | null; sentence: string | null } | null;
   measures: { asOf: string | null; share_chg_12m: number | null; accruals: number | null; gross_prof: number | null; asset_growth: number | null; fscore: number | null; runway_months: number | null; interest_cover: number | null; debt_assets: number | null };
   verdicts: Verdicts;
 };
@@ -108,13 +109,13 @@ export async function filingsView(sql: Sql, symbol: string, now = Date.now()): P
     select e.accession, e.arm, e.quote, q.filed from filing_events e join filing_queue q on q.accession = e.accession
     where e.cik = ${co.cik} and q.filed > (now() - interval '3 years')::date order by q.filed desc limit 12`;
   const events = await Promise.all(evs.map(async (e) => ({ arm: e.arm, label: ARM_WORDS[e.arm] ?? e.arm, filed: day(e.filed), url: await urlOf(co.cik, e.accession), quote: e.quote })));
-  const [pr] = await sql<{ accession: string; filed: unknown; f: unknown }>`
-    select q.accession, q.filed, f.f from filing_queue q join filing_features f on f.accession = q.accession and f.version = ${VERSION}
+  const [pr] = await sql<{ accession: string; filed: unknown }>`
+    select q.accession, q.filed from filing_queue q join filing_features f on f.accession = q.accession and f.version = ${VERSION}
     where q.cik = ${co.cik} and q.kind = 'pr' order by q.filed desc limit 1`;
   let guidance: FilingsView["guidance"] = null;
   if (pr) {
     const [s] = await sql<{ added: unknown }>`select added from filing_changes where accession = ${pr.accession} and section = 'PR'`;
-    guidance = { cls: String(asJson<Record<string, unknown>>(pr.f).guidance ?? "NONE"), filed: day(pr.filed), url: await urlOf(co.cik, pr.accession), sentence: s ? (asJson<string[]>(s.added)[0] ?? null) : null };
+    guidance = { filed: day(pr.filed), url: await urlOf(co.cik, pr.accession), sentence: s ? (asJson<string[]>(s.added)[0] ?? null) : null };
   }
   const [m] = await sql<{ f: unknown; filed: unknown }>`
     select f.f, q.filed from filing_features f join filing_queue q on q.accession = f.accession
