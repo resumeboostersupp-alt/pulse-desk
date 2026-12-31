@@ -64,6 +64,8 @@ export type Built = { ok: true; note: string; companies: number; turns: number; 
 export async function build(sql: Sql, now = Date.now()): Promise<Built> {
   const t0 = performance.now(), asOf = new Date(now).toISOString().slice(0, 10), from = `${Number(asOf.slice(0, 4)) - YEARS_BACK}${asOf.slice(4, 8)}01`, who = await names();
   const list = await sql<{ cik: string; symbol: string }>`select c.cik, upper(c.symbol) as symbol from filing_companies c where c.symbol is not null order by 1`;
+  // the scan's own lists do not name every company; the register of securities does
+  const legal = new Map((await sql<{ cik: string; name: string }>`select distinct on (ltrim(cik, '0')) ltrim(cik, '0') as cik, name from securities where cik is not null and name <> '' and kind in ('s', 'a') order by ltrim(cik, '0'), active desc, security_id`).map((r) => [r.cik, r.name]));
   const cos: Company[] = []; let withFigures = 0;
   for (let i = 0; i < list.length; i += PER_BLOCK) {
     const part = list.slice(i, i + PER_BLOCK), ciks = part.map((p) => p.cik);
@@ -78,7 +80,7 @@ export async function build(sql: Sql, now = Date.now()): Promise<Built> {
     withFigures += F.size;
     for (const p of part) {
       const quarters = joined(H.get(p.cik) ?? [], quartersFromMeasures(M.get(p.cik) ?? []), F.get(p.cik) ?? []), w = who.get(plain(p.symbol));
-      if (quarters.length) cos.push({ cik: p.cik, symbol: plain(p.symbol), name: w?.name || null, industry: w?.industry ?? null, quarters });
+      if (quarters.length) cos.push({ cik: p.cik, symbol: plain(p.symbol), name: w?.name || legal.get(p.cik) || null, industry: w?.industry ?? null, quarters });
     }
   }
   const { page, stocks } = assemble(cos, asOf, new Date(now).toISOString());

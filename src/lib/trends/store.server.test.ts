@@ -35,6 +35,8 @@ test("the page is worked out from the store with its papers; before that it is n
   await filed(sql, "7", "AAPL"); const b = await build(sql, NOW_P); assert.equal(b.companies, 1); assert.equal(b.turns, 1);
   const p = (await readPage(sql))!, t = p.turns[0]; assert.deepEqual([t.s, t.key, t.way, t.filed], ["AAPL", "sales", "up", addDays(END(LAST), 35)]); assert.match(t.url!, /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/7\//); assert.ok(!t.url!.includes("10000"), "the report, not the notice of the same day"); assert.equal(t.lowUrl, null, "a paper that is not held has no link");
   assert.equal((await readStock(sql, "aapl"))!.trend!.t[0].way, "up"); assert.deepEqual(await readStock(sql, "ZZZZ"), { trend: null });
+  await sql`insert into filing_companies (cik, symbol) values ('8', 'QQZZ')`; await sql`insert into filing_history (cik, version, days, rows) select '8', version, days, rows from filing_history where cik = '7'`; await sql`insert into securities (security_id, kind, name, cik, active, first_seen, last_seen) values ('US-QQZZ', 's', 'Quiet Zebra', '0000000008', true, '2020-01-01', '2026-01-19')`;
+  await build(sql, NOW_P); assert.equal((await readPage(sql))!.turns.find((x) => x.s === "QQZZ")!.name, "Quiet Zebra", "a company the scan does not list still has its name"); await sql`delete from filing_companies where cik = '8'`; await build(sql, NOW_P);
   await sql`delete from filing_history`; await sql`delete from filing_companies`; await build(sql, NOW_P); assert.equal((await readPage(sql))!.turns.length, 1); assert.equal((await status(sql)).page!.turns, 1);
 });
 const fact = (end: string, val: number, on: string) => ({ end, val, filed: on, form: "10-Q", accn: `a-${on}`, fy: 2026, fp: "Q2" });

@@ -13,12 +13,14 @@ import { END, madeCompanies, writeMade } from "./earn6-made.mjs";
 import * as K from "./earn7-kept.mjs";
 import * as Y from "./earn7-ready.mjs";
 import { FIGURE_KEYS } from "../src/lib/trends/figures.ts";
-import { saidIn } from "../src/lib/trends/words.ts";
+import * as F from "./earn7-forecast.mjs";
+import { forecastLabel, keptSentences } from "../src/lib/trends/earn7-results.ts";
+import { saidIn, saidIn2 } from "../src/lib/trends/words.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url)), tmp = () => mkdtempSync(join(tmpdir(), "earn7-"));
 const run = (...a) => spawnSync(process.execPath, ["--experimental-strip-types", join(root, "scripts/earn7-turns.mjs"), ...a], { cwd: root, encoding: "utf8", env: { ...process.env, EARN7_GO: "" } });
 const child = (file) => { const env = { ...process.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import ${JSON.stringify(join(root, "scripts/no-real-fetch.mjs")).slice(1, -1)}`.trim() }; delete env.NODE_TEST_CONTEXT; return spawnSync(process.execPath, ["--experimental-strip-types", "--test", file], { cwd: root, encoding: "utf8", env, maxBuffer: 64 * 1024 * 1024 }); };
-for (const file of ["src/lib/filings/forms.server.test.ts"]) test(`earn7 suite: ${file}`, () => { const r = child(file); assert.equal(r.status, 0, (r.stdout ?? "").slice(-4000)); });
+for (const file of ["src/lib/filings/forms.server.test.ts", "src/lib/filings/forecast-label.test.ts"]) test(`earn7 suite: ${file}`, () => { const r = child(file); assert.equal(r.status, 0, (r.stdout ?? "").slice(-4000)); });
 
 test("do turns pay: two programs written apart agree on a made-up market with an effect put in; the real count refuses without the word", () => {
   const dir = tmp(), first = join(dir, "first.json"), second = join(dir, "second.json");
@@ -63,4 +65,18 @@ test("the first lot: groups, halves, two a company, closed years out, and the sh
   const n = {}; for (const id of ids) n[by.get(id).cik] = (n[by.get(id).cik] ?? 0) + 1; assert.ok(Object.values(n).every((k) => k <= 2));
   const items = [{ id: "a", sentence: says.demand }, { id: "b", sentence: says.near }], clear = new Map([["a", ["demand"]], ["b", ["demand"]]]);
   assert.equal(K.foundInAll(items, clear, { demand: 1, near: 3 }, (s) => saidIn(s).map((x) => x.subject)).demand, 0.25); assert.ok(Math.abs(K.low90(18, 20) - 0.739) < 0.003);
+});
+test("version 2 of the finders: a list of risks or pay for the people it has is not news; version 1 is unchanged", () => {
+  const is = (f, s) => f(s).filter((x) => x.happened).map((x) => x.subject);
+  assert.deepEqual(is(saidIn2, "The increase was due to a $5 million increase in personnel costs."), []); assert.deepEqual(is(saidIn, "The increase was due to a $5 million increase in personnel costs."), ["hiring"]);
+  assert.deepEqual(is(saidIn2, "The increase was due to increased headcount."), ["hiring"]); assert.deepEqual(is(saidIn2, "Sales fell on lower sales volumes and favorable pricing."), ["demand", "prices"]); assert.deepEqual(is(saidIn2, "We define adjusted profit as profit excluding severance."), []); assert.deepEqual(is(saidIn2, "We cut jobs and recorded severance."), ["layoffs"]);
+});
+test("the stored judgings: the verdicts follow from their own counts, and what passed is one finder and one label", () => {
+  for (const [r, name, least, right, found] of [[keptSentences, "subject", 12, 0.85, 0.7], [forecastLabel, "label", F.LOT.least, F.LOT.right, F.LOT.found]]) for (const rows of Object.values(r.versions)) for (const x of rows) assert.equal(x.verdict, x.there < least ? "too few to tell" : x.taken && x.right / x.taken >= right && x.right / x.there >= found ? "passed" : "did not pass", x[name]);
+  assert.deepEqual(keptSentences.versions.v2.filter((x) => x.verdict === "passed").map((x) => x.subject), ["layoffs"]); assert.deepEqual(forecastLabel.versions.fw2.filter((x) => x.verdict === "passed").map((x) => x.label), ["raised"]);
+});
+test("the forecast lot: one release a company, the left-out ones left out, a disagreement is unclear", () => {
+  const line = (cik, a, text, filed = "2026-05-01") => JSON.stringify({ cik, kind: "results", rows: [{ a, filed, said: [{ section: "From the results release, on its forecast", text }] }] });
+  const all = F.releasesOf([line("1", "a", "Acme raises its guidance."), line("1", "b", "Acme reaffirms its guidance."), line("2", "c", "Bolt cut its outlook."), line("3", "d", "Old.", "2024-05-01")].join("\n"), new Set(["c"])); assert.equal(all.length, 1); assert.equal(all[0].cik, "1");
+  const items = [{ id: "x", sentence: "Acme raises its guidance." }, { id: "y", sentence: "Acme raises its outlook." }], r = F.judge(items, { x: "raised", y: "raised" }, { x: "raised", y: "none" }, { old: F.oldRule }, { RAISED: 2 }); assert.deepEqual(r.unclear, ["y"]); assert.equal(r.versions.old[0].right, 1); assert.throws(() => F.clean({ read: { x: "up" } }, ["x"]));
 });
