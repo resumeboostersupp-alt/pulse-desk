@@ -22047,6 +22047,32 @@
       "effective": "From the first list on. Not behind a switch.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-lag2-laggard-lists-second-proof-of-a-company'.",
       "entered": "2026-12-31 by the lag2 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-kpm173-old-prices-and-unused-chances",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T10:40Z",
+      "family": "kpm173-2026-12-31",
+      "strategyMap": "rule",
+      "planItem": "Round kpm173: old Kalshi prices on Best bets, and its rows that name no price because we have no number for them. Entered alone, before its code.",
+      "describes": "DESCRIPTIVE, with expected answers, no pass or fail for a strategy. Two rules for what a visitor sees on the page's own Best bets list (2026-12-31-kpm164-one-row-best-price), each behind a switch of its own, both off when the code is deployed.",
+      "seenBefore": "The stored counts of 2026-12-31 10:08 UTC: 40 rows; 19 of 31 Kalshi prices over 45 minutes old, median 82 minutes; 5 of the first 15 rows with an old price; 25 rows without a most to pay, all for the reason 'no chance of ours'. The notes of four half-hourly re-reads (09:03 to 10:33 UTC): both requests by name are full each time, 200 of 200 and 200 of 200 names. By the code, 'no chance of ours' is said of every row of the kind 'news and price apart' and of no other, without looking whether a chance is stored.",
+      "partA": {
+        "rule": "Kalshi listings on the page's Best bets list whose newest held price is 25 minutes old or older are read in two ways that send no request. One: names are written into the places still empty in requests by name that the regular gap check of the two exchanges sends anyway, after that check's own names and after the coin names of 2026-12-31-card3-coin-bet-places, never more than 100 names a request, and never a request that would not have gone. Two: the pages of Kalshi's event list that the Politics board reads anyway in the half-hourly run are listened to. What comes back is kept in values of its own with the time it was read. Only the page's Best bets list reads them.",
+        "notAffected": "The stored lists, the reading plan, the boards, every card, BUY and record, and every bar, date and verdict. No other name loses its place.",
+        "expected": "Written before the code. Kalshi prices over 45 minutes old fall from 19 of about 31 to 0 to 5 in the hours when few coin names are asked for (about 14 to 22 UTC), and to 5 to 15 in the other hours, when the coin names fill most places. Requests to Kalshi: no change.",
+        "readOnce": "After one whole day with the switch on, from three calls of the counts route in three different half hours, one of them between 14 and 22 UTC. If more than 10 of the Kalshi prices are over 45 minutes old in all three, it is said not to have helped enough."
+      },
+      "partB": {
+        "rule": "A row of the kind 'news and price apart' keeps its place, side and reason. Where the site already holds a fresh chance for that very listing, the row also says that chance and the most to pay, by the rule of 2026-12-31-kpm164-one-row-best-price. Fresh: worked out within 60 minutes of the price shown, under 60 minutes old when the page is read, and the question still running. Looked for in this order: the outside view that version 2 worked out for the listing in the same run, then our own coin chance (2026-12-30-kpm158-coins-own-chance-forward, unchanged). No new chance is worked out. Every other such row goes on saying that we have no number for it.",
+        "expected": "Written before the code. Most have truly none: 0 to 8 of about 25 have a fresh one. Nearly all of those then say that they cost too much, because a listing whose outside view leaves a gap is already listed for that reason."
+      },
+      "nothingHidden": "No row is added, dropped, renamed, moved or put on the other side by either part.",
+      "never": "No result of any contract is read, and no later price of a BUY, lean, row or card is set beside an earlier one.",
+      "multipleTesting": "No tested part.",
+      "effective": "Each part while its own switch is on, and only while the switch of 2026-12-31-kpm164-one-row-best-price is on too.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm173-old-prices-and-unused-chances' (descriptive record).",
+      "entered": "2026-12-31 by the kpm173 builder."
     }
   ]
 }
