@@ -495,6 +495,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  once a weekday; dry=1 counts and writes nothing, also while it is off).
 //   /api/jobs?numbers=part[&after=CIK]            earn8: the six more kept figures, 500 companies at a time, gzipped.
 //   /api/jobs?numbers=industries                  earn9: how many companies can be read, by industry, now and a year before. Counts only.
+//   /api/jobs?numbers=names[&year=YYYY][&after=]  earn10: how many kept report sentences of one year name another listed company, and
+//                                                  beside which words. Counts only; writes nothing; 2023 and 2024 are refused.
 //   /api/jobs?mode=number-figures-on|off          earn8: keep those six from the SEC file already downloaded (off by default).
 //   /api/jobs?mode=number-trends-on|off           earn8: work the lines out and show them (off by default).
 //   /api/jobs?mode=report-words-on|off            earn6: the words of yearly and quarterly reports, last in line (off by default).
@@ -2651,7 +2653,11 @@ export const Route = createFileRoute("/api/jobs")({
               if (numbers === "build") return Response.json(await m.buildNumbers(sql, { dry: params.get("dry") === "1" }), noStore);
               if (numbers === "part") return packed(await m.morePart(sql, after));
               if (numbers === "industries") return Response.json({ ok: true, ...(await m.industriesHeld(sql)) }, noStore);
-              return Response.json({ ok: false, error: "numbers is one of status, build (dry=1), part, industries" }, { status: 400 });
+              if (numbers === "names") {
+                const held = await (await import("@/lib/trends/who-names.server")).namesHeld(sql, { year: Number(params.get("year") ?? new Date().getUTCFullYear()), after });
+                return held ? Response.json({ ok: true, ...held }, noStore) : Response.json({ ok: false, error: "year is 2019 to 2022, or 2025 and later: 2023 and 2024 are held back" }, { status: 400 });
+              }
+              return Response.json({ ok: false, error: "numbers is one of status, build (dry=1), part, industries, names (year=)" }, { status: 400 });
             }
             const w = await import("@/lib/trends/words.server");
             if (reportWords === "status") return Response.json({ ok: true, ...(await w.wordsStatus(sql)) }, noStore);

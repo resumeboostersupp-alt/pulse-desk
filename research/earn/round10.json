@@ -1,0 +1,85 @@
+{
+ "countedOn": "2026-12-31",
+ "judged": false,
+ "price": "none read",
+ "reports": {
+  "companies": 700,
+  "reports": 1378,
+  "sentences": 4060,
+  "naming": 68,
+  "namingCompanies": 42,
+  "onlyOrdinary": 120,
+  "tied": 17,
+  "tiedCompanies": 9,
+  "lot": 27,
+  "usable": 9,
+  "usableBy": {
+   "customer": 2,
+   "supplier": 1,
+   "partner": 6,
+   "rival": 0
+  },
+  "pairs": 12,
+  "ties": {
+   "customer": 2,
+   "supplier": 1,
+   "partner": 14,
+   "rival": 0
+  },
+  "other": {
+   "lender": 14,
+   "deal": 10,
+   "court": 1,
+   "none": 26
+  },
+  "enough": false
+ },
+ "releases": {
+  "companies": 2600,
+  "reports": 1600,
+  "sentences": 1600,
+  "naming": 9,
+  "namingCompanies": 5,
+  "onlyOrdinary": 82,
+  "tied": 1,
+  "tiedCompanies": 1,
+  "lot": 4,
+  "usable": 1,
+  "usableBy": {
+   "customer": 0,
+   "supplier": 0,
+   "partner": 0,
+   "rival": 1
+  },
+  "pairs": 1,
+  "ties": {
+   "customer": 0,
+   "supplier": 0,
+   "partner": 0,
+   "rival": 1
+  },
+  "other": {
+   "lender": 0,
+   "deal": 4,
+   "court": 0,
+   "none": 4
+  },
+  "enough": false
+ },
+ "readByBuilder": {
+  "sentences": 68,
+  "companiesWithATie": 18,
+  "byKind": {
+   "partner": 7,
+   "customer": 5,
+   "rival": 4,
+   "supplier": 2
+  },
+  "wordsFound": 9,
+  "wordsRight": 5
+ },
+ "comeBackAt": {
+  "lot": 300,
+  "eachKindByWords": 24
+ }
+}
