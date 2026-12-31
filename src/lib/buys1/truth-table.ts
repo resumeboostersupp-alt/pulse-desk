@@ -128,8 +128,8 @@ export const SOURCES: readonly Src[] = [
     return { n: h.dates * 10, unit: "places", dates: h.dates, from: learn8Ties!.report.from, to: learn8Ties!.report.to, horizon: "20 sessions", hit: null, baseHit: null, net: num(h.mean), baseNet: num(h.poolMean), gap: null, gapT: null, meanT: num(h.t), against: "SPY; every BUY in its pool beside it", registerId: "2026-12-21-learn8-formula-fair-ties" };
   }, note: async () => {
     const { buys1Attack: a } = await import("./words.ts");
-    const o = a?.otherYears?.formula;
-    return o ? `${a.verdict} (${a.registerId}): on ${o.n} earlier dates it never saw, ${signed(o.mean)} over SPY after costs, t ${o.t.toFixed(1)}` : null;
+    const o = a?.otherYears?.formula, { FORMULA_TRADED } = await import("../tests3/round3c.ts");
+    return o ? `${FORMULA_TRADED} `.concat(`${a.verdict} (${a.registerId}): on ${o.n} earlier dates it never saw, ${signed(o.mean)} over SPY after costs, t ${o.t.toFixed(1)}`) : null;
   } },
   { id: "opportunities", surface: "Opportunities", rule: "The older rule's BUYs with two or more agreeing readings", board: "stocks-opps", card: "stocks-opps", forward: "2026-12-20-screener3-opportunities-forward", judgedBy: "2027-06-30", whyNoPast: "its readings (value, insiders) have no dated history" },
   { id: "undervalued", surface: "Undervalued", rule: "Top fifth of the value and quality score", board: "stocks-value", card: "stocks-value", forward: "2026-12-14-value1-value-score-forward", judgedBy: "2028-06-30", whyNoPast: "no dated company filings stored for enough stocks" },

@@ -29,7 +29,7 @@ test("W1: the Signal card shows the rule's past record beside any stock's, from 
   assert.equal(cardHistoryLine({ ratings: [] }, "buy"), null);
   assert.equal(cardHistoryLine(null, "sell"), null);
   const { ruleHistoryShort } = await import("./learn/learn8-words.ts");
-  assert.equal(ruleHistoryShort(learn8Bases), "on past dates (2024-02 to 2026-06, today's listings) its BUYs beat SPY after costs over 20 sessions 41.2% of the time, any stock 40.7%: no edge shown");
+  assert.equal(ruleHistoryShort(learn8Bases), "on past dates (2024-02 to 2026-06, today's listings) its BUYs beat SPY after costs over 20 sessions 41.2% of the time, any stock 40.7%: no edge shown (run again on today's longer list, at prices as they really traded: 39.5%, any stock 38.5%)");
   assert.match(source("../components/screener-every.tsx"), /ruleHistoryShort\(learn8Bases\)/);
   assert.doesNotMatch(source("../components/screener-every.tsx"), /the rule is not tested yet/);
   const card = source("../components/signal-card.tsx");

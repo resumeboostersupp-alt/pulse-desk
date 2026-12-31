@@ -14,6 +14,16 @@ const HAND = {
   "2026-12-31-tests3-strict-buy-history-on-traded-prices": "checked: two programs written apart agree, and four planted mistakes each moved the figures",
   "2026-12-31-tests3-older-buy-and-swing-on-traded-prices": "checked: two programs written apart agree; the random draws are in the first only",
   "2026-12-31-tests3-answer-key-check": "checked: seven planted mistakes, one a kind, were each caught",
+  "2026-12-14-learn1-wl-model-history": "checked: run again on prices as they traded by two programs that agree to the last digit; it still did not pass",
+  "2026-12-21-learn8-rating-base-rates": "checked in part: the Signal card's shares were run again on prices as they traded by two programs that agree, on a longer list of stocks and funds than the older run had; the likely laggards cannot be compared, because that list holds many bond funds",
+  "2026-12-21-learn8-formula-fair-ties": "checked: run again on prices as they traded by two programs that agree; the reading stands at 20 and at 60 sessions",
+  "2026-12-08-explosive4-stocks-history": "checked: run again on prices as they traded by two programs that agree; every bar is still met",
+  "2026-12-13-explosive4-contraction-ablation": "checked: run again on prices as they traded by two programs that agree; still no measurable help",
+  "2026-12-14-m9-explosive4-earnings-short-ablation": "checked: run again on prices as they traded by two programs that agree; both readings stand",
+  "2026-12-14-explosive-closes-only": "checked in part: its history figures were run again on prices as they traded; its open forward record was not read",
+  "2026-12-07-squeeze-v2-history": "checked: run again on prices as they traded; three targets read as before in two programs, and for +50% within 20 sessions the two programs differ, because the site's own fit broke in two months",
+  "2026-12-31-tests3c-win-rate-and-base-rates-on-traded-prices": "checked: two programs written apart agree to the last digit",
+  "2026-12-31-tests3c-big-moves-and-squeeze-on-traded-prices": "checked: two programs written apart agree but for one squeeze target, reported in both ways",
 };
 const files = new Map();
 for (const m of readFileSync(here("../../src/lib/test-ledger.ts"), "utf8").matchAll(/^ {2}"([^"]+)": \{\s*file: "([^"]+)"/gm)) files.set(m[1], m[2]);

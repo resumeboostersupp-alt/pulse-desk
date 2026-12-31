@@ -664,7 +664,7 @@
   {
    "id": "2026-12-07-squeeze-v2-history",
    "checks": {
-    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+    "3": "checked: run again on prices as they traded; three targets read as before in two programs, and for +50% within 20 sessions the two programs differ, because the site's own fit broke in two months"
    }
   },
   {
@@ -1270,7 +1270,7 @@
   {
    "id": "2026-12-08-explosive4-stocks-history",
    "checks": {
-    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+    "3": "checked: run again on prices as they traded by two programs that agree; every bar is still met"
    }
   },
   {
@@ -1282,7 +1282,7 @@
   {
    "id": "2026-12-08-explosive4-coins-vs-implied-history",
    "checks": {
-    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+    "3": "checked in round 2: run again on prices as they traded; both figures are on the page"
    }
   },
   {
@@ -1780,7 +1780,7 @@
   {
    "id": "2026-12-13-explosive4-contraction-ablation",
    "checks": {
-    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+    "3": "checked: run again on prices as they traded by two programs that agree; still no measurable help"
    }
   },
   {
@@ -1942,7 +1942,7 @@
   {
    "id": "2026-12-14-explosive-closes-only",
    "checks": {
-    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+    "3": "checked in part: its history figures were run again on prices as they traded; its open forward record was not read"
    }
   },
   {
@@ -2050,7 +2050,7 @@
   {
    "id": "2026-12-14-m9-explosive4-earnings-short-ablation",
    "checks": {
-    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+    "3": "checked: run again on prices as they traded by two programs that agree; both readings stand"
    }
   },
   {
@@ -2140,7 +2140,7 @@
   {
    "id": "2026-12-14-learn1-wl-model-history",
    "checks": {
-    "3": "not checked, because its price level still stands on prices later splits had changed: named in price-basis.ts and next in line to be run again"
+    "3": "checked: run again on prices as they traded by two programs that agree to the last digit; it still did not pass"
    }
   },
   {
@@ -2512,13 +2512,13 @@
   {
    "id": "2026-12-21-learn8-formula-fair-ties",
    "checks": {
-    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+    "3": "checked: run again on prices as they traded by two programs that agree; the reading stands at 20 and at 60 sessions"
    }
   },
   {
    "id": "2026-12-21-learn8-rating-base-rates",
    "checks": {
-    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+    "3": "checked in part: the Signal card's shares were run again on prices as they traded by two programs that agree, on a longer list of stocks and funds than the older run had; the likely laggards cannot be compared, because that list holds many bond funds"
    }
   },
   {
@@ -4916,6 +4916,12 @@
    }
   },
   {
+   "id": "2026-12-31-kpm164-one-row-best-price",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
    "id": "2026-12-31-tests3-strict-buy-history-on-traded-prices",
    "checks": {
     "3": "checked: two programs written apart agree, and four planted mistakes each moved the figures"
@@ -4931,6 +4937,48 @@
    "id": "2026-12-31-tests3-answer-key-check",
    "checks": {
     "3": "checked: seven planted mistakes, one a kind, were each caught"
+   }
+  },
+  {
+   "id": "2026-12-31-kpm171-listings-that-leave",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-31-earn8-number-trends",
+   "checks": {
+    "3": "not checked, because its own outcomes were not opened one by one; the stored prices, dividends and trading days that stock outcomes rest on were sampled"
+   }
+  },
+  {
+   "id": "2026-12-31-card13-weather-high-history",
+   "checks": {
+    "3": "not checked, because the settled results of its bets are not in a second file on this Mac, and the ones held here belong to tests that are still open"
+   }
+  },
+  {
+   "id": "2026-12-31-card13-weather-high-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-31-card13-weather-cards-forward",
+   "checks": {
+    "3": "not checked, because it is still open or has no result: what it holds is left out of this round by rule"
+   }
+  },
+  {
+   "id": "2026-12-31-tests3c-win-rate-and-base-rates-on-traded-prices",
+   "checks": {
+    "3": "checked: two programs written apart agree to the last digit"
+   }
+  },
+  {
+   "id": "2026-12-31-tests3c-big-moves-and-squeeze-on-traded-prices",
+   "checks": {
+    "3": "checked: two programs written apart agree but for one squeeze target, reported in both ways"
    }
   }
  ]

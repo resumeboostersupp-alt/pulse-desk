@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadExplosive4, type E4Load } from "@/lib/explosive4.functions";
 import { explosive4Assets, explosive4CoinsImplied, explosive4Stocks } from "@/lib/explosive4-results";
+import { MOVES_TRADED } from "@/lib/tests3/round3c";
 import { E4, STOCKS_ID, ASSETS_ID, COINS_IMPLIED_ID, FORWARD_ID, IMPLIED_FORWARD_ID, inHundred, type AssetClass, type E4Group, type E4Row, type GroupResult } from "@/lib/explosive4";
 import { CopyNote, useStoredRead } from "@/components/ui/stored-copy";
 import { Pill } from "@/components/ui/pill";
@@ -189,7 +190,7 @@ export function BigMoveList({ groups = ["stocks", "coins", "futures"], classes, 
             the earlier explosive scores and, for Bitcoin and Ether, the options-implied chance. Written down before any result was read.
           </p>
           <ul className="list-disc space-y-0.5 pl-4">
-            <li title={explosive4Stocks.answer}>Stocks: {explosive4Stocks.headline}</li>
+            <li title={explosive4Stocks.answer}>Stocks: {explosive4Stocks.headline} {MOVES_TRADED}</li>
             <li title={explosive4Assets.answer}>Coins and futures: {explosive4Assets.headline}</li>
             <li title={explosive4CoinsImplied.answer}>Ours vs the options market (coins): {explosive4CoinsImplied.headline}</li>
           </ul>
