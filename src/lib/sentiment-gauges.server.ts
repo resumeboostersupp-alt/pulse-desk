@@ -14,6 +14,7 @@
 // kv "sentiment-gauge-snapshots" (one row a UTC day of every gauge and breadth, so put/call and breadth build history).
 // REUSED READERS (same keys and readers as their tabs): feed:coin-drivers-fng (alternative.me), feed:sweep2-umich,
 // feed:coin-drivers-stables (DefiLlama), feed:deribit-vol (Deribit), feed:macro-cftc-tff (CFTC), kv live-now-breadth.
+import { pctPlace } from "./ordinal.ts";
 import type { Sql } from "@/lib/db";
 import { loadFeed, safeFeed, type FeedDeps, type FeedView } from "./feed-cache.server.ts";
 import { accelOf, type Accel } from "./attention-accel.ts";
@@ -217,7 +218,7 @@ export async function readSentimentDashboard(sql: Sql, deps: FeedDeps = {}): Pro
     extras.push({ id: `dvol-${r.coin}`, name: `${r.coin} implied volatility (DVOL)`, value: r.dvol != null ? r.dvol.toFixed(1) : "–", detail: `30-day range ${r.dvolLow?.toFixed(1) ?? "–"} to ${r.dvolHigh?.toFixed(1) ?? "–"}; ${r.premium != null ? `${signedFixed(r.premium, 1)} over realised` : "realised –"}.`, asOf: dvol.readAt?.slice(0, 10) ?? null, source: "Deribit", page: "https://www.deribit.com/statistics/BTC/volatility-index", status: "Untested — shown as context, not used in any score." });
   }
   const es = (tff.data ?? []).find((r) => r.code === "13874A");
-  if (es) extras.push({ id: "cot-es", name: "Hedge funds in S&P 500 futures (CFTC)", value: es.levPercentile != null ? `${Math.round(es.levPercentile * 100)}th percentile` : "–", detail: `Leveraged funds net ${es.levNet.toLocaleString("en-US")} contracts (counted ${es.date}), against the ${es.weeks} weeks read.`, asOf: es.date, source: "CFTC Traders in Financial Futures", page: "https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm", status: "Untested — shown as context, not used in any score." });
+  if (es) extras.push({ id: "cot-es", name: "Hedge funds in S&P 500 futures (CFTC)", value: es.levPercentile != null ? `${pctPlace(es.levPercentile)} percentile` : "–", detail: `Leveraged funds net ${es.levNet.toLocaleString("en-US")} contracts (counted ${es.date}), against the ${es.weeks} weeks read.`, asOf: es.date, source: "CFTC Traders in Financial Futures", page: "https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm", status: "Untested — shown as context, not used in any score." });
 
   const breadthHistory = snaps.filter((s) => s.g.breadth50 != null).map((s) => [s.day, s.g.breadth50 as number] as [string, number]);
   const attention = Object.entries(masto.data ?? {}).map(([tag, c]) => ({ tag, n24: c.n24, capped: c.capped, accel: accelOf(c.days, c.readAt.slice(0, 10), c.n24), readAt: c.readAt })).sort((a, b) => (b.accel.z ?? -99) - (a.accel.z ?? -99));
