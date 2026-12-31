@@ -75,6 +75,7 @@ export const STEP_BUDGET_MS = 25_000;
 export const CHARTS_PER_RUN = 24;
 export const SEC_PER_RUN = 6;
 export const CONCERN_EVERY_MS = 7 * DAY;
+export const REFUSED_AGAIN_MS = 7 * DAY;
 const YAHOO = "query1.finance.yahoo.com";
 const FINRA = "cdn.finra.org";
 const UA = { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" };
@@ -254,7 +255,10 @@ export async function collectCheapContext(sqlIn: Sql | null = null, until: numbe
     });
     let filingsState: { on: boolean; since: string | null; updatedAt: string | null } | null = null;
     let filingsKept = 0;
-    const due = ordered.filter((s) => secSymbol(s) && (!stored.symbols[s]?.filings || nowMs - (stored.symbols[s]!.filings!.at ?? 0) >= DAY)).slice(0, SEC_PER_RUN);
+    /** audit33: a company whose filing list was refused waits a week, or it would be asked first again after every pause. */
+    const setAside = (at: number | undefined) => at != null && nowMs - at < REFUSED_AGAIN_MS;
+    let asking: { sym: string; what: "list" | "search" } | null = null;
+    const due = ordered.filter((s) => secSymbol(s) && !setAside(stored.symbols[s]?.refused?.list) && (!stored.symbols[s]?.filings || nowMs - (stored.symbols[s]!.filings!.at ?? 0) >= DAY)).slice(0, SEC_PER_RUN);
     let done = 0;
     try {
       for (const sym of due) {
@@ -275,7 +279,9 @@ export async function collectCheapContext(sqlIn: Sql | null = null, until: numbe
           continue;
         }
         await pace();
+        asking = { sym, what: "list" };
         const json = await submissions(cik);
+        asking = null;
         // datafound stage C: the same answer kept as filing history (sec_filings); no extra request.
         if (json) await (await import("./history/sec-filings.server.ts")).keepFilings(sql, cik, json).catch(() => 0);
         p.filings = { at: nowMs, data: json ? digestSubmissions(json, today) : null, note: json ? null : "the filing list could not be read" };
@@ -299,9 +305,11 @@ export async function collectCheapContext(sqlIn: Sql | null = null, until: numbe
           const evidence = evidenceFromFacts(rawFacts);
           if (evidence) await sql`insert into kv (key, value, at) values (${EVIDENCE_PREFIX + sym}, ${JSON.stringify({ ...evidence, notRead: [] })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
         }
-        if (!p.concern || nowMs - p.concern.at >= CONCERN_EVERY_MS) {
+        if ((!p.concern || nowMs - p.concern.at >= CONCERN_EVERY_MS) && !setAside(p.refused?.search)) {
           await pace();
+          asking = { sym, what: "search" };
           const raw = await concernRead(concernSearchUrl(cik, today));
+          asking = null;
           p.concern = { at: nowMs, data: raw ? digestConcern(raw, cik, today) : null, note: raw ? null : "the search did not answer" };
         }
         if (timeLeft() > 5_000) {
@@ -318,6 +326,8 @@ export async function collectCheapContext(sqlIn: Sql | null = null, until: numbe
     } catch (e) {
       if (e instanceof SecRefused) {
         await noteSecRefusal(sql, nowMs, e.status);
+        // A 429 is a limit and says nothing about one company.
+        if (asking && e.status === 403) part(asking.sym).refused = { ...part(asking.sym).refused, [asking.what]: nowMs };
         notes.push(`SEC refused (${e.status}); paused a day`);
       } else if (e instanceof Paused) notes.push("SEC refused; paused a day");
       else notes.push("an SEC read did not answer");

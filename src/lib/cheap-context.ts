@@ -389,6 +389,8 @@ export type SymbolContext = {
   breakout?: Part<BreakoutDigest>;
   /** The CIK, once known; null when the SEC's list has no such ticker. */
   cik?: string | null;
+  /** audit33: when the SEC refused this company's filing list or search (403); that one is not asked again for a week. */
+  refused?: { list?: number; search?: number };
 };
 
 export type StoredContext = {

@@ -437,6 +437,32 @@ test("refusals: Yahoo and FINRA pause for a day with no other host tried; an SEC
   assert.ok(!calls.some((c) => c.startsWith("submissions")));
 });
 
+test("audit33: a refused filing list waits a week and the next company is read; a refused search waits too; a limit sets nothing aside", async () => {
+  const { sql } = await memory();
+  await seed(sql);
+  const lists: string[] = [], searches: string[] = [], at = (h: number) => NOW + h * 3600_000;
+  const run = (h: number, list: number | null, search: number | null = null) => {
+    const calls: string[] = [], fakes = secFakes(calls);
+    return collectCheapContext(sql as never, at(h) + 25_000, at(h), {
+      sql: sql as never, fetch: fakeFetch([]), ...fakes, clock: () => at(h),
+      submissions: async (cik: string) => { lists.push(cik); if (list && cik === "0001425287") throw new SecRefused(list); return SUBMISSIONS; },
+      concern: async (url: string) => { searches.push(url); if (search) throw new SecRefused(search); return { hits: { total: { value: 0 }, hits: [] } }; },
+    });
+  };
+  assert.match(await run(0, 429), /SEC refused \(429\)/);
+  assert.match(await run(25, 403), /SEC refused \(403\)/);
+  assert.deepEqual(lists, ["0001425287", "0001425287"], "after a limit the same company is asked again");
+  assert.match(await run(50, 403, 403), /SEC refused \(403\)/);
+  assert.deepEqual(lists.slice(2), ["0000000002"], "the refused list is passed over, the next company read");
+  const kept = (await sql`select value from kv where key = ${CONTEXT_KEY}`)[0].value as { symbols: Record<string, { refused?: { list?: number; search?: number }; filings?: unknown; concern?: unknown }> };
+  assert.deepEqual([kept.symbols.AAA.refused, kept.symbols.AAA.filings, kept.symbols.BBB.refused, kept.symbols.BBB.concern], [{ list: at(25) }, undefined, { search: at(50) }, undefined]);
+  await run(75, null);
+  assert.equal(searches.length, 1, "the refused search is not asked again the next day");
+  assert.equal(lists.filter((c) => c === "0001425287").length, 2);
+  await run(25 + 7 * 24 + 1, null);
+  assert.equal(lists.filter((c) => c === "0001425287").length, 3, "asked again after a week");
+});
+
 test("the cheap writer's own Yahoo refusal stops the context charts too; FINRA's 403 is a file not posted yet", async () => {
   const { sql } = await memory();
   await seed(sql);

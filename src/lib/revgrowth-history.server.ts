@@ -28,7 +28,7 @@ import type { Sql } from "./db.ts";
 import { claimRun, finishRun, holderName } from "./run-lock.ts";
 import { SecRefused, secRequest } from "./outside/sec-facts.ts";
 import { REVGROWTH_IDS } from "./revgrowth-score.ts";
-import { FILE_RETRIES, FilePacker, fileNames, foldPacks, mergeRows, newState, nextFile, packFromJson, packToJson, progressText, rowsFromJson, rowsToJson, scoreAndWrite, unexpectedMissing, type CompanyRows, type HistoryState, type Pack } from "./revgrowth-history.ts";
+import { FILE_RETRIES, FilePacker, fileNames, foldPacks, mergeRows, newState, nextFile, refusedFiles, packFromJson, packToJson, progressText, rowsFromJson, rowsToJson, scoreAndWrite, unexpectedMissing, type CompanyRows, type HistoryState, type Pack } from "./revgrowth-history.ts";
 import { eachLine } from "./revgrowth-zip.server.ts";
 
 export const STATE_KEY = "revgrowth-history";
@@ -173,6 +173,7 @@ async function gatherFile(sql: Sql, s: HistoryState, name: string, until: number
     if (e instanceof SecRefused) {
       const { noteSecRefusal } = await import("./company-fundamentals.server.ts");
       await noteSecRefusal(sql, now(), e.status);
+      if (e.status === 403) s.refused = { ...s.refused, [name]: now() };
       return { kind: "refused", note: `the SEC turned the request for ${name} down (${e.status})` };
     }
     return fail(e instanceof Error && /abort|timeout/i.test(`${e.name} ${e.message}`) ? "timed out" : "did not answer");
@@ -191,6 +192,7 @@ async function gatherFile(sql: Sql, s: HistoryState, name: string, until: number
   const bytes = await storePacks(sql, "facts", name, packs.map((p) => ({ part: p.part, text: packToJson(p), n: p.filings.length })));
   s.done[name] = { filings: packer.filingCount, facts: packer.revenueFacts, bytes, ms: now() - t0 };
   delete s.failures[name];
+  delete s.refused?.[name];
   if (packer.panelEnd > s.panelEnd) s.panelEnd = packer.panelEnd;
   s.oddAdsh += packer.oddAdsh;
   return { kind: "stored", note: `${name} stored (${packer.filingCount} filings, ${packer.revenueFacts} revenue facts, ${Math.round(zip.length / 1e6)} MB zip, ${Math.round((now() - t0) / 1000)} s)` };
@@ -276,8 +278,10 @@ export async function runRevgrowthHistory(sql: Sql, opts: { until: number; sourc
       const { secPausedAt } = await import("./company-fundamentals.server.ts");
       let read = 0;
       for (;;) {
-        const name = nextFile(s);
+        const name = nextFile(s, now());
         if (!name) {
+          const waiting = refusedFiles(s, now());
+          if (waiting.length) return { note: `revgrowth history waits: the SEC refused ${waiting.join(", ")}; asked again three days after that (${Object.keys(s.done).length} of ${total} files stored)`, stage: s.stage, state: s };
           // A 404 for any file but the newest two is not "not published yet": the address may be wrong. The test is
           // judged once, so it is not scored on a history with a hole until someone has looked and said so.
           const holes = unexpectedMissing(s);
