@@ -20361,6 +20361,175 @@
       "judge": "src/lib/kpm157/judge.server.ts, called by /api/jobs?mode=looks",
       "display": "'Not proven yet' on every card. The record so far as counts.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card1-coin-cards-forward': running."
+    },
+    {
+      "id": "2026-12-31-card7-nba-before-start-history",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T02:15Z",
+      "family": "card7-2026-12-31",
+      "strategyMap": [
+        [
+          "OWN",
+          "sp",
+          "score"
+        ]
+      ],
+      "planItem": "The owner, 2026-12-30: 'Focus on determing which bets will win and tell me what to bet on'. Round card7 of the bet cards: a chance of our own for NBA games before they start. Alone in its commit with the two forward entries, before any code of the model and before any result of a season was worked with.",
+      "claim": "Before an NBA game starts, a chance worked out from past final scores, home, and who played the day before is better than (a) the plain share of recent games in which the same thing happened and (b) a plain opponent made from the same scores, and it is calibrated: of the times it says 60%, about 60 in 100 come true. Asked apart for the winner, the spread and the total.",
+      "expected": "Written first. Winner: better than the plain share (99%) and than plain Elo (75%), calibrated (75%). Spread: the same (99%, 80%), calibrated (80%): points in the NBA lie close to a bell curve. Total: better than the plain share (85%) and than the teams' last ten games (90%), but by little; calibrated (65%), the kind most likely to fail because scoring went up in steps. All three passing: 50%. It is expected to lose to the exchanges' price: they know who is hurt and who sits out.",
+      "seenBefore": "No register entry holds an NBA chance of our own. Of the file only the column names, its first lines, the number of games a month and a season, the neutral marks and whether both rows of a game agree were looked at. No share, margin or total was.",
+      "data": {
+        "file": "'NBA Elo 2025 - nba_elo.csv' at commit 9a485bacef of github.com/Neil-Paine-1/NBA-elo (SHA-256 a0d7d27e829ed73d5c132d86ee6e41d4fd07c684c3d23c9c8a8d42f2de9924a5), downloaded once, read as data only.",
+        "licence": "MIT, copyright 2024 Neil Paine. It carries on FiveThirtyEight's file, which was published under CC BY 4.0; FiveThirtyEight names Basketball-Reference.com as the origin of the games. Neither that site nor the league's was asked for anything.",
+        "used": "Day, season, both teams, both scores, home, neutral floor. Its Elo columns are not read by the model.",
+        "closed": "Games played in the calendar years 2023 and 2024 are dropped as the file is read: they are in no fit, no rating, no share and no count.",
+        "seasons": {
+          "start": "2003-04 to 2007-08 only set the ratings going",
+          "fit": "2008-09 to 2016-17",
+          "keptAside": "six parts, read once: 2017-18; 2018-19; 2019-20; 2020-21; 2021-22; and October to December 2022 with January to 13 April 2025 as one part",
+          "left": "No game after 13 April 2025 is in the file. The season now running belongs to the forward record."
+        },
+        "leftOutOfTheCount": "Games on a neutral floor (they still move the ratings, without home). Games in which either team has fewer than 10 games since the file began or since a hole of over 200 days in the games read: a rating that old is not one. Counted."
+      },
+      "model": [
+        "'nba-v1'. No price and no bookmaker's line enters anywhere. All games of a day are answered from what was known before that day; then all of them are taken in together, so that the order within a day changes nothing.",
+        "1. MARGIN. Expected home margin = H (0 on a neutral floor) + r(home) - r(away) + B x (away played yesterday - home played yesterday). After the game, e = margin - expected; r(home) + K x e', r(away) - K x e', with e' = e held between -C and C. H + 0.002 x e for games that are not neutral. The square of the usual miss, V, moves by 1/800 of (e squared - V).",
+        "2. TOTAL. Expected total = L + d(home) + d(away). After the game, f = total - expected; d of both teams + J x f; L + A x f; its own W by 1/800 of (f squared - W).",
+        "3. A NEW SEASON. For each season gone by since a team's last: r x S and d x T. H, L, V and W stay.",
+        "4. CHANCES. Bell curve: the margin over a line with the square root of V, the total over a line with the square root of W. The winner is the margin over 0.",
+        "5. Start: r, d 0; H 3; L 190; V 144; W 324. A game that shares teams that moved keeps their numbers (NJN to BRK, SEA to OKC, CHA and CHO, NOH, NOK and NOP).",
+        "6. FITTED on the fit seasons by the least mean squared miss, every combination tried. Margin: K 0.03, 0.04, 0.05, 0.06, 0.07, 0.08; S 0.5, 0.6, 0.7, 0.8; C 15, 20, 30, 100; B 0, 0.75, 1.5, 2.25. Total: J 0.02, 0.03, 0.04, 0.05, 0.06; T 0.3, 0.5, 0.7; A 0.003, 0.006, 0.01, 0.02. Ties go to the first in this order. Nothing is stretched or corrected afterwards."
+      ],
+      "opponents": {
+        "plainShare": "For each question, the share of the last 2,460 counted-kind games before that day (not neutral) in which it came true; for the totals the line is set from L of that day, so the share is of the same distance from L at the time.",
+        "plainElo": "Winner and spread: Elo from 1500, K 20, 100 points for home, three quarters carried to the next season (per season gone by), no margin and no day before. Winner: 1 / (1 + 10^(-gap/400)). Spread: gap / 28 points with a bell curve whose width is its own usual miss, kept as V is, starting at 144.",
+        "lastTen": "Total: the mean of the two teams' own mean totals over their last ten games, with a bell curve whose width is its own usual miss, kept as W is, starting at 324. (An Elo says nothing about points.)"
+      },
+      "rows": {
+        "winner": "home wins",
+        "spread": "home by over 3.5, 7.5 and 11.5; away by over 3.5 and 7.5",
+        "total": "over M - 16, M - 8, M, M + 8, M + 16, with M = L rounded down plus a half"
+      },
+      "measure": "Log loss clipped to 1% and 99%. One game is one case: the mean over its rows of a kind. Beside it the calibration in tenths of the chance of the row as asked.",
+      "test": "Six questions: three kinds, two opponents. t = mean gain over games divided by its error, with a day as the group for the error. Judged once, on the seasons kept aside.",
+      "passRule": {
+        "better": "against BOTH opponents: t at least 3, and a gain above zero in each of the six parts kept aside",
+        "calibrated": "no tenth that holds rows of at least 200 games is off by more than 6 points, and the mean gap over all rows is at most 2.5 points",
+        "kind": "a kind passes with both. Each stands alone.",
+        "else": "did not pass, with the figures; shown nowhere"
+      },
+      "mustAlsoReport": [
+        "the tenths, and the same for the last part alone (the newest games)",
+        "the three kinds in the last two weeks of a regular season, when teams rest players, against the rest of the season: the nearest this file comes to the cost of not knowing who sits out",
+        "how much is lost when the ratings start again after a hole, with 10 to 20 games a team"
+      ],
+      "power": "A rough sum before any figure: about 6,900 games kept aside. A spread of 0.3 a game in the gain gives an error of about 0.004, so a gain of 0.012 is seen at t 3. A tenth with 500 games moves by about 2 points by chance.",
+      "limits": "Who is hurt, who rests, trades, a new coach and travel are not known to it. The seasons kept aside end in April 2025.",
+      "secondImplementation": "Two programs written apart, one in TypeScript (the engine the site uses) and one in Python, each with its own reader and its own fit, tried first on made-up games. The same fitted numbers, the same pass or fail, chances alike to 0.000001.",
+      "kill": "One run on the seasons kept aside. No line, bar, number or season is changed after it. A better model is a new entry.",
+      "multipleTesting": "6, all needed or reported.",
+      "meaning": "A kind that passes may stand on a practice card before the start, labelled not proven. It says nothing about beating a price and makes no BUY on the boards.",
+      "display": "Nothing until the owner turns the switches on. What failed is shown nowhere.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card7-nba-before-start-history'.",
+      "entered": "2026-12-31 by the card7 builder, in a commit of its own."
+    },
+    {
+      "id": "2026-12-31-card7-nba-before-start-forward",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T02:15Z",
+      "family": "card7-2026-12-31",
+      "strategyMap": [
+        [
+          "OWN",
+          "sp",
+          "score"
+        ]
+      ],
+      "planItem": "The live record of our own NBA chance, written down before each game.",
+      "claim": "Before NBA games start, 'nba-v1' gives a better chance than the plain share of recent games, for each kind that passed the history test.",
+      "expected": "Written first. Winner and spread PASS (80%), total TOO CLOSE (50%). It is expected to be worse than the exchanges' price for all three (90%): reported, not a bar.",
+      "rows": {
+        "from": "The first run after the switch 'record' is turned on. A game counts once both teams have 10 results read on the site.",
+        "results": "Final scores from The Odds API, a source the site already holds a key for (basketball_nba, two credits a read, one read every two days, at most 32 credits a month; its terms allow keeping the data and showing what is worked out from it). Never a contract's settlement.",
+        "start": "The same source's list of coming games, which costs no credit, read at most four times a day. The ratings start from the end of the history file (13 April 2025), carried over the seasons gone by.",
+        "chance": "At a run (twice an hour) from 3 hours before the start: for the winner bets and, of the spreads and totals, the three of each on each exchange whose price is nearest 50 cents, one row a bet: our chance, the plain share and the price stored with its time. With no price of the last 45 minutes the row waits; in the last 40 minutes it is written without one.",
+        "never": "A row is never changed after it is written, but for the final score. It changes no call on the boards.",
+        "leftOut": "A game put off or played on a neutral floor that the source does not mark is taken as listed: a limit. A game without a final score is left out and counted."
+      },
+      "outcome": "The final score of the game.",
+      "test": "The rows of a game and kind; one game is one case: the mean log loss over its rows. Gain against the plain share; the day is the group for the error. Tenths beside it.",
+      "passRule": "Judged once on 2027-07-01, each kind on its own: at least 200 games on at least 40 days, t at least 2, a gain above zero in each half by date, and a mean gap of the tenths of at most 5 points. Fewer: too few to tell. Anything else: did not pass.",
+      "power": "About 7 games a day from late January, when the teams have their ten results, to mid April, and up to 90 in the playoffs: 550 to 650 games. Written before the fit: the history run will say how many are needed at its own gain; that count goes into the audit, not into this rule.",
+      "judgeOn": "2027-07-01, once, on games started through 2027-06-20",
+      "mustAlsoReport": [
+        "the middle of the price beside ours on the rows that have one: log loss of both",
+        "rows without a price, games without a chance, by reason"
+      ],
+      "heldBack": "Until the day only counts are shown.",
+      "meaning": "'Better than a plain share' only. Never 'beats the price' from this entry.",
+      "storage": "One table, at most 200 rows a New York day and 40,000 in all; about 100 a day expected, under 1 MB a month. Kept until 90 days after the judge's day.",
+      "kill": "A change of the model, a line, a bar or a limit is a new version with a new entry; this record then ends as it stands.",
+      "judge": "src/lib/card7/judge.server.ts, called by /api/jobs?mode=looks",
+      "display": "The chance may be shown as a practice card, by the rules of 2026-12-31-card7-nba-cards-forward. Otherwise nowhere.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card7-nba-before-start-forward'.",
+      "entered": "2026-12-31 by the card7 builder, before any figure of the history entry."
+    },
+    {
+      "id": "2026-12-31-card7-nba-cards-forward",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T02:15Z",
+      "family": "card7-2026-12-31",
+      "strategyMap": [
+        [
+          "OWN",
+          "km",
+          "after"
+        ],
+        [
+          "OWN",
+          "pm",
+          "after"
+        ]
+      ],
+      "planItem": "Practice cards on NBA games from our own chance, and their own judged record. Entered before their code and before any card.",
+      "claim": "Buying the side an NBA card names, at the price shown with the fee, and holding it to the end makes money.",
+      "expected": "Written first. DID NOT PASS (80%): a loss of 2 to 6 cents a share. Where our number and the price differ most, the price mostly knows of a hurt player and we do not.",
+      "mayBeShown": "The chance of a kind that passed 2026-12-31-card7-nba-before-start-history may be shown as a practice card. A kind that did not pass has none.",
+      "cardRule": {
+        "base": "2026-12-31-kpm159-bet-card-rule in every figure, unless this entry is stricter. A part of its own, its own made-up $100 and caps, its own ceiling of 20 rows a day.",
+        "when": "From 24 hours to 10 minutes before the start. Never during a game.",
+        "which": "Of all winner, spread and total bets on one game over both exchanges, the one with the most room at the near end after the fee. A card shown before goes first.",
+        "range": "Our chance and 8 points either way, or the worst tenth of the history test plus 3 points, whichever is wider, rounded up to a whole point.",
+        "notWithABuy": "A bet that carries a BUY on the boards at that moment gets no card: the page names no amount for a BUY (2026-12-14-bets5-verdict-forward). That record, its rows and its words are not touched.",
+        "injuries": "The card says that we do not know who is hurt or resting, and says to look that up first.",
+        "switches": "The switch for cards, this record's switch and the switch for NBA cards, all on. All off when the code is deployed."
+      },
+      "rows": "As for every card in bet_shown, with the first price stored 1 to 60 minutes later.",
+      "parts": {
+        "nba-winner": "a card on who wins, over 20 cents",
+        "nba-spread": "a card on winning by how much, over 20 cents",
+        "nba-total": "a card on the points in all, over 20 cents",
+        "nba-long-shot": "any NBA card at 2 to 20 cents"
+      },
+      "test": "One game is one case: 1 or 0 less the price shown and the fee, a share. The New York day of the game is the group for the error.",
+      "passRule": "Judged once on 2028-07-01, each part on its own: at least 100 games on at least 40 days, a mean above zero with t at least 2.5, above zero in each half by day, and a mean above zero for those who bought at the first price stored 1 to 60 minutes later, where it was still at or under 'pay up to'. Fewer: too few to tell. Anything else: did not pass.",
+      "power": "A rough sum: with a spread of about 48 cents a share, 100 games give an error of 5 cents, so only a gain of 12 cents or more could pass; 400 games, 6 cents.",
+      "judgeOn": "2028-07-01, once, on games by 2028-06-20 with a result stored by the day before. Other running tests hold the same contracts until 2027-06-30 at least; and one spring gives too few cards.",
+      "mustAlsoReport": [
+        "the practice budget of $100 as a curve, its end and its worst fall",
+        "the same with $1 on every card",
+        "the share that came true beside the mean price and the mean chance"
+      ],
+      "states": "BET needs a pass here and a new entry. None today: real money reads $0.",
+      "heldBack": "Until the day only counts are shown, here and on the page.",
+      "meaning": "A pass says that this kind of card made money after fees in these months. It is no promise and no advice.",
+      "multipleTesting": "Four parts at t 2.5 each; one entry in the whole-register count.",
+      "unchanged": "Every running entry, record, judge, bar and day.",
+      "kill": "A change of the range, hours, caps, unit, bar or day is a new version with a new entry.",
+      "judge": "src/lib/kpm157/judge.server.ts, called by /api/jobs?mode=looks",
+      "display": "'Not proven yet' on every card.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card7-nba-cards-forward'.",
+      "entered": "2026-12-31 by the card7 builder."
     }
   ]
 }
