@@ -1,0 +1,20 @@
+{
+ "registerId": "2026-12-31-earn8-number-trends",
+ "sealed": "2026-12-31T07:42:42.361Z",
+ "lot": "364fc341ce2070053f58ace958e32a0a5a07c7b6939d654ca33e4535b73ba442",
+ "labels": {
+  "a-aside-1.txt": "c0fc8d004dcb3374a952ffaf2d15580473c9f2dc88c6ae326a02e7d7c7e3dbb8",
+  "a-aside-2.txt": "51cdc0b624d8fb19cb2a6d0b237df5cfc8f83e8d5b7404edbfd565b43103f8ce",
+  "a-aside-3.txt": "074ebb6a8d232cd2efe7d260da15dad9404613ca2b3bc34d4e6551c49c02de81",
+  "a-aside-4.txt": "ff62ada0cc04d60c432e1f8c6651013d791c4d2fc375e7c2e9d3b59ea981d9d5",
+  "b-aside-1.txt": "4c40202b884ef38333800f088b2676f7b7cee30c98af2249ba6f17e6fc5dabf4",
+  "b-aside-2.txt": "6c35fd02337f4f51de7d5a6b32dcd8369de0d25f7a4ee251708fcc36da85be55",
+  "b-aside-3.txt": "c3b45f2e0a6a4261bdc7f3cf349c1a447652810b5b1101e25d9ce2c7426935be",
+  "b-aside-4.txt": "96b1c4054e05759ed7ae67746409d36b52196f3d8eb56a24e47810a3def9cac7",
+  "c-aside.txt": "105eea3803de26b963e9ecaef7dfe2f439127f4e4d38aa86637bb2433bca0f04"
+ },
+ "code": {
+  "src/lib/trends/numbers.ts": "4d9fb3b403157ac4c7ac9dc017b02c347e801c1b356ecb3fcd700b1c42dec784",
+  "scripts/earn8-numbers.mjs": "5e28e0f91b63addbaf0fe15d86d1d8561c5947cfedc87e0a421bc16a1ad9b71d"
+ }
+}
