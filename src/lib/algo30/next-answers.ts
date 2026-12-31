@@ -50,3 +50,11 @@ export function nextAnswers(entries: readonly Entry[], open: (id: string) => boo
   }
   return out.sort((x, y) => Number(!x.count) - Number(!y.count) || (x.day < y.day ? -1 : x.day > y.day ? 1 : 0));
 }
+
+/**
+ * kpm180: the owner said yes on 28 December 2026 (register 2026-12-28-buys14-own-chance-buy-shown), and the coins have a like
+ * entry (2026-12-30-kpm158-coins-own-chance-buy-shown), so a pass of these three needs no further asking. The older "If yes" stands until the switch card-when is on.
+ */
+const BUY_BY_RULE: readonly string[] = ["2026-12-28-bp13-weather-after-fees-forward", "2026-12-28-bp13-props-after-fees-forward", "2026-12-30-kpm158-coins-own-chance-forward"];
+export const BUY_WORDS = "Such bets may then be called a BUY, for as long as they keep up. No amount.";
+export const asRuled = (next: readonly Answer[]): Answer[] => next.map((a) => (a.ids.some((id) => BUY_BY_RULE.includes(id)) ? { ...a, yes: BUY_WORDS } : a));

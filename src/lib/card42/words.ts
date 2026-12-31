@@ -3,10 +3,11 @@
 import { dayWords } from "../kpm157/card.ts";
 import { byDay, dayOf, KINDS, type Kind, type KindId } from "./kinds.ts";
 import { paceOf, type Count, type Pace } from "./pace.ts";
+import type { FeeId, FeeLine } from "../kpm180/after-fees.ts";
 
 export type Held = { on: Partial<Record<KindId, string | null>>; counts: Record<string, Count> };
-export type Line = { id: KindId; name: string; day: string; text: string };
-export type WhenView = { at: string; lead: string; cards: Line[]; others: Line[] };
+export type Line = { id: KindId | FeeId; name: string; day: string; text: string };
+export type WhenView = { at: string; lead: string; cards: Line[]; others: Line[]; /** kpm180 */ othersMore?: string };
 
 export const TITLE = "When will we know?";
 export const ABOUT = "We do not know yet if any kind of card makes money. So real money stays at $0. We look at the results of each kind one time only, on its day. Until then we only count practice bets. A high or low count does not say if they win or lose.";
@@ -49,12 +50,13 @@ export function lineOf(k: Kind, h: Held, today: string): Line {
   return { id: k.id, name: k.name, day: dayWords(p.on), text };
 }
 /** `held` null: no fresh count, and then the days alone are said. */
-export function whenView(held: Held | null, at: string, today: string): WhenView {
+export function whenView(held: Held | null, at: string, today: string, /** kpm180: the lines of the tests that count every bet of a kind; made on the server */ fees: readonly FeeLine[] = [], more?: string): WhenView {
   const line = (k: Kind): Line => (held ? lineOf(k, held, today) : { id: k.id, name: k.name, day: dayWords(dayOf(k)), text: "We have no fresh count right now." });
   const ks = byDay(KINDS), cards = ks.filter((k) => k.sort === "cards"), next = cards.find((k) => dayOf(k) > today);
+  const others = [...ks.filter((k) => k.sort !== "cards").map((k) => ({ on: dayOf(k), line: line(k) })), ...fees.map(({ on, ...l }): { on: string; line: Line } => ({ on, line: l }))];
   return {
     at,
     lead: next ? `The next kind of card to be checked is ${next.name}, on ${dayWords(dayOf(next))}. ${next === cards[0] ? "No card can say BET before that day. " : ""}First in line does not mean best.` : "Every kind has had its day.",
-    cards: cards.map(line), others: ks.filter((k) => k.sort !== "cards").map(line),
+    cards: cards.map(line), others: others.map((x, i) => ({ ...x, i })).sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : a.i - b.i)).map((x) => x.line), ...(more ? { othersMore: more } : {}),
   };
 }

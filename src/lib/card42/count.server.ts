@@ -6,6 +6,8 @@
 // IMPORTS: relative ".ts" paths, so the node test runs this file.
 import type { Sql } from "../db.ts";
 import { hasColumn } from "../game-start.server.ts";
+import { feeCounts } from "../kpm180/after-fees.server.ts";
+import { FEE_TESTS, FEES_ABOUT, feeLine, type FeeCount, type FeeId } from "../kpm180/after-fees.ts";
 import { AFTER, JUDGE_DAY } from "./after.ts";
 import { byDay, KINDS, type Kind, type KindId } from "./kinds.ts";
 import { neededAWeek, paceOf, type Count } from "./pace.ts";
@@ -13,7 +15,10 @@ import { countOf, whenView, type Held, type WhenView } from "./words.ts";
 
 export const WHEN_SWITCH = "card42-when", WHEN_KEY = "card42-when-counts";
 const H = 3_600_000, EVERY_H = 3, OLD_H = 26;
-type Kept = Held & { v: 1; at: string };
+type Fees = Partial<Record<FeeId, FeeCount>>;
+type Kept = Held & { v: 1; at: string; /** kpm180: the tests that count every bet of a kind */ fees?: Fees };
+/** The days of those tests are UTC days, as their judges take them. */
+const feeLines = (fees: Fees | null, now: number) => FEE_TESTS.map((t) => feeLine(t, fees, new Date(now).toISOString().slice(0, 10)));
 const nyDay = (t: number) => new Date(t).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 const json = <T,>(v: unknown): T | null => { try { return (typeof v === "string" ? JSON.parse(v) : (v ?? null)) as T | null; } catch { return null; } };
 const kv = async <T,>(sql: Sql, key: string): Promise<T | null> => json<T>(((await sql.query("select value from kv where key = $1", [key])) as Array<{ value: unknown }>)[0]?.value);
@@ -80,14 +85,14 @@ export async function refreshWhen(sql: Sql, now = Date.now(), force = false): Pr
   if (!(await whenSwitch(sql)).on) return { on: false, counted: false };
   const kept = await kv<Kept>(sql, WHEN_KEY);
   if (!force && kept?.v === 1 && Math.abs(now - Date.parse(kept.at)) < EVERY_H * H) return { on: true, counted: false };
-  await put(sql, WHEN_KEY, { v: 1, at: new Date(now).toISOString(), ...heldOf(await switches(sql), await countRows(sql)) } satisfies Kept);
+  await put(sql, WHEN_KEY, { v: 1, at: new Date(now).toISOString(), ...heldOf(await switches(sql), await countRows(sql)), fees: await feeCounts(sql) } satisfies Kept);
   return { on: true, counted: true };
 }
 /** What a page load reads: the switch and one kept value. Null while off. */
 export async function whenForPage(sql: Sql, now: number): Promise<WhenView | null> {
   if (!(await whenSwitch(sql)).on) return null;
   const k = await kv<Kept>(sql, WHEN_KEY), fresh = k?.v === 1 && now - Date.parse(k.at) < OLD_H * H ? k : null;
-  return whenView(fresh, fresh?.at ?? new Date(now).toISOString(), nyDay(now));
+  return whenView(fresh, fresh?.at ?? new Date(now).toISOString(), nyDay(now), feeLines(fresh?.fees ?? null, now), FEES_ABOUT);
 }
 
 /** One row a part. Counts, bars, days and switches; made from the rows on this call. */
@@ -99,11 +104,11 @@ export function tableOf(s: Switches, counts: Record<string, Count>, today: strin
   }));
 }
 export async function whenStatus(sql: Sql, now = Date.now()) {
-  const today = nyDay(now), [sw, s, counts, kept] = [await whenSwitch(sql), await switches(sql), await countRows(sql), await kv<Kept>(sql, WHEN_KEY)], table = tableOf(s, counts, today);
+  const today = nyDay(now), [sw, s, counts, fees, kept] = [await whenSwitch(sql), await switches(sql), await countRows(sql), await feeCounts(sql), await kv<Kept>(sql, WHEN_KEY)], table = tableOf(s, counts, today);
   return {
     ok: true, ...sw, today, countedForThePage: kept?.at ?? null,
     lookHere: table.filter((r) => ["off", "short", "cannot"].includes(r.pace.is)).map((r) => ({ kind: r.kind, part: r.part, why: r.pace.is, soFar: r.soFar, needed: r.needed, judgedOn: r.judgedOn })),
-    table, onTheDay: JUDGE_DAY, after: AFTER, page: whenView(heldOf(s, counts), new Date(now).toISOString(), today),
+    table, afterFees: FEE_TESTS.map((t) => ({ kind: t.name, soFar: fees[t.id]?.cases ?? 0, onDays: fees[t.id]?.days ?? 0, needed: t.needs, daysNeeded: t.days, firstDay: t.firstDay, stands: t.stands(new Date(now).toISOString().slice(0, 10)), entry: t.entry })), onTheDay: JUDGE_DAY, after: AFTER, page: whenView(heldOf(s, counts), new Date(now).toISOString(), today, feeLines(fees, now), FEES_ABOUT),
     note: "Counts of rows only. No result, score or later price is read here, nor whether one is stored. A bet that is called off later still counts here and falls out on the day.",
   };
 }

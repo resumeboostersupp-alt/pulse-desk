@@ -5,8 +5,9 @@ import type { RegisterEntry } from "@/lib/test-ledger";
 /** card15: whether the days of the practice cards are said too. A switch, so it is asked each time and never kept for the day. */
 async function withKnow(s: Standing): Promise<Standing> {
   try {
-    const [{ getSql }, { knowOn }] = await Promise.all([import("@/lib/db"), import("@/lib/card15/know.server")]);
-    return (await knowOn(await getSql())) ? { ...s, know: true } : s;
+    const [{ getSql }, { knowOn }, { whenSwitch }, { asRuled }] = await Promise.all([import("@/lib/db"), import("@/lib/card15/know.server"), import("@/lib/card42/count.server"), import("@/lib/algo30/next-answers")]);
+    const sql = await getSql(), know = await knowOn(sql), ruled = (await whenSwitch(sql)).on;
+    return { ...s, ...(know ? { know: true } : {}), ...(ruled ? { next: asRuled(s.next) } : {}) };
   } catch {
     return s;
   }
