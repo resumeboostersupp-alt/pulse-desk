@@ -13,8 +13,6 @@ export const CHANGELOG: Release[] = [
     changes: [
       { kind: "fix", text: "Our hourly accuracy check no longer runs a second time when GitHub starts it late. That leaves more room for reading Kalshi's prices." },
       { kind: "data", text: "We now count which half hours passed without new Kalshi prices, and how much older that made them." },
-      { kind: "fix", text: "A set of bets on one site now says what all the rules we hold say about a called-off event, on Polymarket too. (Only once kpm177's switch is on.)" },
-      { kind: "fix", text: "An opened event whose BUY is two bets now says what the rules hold if the event is called off. (Only once kpm177's switch is on.)" },
     ],
   },
   {
@@ -112,8 +110,6 @@ export const CHANGELOG: Release[] = [
     changes: [
       { kind: "fix", text: "The Politics page now asks Kalshi for less, and its prices are as fresh as before. (Only once kpm178's switch is on.)" },
       { kind: "fix", text: "When Polymarket does not answer, the Politics page keeps the Kalshi prices it just read for a few minutes. (Only once kpm178's switch is on.)" },
-      { kind: "fix", text: "On the bet boards, a BUY that is two bets now says what the rules hold if the event is called off. (Only once kpm177's switch is on.)" },
-      { kind: "fix", text: "On Best bets, a set of bets on one site now says that a called-off event can pay back less than you paid. (Only once kpm177's switch is on.)" },
       { kind: "fix", text: "\"Rules as listed\" now tells you when the text shown is cut short." },
     ],
   },
