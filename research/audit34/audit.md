@@ -35,6 +35,20 @@ Choices, each fixed before a figure could be seen, the less kind one taken:
 
 The call refuses if the events are not the ones the history's judge counted.
 
+### The answer, scored once on 2026-12-31 at 14:32Z
+
+| Question | Needed | Had | Word |
+|---|---|---|---|
+| C1: does the combined view match or beat the market? | 300 later events | 17 | too few to tell |
+| C2: does it beat the best single view? | 300 later events | 17 | too few to tell |
+| C3: does trading on its gap pay after fees? | 150 trades on 30 events | 12 | too few to tell |
+
+- 44 events, the same 44 the history's judge counted: 25 up to 2026-12-10, 19 after. 41 had both views.
+- Weight, from the earlier 24: 0.521 for the outside view, the better of the two there.
+- Corrected for 1,084 tries, every p is 1.
+- Age of the newest source: at most 6 hours for all 44. The other groups are empty, so this says nothing about old sources.
+- What follows: nothing. The views stay shown one by one, and this is not scored again.
+
 ## 2. Who holds which bets
 
 Rule: 2026-12-29-algo20-open-test-contracts-rule. "When it is not clear whether a contract is held, it is." "Where two readings of this rule are possible, the stricter one wins." `src/lib/audit34/held.ts` lists the holders by sort of bet. A holder drops out when its verdict is written down. A test registered later joins by its name.

@@ -15,7 +15,10 @@
 // Early closes (1 p.m. New York time) are sessions: the day after Thanksgiving; Christmas Eve when it is a weekday
 // session; and July 3 when it is a weekday session and the Fourth is a weekday too.
 //
-// Special closures (a national day of mourning, a storm) cannot be known in advance and are not here.
+// Special closures (a national day of mourning, a storm) cannot be known in advance. They are listed in SPECIAL_CLOSURES,
+// and isSession, nextSession, previousSession and sessionsBetween do NOT know them: open tests were registered on that
+// count, so changing it would change their rows (audit35). Code that looks up a close beside a past day asks traded,
+// tradedBefore and tradedAfter instead.
 
 const DAY_MS = 86_400_000;
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -142,6 +145,20 @@ export function previousSession(day: string): string {
   for (let i = 0; i < 15 && !isSession(d); i++) d = addDays(d, -1);
   return d;
 }
+
+/** Weekdays the exchange stayed shut outside its own yearly rules. Days before 2026 are out of reach of every record that started since. */
+export const SPECIAL_CLOSURES: ReadonlySet<string> = new Set(["2001-09-11", "2001-09-12", "2001-09-13", "2001-09-14", "2004-06-11", "2007-01-02", "2012-10-29", "2012-10-30", "2018-12-05", "2025-01-09"]);
+/** Whether the exchange really traded on this date: a session by the rules, and no special closure. */
+export const traded = (day: string): boolean => isSession(day) && !SPECIAL_CLOSURES.has(day);
+const past = (step: (day: string) => string) => (day: string): string => {
+  let d = step(day);
+  while (SPECIAL_CLOSURES.has(d)) d = step(d);
+  return d;
+};
+/** The last day before this one on which the exchange really traded. */
+export const tradedBefore = past(previousSession);
+/** The first day after this one on which the exchange really traded. */
+export const tradedAfter = past(nextSession);
 
 /** Sessions strictly after `from` and up to and including `to`. 0 when `to` is not after `from`. */
 export function sessionsBetween(from: string, to: string): number {

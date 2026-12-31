@@ -13,7 +13,7 @@
 //   links        the last results 8-K, the newest 10-Q/10-K and the company's EDGAR list (for the reader's browser;
 //                the site asks none of them).
 // Size only, never a direction; no buy, sell, order or size words.
-import { addDays, isSession, nextSession, previousSession } from "../nyse-calendar.ts";
+import { addDays, isSession, nextSession, tradedAfter, tradedBefore } from "../nyse-calendar.ts";
 import type { RawEvent } from "../catalysts5/calendar.ts";
 
 export const AV_HORIZON_DAYS = 92;
@@ -139,7 +139,7 @@ export function pastMoves(reportDays: readonly string[], closes: ReadonlyArray<{
   const by = new Map(closes.map((c) => [c.day, c.close]));
   const moves: Array<{ day: string; size: number }> = [];
   for (const d of [...new Set(reportDays)].sort().reverse()) {
-    const a = by.get(previousSession(d)), b = by.get(nextSession(d));
+    const a = by.get(tradedBefore(d)), b = by.get(tradedAfter(d));
     if (!a || !b) continue;
     moves.push({ day: d, size: Math.abs(b / a - 1) });
     if (moves.length >= PAST_REPORTS) break;

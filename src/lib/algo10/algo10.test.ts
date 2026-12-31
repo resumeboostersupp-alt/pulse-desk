@@ -216,6 +216,16 @@ test("judging words: the look's date, not the date that ends the rows; and the c
   assert.equal(at("Judged once on 2026-11-30."), null, "a date before the entry itself is no look");
   assert.deepEqual(needsOf("PASSES when at least 1,500 rows are graded"), { needs: 1500, unit: "rows" });
   assert.equal(needsOf("PASSES when t is at least 2.0"), null);
+  assert.deepEqual(at("Per rule, judged once at the first of: 2028-01-31, or the day the rule has 200 graded rows."), ["2028-01-31", null, null, "by"]);
+});
+
+test("audit35: an entry that names a day for each of its questions has a look on each day", () => {
+  const e = (judgeOn: unknown): Entry => ({ id: "x", registered: "2026-12-31", judgeOn });
+  const days = (x: unknown) => looksOf(e(x)).map((l) => [l.date, l.look, l.of]);
+  assert.deepEqual(days({ winner: "2029-02-20, once, on games started through 2029-02-14", spread: "2029-02-20, once", total: "2031-02-20, once" }), [["2029-02-20", 1, 2], ["2031-02-20", 2, 2]]);
+  assert.deepEqual(days({ winner: "at 450 games", total: "2026-12-30, once" }), [], "no day, and a day before the entry itself");
+  assert.deepEqual(days("2027-06-30, once"), [["2027-06-30", 1, 1]]);
+  assert.deepEqual(looksOf(REGISTER.find((x) => x.id === "2026-12-31-card8-nfl-before-start-forward")!).map((l) => l.date), ["2029-02-20", "2031-02-20"]);
 });
 
 test("the chance of being ready: sure when the rows are there, silent when the record is short or the season ends first", () => {

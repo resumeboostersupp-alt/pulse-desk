@@ -58,7 +58,7 @@ test("audit1, the store: every check runs on the real schema, counts seeded bad 
   const sql = await migratedDb();
   // A weekend close (2026-11-07 is a Saturday), a placeholder, a 10x step with no split, and a normal run.
   await sql`insert into closes_daily (symbol, day, close, source) values ('AAA', '2026-11-05', 10, 'yahoo'), ('AAA', '2026-11-06', 10.1, 'yahoo'), ('AAA', '2026-11-07', 10.2, 'yahoo'),
-    ('BBB', '2026-11-05', 5, 'yahoo'), ('BBB', '2026-11-06', 0.0005, 'marketstack-eod'), ('CCC', '2026-11-05', 2, 'yahoo'), ('CCC', '2026-11-06', 20, 'yahoo')`;
+    ('BBB', '2026-11-05', 5, 'yahoo'), ('BBB', '2026-11-06', 0.0005, 'marketstack-eod'), ('CCC', '2026-11-05', 2, 'yahoo'), ('CCC', '2026-11-06', 20, 'yahoo'), ('MRN', '2025-01-09', 7, 'yahoo')`;
   // The scan's day return disagreeing with its own two closes; a split-caused step is not counted.
   await sql`insert into screen_days (symbol, day, close, ret1, ret5, ret20, surge, plunge, high63, low63) values ('AAA', '2026-11-05', 10, 0, 0, 0, false, false, false, false), ('AAA', '2026-11-06', 10.1, 0.05, 0, 0, false, false, false, false)`;
   await sql`insert into value_rows (symbol, day, built_at, rank, not_buy, tier, score, valuation, close, market_value, div_yield, row) values ('RLI', '2026-11-06', now(), 1, 0, 'a', 1, 1, 60, 1e9, 0.209, '{}'::jsonb), ('ZZZ', '2026-11-06', now(), 2, 0, 'a', 1, 1, 30, 1e9, 1.5, '{}'::jsonb)`;
@@ -76,7 +76,7 @@ test("audit1, the store: every check runs on the real schema, counts seeded bad 
     }
   }
   assert.equal(Object.keys(by).length, CHECKS.length);
-  assert.deepEqual([by["closes-not-session"].bad, by["closes-not-session"].checked], [1, 7]);
+  assert.deepEqual([by["closes-not-session"].bad, by["closes-not-session"].checked], [2, 8], "a Saturday, and the day of mourning of 2025-01-09");
   assert.equal(by["closes-placeholder"].bad, 1);
   assert.deepEqual(by["closes-placeholder"].causes, { "marketstack-eod": 1 });
   assert.equal(by["closes-step-no-cause"].bad, 2, "BBB down 10,000x, CCC up 10x; AAA is flat");

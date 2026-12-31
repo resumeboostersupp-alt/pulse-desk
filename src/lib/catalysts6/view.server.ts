@@ -5,7 +5,7 @@
 //   enrich       each upcoming row's company filing links, and for earnings the stock's own past results days with
 //                the two-session move SIZE around each (sec_filings 8-K item 2.02 + closes_daily).
 import type { Sql } from "../db.ts";
-import { addDays, nextSession, previousSession } from "../nyse-calendar.ts";
+import { addDays, tradedAfter, tradedBefore } from "../nyse-calendar.ts";
 import type { RawEvent, UpcomingRow } from "../catalysts5/calendar.ts";
 import { dividendEvents, earningsFromStore, filingLinks, ipoEvents, pastMoves, type FilingRef, type Link, type PastMoves, type DividendEstimate } from "./calendar6.ts";
 
@@ -97,7 +97,7 @@ export async function enrich(sql: Sql, rows: readonly UpcomingRow[], today: stri
     if (!earnSyms.has(s)) continue;
     const days = [...new Set(e.list.filter((f) => /^8-K/.test(f.form) && /(^|,)\s*2\.02/.test(f.items)).map((f) => f.filed))].sort().reverse().slice(0, 12);
     reportDays.set(s, days);
-    for (const d of days) pairs.push({ s, d: previousSession(d) }, { s, d: nextSession(d) });
+    for (const d of days) pairs.push({ s, d: tradedBefore(d) }, { s, d: tradedAfter(d) });
   }
   const closes = new Map<string, Array<{ day: string; close: number }>>();
   for (let i = 0; i < pairs.length; i += 20_000) {

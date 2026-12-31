@@ -9,8 +9,8 @@
 // A FILL IS A STORED CLOSE, NEVER A WORKED-OUT ONE. Only when the other store's closes on both sides of the hole agree
 // with the pack's own within 0.2%, both on today's share basis (another listing, or a split only one side knows, never
 // enters). It is kept in the pack's terms, the close as traded, so a later split moves it with its neighbours.
-import { isSession, nextSession } from "../nyse-calendar.ts";
-import { PREV_AGREE, SPECIAL_CLOSURES } from "../prev-close.ts";
+import { traded, tradedAfter } from "../nyse-calendar.ts";
+import { PREV_AGREE } from "../prev-close.ts";
 import { splitAdjusted, type Bar } from "../marketstack.ts";
 import { TRUST_AGREE } from "./trusted.ts";
 
@@ -32,13 +32,12 @@ export const BAD_SESSIONS: readonly string[] = [
 ];
 
 /** A day the exchange traded: the calendar, less the closures it cannot know (storms, days of mourning). */
-export const traded = (day: string): boolean => isSession(day) && !SPECIAL_CLOSURES.has(day);
+export { traded };
 const after = new Map<string, string>();
 function sessionAfter(day: string): string {
   let d = after.get(day);
   if (!d) {
-    d = nextSession(day);
-    while (SPECIAL_CLOSURES.has(d)) d = nextSession(d);
+    d = tradedAfter(day);
     after.set(day, d);
   }
   return d;

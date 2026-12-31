@@ -14,8 +14,8 @@ export type Reading = {
 const j = "/api/jobs?mode=", b14 = "/api/bets14?mode=";
 /** Readings nothing starts by itself. A person calls them on or after `from`, then writes the answer down and names the note. */
 export const READINGS: readonly Reading[] = [
-  { id: "2026-12-22-outside3-combination", from: "2026-12-31", call: `${j}outside-history-rest`, how: "Look first, then the same with &go=1, once. After the history has judged itself." },
-  { id: "2026-12-22-outside2-view-history-age-split", from: "2026-12-31", call: `${j}outside-history-rest`, how: "The same call answers both." },
+  { id: "2026-12-22-outside3-combination", from: "2026-12-31", call: `${j}outside-history-rest`, how: "Look first, then the same with &go=1, once. After the history has judged itself.", written: "research/audit34/audit.md" },
+  { id: "2026-12-22-outside2-view-history-age-split", from: "2026-12-31", call: `${j}outside-history-rest`, how: "The same call answers both.", written: "research/audit34/audit.md" },
   { id: "2026-12-25-e2e6-futures-rolls-kept-joined", from: "2027-01-08", call: "/api/collect?only=audit1&family=e2e9&step=kept-joins", how: "Was a gasoline contract change kept by 8 January?" },
   { id: "2026-12-26-e2e9-futures-tab-kept-rolls-direction", from: "2027-01-08", call: "/api/collect?only=audit1&family=e2e9&step=kept-joins", how: "Was a kept contract change laid on a row by 8 January?" },
   { id: "2026-12-25-models4-props-current-record-read", from: "2027-01-12", to: "2027-02-15", heldUntil: "2028-02-17", call: `${j}models4-props-read`, how: "Counts from its first day. The scoring (&go=1, once) refuses while an open test holds the contracts; that ends after its last day." },
