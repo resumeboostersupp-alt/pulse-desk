@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Kalshi prices: fewer half hours lost",
+    changes: [
+      { kind: "fix", text: "When Kalshi asks us to wait, we wait. If the wait ends soon enough, we can now read the most urgent bet prices right after it instead of half an hour later. This is off until we switch it on." },
+      { kind: "fix", text: "Sometimes our half-hourly price run started too late and no bet prices were read. A second starter can now step in. It is off until we switch it on." },
+      { kind: "data", text: "A new check on our health page warns us when two half hours in a row pass without new prices from Kalshi." },
+      { kind: "fix", text: "Our own software checks are now less likely to take the machines that our price runs need." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "When each kind of bet card can be proven",
     changes: [
       { kind: "feature", text: "Each practice card can now say on which day we check its results, and how likely that check is to spot a small gain. For most kinds the first check may be too early to tell. (Only once the switch is on.)" },
