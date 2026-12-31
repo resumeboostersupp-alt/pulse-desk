@@ -516,6 +516,10 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                trouble in its papers", worked out from the store (numbers=build does it too).
 //   /api/jobs?signs=lot&sign=doubt|weak           earn11: stored sentences for the readers of part two, gzipped.
 //   /api/jobs?mode=company-signs-on|off           earn11: show those signs (off by default; needs number-trends).
+//   /api/jobs?signs=build&dry=1&said=1            earn12: the count as if the companies' own sentences were on; writes nothing.
+//   /api/jobs?mode=company-signs-said-on|off      earn12: what companies write about doubt and weak controls, on that page and in the labels (off).
+//   /api/jobs?mode=report-said-on|off             earn12: keep the sentence that states it, picked from each new report (off); shown nowhere.
+//   /api/jobs?signs=lot&sign=picked               earn12: those picked sentences for their readers, gzipped (from 2027-04-15).
 //   /api/jobs?mode=filing-label-strict-on|off     earn11: the labels on doubt and weak controls only where the sentence says so (off).
 //   /api/jobs?mode=number-figures-on|off          earn8: keep those six from the SEC file already downloaded (off by default).
 //   /api/jobs?mode=number-trends-on|off           earn8: work the lines out and show them (off by default).
@@ -1073,9 +1077,9 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]), which = modeArg.startsWith("number-figures") ? "number-figures" as const : "number-trends" as const;
             return Response.json({ ok: true, [which]: await setSwitch(await getSql(), which, modeArg.endsWith("-on")) });
           }
-          if (modeArg === "company-signs-on" || modeArg === "company-signs-off" || modeArg === "filing-label-strict-on" || modeArg === "filing-label-strict-off") {
+          if (modeArg === "company-signs-on" || modeArg === "company-signs-off" || modeArg === "company-signs-said-on" || modeArg === "company-signs-said-off" || modeArg === "report-said-on" || modeArg === "report-said-off" || modeArg === "filing-label-strict-on" || modeArg === "filing-label-strict-off") {
             // earn11: signs of trouble in company papers, and the stricter labels on doubt and weak controls. Off by default.
-            const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]), which = modeArg.startsWith("company-signs") ? "company-signs" as const : "filing-label-strict" as const;
+            const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]), which = modeArg.startsWith("company-signs-said") ? "company-signs-said" as const : modeArg.startsWith("company-signs") ? "company-signs" as const : modeArg.startsWith("report-said") ? "report-said" as const : "filing-label-strict" as const;
             return Response.json({ ok: true, [which]: await setSwitch(await getSql(), which, modeArg.endsWith("-on")) });
           }
           if (modeArg === "filings-before-2019-on" || modeArg === "filings-before-2019-off") {
@@ -2747,9 +2751,10 @@ export const Route = createFileRoute("/api/jobs")({
               // earn11: signs of trouble in company papers (research/earn/round11.md). Store only.
               const g = await import("@/lib/trends/signs.server"), sign = params.get("sign");
               if (signs === "status") return Response.json({ ok: true, ...(await g.signsStatus(sql)) }, noStore);
-              if (signs === "build") return Response.json(await g.buildSigns(sql, { dry: params.get("dry") === "1" }), noStore);
+              if (signs === "build") return Response.json(await g.buildSigns(sql, { dry: params.get("dry") === "1", said: params.get("said") === "1" }), noStore);
               if (signs === "lot" && (sign === "doubt" || sign === "weak")) return packed(await g.sentenceLot(sql, sign));
-              return Response.json({ ok: false, error: "signs is one of status, build (dry=1), lot (sign=doubt or weak)" }, { status: 400 });
+              if (signs === "lot" && sign === "picked") return packed(await (await import("@/lib/trends/picked.server")).pickedLot(sql));
+              return Response.json({ ok: false, error: "signs is one of status, build (dry=1, said=1), lot (sign=doubt, weak or picked)" }, { status: 400 });
             }
             const w = await import("@/lib/trends/words.server");
             if (reportWords === "status") return Response.json({ ok: true, ...(await w.wordsStatus(sql)) }, noStore);

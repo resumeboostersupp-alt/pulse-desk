@@ -324,11 +324,17 @@ export const DATASETS: readonly Dataset[] = [
     waiting: "built, off: owner decision (/api/jobs?mode=number-trends-on)", waitsOn: "number-trends-mode",
   },
   {
-    id: "company-signs", name: "Worth checking in company papers", what: "For each company, papers of the last 12 months that said a report would be late or that old figures can no longer be relied on, cash running low, and what came afterwards. No price is read.",
+    id: "company-signs", name: "Worth checking in company papers", what: "For each company, papers of the last 12 months that said a report would be late or that old figures can no longer be relied on, cash running low, and what came afterwards. While its own switch is on, also what the company writes about doubt that it can go on and about weak checks on its figures. No price is read.",
     tables: [], kv: ["company-signs", "company-signs-stocks"], newest: "select max(at) as newest from kv where key = 'company-signs'", rule: { kind: "hours", hours: 96 },
     validity: [{ id: "paper", text: "signs whose paper is not linked, or is of 2023 or 2024, which stay closed", sql: "select count(*)::int as bad from kv, jsonb_each(value) e, jsonb_array_elements(e.value->'signs') s where key = 'company-signs-stocks' and s ? 'paper' and (s->'paper'->>'url' is null or s->'paper'->>'day' < '2025-01-01')", level: "red" }],
     usedBy: "stock pages; Catalysts, Company documents", source: "dates and kinds of papers already held, worked out once a weekday (company-trends.yml); no request",
     waiting: "built, off: owner decision (/api/jobs?mode=company-signs-on)", waitsOn: "company-signs-mode",
+  },
+  {
+    id: "report-said", name: "The sentence on doubt or weak controls, picked from each new report", what: "One row a company, its newest report: the first sentence that says there is doubt that it can go on, or that its checks on its figures are weak. Kept for a test that is read from 15 April 2027, and shown nowhere before. At most 4 MB; a row goes after 400 days.",
+    tables: [], newest: "select max(at) as newest from kv where key like 'report-said:%'", rule: { kind: "hours", hours: 24 * 14 },
+    usedBy: "the test of picked sentences only", source: "the reports the filings reader reads anyway (filings-features.yml); no request of its own",
+    waiting: "built, off: owner decision (/api/jobs?mode=report-said-on)", waitsOn: "report-said-mode",
   },
   {
     id: "report-words", name: "Words of yearly and quarterly reports", what: "How much of each report is new against the company's last four, and short passages about demand, prices, hiring, layoffs, backlog, supply, customers and going-concern doubt. Its finders are not tested yet, so nothing of it is shown.",

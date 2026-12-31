@@ -5,13 +5,19 @@ import type { Sql } from "../db.ts";
 import { filingPageUrl } from "../smalldeals/edgar.ts";
 import { NUMBERS_KEY, readMeta as numbersMeta } from "./numbers.server.ts";
 import type { StockNumbers } from "./numbers-page.ts";
+import { pickedHeld } from "./picked.server.ts";
 import { names, plain } from "./store.server.ts";
-import { DAYS, LISTED_SIGNS, SIGNS, assembleSigns, hasItem, open, papersSay, type ListedSign, type Paper, type Sign, type SignsMeta, type SignsRow, type StockSigns } from "./signs.ts";
+import { VERSION } from "../filings/define.ts";
+import { statesDoubt } from "./sign-words3.ts";
+import { statesWeakness } from "./sign-words4.ts";
+import { DAYS, LISTED_SIGNS, SIGNS, aboutAnother, assembleSigns, hasItem, isSaid, open, papersSay, quoted, withoutSaid, type ListedSign, type Paper, type Ref, type SaidKind, type SaidSign, type Sign, type SignsMeta, type SignsRow, type StockSigns } from "./signs.ts";
 
 export const SIGNS_META = "company-signs", SIGNS_KEY = "company-signs-stocks", LIST = 100, LOT_ROWS = 1200;
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 const dayOf = (v: unknown): string => (v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10));
 const on = async (sql: Sql) => (await import("../history/switches.ts")).readSwitch(sql, "company-signs");
+/** earn12: the company's own sentences, behind a switch of their own. */
+const saidOn = async (sql: Sql) => (await import("../history/switches.ts")).readSwitch(sql, "company-signs-said");
 const back = (asOf: string, days: number) => { const d = new Date(Date.parse(`${asOf}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10); return open(d) ? d : "2024-12-31"; };
 
 /** The followed companies whose symbol is on the site's lists and belongs to one company only: a symbol held by two would name the wrong one. */
@@ -32,19 +38,42 @@ const papersOf = async (sql: Sql, from: string, asOf: string, forms: string, cik
      select cik, accession, form, items, filed, report_date as period from sec_filings where filed > $1::date and filed <= $2::date and form ~ $3 and ($4::text[] is null or cik = any($4::text[]))
    ) p order by accession, period nulls last`, [from, asOf, forms, ciks]);
 
+/** earn12: the newest stored sentence of each kind that its finder takes, by company, and the newest later report we read. */
+async function saidBy(sql: Sql, who: ReadonlyMap<string, { name: string | null }>, from: string, asOf: string): Promise<Map<string, SaidSign[]>> {
+  const rows = await sql<{ cik: string; arm: string; accession: string; form: string; filed: unknown; quote: string }>`
+    select e.cik, e.arm, e.accession, q.form, q.filed, e.quote from filing_events e join filing_queue q on q.accession = e.accession
+    where e.arm in ('GC_NEW', 'MW_NEW') and e.quote is not null and q.filed > ${from}::date and q.filed <= ${asOf}::date order by q.filed desc, e.accession`;
+  const newest = new Map<string, (typeof rows)[number]>(), out = new Map<string, SaidSign[]>();
+  for (const r of rows) { const k = `${r.cik} ${r.arm}`; const f = who.get(r.cik); if (f && !newest.has(k) && !(r.arm === "GC_NEW" && aboutAnother(r.quote, f.name)) && (r.arm === "GC_NEW" ? statesDoubt(r.quote) : statesWeakness(r.quote))) newest.set(k, r); }
+  if (!newest.size) return out;
+  const ciks = [...new Set([...newest.values()].map((r) => r.cik))], read = new Map<string, { accession: string; form: string; filed: string; gc: number | null; mw: number | null }>();
+  for (const r of await sql.query<{ cik: string; accession: string; form: string; filed: unknown; gc: number | null; mw: number | null }>(
+    `select distinct on (q.cik) q.cik, q.accession, q.form, q.filed, (f.f->>'gc')::float8 as gc, (f.f->>'mw')::float8 as mw from filing_queue q join filing_features f on f.accession = q.accession and f.version = $4
+     where q.cik = any($1::text[]) and q.kind = 'periodic' and q.filed > $2::date and q.filed <= $3::date and f.f ? 'gc' order by q.cik, q.filed desc, q.accession desc`, [ciks, from, asOf, VERSION])) read.set(r.cik, { ...r, filed: dayOf(r.filed) });
+  for (const r of newest.values()) {
+    const kind: SaidKind = r.arm === "GC_NEW" ? "doubt" : "weak", filed = dayOf(r.filed), last = read.get(r.cik), later = last && last.filed > filed ? last : null, holds = later ? (kind === "doubt" ? later.gc : later.mw) : null;
+    const ref = (a: string, form: string, day: string): Ref => ({ form, day, url: filingPageUrl(r.cik, a) }), then = later ? ref(later.accession, later.form, later.filed) : null;
+    out.set(r.cik, [...(out.get(r.cik) ?? []), { kind, paper: ref(r.accession, r.form, filed), quote: quoted(r.quote), after: holds === 0 ? then : null, again: holds === 1 ? then : null }]);
+  }
+  return out;
+}
+
 export type SignsBuilt = { ok: true; note: string; written: boolean; companies: number; bySign: Record<Sign, number>; bytes: number; ms: number };
-export async function buildSigns(sql: Sql, opts: { now?: number; dry?: boolean } = {}): Promise<SignsBuilt> {
+export async function buildSigns(sql: Sql, opts: { now?: number; dry?: boolean; /** a dry count as if the sentences were on */ said?: boolean } = {}): Promise<SignsBuilt> {
   const t0 = performance.now(), now = opts.now ?? Date.now(), asOf = new Date(now).toISOString().slice(0, 10), from = back(asOf, DAYS), bySign = Object.fromEntries(SIGNS.map((k) => [k, 0])) as Record<Sign, number>, stocks: Record<string, StockSigns> = {};
   const done = (note: string, written: boolean, bytes = 0): SignsBuilt => ({ ok: true, note, written, companies: Object.keys(stocks).length, bySign, bytes, ms: Math.round(performance.now() - t0) });
   if (!opts.dry && !(await on(sql))) return done("signs in company papers: off; nothing worked out", false);
   if (!opts.dry && !(await numbersMeta(sql))) return done("signs in company papers: they wait for 'What the numbers show', which is off or not worked out; nothing written", false);
   const who = await firms(sql), numbers = new Map((await sql<{ s: string; v: unknown }>`select e.key as s, e.value as v from kv, jsonb_each(kv.value) e where kv.key = ${NUMBERS_KEY}`).map((r) => [r.s, asJson<StockNumbers>(r.v)]));
+  const said = (await saidOn(sql)) || (opts.dry === true && opts.said === true) ? await saidBy(sql, who, from, asOf) : new Map<string, SaidSign[]>();
+  let unsaid = 0;
   const first = (await papersOf(sql, from, asOf, "^(NT 10-[KQ]|8-K)$", null)).filter((r) => r.form !== "8-K" || hasItem(r.items, "4.02"));
-  const ciks = [...who].filter(([cik, f]) => first.some((r) => r.cik === cik) || numbers.get(f.symbol)?.lines.some((l) => l.kind === "cash-low")).map(([cik]) => cik), of = new Map<string, Paper[]>();
+  const ciks = [...who].filter(([cik, f]) => said.has(cik) || first.some((r) => r.cik === cik) || numbers.get(f.symbol)?.lines.some((l) => l.kind === "cash-low")).map(([cik]) => cik), of = new Map<string, Paper[]>();
   if (ciks.length) for (const r of await papersOf(sql, from, asOf, "^(NT 10-[KQ]|8-K|10-[KQ]T?(/A)?|[SF]-3|424B[1-8])$", ciks)) of.set(r.cik, [...(of.get(r.cik) ?? []), toPaper(r)]);
   for (const cik of ciks) {
-    const f = who.get(cik)!, one = assembleSigns(f.name, papersSay(of.get(cik) ?? [], from, asOf, (a) => filingPageUrl(cik, a)), numbers.get(f.symbol) ?? null);
+    const f = who.get(cik)!, one = assembleSigns(f.name, papersSay(of.get(cik) ?? [], from, asOf, (a) => filingPageUrl(cik, a)), numbers.get(f.symbol) ?? null, said.get(cik));
     if (!one) continue;
+    if (withoutSaid(one)) unsaid++;
     stocks[f.symbol] = one;
     for (const s of one.signs) bySign[s.kind]++;
   }
@@ -52,7 +81,7 @@ export async function buildSigns(sql: Sql, opts: { now?: number; dry?: boolean }
   if (opts.dry) return done(`signs in company papers (dry, nothing written): ${told}`, false, text.length);
   // An empty store never writes over lines that stand.
   if (!n) return done("signs in company papers: no sign found at any company; nothing written", false);
-  const meta: SignsMeta = { v: 1, asOf, builtAt: new Date(now).toISOString(), companies: n, bySign };
+  const meta: SignsMeta = { v: 1, asOf, builtAt: new Date(now).toISOString(), companies: n, unsaid, bySign };
   for (const [key, value] of [[SIGNS_KEY, text], [SIGNS_META, JSON.stringify(meta)]]) await sql`insert into kv (key, value, at) values (${key}, ${value}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   return done(`signs in company papers: ${told}`, true, text.length);
 }
@@ -61,19 +90,24 @@ export async function buildSigns(sql: Sql, opts: { now?: number; dry?: boolean }
 export async function readSignsMeta(sql: Sql): Promise<SignsMeta | null> {
   if (!(await on(sql)) || !(await numbersMeta(sql))) return null;
   const [r] = await sql<{ value: unknown }>`select value from kv where key = ${SIGNS_META}`, v = r ? asJson<SignsMeta>(r.value) : null;
-  return v?.v === 1 ? v : null;
+  if (v?.v !== 1) return null;
+  // Switched off, or worked out before the sentences were: they count for nothing.
+  return (await saidOn(sql)) ? { ...v, bySign: { ...v.bySign, doubt: v.bySign.doubt ?? 0, weak: v.bySign.weak ?? 0 } } : { ...v, companies: v.unsaid ?? v.companies, bySign: { ...v.bySign, doubt: 0, weak: 0 } };
 }
 export async function readStockSigns(sql: Sql, symbol: string): Promise<{ asOf: string; stock: StockSigns } | null> {
   const meta = await readSignsMeta(sql);
   if (!meta) return null;
   const [r] = await sql<{ value: unknown }>`select value->${plain(symbol)} as value from kv where key = ${SIGNS_KEY}`;
-  return r?.value == null ? null : { asOf: meta.asOf, stock: asJson<StockSigns>(r.value) };
+  const whole = r?.value == null ? null : asJson<StockSigns>(r.value), stock = whole && !(await saidOn(sql)) ? withoutSaid(whole) : whole;
+  return stock ? { asOf: meta.asOf, stock } : null;
 }
 /** The companies with one sign, its newest paper first. */
 export async function readSign(sql: Sql, kind: ListedSign): Promise<SignsRow[]> {
+  const all = await saidOn(sql);
+  if (isSaid(kind) && !all) return [];
   const rows = await sql<{ s: string; v: unknown }>`select e.key as s, e.value as v from kv, jsonb_each(kv.value) e where kv.key = ${SIGNS_KEY} and e.value->'signs' @> ${JSON.stringify([{ kind }])}::jsonb
     order by (select max(x->'paper'->>'day') from jsonb_array_elements(e.value->'signs') x where x->>'kind' = ${kind}) desc, e.key limit ${LIST}`;
-  return rows.map((r) => ({ s: r.s, ...asJson<StockSigns>(r.v) }));
+  return rows.flatMap((r) => { const v = asJson<StockSigns>(r.v), stock = all ? v : withoutSaid(v); return stock ? [{ s: r.s, ...stock }] : []; });
 }
 
 /** What the store holds of every sign the brief names, by company, over the last 365 days. Counts only. */
@@ -93,7 +127,7 @@ export async function signsHeld(sql: Sql, now = Date.now()) {
 }
 export async function signsStatus(sql: Sql, now = Date.now()) {
   const [m] = await sql<{ value: unknown }>`select value from kv where key = ${SIGNS_META}`, [b] = await sql<{ b: number | null }>`select sum(pg_column_size(value))::float8 as b from kv where key in (${SIGNS_META}, ${SIGNS_KEY})`;
-  return { on: await on(sql), numbersOn: (await numbersMeta(sql)) != null, bytes: Number(b?.b ?? 0), built: m ? asJson<SignsMeta>(m.value) : null, listed: LISTED_SIGNS, held: await signsHeld(sql, now) };
+  return { on: await on(sql), saidOn: await saidOn(sql), picked: await pickedHeld(sql), numbersOn: (await numbersMeta(sql)) != null, bytes: Number(b?.b ?? 0), built: m ? asJson<SignsMeta>(m.value) : null, listed: LISTED_SIGNS, held: await signsHeld(sql, now) };
 }
 /** Part two of the register entry: stored sentences on doubt or weak controls, one a company, in the lot's own order; gzipped by the route.
  *  The companies of round 7 are taken out where they are known, outside the site. Papers of 2023 and 2024 are not read. */

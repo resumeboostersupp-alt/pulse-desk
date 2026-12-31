@@ -10,6 +10,7 @@
 // the plain text of each document it asks for, gzipped (a Vercel answer is capped at 4.5 MB; each answer here stops at
 // MAX_ANSWER_BYTES). The raw text is never stored. The Actions job computes the registered features and posts them back
 // (storeBatch). Pass 1 reads filings from 2018 on, company by company; pass 2 then reads 2001 to 2018.
+import { cleanPicked, type PickedRow } from "../trends/picked.ts";
 import { gzipSync } from "node:zlib";
 import { HISTORY_ASKED_TWICE, HISTORY_VERSION, HISTORY_WITH_SALES, cleanHistory, storedVersion, type HistoryRow } from "./history.ts";
 import { trueAccepted, trueAcceptedSql } from "./clock.ts";
@@ -515,6 +516,8 @@ export type StoreBatch = {
   events: Array<{ accession: string; arm: string; cik: string; entry_session: string | null; quote: string | null }>;
   /** Figures day by day (src/lib/filings/history.ts), stored only while the filings-history switch is on. */
   history: Array<{ cik: string; rows: HistoryRow[] }>;
+  /** earn12: the sentence that states doubt or weak controls, picked from the whole report (src/lib/trends/picked.ts); kept only while its switch is on. */
+  said?: PickedRow[];
 };
 
 const ACC = /^\d{10}-\d{2}-\d{6}$/;
@@ -545,6 +548,7 @@ export function cleanBatch(raw: unknown): StoreBatch | null {
       // An empty list says the company was read and has nothing to keep; rows that are not history rows are dropped.
       return rows ? [{ cik: String(Number(x.cik)), rows }] : [];
     }),
+    said: cleanPicked(arr<unknown>((b as { said?: unknown }).said)),
   };
   return out;
 }
@@ -604,7 +608,8 @@ export async function storeBatch(sql: Sql, b: StoreBatch): Promise<Record<string
       if (!h.rows.length) await sql`update filing_history set version = ${HISTORY_ASKED_TWICE} where cik = ${h.cik} and days > 0 and version = ${HISTORY_VERSION}`;
       history++;
     }
-  return { features, sections, changes, events, docs, ...(history ? { history } : {}) };
+  const said = b.said?.length ? await (await import("../trends/picked.server.ts")).keepPicked(sql, b.said) : 0;
+  return { features, sections, changes, events, docs, ...(history ? { history } : {}), ...(said ? { said } : {}) };
 }
 
 // ---------------------------------------------------------------- figures back to 2009 (buys2)

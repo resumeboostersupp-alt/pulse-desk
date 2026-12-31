@@ -7,12 +7,12 @@ import { Pill } from "@/components/ui/pill";
 import { TestLink } from "@/components/ui/site-link";
 import { HEADS, SHOWN } from "@/lib/trends/numbers-page";
 import { SIDE } from "@/lib/trends/numbers";
-import { signResults } from "@/lib/trends/sign-results";
-import { DOUBTED, LISTED_SIGNS, ORDINARY_WORDS, SIGN_EXPLAIN, SIGN_HEADS, goodWords, signWords, type ListedSign, type SignsMeta, type SignsRow, type StockSigns as Stock } from "@/lib/trends/signs";
+import { ws3Results, ws4Results } from "@/lib/trends/said-results";
+import { DOUBTED, LISTED_SIGNS, ORDINARY_WORDS, SIGN_EXPLAIN, SIGN_HEADS, goodWords, signWords, isSaid, type ListedSign, type SignsMeta, type SignsRow, type StockSigns as Stock } from "@/lib/trends/signs";
 import { loadSignsFn, loadStockSignsFn } from "@/lib/trends/trends.functions";
 
 const n = (x: number) => x.toLocaleString("en-US"), FEW = 10, GOOD = SHOWN.filter((k) => SIDE[k] === "good");
-const NOT_A_VERDICT = "These are facts from papers. They do not say that a company is in danger, and many companies with such papers go on as before. We have not tested if they move a stock.";
+const NOT_A_VERDICT = "These are facts from papers. We do not judge if a company is in danger, and many companies with such papers go on as before. We have not tested if they move a stock.";
 
 function Body({ stock, asOf }: { stock: Stock; asOf: string }) {
   const checked = stock.unread ? GOOD.filter((k) => !stock.unread!.includes(k)) : [];
@@ -49,7 +49,7 @@ export function StockSignsView({ stock, asOf }: { stock: Stock; asOf: string }) 
     <div className="mt-3" data-testid="stock-signs" data-lineage="sec-filing">
       <h3 className="text-sm font-semibold">Worth checking in its papers <span className="text-xs font-normal text-muted">last 12 months, looked at on {dayWords(asOf)}</span></h3>
       <Body stock={stock} asOf={asOf} />
-      <p className="mt-2 text-xs text-muted">{NOT_A_VERDICT} We look for three signs only: late reports, old figures taken back and low cash. We do not show yet what a company writes about doubt that it can go on, or about weak controls. <a className="underline" href="/?tab=catalysts&ct=search">See other companies</a></p>
+      <p className="mt-2 text-xs text-muted">{NOT_A_VERDICT} {stock.signs.some((s) => isSaid(s.kind)) ? "A program picks the sentences and is sometimes wrong, so read the paper. " : ""}We look for only a few kinds of signs, so there may be more in its papers. <a className="underline" href="/?tab=catalysts&ct=search">See other companies</a></p>
     </div>
   );
 }
@@ -62,24 +62,25 @@ export function CompanySigns({ onOpen }: { onOpen?: (symbol: string) => void }) 
 }
 /** `rows` is undefined while they load and null when the read failed. */
 export function CompanySignsView({ meta, kind, rows, onKind, onOpen }: { meta: SignsMeta; kind: ListedSign; rows: readonly SignsRow[] | null | undefined; onKind: (k: ListedSign) => void; onOpen?: (symbol: string) => void }) {
-  const [all, setAll] = useState<ListedSign | null>(null), shown = all === kind ? rows : rows?.slice(0, FEW), total = meta.bySign[kind], w = signResults.weak;
+  const [all, setAll] = useState<ListedSign | null>(null), shown = all === kind ? rows : rows?.slice(0, FEW), total = meta.bySign[kind], kinds = LISTED_SIGNS.filter((k) => !isSaid(k) || meta.bySign[k] > 0), said = kinds.some(isSaid);
   return (
     <Panel label="Worth checking in company papers">
       <PanelHeader eyebrow="Company documents" title="Worth checking in company papers" aside={<Pill tone="muted">Facts, not a forecast</Pill>}>
-        Companies that told the SEC, the US office that oversees listed companies, in the last 12 months that a report would be late, or that old figures can no longer be relied on. With what came afterwards, and what is good. {NOT_A_VERDICT}
+        Companies that told the SEC, the US office that oversees listed companies, in the last 12 months that a report would be late, or that old figures can no longer be relied on{said ? ", or that wrote of doubt that they can stay in business, or of weak checks on their own bookkeeping" : ""}. With what came afterwards, and what is good. {NOT_A_VERDICT}
       </PanelHeader>
-      <div className="flex flex-wrap items-center gap-2 px-4 py-2 sm:px-5" role="group" aria-label="Which sign">{LISTED_SIGNS.map((x) => <button key={x} type="button" aria-pressed={x === kind} className={button(x === kind)} onClick={() => onKind(x)}>{SIGN_HEADS[x]} ({n(meta.bySign[x])})</button>)}</div>
+      <div className="flex flex-wrap items-center gap-2 px-4 py-2 sm:px-5" role="group" aria-label="Which sign">{kinds.map((x) => <button key={x} type="button" aria-pressed={x === kind} className={button(x === kind)} onClick={() => onKind(x)}>{SIGN_HEADS[x]} ({n(meta.bySign[x])})</button>)}</div>
       <p className="border-b border-border px-4 pb-2 text-xs text-muted sm:px-5">{SIGN_EXPLAIN[kind]}. Newest paper first.</p>
       {rows === undefined ? <p className="px-4 py-3 text-sm text-muted sm:px-5">Loading…</p> : rows === null ? <p className="px-4 py-3 text-sm text-muted sm:px-5">The list could not be read. Try again in a moment.</p> : !shown?.length ? <p className="px-4 py-3 text-sm text-muted sm:px-5">None now.</p> : (
         <ul className="divide-y divide-border">{shown.map((r) => <li key={r.s} className="px-4 py-3 sm:px-5"><div className="flex flex-wrap items-baseline gap-x-2 text-sm"><Name s={r.s} onOpen={onOpen} />{r.name ? <span className="truncate text-xs text-muted">{r.name}</span> : null}</div><Body stock={r} asOf={meta.asOf} /></li>)}</ul>
       )}
       {rows && rows.length > FEW ? <button type="button" className="min-h-11 w-full border-t border-border text-sm underline" onClick={() => setAll(all === kind ? null : kind)}>{all === kind ? "Show fewer" : rows.length < total ? `Show the newest ${n(rows.length)} of ${n(total)}` : `Show all ${n(rows.length)}`}</button> : null}
       <Fold className="border-t border-border" summary="What we look for, and what we leave out">
-        <p>We look for three things: a notice that a report will be late, a notice that old figures can no longer be relied on, and cash running low. The first two are the company's own papers to the SEC, so the date and the kind are facts.</p>
+        <p>We look for {said ? "five" : "three"} things: a notice that a report will be late, a notice that old figures can no longer be relied on, {said ? "a sentence about doubt that the company can stay in business, a sentence about weak checks, " : ""}and cash running low. The first two are the company's own papers to the SEC, so the date and the kind are facts.</p>
         <p className="mt-2">That a company is not in this list does not mean all is well: we follow only some companies, and trouble can stand in a paper we do not look for.</p>
         <p className="mt-2">We leave out what a date alone cannot tell. A paper about a stock exchange notice can also mean that a company moved to another exchange. A paper about debt due sooner can also be about something ordinary.</p>
-        <p className="mt-2">We also leave out what companies write about doubt that they can go on, and about weak controls, which are the checks on their own figures. We do not know yet how often our program reads such sentences right. Of {n(signResults.judged)} real sentences we tried it on, only {n(w.there)} said that the company had weak controls. That is too few to judge it. <TestLink id={signResults.registerId}>See the test</TestLink></p>
-        <p className="mt-2 text-muted" data-lineage="sec-filing">Worked out on {dayWords(meta.asOf)}: {n(meta.companies)} companies with at least one of the three. Those whose only sign is cash running low are under What the numbers show, not in this list.</p>
+        {said ? <p className="mt-2">A program picks the two kinds of sentences. We tried it on sentences it had not seen, against AI readers who did not know its answers. On doubt it was right {n(ws3Results.right)} of {n(ws3Results.taken)} times, on weak checks {n(ws4Results.right)} of {n(ws4Results.taken)} times. So some lines here are wrong: read the paper. We only see a sentence when the report before had no such words, so older doubt is missing. <TestLink id={ws3Results.registerId}>See the test on doubt</TestLink> · <TestLink id={ws4Results.registerId}>on weak checks</TestLink></p>
+          : <p className="mt-2">We also leave out what companies write about doubt that they can stay in business, and about weak checks on their own bookkeeping.</p>}
+        <p className="mt-2 text-muted" data-lineage="sec-filing">Worked out on {dayWords(meta.asOf)}: {n(meta.companies)} companies with at least one of these. Those whose only sign is cash running low are under What the numbers show, not in this list.</p>
       </Fold>
     </Panel>
   );
