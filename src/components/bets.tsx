@@ -18,6 +18,7 @@ import { OutsideLedger } from "@/components/outside-ledger";
 import { BetPicks } from "@/components/bet-picks";
 import { MarketBoard } from "@/components/bet-board";
 import { BetValuePage } from "@/components/bet-value";
+import { BetCards } from "@/components/bet-cards";
 import { BetMismatch } from "@/components/bet-mismatch";
 import { BetsStatus } from "@/components/bets-status";
 import type { BetGaps, BetRecord, QuestionRow } from "@/lib/bets.server";
@@ -504,6 +505,8 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra, frame }:
       {/* The decision page leads (betsvalue 2026-12-08): today's opportunities and one card per event with the market's pick,
          our record at that price and the site's pick only where a test passed (bet-value.tsx). */}
       <ViewBar />
+      {/* kpm159: "What to bet on". Draws nothing while its switch is off (/api/jobs?mode=bet-cards-on). */}
+      <BetCards venue={only} />
       <BetValuePage venue={only ?? "both"} onOpenTests={onOpenTests} eventsExtra={eventsExtra} />
 
       {/* Folded research (betsmodel 2026-12-08): outside references against the price, untested until their registered tests pass (bet-mismatch.tsx). */}

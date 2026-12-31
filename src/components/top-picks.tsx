@@ -16,6 +16,7 @@ import type { BetsPart, ListPart, StocksPart, TopPicksView } from "@/lib/top-pic
 import { COMING, SECTION_LABEL, TEST_ID, TOP_N, wording, type Agreement, type BetRow, type MoverRow, type RiskItem, type Section as PickSection, type SectionRecord, type StockRow } from "@/lib/top-picks";
 import { SPECS, type FamilyRecord } from "@/lib/bet-models/types";
 import { BestBets, BestBetsToday } from "@/components/best-bets";
+import { BetCards } from "@/components/bet-cards";
 import { CheapYesLine } from "@/components/cheap-yes-line";
 import { RiskStrip } from "@/components/risk-strip";
 import { EvidenceCountLine } from "@/components/evidence-block";
@@ -379,10 +380,11 @@ export function TopPicksPage({ view: v }: { view: TopPicksView }) {
         <p>
           <strong>How to read this page.</strong> Every market is ranked by the best model the site has, and every list says how far to trust it. {passed === 0 ? "None of the four lists has passed its test yet" : `${passed} of the four lists ${passed === 1 ? "has" : "have"} passed`}, so {passed === 0 ? "every row reads \"Our lean …\" with why it is not firm" : "only those rows use firm wording"}. The site's own tests say size and risk can be forecast and direction mostly cannot, so the strongest things here are the reasons on each bet (a lock-in or a price saving is arithmetic, not a forecast), the big-move list (size, either way) and the warnings on each row.
         </p>
-        <p className="mt-1 text-xs text-muted">A general list for every reader, not advice for you: no stake, no number of shares and no order anywhere. Worked out {ago(v.builtAt)} from stored figures.</p>
+        <p className="mt-1 text-xs text-muted">General lists for every reader, not advice for you. The lists name no stake, no number of shares and no order. Worked out {ago(v.builtAt)} from stored figures.</p>
         </div>
       </div>
       <View k="bets" className="space-y-4">
+      <BetCards />
       <BestBets part={v.best} />
       <Bets part={v.bets} record={recordOf(v, "bets")} />
       </View>

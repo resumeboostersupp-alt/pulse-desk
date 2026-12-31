@@ -1,0 +1,187 @@
+// kpm159 (register 2026-12-31-kpm159-bet-card-rule): from a question, our chance with its range and the price now to a card, or to
+// "no card" with one reason; how much; and in what state a card shown before stands now. Pure: no clock, store or network.
+// card-b.ts works the limit and the amount out a second time, on its own.
+import { legFee } from "../bets-strategy.ts";
+import { openKind, PASSED, RULE, type CardKind, type Part } from "./kinds.ts";
+
+export type Side = "yes" | "no";
+export type State = "BET" | "PRACTICE ONLY" | "PASS" | "DONE";
+export type CardIn = {
+  kind: string; venue: string; id: string;
+  /** What hangs together: one game, whatever is asked of it and on which exchange. */
+  eventKey: string; eventDay: string;
+  /** In plain words, for each side: what must come true, and what to pick on the exchange. */
+  what: Record<Side, string>; pick: Record<Side, string>; event: string;
+  /** Our chance of yes, its range, and when it was made. */
+  chance: number; low: number; high: number; chanceAt: string;
+  bid: number | null; ask: number | null; bidSize: number | null; askSize: number | null; feeRate: number | null; priceAt: string | null;
+  startsAt: string | null; /** Rough end of the event. */ endsAt: string | null;
+  /** During a game: the score in words and when it was read. */
+  score?: string | null; scoreAt?: string | null;
+};
+export type Practice = { shares: number; cost: number; win: number };
+export type Card = {
+  key: string; kind: CardKind; part: Part; state: State; stateWhy: string | null;
+  venue: string; id: string; side: Side; eventKey: string; eventDay: string; event: string; what: string; pick: string;
+  price: number; fee: number; feeRate: number | null; limit: number; resting: number; priceAt: string; chanceAt: string;
+  /** For the side picked. */
+  chance: number; near: number; far: number; room: number;
+  startsAt: string | null; endsAt: string | null; score: string | null; scoreAt: string | null; goodUntil: string;
+  practice: Practice; firstAt: string | null;
+};
+export type NoCard = { why: Why };
+export type Why = keyof typeof WHY;
+export const WHY = {
+  kind: "This kind of bet may not have a card yet.",
+  chance: "Our chance is too old.",
+  noPrice: "Nobody is offering a price on both sides.",
+  wide: "The buying and selling prices are too far apart.",
+  oldPrice: "The price we hold is too old.",
+  oldScore: "The score we hold is too old.",
+  late: "It is too late: the game is about to start or has begun.",
+  notYet: "The game has not begun.",
+  tooDear: "The price is too high for what we think the chance is.",
+  extreme: "The price is under 2 cents or over 95 cents.",
+  thin: "Too few shares are for sale at this price.",
+  sameEvent: "Another card is already on the same game.",
+  eventFull: "The most for one game is already used.",
+  dayFull: "The most for one day is already used.",
+  small: "The amount would be less than one share.",
+  recordFull: "We can write down no more cards today, and show none that is not written down.",
+} as const;
+
+const MIN = 60_000, EPS = 1e-9;
+const time = (x: string | null | undefined) => { const t = Date.parse(x ?? ""); return Number.isFinite(t) ? t : null; };
+const iso = (t: number) => new Date(t).toISOString();
+/** The fee a share in an order of n: the dearer of the standard and the listed rate. */
+export const feeOf = (venue: string, price: number, rate: number | null, n = 100) => Math.max(legFee(venue, price, rate, n), legFee(venue, price, null, n));
+
+/** The highest whole cent at which the near end still leaves the room the rule asks for; null when there is none. */
+export function limitOf(near: number, venue: string, rate: number | null): number | null {
+  for (let c = Math.round(RULE.highest * 100); c >= Math.round(RULE.lowest * 100); c--) {
+    const p = c / 100;
+    if (near - p - feeOf(venue, p, rate) >= RULE.room - EPS) return p;
+  }
+  return null;
+}
+export const partOf = (kind: CardKind, price: number): Part => (price <= RULE.longShotTo + EPS ? "long-shot" : openKind(kind)!.part);
+
+/** What an order of n shares costs with its fee, to the cent, rounded up. */
+export const orderCost = (venue: string, price: number, rate: number | null, n: number) => (n > 0 ? Math.ceil((n * price + n * feeOf(venue, price, rate, n)) * 100 - 1e-6) / 100 : 0);
+
+export type Left = { event: number; day: number; /** what is left of a visitor's loss limit */ loss?: number };
+/** How much: a quarter of the Kelly amount from the near end at the real cost, inside every cap, in whole shares. `left` in dollars. */
+export function amountOf(c: { venue: string; price: number; feeRate: number | null; near: number; resting: number }, budget: number, left: Left): Practice {
+  const none = { shares: 0, cost: 0, win: 0 };
+  if (!(budget > 0) || !Number.isFinite(budget)) return none;
+  const cost = c.price + feeOf(c.venue, c.price, c.feeRate), kelly = (c.near - cost) / (1 - cost);
+  if (!(kelly > 0)) return none;
+  const cap = c.price <= RULE.longShotTo + EPS ? RULE.perLongShot : RULE.perBet;
+  const dollars = Math.min(budget * kelly * RULE.kellyPart, budget * cap, left.event, left.day, left.loss ?? Infinity);
+  let n = Math.min(Math.floor(dollars / c.price + EPS), Math.floor(c.resting));
+  while (n > 0 && orderCost(c.venue, c.price, c.feeRate, n) > dollars + EPS) n--;
+  if (!(n > 0)) return none;
+  const paid = orderCost(c.venue, c.price, c.feeRate, n);
+  return { shares: n, cost: paid, win: Math.round((n - paid) * 100) / 100 };
+}
+export const fullLeft = (budget: number): Left => ({ event: budget * RULE.perEvent, day: budget * RULE.perDay });
+
+/** One question to one card, before the caps for the game and the day. */
+export function cardOf(x: CardIn, now: number): { card: Card } | NoCard {
+  const k = openKind(x.kind);
+  if (!k) return { why: "kind" };
+  const start = time(x.startsAt), chanceAt = time(x.chanceAt), priceAt = time(x.priceAt), scoreAt = time(x.scoreAt);
+  if (k.live ? start == null || now < start : start == null || now >= start - RULE.beforeStartMin * MIN) return { why: k.live ? "notYet" : "late" };
+  if (k.live && time(x.endsAt) != null && now >= time(x.endsAt)!) return { why: "late" };
+  if (chanceAt == null || now - chanceAt > RULE.chanceMin * MIN || !(x.low <= x.chance && x.chance <= x.high && x.low >= 0 && x.high <= 1)) return { why: "chance" };
+  if (k.live && (scoreAt == null || now - scoreAt > RULE.scoreMin * MIN)) return { why: "oldScore" };
+  const { bid, ask } = x;
+  if (bid == null || ask == null || !(bid > 0) || !(ask < 1) || ask < bid) return { why: "noPrice" };
+  if (ask - bid > RULE.spread + EPS) return { why: "wide" };
+  if (priceAt == null || now - priceAt > (k.live ? RULE.livePriceMin : RULE.priceMin) * MIN || (k.live && Math.abs(priceAt - scoreAt!) > RULE.apartMin * MIN)) return { why: "oldPrice" };
+  const sides = (["yes", "no"] as const).map((side) => {
+    const price = Math.round((side === "yes" ? ask : 1 - bid) * 1e6) / 1e6, near = side === "yes" ? x.low : 1 - x.high, far = side === "yes" ? x.high : 1 - x.low;
+    const fee = feeOf(x.venue, price, x.feeRate);
+    return { side, price, near, far, fee, room: near - price - fee, limit: limitOf(near, x.venue, x.feeRate), chance: side === "yes" ? x.chance : 1 - x.chance, resting: Math.floor((side === "yes" ? x.askSize : x.bidSize) ?? 0) };
+  });
+  const s = sides[0].room >= sides[1].room ? sides[0] : sides[1];
+  if (s.price < RULE.lowest - EPS || s.price > RULE.highest + EPS) return { why: "extreme" };
+  if (s.limit == null || s.price > s.limit + EPS) return { why: "tooDear" };
+  // The boards' own rule: $25 must fit at the price; a size not listed is not enough.
+  if (s.resting < Math.ceil(25 / s.price)) return { why: "thin" };
+  const part = partOf(k.kind, s.price), practice = amountOf({ venue: x.venue, price: s.price, feeRate: x.feeRate, near: s.near, resting: s.resting }, RULE.practice, fullLeft(RULE.practice));
+  if (!practice.shares) return { why: "small" };
+  const goodUntil = Math.min(priceAt + RULE.priceMin * MIN, chanceAt + RULE.chanceMin * MIN, k.live ? scoreAt! + RULE.scoreMin * MIN : start! - RULE.beforeStartMin * MIN);
+  return { card: {
+    key: `${x.venue}|${x.id}|${s.side}|${k.kind}`, kind: k.kind, part, state: PASSED[part] ? "BET" : "PRACTICE ONLY", stateWhy: null,
+    venue: x.venue, id: x.id, side: s.side, eventKey: x.eventKey, eventDay: x.eventDay, event: x.event, what: x.what[s.side], pick: x.pick[s.side],
+    price: s.price, fee: s.fee, feeRate: x.feeRate, limit: s.limit, resting: s.resting, priceAt: iso(priceAt), chanceAt: iso(chanceAt), chance: s.chance, near: s.near, far: s.far, room: s.room,
+    startsAt: x.startsAt, endsAt: x.endsAt, score: x.score ?? null, scoreAt: k.live ? iso(scoreAt!) : null, goodUntil: iso(goodUntil), practice, firstAt: null,
+  } };
+}
+
+export type Shown = { key: string; eventKey: string; cost: number; shares: number; win: number; firstAt: string; /** first shown on today's New York day */ today: boolean };
+/** All questions to the cards of this moment: one a game, inside the caps, a card shown before first and at its first amount. */
+export function chooseCards(list: readonly CardIn[], had: readonly Shown[], now: number): { cards: Card[]; none: Record<string, Partial<Record<Why, number>>> } {
+  const none: Record<string, Partial<Record<Why, number>>> = {}, before = new Map(had.map((h) => [h.key, h]));
+  const no = (kind: string, why: Why) => { const o = (none[kind] ??= {}); o[why] = (o[why] ?? 0) + 1; };
+  const made: Card[] = [];
+  for (const x of list) { const r = cardOf(x, now); if ("card" in r) made.push(r.card); else no(x.kind, r.why); }
+  made.sort((a, b) => Number(before.has(b.key)) - Number(before.has(a.key)) || b.room - a.room || (a.key < b.key ? -1 : 1));
+  const used = new Map<string, number>(), taken = new Set<string>(), cards: Card[] = [];
+  let day = 0;
+  for (const h of had) { used.set(h.eventKey, (used.get(h.eventKey) ?? 0) + h.cost); if (h.today) day += h.cost; }
+  for (const c of made) {
+    if (taken.has(c.eventKey)) { no(c.kind, "sameEvent"); continue; }
+    const h = before.get(c.key);
+    if (h) { taken.add(c.eventKey); cards.push({ ...c, practice: { shares: h.shares, cost: h.cost, win: h.win }, firstAt: h.firstAt }); continue; }
+    const full = fullLeft(RULE.practice), left = { event: full.event - (used.get(c.eventKey) ?? 0), day: full.day - day };
+    const practice = amountOf(c, RULE.practice, left);
+    if (!practice.shares) { no(c.kind, left.day < left.event ? "dayFull" : "eventFull"); continue; }
+    taken.add(c.eventKey);
+    used.set(c.eventKey, (used.get(c.eventKey) ?? 0) + practice.cost);
+    day += practice.cost;
+    cards.push({ ...c, practice });
+  }
+  return { cards, none };
+}
+
+/**
+ * A card shown before, as it stands now. `fresh`: what the same question gives now. `resultOn`: the day other running tests
+ * let go of the contract. `won`: the stored result, or null; it is looked at only once that day has come and our own judge has read.
+ */
+export function laterState(c: Card, now: number, fresh: CardIn | null, resultOn: string, free: boolean, won: boolean | null): Card {
+  const as = (state: State, stateWhy: string): Card => ({ ...c, state, stateWhy });
+  const end = time(c.endsAt), start = time(c.startsAt), live = openKind(c.kind)?.live === true;
+  if (end != null && now >= end) {
+    if (!free || won == null) return as("DONE", free ? "Over. No result is stored yet." : `Over. Result shown on ${dayWords(resultOn)}.`);
+    return as("DONE", won ? "The pick was right." : "The pick was wrong.");
+  }
+  if (!live && start != null && now >= start - RULE.beforeStartMin * MIN) return as("PASS", "Too late: the game is starting or has begun.");
+  if (fresh) {
+    const r = cardOf(fresh, now);
+    if ("why" in r) return as("PASS", r.why === "tooDear" ? "The price is now too high." : WHY[r.why]);
+    if (r.card.side !== c.side) return as("PASS", "Our view has changed.");
+  }
+  if (now >= Date.parse(c.goodUntil)) return as("PASS", live ? "The score may have changed since." : "The price we hold is too old.");
+  return c;
+}
+export const dayWords = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" });
+
+/** The "Big payouts" view: at least three times the cost back, the most room at the near end first. */
+export const pays = (c: Pick<Card, "price" | "fee">) => 1 / (c.price + c.fee);
+export const bigPayouts = (cards: readonly Card[]) => cards.filter((c) => pays(c) >= RULE.payout - EPS).sort((a, b) => b.room - a.room);
+
+/** A visitor's own amounts, for the cards that say BET only. Worked out on the visitor's device. */
+export function visitorAmounts(cards: readonly Card[], budget: number, lossLimit: number | null): Map<string, Practice> {
+  const out = new Map<string, Practice>(), full = fullLeft(budget > 0 ? budget : 0), used = new Map<string, number>();
+  let day = 0;
+  for (const c of cards) {
+    if (c.state !== "BET") continue;
+    const a = amountOf(c, budget, { event: full.event - (used.get(c.eventKey) ?? 0), day: full.day - day, ...(lossLimit == null ? {} : { loss: Math.max(0, lossLimit) - day }) });
+    out.set(c.key, a);
+    day += a.cost;
+    used.set(c.eventKey, (used.get(c.eventKey) ?? 0) + a.cost);
+  }
+  return out;
+}
