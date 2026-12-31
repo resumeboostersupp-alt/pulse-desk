@@ -503,6 +503,11 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?numbers=industries                  earn9: how many companies can be read, by industry, now and a year before. Counts only.
 //   /api/jobs?numbers=names[&year=YYYY][&after=]  earn10: how many kept report sentences of one year name another listed company, and
 //                                                  beside which words. Counts only; writes nothing; 2023 and 2024 are refused.
+//   /api/jobs?signs=status|build[&dry=1]          earn11: counts of late notices, withdrawn figures and the like by company; "Signs of
+//                                                trouble in its papers", worked out from the store (numbers=build does it too).
+//   /api/jobs?signs=lot&sign=doubt|weak           earn11: stored sentences for the readers of part two, gzipped.
+//   /api/jobs?mode=company-signs-on|off           earn11: show those signs (off by default; needs number-trends).
+//   /api/jobs?mode=filing-label-strict-on|off     earn11: the labels on doubt and weak controls only where the sentence says so (off).
 //   /api/jobs?mode=number-figures-on|off          earn8: keep those six from the SEC file already downloaded (off by default).
 //   /api/jobs?mode=number-trends-on|off           earn8: work the lines out and show them (off by default).
 //   /api/jobs?mode=report-words-on|off            earn6: the words of yearly and quarterly reports, last in line (off by default).
@@ -1057,6 +1062,11 @@ export const Route = createFileRoute("/api/jobs")({
           if (modeArg === "number-figures-on" || modeArg === "number-figures-off" || modeArg === "number-trends-on" || modeArg === "number-trends-off") {
             // earn8: six more first-filed figures (no request of its own), and "What the numbers show". Off by default.
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]), which = modeArg.startsWith("number-figures") ? "number-figures" as const : "number-trends" as const;
+            return Response.json({ ok: true, [which]: await setSwitch(await getSql(), which, modeArg.endsWith("-on")) });
+          }
+          if (modeArg === "company-signs-on" || modeArg === "company-signs-off" || modeArg === "filing-label-strict-on" || modeArg === "filing-label-strict-off") {
+            // earn11: signs of trouble in company papers, and the stricter labels on doubt and weak controls. Off by default.
+            const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]), which = modeArg.startsWith("company-signs") ? "company-signs" as const : "filing-label-strict" as const;
             return Response.json({ ok: true, [which]: await setSwitch(await getSql(), which, modeArg.endsWith("-on")) });
           }
           if (modeArg === "filings-before-2019-on" || modeArg === "filings-before-2019-off") {
@@ -2670,8 +2680,8 @@ export const Route = createFileRoute("/api/jobs")({
             if (papers === "part") return new Response(new Uint8Array(await p.papersPart(sql, (params.get("after") ?? "").slice(0, 25))), { headers: { "content-type": "application/gzip", "cache-control": "no-store" } });
             return Response.json({ ok: false, error: "papers is one of status, run, enroll (list=drawn), part; the lists all and lot are sent by POST" }, { status: 400 });
           }
-          const trends = params.get("trends"), reportWords = params.get("words"), numbers = params.get("numbers");
-          if (trends || reportWords || numbers) {
+          const trends = params.get("trends"), reportWords = params.get("words"), numbers = params.get("numbers"), signs = params.get("signs");
+          if (trends || reportWords || numbers || signs) {
             // earn6: trends in company documents (research/earn/round6.md). Store only, but words=run, which may ask the SEC.
             const { tickWindowOpen } = await import("@/lib/tick-window");
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
@@ -2688,7 +2698,12 @@ export const Route = createFileRoute("/api/jobs")({
               // earn8: what the numbers show (research/earn/round8.md). Store only.
               const m = await import("@/lib/trends/numbers.server");
               if (numbers === "status") return Response.json({ ok: true, ...(await m.numbersStatus(sql)) }, noStore);
-              if (numbers === "build") return Response.json(await m.buildNumbers(sql, { dry: params.get("dry") === "1" }), noStore);
+              if (numbers === "build") {
+                const dry = params.get("dry") === "1", built = await m.buildNumbers(sql, { dry });
+                // earn11: the signs stand beside these lines, so they are worked out right after them. While their switch is off this does nothing.
+                const signsBuilt = dry ? null : await (await import("@/lib/trends/signs.server")).buildSigns(sql);
+                return Response.json(signsBuilt ? { ...built, note: `${built.note}; ${signsBuilt.note}` } : built, noStore);
+              }
               if (numbers === "part") return packed(await m.morePart(sql, after));
               if (numbers === "industries") return Response.json({ ok: true, ...(await m.industriesHeld(sql)) }, noStore);
               if (numbers === "names") {
@@ -2696,6 +2711,14 @@ export const Route = createFileRoute("/api/jobs")({
                 return held ? Response.json({ ok: true, ...held }, noStore) : Response.json({ ok: false, error: "year is 2019 to 2022, or 2025 and later: 2023 and 2024 are held back" }, { status: 400 });
               }
               return Response.json({ ok: false, error: "numbers is one of status, build (dry=1), part, industries, names (year=)" }, { status: 400 });
+            }
+            if (signs) {
+              // earn11: signs of trouble in company papers (research/earn/round11.md). Store only.
+              const g = await import("@/lib/trends/signs.server"), sign = params.get("sign");
+              if (signs === "status") return Response.json({ ok: true, ...(await g.signsStatus(sql)) }, noStore);
+              if (signs === "build") return Response.json(await g.buildSigns(sql, { dry: params.get("dry") === "1" }), noStore);
+              if (signs === "lot" && (sign === "doubt" || sign === "weak")) return packed(await g.sentenceLot(sql, sign));
+              return Response.json({ ok: false, error: "signs is one of status, build (dry=1), lot (sign=doubt or weak)" }, { status: 400 });
             }
             const w = await import("@/lib/trends/words.server");
             if (reportWords === "status") return Response.json({ ok: true, ...(await w.wordsStatus(sql)) }, noStore);

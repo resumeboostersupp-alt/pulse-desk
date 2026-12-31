@@ -50,6 +50,18 @@ const day = (v: unknown) => (v instanceof Date ? v.toISOString().slice(0, 10) : 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? JSON.parse(v) : v) as T;
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
+/**
+ * earn11 (register 2026-12-31-earn11-signs-of-trouble): the stored sentence behind "Material weakness" said so 8 times in 102; most are
+ * the auditor's standing words. While the switch is on, that label and the one on doubt stand only where the sentence states it.
+ * Display only: no stored event, running record or judge changes.
+ */
+async function stands(sql: Sql): Promise<(e: { arm: string; quote: string | null }) => boolean> {
+  const { readSwitch } = await import("../history/switches.ts");
+  if (!(await readSwitch(sql, "filing-label-strict"))) return () => true;
+  const { states } = await import("../trends/sign-words.ts");
+  return (e) => (e.arm === "MW_NEW" ? states("weak", e.quote) : e.arm === "GC_NEW" ? states("doubt", e.quote) : true);
+}
+
 async function urlOf(cik: string, accession: string): Promise<string | null> {
   const { filingPageUrl } = await import("../smalldeals/edgar.ts");
   return filingPageUrl(cik, accession);
@@ -108,7 +120,7 @@ export async function filingsView(sql: Sql, symbol: string, now = Date.now()): P
   const evs = await sql<{ accession: string; arm: string; quote: string | null; filed: unknown }>`
     select e.accession, e.arm, e.quote, q.filed from filing_events e join filing_queue q on q.accession = e.accession
     where e.cik = ${co.cik} and q.filed > (now() - interval '3 years')::date order by q.filed desc limit 12`;
-  const events = await Promise.all(evs.map(async (e) => ({ arm: e.arm, label: ARM_WORDS[e.arm] ?? e.arm, filed: day(e.filed), url: await urlOf(co.cik, e.accession), quote: e.quote })));
+  const keep = await stands(sql), events = await Promise.all(evs.filter(keep).map(async (e) => ({ arm: e.arm, label: ARM_WORDS[e.arm] ?? e.arm, filed: day(e.filed), url: await urlOf(co.cik, e.accession), quote: e.quote })));
   const [pr] = await sql<{ accession: string; filed: unknown }>`
     select q.accession, q.filed from filing_queue q join filing_features f on f.accession = q.accession and f.version = ${VERSION}
     where q.cik = ${co.cik} and q.kind = 'pr' order by q.filed desc limit 1`;
@@ -130,11 +142,12 @@ export async function filingsView(sql: Sql, symbol: string, now = Date.now()): P
 export async function filingFlags(sql: Sql, symbols: readonly string[]): Promise<Record<string, Array<{ arm: string; label: string; filed: string }>>> {
   const syms = [...new Set(symbols.map((s) => s.toUpperCase()))].slice(0, 500);
   if (!syms.length) return {};
-  const rows = await sql<{ symbol: string; arm: string; filed: unknown }>`
-    select upper(c.symbol) as symbol, e.arm, q.filed from filing_events e
+  const keep = await stands(sql);
+  const rows = await sql<{ symbol: string; arm: string; filed: unknown; quote: string | null }>`
+    select upper(c.symbol) as symbol, e.arm, q.filed, e.quote from filing_events e
     join filing_companies c on c.cik = e.cik join filing_queue q on q.accession = e.accession
     where upper(c.symbol) = any(${syms}::text[]) and q.filed > (now() - interval '365 days')::date order by q.filed desc`;
   const out: Record<string, Array<{ arm: string; label: string; filed: string }>> = {};
-  for (const r of rows) (out[r.symbol] ??= []).push({ arm: r.arm, label: ARM_WORDS[r.arm] ?? r.arm, filed: day(r.filed) });
+  for (const r of rows.filter(keep)) (out[r.symbol] ??= []).push({ arm: r.arm, label: ARM_WORDS[r.arm] ?? r.arm, filed: day(r.filed) });
   return out;
 }

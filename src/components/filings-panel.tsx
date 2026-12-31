@@ -2,6 +2,7 @@ import { SecHoldNote } from "@/components/source-hold";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { StockNumbers } from "@/components/company-numbers";
+import { StockSigns } from "@/components/company-signs";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { acceptedWords, clockWords, isToday } from "@/lib/filings/search";
@@ -58,6 +59,7 @@ export function FilingsPanel({ symbol }: { symbol: string }) {
       </div>
       <p className="mt-1 text-xs text-muted">Read from the company's own annual (10-K) and quarterly (10-Q) reports and results releases filed with the SEC. Each reading is being tested before the site leans on it.<SecHoldNote /></p>
       <StockNumbers symbol={symbol} />
+      <StockSigns symbol={symbol} />
       {view === undefined && <p className="mt-2 text-sm text-muted">Reading the filings…</p>}
       {view === null && <p className="mt-2 text-sm text-muted">The filings did not load.</p>}
       {view && view.newest.length > 0 && (
