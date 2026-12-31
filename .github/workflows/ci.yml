@@ -41,7 +41,23 @@ jobs:
   # stops a red commit from reaching main itself; a ruleset is the owner's to add, and would require the same two names
   # (scripts/actions-upkeep-lib.mjs REQUIRED_CHECKS; the Health alert says while main does not require them). Before: one 24-minute job ran typecheck, all tests and the build in a row.
   # A nightly run (schedule) runs only the time-bomb guard.
+  # kpm174 (2026-12-31): GitHub gives this account 20 jobs at once. At 08:08Z on 12-31 and 14:08Z on 12-30 CI held 11 to 17
+  # of them, the Watch waited five minutes for a machine and the half hour's bet prices were never read. So a pushed branch's
+  # run that begins in minutes 3 to 12 or 33 to 42 first waits, on one machine, until the data jobs have theirs (at most ten
+  # minutes). main, pull requests and runs by hand go on at once. Every check below still runs, under its own name.
+  ci-turn:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Let the half hour's data jobs go first
+        if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+        run: |
+          s=$(( $(date -u +%s) % 1800 ))
+          if [ "$s" -ge 180 ] && [ "$s" -lt 780 ]; then echo "waiting $((780 - s)) s"; sleep $((780 - s)); fi
+
   ci-build:
+    needs: ci-turn
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -77,6 +93,7 @@ jobs:
   # Each shard runs every part of package.json's "test" script with node's --test-shard (scripts/test-shard.mjs), so
   # every test file runs in exactly one shard. fail-fast off: a red shard does not hide another shard's failures.
   ci-tests:
+    needs: ci-turn
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -147,6 +164,7 @@ jobs:
   #  - cicd3: actionlint, so a workflow file that GitHub cannot run (a YAML or expression error, an unknown key) fails
   #    here instead of silently never starting on main (run 49208669205 was one).
   ci-safety:
+    needs: ci-turn
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -181,7 +199,9 @@ jobs:
   # cicd3: on main, the integrator's release branch, pull requests, by hand and nightly; not on every builder push
   # (builders run their touched tests under the clock-ahead runner before pushing), in four shards like ci-tests.
   clock-ahead:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/builder/integrator' || github.event_name == 'pull_request' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: ci-turn
+    # kpm174: the nightly run has no ci-turn (skipped), and this job still runs then.
+    if: ${{ !cancelled() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/builder/integrator' || github.event_name == 'pull_request' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:

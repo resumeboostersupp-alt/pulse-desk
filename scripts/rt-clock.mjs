@@ -5,9 +5,9 @@
 //
 // API use (the job token's allowance is 1,000 an hour for the whole repository): the run list of this workflow every
 // 2 minutes (30 an hour a chain), one list of recent runs when a start is being judged (a few an hour), and the starts
-// themselves. The site: the Watch's nudge twice an hour (chain a) and one heartbeat per window per chain.
+// themselves. The site: the Watch's nudge and the late read (kpm174) twice an hour (chain a) and one heartbeat per window per chain.
 import { readdirSync, readFileSync } from "node:fs";
-import { beatOf, clockJobs, UPKEEP_FILE, upkeepDue, dueStarts, earliestPending, HANDOVER_MIN, LAST_MIN, nudgeDue, onStart, otherMissing, SELF, successorOf, WATCH_EVERY_MS } from "./rt-clock-lib.mjs";
+import { beatOf, clockJobs, UPKEEP_FILE, upkeepDue, dueStarts, earliestPending, HANDOVER_MIN, LAST_MIN, lateDue, nudgeDue, onStart, otherMissing, SELF, successorOf, WATCH_EVERY_MS } from "./rt-clock-lib.mjs";
 
 const env = process.env;
 const repo = env.GITHUB_REPOSITORY;
@@ -66,7 +66,7 @@ const texts = Object.fromEntries(readdirSync(".github/workflows").filter((f) => 
 const jobs = clockJobs(texts);
 console.log(`${stamp()} chain ${chain}: keeping time for ${jobs.map((j) => j.file).join(", ")}`);
 const asked = new Set();
-let lastNudge = null, lastUpkeep = null, lastWatch = 0, beatWindow = null, handedOver = false;
+let lastNudge = null, lastLate = null, lastUpkeep = null, lastWatch = 0, beatWindow = null, handedOver = false;
 
 async function nudge() {
   // The Watch's first step, at its own minute (it runs the collector when the last run is over 14 minutes old; the
@@ -86,6 +86,18 @@ async function nudge() {
     console.log(`${stamp()} tail: HTTP ${r.status}, ran ${j?.ran ?? "?"}, ${Array.isArray(j?.asked) ? j.asked.length : 0} step(s) asked`);
   } catch (e) {
     console.log(`${stamp()} tail: no answer (${e instanceof Error ? e.name : "error"})`);
+  }
+}
+
+async function lateRead() {
+  // kpm174: the site decides (its switches, what this half hour has read, Kalshi's pause) and answers in counts.
+  if (!env.CRON_SECRET) return;
+  try {
+    const r = await fetch(`${SITE}/api/jobs?mode=late-bets`, { headers: { authorization: `Bearer ${env.CRON_SECRET}`, "user-agent": "github-actions-clock" }, signal: AbortSignal.timeout(300_000) });
+    const j = await r.json().catch(() => null);
+    console.log(`${stamp()} late read: HTTP ${r.status}, ran ${j?.ran ?? "?"}, ${String(j?.note ?? "").slice(0, 200)}`);
+  } catch (e) {
+    console.log(`${stamp()} late read: no answer (${e instanceof Error ? e.name : "error"})`);
   }
 }
 
@@ -139,6 +151,10 @@ for (;;) {
         lastNudge = now;
         state.nudges++;
         void nudge();
+      }
+      if (lateDue(now, lastLate)) {
+        lastLate = now;
+        void lateRead();
       }
       await startMissed(now);
       if (upkeepDue(now, lastUpkeep)) {

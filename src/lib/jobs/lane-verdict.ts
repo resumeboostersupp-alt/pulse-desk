@@ -114,7 +114,7 @@ export function verdictWords(v: LaneVerdict): string {
 // ------------------------------------------------------------------------- the lanes check (stored rows replayed)
 
 /** job_runs rows that share a lane's name and slot but are not its steps (the collector's tail, the shadow week's row). */
-const NOT_LANE_STEPS = new Set(["collector-tail", "shadow:grading"]);
+const NOT_LANE_STEPS = new Set(["collector-tail", "shadow:grading", "kalshi-late-read", "kalshi-list-note"]);
 
 /** One stored job_runs row of a lane window: the lane's own row (job "lane:<name>") or one of its steps'. */
 export type StoredLaneRow = { job: string; lane: string; slot: string; status: string; ms: number | null; note: string | null; attempt: number | null; /** audit17: a claimed row whose lease ran out (the host stopped the function). */ killed?: boolean | null; /** audit17: when the row was claimed (ISO). */ startedAt?: string | null };
