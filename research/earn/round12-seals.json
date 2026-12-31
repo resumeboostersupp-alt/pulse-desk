@@ -18,5 +18,14 @@
    "b.txt": "72af0d683f4e4597e9f2d29433ac898e3b2d9d000abbf90c49bd42cca2ce07b3",
    "c.txt": "725e9919e72369ea922f4cfdcb02a7981cc45a65a9e902ad033cd17c3331264e"
   }
+ },
+ "doubt": {
+  "sealed": "2026-12-31T15:10:01.566Z",
+  "lot": "78c3c595af14afb79cecdb03ee3f39ff9742170c190b5e439226f3f42098d30a",
+  "labels": {
+   "a.txt": "939f3d8ef0a0d1d9bdd7dff1750d40b3061bec2fdd72a751c4036b113825efac",
+   "b.txt": "bdce08a9af278dc52365226fa5df97599c974f6a7c9d199dd8c0431b281a125d",
+   "c.txt": "e1ffd73abb89ec2a1517ddc7a2db37673be961389f2d8ce97d6d8067b7263961"
+  }
  }
 }
