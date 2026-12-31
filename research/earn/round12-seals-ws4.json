@@ -1,0 +1,11 @@
+{
+ "registerId": "2026-12-31-earn12-weak-controls-ws4",
+ "codeSealed": "2026-12-31T15:11:38.201Z",
+ "code": {
+  "src/lib/trends/sign-words4.ts": "7995c72567ff19b12ca5c17071fde34e87e825b73a41faa4de2b1b12b5f82b79",
+  "src/lib/trends/sign-words2.ts": "0695a276b8fa6b0a84b5baffb21199a69006614a11236d276fea5d102137d70e",
+  "scripts/earn12-weak4.mjs": "de9c825f7a3358723fd5de35e187e0067c27d66b5309f98ede457cc4128244f4",
+  "scripts/earn12-read.mjs": "96cfbbc2d6ab32cad938577fbef28e9e903a68a3b3d80c9aa95b600f26ea576c",
+  "scripts/earn11-signs.mjs": "55825043fd4eac87233bf9c05d2fa39fe82f2e86eb4d0103014f87ee5da3fede"
+ }
+}

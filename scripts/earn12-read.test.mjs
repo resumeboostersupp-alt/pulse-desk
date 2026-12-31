@@ -4,13 +4,16 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { drawn as drawnDoubt } from "./earn12-doubt.mjs";
+import { CODE4 } from "./earn12-weak4.mjs";
 import { CODE, FINDER, LOT, drawn, judge } from "./earn12-read.mjs";
 
 const rows = (n, over = {}) => Array.from({ length: n }, (_, i) => ({ cik: String(9000 + i), paper: `p${i}`, form: "10-K", filed: "2026-03-01", text: `Sentence ${i}.`, ...over }));
 test("the finders are the sealed ones: a mended finder is a new version with a new entry", () => {
-  const seal = JSON.parse(readFileSync(new URL("../research/earn/round12-seals.json", import.meta.url), "utf8"));
-  assert.deepEqual(Object.keys(seal.code), CODE);
-  for (const f of CODE) assert.equal(createHash("sha256").update(readFileSync(new URL(`../${f}`, import.meta.url))).digest("hex"), seal.code[f], f);
+  for (const [file, code] of [["round12-seals.json", CODE], ["round12-seals-ws4.json", CODE4]]) {
+    const seal = JSON.parse(readFileSync(new URL(`../research/earn/${file}`, import.meta.url), "utf8"));
+    assert.deepEqual(Object.keys(seal.code), code);
+    for (const f of code) assert.equal(createHash("sha256").update(readFileSync(new URL(`../${f}`, import.meta.url))).digest("hex"), seal.code[f], f);
+  }
 });
 test("the lots: one sentence a company, none of a company that goes out, no paper of a closed year, the same each time", () => {
   const l = drawn([...rows(420), ...rows(5), ...rows(3, { cik: "5", filed: "2024-02-01" })], ["0009000", "9001"]);
