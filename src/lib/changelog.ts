@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Likely laggards: a second proof of a company",
+    changes: [
+      { kind: "fix", text: "The monthly list of likely laggards no longer leaves out real companies such as Alibaba and BP because we keep no SEC industry code for them. We also said that funds would fill this list. On the live site that was wrong: we found one fund, and it was not on the list. No list has been written yet." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Fewer requests to Kalshi from our own checks",
     changes: [
       { kind: "fix", text: "Our own checks of the site can now read stored prices instead of asking Kalshi again. We expect Kalshi to turn us away less often. This is off until we switch it on." },

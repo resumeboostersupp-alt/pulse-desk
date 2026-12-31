@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-31-kpm175-our-own-checks-ask-less",
- "entries": 835,
+ "upTo": "2026-12-31-lag2-laggard-lists-second-proof-of-a-company",
+ "entries": 836,
  "strategies": 387,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 14,
   "described": 115,
-  "rule": 210
+  "rule": 211
  },
  "counts": {
   "passed": 23,
