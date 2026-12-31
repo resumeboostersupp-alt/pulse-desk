@@ -9,5 +9,14 @@
   "src/lib/trends/sign-words3.ts": "4c5d2e5f4ca3117646524ab9434208d0608213f024136d298784627adbcbafeb",
   "scripts/earn12-read.mjs": "96cfbbc2d6ab32cad938577fbef28e9e903a68a3b3d80c9aa95b600f26ea576c",
   "scripts/earn11-signs.mjs": "55825043fd4eac87233bf9c05d2fa39fe82f2e86eb4d0103014f87ee5da3fede"
+ },
+ "weak": {
+  "sealed": "2026-12-31T15:07:30.572Z",
+  "lot": "4abe210a6a239fe7052fc342600282f49580ff010258f28b97a0a675df32f458",
+  "labels": {
+   "a.txt": "1be26e27585dc02b9382cb1b889c8111f4e846ebfaf6a3ddff14e00ea5386bf8",
+   "b.txt": "72af0d683f4e4597e9f2d29433ac898e3b2d9d000abbf90c49bd42cca2ce07b3",
+   "c.txt": "725e9919e72369ea922f4cfdcb02a7981cc45a65a9e902ad033cd17c3331264e"
+  }
  }
 }
