@@ -145,7 +145,7 @@ export function WeatherLiveSources() {
   return (
     <FeedCard
       title="Settlement stations: official reports and today's readings"
-      blurb="For each station the temperature questions settle on: the Weather Service's daily climate report (the settling document), the month so far, the running high and low from hourly airport reports, and NOAA's official daily archive. The climate day runs midnight to midnight in local standard time, all year."
+      blurb="For each station the temperature questions ask about: the Weather Service's daily climate report, the month so far, the running high and low from hourly airport reports, and NOAA's official daily archive. Kalshi's rules now name The Weather Company. We show the Weather Service's report and take the two to be the same. The climate day runs midnight to midnight in local standard time, all year."
     >
       {!view ? (
         <Empty view={view} what="the station reports" />
@@ -157,7 +157,7 @@ export function WeatherLiveSources() {
             ))}
           </ul>
           <p className="mt-2 text-xs text-muted">
-            The running high and low come from hourly reports, which can miss a peak between hours; the climate report is what counts and can differ by a degree or so.
+            The running high and low come from hourly reports, which can miss a peak between hours; the climate report is the official figure and can differ by a degree or so.
           </p>
           <SourceLine source="National Weather Service daily climate reports (CLI)" href="https://www.weather.gov/" readAt={view.meta.cli.readAt} every={expectedCadenceMs("weather-live:cli")} note={view.meta.cli.note} />
           <SourceLine source="National Weather Service monthly climate data (CF6)" href="https://www.weather.gov/" readAt={view.meta.cf6.readAt} every={expectedCadenceMs("weather-live:cf6")} note={view.meta.cf6.note} />

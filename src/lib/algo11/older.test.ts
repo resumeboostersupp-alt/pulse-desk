@@ -174,7 +174,7 @@ test("one route: every look by date, the older names answer their part, one entr
   const dates = all.entries.map((e) => e.gate.date ?? "9");
   assert.deepEqual(dates, [...dates].sort());
   const ids = new Set(all.entries.map((e) => e.registerId));
-  assert.equal(ids.size, 8 + 8 + 14 + 3 + 7 + 3 + 1 + 6 + 7 + 2 + 4 + 1 + 2 + 1 + 1 + 2 + 1 + 1 + 1 + 1 + 2 + 1 + 2, `${ids.size}`); // the last ones: the Bitcoin quotes of algo21, six of algo22, seven of algo23, the two filings records of earn5, the four of algo29, the coins of kpm158, the two of kpm157, the coin cards of card1, the bookmakers' lines of kpm166, the two of card7, the cards from the lines of card2, the Bitcoin buys of card5, the football record of card8, the baseball record of card10, the two of card13, the one of wx1, the two news tests of audit34
+  assert.equal(ids.size, 8 + 8 + 14 + 3 + 7 + 3 + 1 + 6 + 7 + 2 + 4 + 1 + 2 + 1 + 1 + 2 + 1 + 1 + 1 + 1 + 2 + 1 + 2 + 3, `${ids.size}`); // the last ones: the Bitcoin quotes of algo21, six of algo22, seven of algo23, the two filings records of earn5, the four of algo29, the coins of kpm158, the two of kpm157, the coin cards of card1, the bookmakers' lines of kpm166, the two of card7, the cards from the lines of card2, the Bitcoin buys of card5, the football record of card8, the baseball record of card10, the two of card13, the one of wx1, the two news tests of audit34, the two tests and the count of wx2
   assert.deepEqual(["looks", "algo7-looks", "algo8-looks", "algo9-looks", "algo8-check", "toString"].map(isLookRoute), [true, true, true, true, false, false]);
   assert.equal((await answerLooks(sql, "algo9-looks", at("2027-01-05"), { dry: true })).entries.length, 2);
   const one = await allLooks(sql, at("2027-01-05"), { dry: true, only: OLD[3].id });
@@ -199,7 +199,7 @@ test("the night's block: only looks a week away or open early are counted, a due
     return { r, b: row.b };
   };
   const quiet = await block("2027-01-03");
-  assert.deepEqual([quiet.b.looks.length, quiet.b.self], [14 + 32, []], JSON.stringify(quiet.r)) /* the last 32: the parts of algo23's seven judges, which can open early */;
+  assert.deepEqual([quiet.b.looks.length, quiet.b.self], [14 + 32 + 1, []], JSON.stringify(quiet.r)) /* the 32: the parts of algo23's seven judges, which can open early; the last: the count of wx2 */;
   const day = await block("2027-02-15");
   const mine = day.b.looks.find((l) => l.registerId === s.id)!;
   assert.deepEqual([mine.kept, day.b.self.some((n) => n.kind === "attention" && n.look.startsWith(s.id))], [{ date: "2027-02-15", rows: 396 }, true]);
