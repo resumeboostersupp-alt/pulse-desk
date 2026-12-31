@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Best bets: much shorter rows, and one plain line on top",
+    changes: [
+      { kind: "feature", text: "Best bets is much shorter. Each row now shows the bet, where it is, the price, the most to pay and that it is not proven. Tap \"Why\" for the rest." },
+      { kind: "feature", text: "One line above Best bets now says how many bets have a price we call low enough. When there are none, it says so. It also says that first in the list does not mean safe." },
+      { kind: "feature", text: "The three best bets on Today now use the same easy words and say the most to pay." },
+      { kind: "fix", text: "When two bets look the same but are not, Best bets now says which row it means and what differs, such as the last day or who decides." },
+      { kind: "data", text: "Some Bitcoin and Ether bets were set beside a number many hours old. They can now use our own newer number, which is not proven. This is off until we switch it on." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Our own weather chance for cards, off",
     changes: [
       { kind: "model", text: "We tried a new weather forecast of our own on 238 past days in seven cities. Picks above 20 cents made nothing. Cheap picks made a little, but it may have been luck. We will know more on January 8, 2028." },

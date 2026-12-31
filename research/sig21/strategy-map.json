@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-31-card13-weather-cards-forward",
- "entries": 828,
+ "upTo": "2026-12-31-kpm170-own-coin-chance-for-an-old-figure",
+ "entries": 829,
  "strategies": 387,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 13,
   "described": 111,
-  "rule": 208
+  "rule": 209
  },
  "counts": {
   "passed": 23,
