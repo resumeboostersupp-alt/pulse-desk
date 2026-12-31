@@ -340,6 +340,8 @@ export type HistoryState = {
   missing: string[];
   /** A file's failed reads so far (anything but 200 or 404; a refusal pauses the host instead). */
   failures: Record<string, { n: number; last: string }>;
+  /** audit33: when the SEC refused a file (403). It waits three days while the others are read; it is never called missing. */
+  refused?: Record<string, number>;
   /** True once someone has looked at the unexpected 404s and said to go on without those files. */
   allowMissing?: boolean;
   /** The newest acceptance time in the files read. */
@@ -360,11 +362,15 @@ export type HistoryState = {
 
 export const newState = (): HistoryState => ({ on: false, files: null, done: {}, missing: [], failures: {}, panelEnd: "", oddAdsh: 0, parts: PARTS, partsDone: [], panel: { companies: 0, stopped: 0, rows: 0, ms: 0 }, stage: "gather", registerHash: null, scoreAttempts: 0, scoredAt: null, startedAt: null, updatedAt: null, note: "" });
 
-/** The next file to read: the first in the list neither stored nor missing. */
-export function nextFile(s: HistoryState): string | null {
-  for (const f of s.files ?? []) if (!s.done[f] && !s.missing.includes(f)) return f;
-  return null;
+export const REFUSED_FILE_MS = 3 * 86_400_000;
+const unread = (s: HistoryState): string[] => (s.files ?? []).filter((f) => !s.done[f] && !s.missing.includes(f));
+
+/** The next file to read: the first in the list neither stored nor missing, nor refused in the last three days. */
+export function nextFile(s: HistoryState, now: number): string | null {
+  return unread(s).find((f) => now - (s.refused?.[f] ?? -Infinity) >= REFUSED_FILE_MS) ?? null;
 }
+/** Files not read only because the SEC refused them a short while ago: the history is not worked out without them. */
+export const refusedFiles = (s: HistoryState, now: number): string[] => (nextFile(s, now) == null ? unread(s) : []);
 
 /** Missing files that are not simply "not published yet": every 404 except the newest two files of the list. */
 export function unexpectedMissing(s: HistoryState): string[] {

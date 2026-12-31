@@ -276,7 +276,11 @@ test("the step gathers a file a pass, lists an unpublished file as missing, retr
   const before = asked.length;
   assert.match((await pass(120_000, 1)).note, /^revgrowth history paused: the SEC turned a request down in the last day/);
   assert.equal(asked.length, before, "paused: nothing is asked");
+  // audit33: after the pause the refused file is not first in line again; it waits three days and is not called missing.
   clock += 25 * 3600_000;
+  assert.match((await pass(120_000, 1)).note, /2012q4 stored/);
+  assert.deepEqual((await readHistoryState(sql))!.missing, ["2012q1"]);
+  clock += 48 * 3600_000;
 
   // A call of its own reads the rest. 2013q1 answers 404 in the middle of the history: the run stops before scoring.
   const held = await pass(100_000_000);
