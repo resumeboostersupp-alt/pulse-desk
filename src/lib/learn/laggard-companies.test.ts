@@ -1,7 +1,7 @@
 // lag1 (register 2026-12-31-lag1-laggard-lists-companies-only): each kind of listing, in or out, by the entry's rule.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { companiesOnly, kindOfListing, type Kind, type Known } from "./laggard-companies.ts";
+import { companiesOnly, judged, kindOfListing, type Kind, type Known } from "./laggard-companies.ts";
 
 const k = (mark: string, name: string, code: string | null = null, o: Partial<Known> = {}): Known => ({ mark, name, code, read: false, revenue: false, ...o });
 
@@ -36,6 +36,25 @@ test("lag1: what is a company and what is not", () => {
     ["GONE", undefined, "not on the list of securities"],
   ];
   for (const [s, known, want] of cases) assert.equal(kindOfListing(s, known), want, s);
+});
+
+test("lag2: revenue or an industry label proves a company where no SEC code is kept; a label funds carry does not", () => {
+  const cases: Array<[string, Known, ReturnType<typeof judged>]> = [
+    ["BABA", k("a", "Alibaba Group Holding Limited", null, { industry: "Business Services" }), ["company", "industry"]],
+    ["APA", k("s", "APA Corporation", null, { industry: "Oil & Gas Production" }), ["company", "industry"]],
+    ["O", k("s", "Realty Income Corporation", null, { industry: "Real Estate Investment Trusts" }), ["company", "industry"]],
+    ["AAPL", k("s", "Apple Inc.", "3571", { revenue: true, industry: "Computer Manufacturing" }), ["company", "SEC code"]],
+    ["REV", k("s", "Broker Inc.", null, { revenue: true, industry: "Investment Managers" }), ["company", "revenue"]],
+    ["PDI", k("f", "Dynamic Income Fund", null, { industry: "Oil & Gas Production" }), ["fund"]],
+    ["GNAM", k("s", "Growth Fund, Inc.", null, { industry: "Semiconductors" }), ["closed-end fund"]],
+    ["GAM", k("s", "General American Investors, Inc.", null, { industry: "Investment Managers" }), ["nothing known"]],
+    ["ECC", k("s", "Eagle Point Credit Company", null, { revenue: true, industry: "Trusts Except Educational Religious and Charitable" }), ["trust"]],
+    ["TACO", k("s", "Berto Corp.", null, { industry: "Blank Checks" }), ["blank check"]],
+    ["CXII", k("s", "Churchill Capital Corp XII", null, { industry: "Hotels/Resorts", unit: true }), ["nothing known"]],
+    ["READ", k("s", "Read Without A Code Inc.", null, { read: true, industry: "Semiconductors" }), ["no industry code"]],
+    ["NONE", k("s", "No Label Inc.", null, { industry: "" }), ["nothing known"]],
+  ];
+  for (const [s, known, want] of cases) assert.deepEqual(judged(s, known), want, s);
 });
 
 test("lag1: a source that leaves too few companies is not sound; a small market is only small", () => {
