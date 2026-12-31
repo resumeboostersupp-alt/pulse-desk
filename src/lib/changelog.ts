@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Kalshi politics prices by name, and a called-off bet in a pair",
+    changes: [
+      { kind: "fix", text: "The Politics page now asks Kalshi for less, and its prices are as fresh as before. (Only once kpm178's switch is on.)" },
+      { kind: "fix", text: "When Polymarket does not answer, the Politics page keeps the Kalshi prices it just read for a few minutes. (Only once kpm178's switch is on.)" },
+      { kind: "fix", text: "On the bet boards, a BUY that is two bets now says what the rules hold if the event is called off. (Only once kpm177's switch is on.)" },
+      { kind: "fix", text: "On Best bets, a set of bets on one site now says that a called-off event can pay back less than you paid. (Only once kpm177's switch is on.)" },
+      { kind: "fix", text: "\"Rules as listed\" now tells you when the text shown is cut short." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Sharp-rise scores measured again on prices that could be traded",
     changes: [
       { kind: "fix", text: "The sharp-rise tests were run again on prices as they really traded, because later share splits change saved prices. Every test that passed still passes, and every one that failed still fails. The pages now show both figures." },
