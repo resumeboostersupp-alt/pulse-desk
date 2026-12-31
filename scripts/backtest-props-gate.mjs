@@ -120,7 +120,8 @@ async function main() {
     writeFileSync(FROZEN, JSON.stringify({ registerId: REGISTER_ID, note: "T-6h Kalshi quotes on the near-even rung, frozen append-only by scripts/backtest-props-gate.mjs.", units: frozen }, null, 0) + "\n");
   }
   const model = existsSync(MODEL) ? JSON.parse(readFileSync(MODEL, "utf8")) : null;
-  const frozenModel = !!(model && typeof model.b === "number" && typeof model.frozenAt === "string");
+  const siteModel = args.includes("--decision") ? JSON.parse(readFileSync(args[args.indexOf("--decision") + 1], "utf8")).stored : null;
+  const frozenModel = !!siteModel || !!(model && typeof model.b === "number" && typeof model.frozenAt === "string");
   const learn = frozen.filter((u) => u.phase === "learn");
   const exam = frozen.filter((u) => u.phase === "exam" || u.phase === "extension");
   let live = null;
@@ -131,7 +132,10 @@ async function main() {
   const examByWeek = {};
   for (const u of exam) examByWeek[`${u.season}-w${u.week}`] = (examByWeek[`${u.season}-w${u.week}`] ?? 0) + 1;
   // Exam units carry no model chance until a frozen model supplies one; the decision then reads them.
-  const decision = decideGate({ units: exam.map((u) => ({ ...u, stackedChance: null, shuffledChances: null, laggedChance: null })), frozen: frozenModel, now: Date.now() });
+  // audit33: the site's own decision (/api/jobs?mode=props-gate-decide&go=1, saved to a file) is taken over as it stands.
+  const saved = siteModel?.decision ?? null;
+  if (args.includes("--decision") && !(saved?.registerId === REGISTER_ID && saved.decided === true)) throw new Error("The file holds no decision of this gate.");
+  const decision = saved ?? decideGate({ units: exam.map((u) => ({ ...u, stackedChance: null, shuffledChances: null, laggedChance: null })), frozen: frozenModel, now: Date.now() });
   const results = {
     generatedAt: new Date().toISOString(),
     registerId: REGISTER_ID,
@@ -139,8 +143,8 @@ async function main() {
     decided: decision.decided,
     reason: decision.reason,
     modelFrozen: frozenModel,
-    fittedB: frozenModel ? model.b : null,
-    counts: { frozenUnits: frozen.length, learnUnits: learn.length, examUnits: exam.length, examByWeek, addedThisRun: merge.added, conflicts: merge.conflicts.length },
+    fittedB: frozenModel ? (siteModel?.b ?? model.b) : null,
+    counts: { frozenUnits: frozen.length, learnUnits: learn.length, examUnits: saved ? saved.examUnits : exam.length, examByWeek, addedThisRun: merge.added, conflicts: merge.conflicts.length },
     learnWeeks: LEARN_WEEKS,
     yardstick: yardstick(learn),
     liveModelOnLearnWeeks: live,

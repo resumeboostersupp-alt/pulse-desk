@@ -86,7 +86,7 @@ export const judgedBy: ReadonlyArray<readonly [judge: string, caller: string, id
   ["stage-b-record.ts#scoreVolForward", "stage-b.server.ts", ["2026-12-13-m5-stage-b-forward", "2026-12-13-m5-vol-forward-pages"]],
   ["outside-ledger.ts#verdictOf", "outside-record.ts", ["2026-12-02-outside-forward"]],
   ["props-book-line.ts#decideBook", "../../scripts/backtest-props-sportsbook-line.mjs", ["2026-12-02-props-sportsbook-line"]],
-  ["props-gate.ts#decideGate", "../../scripts/backtest-props-gate.mjs", ["2026-12-02-props-model-gate"]],
+  ["props-gate.ts#decideGate", "audit33/gate-decision.server.ts", ["2026-12-02-props-model-gate"]],
   ["pm-edge.ts#scoreForward", "pm-edge.server.ts", ["2026-12-07-pm-source-vs-mid-forward"]],
   ["breakout-forward.ts#keepJudged", "breakout-forward.server.ts", ["2026-12-05-breakout-rules-forward"]],
   ["kpm156/record.ts#gradeMarks", "kpm156/view2.server.ts", ["2026-12-30-kpm156-outside-view-v2-forward"]],

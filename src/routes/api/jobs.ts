@@ -219,7 +219,7 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=sec-filings-on|sec-filings-off switches the SEC filing-history backfill (history/sec-filings.server.ts; off
 //                                                  until the owner decides).
 //   /api/jobs?mode=ftd-on|ftd-off                 switches the SEC fails-to-deliver reader (history/ftd.server.ts; off until the owner decides).
-//   /api/jobs?datafound=j1|j5                     runs a registered stage C study from the store; kept in kv datafound-study:<id>. J1 is scored once.
+//   /api/jobs?datafound=j5                        runs a registered stage C study from the store; kept in kv datafound-study:<id>. j1 is closed (audit33): its rows are not aligned.
 //   /api/jobs?datafound=j1-stored|j5-stored       reads what such a run left behind, or null if there was none. Runs nothing.
 //   /api/jobs?mode=features-on|features-off       switches the shared feature table's nightly writer (features/write.server.ts).
 //   /api/jobs?mode=src5-gate-settle&dry=1|&write=1  free sources round 5: Kalshi's own settlement fields for the props
@@ -314,6 +314,10 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  use separates our misses tonight (names and counts), and the stock BUY
 //                                                  forward records as they stand, computed and not written.
 //   /api/jobs?mode=algo5-check                   read only, counts only: nights carrying the algo5 block, the stock records.
+//   /api/jobs?mode=test-days                      audit33: read only: the readings nothing starts by itself with their day and call, and the
+//                                                 tests whose day passed with no answer written down. No answer is read.
+//   /api/jobs?mode=props-gate-decide[&go=1]       audit33: decides the props gate once, from 2027-02-16 10:00 UTC (audit33/gate-decision.server.ts);
+//                                                 without go=1 only counts. Refuses before that day without reading anything.
 //   /api/jobs?mode=algo10-calendar[&year=2027]    the learning engine round 10: every look the register names in a year, by date,
 //                                                  with rows so far, rows needed and the chance it is ready. Read only.
 //   /api/jobs?mode=looks[&dry=1][&id=<entry>]     the learning engine round 11: every look the site can read, by date, or one
@@ -1774,10 +1778,14 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/history/j1-right.server")]), sql = await getSql();
             return Response.json({ ok: true, ...(study === "j1-right" ? await m.runJ1Right(sql) : { stored: await m.storedJ1Right(sql) }) }, { headers: { "cache-control": "no-store" } });
           }
-          if (study === "j1" || study === "j5") {
+          if (study === "j1") {
+            // audit33: J1's rows were placed with the SEC's time read hours late. By its own kill rule no study may read them, so it is never scored.
+            return Response.json({ ok: false, note: "J1 is not run: its rows are on the late reading of the SEC's time. The same question on the right time is datafound=j1-right." }, { status: 410 });
+          }
+          if (study === "j5") {
             const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/history/studies.server")]);
             const sql = await getSql();
-            return Response.json({ ok: true, result: study === "j1" ? await m.runJ1(sql) : await m.runJ5(sql) });
+            return Response.json({ ok: true, result: await m.runJ5(sql) });
           }
           if (modeArg === "features-on" || modeArg === "features-off") {
             const [{ getSql }, { setFeaturesMode }] = await Promise.all([import("@/lib/db"), import("@/lib/features/write.server")]);
@@ -2158,6 +2166,16 @@ export const Route = createFileRoute("/api/jobs")({
             if (modeArg !== "algo8-runs-dry") return Response.json(await m.setRunsMode(await getSql(), modeArg === "algo8-runs-on"), noStore);
             if (params.get("dry") !== "1") return Response.json({ ok: false, note: "the read runs here only as dry=1 (it stores nothing); the warm job keeps it once switched on" }, { status: 400 });
             return Response.json(await m.runsDry(await getSql()), noStore);
+          }
+          if (modeArg === "test-days" || modeArg === "props-gate-decide") {
+            // audit33: what somebody has to start, and the one step that decides the props gate. Inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            const sql = await getSql(), noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg === "test-days") return Response.json(await (await import("@/lib/audit33/dated.server")).testDays(sql), noStore);
+            const out = await (await import("@/lib/audit33/gate-decision.server")).decidePropsGate(sql, { go: params.get("go") === "1" });
+            return Response.json(out, { status: out.ok ? 200 : 409, ...noStore });
           }
           if (modeArg === "algo10-calendar") {
             // The learning engine, round 10 (2026-12-28, algo10/): every look the register names in a year. Read only.
