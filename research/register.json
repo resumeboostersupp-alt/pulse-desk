@@ -20500,6 +20500,80 @@
       "display": "None before part A is judged.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-earn7-forecast-label-lot'.",
       "entered": "2026-12-31 by the earn7 builder."
+    },
+    {
+      "id": "2026-12-31-earn7-do-turns-pay",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T02:16Z",
+      "family": "earn7-2026-12-31",
+      "strategyMap": [
+        [
+          "ACC",
+          "L M S",
+          "after"
+        ]
+      ],
+      "planItem": "earn7 item 7: the first test against prices of the turns shown on the 'Company documents' page. Entered with its power first. Before it only events and their like stocks were counted (scripts/earn7-turns.mjs counts); no price after an event was read. It runs once, and only when the integrator gives the word.",
+      "claim": "After a company's reported sales growth or profit margin turns up, or the growth of its share count turns down (a good turn), the stock does better than stocks like it over the next 63 sessions, and after the opposite turn (a bad turn) worse.",
+      "expected": "Written before any price after a turn was read. Nothing clear (85%). The two sides together come out between 0 and 0.8 points in 63 sessions, under what this many cases can show. No group pays its costs from the next open (95%). Why: the results release is out days to weeks before the report that completes the turn, a turn is common, and it is built from sums of twelve months, so most of it was known two quarters before.",
+      "power": {
+        "said": "Worked out before the entry from counts alone, and from how widely gains over like stocks were spread after 74,199 results days in an earlier stored run (rise3 read again on the right clock): about 28 points a case over 63 sessions, months moving together included; 17 over 21, 40 taken for 126.",
+        "main": {
+          "cases": 3492,
+          "stocks": 1365,
+          "months": 129,
+          "before 2021 / from 2021": [
+            1289,
+            2203
+          ],
+          "canShow": "a difference of 1.8 points over 63 sessions, 8 times in 10 at t 3. A true 1 point would be seen about 2 times in 10."
+        },
+        "groupsAt63": {
+          "good": 1813,
+          "bad": 1679,
+          "sales-up": 592,
+          "sales-down": 569,
+          "margin-up": 778,
+          "margin-down": 680,
+          "shares-up": 664,
+          "shares-down": 718
+        },
+        "groupsNeed": "good or bad alone 2.5 points, one figure one way 4 to 4.5 points, before any correction for many questions. So a single figure will nearly always end as 'too few to tell' or 'did not hold up', and that is no proof that nothing is there.",
+        "industries": "The page's industry rule showed 91 industry quarters for sales growth, margin and share count in all open years. That could show about 4 points only. An industry's turn is therefore not tested here. It needs its own entry when there are three times as many."
+      },
+      "seenBefore": "2026-12-27-buys2-revenue-acceleration-buy (sales speeding up, liquid stocks, against SPY, scored; not scored again), 2026-12-14-filings-c1-fundamental-sorts (share count among six measures by month, never run), 2026-12-30-rise3-after-results and 2026-12-30-cause5-what-the-results-said (nothing left from the next open after results). New here: a turn over 7 to 13 quarters, three figures, the clock of the report itself, like stocks on the same days.",
+      "events": {
+        "turn": "Exactly as in 2026-12-30-earn6-company-trends ('readings', 'turn', 'asFirstFiled'), for sales growth, profit margin and share count. Moves: 0.05, 0.02, 0.02.",
+        "day": "The latest filing day among all quarters the turn uses (from up to twelve quarters before the newest to the newest). In 2023 or 2024, or before 2012: left out. More than 130 days after the end of the turn's newest quarter: left out.",
+        "entry": "The open of the first session after that calendar day. A paper taken in by the SEC until 17:30 New York carries that day's date, so that open is surely later.",
+        "side": "Good: sales up, margin up, shares down. Bad: sales down, margin down, shares up. The turns of one stock with the same entry session are one event; with both good and bad ones it is mixed and in neither.",
+        "repeats": "For the main question and for the groups good and bad, an event 63 sessions or fewer after the last counted event of the same stock (mixed ones count) is left out. The six single groups keep every event.",
+        "stocks": "The kept board of 2026-12-30-rise2-big-rises-list-v3 (today's companies, stored prices 2011-12-27 to 2026-12-24), matched by ticker, with '-' and '/' read as '.'. At the last close before the entry: $5 or more as traded, $1 million or more a day in the middle of 20 sessions.",
+        "code": "src/lib/trends/after-turn.ts, scripts/earn7-turns.mjs; written apart: scripts/earn7-second.py"
+      },
+      "like": {
+        "who": "Chosen at the last close before the entry: same sector (a stock with no stated sector has none); on the main list that day too; the natural logs of dollars traded a day apart by at most 2 x ln 3, and of swing by at most 2 x ln 1.5; no turn event of its own within 20 sessions of the entry, either way. Dollars traded a day stand for size.",
+        "swing": "The sample standard deviation of the daily log moves of the 60 sessions up to that close; at least 40 moves with both closes known.",
+        "nearest": "Distance: the gap in dollars over ln 3 plus the gap in swing over ln 1.5. If at least three lie within 1 on both, only those are used; otherwise all. The five nearest, ties by ticker. Fewer than three: the event is left out.",
+        "month": "The same days, so the same month."
+      },
+      "outcome": "From the entry's open to the close of the 21st, 63rd and 126th session, the entry's own session counted first, for the stock, SPY and the plain mean of the like stocks (at least three with both prices and no doubt). Left out and counted: a window that touches 2023 or 2024 from the last close before the entry on; one that ends after 2026-12-01, because open forward records cover the days after; no price at either end; a stored doubt about a price in it (windowDoubt of src/lib/rise/bars.ts, for the stock and for each like stock). Dividends are not added back, for all alike.",
+      "held": "Each gain over like stocks, and over SPY, is cut at the 0.5th and 99.5th percentile of all events of that horizon: sorted, the values at floor(0.005 n) and ceil(0.995 n) - 1.",
+      "cost": "By price and dollars at the last close before the entry: a round trip of 0.5%; 0.75% under $20 million a day; 1% under $5 million a day or under $5 a share. Paid by the stock bought, not by like stocks.",
+      "mainQuestion": {
+        "figure": "Over the events that are good or bad and no repeat, at 63 sessions: the mean of side (1 or -1) times the gain over like stocks.",
+        "t": "Sums of the differences from the mean by calendar month of the entry; variance = sum of squares plus, for months l = 1 to L apart, 2 (1 - l / (L + 1)) times the products, times G / (G - 1) for G months; L = 2, 4, 7 for 21, 63, 126 sessions. t = mean / (root of the variance / n).",
+        "words": "'Turns tell something': t 3 or more, and above zero both before 2021 and from 2021. 'Turns tell the opposite': the mirror image. 'Too few to tell': under 250 events or under 24 months in either part. Else 'nothing clear'."
+      },
+      "groups": "Good, bad and the six single ones, at three horizons, each asked twice: does buying pay after its cost, does the stock fall behind like stocks. One-sided p from t, corrected (Benjamini-Hochberg, 5%) together with every other p of the register. 'Holds up as a rise': also above its cost over like stocks and over SPY in both parts. 'Holds up as a fall': also below zero over both in both parts. Under 250 events or 24 months in a part: too few to tell.",
+      "multipleTesting": "One main question at t 3. 48 more in the whole-register correction.",
+      "weak": "Today's companies only: those that failed or were bought are missing, which makes bad turns look better than they were. 1,241 of 4,229 companies with figures have no stored price series on the board. Sector is today's. Sales and margin are read as filed for about 1,500 companies; when company-figures has filled there will be more, and a new entry may ask again on the companies not used here.",
+      "check": "Two programs written apart, the second from this entry's words alone by a reader that has not seen the first. On made-up markets with the answer known (nothing hidden; good turns that pay; bad turns that fall; all of it gone at the entry's open) both give the same events, gains, t and words. On real data they are laid side by side over events and like stocks before the one scoring.",
+      "runs": "Once: EARN7_GO=yes scripts/earn7-turns.mjs score. A second run is refused.",
+      "display": "The page 'Company documents' keeps saying that nothing was tested until this has run. Then it says the answer in one line, whatever it is. No score, no BUY.",
+      "kill": "A changed definition is a new dated entry. Nothing found: the page says so, and no further cut of these same events is tried.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-earn7-do-turns-pay'.",
+      "entered": "2026-12-31 by the earn7 builder."
     }
   ]
 }
