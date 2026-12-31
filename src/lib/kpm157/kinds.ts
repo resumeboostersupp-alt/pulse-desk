@@ -34,7 +34,7 @@ export const CLOSED = {
   gamesNotPassed: { name: "Hockey bets of other kinds", why: "Our chance for this kind was not honest enough on past seasons.", entries: ["2026-12-30-algo29-score-chance-history", "2026-12-30-algo29-before-start-history"] },
   boardBuys: { name: "BUYs on the boards", why: "Their test says that the page names no amount for them. They stay on the boards.", entries: ["2026-12-14-bets5-verdict-forward", "2026-12-19-bets6-ladder-forward"] },
   leans: { name: "Leans in Best bets", why: "Their test says that no order or amount is named.", entries: ["2026-12-12-bet-outside-view-forward", "2026-12-30-kpm156-outside-view-v2-forward"] },
-  coins: { name: "Coins", why: "We have no chance of our own for them yet.", entries: [] },
+  coins: { name: "Coins", why: "Our own chance for them is new and still being checked. Cards for them come next.", entries: [] },
 } as const;
 export type ClosedKind = keyof typeof CLOSED;
 
