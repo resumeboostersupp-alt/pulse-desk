@@ -9,6 +9,7 @@ import { readSwitch } from "@/lib/kpm156/reading.server";
 import { easyApart, isOld, laterQuotes, nearOf, ONE_ID, oneList, SAME_PLACE, wanted, type Added, type Quote, type Quotes } from "@/lib/kpm164/one-row";
 import { NEWER_ID, NEWER_SWITCH_KEY, oldBySource, ownForOld, withSwitch } from "@/lib/kpm170/newer.server";
 import { keepNames, placeReads, withSpare } from "@/lib/kpm173/places.server";
+import { legsBySet } from "@/lib/kpm182/sets";
 import { spareOf, type Spare, type ViewNow } from "@/lib/kpm173/spare";
 import { checkPairs, pairId } from "@/lib/pair-check.server";
 import { openPicks, shutNow, type ShutStore } from "@/lib/shut-markets";
@@ -78,6 +79,7 @@ export async function addedFor(sql: Sql, part: BestBetsPart, heard: Heard, reads
     if (near != null) added.near[r.key] = near;
   }
   for (const l of heard.locks) if (l.kind === "cross" && l.pair) added.sets[`lock-in:set:${l.kind}:${l.title}`] = { ...l.pair, yesOn: l.yesOn ?? null };
+  added.setListings = legsBySet(heard.locks, new Set(part.rows.map((r) => r.key)));
   added.quotes = await newestQuotes(sql, wanted(part, added), reads);
   // kpm170: kept whether its switch is on or not, so that the counts can be read first; withSwitch() takes it off again.
   added.newer = await ownForOld(sql, all, now);
