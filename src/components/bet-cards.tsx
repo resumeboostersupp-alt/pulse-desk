@@ -21,7 +21,7 @@ import { BOOK_KEY, dayAmounts, mergeBooks, readBook, shownToday, type DayBook } 
 import { coinPage } from "@/lib/card1/words";
 import type { CardsView } from "@/lib/kpm157/store.server";
 import { ABOUT, buyWords, lookLine, lookTitle, oneOpen, soonestFirst } from "@/lib/card11/look";
-import { asOf, clockGap, FIRST, isOpen, noneWords, oneWords, openByEnd, rowOf, titleOf, toLeave, LOOK, WHY_NONE } from "@/lib/card29/list";
+import { asOf, clockGap, elsewhereWords, firstWords, isOpen, noneWords, oneWords, openByEnd, rowOf, titleOf, toLeave, LOOK, WHY_NONE } from "@/lib/card29/list";
 import { FOLD_FROM } from "@/lib/card29/owner";
 import { WhenKnow } from "@/components/when-know";
 import { closedCard, FOOT, HELP, moreOf, NOTHING, TITLE, usd } from "@/lib/kpm157/words";
@@ -76,7 +76,7 @@ function OneList({ open, leave, amounts, now, go }: { open: readonly Card[]; lea
   const buy = buyWords(open), rows = [...open, ...leave.slice(0, LOOK.leaveShown)], more = leave.length - LOOK.leaveShown;
   return (
     <div className="space-y-2 text-sm" data-one-look="" data-one-list="">
-      <p className="text-muted">{FIRST}</p>
+      <p className="text-muted">{firstWords(open)}</p>
       <h3 className="font-medium">{rows.length > 1 ? titleOf(open.length, leave.length) : oneWords(open[0], now)}</h3>
       {rows.length > 1 && <ul className="divide-y divide-border rounded-xl border border-border">
         {rows.map((c) => { const r = rowOf(c, now, c.state === "BET" ? (amounts?.get(c.key) ?? null) : null), id = anchorOf(c); return (
@@ -93,7 +93,7 @@ function OneList({ open, leave, amounts, now, go }: { open: readonly Card[]; lea
           </li>
         ); })}
       </ul>}
-      {more > 0 && <p className="text-muted">{more} more to leave alone {more === 1 ? "stands" : "stand"} under "Shown earlier".</p>}
+      {more > 0 && <p className="text-muted">{more} more not to pick now {more === 1 ? "stands" : "stand"} under "Shown earlier".</p>}
       {buy && <p>{buy}</p>}
     </div>
   );
@@ -250,7 +250,7 @@ export function BetCardsPart({ view, venue, now, foldFrom = FOLD_FROM }: { view:
         {list.length ? (folded ? <Fold summary={`The ${list.length} cards`} open={folds.cards} onToggle={(v) => setFolds((f) => ({ ...f, cards: v }))}>{cardList}</Fold> : cardList) : look && !(big && here.length) ? (
           <div className="space-y-2 text-sm" data-bet-cards-none="">
             <p className="font-medium">{noneWords(look)}</p>
-            {elsewhere > 0 && <p className="text-muted">{`No card here. There ${elsewhere === 1 ? "is 1" : `are ${elsewhere}`} on ${other}.`}</p>}
+            {elsewhere > 0 && <p className="text-muted">{elsewhereWords(elsewhere, other)}</p>}
             {elsewhere === 0 && view.why && <Fold summary={WHY_NONE}><p className="text-muted">{view.why}</p></Fold>}
           </div>
         ) : (
