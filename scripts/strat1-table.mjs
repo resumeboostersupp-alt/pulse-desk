@@ -12,7 +12,7 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url)), read = (p) => JSON.
 /** Tests registered after the fairness audit of 2026-12-29 and priced on the shared bench or against like stocks. Their own files say what they could not see. */
 export const FAIR_SINCE = new Set(["2026-12-30-rise3-after-results", "2026-12-30-rise4-after-company-news", "2026-12-30-sig25-faulty-ones-again"]);
 /** algo29: a chance for a running game that held up against two plain opponents on seasons kept aside; it says nothing about a price. */
-export const NO_PRICE_SINCE = new Set(["2026-12-30-algo29-score-chance-history", "2026-12-30-algo29-before-start-history", /* kpm158: a coin's chance against a plain curve on its own past prices */ "2026-12-30-kpm158-coins-own-chance-history", /* card7: an NBA chance against two plain ones */ "2026-12-31-card7-nba-before-start-history"]);
+export const NO_PRICE_SINCE = new Set(["2026-12-30-algo29-score-chance-history", "2026-12-30-algo29-before-start-history", /* kpm158: a coin's chance against a plain curve on its own past prices */ "2026-12-30-kpm158-coins-own-chance-history", /* card7: an NBA chance against two plain ones */ "2026-12-31-card7-nba-before-start-history", /* card10: a baseball chance against the plain share; one kind of three passed */ "2026-12-31-card10-mlb-before-start-history"]);
 /** A batch whose questions belong to different strategies: the strategy names its own part ("part": "Q1") and gets that part's verdict. */
 export const PARTS = { "2026-12-30-strat2-bond-batch": (part) => ({ "did not pass": "fair", "too few to tell": "unfair", passed: "fragile" })[bondVerdict(part)] };
 export const WORDS = {

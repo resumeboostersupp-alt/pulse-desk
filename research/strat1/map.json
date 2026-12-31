@@ -1,6 +1,6 @@
 {
- "upTo": "2026-12-31-algo34-price-after-buy-counts",
- "onTheMap": 382,
+ "upTo": "2026-12-31-card10-mlb-cards-rule",
+ "onTheMap": 384,
  "markets": [
   {
    "id": "large",
@@ -4662,11 +4662,11 @@
    "unused": "New games only. The seasons on file have been used by the NFL model.",
    "next": "Live records run on every part. Wait for a season's worth.",
    "count": {
-    "size": 6,
+    "size": 7,
     "fair": 19,
     "fragile": 2,
     "unfair": 9,
-    "live": 68,
+    "live": 69,
     "notrun": 6
    },
    "strategies": [
@@ -5190,6 +5190,16 @@
     ],
     [
      "2026-12-31-card8-nfl-before-start-forward",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-31-card10-mlb-before-start-history",
+     "size",
+     "Our own forecast against the price"
+    ],
+    [
+     "2026-12-31-card10-mlb-before-start-forward",
      "live",
      "Our own forecast against the price"
     ],
