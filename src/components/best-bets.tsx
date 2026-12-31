@@ -29,6 +29,7 @@ import { Terms } from "@/components/plain/term";
 import { plainBestBet } from "@/lib/plain/say-b";
 import { trustBadgeOfState } from "@/lib/plain/trust";
 import { faceOf, RECORD_LINE } from "@/lib/kpm164/words";
+import { easyFace, easyShort } from "@/lib/card20/best-words";
 import { countLine, JUMP_LINE, LOSE_ALL, ORDER_LINE, SHARE_LINE, shortOf } from "@/lib/kpm170/short";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
@@ -148,8 +149,8 @@ const plainOf = (r: BestBet) =>
   plainBestBet({ name: r.name, side: r.leg.side, venue: VENUE[r.leg.venue], cost: r.cost, second: r.second ? { venue: VENUE[r.second.venue], side: r.second.side } : null, implied: r.implied ?? null, reasonLabel: r.reason.label, reasonSentence: r.reason.sentence, reasonWhat: REASON_WHAT[r.reason.type], badge: r.tested.badge, record: r.tested.record, testId: r.tested.testId, stale: r.stale, set: r.setLegs.length ? { outlay: r.cost, pays: r.cost + (r.payoff.perShare ?? 0) } : null });
 
 /** kpm164: what to pick, where and at what price, the most to pay, why, and how sure we are, in easy words. */
-function Face({ r, now }: { r: BestBet; now: number }) {
-  const f = faceOf(r, now);
+function Face({ r, now, easy }: { r: BestBet; now: number; easy?: boolean }) {
+  const f = easy ? easyFace(r, now) : faceOf(r, now);
   if (!f) return null;
   return (
     <div data-one-row={r.one!.limit.is}>
@@ -167,8 +168,8 @@ function Face({ r, now }: { r: BestBet; now: number }) {
 }
 
 /** kpm170: a row told short: the bet, where, the most to pay and one word on how sure; a tap opens the rest under it. */
-function ShortRow({ r, now, ranks, onOpen }: { r: BestBet; now: number; ranks: ReadonlyMap<string, number>; onOpen: () => void }) {
-  const s = shortOf(r, now, ranks)!, wait = rowWaitWords(r, now);
+function ShortRow({ r, now, ranks, easy, onOpen }: { r: BestBet; now: number; easy?: boolean; ranks: ReadonlyMap<string, number>; onOpen: () => void }) {
+  const s = (easy ? easyShort : shortOf)(r, now, ranks)!, wait = rowWaitWords(r, now, easy);
   return (
     <li className="border-t border-border first:border-t-0">
       <details data-row="">
@@ -192,7 +193,7 @@ function ShortRow({ r, now, ranks, onOpen }: { r: BestBet; now: number; ranks: R
           {wait ? <span className="block text-xs" data-wait="" suppressHydrationWarning>{wait}</span> : null}
         </summary>
         <div className="px-4 pb-3">
-          <Face r={r} now={now} />
+          <Face r={r} now={now} easy={easy} />
           <div className="detail-only mt-1 space-y-1">
             <RowBody r={r} />
           </div>
@@ -364,7 +365,7 @@ export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
             <section key={g.eventKey} aria-label={g.title} className="border-t border-border">
               <h3 className="bg-surface-2 px-4 py-1.5 text-sm font-semibold leading-snug">{g.title}</h3>
               <ol>
-                {g.rows.map((r) => (r.one ? <ShortRow key={r.key} r={r} now={now} ranks={ranks} onOpen={() => setOpen(r.key)} /> : <Row key={r.key} r={r} now={now} onOpen={() => setOpen(r.key)} />))}
+                {g.rows.map((r) => (r.one ? <ShortRow key={r.key} r={r} now={now} ranks={ranks} easy={part.easy} onOpen={() => setOpen(r.key)} /> : <Row key={r.key} r={r} now={now} onOpen={() => setOpen(r.key)} />))}
               </ol>
             </section>
           ))}
@@ -419,14 +420,14 @@ export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
 }
 
 /** kpm170: the three rows on Today in the same easy words, each with the most to pay. */
-function TodayShort({ rows, top, now }: { rows: BestBet[]; top: BestBet[]; now: number }) {
+function TodayShort({ rows, top, now, easy }: { rows: BestBet[]; top: BestBet[]; now: number; easy?: boolean }) {
   const ranks = new Map(rows.map((r) => [r.key, r.rank]));
   return (
     <div data-today-short="">
       <p className="text-xs"><span className="font-semibold">{LOSE_ALL}</span> <span suppressHydrationWarning>{countLine(rows, now)}</span></p>
       <ul>
         {top.map((r) => {
-          const s = shortOf(r, now, ranks)!;
+          const s = (easy ? easyShort : shortOf)(r, now, ranks)!;
           return (
             <li key={r.key} className="py-1" suppressHydrationWarning>
               <span className="num text-muted">#{r.rank}</span> {r.eventTitle}{/[?.!]$/.test(r.eventTitle) ? "" : ":"} <strong>{s.pick}</strong>
@@ -446,7 +447,7 @@ export function BestBetsToday({ part: kept }: { part: BestBetsPart | undefined }
   const part = kept ? shownBest(kept, now).part : undefined;
   if (!part) return <p className="text-muted">The best-bets list has not been worked out yet.</p>;
   const top = part.rows.slice(0, 3);
-  if (part.one && top.length) return <TodayShort rows={part.rows} top={top} now={now} />;
+  if (part.one && top.length) return <TodayShort rows={part.rows} top={top} now={now} easy={part.easy} />;
   return (
     <>
       <p className="text-xs text-muted">{part.header.lockIns === 0 ? "No true lock-in right now" : `${part.header.lockIns} true ${part.header.lockIns === 1 ? "lock-in" : "lock-ins"}`} · {part.header.outsideGaps} outside-view {part.header.outsideGaps === 1 ? "gap" : "gaps"} beyond cost · {part.header.modelFlags} model {part.header.modelFlags === 1 ? "flag" : "flags"} · {part.header.setAside} set aside</p>

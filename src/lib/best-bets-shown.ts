@@ -6,7 +6,7 @@
 // written from it and its tests do not read this file. Pure.
 import { MAX_COMPARE_AGE_MIN, notCompared, quoteMinutes, tooOldToCompare, type QuoteLeg } from "./quote-age.ts";
 import { agoWords, payoff, staleLine, type BestBet, type BestBetsPart, type Leg } from "./best-bets.ts";
-import { isLong, longLast, waitWords, type Wait } from "./card3/wait.ts";
+import { isLong, longLast, waitWords, waitWordsEasy, type Wait } from "./card3/wait.ts";
 import { ORDER_SHARES, realCost, realCostWords } from "./real-cost.ts";
 
 export type AgedRow = { key: string; name: string; label: string; why: string; /** Its exchange said a leg is not trading. */ closed?: boolean };
@@ -18,9 +18,11 @@ export function waitOfRow(r: BestBet): Wait | undefined {
   return { until: r.setLegs.length ? (r.tiedUntil ?? null) : r.closesAt };
 }
 /** "$100 becomes about $100.90 ..." on a lock-in; null on every other row. */
-export function rowWaitWords(r: BestBet, now: number): string | null {
+export function rowWaitWords(r: BestBet, now: number, easy = false): string | null {
   const w = waitOfRow(r), sizes = [r.leg.size, r.second?.size].filter((x): x is number => x != null && x > 0);
-  return w ? waitWords(r.payoff.pct, w, now, r.setLegs.length ? r.cost : sizes.length ? Math.min(...sizes) * r.cost : null) : null;
+  if (!w) return null;
+  const fits = r.setLegs.length ? r.cost : sizes.length ? Math.min(...sizes) * r.cost : null;
+  return easy ? waitWordsEasy(r.payoff.pct, w, now, fits, r.second || r.key.startsWith("lock-in:set:cross:") ? "both sites" : "whole set") : waitWords(r.payoff.pct, w, now, fits);
 }
 /** card3 (register 2026-12-31-card3-long-waits-last): the rows as a visitor sees them, long waits last, each in a group of its own so that no other row of the same question pulls it up. */
 export function shownOrder(rows: readonly BestBet[], now: number): BestBet[] {

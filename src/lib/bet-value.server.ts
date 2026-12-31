@@ -441,7 +441,7 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timi
   const subjects = new Map<string, number>();
   for (const c of all) subjects.set(c.subject, (subjects.get(c.subject) ?? 0) + 1);
   const inScope = subject ? all.filter((c) => c.subject === subject) : all;
-  const [vb, stored, counts, ctx] = await Promise.all([vbP, storedP, countsP, ctxP]);
+  const [vb, stored, counts, ctx, easy] = await Promise.all([vbP, storedP, countsP, ctxP, import("@/lib/card20/easy.server").then((m) => m.easyOn(sql)).catch(() => false)]);
   const sort = (vb.VIEW_SORTS as readonly string[]).includes(String(q.sort)) ? (q.sort as import("@/lib/bet-outside/view-board").ViewSort) : "default";
   const filter = { view: q.hasView === true, media: q.hasMedia === true, beyond: q.beyond === true };
   const viewSummary = vb.summarise(inScope.map((c) => c.key), stored);
@@ -450,7 +450,7 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timi
   const inCoverage = coverage ? inScope.filter((c) => (coverage === "few" ? n(c) < 3 : n(c) >= 3)) : inScope;
   const sorted = vb.sortCards(filter.view || filter.media || filter.beyond ? inCoverage.filter((c) => vb.passes(stored.get(c.key), filter)) : inCoverage, stored, sort);
   at = Date.now();
-  const verdictOf = cardVerdicts(inScope, rows, withWaits(rows, boardVerdicts(s, ctx, now)));
+  const verdictOf = cardVerdicts(inScope, rows, withWaits(rows, boardVerdicts(s, ctx, now), easy));
   if (timings) timings["verdicts (no query)"] = Date.now() - at;
   const isBuy = (c: { key: string }) => (verdictOf.get(c.key)?.call ?? "NO BET") !== "NO BET";
   const betsOn = q.bets === true;
