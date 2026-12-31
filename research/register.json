@@ -22196,6 +22196,69 @@
       "display": "With the switch on: the lowered amounts, one line that all cards share one made-up $100, and what made-up winters did to it. The closed card keeps its four short lines.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card18-practice-size-seasons'.",
       "entered": "2026-12-31 by the card18 builder."
+    },
+    {
+      "id": "2026-12-31-wx1-weather-high-source-forward",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T12:52Z",
+      "family": "card13-2026-12-31",
+      "strategyMap": [
+        [
+          "OWN",
+          "w",
+          "score"
+        ]
+      ],
+      "planItem": "wx1 brief, item 3: the live record of the weather chance 'wx-card-v1' for questions whose rule names The Weather Company. Entered alone, before the code of its reader and before any row.",
+      "expected": "Written first. PASS 47%. Honest by its tenths 65%; better than the plain one 70%, as in 2026-12-31-card13-weather-high-forward, since the chance is the same. That the two sources agree on at least 97 of 100 city days: 93%. High chances were too sure on the past days, on few rows, and that is expected again.",
+      "claim": "For the day's high in seven cities, on questions that The Weather Company decides, the live 'wx-card-v1' is honest and better than the plain mean of the same three forecasts moved by the whole average miss of 21 days.",
+      "why": "2026-12-31-card13-weather-high-forward takes a range only when its rule names the National Weather Service's daily climate report. In the stored copies of the listings of 30 December 2026 no daily-high rule of these seven cities does: each reads 'according to The Weather Company'. So that record would stay empty. It was switched on at 2026-12-31T09:01Z, its first hours are 01:00 to 05:00 UTC on 1 January 2027, and it has written no row before this entry. Its words, rows, bar, day and verdict stay as they are: a question that still names the old report goes to it and never here.",
+      "whatIsKnownOfTheSource": [
+        "The place in the new rule is written with the code of the National Weather Service's own daily climate report (CLINYC for Central Park, New York), so it is probably the same reading passed on. That is ASSUMED and has not been shown.",
+        "The oldest stored copy in which a question on a daily high names The Weather Company is of 13 December 2026. On which day the rule changed is not known here.",
+        "In five of the seven cities, on 2,493 of 2,494 city days from 19 May 2025 to 30 September 2026, the official reading fitted how the exchange settled (research/weather-cli-equivalence.json). That file does not say which source each day's rule named, so it is not a proof for the new one.",
+        "Of 1 October to 29 November 2026 no copy is kept here. Later days are held by open tests until 2027-12-31 (2026-12-29-algo20-open-test-contracts-rule)."
+      ],
+      "same": "The frozen figures of 'wx-card-v1' (src/lib/card13/fit.ts), the inputs and their ages, the plain version beside it, the hours, once a city and day, and that a row is never changed: all as in 2026-12-31-card13-weather-high-forward.",
+      "rows": {
+        "version": "'wx-card-v1-twc' in the table weather_chances: the chance of 'wx-card-v1', only the reader of the rule is new.",
+        "rule": "A question is taken only when its whole stored rule is, word for word: 'If the maximum temperature recorded at PLACE (CODE) for MON D, YYYY, is RANGE° fahrenheit according to The Weather Company, then the market resolves to Yes.' RANGE is 'between A-B', 'less than A' or 'greater than A'. Date, label and ticker must agree with it. Anything else: no chance.",
+        "places": {
+          "KAUS": "Austin (CLIAUS)",
+          "KMDW": "Chicago (CLIMDW)",
+          "KDEN": "Denver (CLIDEN)",
+          "KLAX": "Los Angeles (CLILAX)",
+          "KMIA": "Miami (CLIMIA)",
+          "KNYC": "New York City (CLINYC)",
+          "KPHL": "Philadelphia (CLIPHL)"
+        },
+        "twoSources": "If the readable questions of one city's day name both sources, that city gets no chance that day.",
+        "what": "As the older record, and the source the rule named."
+      },
+      "clean": "No price enters the chance. No result, reading or miss of a held day was looked for or used. One search of old notes printed six lines of a published check (research/audit28/audit.md) that hold the readings of six graded weather questions of December; they were not looked at further and nothing here rests on them. No row, figure, word, switch or judge of a running entry is changed.",
+      "grading": "On how the exchange itself settled each question (bet_results), never on a reading of ours. So a difference between the two sources cannot give a wrong mark; it can only make our inputs worse.",
+      "test": "HONEST: rows in tenths by chance, no tenth with at least 200 rows off by more than 5 points. BETTER: the plain version's squared error less ours, mean over a city's day, the day as the group. SAME READING: over the city days with a final official reading in the site's own store, the share on which that reading fits every settled range of the row.",
+      "passRule": "Judged once on 2028-01-08: at least 500 city days on at least 100 days; honest; better with t at least 2 and above zero in both halves by day; and the same reading on at least 97 of 100 city days, from at least 100 that hold both. Fewer of either: too few to tell. Under 97 in 100: no pass, and the verdict says that the two sources differ. Anything else: did not pass.",
+      "whyNinetySeven": "2026-12-02-weather-forward-nbm voids itself when the climate report and the exchange differ on more than 3% of its days. The same line is used here.",
+      "judgeOn": "2028-01-08, once, on days up to 2027-12-15, as the older record. Open tests hold the same contracts until 2027-12-31.",
+      "heldBack": "Until that day only counts are shown: no result, no reading, no miss, and not the share of days on which the sources agree.",
+      "mustAlsoReport": [
+        "the tenths",
+        "the middle of the stored price beside ours: squared error of both",
+        "city days on which the two sources differ, by city",
+        "city days without a stored official reading"
+      ],
+      "meaning": "'Honest and better than our plain version' only. Never 'beats the price'.",
+      "cards": "2026-12-31-card13-weather-cards-forward names no source in its rule. Its cards stay off. If they are ever switched on, a card says who decides its bet and that we take the two readings to be the same.",
+      "switch": "The switch of the older record. No new table, request or price read.",
+      "storage": "The older record's: a city's day has one row, here or there, so still at most 7 rows a day; kept until 90 days after the judge's day.",
+      "multipleTesting": "One entry in the whole-register count.",
+      "kill": "A change of an input, a figure, the hours, a bar, a day or the words accepted is a new version with a new entry.",
+      "unchanged": "Every running entry, record, judge, bar, day and verdict.",
+      "judge": "src/lib/card13/judge.server.ts, called by /api/jobs?mode=looks",
+      "display": "Nowhere but through a card of 2026-12-31-card13-weather-cards-forward.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-wx1-weather-high-source-forward'.",
+      "entered": "2026-12-31 by the wx1 builder, alone in its commit with its test-ledger line."
     }
   ]
 }
