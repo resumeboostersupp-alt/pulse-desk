@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Why few companies show a warning sentence",
+    changes: [
+      { kind: "data", text: "We found out why few companies show a sentence on doubt or weak checks: many older reports are still to be read, and the companies on our lists write such sentences less often than small ones. That part stays off until more is read." },
+      { kind: "model", text: "A program that reads if a company calls another one its customer, supplier, partner or rival, and if things between them got better or worse, is written. It is not tested yet and shows nowhere." },
+      { kind: "feature", text: "The site can keep the few sentences of each new report that name another listed company. It is off for now, and shows nowhere before a test in April 2027." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "A morning forecast for temperature bets, tested and not used",
     changes: [
       { kind: "model", text: "We tested a new temperature chance made from a government forecast of the same morning. On 4,022 past city days it was no closer than the one we have, so we did not use it." },
