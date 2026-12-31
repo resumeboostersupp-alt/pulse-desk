@@ -4,7 +4,7 @@ import { setSwitch } from "../history/switches.ts";
 import { writePacks } from "../screener-every.server.ts";
 import { migratedDb } from "../test-pglite.ts";
 import { sent4Count } from "./count-results.ts";
-import { CREDIT, fearReading, fundingReading, lineOf, MARKETS, NO_SIGNAL, NOT_HELD, positionReading, RULE_SAID, shareSaid, TITLE, type Market } from "./lines.ts";
+import { CREDIT, fearReading, fundingReading, lineOf, MARKETS, MOVE_SAID, NO_SIGNAL, NOT_HELD, positionReading, RULE_SAID, shareSaid, TITLE, type Market } from "./lines.ts";
 import { buildLines, pageLines } from "./lines.server.ts";
 import type { DayValue } from "./rule.ts";
 
@@ -50,7 +50,7 @@ test("sent4: every market is one line, its share comes from the count, and no wo
   }
   assert.match(shareSaid(market("corn")), /mostly/);
   assert.match(shareSaid(market("oil")), /partly/);
-  assert.match(shareSaid(market("bonds")), /not counted yet/);
+  assert.match(shareSaid(market("bonds")), /not yet counted/);
   assert.equal(Object.values(sent4Count.forward).some((f) => f.open), false);
 });
 
@@ -90,5 +90,5 @@ if (process.env.SENT4_PRINT) {
   const ls = MARKETS.map((m, i) => lineOf(m, { date: day(m.kind === "positions" ? 2 : 1), place: p[i] ?? null, net: i % 2 ? 1 : -1 }, daily(60, (b) => 100 + b * ((i % 3) - 1) * 0.2), NOW));
   const say = (l: (typeof ls)[number]) => `* ${l.said} [${l.age}]\n    ${l.how}\n    ${l.before}`;
   const odd = ls.filter((l) => l.step === "more" || l.step === "less"), same = ls.filter((l) => l.step === "usual");
-  console.log([TITLE, NO_SIGNAL, "", `Not as usual (${odd.length} of ${odd.length + same.length})`, ...odd.map(say), "", `About as usual (${same.length})`, ...same.map(say), "", "What we cannot say, and where this comes from", ...ls.filter((l) => !l.step).map((l) => l.said), NOT_HELD, RULE_SAID, CREDIT].join("\n"));
+  console.log([TITLE, NO_SIGNAL, RULE_SAID, "", `Not as usual (${odd.length} of ${odd.length + same.length})`, ...odd.map(say), "", `About as usual (${same.length})`, ...same.map(say), "", "What we cannot say, and where this comes from", ...ls.filter((l) => !l.step).map((l) => l.said), NOT_HELD, MOVE_SAID, CREDIT].join("\n"));
 }

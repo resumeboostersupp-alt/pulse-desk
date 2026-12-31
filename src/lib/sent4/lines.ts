@@ -74,9 +74,9 @@ const ago = (n: number) => (n <= 0 ? "today" : n === 1 ? "1 day ago" : `${n} day
 
 export function shareSaid(m: Market): string {
   const share = sent4Count.rows.find((r) => r.market === m.count)?.share;
-  if (share == null) return "How much of this reading only follows the price is not counted yet.";
+  if (share == null) return "We have not yet counted how much of this reading is only the price move.";
   const much = share >= 50 ? "mostly" : share >= 25 ? "partly" : "only a little";
-  return `This reading is ${much} the price move: in past years about ${Math.round(share)} in 100 of its ups and downs went with earlier price moves.`;
+  return `Readings like this are ${much} about the price itself: in past years, earlier price moves went with about ${Math.round(share)} in 100 of their ups and downs.`;
 }
 function sentence(m: Market, s: Step): string {
   if (m.kind === "fear") return s === "usual" ? "Traders are about as nervous as usual about US stocks." : `Traders are ${s === "more" ? "more nervous" : "calmer"} than usual about US stocks.`;
@@ -86,12 +86,13 @@ function sentence(m: Market, s: Step): string {
 }
 /** "Higher than on 94 of every 100 days": a place in words, never 0 or 100. */
 function howSaid(m: Market, place: number, net: number | null): string {
+  const step = stepOf(place);
   const n = Math.min(99, Math.max(1, Math.round(place * 100))), low = n < 50, k = low ? 100 - n : n;
   const than = `${low ? "lower" : "higher"} than ${m.kind === "positions" ? "in" : "on"} ${k} of 100 ${m.kind === "positions" ? "weeks" : "days"}`;
-  if (m.kind === "fear") return `The price of protection against a fall was ${than} of the past three years.`;
+  if (m.kind === "fear") return `What traders pay to insure against a fall was ${than} of the past three years.`;
   if (m.kind === "funding") return `What they paid over the last 7 days was ${than} of the past year.`;
-  const side = net == null || net === 0 ? "" : ` They hold more bets on a ${net > 0 ? "rise" : "fall"} than on a ${net > 0 ? "fall" : "rise"}.`;
-  return `Bets on a rise minus bets on a fall: ${than} of the past three years.${side}${m.paired ? " Much of this is one half of another trade, so it says little about what they expect." : ""}`;
+  const side = net == null || net === 0 ? "" : ` ${(step === "more" && net < 0) || (step === "less" && net > 0) ? "That is against their own past: they still" : "They"} hold more bets on a ${net > 0 ? "rise" : "fall"} than on a ${net > 0 ? "fall" : "rise"}.`;
+  return `Their bets on a rise, set against their bets on a fall, stood ${than} of the past three years.${side}${m.paired ? " Futures are contracts on a later price. Funds often hold these against something else they own, so this says little about what they expect." : ""}`;
 }
 export function lineOf(m: Market, r: Reading | null, closes: readonly DayValue[], now: number): Line {
   const none = (why: string, date: string | null = null): Line => ({ id: m.id, kind: m.kind, name: m.name, step: null, said: `${m.name[0]!.toUpperCase()}${m.name.slice(1)}: ${why}`, how: "", before: "", date, age: null, place: null, move: null });
@@ -108,7 +109,8 @@ export function lineOf(m: Market, r: Reading | null, closes: readonly DayValue[]
 }
 
 export const TITLE = "Fear and big traders' bets, market by market";
-export const NO_SIGNAL = "This is not a reason to buy or sell. In our tests on past prices, readings like these did not tell us what comes next: fear gauges passed 1 check of 36, about what luck gives, and tests of futures positions and of what coin traders pay gave nothing we could use.";
+export const NO_SIGNAL = "This is not a reason to buy or sell. In our tests on past prices, readings like these did not tell us what comes next: fear gauges passed 1 test of 36, about as many as luck alone gives, and tests of futures positions and of what coin traders pay gave nothing we could use.";
 export const NOT_HELD = "No reading for parts of the US stock market (such as banks or energy), and no fear gauge for any market but US stocks: we do not store one. Money going into bitcoin funds and the fear gauge of coins are stored for 30 days only, too short to say what is usual.";
-export const RULE_SAID = "More or less than usual means above or below nine in ten of the earlier readings. That mark was set before we looked. The four weeks before end on the day of the reading; nothing after it is used.";
-export const CREDIT = "Big funds' futures: US Commodity Futures Trading Commission, weekly reports, counted on a Tuesday and out on Friday. Fear in US stocks: the Cboe Volatility Index (VIX), through Yahoo Finance. Coin payments: Deribit perpetual futures. For bonds, the dollar index, metals, energy and crops the price is that of a listed fund that holds them.";
+export const RULE_SAID = "\"More\" or \"less\" than usual means higher or lower than at least 9 of every 10 earlier readings. We set that mark before we looked.";
+export const MOVE_SAID = "The four weeks before end on the day of the reading; nothing after it is used.";
+export const CREDIT = "Big funds' futures: US Commodity Futures Trading Commission, weekly reports, counted on a Tuesday and out on Friday. Fear in US stocks: the Cboe Volatility Index (VIX), through Yahoo Finance. What coin traders pay: Deribit, an exchange for coin futures. For bonds, the dollar index, metals, energy and crops we use the price of a fund that follows them.";
