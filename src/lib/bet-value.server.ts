@@ -212,7 +212,7 @@ export async function keptLocks(sql: Sql, now = Date.now()): Promise<KeptLock[]>
   }
   const gapsKept = gaps as { cross?: unknown; liveAt?: unknown } | null;
   for (const g of Array.isArray(gapsKept?.cross) ? (gapsKept.cross as Array<Record<string, unknown>>) : []) {
-    const live = g.live as { net?: unknown; yesAsk?: unknown; noCost?: unknown; fees?: unknown; walk?: { profit?: unknown; outlay?: unknown } | null; cash?: unknown } | null;
+    const live = g.live as { cheap?: unknown; net?: unknown; yesAsk?: unknown; noCost?: unknown; fees?: unknown; walk?: { profit?: unknown; outlay?: unknown } | null; cash?: unknown } | null;
     const net = num(live?.net);
     if (!live || net == null || net <= 0 || g.differs) continue;
     const k = g.kalshi as { event?: unknown; url?: unknown } | undefined;
@@ -220,7 +220,7 @@ export async function keptLocks(sql: Sql, now = Date.now()): Promise<KeptLock[]>
     const profit = num(live.walk?.profit) ?? net;
     const outlay = num(live.walk?.outlay) ?? (num(live.yesAsk) ?? 0) + (num(live.noCost) ?? 0) + (num(live.fees) ?? 0);
     const ids = g.ids as { kalshi?: unknown; polymarket?: unknown } | undefined;
-    out.push({ ...(ids?.kalshi && ids?.polymarket ? { pair: { kalshi: String(ids.kalshi), polymarket: String(ids.polymarket) } } : {}), kind: "cross", venue: "both", title: `${String(g.question ?? "")}${g.outcome ? `: ${String(g.outcome)}` : ""}`, legs: [{ event: String(k?.event ?? ""), url: String(k?.url ?? "") }, { event: String(p?.event ?? ""), url: String(p?.url ?? "") }], profit, outlay, checkedAt: String(gapsKept?.liveAt ?? ""), url: String(k?.url ?? ""), days: num(g.years) != null ? (num(g.years) as number) * 365 : null, cash: num(live.cash) });
+    out.push({ ...(ids?.kalshi && ids?.polymarket ? { pair: { kalshi: String(ids.kalshi), polymarket: String(ids.polymarket) } } : {}), ...(live.cheap === "kalshi" || live.cheap === "polymarket" ? { yesOn: live.cheap } : {}), kind: "cross", venue: "both", title: `${String(g.question ?? "")}${g.outcome ? `: ${String(g.outcome)}` : ""}`, legs: [{ event: String(k?.event ?? ""), url: String(k?.url ?? "") }, { event: String(p?.event ?? ""), url: String(p?.url ?? "") }], profit, outlay, checkedAt: String(gapsKept?.liveAt ?? ""), url: String(k?.url ?? ""), days: num(g.years) != null ? (num(g.years) as number) * 365 : null, cash: num(live.cash) });
   }
   const pairs = out.flatMap((l) => (l.pair ? [l.pair] : []));
   if (!pairs.length) return out;

@@ -77,7 +77,10 @@ export function shownBest(part: BestBetsPart, now: number): ShownBest {
     gone[k] = (gone[k] ?? 0) + 1;
   };
   const rows: BestBet[] = [];
-  for (const stored of part.rows) {
+  for (const kept of part.rows) {
+    // kpm164: a pair joined with the kept set of the same two bets: when a price is too old to compare, the set's own row stands in its place.
+    const legsOf = comparedLegs(kept), set = kept.one?.sets?.[0];
+    const stored = set && legsOf.length && tooOldToCompare(legsOf, now) ? { ...set, one: kept.one!.setOne } : kept;
     const r = atItsSize(stored, part.at, now);
     if (off.has(r.key)) {
       left.push({ key: r.key, name: r.name, label: r.reason.label, why: "", closed: true });

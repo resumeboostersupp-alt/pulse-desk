@@ -4,7 +4,7 @@
 // switch is on.
 import { rowWaitWords, shownOrder } from "@/lib/best-bets-shown";
 import type { Sql } from "@/lib/db";
-import type { BestBet, BestBetsPart } from "@/lib/best-bets";
+import type { BestBet, BestBetsPart, LockIn, PairIn } from "@/lib/best-bets";
 import { outsideView, weightOf } from "@/lib/bet-outside/outside-view";
 import { chanceB, type SourceB } from "@/lib/kpm156/newest-b";
 import { newestRows, PREDICTIT_KEY, refKey, TOGETHER_MIN, V2_ID, type LiveRef, type Newest, type PredictItFields } from "@/lib/kpm156/newest";
@@ -69,14 +69,19 @@ export async function makeView2(sql: Sql, now = Date.now(), opts: { dry?: boolea
   const marks: Mark[] = [];
   const day = new Date(now).toISOString().slice(0, 10);
   const others = new Map<string, { price: number | null; at: string | null } | null>();
+  // kpm164: heard while the list is made, for what is kept beside it; the list, its counts and its record do not read it.
+  const heard = { pairs: [] as readonly PairIn[], locks: [] as readonly LockIn[], twins: [] as Array<{ of: string; row: BestBet }>, views: new Map<string, { chance: number | null; low: number | null; high: number | null }>(), ours: new Map(bets.ranked.flatMap((r): Array<[string, number]> => (r.side && r.near != null ? [[`${r.venue}|${r.id}|${r.side}`, r.near]] : []))) };
   const made = await buildBest(sql, bets.ranked, now, {
     reads,
+    made: (x) => void Object.assign(heard, x),
+    twin: (x) => void heard.twins.push(x),
     pick: (rows, f, other) => {
       const there = other ? { price: other.price, at: other.seenAt } : null;
       others.set(`${f.venue}|${f.id}`, there);
       return newestRows(rows, { venue: f.venue, id: f.id, at: f.seenAt }, there, n);
     },
     seen: ({ f, rowsOne, picked, view, oldPair }) => {
+      heard.views.set(`${f.venue}|${f.id}`, { chance: view.chance, low: view.low, high: view.high });
       counts.outcomes++;
       if (!picked.rows.length) counts.notCounted++;
       else if (picked.noFresh) counts.noFresh++;
@@ -96,7 +101,8 @@ export async function makeView2(sql: Sql, now = Date.now(), opts: { dry?: boolea
   });
   // Every outside-view row of version 2 is untested until its own test has passed, whatever version 1's comes to.
   const recorded = first?.best?.records?.length ? withRecords(made, first.best.records as unknown as Parameters<typeof withRecords>[1]) : made;
-  const part: BestBetsPart = { ...recorded, rows: recorded.rows.map((r, i) => (r.reason.type === "outside-view" ? { ...r, lead: made.rows[i].lead, tested: { badge: "Untested" as const, testId: V2_ID, record: "Untested: this newer reading of the outside sources has its own forward test, and no result yet. The record below is of the older version." } } : r)) };
+  const untested = { badge: "Untested" as const, testId: V2_ID, record: "Untested: this newer reading of the outside sources has its own forward test, and no result yet. The record below is of the older version." };
+  const part: BestBetsPart = { ...recorded, rows: recorded.rows.map((r, i) => (r.reason.type === "outside-view" ? { ...r, lead: made.rows[i].lead, tested: untested } : r)) };
   const outsideRows = part.rows.filter((r) => r.reason.type === "outside-view");
   Object.assign(counts, { listed: outsideRows.length, listedTogether: outsideRows.filter((r) => !r.noFresh).length });
   counts.pairs.version2 = part.header.pairs;
@@ -115,6 +121,8 @@ export async function makeView2(sql: Sql, now = Date.now(), opts: { dry?: boolea
       }
     }
     judged = await judgeView2(sql, now).catch(() => null);
+    // kpm164: last, so that nothing in it can delay or stop what is written above; a failure leaves the page as it was.
+    await import("@/lib/kpm164/one.server").then(async (m) => m.keepAdded(sql, await m.addedFor(sql, part, { ...heard, twins: heard.twins.map((t) => ({ ...t, row: { ...t.row, tested: untested } })) }, reads, now))).catch(() => null);
   }
   const note = `outside view 2: ${counts.together} of ${counts.outcomes} outcomes have a chance and a price within ${TOGETHER_MIN} minutes; ${counts.listedTogether} of ${counts.listed} listed rows; ${counts.pairs.version2} matched questions against ${counts.pairs.version1} in version 1${wroteDay ? `; wrote ${wrote} rows for ${wroteDay}` : ""}`;
   return { ok: true, at, note, counts, differs: diff, wrote, day: wroteDay, judged };

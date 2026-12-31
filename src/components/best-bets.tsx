@@ -28,6 +28,7 @@ import { Plain } from "@/components/plain/plain";
 import { Terms } from "@/components/plain/term";
 import { plainBestBet } from "@/lib/plain/say-b";
 import { trustBadgeOfState } from "@/lib/plain/trust";
+import { faceOf, RECORD_LINE } from "@/lib/kpm164/words";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const cents = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(1)}¢`);
@@ -118,6 +119,8 @@ function RowBody({ r }: { r: BestBet }) {
         {r.said?.map((s) => <span key={s} className="block text-muted">{s}</span>)}
         {r.twins?.map((t) => <span key={t.id} className="block text-muted">Also listed on {VENUE[t.venue]}, set against the same outside figure: the same side costs <span className="num">{cents(t.cost)}</span> with its fee, quote {agoMin(quoteMinutes(t.quoteAt, Date.now()))}. The two rules may differ.</span>)}
       </p>
+      {r.one?.apart?.map((a) => <p key={a.full} className="text-xs text-muted">{a.full}</p>)}
+      {r.one?.sets?.map((s) => <p key={s.key} className="text-xs text-muted">The regular check found the same two bets, bought the same way round. {priceLine(s)}.</p>)}
       <p className="text-[13px]"><span className="font-semibold">Why:</span> {r.reason.sentence}</p>
       {r.setLegs.length > 0 && <p className="text-xs text-muted">The legs: {r.setLegs.join(" · ")}</p>}
       {r.also.map((a) => (
@@ -143,23 +146,44 @@ const CheapLeg = ({ r }: { r: BestBet }) => (r.setLegs.length ? null : <CheapYes
 const plainOf = (r: BestBet) =>
   plainBestBet({ name: r.name, side: r.leg.side, venue: VENUE[r.leg.venue], cost: r.cost, second: r.second ? { venue: VENUE[r.second.venue], side: r.second.side } : null, implied: r.implied ?? null, reasonLabel: r.reason.label, reasonSentence: r.reason.sentence, reasonWhat: REASON_WHAT[r.reason.type], badge: r.tested.badge, record: r.tested.record, testId: r.tested.testId, stale: r.stale, set: r.setLegs.length ? { outlay: r.cost, pays: r.cost + (r.payoff.perShare ?? 0) } : null });
 
+/** kpm164: what to pick, where and at what price, the most to pay, why, and how sure we are, in easy words. */
+function Face({ r, now }: { r: BestBet; now: number }) {
+  const f = faceOf(r, now);
+  if (!f) return null;
+  return (
+    <div data-one-row={r.one!.limit.is}>
+      <dl className="mt-1 space-y-1 text-sm" suppressHydrationWarning>
+        {f.lines.map((l) => (
+          <div key={l.label} className="sm:flex sm:gap-2">
+            <dt className="shrink-0 font-semibold sm:w-28">{l.label}</dt>
+            <dd className={l.label === "Pay at most" ? "font-medium" : ""} suppressHydrationWarning>{l.text}</dd>
+          </div>
+        ))}
+      </dl>
+      {f.apart.map((t) => <p key={t} className="mt-1 text-xs text-muted" data-apart="">{t}</p>)}
+    </div>
+  );
+}
+
 function Row({ r, now, onOpen }: { r: BestBet; now: number; onOpen: () => void }) {
   return (
     <li className="border-t border-border px-4 py-3 first:border-t-0">
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className="num text-muted">#{r.rank}</span>
-        <Pill tone={REASON_TONE[r.reason.type]} title={REASON_WHAT[r.reason.type]}>{r.reason.label}</Pill>
-        <strong>{r.lead}</strong>
-        <span className="font-medium">{r.outcome || (r.setLegs.length ? "the whole set" : "this question, yes or no")}</span>
+        <span className={r.one ? "detail-only" : undefined}><Pill tone={REASON_TONE[r.reason.type]} title={REASON_WHAT[r.reason.type]}>{r.reason.label}</Pill></span>
+        <strong className={r.one ? "detail-only" : undefined}>{r.lead}</strong>
+        <span className={r.one ? "font-semibold" : "font-medium"}>{r.outcome || (r.setLegs.length ? "the whole set" : "this question, yes or no")}</span>
         <span className="detail-only"><Pill tone={r.tested.badge === "Passed" ? "up" : r.tested.badge === "Did not pass" ? "down" : "muted"} dot title={r.tested.record}>{r.tested.badge}</Pill></span>
         <RuleMark clash={r.clash} />
-        {r.stale && <span className="rounded-full border border-warn/50 px-2 py-0.5 text-xs font-medium text-warn">stale quote</span>}
+        {r.stale && <span className={`${r.one ? "detail-only " : ""}rounded-full border border-warn/50 px-2 py-0.5 text-xs font-medium text-warn`}>stale quote</span>}
       </div>
       {/* Simple: what it says, what it means, how much to trust it, and what would make it wrong. Detailed: every line, as before. */}
-      <div className="simple-only mt-1 space-y-1">
-        <Plain line={plainOf(r)} compact />
-        <p className="text-xs"><span className="font-medium">What would make it wrong:</span> <Terms text={r.wrongIf} /></p>
-      </div>
+      {r.one ? <Face r={r} now={now} /> : (
+        <div className="simple-only mt-1 space-y-1">
+          <Plain line={plainOf(r)} compact />
+          <p className="text-xs"><span className="font-medium">What would make it wrong:</span> <Terms text={r.wrongIf} /></p>
+        </div>
+      )}
       <div className="detail-only mt-1 space-y-1">
         <RowBody r={r} />
       </div>
@@ -215,6 +239,8 @@ export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
     );
   }
   const h = part.header;
+  // kpm164: with one row a bet, the counts in our own terms are for the detailed reading; the easy reading starts at the rows.
+  const jargon = part.one ? " detail-only" : "";
   const old = shown.aged.filter((a) => !a.closed);
   const shut = shown.aged.filter((a) => a.closed);
   const groups = groupByEvent(shownBestRows(part.rows, all));
@@ -237,10 +263,11 @@ export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
       what={<>One ranked list across Kalshi and Polymarket. Every row is a single outcome named in full, the side and exchange with the best price after fees, and the reason it is here, built only from stored figures. Lock-ins that pay within 90 days first, then outcomes where outside sources differ from the price by more than it costs to act, then the site&apos;s own model flags, then plain price savings, and last the lock-ins that keep your money for longer. Every reason is untested until its registered test passes, and says so.</>}
     >
       <div className="px-4 pt-3">
-        <p className="text-sm font-medium">{h.line}</p>
-        {part.view === 2 ? <p className="mt-1 text-xs text-muted" data-view-two="">Untested. Each outside figure here is the newest one held, set against a price read within the hour; a row without one says so and comes lower. The record below is of the older version, which reads the day&apos;s first figure and is still kept each day.</p> : null}
+        <p className={`text-sm font-medium${jargon}`}>{h.line}</p>
+        {part.one ? <p className="mt-1 text-sm" data-one-list="">Kalshi and Polymarket are the two exchanges: the sites that sell these bets. Each row is one bet. If both exchanges have it, we show the one that costs less. A share pays $1 if the bet is right, and $0 if it is wrong. {RECORD_LINE}</p> : null}
+        {part.view === 2 ? <p className={`mt-1 text-xs text-muted${jargon}`} data-view-two="">Untested. Each outside figure here is the newest one held, set against a price read within the hour; a row without one says so and comes lower. The record below is of the older version, which reads the day&apos;s first figure and is still kept each day.</p> : null}
         {part.notCounted?.length ? <p className="mt-1 text-xs text-muted" data-not-counted="">{part.notCounted.length} more {part.notCounted.length === 1 ? "outcome has" : "outcomes have"} only an outside figure we do not count, mostly last trades that can be days old.</p> : null}
-        <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <dl className={`mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5${jargon}`}>
           {tiles.map(([k, n, title]) => (
             <div key={k} title={title} className="rounded-lg border border-border px-2 py-1.5">
               <dt className="text-xs text-muted">{k}</dt>
@@ -250,7 +277,7 @@ export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
         </dl>
         {part.rows.length > 0 && cheapOrderLine(part) ? <p className="mt-2 text-xs" data-cheap-order="">{cheapOrderLine(part)}</p> : null}
         {shown.long > 0 && <p className="mt-2 text-xs" data-long-waits="">{shown.long === 1 ? "1 lock-in keeps" : `${shown.long} lock-ins keep`} your money for more than 90 days for a small gain. {shown.long === 1 ? "It stands" : "They stand"} at the end of the list, with the gain a year.</p>}
-        <p className="mt-2 text-xs text-muted">
+        <p className={`mt-2 text-xs text-muted${jargon}`}>
           {h.pairs} matched {h.pairs === 1 ? "question" : "questions"} read; in {h.rawUnderDollar} of them Yes on one exchange plus No on the other adds to under $1 after both fees on paper{h.rawUnderDollar > 0 ? `, of which ${h.lockIns} ${h.lockIns === 1 ? "is a true lock-in" : "are true lock-ins"} once the rules, the books and the quotes' age are checked` : ""}.{h.belowNoise > 0 ? ` ${h.belowNoise} ${h.belowNoise === 1 ? "gap was" : "gaps were"} smaller than what the quotes' age can move, so ${h.belowNoise === 1 ? "it is" : "they are"} not listed.` : ""}{h.modelLeans > 0 ? ` ${h.modelLeans} model ${h.modelLeans === 1 ? "lean is" : "leans are"} listed under the flags: the reference leans that way but its own range reaches the price.` : ""}{h.divergences > 0 ? ` ${h.divergences} news-and-price ${h.divergences === 1 ? "divergence is" : "divergences are"} listed last, untested.` : ""} {h.quotesFrom ? `Quotes were read between ${et(h.quotesFrom)} and ${et(h.quotesTo)}; nothing is read from an exchange when you open this page, so check the exchange's own page before acting on any price.` : "No quote time is stored."}
         </p>
         {shut.length > 0 && <p className="mt-1 text-xs text-muted" data-not-trading="">{shut.length} more {shut.length === 1 ? "row is" : "rows are"} not listed, because the exchange says {shut.length === 1 ? "it is" : "they are"} not trading now: {shut.slice(0, 3).map((a) => a.name).join("; ")}{shut.length > 3 ? "; and others" : ""}.</p>}

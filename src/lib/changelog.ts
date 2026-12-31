@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Best bets: one row a bet, and the most to pay",
+    changes: [
+      { kind: "feature", text: "Each row of Best bets can now say, in plain words, what the bet is, where to look, the most to pay for a share, why it is there and how sure we are. Where our doubt is bigger than the gap at today's price, the row says so and keeps its place." },
+      { kind: "fix", text: "The same bet no longer takes two rows. When both exchanges have it under the same rules, you see the one that costs less after its fee, with the other price beside it. Bets that only look the same keep a row each and say why." },
+      { kind: "data", text: "Rows can use the newest price we already hold for a bet, and say how old it is. No exchange is asked more often for this." },
+      { kind: "data", text: "The lists we write down each day and check later stay exactly as they were. The page now says that they can differ from the rows you see. All of this is off until we switch it on." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Today's bets in one look, in plainer words",
     changes: [
       { kind: "feature", text: "\"What to bet on\" now starts with one line for each open card: what to pick, the most to pay and when it ends, the soonest first. A tap takes you to the card." },
