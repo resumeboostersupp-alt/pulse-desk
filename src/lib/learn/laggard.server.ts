@@ -11,8 +11,9 @@
 import type { Sql } from "../db.ts";
 import { sessionAfter } from "../signals/forward.ts";
 import { WORLD_SUFFIX } from "../marketstack.ts";
-import { WINDOW } from "./wl-model.ts";
+import { WINDOW, WL } from "./wl-model.ts";
 import * as G from "./laggard.ts";
+import { POOL_ID, companiesOnly, countsOf, type Pool } from "./laggard-companies.ts";
 
 export const RECORD_KEY = "learn2-laggard-record";
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
@@ -21,18 +22,21 @@ const foreign = (s: string) => { const m = /\.([A-Z]{4,5})$/.exec(s.toUpperCase(
 /** The page's read: the latest list's names, with the record beside it. */
 export type LaggardView = { registerId: string; version: string; day: string; at: string; eligible: number; names: number; symbols: string[] };
 export type LaggardRecordView = G.LiveRecord & { at: string; waiting: number; outcomes: G.ListOutcome[] };
-type ListDetail = { registerId: string; version: string; day: string; eligible: number; cols: string[]; rows: G.ListRow[]; placebo: G.ListRow[] };
+/** lag1: the rule a stored list was made by, with its counts. */
+type PoolNote = { registerId: string; before: number; companies: number; left: ReturnType<typeof countsOf> };
+type ListDetail = { registerId: string; version: string; day: string; eligible: number; cols: string[]; rows: G.ListRow[]; placebo: G.ListRow[]; pool: PoolNote };
+const noteOf = (p: Pool, before: number): PoolNote => ({ registerId: POOL_ID, before, companies: p.companies.length, left: countsOf(p.left) });
 
 /** The month's first stored SPY session, given SPY's stored days (closes_daily). */
 export function firstOfMonth(spyDays: readonly string[], month: string): string | null {
   return spyDays.map((d) => d.slice(0, 10)).filter((d) => d.startsWith(month)).sort()[0] ?? null;
 }
 
-/**
- * The list a session's closes give, from what was known at that close; writes nothing. The monthly job stores it once; the
- * map of BUYs that are likely laggards (buys4/surface-map.server.ts) reads it for a session with no list in force.
- */
-export async function listOf(sql: Sql, day: string, spyRows: ReadonlyArray<{ day: string; c: number }>, laggardModel: G.Frozen): Promise<{ rows: ReturnType<typeof G.liveRows>; got: ReturnType<typeof G.laggardList> }> {
+type Listed = { rows: ReturnType<typeof G.liveRows>; got: ReturnType<typeof G.laggardList> };
+type Inputs = { day: string; spy: { d: string[]; c: number[] }; series: Map<string, G.LiveSeries>; reported: Map<string, string>; industry: Map<string, string>; /** Enough history and trading, before the companies-only rule. */ candidates: string[]; pool: Pool };
+
+/** What a session's list is made from, as known at that close, with the companies among the candidates; writes nothing. */
+async function inputsOf(sql: Sql, day: string, spyRows: ReadonlyArray<{ day: string; c: number }>): Promise<Inputs> {
   const spy = { d: spyRows.map((r) => r.day.slice(0, 10)).filter((d) => d <= day), c: [] as number[] };
   spy.c = spyRows.filter((r) => r.day.slice(0, 10) <= day).map((r) => Number(r.c));
   const { loadUnion } = await import("../closes-daily.server.ts");
@@ -56,9 +60,58 @@ export async function listOf(sql: Sql, day: string, spyRows: ReadonlyArray<{ day
   const { listedStocks } = await import("../catalysts.server.ts");
   const { sectors } = await listedStocks();
   const industry = new Map([...sectors].filter(([, x]) => x.ind).map(([s, x]) => [s, x.ind]));
-  const rows = G.liveRows({ day, series, spy, reported, industry });
-  const got = G.laggardList(rows, { version: laggardModel.version, champion: laggardModel.champion, exMap: laggardModel.exMap });
-  return { rows, got };
+  // lag1 (register 2026-12-31-lag1-laggard-lists-companies-only): funds and the like go before anything is ranked.
+  const candidates = cand.filter((s) => (dvs.get(s)?.dv ?? 0) >= WL.minDollarVol);
+  const { readMaster } = await import("./laggard-companies.server.ts");
+  const pool = companiesOnly(day, candidates, await readMaster(sql, day, candidates), G.MIN_NAMES);
+  return { day, spy, series, reported, industry, candidates, pool };
+}
+
+/** The rows and the list of the named stocks alone: ranks, industry averages, the tenth and the 300 names all come from them. */
+function listFrom(inp: Inputs, symbols: readonly string[], m: G.Frozen): Listed {
+  const rows = G.liveRows({ ...inp, series: new Map(symbols.map((s) => [s, inp.series.get(s)!])) });
+  return { rows, got: G.laggardList(rows, { version: m.version, champion: m.champion, exMap: m.exMap }) };
+}
+
+/**
+ * The list a session's closes give, from what was known at that close; writes nothing. The monthly job stores it once; the
+ * map of BUYs that are likely laggards (buys4/surface-map.server.ts) reads it for a session with no list in force.
+ * lag1: companies only; `why` says why there can be no list that day (then rows are empty), and the caller tries again.
+ */
+export async function listOf(sql: Sql, day: string, spyRows: ReadonlyArray<{ day: string; c: number }>, laggardModel: G.Frozen): Promise<Listed & { why: string | null; pool: PoolNote }> {
+  const inp = await inputsOf(sql, day, spyRows), pool = noteOf(inp.pool, inp.candidates.length);
+  if (inp.pool.why) return { rows: [], got: null, why: inp.pool.why, pool };
+  return { ...listFrom(inp, inp.pool.companies, laggardModel), why: null, pool };
+}
+
+/**
+ * lag1: read-only counts for the newest session the monthly job could write (the one before the newest stored): the
+ * pool and the listed tenth with and without the companies-only rule. Counts and symbols; no price, no later close.
+ */
+export async function poolCounts(sql: Sql, opts: { model?: G.Frozen } = {}) {
+  const model = opts.model ?? ((await import("./laggard-model.ts")).laggardModel as G.Frozen | null);
+  if (!model) return { ok: false as const, note: "the frozen model lg-1 is not in this build yet" };
+  const spyRows = await sql<{ day: string; c: number }>`select day::text as day, close * adj_factor as c from closes_daily where symbol = 'SPY' and day > (select max(day) from closes_daily where symbol = 'SPY') - 430 order by day`;
+  if (spyRows.length < 2) return { ok: false as const, note: "no SPY close stored" };
+  const day = spyRows[spyRows.length - 2].day.slice(0, 10);
+  const inp = await inputsOf(sql, day, spyRows), { pool } = inp;
+  const before = listFrom(inp, inp.candidates, model), after = listFrom(inp, pool.companies, model);
+  const old = (before.got?.list ?? []).map((r) => r[0]), now = (after.got?.list ?? []).map((r) => r[0]);
+  const kind = new Map(Object.entries(pool.left).flatMap(([k, v]) => v!.map((s) => [s, k] as const)));
+  const byKind: Record<string, { pool: number; listed: number; examples: string[] }> = {};
+  for (const [k, v] of Object.entries(pool.left)) byKind[k] = { pool: v!.length, listed: 0, examples: v!.slice(0, 15) };
+  for (const s of old) if (kind.has(s)) byKind[kind.get(s)!].listed++;
+  const buys = new Set((await sql<{ symbol: string }>`select symbol from screener_rows where day = (select max(day) from screener_rows) and verdict in (1, 2) and kind in ('stock', 'adr')`).map((r) => r.symbol.replace(/\./g, "-")));
+  const onBuys = (xs: readonly string[]) => xs.filter((s) => buys.has(s.replace(/\./g, "-")));
+  const [kept] = await sql<{ lists: number; unmarked: number }>`select count(*)::int as lists, (count(*) filter (where coalesce(detail->'pool'->>'registerId', '') <> ${POOL_ID}))::int as unmarked from estimates where kind = ${G.LIST_KIND} and subject = 'stocks'`;
+  return {
+    ok: true as const, registerId: POOL_ID, day, sound: pool.why == null, why: pool.why,
+    stocks: { withHistoryAndTrading: pool.stocks, kindKnown: pool.stocksKnown },
+    pool: { before: before.rows.length, after: after.rows.length }, listed: { before: old.length, after: now.length, stay: now.filter((s) => old.includes(s)).length, leave: old.filter((s) => kind.has(s)).length },
+    byKind, joined: now.filter((s) => !old.includes(s)).slice(0, 400), olderBuysListed: { before: onBuys(old), after: onBuys(now) },
+    storedLists: { lists: Number(kept?.lists ?? 0), withoutThisRule: Number(kept?.unmarked ?? 0) },
+    note: "Counts and symbols only. Nothing is written and no later price is read.",
+  };
 }
 
 export async function runLaggards(sql: Sql, opts: { now?: Date; model?: G.Frozen } = {}): Promise<{ ok: boolean; note: string }> {
@@ -78,22 +131,24 @@ export async function runLaggards(sql: Sql, opts: { now?: Date; model?: G.Frozen
   // Written once the next session is stored, so every stock's close for the list day is in (a list is never rewritten);
   // only what was known on the list day goes in.
   if (stored <= day) return { ok: true, note: `the list of ${day} is written once the next session is stored` };
-  const { rows, got } = await listOf(sql, day, spyRows, laggardModel as G.Frozen);
+  const { rows, got, why, pool } = await listOf(sql, day, spyRows, laggardModel as G.Frozen);
+  // lag1: no sound source of what each listing is: nothing is stored, not even as skipped, and the next run tries again.
+  if (why) return { ok: false, note: `no list for ${day} yet: ${why}; nothing written, tried again at the next run` };
   const due = new Date(Date.parse(`${sessionAfter(day, G.HORIZON)}T21:00:00Z`)).toISOString();
   if (!got) {
     await sql`insert into estimates (kind, subject, slot, due_at, quoted, detail, graded_at, outcome)
-      values (${G.LIST_KIND}, ${"stocks"}, ${day}, ${due}::timestamptz, ${0}::float8, ${JSON.stringify({ registerId: G.LAGGARD_ID, version: laggardModel.version, day, eligible: rows.length, skipped: true })}::jsonb, now(), ${JSON.stringify({ skipped: `only ${rows.length} eligible names (at least ${G.MIN_NAMES} needed)` })}::jsonb)
+      values (${G.LIST_KIND}, ${"stocks"}, ${day}, ${due}::timestamptz, ${0}::float8, ${JSON.stringify({ registerId: G.LAGGARD_ID, version: laggardModel.version, day, eligible: rows.length, skipped: true, pool })}::jsonb, now(), ${JSON.stringify({ skipped: `only ${rows.length} eligible names (at least ${G.MIN_NAMES} needed)` })}::jsonb)
       on conflict (kind, subject, slot) do nothing`;
     return { ok: true, note: `no list for ${day}: only ${rows.length} eligible names; recorded as skipped` };
   }
   const plac = G.placebo(rows, got.list.length, day);
-  const detail: ListDetail = { registerId: G.LAGGARD_ID, version: laggardModel.version, day, eligible: got.eligible, cols: ["symbol", "close", "cost", "score"], rows: got.list, placebo: plac };
+  const detail: ListDetail = { registerId: G.LAGGARD_ID, version: laggardModel.version, day, eligible: got.eligible, cols: ["symbol", "close", "cost", "score"], rows: got.list, placebo: plac, pool };
   const ins = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail)
     values (${G.LIST_KIND}, ${"stocks"}, ${day}, ${due}::timestamptz, ${got.list.length}::float8, ${JSON.stringify(detail)}::jsonb)
     on conflict (kind, subject, slot) do nothing returning id`;
   const view: LaggardView = { registerId: G.LAGGARD_ID, version: laggardModel.version, day, at: (opts.now ?? new Date()).toISOString(), eligible: got.eligible, names: got.list.length, symbols: got.list.map((r) => r[0]) };
   await sql`insert into kv (key, value, at) values (${G.LIST_KEY}, ${JSON.stringify(view)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
-  return { ok: true, note: `likely-laggard list ${day}: ${got.list.length} of ${got.eligible} eligible names; forward record ${ins.length ? "written" : "already written"}` };
+  return { ok: true, note: `likely-laggard list ${day}: ${got.list.length} of ${got.eligible} eligible names, companies only (${pool.before - pool.companies} other listings left out); forward record ${ins.length ? "written" : "already written"}` };
 }
 
 export async function runLaggardGrade(sql: Sql, opts: { now?: Date; budgetMs?: number } = {}): Promise<{ ok: true; graded: number; waiting: number; judged: string | null; note: string }> {

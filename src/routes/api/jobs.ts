@@ -55,6 +55,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  kv learn1-survivor); write window only (learn1-ratings.yml, input survivor).
 //   /api/jobs?mode=ratings5-survivor               ratings5: the survivorship measurement on the Tiingo store, once (totals only,
 //                                                  kv ratings5-survivor; a later call returns them); write window only.
+//   /api/jobs?mode=lag1-pool                      lag1: the likely-laggard pool and list with and without the companies-only
+//                                                 rule, counts and symbols; reads only (register 2026-12-31-lag1-*).
 //   /api/jobs?mode=buys4-map                      buys4: which BUY surfaces hold a likely laggard now (the list in force, else one
 //                                                 worked out and not stored; fresh=1 always works it out). buys9: counts the BUYs
 //                                                 the pages show, the older rule's count beside each. Reads only.
@@ -1615,6 +1617,14 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { surfaceMap }] = await Promise.all([import("@/lib/db"), import("@/lib/buys4/surface-map.server")]);
             return Response.json(await surfaceMap(await getSql(), { fresh: params.get("fresh") === "1" }), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "lag1-pool") {
+            // lag1: the likely-laggard pool and list with and without the companies-only rule: counts and symbols, no later
+            // price. Reads only; inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { poolCounts }] = await Promise.all([import("@/lib/db"), import("@/lib/learn/laggard.server")]);
+            return Response.json(await poolCounts(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "buys7-dry") {
             // buys7: the list the newest closed session would get and the counts behind it, no return. Reads only; inside
