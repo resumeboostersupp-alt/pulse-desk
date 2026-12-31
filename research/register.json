@@ -21477,6 +21477,34 @@
       "multipleTesting": "No new cell: days already judged, the same rules.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-tests3-older-buy-and-swing-on-traded-prices'.",
       "entered": "2026-12-31 by the tests3 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-tests3-answer-key-check",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T06:50Z",
+      "family": "tests3-2026-12-31",
+      "strategyMap": "described",
+      "planItem": "tests3 part A: at least 300 outcomes worked out separately, across every kind that is allowed. Entered alone, before any outcome is worked out.",
+      "claim": "DESCRIPTIVE, no pass bar: whether the answers our finished tests were marked with are right.",
+      "kinds": [
+        "1. 60 NFL games, seasons 2012-2025, of 2026-12-30-algo29-score-chance-history: its final score (home side, away side, total) against the last score of the play file and the separate games table.",
+        "2. 60 NHL games of the same entry: its final score against the goals counted one by one, plus one for the winner of a shootout, and the schedule's own score.",
+        "3. 60 trades of 2026-12-08-swing-setups-history shown on the site (public/swing-past): exit day, how it ended, result in units of risk and lead over SPY, worked out again from the saved charts.",
+        "4. 40 dated splits in our stored prices: the gain over the 20 sessions that span the split, stored closes against saved charts: same side of zero, and within 1 point.",
+        "5. 40 dividend days from saved dividend dates: the same 20-session lead over SPY after 0.5% with and without dividends (the stock's and SPY's). Our tests count price alone; how many answers would turn is reported.",
+        "6. The trading calendar, 2013-2026: 40 days, half of them holidays by our calendar and half early closes, against the days SPY traded and rules typed out apart. Every day in the range on which our calendar and SPY's days differ is listed too.",
+        "7. 40 station days across the ten weather stations, a year's spread with the days the clocks change among them: the start and end of the station's day in UTC as our code has it, against the time zone database's standard time."
+      ],
+      "sample": "Within each kind the list is put in order of the SHA-256 of 'tests3|' + kind number + '|' + the item's own name, and the first ones are taken; an item whose second file does not hold it is passed over and counted. No item is looked at first.",
+      "leftOut": "Every bet result held on this Mac is dated 2026-12-01 to 2026-12-22 and falls inside tests that are still open on all markets, so none is read, matched or marked: their number by venue and kind, and the number of voids, is all that is reported. The same goes for player props, station highs and lows, and settlement wording. Stock results inside open tests are left out: kinds 3 to 5 stop at the older entries' last day, 2026-12-01, and use only past tests. Stopped companies: only private files hold their last prices, so they are not checked in this round's public record.",
+      "secondProgram": "The check itself is the second program: written in Python from the entries' words, it imports none of the site's code. The site's own answers are read from stored results, or for kinds 6 and 7 printed by a few lines that call the site's function.",
+      "plantedMistakes": "One per kind, each must be caught: a score one point off; a goal dropped; SPY's return left out; a split factor turned over; a dividend counted ten times; a holiday moved by a day; daylight time used for the station's day.",
+      "expected": "Written first. Kinds 1, 2, 3 and 7: all agree, save at most 2 in all for rounding or a corrected score. Kind 4: at least 38 of 40. Kind 5: 0 to 3 of 40 turn. Kind 6: the 40 agree; the calendar works by yearly rules, so the days the exchange shut for a storm or a day of mourning (2018-12-05, 2025-01-09) are expected as differences, at least 2 (its code was read before this was written).",
+      "wrongAnswer": "Any answer found wrong is listed with its entry. The entry's verdict stays; if the wrong answers could change a figure shown on a page, a correction entry is made first.",
+      "unchanged": "Nothing is scored again. No forward row is read.",
+      "multipleTesting": "No claim is tested.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-tests3-answer-key-check'.",
+      "entered": "2026-12-31 by the tests3 builder, alone in its commit."
     }
   ]
 }
