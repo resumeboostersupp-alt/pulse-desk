@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Bets easier to read, and the day limit holds",
+    changes: [
+      { kind: "fix", text: "Your own limit for a day now holds for the whole day. Before, it counted only the cards open at that moment, so a card that was over made room for more. No card says BET yet, so nobody was shown too much." },
+      { kind: "feature", text: "Best bets now says first if a price is low enough or too much, which way the price or the news moved, and when the bet ends in New York time. (Only once the switch is on.)" },
+      { kind: "feature", text: "\"Show me more\" on a practice card is now in five parts, and says what the exchange's rule holds on overtime, ties and games called off. (Only once the switch is on.)" },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Tests whose day has come: who runs each one",
     changes: [
       { kind: "fix", text: "The test of our player props model can now be decided on its day, 16 February 2027. The step that puts its rule and its chances together was missing, and four other tests wait for it." },
