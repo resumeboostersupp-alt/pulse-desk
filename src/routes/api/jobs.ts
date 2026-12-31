@@ -486,6 +486,7 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?numbers=status|build[&dry=1]        earn8: counts; "What the numbers show", worked out from the store (company-trends.yml,
 //                                                  once a weekday; dry=1 counts and writes nothing, also while it is off).
 //   /api/jobs?numbers=part[&after=CIK]            earn8: the six more kept figures, 500 companies at a time, gzipped.
+//   /api/jobs?numbers=industries                  earn9: how many companies can be read, by industry, now and a year before. Counts only.
 //   /api/jobs?mode=number-figures-on|off          earn8: keep those six from the SEC file already downloaded (off by default).
 //   /api/jobs?mode=number-trends-on|off           earn8: work the lines out and show them (off by default).
 //   /api/jobs?mode=report-words-on|off            earn6: the words of yearly and quarterly reports, last in line (off by default).
@@ -2616,7 +2617,8 @@ export const Route = createFileRoute("/api/jobs")({
               if (numbers === "status") return Response.json({ ok: true, ...(await m.numbersStatus(sql)) }, noStore);
               if (numbers === "build") return Response.json(await m.buildNumbers(sql, { dry: params.get("dry") === "1" }), noStore);
               if (numbers === "part") return packed(await m.morePart(sql, after));
-              return Response.json({ ok: false, error: "numbers is one of status, build (dry=1), part" }, { status: 400 });
+              if (numbers === "industries") return Response.json({ ok: true, ...(await m.industriesHeld(sql)) }, noStore);
+              return Response.json({ ok: false, error: "numbers is one of status, build (dry=1), part, industries" }, { status: 400 });
             }
             const w = await import("@/lib/trends/words.server");
             if (reportWords === "status") return Response.json({ ok: true, ...(await w.wordsStatus(sql)) }, noStore);

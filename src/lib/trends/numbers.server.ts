@@ -11,6 +11,8 @@ import { JUDGED_NOW, knownDay, leftOut, quartersOf, readAt, type Kind, type Q } 
 import { SHOWN, shownOf, type NumbersMeta, type NumbersRow, type Shown, type StockNumbers } from "./numbers-page.ts";
 import { TURN, daysBetween } from "./rule.ts";
 import { names, plain } from "./store.server.ts";
+import { addDays, quarterBefore, quarterEnd, quarterOf } from "./across.ts";
+import { WAVE, daysFor, readingsOf, yearBefore } from "./waves.ts";
 
 export const META_KEY = "number-trends", NUMBERS_KEY = "number-trends-stocks";
 export const MORE_ROOM = 12 * 1024 * 1024, LIST = 100;
@@ -42,25 +44,34 @@ export function stockOf(qs: readonly Q[], name: string | null, asOf: string): St
   return unread.length < SHOWN.length ? { name, end: qs[t].end, filed, unread, lines: shownOf(r.found).map((f) => ({ kind: f.kind, from: { ...f.from, url: null }, to: { ...f.to, url: null } })) } : null;
 }
 
+const yearsBack = (asOf: string) => `${Number(asOf.slice(0, 4)) - YEARS_BACK}${asOf.slice(4, 8)}01`;
+type Who = Awaited<ReturnType<typeof names>>;
+/** The companies followed whose figures mean what the rules think they mean. */
+const followed = async (sql: Sql, who: Who) => (await sql<{ cik: string; symbol: string }>`select c.cik, upper(c.symbol) as symbol from filing_companies c where c.symbol is not null order by 1`).filter((c) => !leftOut(who.get(plain(c.symbol))?.industry));
+/** Every quarter-end since `from` of some companies, out of the four stores. */
+async function quartersFor(sql: Sql, ciks: readonly string[], from: string): Promise<Map<string, Q[]>> {
+  const [hist, meas, figs, more] = await Promise.all([
+    sql<{ cik: string; rows: unknown }>`select h.cik, (select jsonb_agg(r) from jsonb_array_elements(h.rows) r where r->>1 >= ${from}) as rows from filing_history h where h.cik = any(${ciks}::text[])`,
+    sql<{ cik: string; filed: unknown; e: string; run: number }>`select q.cik, q.filed, f.f->>'xbrl_end' as e, (f.f->>'runway_months')::float8 as run
+      from filing_queue q join filing_features f on f.accession = q.accession and f.version = ${VERSION} where q.cik = any(${ciks}::text[]) and q.kind = 'periodic' and q.filed >= ${from}::date and f.f ? 'xbrl_end' and f.f->>'runway_months' is not null order by q.filed`,
+    sql<{ cik: string; rows: unknown }>`select cik, rows from company_figures where cik = any(${ciks}::text[])`,
+    sql<{ cik: string; rows: unknown }>`select cik, rows from company_figures_more where cik = any(${ciks}::text[])`,
+  ]);
+  const H = new Map(hist.map((r) => [r.cik, asJson<HistoryRow[] | null>(r.rows) ?? []])), F = new Map(figs.map((r) => [r.cik, asJson<FigureRow[]>(r.rows)])), O = new Map(more.map((r) => [r.cik, asJson<MoreRow[]>(r.rows)]));
+  return new Map(ciks.map((cik) => [cik, quartersOf(H.get(cik) ?? [], meas.filter((m) => m.cik === cik).map((m) => ({ filed: dayOf(m.filed), end: m.e, months: m.run })), F.get(cik) ?? [], O.get(cik) ?? [])]));
+}
+
 export type NumbersBuilt = { ok: true; note: string; written: boolean; companies: number; read: number; byKind: Record<Shown, number>; bytes: number; ms: number };
 export async function buildNumbers(sql: Sql, opts: { now?: number; dry?: boolean } = {}): Promise<NumbersBuilt> {
-  const t0 = performance.now(), now = opts.now ?? Date.now(), asOf = new Date(now).toISOString().slice(0, 10), from = `${Number(asOf.slice(0, 4)) - YEARS_BACK}${asOf.slice(4, 8)}01`;
+  const t0 = performance.now(), now = opts.now ?? Date.now(), asOf = new Date(now).toISOString().slice(0, 10), from = yearsBack(asOf);
   const byKind = Object.fromEntries(SHOWN.map((k) => [k, 0])) as Record<Shown, number>, stocks: Record<string, StockNumbers> = {}, done = (note: string, written: boolean, companies: number, bytes = 0): NumbersBuilt => ({ ok: true, note, written, companies, read: Object.keys(stocks).length, byKind, bytes, ms: Math.round(performance.now() - t0) });
   if (!opts.dry && !(await on(sql, "number-trends"))) return done("what the numbers show: off; nothing worked out", false, 0);
-  const who = await names(), list = (await sql<{ cik: string; symbol: string }>`select c.cik, upper(c.symbol) as symbol from filing_companies c where c.symbol is not null order by 1`).filter((c) => !leftOut(who.get(plain(c.symbol))?.industry));
+  const who = await names(), list = await followed(sql, who);
   let companies = 0;
   for (let i = 0; i < list.length; i += PER_BLOCK) {
-    const block = list.slice(i, i + PER_BLOCK), ciks = block.map((p) => p.cik);
-    const [hist, meas, figs, more] = await Promise.all([
-      sql<{ cik: string; rows: unknown }>`select h.cik, (select jsonb_agg(r) from jsonb_array_elements(h.rows) r where r->>1 >= ${from}) as rows from filing_history h where h.cik = any(${ciks}::text[])`,
-      sql<{ cik: string; filed: unknown; e: string; run: number }>`select q.cik, q.filed, f.f->>'xbrl_end' as e, (f.f->>'runway_months')::float8 as run
-        from filing_queue q join filing_features f on f.accession = q.accession and f.version = ${VERSION} where q.cik = any(${ciks}::text[]) and q.kind = 'periodic' and q.filed >= ${from}::date and f.f ? 'xbrl_end' and f.f->>'runway_months' is not null order by q.filed`,
-      sql<{ cik: string; rows: unknown }>`select cik, rows from company_figures where cik = any(${ciks}::text[])`,
-      sql<{ cik: string; rows: unknown }>`select cik, rows from company_figures_more where cik = any(${ciks}::text[])`,
-    ]);
-    const H = new Map(hist.map((r) => [r.cik, asJson<HistoryRow[] | null>(r.rows) ?? []])), F = new Map(figs.map((r) => [r.cik, asJson<FigureRow[]>(r.rows)])), O = new Map(more.map((r) => [r.cik, asJson<MoreRow[]>(r.rows)]));
+    const block = list.slice(i, i + PER_BLOCK), held = await quartersFor(sql, block.map((c) => c.cik), from);
     for (const c of block) {
-      const qs = quartersOf(H.get(c.cik) ?? [], meas.filter((m) => m.cik === c.cik).map((m) => ({ filed: dayOf(m.filed), end: m.e, months: m.run })), F.get(c.cik) ?? [], O.get(c.cik) ?? []);
+      const qs = held.get(c.cik) ?? [];
       if (!qs.length) continue;
       companies++;
       const one = stockOf(qs, who.get(plain(c.symbol))?.name || null, asOf);
@@ -108,6 +119,26 @@ export async function numbersStatus(sql: Sql) {
   const [h] = await sql<{ history: number; months: number; kept: number; kv: number | null }>`select (select count(*) from filing_history)::int as history, (select count(distinct q.cik) from filing_queue q join filing_features f on f.accession = q.accession and f.version = ${VERSION} where f.f->>'runway_months' is not null)::int as months, (select count(*) from company_figures)::int as kept, (select sum(pg_column_size(value)) from kv where key in (${META_KEY}, ${NUMBERS_KEY}))::float8 as kv`;
   const show = await on(sql, "number-trends"), [m] = await sql<{ value: unknown }>`select value from kv where key = ${META_KEY}`;
   return { figures: { on: await on(sql, "number-figures"), companies: Number(f.n), bytes: Number(f.b), room: MORE_ROOM, newest: f.newest == null ? null : String(f.newest) }, held: { history: Number(h.history), monthsOfCash: Number(h.months), keptFigures: Number(h.kept) }, partTwo: { waits: Math.max(0, 1000 - Number(h.kept)), judged: JUDGED_NOW.length }, show: { on: show, bytes: h.kv == null ? 0 : Number(h.kv), built: m ? asJson<NumbersMeta>(m.value) : null } };
+}
+/** earn9: how many companies can be read, by industry and kind, in the newest quarter that has mostly been reported and a year before; and how
+ *  many have a kept new sentence. Counts only: it says of no industry whether a trend is there, and writes nothing. */
+export async function industriesHeld(sql: Sql, now = Date.now()) {
+  const asOf = new Date(now).toISOString().slice(0, 10), from = yearsBack(asOf), who = await names(), list = await followed(sql, who);
+  // the newest quarter that ended at least 45 days ago; a year before it is read at the same number of days after its end
+  let quarter = quarterOf(addDays(asOf, 45)); while (addDays(quarterEnd(quarter), 45) > asOf) quarter = quarterBefore(quarter);
+  const days = daysFor(quarter, asOf), by = new Map<string, Record<Shown, [now: number, then: number, both: number]> & { words: [number, number] }>();
+  const row = (industry: string) => { let r = by.get(industry); if (!r) by.set(industry, (r = { ...(Object.fromEntries(SHOWN.map((k) => [k, [0, 0, 0]])) as Record<Shown, [number, number, number]>), words: [0, 0] })); return r; };
+  const industryOf = new Map(list.map((c) => [c.cik, who.get(plain(c.symbol))!.industry!]));
+  if (days) for (let i = 0; i < list.length; i += PER_BLOCK) for (const [cik, qs] of await quartersFor(sql, list.slice(i, i + PER_BLOCK).map((c) => c.cik), from)) {
+    const r = readingsOf(qs), a = r.get(quarter)?.kinds, b = r.get(yearBefore(quarter))?.kinds;
+    for (const k of SHOWN) { const x = a?.[k] != null && a[k]!.day <= days.now, y = b?.[k] != null && b[k]!.day <= days.then; if (x || y) { const c = row(industryOf.get(cik)!)[k]; c[0] += +x; c[1] += +y; c[2] += +(x && y); } }
+  }
+  const said = await sql<{ cik: string; now: boolean; then: boolean }>`select q.cik, bool_or(q.filed > ${addDays(asOf, -100)}::date) as now, bool_or(q.filed <= ${addDays(asOf, -365)}::date) as then
+    from filing_queue q where q.kind = 'periodic' and q.filed <= ${asOf}::date and (q.filed > ${addDays(asOf, -100)}::date or (q.filed > ${addDays(asOf, -465)}::date and q.filed <= ${addDays(asOf, -365)}::date))
+      and exists (select 1 from filing_changes c where c.accession = q.accession and c.added <> '[]'::jsonb) group by q.cik`;
+  for (const s of said) { const i = industryOf.get(s.cik); if (i) { const w = row(i).words; w[0] += +s.now; w[1] += +s.then; } }
+  const rows = [...by].map(([industry, r]) => ({ industry, ...r })), enough = Object.fromEntries(SHOWN.map((k) => [k, rows.filter((r) => r[k][0] >= WAVE.least && r[k][2] >= WAVE.least).length])) as Record<Shown, number>;
+  return { quarter, days, least: WAVE.least, industries: rows.length, enough, enoughWords: rows.filter((r) => r.words[0] >= WAVE.least && r.words[1] >= WAVE.least).length, rows: rows.filter((r) => SHOWN.some((k) => r[k][0] >= 5) || r.words[0] >= 5).sort((a, b) => b["cash-low"][0] - a["cash-low"][0] || (a.industry < b.industry ? -1 : 1)) };
 }
 /** The six kept figures, 500 companies at a time, gzipped by the route: for part two of the entry, beside ?trends=part. */
 export async function morePart(sql: Sql, after: string): Promise<{ next: string | null; companies: Array<{ cik: string; symbol: string; rows: unknown }> }> {
