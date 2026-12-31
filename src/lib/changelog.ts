@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Soccer: not built, and why",
+    changes: [
+      { kind: "data", text: "We looked into our own chance for soccer matches and decided not to build it. The free source of scores is months behind this season, so our numbers would be out of date." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Kalshi prices: fewer half hours lost",
     changes: [
       { kind: "fix", text: "When Kalshi asks us to wait, we wait. If the wait ends soon enough, we can now read the most urgent bet prices right after it instead of half an hour later. This is off until we switch it on." },
