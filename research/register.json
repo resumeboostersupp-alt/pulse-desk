@@ -22631,6 +22631,46 @@
       "kill": "No number here is changed after the lot is opened.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-earn12-weak-controls-ws4'.",
       "entered": "2026-12-31 by the earn12 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-sent4-fear-and-positions-by-market",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T16:07Z",
+      "family": "sent-2026-12-30",
+      "strategyMap": "described",
+      "planItem": "sent4 (rounds 14 and 15 of the sentiment program: traders' positions, and fear gauges by market, from data the site already stores). Entered alone in its commit with its test-ledger row, before the code and before any reading was laid beside any price.",
+      "claim": "Descriptive only, with no pass or fail. It fixes when a market's fear or its traders' positions may be called more or less than usual, when no reading is given, and how it is counted how much of such a reading is only the price move that came before it. No later price is read, and nothing here can feed a buy, a lean or a score.",
+      "seenBefore": "Which series the site keeps, from when, and their latest dates. The first and last dates and row counts of the saved files named under 'files'. The older results: 2026-12-07-sentiment-gauges-history (1 of 36 cells passed, about 0.4 expected by chance), 2026-12-08-sig-19-cot-hedging-pressure (void), 2026-12-08-sig-04-crypto-carry-crash (void), 2026-12-13-m5-commodity-hp-history (positions added nothing). No current value of any reading on the site was looked at for this entry, and no reading beside a price.",
+      "expected": "Written first. (1) Positions: over the markets, the three past moves together go with 30 to 50 in 100 of the ups and downs of the reading; most in copper, gold and the yen, least in natural gas and the grains. (2) The fear gauge of US stocks: 35 to 55 in 100, and at least 80 in 100 of its 'more nervous' weeks come after a fall. (3) What holders of rising coin bets pay: 25 to 45 in 100. (4) 20 to 35 in 100 of all weeks are more or less than usual, not the 20 a still series would give, because these series drift. (5) No forward test is opened: a year gives far too few separate cases.",
+      "readings": {
+        "fear": "US stocks: the closing VIX (what protection against a fall costs). Compared with its closes of the 756 sessions before, at least 252. A day counts only once it is over: the row of a New York day is left out until 16:30 New York time that day.",
+        "positions": "Futures contracts held for a rise less those held for a fall, from the CFTC's weekly report: managed money for commodities, leveraged funds for stocks, bonds, currencies and coins. Compared with the other weeks the site's kept copy holds, about three years, at least 104 of them.",
+        "funding": "Bitcoin and Ether: what holders of rising bets pay holders of falling ones on Deribit's perpetual future, the mean of the last 7 days, compared with the same 7-day mean on each of the 365 days before, at least 180.",
+        "place": "The share of the earlier readings that were lower, ties half. The site's kept copy of the CFTC report gives this share already; it is taken as it stands.",
+        "unusual": "Place 0.90 or higher: more than usual. 0.10 or lower: less than usual. Between: about as usual. No other step, no score, and no reading is added to another."
+      },
+      "markets": "US stocks; 10-year US government bonds; the US dollar index; euro; Japanese yen; British pound; gold; silver; copper; US crude oil; natural gas; corn; wheat; soybeans; Bitcoin; Ether. The first line of US stocks is fear, of a coin funding, of every other market positions; stocks and coins show positions as a second line.",
+      "noReading": "Too old: a fear gauge dated more than 6 days ago, funding more than 3, positions counted more than 14 days ago (in a week of a holiday or a government shutdown the report is late). Too little past: fewer than the numbers above. Then the line says so and gives no reading. Named as not readable today: US sectors, and a fear gauge from options for anything but US stocks; money into bitcoin funds and the coins' own options gauge, of which the site keeps only the last 30 days.",
+      "moveBefore": "Beside each line: the change in price over the 28 days that end on the reading's own day, from our stored prices; for commodities, bonds and the dollar index the price of a fund that holds it. Never the change since. Where a price is missing within 5 days of either end: no figure.",
+      "count": {
+        "frame": "Each Tuesday (positions: the day counted) with a place and all three past moves, to 2022-12-31. 2023, 2024 and everything later stay closed: no price, no position and no gauge of them is read for the count. Coins' funding: from the first day with 180 earlier ones.",
+        "moves": "The change over the 28, 91 and 182 days that end on the reading's day.",
+        "figure": "The place set against the three moves, each turned into its rank, by least squares: 100 times R-squared, adjusted for three inputs. Said as 'about N in 100 of its ups and downs go with the price moves of the half year before'. Fewer than 150 weeks: not counted, and the page says so.",
+        "also": "The rank correlation of the place with the 28-day move; of the unusual weeks, how many came after a 28-day move the expected way (positions and funding: more after a rise, less after a fall; fear: more after a fall, less after a rise); how many weeks were unusual; the figure again in the earlier and the later half of the weeks; a 95 in 100 range from 1,000 draws of blocks of 26 weeks, seed 20261231.",
+        "files": "Saved earlier by other rounds, asked of nobody now: the CFTC's disaggregated report and its report on financial futures for currencies; Yahoo's closes of the VIX, SPY, GLD, SLV, CPER, USO, UNG, CORN and WEAT, of soybean futures (no fund saved; the file joins contracts, so some moves hold a jump that nobody earned), of the euro and pound against the dollar and the dollar against the yen; Deribit's funding and Coinbase's closes of Bitcoin and Ether.",
+        "notCounted": "Bonds, the dollar index, stock futures and coin futures: no saved positions. The page says 'not counted yet' there."
+      },
+      "words": "On the page: 'mostly the price move' at 50 in 100 or more, 'partly the price move' from 25 to 49, 'little of it is the price move' below 25. Funds' positions in stock, bond and coin futures carry the note that much of them is one half of another trade.",
+      "forwardTest": {
+        "rule": "One forward test a kind of reading, and only if a year can answer it. Needed: (2.8 x s / 2)^2 separate cases, for a difference of 2 points over 28 days found four times in five; s is the usual size (standard deviation) of a 28-day move in points, the middle one of the kind's markets. A year gives: the separate unusual spells a year in the frame, summed over the kind's markets as if they were unrelated, which flatters it; two spells of one market less than 28 days apart are one.",
+        "ifEnough": "A new entry of its own, with its judge, before any row is written.",
+        "ifNot": "No test is opened and the note says how many years it would take."
+      },
+      "unchanged": "Every running entry, record, judge, bar and day; every BUY, lean and score; the gauges, positions and pages shown today.",
+      "multipleTesting": "No test, no cell: how readings went with earlier prices is described for each market, all of them shown.",
+      "kill": "No number of this entry is changed after the count.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-sent4-fear-and-positions-by-market'.",
+      "entered": "2026-12-31 by the sent4 builder, alone in its commit."
     }
   ]
 }
