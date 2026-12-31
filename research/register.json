@@ -21826,6 +21826,34 @@
       "effective": "While its own switch is on, and only while the switch of 2026-12-31-kpm164-one-row-best-price is on too. Off when the code is deployed.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm170-own-coin-chance-for-an-old-figure'.",
       "entered": "2026-12-31 by the kpm170 builder."
+    },
+    {
+      "id": "2026-12-31-kpm174-half-hours-without-kalshi",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T08:45Z",
+      "family": "kpm174-2026-12-31",
+      "strategyMap": "described",
+      "planItem": "Round kpm174: a bet price read every half hour. Entered alone, before its code and before the first count of its own. It counts and sets one alarm limit. It is not a test.",
+      "describes": "DESCRIPTIVE, no pass or fail. How many half hours pass without a read of Kalshi's list of open bets, and why.",
+      "seenBefore": "Stored notes of 45 half hours between 2026-12-28 and 2026-12-31 (four with no Kalshi page read), ten kept refusals since 2026-12-30 10:49 UTC, and the start times of the Watch on GitHub since 2026-12-17. No count over all half hours was seen.",
+      "measure": "One line per half hour, UTC, judged once 20 minutes of it have passed. READ: a run of the exchanges' step in it stored at least one page of Kalshi's list. READ BY NAME: no page, but the late read (below) brought at least one price. Else it is WITHOUT A READ, with one cause.",
+      "causes": {
+        "refusal": "The step ran, read no page and says that an exchange refused; Kalshi was cooling off. Told apart when the refusal is kept: before the run began, or during it.",
+        "not started": "No run of the exchanges' step began in the half hour's first 13 minutes",
+        "time ran out": "The run began and the step was skipped or left for want of time",
+        "other": "Anything else, such as no answer from Kalshi"
+      },
+      "limit": "The health row turns amber when the last two finished half hours in a row are both WITHOUT A READ. Never red. Fixed here, before the first count. It is not moved to make a row green.",
+      "expected": "Written first. 3 to 6 half hours a day without a read, nearly all by refusal; about one in five days with one not started. Two in a row: less than once a day.",
+      "lateRead": "Two switches, both off when the code is deployed. START: when no run of the exchanges' lane began, the clock's own job asks for it once in minute 12, inside the lanes' 13 minutes. PAUSE: when Kalshi was cooling off after a request limit and that ends before the run's own 270 seconds are over, at most two requests by name are sent after it has ended: Bitcoin and Ether questions first, then the traded questions that close soonest. Once a half hour, never after a block or a challenge, never before the pause is over.",
+      "allowance": "The late read takes the place of the two requests by name of the regular gap check, which did not go out. If that check did ask Kalshi, nothing is asked. So no half hour has more requests than an ordinary one.",
+      "records": "No running record's rule, words or judge changes. The prices read by name go to the store of the reading plan (2026-12-30-kpm2-reading-plan), which visitors' lists read. 2026-12-30-kpm158-coins-own-chance-forward does not read it. The outside view of 2026-12-30-kpm156-outside-view-v2-forward does, by its own entry.",
+      "never": "No later price of a BUY, lean or card of ours is looked at for this count, and no result of any contract.",
+      "multipleTesting": "None: nothing is tested.",
+      "effective": "The count and its health row with the code. Both parts of the late read when switched on.",
+      "display": "Nothing on a visitor's page. One row on the health page.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm174-half-hours-without-kalshi' (descriptive record).",
+      "entered": "2026-12-31 by the kpm174 builder."
     }
   ]
 }
