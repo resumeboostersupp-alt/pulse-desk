@@ -7,6 +7,7 @@ import { legFee } from "../bets-strategy.ts";
 import { ORDER_SHARES, realCost } from "../real-cost.ts";
 import { limitOf } from "../kpm157/card.ts";
 import { standsBeside, type OwnChance } from "../kpm170/newer.ts";
+import type { Spare } from "../kpm173/spare.ts";
 
 export const ONE_ID = "2026-12-31-kpm164-one-row-best-price";
 /** Our doubt about an outside figure, either way: the smallest range on the practice cards. */
@@ -35,6 +36,10 @@ export type Added = {
   quotes: Quotes;
   /** kpm170: by listing, our own coin chance for a row whose outside figure is old. Kept always, handed to the page only while its switch is on. */
   newer?: Record<string, OwnChance>;
+  /** kpm173: by row key, a chance held for a row about news and price. Kept always, handed to the page only while its switch is on. */
+  spare?: Record<string, Spare>;
+  /** kpm173, for the counts: such a row has only an old figure from other sources. */
+  looked?: Record<string, "old">;
 };
 
 export type Limit =
@@ -64,6 +69,8 @@ export type OneRow = {
   setOne?: OneRow;
   /** kpm170: our own coin chance, used in place of an old outside figure. */
   newer?: OwnChance;
+  /** kpm173: a held chance on a row about news and price. */
+  spare?: Spare;
 };
 
 const EPS = 1e-9;
@@ -106,7 +113,7 @@ export function nearOf(v: { chance: number | null; low: number | null; high: num
 
 function limitFor(r: BestBet, leg: Leg, near: number | undefined, otherCost: number | null, newer?: OwnChance): Limit {
   const why = r.reason.type;
-  if (why === "divergence") return { is: "none", why: "no chance of ours" };
+  if (why === "divergence" && !newer) return { is: "none", why: "no chance of ours" };
   if (why === "price-saving") {
     if (otherCost == null) return { is: "none", why: "not worked out" };
     let most = 0;
@@ -144,14 +151,16 @@ function faced(r: BestBet, added: Added, quotes: Quotes, shut: (l: Leg) => boole
   const said = moved ? `This was worked out on ${name(r.leg.venue)}, at ${c1(r.cost)} with the fee. ${name(leg.venue)} has the better price now: ${c1(leg.cost)} with its fee.` : reread(r.cost, leg.cost);
   // kpm170: the chance is of the listing the row was made with; the same bet on the other exchange may settle by another price, so there it is not used.
   const own = r.noFresh && r.reason.type === "outside-view" && !moved ? added.newer?.[id(r.leg)] : undefined, newer = standsBeside(own, leg.quoteAt, now) ? own : undefined;
+  // kpm173: likewise for a row about news and price, where a fresh chance is held for the listing the row was made with.
+  const held = r.reason.type === "divergence" && !moved ? added.spare?.[r.key] : undefined, spare = standsBeside(held, leg.quoteAt, now) ? held : undefined;
   return {
     ...r, leg, cost: leg.cost, drawer: { venue: leg.venue, id: leg.id },
     other: beside,
     ...(leg.cost === r.cost ? {} : { payoff: payoff(leg.cost, r.closesAt, now) }), ...(said ? { newerLine: said } : {}),
     ...(r.reason.type === "price-saving" && moved ? { lead: r.lead.replace(/: \w+$/, `: ${name(leg.venue)}`) } : {}),
     one: {
-      limit: limitFor(r, leg, added.near[r.key], beside?.cost ?? null, newer),
-      ...(newer ? { newer } : {}),
+      limit: limitFor(r, leg, added.near[r.key], beside?.cost ?? null, newer ?? spare),
+      ...(newer ? { newer } : {}), ...(spare ? { spare } : {}),
       ...(beside ? { other: { venue: beside.venue, cost: beside.cost, quoteAt: beside.quoteAt ?? null }, ...(beside.cost < (costs?.[0] ?? leg.cost) - EPS ? { otherOld: true as const } : {}) } : {}),
     },
   };

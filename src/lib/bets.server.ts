@@ -4,6 +4,7 @@
 import type { LeaveLog } from "@/lib/kpm171/gone.server";
 import type { CoinPlaces } from "@/lib/card3/places";
 import { keepCoinQuotes, openCoinPlaces } from "@/lib/card3/places.server";
+import { behindCoins, type BestPlaces } from "@/lib/kpm173/places";
 import type { Terms } from "@/lib/bet-terms";
 import { polyRaw, type PolyRaw } from "@/lib/algo29/state";
 import { shutCounts, whyShut, type ShutWhy } from "@/lib/shut-markets";
@@ -1181,7 +1182,7 @@ async function checkLive(pairs: CrossGap[], cash: CashRate | null, deadline = Da
  * The one-winner questions, asked again now. Betting against every outcome with a bid costs one dollar less each
  * bid, plus the fee on each, and pays at least one dollar fewer than the number of outcomes. Two requests in all.
  */
-async function checkFields(fields: FieldGap[], deadline = Date.now() + 15000): Promise<void> {
+async function checkFields(fields: FieldGap[], deadline = Date.now() + 15000, best: BestPlaces | null = null): Promise<void> {
   const unit = (x: unknown) => {
     const v = typeof x === "string" ? Number(x) : typeof x === "number" ? x : NaN;
     return Number.isFinite(v) && v > 0 && v < 1 ? v : null;
@@ -1194,7 +1195,9 @@ async function checkFields(fields: FieldGap[], deadline = Date.now() + 15000): P
   const ids = (venue: string) => [...new Set(fields.filter((field) => field.venue === venue).flatMap((field) => field.ids))].slice(0, 100);
   const k = ids("kalshi");
   if (k.length && timeLeft(deadline) > 2000) {
-    const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${k.map(encodeURIComponent).join(",")}`, Math.min(10000, timeLeft(deadline)));
+    // kpm173: `best` writes old names of the Best bets list into the places left; no question's sum reads them.
+    const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${[...k, ...(best?.fill(k) ?? [])].map(encodeURIComponent).join(",")}`, Math.min(10000, timeLeft(deadline)));
+    if (best && status === 200) for (const m of (body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? []) if (m && openOnExchange("kalshi", m)) best.hear(String(m.ticker), { bid: unit(m.yes_bid_dollars), ask: unit(m.yes_ask_dollars), bidSize: size(m.yes_bid_size_fp), askSize: size(m.yes_ask_size_fp) });
     if (status === 200) {
       const rates = await kalshiRates(k, deadline);
       for (const m of (body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? []) now.set(`kalshi|${String(m.ticker)}`, { bid: m.status === "active" || m.status === "open" ? unit(m.yes_bid_dollars) : null, size: size(m.yes_bid_size_fp), rate: rates.get(String(m.ticker)) ?? 0.07 });
@@ -1581,7 +1584,7 @@ const SAME_BET_LIMIT = 0.1;
  * Both are read from stored quotes, which are hours old, with no knowledge of how many shares stand
  * at those prices. Only rows read within two hours of each other are compared.
  */
-export async function betGaps(sql: Sql, deadline = Date.now() + 40000, coins: CoinPlaces | null = null): Promise<BetGaps> {
+export async function betGaps(sql: Sql, deadline = Date.now() + 40000, coins: CoinPlaces | null = null, best: BestPlaces | null = null): Promise<BetGaps> {
   await loadRefusals(sql);
   const rows = (await sql.query(GAP_PAIRS_SQL)) as Array<Record<string, unknown>>;
   const cross: CrossGap[] = [];
@@ -1657,7 +1660,7 @@ export async function betGaps(sql: Sql, deadline = Date.now() + 40000, coins: Co
   const cash = await cashRate(sql).catch(() => null);
   await seedSeriesRates(sql).catch(() => 0);
   const live = await checkLive(listed, cash, deadline - 6000, coins).catch((error: unknown) => ({ at: null, checked: 0, note: error instanceof Error ? error.message : "The live check failed." }));
-  await checkFields(fields.filter((field) => field.ids.length <= 60).slice(0, 12), deadline).catch(() => undefined);
+  await checkFields(fields.filter((field) => field.ids.length <= 60).slice(0, 12), deadline, best).catch(() => undefined);
   await saveRefusals(sql);
   // Once checked, what can really be locked in decides the order: dollars after both fees, buying down both books,
   // less what the same money would earn in cash. A wide gap with one share behind it is worth a cent. Gaps that have closed go last.
@@ -1768,9 +1771,12 @@ export async function watchGaps(sql: Sql, deadline = Date.now() + 40000): Promis
   if (!(await claim(sql, "gaps-watch", 10))) return "gaps check already running";
   // card3 (register 2026-12-31-card3-coin-bet-places): the empty places of this check's own requests; null while its switch is off.
   const coins = await openCoinPlaces(sql);
-  const gaps = await betGaps(sql, deadline, coins);
+  // kpm173 (register 2026-12-31-kpm173-old-prices-and-unused-chances): what is still empty after them; null while its switch is off.
+  const own = await import("@/lib/kpm173/places.server"), best = await own.openPlaces(sql);
+  const gaps = await betGaps(sql, deadline, best ? behindCoins(coins, best) : coins, best);
   await keepValue(sql, "bet-gaps-last", gaps);
   if (coins) await keepCoinQuotes(sql, coins);
+  if (best) await own.keepPlaces(sql, best);
   // audit21: the note says how many of Kalshi's books the check read, so a short read shows in the run's note (in words
   // noteState reads as neither a failure nor a pause: a short read is the check's own budget, not a fault).
   const books = gaps.books ? `, Kalshi books ${gaps.books.read} of ${gaps.books.wanted}${gaps.books.stopped ? ` (the rest on the best price: ${gaps.books.stopped === "refused" ? "after a refusal" : gaps.books.stopped === "pacer" ? "no pacer turn" : "the check's time"})` : ""}` : "";
