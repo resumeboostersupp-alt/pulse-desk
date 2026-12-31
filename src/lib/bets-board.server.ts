@@ -72,6 +72,7 @@ import { verdictContext, type VerdictContext } from "@/lib/bet-verdict.server";
 import { ladderEdges, shownVerdict, type ShownVerdict } from "@/lib/bets6";
 import { lineOf } from "@/lib/algo29/show";
 import { withCoin } from "@/lib/kpm158/coin-buy";
+import { withLine } from "@/lib/kpm166/show";
 import { lineFor as coinLineFor } from "@/lib/kpm158/show";
 import { withOwn } from "@/lib/buys14/own-buy";
 import { gateHistory } from "@/lib/bets7";
@@ -560,8 +561,8 @@ function visitorVerdicts(s: Stored, ctx: VerdictContext | null, now: number): Sh
 export function boardVerdicts(s: Stored, ctx: VerdictContext | null, now: number): Map<string, ShownVerdict> {
   const base = visitorVerdicts(s, ctx, now);
   // buys14 (2026-12-28-buys14-own-chance-buy-shown): null until one of our own forecasts has passed its after-fee test.
-  const own = ctx?.own, scores = ctx?.scores, coins = ctx?.coins, coinBuys = ctx?.coinBuys;
-  if (!own && !scores && !coins && !coinBuys) return base;
+  const own = ctx?.own, scores = ctx?.scores, coins = ctx?.coins, coinBuys = ctx?.coinBuys, gameLines = ctx?.gameLines;
+  if (!own && !scores && !coins && !coinBuys && !gameLines) return base;
   let out = ownKept.get(base);
   if (!out) {
     out = new Map(base);
@@ -581,6 +582,12 @@ export function boardVerdicts(s: Stored, ctx: VerdictContext | null, now: number
       if (!v) continue;
       const called = coinBuys ? withCoin(v, r, coinBuys, now) : v;
       if (called !== v || coin) out.set(key, coin ? { ...called, coin } : called);
+    }
+    // kpm166: the bookmakers' line on a game (an outside chance, never ours): one sentence, and where calling is on the outside kind
+    // of BUY under the present rule. Laid on here, after the verdicts every record reads, so no running record sees it.
+    if (gameLines) for (const r of s.rows) {
+      const key = `${r.venue}|${r.id}`, v = out.get(key), said = v ? withLine(v, r, gameLines, ctx!.refs.has(key), now) : null;
+      if (v && said !== v) out.set(key, said!);
     }
     ownKept.set(base, out);
   }

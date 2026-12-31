@@ -633,6 +633,8 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
   const coins = (await import("./kpm158/table.server.ts").then((m) => m.coinTable(sql)).catch(() => false)) ? "union all select venue, id, closes_at from coin_chances where closes_at > now() - interval '200 days'" : "";
   // card1 (2026-12-31-card1-coin-cards-rule): and every card of "What to bet on" that was written down (bet_shown, migration 0399).
   const cards = (await import("./kpm158/table.server.ts").then((m) => m.cardTable(sql)).catch(() => false)) ? "union all select venue, id, closes_at from bet_shown where what = 'card' and closes_at > now() - interval '200 days'" : "";
+  // kpm166: and every question a bookmakers' line was written beside (game_line_marks, migration 0400). Same queue, places and pace.
+  const gameLines = (await import("./kpm166/table.server.ts").then((m) => m.lineTables(sql)).catch(() => false)) ? "union all select venue, id, closes_at from game_line_marks where closes_at > now() - interval '200 days'" : "";
   const due = (await sql.query(`
     select venue, id, closes < now() - interval '14 days' as old, to_char(closes at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as closes_at from (
      select u.*, row_number() over (partition by u.venue order by (u.late and u.nl <= $2) desc, case when u.late and u.nl <= $2 then u.nl end asc, u.asked_at asc nulls first, u.closes desc) as n from (
@@ -660,6 +662,7 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
               union all select 'kalshi', ticker, close_at from maker_markets where close_at > now() - interval '200 days'
               ${coins}
               ${cards}
+              ${gameLines}
               -- bestbets 2026-12-12: every listing a written "Best bets right now" row names is owed a result too
               -- (both legs of a lock-in, and the other exchange's listing of a price saving), or the row could never be graded.
               union all select l.venue, l.id, e.due_at from estimates e

@@ -20,7 +20,7 @@ test("the queue, health's count and the backlog route take their bets from the s
   const { waitingSql } = await import("../bets-health.server.ts");
   const { backlogSql } = await import("../audit13/grading-backlog.server.ts");
   const q = tablesOf(queue);
-  assert.deepEqual(q, ["bet_ref_flags", "bet_refs", "bet_shown", "bet_verdicts", "coin_chances", "estimates", "maker_markets", "outside_marks", "tracked_bets"], "gradeBets's queue sources (bet_marks leads the union)");
+  assert.deepEqual(q, ["bet_ref_flags", "bet_refs", "bet_shown", "bet_verdicts", "coin_chances", "estimates", "game_line_marks", "maker_markets", "outside_marks", "tracked_bets"], "gradeBets's queue sources (bet_marks leads the union)");
   assert.deepEqual(tablesOf(waitingSql()), q, "health counts what the queue takes");
   assert.deepEqual(tablesOf(backlogSql()).filter((t) => t !== "bet_marks"), q, "the backlog route lists what the queue takes");
   assert.ok(queue.includes("jsonb_to_recordset(coalesce(e.detail->'legs', '[]'::jsonb)") && BEST_BET_LEGS_SQL(200).includes("jsonb_to_recordset(coalesce(e.detail->'legs', '[]'::jsonb)"), "the best bets' legs read the same way");

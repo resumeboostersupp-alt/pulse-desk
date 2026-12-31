@@ -21,6 +21,7 @@ import { algo23Judges } from "../algo23/judges.server.ts";
 import { scoreJudges } from "../algo29/judge.server.ts";
 import { coinJudge } from "../kpm158/judge.server.ts";
 import { cardJudges } from "../kpm157/judge.server.ts";
+import { lineJudge } from "../kpm166/judge.server.ts";
 import { filingsForwardJudges } from "../filings/forward-judge.server.ts";
 import { olderJudges, type OlderDeps } from "./older.server.ts";
 import { readOnce, UNREAD } from "./once.server.ts";
@@ -31,7 +32,7 @@ export type AnyLook = { registerId: string; part?: string; counts: Counts; gate:
 /** This round's part: the eight and the older ones. `withinDays` (the night's step): only looks that near, or that may open early, so far-off entries cost no read. */
 export async function algo11Looks(sql: Sql, now: number = Date.now(), opts: LookOpts & OlderDeps & { withinDays?: number } = {}) {
   const eight = eightJudges(sql, now), until = opts.withinDays == null ? "9" : new Date(now + opts.withinDays * 86_400_000).toISOString().slice(0, 10);
-  const { today, entries } = await readLooks(sql, [...eight.looks, coinJudge(sql)].filter((l) => designOf(l.entry).checkpoints[0].date <= until), now, opts);
+  const { today, entries } = await readLooks(sql, [...eight.looks, coinJudge(sql), lineJudge(sql)].filter((l) => designOf(l.entry).checkpoints[0].date <= until), now, opts);
   const judged = await readOnce(sql, [...eight.once, ...olderJudges(sql, now, opts), ...algo12Judges(sql, now), ...uncalledJudges(sql, now), quoteJudge(sql, now), ...algo22Judges(sql, now), ...algo22More(sql, now), ...algo23Judges(sql, now), ...filingsForwardJudges(sql, now), ...scoreJudges(sql, now), ...cardJudges(sql, now)].filter((e) => e.date <= until || e.early), now, opts);
   return { ok: true, dry: opts.dry === true, today, entries: [...entries, ...judged] as Array<(typeof entries)[number] | (typeof judged)[number]>, note: NOTE };
 }

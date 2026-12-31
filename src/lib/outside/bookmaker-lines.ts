@@ -362,6 +362,9 @@ const HEADERS = { "User-Agent": "PulseDesk/1.0", Accept: "application/json" };
 const KEEP_MS = 10 * 60_000;
 const cache = new Map<string, { at: number; events: BovEvent[] }>();
 
+/** kpm166: the lists this process holds, by path. Asks nothing. */
+export const heldCoupons = (): Array<{ path: string; at: number; events: BovEvent[] }> => [...cache].map(([path, k]) => ({ path, ...k }));
+
 /** One sport's list, read at most once every ten minutes. Never throws: a failure gives an empty list (not kept). */
 export async function loadCoupon(path: string, now: number): Promise<{ events: BovEvent[]; at: number }> {
   const kept = cache.get(path);
