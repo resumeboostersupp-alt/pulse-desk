@@ -39,7 +39,7 @@ test("the counts are the judges' own, and no ending is asked for or can change t
     assert.equal(joinsSettlement(withoutCounts(q)), false, q);
     assert.doesNotMatch(q, /\bhit\b|graded_at|bet_results|final_home|final_away|outcome/, q);
   }
-  const judged = (await algo11Looks(sql, NOW, { dry: true })).entries, units = (id: string, part?: string) => judged.find((e) => e.registerId === id && (!part || e.part === part))?.counts.units;
+  const judged = (await algo11Looks(sql, NOW, { dry: true })).entries, units = (id: string) => judged.find((e) => e.registerId === id)?.counts.units;
   for (const t of FEE_TESTS) if (!t.id.startsWith("fees-hockey")) assert.equal(units(t.entry), counts[t.id]!.cases, t.id);
   await sql`update estimates set hit = not hit`;
   await sql`update score_chances set final_home = 9, final_away = 0`;
