@@ -327,6 +327,8 @@ const SmallDealsBlock = lazy(() => import("@/components/small-deals").then((m) =
 const DividendsTab = lazy(() => import("@/components/dividends-tab").then((m) => ({ default: m.DividendsTab })));
 // value1 (2026-12-14): the Undervalued list, and the stock page's small Value block (BUY / NOT A BUY).
 const UndervaluedTab = lazy(() => import("@/components/undervalued-tab").then((m) => ({ default: m.UndervaluedTab })));
+const FundsTab = lazy(() => import("@/components/funds-tab").then((m) => ({ default: m.FundsTab })));
+const FundLine = lazy(() => import("@/components/funds-tab").then((m) => ({ default: m.FundLine })));
 const ValueBlock = lazy(() => import("@/components/undervalued-tab").then((m) => ({ default: m.ValueBlock })));
 // "What to buy and bet on" (picks round, 2026-12-08): the page, its Today card and the market page's risk strip.
 const TopPicksTab = lazy(() => import("@/components/top-picks").then((m) => ({ default: m.TopPicksTab })));
@@ -2388,6 +2390,8 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
           <Suspense fallback={<PartLoading name="Catalysts" rows={8} />}><CatalystsTab onOpen={(s) => openMarket({ id: s, symbol: s, name: s, kind: "equity", price: 0, change: 0 })} /></Suspense>
         ) : tab === "deals" ? (
           <Suspense fallback={<PartLoading name="Small-company deals" rows={8} />}><SmallDealsTab /></Suspense>
+        ) : tab === "funds" ? (
+          <Suspense fallback={<PartLoading name="Hedge funds and other big investors" rows={8} />}><FundsTab /></Suspense>
         ) : tab === "undervalued" ? (
           <Suspense fallback={<PartLoading name="Undervalued" rows={8} />}><UndervaluedTab /></Suspense>
         ) : tab === "dividends" ? (
@@ -2763,6 +2767,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
                           {selected.kind === "equity" && (<div className="mb-4 empty:hidden"><Suspense fallback={null}><EvidenceBlock symbol={selected.symbol} /></Suspense></div>)}
                           {selected.kind === "equity" && <StockCatalystIds symbol={selected.symbol} />}
                           {selected.kind === "equity" && (<div className="mb-4 empty:hidden"><Suspense fallback={null}><SmallDealsBlock symbol={selected.symbol} /></Suspense></div>)}
+                          {selected.kind === "equity" && (<div className="mb-4 empty:hidden"><Suspense fallback={null}><FundLine symbol={selected.symbol} /></Suspense></div>)}
                           {/* tabs38: on a phone "What people are saying" (two untested scores and their stories) starts closed as one
                               line: it was 2,688 px of markets:stock's 16,447 px (live check 51513720952). A computer shows it whole. */}
                           <PhoneFold holds="what people are saying (experts and media; untested)" className="mb-4"><div className="empty:hidden"><Suspense fallback={null}><SayingBlock symbol={selected.symbol} kind={selected.kind} name={selected.name} /></Suspense></div></PhoneFold>
@@ -3061,6 +3066,7 @@ const DESK_HEADED: Partial<Record<Tab, string>> = {
   undervalued: "Every US-listed stock with enough stored figures, ranked cheap on valuation, quality, momentum and context, each with one verdict: BUY or NOT A BUY, and why. Not tested yet, and not advice.",
   dividends: "Which stocks and funds pay the most in dividends, and which have made their holders the most money. Past payments and prices, described: not a tested signal, and not advice.",
   swing: "One combined ranking of swing candidates, twelve strategy families and five scored setups, each with its record after costs. None has passed a test yet: a watch list with a live record, not picks.",
+  funds: "The US stocks that large managers hold, from the reports they must file each quarter. Always old: up to 45 days late. A description, not advice.",
   options: "Big and unusual option trades, and the option chain for any stock.",
   congress: "What House members disclosed buying and selling, and when.",
   events: "Headlines as they land: press releases, regulators, markets and crypto news, tagged by ticker.",

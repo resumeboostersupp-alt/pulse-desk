@@ -26,6 +26,7 @@ export const FINDER_WORDS: Readonly<Record<string, string>> = {
   swing: "swing trades setups pullback breakout gap rebound relative strength atr stop target bollinger bands tightest squeeze",
   desk: "watchlists pinned cards dashboard layout my own",
   options: "calls puts flow unusual",
+  funds: "hedge funds 13f institutions institutional holders managers big investors who holds",
   congress: "house senate politicians disclosures insider",
   plays: "momentum top ranked",
   picks: "model score",

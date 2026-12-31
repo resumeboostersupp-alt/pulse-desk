@@ -177,6 +177,7 @@ export const PAGE_WORDS: Partial<Record<Tab, string>> = {
   deals: "small company deals strategic investment partner stake private placement financing house warrants dilution",
   exploder: "explosive big moves volatility squeeze direction",
   options: "calls puts flow unusual chain sentiment",
+  funds: "hedge funds 13f institutions institutional holders managers big investors who holds bought sold positions",
   congress: "house senate politicians disclosures",
   crypto: "bitcoin btc ethereum eth coins etf flows",
   cryptodev: "developer github commits",

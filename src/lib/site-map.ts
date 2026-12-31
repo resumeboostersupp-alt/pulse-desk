@@ -1764,6 +1764,7 @@ export const SITE_MAP: Readonly<Record<string, readonly SiteSection[]>> = {
    "shows": "Every calendar source behind this tab, when it was last read and how many dates it gave."
   }
  ],
+ "funds": [],
  "deals": [
   {
    "text": "Strategic deals",
