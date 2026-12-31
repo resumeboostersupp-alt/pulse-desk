@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Surveys, bitcoin fund money and a longer past for two gauges",
+    changes: [
+      { kind: "feature", text: "The Sentiment tab can say what US households expect of stock prices, how unusual that is, and which month they were asked in." },
+      { kind: "data", text: "We can now keep a longer past of the money going into bitcoin funds and of the coins' options gauge, so we can say when they are unusual. This waits to be switched on." },
+      { kind: "data", text: "We checked 91 months of the households' survey. Earlier moves in US stocks went with only about 5 in 100 of its ups and downs. It is still no reason to buy or sell." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Which bet tests can give an answer, and when",
     changes: [
       { kind: "data", text: "We worked out which of our bet tests can answer first. It is the one on temperature bets, on March 31, 2027. It would show a gain of about 4 cents a share or more. We expect that these bets lose." },
