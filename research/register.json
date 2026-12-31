@@ -22499,6 +22499,38 @@
       "multipleTesting": "No new cell: dates already judged, the same rules.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-tests3e-sharp-rise-tests-on-traded-prices'.",
       "entered": "2026-12-31 by the tests3-e builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-kpm178-politics-prices-by-name",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T15:03Z",
+      "family": "kpm178-2026-12-31",
+      "strategyMap": "described",
+      "planItem": "Round kpm178, item 1: how often a politics list kept for two hours would change which questions the daily record writes down, counted on stored copies before any code. Entered alone. It counts questions and requests. It is not a test of a strategy.",
+      "describes": "DESCRIPTIVE, with an expected answer. The Politics page reads six pages of Kalshi's event list each time, for visitors and for the half-hourly run. May the list be kept, and the prices of the shown questions be read by name? The daily record writes down the questions of that same list.",
+      "seenBefore": "The count below was made first and this entry was written after it, so the count is a finding and not a prediction. The numbers under 'expected' were written before the code. Of the stored rows only the question, the contract's name, the time of writing and the time of the price were taken; the columns on how a contract ended were dropped unread.",
+      "count": {
+        "copies": "The two stored copies of the record: rows written 2026-11-29 19:21 to 2026-12-30 00:08 UTC. 32 days, the first and the last not whole.",
+        "rows": "199 contracts of politics questions closing within 45 days. A contract is written once a day, by the first run that sees it.",
+        "arrivedLater": "75 of the 199 contracts were first seen later in the day than the day's first run, on 26 of 32 days. On 47 occasions it was a whole new question.",
+        "withAListKeptTwoHours": "54 to 58 of those 75 would have been written later than they were, by up to an hour and a half, or not at all, depending on when the list is read. That is more than one contract a day, each with another price.",
+        "otherCopy": "Two copies of the board, 11:00 and 13:35 UTC on 2026-12-30: 10 of the 12 busiest politics questions were the same. The second copy held more questions than the first, so this overstates the change.",
+        "limit": "A contract can also arrive because it had no usable price before, or because it came within 45 days of its close. The stored rows do not tell these apart."
+      },
+      "decision": "It changes the record. So the record keeps its present way: the half-hourly run reads the six pages as before, and the stored answer that the record reads is written by such reads alone. Only what a visitor's page load makes is changed, and only in minutes in which the record cannot take its answer from that load.",
+      "change": "With the switch on, a page load that finds the politics prices due for a new read asks for the shown questions by name (at most 4 requests, never more than the last whole walk took) instead of walking the list. Only from the moment the record has read its politics answer in this half hour (or minute 18, if it has not) to minute 20. The list is the one of the last whole walk, never older than two hours. In all other minutes the page does what it does today. If a request by name fails, that read ends there, without a walk. And while only Polymarket fails, the whole Kalshi part is kept for up to five minutes instead of being asked for again each minute, outside the minutes in which the record could take it.",
+      "whyTheRecordIsUnchanged": "A stored politics answer is given out for ten minutes at most. A page read before minute 20 is therefore never given to the next half hour's record, and one made after the record's read cannot reach it in this half hour. The reads by name are kept under a name of their own that the record does not read.",
+      "before": "Health answer of 2026-12-31 08:40 UTC, 24 hours: 119 walks of six requests (535 and 119 requests on the two routes), of which 405 requests by page loads (about 67 walks) and about 309 by the half-hourly run (about 51).",
+      "expected": "Written first. The record writes at minute 7 or 8 of most half hours, so the change works in about 12 of 30 minutes. About 27 of 67 page walks a day become reads by name, of 2 or 3 requests each: about 80 to 110 requests a day fewer of some 714, on a day with as many page loads as that one. With our own checks reading the store (kpm175) or fewer releases, page walks are fewer and so is the saving: about 25 a day at 20 page walks. No half hour with more requests than before. Refusals: no change that could be seen.",
+      "doesNotDo": "It does not make the old Kalshi prices on Best bets newer. All 20 that were over 45 minutes old on 2026-12-31 at 14:31 UTC wait for a place in a request by name; the switch of kpm173 for that was still off.",
+      "readOnce": "After one whole UTC day with the switch on, from the counts of the status route: walks, reads by name and requests by page loads, beside this entry. If reads by name fail more often than one in five, the switch goes off.",
+      "never": "No result of any contract and no later price of a BUY, lean or card of ours is read. No pause after a refusal is shortened.",
+      "unchanged": "Every running entry, row, judge, bar, day and verdict. Which questions and prices the daily record gets.",
+      "multipleTesting": "None: one count.",
+      "effective": "When the switch is turned on.",
+      "display": "Nothing new on a page. The time beside the prices is the time they were read, as before.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm178-politics-prices-by-name' (descriptive record).",
+      "entered": "2026-12-31 by the kpm178 builder, alone, before the code."
     }
   ]
 }
