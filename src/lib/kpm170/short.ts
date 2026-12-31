@@ -2,7 +2,8 @@
 // we are; and the lines above the list. The whole of it is one tap away (kpm164/words.ts). hardWords() is the rule for easy
 // words. Pure.
 import { agoEasy, cents, usd, VENUE } from "../kpm164/words.ts";
-import { isOld, type Limit } from "../kpm164/one-row.ts";
+import type { Limit } from "../kpm164/one-row.ts";
+import { MAX_COMPARE_AGE_MIN, quoteMinutes } from "../quote-age.ts";
 import { isCheapYes } from "../algo23/cheap-line.ts";
 import type { BestBet } from "../best-bets.ts";
 
@@ -15,6 +16,7 @@ export const CHEAP_SHORT = "Cheap Yes bets like this lost money in our test.";
 export const HALF = "It fails if you can buy only one side.", PART = "It fails if you can buy only a part of it.";
 
 const side = (x: "yes" | "no") => (x === "yes" ? "Yes" : "No");
+const isOld = (at: string | null, now: number) => { const m = quoteMinutes(at, now); return m == null || m > MAX_COMPARE_AGE_MIN; };
 const isSet = (r: BestBet) => r.setLegs.length > 0 || r.second != null;
 const oldest = (r: BestBet, now: number) => isOld(r.leg.quoteAt, now) || (r.second != null && isOld(r.second.quoteAt, now));
 
