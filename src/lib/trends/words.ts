@@ -37,7 +37,8 @@ export function saidIn(sentence: string): Said[] {
   return out;
 }
 
-const NEAR = /\b(demand|pric(?:e|es|ing)|hir(?:e|ed|ing)|headcount|lay-?offs?|workforce|backlog|suppl(?:y|ier|iers)|shortages?|customers?|going concern)\b/i;
+/** Names a subject, whatever is said of it. */
+export const NEAR = /\b(demand|pric(?:e|es|ing)|hir(?:e|ed|ing)|headcount|lay-?offs?|workforce|backlog|suppl(?:y|ier|iers)|shortages?|customers?|going concern)\b/i;
 
 /** The three parts of a report: risk factors, management's discussion, the business section (yearly reports only). */
 export function partsOf(text: string, form: string): Partial<Record<PartName, string>> {
