@@ -20,14 +20,14 @@ const inHundred = (p: number) => `${Math.min(99, Math.max(1, Math.round(p * 100)
 
 function limitWords(l: Limit, price: number, then: boolean): string {
   const costs = then ? `It cost ${cents(price)} when we looked` : `It costs ${cents(price)} now`;
-  if (l.is === "upTo") return `Good up to ${cents(l.most)} a share, before the fee. ${costs}, so ${then ? "it was" : "it is"} not too dear. Above ${cents(l.most)}, leave it.`;
+  if (l.is === "upTo") return `Good up to ${cents(l.most)} a share, before the fee. ${costs}, so ${then ? "it was" : "it is"} low enough. Above ${cents(l.most)}, leave it.`;
   if (l.is === "doubt") return l.most == null ? "No price is low enough for us. At today's price our doubt is bigger than the gap, so leave it." : `Good up to ${cents(l.most)} a share, before the fee. ${costs}, and that is too much. Our numbers can be wrong by a few points. So at today's price our doubt is bigger than the gap. Leave it unless the price falls.`;
   if (l.is === "cheaper") return `Only if you want this bet anyway. Then it is good up to ${cents(l.most)} a share here, before the fee. Above that, the other exchange is cheaper.`;
   if (l.is === "both") return "Good up to 99¢ for the two together, with the fees. At $1 there is nothing left to win.";
   if (l.is === "bothGone") return "Not at today's prices. The two now cost $1 or more together, so there is nothing left to win.";
   if (l.is === "set") return `Good only while all of it costs less than ${usd(l.pays)}, with the fees.`;
-  if (l.why === "old figure") return "We cannot name a safe price. The number we compare with is much older than the price, so it may miss some news.";
-  return l.why === "no chance of ours" ? "We cannot name a safe price. We have no number for how likely this is." : "We cannot name a safe price. We could not work one out.";
+  if (l.why === "old figure") return "We cannot say what to pay at most. The number we compare with is much older than the price, so it may miss some news.";
+  return l.why === "no chance of ours" ? "We cannot say what to pay at most. We have no number for how likely this is." : "We cannot say what to pay at most. We could not work one out.";
 }
 
 export type Line = { label: string; text: string };

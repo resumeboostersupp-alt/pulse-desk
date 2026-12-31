@@ -13,7 +13,7 @@ import { faceOf } from "../kpm164/words.ts";
 import { tsxImports, wordsOf } from "../test-tsx.ts";
 import { COIN, coinRow, own, tenWithCoin } from "./made-up.ts";
 import { standsBeside } from "./newer.ts";
-import { CHEAP_SHORT, countLine, LOOKS_SAME, LOSE_ALL, OLD_PRICE, ORDER_LINE, SHARE_LINE, shortOf } from "./short.ts";
+import { CHEAP_SHORT, countLine, HALF, JUMP_LINE, looksSame, LOSE_ALL, ORDER_LINE, PART, SHARE_LINE, shortOf } from "./short.ts";
 
 tsxImports();
 const { BestBets, BestBetsToday } = await import("../../components/best-bets.tsx");
@@ -29,12 +29,15 @@ test("a closed row says the bet, where, the price and its age, the most to pay a
     for (const t of closed(r)) assert.deepEqual(hardWords(t, NAMES), [], t);
     assert.match(s.where, /[¢$].*read .* ago$/);
     assert.match(`${s.pick} ${s.where}`, /Kalshi|Polymarket/);
-    assert.match(s.limit, /Pay at most|Pay less than|Too dear|no safe price/);
+    assert.match(s.limit, /Pay at most|Pay less than|too much|cannot say what to pay|No tip\./);
     assert.equal(s.sure, "Not proven");
   }
-  assert.deepEqual(closed(find(rows, ":ida:")), ["Yes on Ida Marsh", "Polymarket, 43¢ a share plus fee, read 7 minutes ago", "Pay at most 49¢. The price is low enough now.", "Not proven", LOOKS_SAME]);
-  assert.deepEqual(closed(find(rows, "ferry")).slice(0, 3), ["Yes on Kalshi, No on Polymarket", "98¢ for the two, with fees, read 8 minutes ago", "Pay at most 99¢ for the two, with fees."]);
-  assert.deepEqual(closed(find(rows, ":EGG:")).slice(2), ["Pay at most 56¢.", "Not proven", OLD_PRICE], "an old price is never called low enough");
+  assert.deepEqual(closed(find(rows, ":ida:")), ["Yes on Ida Marsh", "Polymarket, 43¢ a share plus fee, read 7 minutes ago", "Pay at most 49¢ plus fee. The price is low enough now.", "Not proven", looksSame()]);
+  assert.deepEqual(closed(find(rows, "ferry")).slice(0, 5), ["Yes on Kalshi, No on Polymarket", "98¢ for the two, with fees, read 8 minutes ago", "Pay at most 99¢ for the two, with fees.", "Not proven", HALF]);
+  assert.deepEqual(closed(find(rows, "field-no")).slice(4), [PART]);
+  const ranks = new Map(rows.map((r) => [r.key, r.rank]));
+  assert.deepEqual(shortOf(find(rows, ":ida:"), T0, ranks)!.notes, [looksSame(find(rows, ":IDA:").rank)]);
+  assert.deepEqual(closed(find(rows, ":EGG:")).slice(2), ["Old price: look on Kalshi first. Pay at most 56¢ plus fee.", "Not proven"], "an old price is never called low enough");
   assert.equal(shortOf(tenRows().part.rows[0], T0), null);
 });
 
@@ -43,7 +46,7 @@ test("the closed row and the open one never say different things about the price
     const s = shortOf(r, T0)!, full = faceOf(r, T0)!.lines.find((l) => l.label === "Pay at most")!.text, is = r.one!.limit.is;
     assert.equal(s.dear, is === "doubt" || is === "bothGone", r.key);
     assert.equal(/too much|No price is low enough|Not at today's prices/.test(full), s.dear, full);
-    const most = /(?:at most|falls to) ([\d.]+¢)/.exec(s.limit)?.[1];
+    const most = /(?:at most|falls to|up to) ([\d.]+¢)/.exec(s.limit)?.[1];
     if (most) assert.ok(full.includes(most), `${most}: ${full}`);
   }
 });
@@ -55,12 +58,12 @@ test("a cheap Yes keeps its warning on the closed row; a No or a set at that pri
 
 test("the line above the list counts every row once, and says so when no single bet is low enough", () => {
   const rows = rowsOf(tenRows()), said = countLine(rows, T0)!;
-  assert.equal(said, "Right now 2 of the 8 single bets in this list have a price we call low enough. 2 cost too much. For 2 we cannot name a safe price. For 1 the price we hold is old. 1 only shows the cheaper exchange. The other 2 rows are sets of bets you buy together.");
+  assert.equal(said, "Right now 2 of the 8 single bets in this list have a price we call low enough. 2 cost too much. For 2 we cannot say what to pay. For 1 the price we hold is old. 1 is no tip, only a lower cost on one site. The other 2 rows are sets of bets you buy together.");
   const none = rows.filter((r) => r.one!.limit.is !== "upTo");
   assert.match(countLine(none, T0)!, /^Right now no single bet in this list has a price we call low enough\. 2 cost too much\./);
   assert.match(countLine(rows.filter((r) => r.second), T0)!, /^There is no single bet in this list right now\. The row is a set/);
   assert.equal(countLine(tenRows().part.rows, T0), null);
-  for (const t of [said, countLine(none, T0)!, ORDER_LINE, SHARE_LINE, LOSE_ALL]) assert.deepEqual(hardWords(t), [], t);
+  for (const t of [said, countLine(none, T0)!, ORDER_LINE, SHARE_LINE, JUMP_LINE, LOSE_ALL]) assert.deepEqual(hardWords(t), [], t);
 });
 
 test("why two rows are apart is said by name, from the rule check's own sentences", () => {
@@ -126,7 +129,7 @@ test("the page: ten short rows that open, the loss said above the list, Today's 
   assert.ok(seen.includes(ORDER_LINE));
   const today = wordsOf(draw(BestBetsToday, part));
   assert.ok(today.includes(LOSE_ALL));
-  assert.equal(today.match(/Pay at most|Too dear/g)?.length, 3);
+  assert.equal(today.match(/Pay at most|too much now\./g)?.length, 3);
   // A list of the older kind is drawn as it was.
   for (const c of [BestBets, BestBetsToday]) assert.doesNotMatch(draw(c, t.part), /data-row|data-notes|data-today-short/);
 });

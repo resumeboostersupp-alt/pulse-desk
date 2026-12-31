@@ -57,7 +57,7 @@ export type OneRow = {
   /** The other exchange has the lower price, but it was read too long ago to go by. */
   otherOld?: true;
   /** Why a row that looks the same stands apart. */
-  apart?: Array<{ easy: string; full: string }>;
+  apart?: Array<{ easy: string; full: string; /** The other row's key. */ with?: string }>;
   /** Kept sets of the very same two bets, joined into this row. */
   sets?: BestBet[];
   /** What such a set's own row says, for when a price of the pair is too old to compare. */
@@ -164,8 +164,8 @@ const UNKNOWN = { easy: "Another row is about the same two bets. We did not keep
 export type Joined = { part: BestBetsPart; joined: number; split: number };
 /** The list as shown. `part` is version 2's stored list after the page's older rules for kept sets; `quotes` the newest prices held. */
 export function oneList(part: BestBetsPart, added: Added, quotes: Quotes, shut: (l: Leg) => boolean, now: number): Joined {
-  const there = new Set(part.rows.map((r) => r.key)), notes = new Map<string, Array<{ easy: string; full: string }>>();
-  const note = (key: string, n: { easy: string; full: string }) => notes.set(key, [...(notes.get(key) ?? []), n]);
+  const there = new Set(part.rows.map((r) => r.key)), notes = new Map<string, Array<{ easy: string; full: string; with?: string }>>();
+  const note = (key: string, n: { easy: string; full: string; with?: string }) => notes.set(key, [...(notes.get(key) ?? []), n]);
   const own = added.split.filter((s) => !s.same && there.has(s.of)).map((s) => s.row);
   let rows = orderCheapYes([...part.rows.map(({ twins: _twins, ...r }): BestBet => r), ...own].sort(byPlace));
 
@@ -178,7 +178,7 @@ export function oneList(part: BestBetsPart, added: Added, quotes: Quotes, shut: 
     if (!pair || !live) continue;
     const yes = live.leg.side === "yes" ? live.leg.venue : live.second!.venue;
     if (pair.yesOn === yes) { into.set(live.key, [...(into.get(live.key) ?? []), s]); joined++; }
-    else for (const k of [s.key, live.key]) note(k, pair.yesOn ? OPPOSITE : UNKNOWN);
+    else for (const [k, w] of [[s.key, live.key], [live.key, s.key]]) note(k, { ...(pair.yesOn ? OPPOSITE : UNKNOWN), with: w });
   }
   const gone = new Set([...into.values()].flat().map((s) => s.key)), placed = new Set<string>();
   const owner = new Map([...into].flatMap(([k, sets]) => sets.map((s): [string, string] => [s.key, k])));
@@ -192,7 +192,7 @@ export function oneList(part: BestBetsPart, added: Added, quotes: Quotes, shut: 
   const listed = new Map(rows.map((r) => [sideKey(r), r]));
   for (const x of added.apart) for (const side of ["yes", "no"]) {
     const [a, b] = [listed.get(`${x.a}|${side}`), listed.get(`${x.b}|${side}`)];
-    if (a && b && a !== b) for (const r of [a, b]) note(r.key, { easy: x.easy, full: x.full });
+    if (a && b && a !== b) for (const [r, w] of [[a, b], [b, a]]) note(r.key, { easy: x.easy, full: x.full, with: w.key });
   }
   const done = rows.map((r, i) => {
     const f = faced(r, added, quotes, shut, now), sets = into.get(r.key), apart = notes.get(r.key);
