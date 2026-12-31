@@ -18,6 +18,7 @@ import { cardRow } from "../kpm157/shown.ts";
 import { cardSwitch, endings, kv, PICTURE_OLD_MIN, put, shownBefore, soFar, writeShown } from "../kpm157/store.server.ts";
 import { closedCard, type SoFar } from "../kpm157/words.ts";
 import { withCoinQuotes } from "../card3/places.server.ts";
+import { lookedWords } from "../card3/empty.ts";
 import { COIN, COIN_FULL, coinIn, coinMaker, forDay, PAST_LINE, pastLine, type CoinAsk } from "./coins.ts";
 import { COIN_CARDS_ID, COIN_JUDGE, COIN_RULE_ID } from "./ids.ts";
 
@@ -98,17 +99,16 @@ export async function makeCoinCards(sql: Sql, now = Date.now(), opts: { dry?: bo
   return { ok: true, on, counts };
 }
 
-/** Why there is no coin card, in one or two sentences. */
+/** Why there is no coin card: the last run's own counts, with its age (card3/empty.ts). */
 export function whyNoCoin(p: CoinPicture | null, now: number): string {
   if (!p || now - Date.parse(p.at) > PICTURE_OLD_MIN * MIN) return "Our last look at the coin bets is too old to use.";
-  const { checked, none } = p.counts, top = (Object.entries(none) as Array<[Why, number]>).sort((a, b) => b[1] - a[1])[0];
+  const { checked, none, cards } = p.counts;
   if (!checked) return p.counts.note ? "We have no fresh chance for coin bets right now." : "No Bitcoin or Ether bet ends in the next 8 to 24 hours.";
-  const why = top ? (top[0] === "sameEvent" ? "Another card is already on the same coin and time." : top[0] === "chance" ? "Our coin price is too old." : WHY[top[0]]) : null;
-  return `We checked ${checked} Bitcoin and Ether ${checked === 1 ? "bet" : "bets"}. ${why ? `For most of them: ${why[0].toLowerCase()}${why.slice(1)}` : "The cards we had are no longer good."}`;
+  return lookedWords({ at: p.counts.at, checked, cards, none }, "coin", now);
 }
 
 /** What the page adds to its cards; null while a switch is off. A newer stored price of the coin or the bet can only turn a card to PASS. */
-export async function coinView(sql: Sql, now: number): Promise<{ cards: Card[]; past: Card[]; why: string; soFar: SoFar } | null> {
+export async function coinView(sql: Sql, now: number): Promise<{ cards: Card[]; past: Card[]; why: string; soFar: SoFar; at: string | null } | null> {
   if (!(await coinSwitchCards(sql)).on) return null;
   const pic = await kv<CoinPicture>(sql, COIN_PICTURE_KEY), p = pic?.v === 1 ? pic : null, held = p?.cards ?? [];
   const [newest, coins] = held.length ? await Promise.all([
@@ -126,7 +126,7 @@ export async function coinView(sql: Sql, now: number): Promise<{ cards: Card[]; 
   });
   const live = (c: Card) => c.state === "BET" || c.state === "PRACTICE ONLY";
   const past = (p?.past ?? []).map((c): Card => { const x = laterState({ ...c, stateWhy: null }, now, null, COIN_JUDGE.on, false, null); return x.state === "DONE" ? (c.state === "DONE" ? c : x) : c; });
-  return { cards: all.filter(live), past: [...all.filter((c) => !live(c)), ...past], why: whyNoCoin(p, now), soFar: p?.soFar ?? { cards: 0, games: 0, over: 0 } };
+  return { cards: all.filter(live), past: [...all.filter((c) => !live(c)), ...past], why: whyNoCoin(p, now), soFar: p?.soFar ?? { cards: 0, games: 0, over: 0 }, at: p?.at ?? null };
 }
 
 /** Counts only: the switch, the last run and the rows written. No result is read. */

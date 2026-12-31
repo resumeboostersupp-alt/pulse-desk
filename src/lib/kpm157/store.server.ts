@@ -3,7 +3,7 @@
 // exchange is asked. Rows are written first and the picture for the page after, so nothing is shown that is not written down.
 //
 // IMPORTS: relative ".ts" paths and "@/" for what is loaded late, as the other steps.
-import { bothWhy } from "../card1/words.ts";
+import { lookedWords, nextLook } from "../card3/empty.ts";
 import type { Sql } from "../db.ts";
 import { hasColumn } from "../game-start.server.ts";
 import type { HotQuote } from "../bets-board.ts";
@@ -143,16 +143,16 @@ export async function endings(sql: Sql, cards: readonly Card[], now: number, of:
 }
 
 export type CardsView = { at: string; cards: Card[]; past: Card[]; why: string; when: string; soFar: SoFar; /** card1: the count of coin cards, while they are on */ coinsSoFar?: SoFar | null; /** card7: the count of NBA cards, while they are on */ nbaSoFar?: SoFar | null; /** card2: the count of cards from the bookmakers' odds, while they are on */ linesSoFar?: SoFar | null };
-const whenWords = (next: string | null) => `We look again every half hour.${next ? ` The next hockey game starts ${new Date(next).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}, New York time.` : " Most hockey games are in the evening."}`;
-/** One reason for an empty list, the commonest one. */
+const whenWords = (ats: ReadonlyArray<string | null | undefined>, now: number, next: string | null) => `${nextLook(ats, now)}${next ? ` The next hockey game starts ${new Date(next).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}, New York time.` : ""}`;
+/** Why there is no hockey card: the last run's own counts, with its age (card3/empty.ts). */
 export function whyNone(p: Picture | null, now: number): string {
   if (!p || now - Date.parse(p.at) > PICTURE_OLD_MIN * 60_000) return "Our last check is too old to use.";
   const checked = Object.values(p.counts.checked).reduce((a, b) => a + b, 0);
   if (!checked) return p.counts.note ? "We have no fresh chance of our own right now." : "There is no hockey game close enough to check.";
   const all: Partial<Record<Why, number>> = {};
   for (const o of Object.values(p.counts.none)) for (const [w, n] of Object.entries(o) as Array<[Why, number]>) all[w] = (all[w] ?? 0) + n;
-  const top = (Object.entries(all) as Array<[Why, number]>).sort((a, b) => b[1] - a[1])[0];
-  return `We checked ${checked} hockey ${checked === 1 ? "bet" : "bets"}. ${top ? `For most of them: ${WHY[top[0]][0].toLowerCase()}${WHY[top[0]].slice(1)}` : "The cards we had are no longer good."}`;
+  const cards = Object.values(p.counts.cards).reduce((a, b) => a + b, 0);
+  return lookedWords({ at: p.counts.at, checked, cards, none: all }, "hockey", now);
 }
 
 const KEPT_MS = 60_000, viewKept = new WeakMap<object, { at: number; p: Promise<CardsView | null> }>();
@@ -180,7 +180,7 @@ async function readView(sql: Sql, now: number): Promise<CardsView | null> {
   const cards = old ? [] : all.filter((c) => c.state === "BET" || c.state === "PRACTICE ONLY"), gone = all.filter((c) => c.state === "PASS" || c.state === "DONE");
   // card2, last in the list: the bookmakers' odds, and never on a game that has a card above.
   const lines = await import("../card2/cards.server.ts").then((m) => m.lineView(sql, now, [...cards, ...(nba?.cards ?? [])])).catch(() => null);
-  return { at: stored?.at ?? new Date(now).toISOString(), cards: [...cards, ...(nba?.cards ?? []), ...(coins?.cards ?? []), ...(lines?.cards ?? [])], past: [...(lines?.past ?? []), ...(nba?.past ?? []), ...(coins?.past ?? []), ...gone, ...(stored?.past ?? []).map((c) => (c.state === "PASS" ? { ...laterState({ ...c, stateWhy: null }, now, null, JUDGE.on, false, null), ...(c.endsAt && now >= Date.parse(c.endsAt) ? {} : { state: "PASS" as const, stateWhy: c.stateWhy }) } : c))], why: bothWhy(bothWhy(bothWhy(whyNone(stored, now), nba?.why), coins?.why), lines?.why), when: whenWords(stored?.next && Date.parse(stored.next) > now ? stored.next : null), soFar: stored?.soFar ?? { cards: 0, games: 0, over: 0 }, ...(coins ? { coinsSoFar: coins.soFar } : {}), ...(nba ? { nbaSoFar: nba.soFar } : {}), ...(lines ? { linesSoFar: lines.soFar } : {}) };
+  return { at: stored?.at ?? new Date(now).toISOString(), cards: [...cards, ...(nba?.cards ?? []), ...(coins?.cards ?? []), ...(lines?.cards ?? [])], past: [...(lines?.past ?? []), ...(nba?.past ?? []), ...(coins?.past ?? []), ...gone, ...(stored?.past ?? []).map((c) => (c.state === "PASS" ? { ...laterState({ ...c, stateWhy: null }, now, null, JUDGE.on, false, null), ...(c.endsAt && now >= Date.parse(c.endsAt) ? {} : { state: "PASS" as const, stateWhy: c.stateWhy }) } : c))], why: [whyNone(stored, now), nba?.why, coins?.why, lines?.why].filter(Boolean).join(" "), when: whenWords([stored?.at, coins?.at], now, stored?.next && Date.parse(stored.next) > now ? stored.next : null), soFar: stored?.soFar ?? { cards: 0, games: 0, over: 0 }, ...(coins ? { coinsSoFar: coins.soFar } : {}), ...(nba ? { nbaSoFar: nba.soFar } : {}), ...(lines ? { linesSoFar: lines.soFar } : {}) };
 }
 
 /** Counts only: the switch, what the last run made and why the rest has none, and the rows written. No result is read. */

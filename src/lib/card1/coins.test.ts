@@ -6,7 +6,6 @@ import { chooseCards, feeOf, laterState, type Card } from "../kpm157/card.ts";
 import { COIN_KIND, RULE } from "../kpm157/kinds.ts";
 import { closedCard, hardWords, moreOf } from "../kpm157/words.ts";
 import { COIN, COIN_FULL, coinIn, coinMaker, coinQuestion, forDay, linesOf, pastLine, rangeAt, type CoinAsk } from "./coins.ts";
-import { bothWhy } from "./words.ts";
 import { clockWords, COIN_CARDS_ID, COIN_JUDGE, COIN_RULE_ID } from "./ids.ts";
 import { C0, hoursOn, madeCoin, madePast, madeRead } from "./made-up.ts";
 
@@ -130,13 +129,6 @@ test("the code's figures are the entry's", () => {
   assert.deepEqual([COIN.fromHours, COIN.toHours, COIN_KIND.half, COIN.freshMin, COIN.apartMin, COIN.lastsMin, COIN.perDay, COIN.rowsPerDay, COIN.round.BTC, COIN.round.ETH, RULE.room], [8, 24, 0.08, 15, 10, 40, 0.05, 20, 10, 1, 0.02]);
   assert.match(record.passRule!, /at least 100 cases on at least 60 days, a mean above zero with t at least 2\.5/);
   assert.deepEqual([COIN_JUDGE.units, COIN_JUDGE.days, COIN_JUDGE.t, record.judgeOn!.slice(0, 10), record.judgeOn!.includes(COIN_JUDGE.eventBy)], [100, 60, 2.5, COIN_JUDGE.on, true]);
-});
-
-test("an empty list gives one reason where both parts have the same one", () => {
-  const dear = "For most of them: the price is too high.";
-  assert.equal(bothWhy(`We checked 1 hockey bet. ${dear}`, `We checked 44 Bitcoin and Ether bets. ${dear}`), `We checked 1 hockey bet and 44 Bitcoin and Ether bets. ${dear}`);
-  assert.equal(bothWhy("No game today.", `We checked 44 Bitcoin and Ether bets. ${dear}`), `No game today. We checked 44 Bitcoin and Ether bets. ${dear}`);
-  assert.equal(bothWhy("No game today.", null), "No game today.");
 });
 
 test("a card that no move within 5% ends still names two prices to check", () => {

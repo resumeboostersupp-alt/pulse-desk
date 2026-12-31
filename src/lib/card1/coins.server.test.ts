@@ -95,7 +95,23 @@ test("an old coin price beside a fresh bet price makes no card, and the empty li
   await sql.query("delete from price_points where at > $1", [iso(NOW - 20 * MIN)]);
   const run = await coins.makeCoinCards(sql, NOW);
   assert.deepEqual([run.counts!.cards, run.counts!.none.chance], [0, 3]);
-  assert.equal((await coins.coinView(sql, NOW))!.why, "We checked 3 Bitcoin and Ether bets. For most of them: our coin price is too old.");
+  assert.equal((await coins.coinView(sql, NOW))!.why, "We checked 3 coin bets just now. For all of them our prices were too old.");
+});
+
+test("card3: a bet read by the gap check's empty places gets its card, and a newer price there above the limit ends it", async () => {
+  const sql = await ready(), { COIN_QUOTES_KEY } = await import("../card3/places.server.ts");
+  await on(sql);
+  await sql.query("update bets set seen_at = $1", [iso(NOW - 180 * MIN)]);
+  assert.deepEqual((await coins.makeCoinCards(sql, NOW, { dry: true })).counts!.none, { oldPrice: 3 }, "the lists read it three hours ago: no card");
+  const keep = (at: number, bid: number, ask: number, bidSize: number | null = 900) => sql.query("insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value", [COIN_QUOTES_KEY, JSON.stringify({ v: 1, at: iso(at), wanted: {}, asked: {}, quotes: { "kalshi|CHEAP": { at: iso(at), price: (bid + ask) / 2, bid, ask, bidSize, askSize: bidSize } } })]);
+  await keep(NOW - MIN, 0.45, 0.47, null);
+  assert.equal((await coins.makeCoinCards(sql, NOW, { dry: true })).counts!.none.thin, 1, "with no known size there is still no card");
+  await keep(NOW - MIN, 0.45, 0.47);
+  const run = await coins.makeCoinCards(sql, NOW);
+  assert.deepEqual([run.counts!.cards, run.counts!.none], [1, { oldPrice: 2 }]);
+  assert.equal((await coins.coinView(sql, NOW + 2 * MIN))!.cards.length, 1);
+  await keep(NOW + 4 * MIN, 0.6, 0.62);
+  assert.equal((await coins.coinView(sql, NOW + 5 * MIN))!.past[0].stateWhy, "The price is now too high.");
 });
 
 test("a card that is over waits for its day: no result is told, and it stands in the queue for one", async () => {

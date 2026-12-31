@@ -13,6 +13,7 @@ import { CARDS_ID, isNba } from "@/lib/kpm157/kinds";
 import { COIN_CARDS_ID } from "@/lib/card1/ids";
 import { NBA_CARDS_ID } from "@/lib/card7/ids";
 import { LINE_CARDS_ID } from "@/lib/card2/ids";
+import { coinPage } from "@/lib/card1/words";
 import type { CardsView } from "@/lib/kpm157/store.server";
 import { closedCard, FOOT, HELP, moreOf, NOTHING, TITLE } from "@/lib/kpm157/words";
 
@@ -36,6 +37,7 @@ export function BetCard({ card, view, mine, now }: { card: Card; view: CardsView
     <li className="min-w-0 rounded-xl border border-border bg-bg" data-bet-card={card.state}>
       <div className="space-y-2 px-3 py-3">
         <p className="flex flex-wrap items-center gap-2 text-sm"><Pill tone={TONE[card.state]} dot>{w.state}</Pill>{w.note && <span className="font-medium">{w.note}</span>}</p>
+        {card.coin && (card.state === "BET" || card.state === "PRACTICE ONLY") && <p className="text-sm"><a className="inline-flex min-h-11 items-center underline sm:min-h-0" href={coinPage(card.coin)} data-coin-price="">See the {card.coin.name} price now</a></p>}
         <dl className="space-y-1.5">
           <Line label="What">{w.what}</Line>
           <Line label="Pay up to">{w.pay}</Line>

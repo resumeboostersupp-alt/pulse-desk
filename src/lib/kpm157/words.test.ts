@@ -14,7 +14,7 @@ test("closed card: a state word and four short lines, with the amount that can b
   assert.deepEqual([c.state, c.note, closedCard(all()[1]).note], ["PRACTICE ONLY", null, "Game on: Bears 2, Foxes 1. A new score ends this card."]);
   assert.equal(c.what, "Will the Bears win by 2 goals or more? Pick YES on Kalshi.");
   assert.match(c.pay, /^54¢ a share\. It was 50¢ when we looked\. A share pays \$1 if you are right and \$0 if you are wrong\.$/);
-  assert.match(c.amount, /^\$0 of real money: not proven yet\. For practice: \$\d\.\d\d out of a made-up \$100\. You can lose all \$\d\.\d\d\.$/);
+  assert.match(c.amount, /^\$0 of real money: not proven yet\. That means we do not know yet if cards like this one make money\. For practice: \$\d\.\d\d out of a made-up \$100\. You can lose all \$\d\.\d\d\.$/);
   assert.match(c.why, /^We think this pick is right about 13 times in 20\. At this price it must be right about 11 times in 20 just to get your money back\.$/);
 });
 
