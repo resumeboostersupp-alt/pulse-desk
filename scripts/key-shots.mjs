@@ -7,6 +7,7 @@ import { createRequire } from "node:module";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { markOwnCheck } from "./own-check.mjs";
 import { SITE, hostOf } from "./smoke-lib.mjs";
 import { CSP_REFUSAL, KEY_SHOTS, KEY_VIEWPORTS, keyShotsMarkdown, quietVerdict, runStep, shotName } from "./key-shots-lib.mjs";
 
@@ -32,6 +33,7 @@ async function loadPlaywright() {
 async function shoot(browser, shot, vp) {
   const rec = { id: shot.id, viewport: vp.name, path: shot.path, quiet: !!shot.quiet, outsideHosts: {}, socketsHeld: [], cspRefusals: [], file: null, error: null };
   const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, serviceWorkers: "block", colorScheme: "dark" });
+  await markOwnCheck(context, base);
   await context.route("**/*", (route) => {
     const h = hostOf(route.request().url());
     if (h && h !== siteHost) {

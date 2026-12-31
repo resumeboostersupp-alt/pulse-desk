@@ -121,6 +121,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=late-bets                      kpm174: the clock's one call in minute 12 of a half hour (rt-clock.mjs): the exchanges' lane when
 //                                                 no run of it began, or a read by name once Kalshi's own pause is over. Both off until
 //                                                 late-bets-on&what=start|pause (off: late-bets-off). Lanes' window (13 minutes) only.
+//   /api/jobs?mode=own-checks                     kpm175: read-only, requests to Kalshi and refusals by who asked (our live check, visitors,
+//                                                 jobs), nine days, and every caller of the last day. own-checks-on lets five boards answer
+//                                                 our own live check from the stored copy (off: own-checks-off).
 //   /api/jobs?mode=half-hours                     kpm174: read-only, the half hours of 14 days without a read of Kalshi's list, by cause, and
 //                                                 the switches. Database window only.
 //   /api/jobs?mode=kpm151-buys                    kpm151: read-only, what every BUY now on the two boards rests on, as counts;
@@ -1416,6 +1419,14 @@ export const Route = createFileRoute("/api/jobs")({
             if (modeArg !== "prices-missing") return Response.json(await gone.setGone(sql, params.get("what"), modeArg === "prices-missing-on"), noStore);
             const [{ coinCounts }, { gameCounts }] = await Promise.all([import("@/lib/kpm171/coins.server"), import("@/lib/kpm171/games.server")]);
             return Response.json({ ok: true, at: new Date().toISOString(), listings: await gone.goneCounts(sql), coins: await coinCounts(sql), games: await gameCounts(sql) }, noStore);
+          }
+          if (modeArg === "own-checks" || modeArg === "own-checks-on" || modeArg === "own-checks-off") {
+            // kpm175 (2026-12-31-kpm175-our-own-checks-ask-less): who asks Kalshi, and the switch. Stored rows only: nobody is asked.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, own] = await Promise.all([import("@/lib/db"), import("@/lib/kpm175/own.server")]);
+            const sql = await getSql();
+            return Response.json(modeArg === "own-checks" ? await own.whoAsks(sql) : await own.setOwnChecks(sql, modeArg === "own-checks-on"), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "late-bets" || modeArg === "late-bets-on" || modeArg === "late-bets-off" || modeArg === "half-hours") {
             // kpm174 (2026-12-31-kpm174-half-hours-without-kalshi): the late read of a half hour, its switches and the counts.
