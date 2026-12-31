@@ -2,6 +2,7 @@
 // pick, the most to pay and the amount. A card whose price went past its limit, or is too old to use, stands below the open ones and says so.
 // Every figure is the card's own. Shown only while the switch is on (look.server.ts). Pure: the clock is handed in.
 import { COIN_JUDGE, NY, nyDay } from "../card1/ids.ts";
+import { checkFirst } from "../card1/words.ts";
 import { LINE_JUDGE } from "../card2/ids.ts";
 import { NBA_JUDGE } from "../card7/ids.ts";
 import { endsIn, lookLine } from "../card11/look.ts";
@@ -60,7 +61,7 @@ function inWords(c: Card, t: number, now: number): string {
   if (min < 90 || min >= 240) return endsIn(c, now);
   if (min < 120) return `ends in ${about}${Math.round(min / 10) * 10} minutes`;
   const half = Math.round(min / 30);
-  if (min > LOOK.soonMin && half <= LOOK.soonMin / 30) return "ends in a little over 3 hours";
+  if (min > LOOK.soonMin && min < LOOK.soonMin + 30) return "ends in a little over 3 hours";
   return `ends in about ${Math.floor(half / 2)}${half % 2 ? " and a half" : ""} hours`;
 }
 /** "ends in about 4 hours (11:02 PM ET)"; with the weekday where that is another day in New York. */
@@ -82,12 +83,12 @@ export function lastLook(c: Card, now: number): string | null {
 }
 export function rowOf(c: Card, now: number, mine: Practice | null = null): Row {
   const l = lookLine(c, now), open = isOpen(c), soon = open && isSoon(c, now);
-  const note = open ? [c.score ? `Only while the score is ${c.score}.` : null, lastLook(c, now)].filter(Boolean).join(" ") || null : (LEAVE[c.stateWhy ?? ""]?.(c) ?? c.stateWhy);
+  const note = open ? [c.score ? `Only while the score is ${c.score}.` : c.coin ? checkFirst(c.coin).replace(/^Check first: (.+) must be (.+) now\..*$/, "Only while $1 is $2.") : null, lastLook(c, now)].filter(Boolean).join(" ") || null : (LEAVE[c.stateWhy ?? ""]?.(c) ?? c.stateWhy);
   return { state: c.state, soon, ends: soon ? soonWords(c, now) : endsWords(c, now), pick: l.pick.replace(`Pick ${c.pick}:`, () => `${open ? "Pick" : "We had said"} ${c.pick} on ${c.venue === "polymarket" ? "Polymarket" : "Kalshi"}:`), pay: open ? `${l.pay} ${amountWords(c, mine)}` : null, note };
 }
 export const titleOf = (open: number, leave: number): string => `${open} open now${open > 1 ? ", the soonest to end first" : ""}${leave ? `. Below ${open > 1 ? "them" : "it"}: ${leave} not to pick now` : ""}`;
 /** One open card and nothing beside it: the card stands right below, so there is no row. */
 export const oneWords = (c: Card, now: number): string => `1 open now. It ${endsWords(c, now)}.${isSoon(c, now) ? " That is soon." : ""}${lastLook(c, now) ? ` ${lastLook(c, now)}` : ""}`;
 export const noneWords = (look: Look): string => `${NOTHING}. ${look.when}`;
-export const elsewhereWords = (n: number, other: string): string => `${other} has ${n} open ${n === 1 ? "bet" : "bets"}: see its page.`;
+export const elsewhereWords = (n: number, other: string): string => `There ${n === 1 ? "is 1 open bet" : `are ${n} open bets`} on our ${other} page.`;
 export const WHY_NONE = "Why is there nothing?";
