@@ -22302,6 +22302,44 @@
       "kill": "No number here is changed after the lot is sealed.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-earn11-signs-of-trouble'.",
       "entered": "2026-12-31 by the earn11 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-wx2-weather-marks-source-count",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T13:37Z",
+      "family": "wx2-2026-12-31",
+      "strategyMap": "described",
+      "planItem": "wx2 brief, item 1: two running weather tests are marked by the National Weather Service's daily report, while Kalshi's rules name The Weather Company. Entered alone, before the program and before any count.",
+      "describes": "Descriptive only, with no pass or fail. A count that decides in which words the verdicts of 2026-12-02-weather-forward-nbm and 2026-12-24-models2-weather-voices-station-shift-forward are told. It changes no row, bar, date or verdict of either.",
+      "expected": "Written first. On the days that hold both, the report and Kalshi's settlement name the same range on at least 97 of 100: 93%. A settlement was stored beside at least 90 of 100 counted days: 60%, because it is written only if our record of Kalshi's result was there in the hour the report was read. So 'shown for the bet too' for all voices of the first test: 55%, of the second: 55%.",
+      "whatIsCounted": {
+        "first": "2026-12-02-weather-forward-nbm, each voice (nws, nbm, hrrr) on its own. Its counted days are the paired station-days of its decision set (of all paired days if it never reached its count). By its own rule a day on which the exchange named another range is left out, so among counted days there can be none that differ. Such days are therefore added back here: station-days up to the same last date that have the voice's pick and were left out for that reason alone.",
+        "second": "2026-12-24-models2-weather-voices-station-shift-forward, each voice (nbm, hrrr) on its own. Its counted days are the station-days its own judge scores. How many of them hold a settlement is counted. On how many the two differ is not split out: the number of the first test's days that differ, between the first and the last counted day here, is taken as the most it can be, because every day of the second test is a day of the first.",
+        "holdsASettlement": "The day's stored outcome names the range the exchange paid ('exchange'), as the first test's own grader wrote it in the hour it read the report. A result that was stored later is not compared with the report; only the number of such days is given.",
+        "differs": "The stored outcome says that the exchange paid another range than the one that holds the report's reading ('disagrees')."
+      },
+      "wordingRule": "Set before any count. The words 'against the Weather Service's report, not shown for the bet itself' stand beside a voice's verdict UNLESS all of this is true, over all its days and again over its days from 2026-12-14 on: at least 100 days hold both; they are at least 90 of 100 of its days; and at most 3 of 100 of the days that hold both differ. If all is true the words are 'the same range as Kalshi paid on nearly every day'. Until the count is read, the first words stand.",
+      "whyThese": "3 of 100 is the first test's own line for a wrong match, and the line of 2026-12-31-wx1-weather-high-source-forward. The first test takes its share over all settled days, with or without a settlement beside them, so a thin match makes that share small; here it is taken over the days that hold both. 2026-12-14 is the first day that is surely under rules that name The Weather Company: the oldest stored copy that names it is of 13 December 2026. Days before it could hide a difference.",
+      "allowed": [
+        "By 2026-12-29-algo20-open-test-contracts-rule, item 2(a), allowed without asking is 'a test's own judge, on that test's look and for that test's own figures'. 'Days the climate report and the exchange's settlement disagree' is one of the figures the first test must report (its mustAlsoReport), and more than 3% of them voids it (its kill, 2). So for the first test the count is its own figure, and it is read when all three of its voices have a verdict, not before.",
+        "'How many contracts are graded, on how many days, is a count and not a reading' (same rule, words). So how many days of the second test hold a settlement may be counted.",
+        "The second test's own words name no comparison with the exchange, so by the stricter reading its judge may not split the days that differ by its days. That is why only the first test's figure is used, as the most it can be.",
+        "The program reads no price, chance or pick beside a settlement, and nothing but what the first test's own grader stored."
+      ],
+      "test": "None: a count. Read once on 2027-03-31, or later if a voice of the first test has no verdict yet; the part on the first test sooner, once all three of its voices have one.",
+      "passRule": "None: descriptive.",
+      "heldBack": "Until then only the number of counted days and of days that hold a settlement is shown; never how many differ. The Weather page goes on showing the first test's own share, as its entry says.",
+      "mustAlsoReport": [
+        "the counts, by voice, over all days and from 2026-12-14 on",
+        "days left without a settlement whose result is stored by now"
+      ],
+      "clean": "No count, share, reading or outcome was looked at. The page that shows the first test's share was not opened.",
+      "multipleTesting": "Nothing is tested.",
+      "unchanged": "Both tests: every row, bar, date, void clause and verdict; every page.",
+      "kill": "Another line, day or definition is a new entry.",
+      "judge": "src/lib/wx2/marks-count.server.ts, called by /api/jobs?mode=looks",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-wx2-weather-marks-source-count'.",
+      "entered": "2026-12-31 by the wx2 builder, alone in its commit with its test-ledger line."
     }
   ]
 }
