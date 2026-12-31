@@ -22712,6 +22712,54 @@
       "kill": "No number of this entry is changed after the count.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-sent5-surveys-flows-and-uncounted-lines'.",
       "entered": "2026-12-31 by the sent5 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-kpm181-weather-morning-joint-history",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T20:37Z",
+      "family": "kpm181-2026-12-31",
+      "strategyMap": [
+        [
+          "OWN",
+          "w",
+          "score"
+        ]
+      ],
+      "planItem": "kpm181 brief, items 1 and 2: a new version of our own temperature chance, the joint model of wx-joint-v1 on NOAA's blend from the morning's run. Alone in its commit, before its script, any download of this round and any score.",
+      "expected": "Written first. IT DOES NOT CLEARLY WIN (85%). Against the present rule on forecasts of the day before: better, by 0.002 to 0.006 Brier a range and 0.05 to 0.15 log loss a station-day (condition 1 holds: 70%). Against NOAA's morning blend alone: a coin toss, since the four figures were fitted on the misses of another forecast and the blend already weighs the models (45%). Against the present rule made at the same morning hour, by estimate: NOT better, by 0.001 to 0.005 a range (condition 4 holds: 12%). So most of the gain over the present chance is the later hour, which the running morning test (2026-12-28-algo9-weather-morning-forward) already tries.",
+      "claim": "HISTORY, scored once: for the day's high at nine stations, 'wx-joint-morning-v1' (centre from NOAA's blend by its 12 UTC run of the day itself, moved by wx-joint-v1's frozen figures) is closer to the reading than the site's present rule, by enough that the later hour alone does not explain it.",
+      "seenBefore": [
+        "2026-12-28-algo6-weather-joint-history and -weather-ranges-history: the joint model on the day-before runs beat the present rule by 0.0041 a range on 2025-09-01 to 2026-12-13, marked NOT CLEAN because algo5 chose the four inputs on those days.",
+        "2026-12-28-algo8-weather-morning-write-history: NOAA's 12 UTC run on six stations, 2026-01-01 to 12-26: Brier 0.1195 a range. In the same file our own three-model rule on nearly the same station-days: 0.1222 with day-before runs, and 0.1135 estimated for a morning write.",
+        "Not seen: the two together, any score of NOAA's 12 UTC run before 2026-01-01 or at New York, Philadelphia or Denver, any figure of this new version."
+      ],
+      "notClean": "No coefficient was fitted on the scored days. But the four inputs were chosen on them, and six stations' morning blend was scored on the 2026 part. Both can only flatter the new version, so a no is safe and a yes is not a proof. The part never scored for the blend (2025-09-01 to 2025-12-31) is printed apart.",
+      "data": {
+        "readings": "The daily high from ACIS, 2025-08-01 to 2026-11-28, whole days marked missing or added up left out.",
+        "threeModels": "GFS, ECMWF and ICON from Open-Meteo's archive of earlier runs, the host algo5 to algo7 used: temperature one day before and by the newest run, GFS rain and wind one day before.",
+        "blend": "NOAA's station bulletin (blend_nbstx, 12 UTC run) in the public bucket the site already reads: TXN at the 00 UTC column that closes the day. Small byte ranges, one at a time.",
+        "stop": "A refusal by any host stops that host for good, and no other host or client is used in its place.",
+        "stations": "KNYC KPHL KMIA KMDW KAUS KBOS KDCA KLAX KDEN, highs only: by the morning the day's low has mostly happened."
+      },
+      "days": "2025-09-01 to 2026-11-28. The joint's figures were fitted to 2025-08-31. The last day is before the first stored row of any open temperature test (2026-11-29); no later reading is downloaded. 2023 and 2024 are not read.",
+      "writeHour": "As the running morning test: 10:00 station standard time in the east, 9:00 in the middle, 8:00 in Los Angeles and Denver (15 UTC; 16 UTC for Los Angeles). OUT IN TIME is checked file by file: the bucket's own stamp must be at or before the write, else the station-day is left out and counted.",
+      "model": {
+        "present": "The site's rule as rebuilt by algo5 (research/algo5/weather_inputs.py units()): mean of the three models' highs by the day-before runs plus its mean miss over days D-22 to D-2 (10 or more), spread = the scatter of those misses, 1 F or more, bell curve.",
+        "new": "wx-joint-morning-v1. centre0 = the 12 UTC run's high + that run's own mean miss over days D-22 to D-2 (10 or more, each from a run that was out by its own write); spread0 = those misses' scatter, 1 F or more. centre = centre0 + spread0 x (b.x held to -1.5 to 1.5); spread = spread0 x exp(0.3 w). x, w and b exactly as frozen in research/algo6/joint.json (highs): GFS apart, ECMWF apart, rain, wind east, wind north, and the models' disagreement, from the day-before runs, each less its own mean over the past days. Bell curve. An unreadable input: no chance that day, for any version.",
+        "blendAlone": "centre0 and spread0, nothing moved.",
+        "presentSameHour": "AN ESTIMATE, said as one. No archive that may be read keeps the three models by run, only at ages of about 3 and 27 hours. The present rule is scored at both ages (spread times algo7's 0.7353 and 1) and a straight line is drawn to the age at the write: 15 + the station's offset - the write hour in UTC + 8 hours, which gives 13 to 15."
+      },
+      "score": "Log loss a station-day of the whole degree read (floor 0.001), and Brier a range on algo6's six-range ladders of 2 F, all versions on the same ladders, placed around the present rule's centre. Only station-days on which all versions speak and a reading exists. Mean gain with t by calendar day (Bartlett, lag 7). Halves: the scored days in order, cut at the middle day.",
+      "clearlyWins": "Only if ALL hold: (1) against the present rule, log loss and Brier both gain with t 3 or more, and both halves above 0 on both; (2) the log loss gains at 7 or more of the nine stations; (3) the Brier score is lower than the blend's alone; (4) the Brier score is lower than the present rule's at the same hour by the estimate, with t 2 or more; (5) at least 2,500 station-days. Otherwise it does not clearly win, the round stops there and nothing is built. Condition 4 is there because a chance made later is better for that alone, and the later write of the present rule is already in a running test.",
+      "mustAlsoReport": "Every station; both halves; 2025-09-01 to 2025-12-31 apart; the joint on the day-before runs; the usual miss of each; station-days left out by reason; at which age on the straight line the new version and the present rule are level.",
+      "noLookAhead": "300 station-days drawn with a fixed seed are built again from data cut at the write (readings from D-1 on, and files stamped later, removed); each must be equal to the last digit. Control: with one more day cut, they must change.",
+      "priceRule": "No price, no book's line, no contract, no ending of a contract and no stored chance is read.",
+      "ifItWins": "A forward after-fees test under a new entry with one look and its own power sum. Nothing is registered or shown by this entry.",
+      "multipleTesting": "One primary cell. No pass is claimed on history.",
+      "kill": "Stations, days, hours, figures and conditions do not change after the first score. A coding fault found later is disclosed with both results. A no is not followed by another version on the same days in this round.",
+      "unchanged": "The site's formula and its version name, every running entry, test, judge and day.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm181-weather-morning-joint-history'.",
+      "entered": "2026-12-31 by the kpm181 builder, alone in its commit."
     }
   ]
 }
