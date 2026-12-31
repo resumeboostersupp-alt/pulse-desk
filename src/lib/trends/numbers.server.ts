@@ -81,7 +81,7 @@ export async function buildNumbers(sql: Sql, opts: { now?: number; dry?: boolean
 
 /** The report behind each figure, by company and day filed. */
 async function links(sql: Sql, lines: ReadonlyArray<readonly [cik: string, line: StockNumbers["lines"][number]]>): Promise<void> {
-  const want = [...new Set(lines.flatMap(([cik, l]) => [`${cik}|${l.from.day}`, `${cik}|${l.to.day}`]))].map((k) => k.split("|")), url = new Map<string, string>();
+  const want = [...new Set(lines.flatMap(([cik, l]) => [`${cik}|${l.from.day}`, `${cik}|${l.to.day}`]))].map((k) => k.split("|")), url = new Map<string, string | null>();
   if (!want.length) return;
   for (const r of await sql.query<{ cik: string; filed: unknown; accession: string }>(`select distinct on (f.cik, f.filed) f.cik, f.filed, f.accession from sec_filings f join unnest($1::text[], $2::date[]) as x(c, d) on f.cik = x.c and f.filed = x.d where f.form ~ '^10-[KQ]' order by f.cik, f.filed, (f.form like '%/A'), f.accession`, [want.map((w) => w[0]), want.map((w) => w[1])])) url.set(`${r.cik}|${dayOf(r.filed)}`, folderUrl(r.cik, r.accession));
   for (const [cik, l] of lines) for (const m of [l.from, l.to]) m.url = url.get(`${cik}|${m.day}`) ?? null;
