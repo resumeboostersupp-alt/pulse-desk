@@ -56,7 +56,7 @@ Stored: some 20 letters a leg in rows that exist already.
 
 ## 6. Checks
 
-New tests: ages, reasons, parts, sets, cards, and the late start on the real times of 30 and 31 December. Not verified: anything live; how long a part takes on the site's database; the share of our own pause in the seven failures.
+A type check of the changed files is clean. New tests: ages, reasons, parts, sets, cards, and the late start on the real times of 30 and 31 December. Not verified: anything live; how long a part takes on the site's database; the share of our own pause in the seven failures.
 
 Seen by the way: the accuracy checks of 18:37 and 18:46 on 31 December were red with 59 figures, "2027-01-01T16:00 is in the future", on the swing trades and deals pages. Not touched here.
 
