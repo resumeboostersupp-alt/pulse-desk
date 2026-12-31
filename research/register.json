@@ -21806,6 +21806,26 @@
       "display": "'Not proven yet' on every card.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card13-weather-cards-forward'.",
       "entered": "2026-12-31 by the card13 builder, after 2026-12-31-card13-weather-high-history was read."
+    },
+    {
+      "id": "2026-12-31-kpm170-own-coin-chance-for-an-old-figure",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T08:09Z",
+      "family": "kpm170-2026-12-31",
+      "strategyMap": "rule",
+      "planItem": "Round kpm170, item 3: rows of Best bets that name no price because their only outside figure is over an hour older than the price. Entered alone, before its code.",
+      "describes": "DESCRIPTIVE, no pass or fail. Which number a row of the page's list sets beside the price when the outside one is old. On what a visitor sees only.",
+      "defect": "The options market's figure for a Bitcoin or Ether question stops being worked out before the question ends: under 12 hours by a rule of its own, which stays, and in one stored answer already with about 15 hours left. The row keeps the day's first figure. The page then says that other sources said so some time ago, sets that old figure beside today's price, and names no safe price. In the two stored answers with names (2026-12-31 01:31 and 05:33 UTC) 11 of 12 rows with an old figure are such questions.",
+      "rule": "Only for a row of the outside view that has no fresh figure, and only where the site already holds its own coin chance for that very listing (2026-12-30-kpm158-coins-own-chance-forward, version coins-own-v1, unchanged). That chance is used when it was worked out within 60 minutes of the price shown, is itself under 60 minutes old when the page is read, and the question has not reached its settling time. The row then shows our chance for the side it already stands on, and the most to pay from the near end of that chance's own range, or 5 points under it if that is lower, by the rule of 2026-12-31-kpm164-one-row-best-price. The words say that the number is ours and untested, and that the outside one is old. The old outside figure stays in the detailed reading.",
+      "otherSources": "PredictIt's newest answer is already used when the list is made. Manifold's figure carries the time of its last trade, not of our reading; a market nobody traded in for hours is still an old figure, so it is not made younger here. Every other old figure goes on having no price named.",
+      "nothingHidden": "No row is added, dropped, renamed, moved or put on the other side. A row whose price is too dear by our own chance stays where it is and says so.",
+      "notAffected": "The two stored lists, the records of 2026-12-12-bestbets-* (five), 2026-12-30-kpm156-outside-view-v2-forward and 2026-12-31-kpm157-shown-buys-forward, the record and the judge of the coin chance, and every bar, date, weight and verdict. No request is added.",
+      "expected": "Written before the code. Most such rows will say that the price is too much, because the day's first figure was far from the price and our own chance mostly agrees with the price. No gain is promised.",
+      "lookahead": "None: each number carries the time it was made. No result of a bet was read for this entry.",
+      "multipleTesting": "No tested part.",
+      "effective": "While its own switch is on, and only while the switch of 2026-12-31-kpm164-one-row-best-price is on too. Off when the code is deployed.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm170-own-coin-chance-for-an-old-figure'.",
+      "entered": "2026-12-31 by the kpm170 builder."
     }
   ]
 }
