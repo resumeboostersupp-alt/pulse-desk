@@ -5,7 +5,7 @@ import type { SeriesSpec } from "../store/pit.ts";
 import type { DayValue } from "../sent4/rule.ts";
 
 export const SENT5_ID = "2026-12-31-sent5-surveys-flows-and-uncounted-lines";
-/** The entry's numbers on keeping. */
+/** The entry's numbers on keeping. The options gauge reaches back as far as fund money since 2026-12-31-sent6-options-gauge-year-back. */
 export const KEEP = Object.freeze({ backDays: 400, perRead: 60, changesDays: 10, years: 3, maxRows: 5000 });
 
 const lag = (days: number, note: string) => ({ days, note });

@@ -3,9 +3,9 @@
 // kv under its own key with its own refresh interval and pauses for a day after a refusal (see feed-cache.server.ts).
 // Shown as context only; none of it is used in any score.
 import { loadFeed, safeFeed as safe, type FeedDeps, type FeedView } from "./feed-cache.server.ts";
-import { DERIBIT_COINS, deribitRow, dvolUrl, fundingUrl, hvUrl, type DeribitCoin, type DeribitVol } from "./outside/deribit-vol.ts";
-import { dvolDays, dvolSpec } from "./sent5/keep.ts";
-import { beside, keepDays } from "./sent5/keep.server.ts";
+import { DERIBIT_COINS, deribitRow, DVOL_DAYS, dvolUrl, fundingUrl, hvUrl, lastDvolDays, type DeribitCoin, type DeribitVol } from "./outside/deribit-vol.ts";
+import { dvolDays, dvolSpec, KEEP } from "./sent5/keep.ts";
+import { beside, keepDays, pastMissing } from "./sent5/keep.server.ts";
 import { HL_FUNDING_BODY, HL_INFO, parseCrossFunding, type CrossFunding } from "./outside/hyperliquid-funding.ts";
 import { OKX_COINS, okxUrls, parseOkxPositioning, type OkxPositioning } from "./outside/okx-positioning.ts";
 import { KRAKEN_FUTURES_API, KRAKEN_HISTORY_SYMBOL, parseKrakenFundingHistory, parseKrakenTickers, type KrakenFutures } from "./outside/kraken-futures.ts";
@@ -21,9 +21,12 @@ export async function loadDeribitVol(deps: FeedDeps = {}): Promise<FeedView<Deri
     key: "feed:deribit-vol", source: "Deribit", refreshMs: 15 * MIN,
     read: async (get) => {
       const rows = await Promise.all(DERIBIT_COINS.map(async (coin) => {
-        const [d, h, f] = await Promise.all([get(dvolUrl(coin, now)), get(hvUrl(coin)), get(fundingUrl(coin, now))]);
+        // sent6: the same request asks further back while days of the past are not kept yet (switch mood-days).
+        let days = DVOL_DAYS;
+        await beside(async (sql) => { if (await pastMissing(sql, dvolSpec(coin), DVOL_DAYS, now)) days = KEEP.backDays; }, deps.sql);
+        const [d, h, f] = await Promise.all([get(dvolUrl(coin, now, days)), get(hvUrl(coin)), get(fundingUrl(coin, now))]);
         candles.push([coin, d]);
-        return deribitRow(coin, d, h, f);
+        return deribitRow(coin, days > DVOL_DAYS ? lastDvolDays(d, now) : d, h, f);
       }));
       const ok = rows.filter((r): r is DeribitVol => r != null);
       return ok.length ? ok : null;
