@@ -31,3 +31,8 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         # The script reads the site's own ok in every answer and fails when one is not true.
         run: node --max-old-space-size=10000 --experimental-strip-types scripts/fund-holdings.mjs
+      # fund2: from the store alone, no request to the SEC. It ends at once while the switch is off or the lists are made.
+      - name: Make the lists of what was bought and sold
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: node --max-old-space-size=10000 --experimental-strip-types scripts/fund-changes.mjs

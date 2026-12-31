@@ -22,6 +22,8 @@ test("quarters: nothing that touches 2023 or 2024, by its end or its last filing
   assert.deepEqual(setOf("2026-09-30"), { name: "01sep2026-30nov2026", from: "2026-09-01", to: "2026-11-30" }); assert.equal(setOf("2025-12-31").name, "01dec2025-28feb2026"); assert.equal(setOf("2027-12-31").name, "01dec2027-29feb2028"); assert.equal(setOf("2025-03-31").name, "01mar2025-31may2025");
   assert.deepEqual(setOf("2022-09-30"), { name: "2022q4", from: "2022-10-01", to: "2022-12-31" }); assert.equal(setOf("2013-06-30").name, "2013q3"); assert.equal(setOf("2021-12-31").name, "2022q1");
   assert.match(setUrl("2022q4"), /^https:\/\/www\.sec\.gov\/files\/structureddata\/data\/form-13f-data-sets\/2022q4_form13f\.zip$/);
+  // the folders as the SEC's page named them on 2026-12-31
+  for (const [n, f] of [["01mar2026-31may2026", "structureddata"], ["01jun2026-31aug2026", "datastandardsinnovation"], ["01sep2026-30nov2026", "datastandardsinnovation"], ["01dec2026-28feb2027", "datastandardsinnovation"]]) assert.ok(setUrl(n).includes(`/files/${f}/`), n);
 });
 
 test("the archive: read by pieces, its checksum kept, and nothing when it is not whole", async () => {

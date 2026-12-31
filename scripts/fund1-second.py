@@ -2,10 +2,16 @@
 # 2026-12-30-fund1-what-funds-hold and without looking at the first one's code: which report counts, the units, the shares told
 # twice, splits, new numbers, changes between two quarter ends, the lists. scripts/fund1-suite.test.mjs lays the two side by side.
 #   python3 scripts/fund1-second.py <folder of the earlier quarter> <folder of the later> <store numbers.json> <quarter a> <quarter b>
+# fund2: the same comparison on the stored packs, with a reader of its own (the raw tables are not kept):
+#   python3 scripts/fund1-second.py packs <folder with a-*.json, b-*.json, refs-a.json, refs-b.json, splits.json>
+import base64
 import collections
+import glob
 import json
+import os
 import statistics
 import sys
+import zlib
 from fractions import Fraction
 
 MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split()
@@ -125,24 +131,32 @@ USUAL = [Fraction(n) for n in (2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30, 40, 
 USUAL += [1 / u for u in USUAL]
 
 
+FLOATS = [(u, float(u)) for u in USUAL]
+
+
 def common(ratios, one):
     n = collections.Counter()
     for r in ratios:
         if one and abs(r - 1) <= 1e-9:
             n[Fraction(1)] += 1
             continue
-        for u in USUAL:
-            if abs(r / float(u) - 1) <= 0.005:
+        for u, x in FLOATS:
+            if abs(r / x - 1) <= 0.005:
                 n[u] += 1
                 break
     return min(n.items(), key=lambda x: (-x[1], x[0])) if n else None
 
 
-def main(folder_a, folder_b, numbers, qa, qb):
-    no = json.load(open(numbers))
-    (a, pa, twice_a, fa), (b, pb, twice_b, fb) = quarter(folder_a, qa, no), quarter(folder_b, qb, no)
+def compare(a, pa, b, pb, stored):
     both = [c for c in a if c in b]
-    held = lambda q: {s: [c for c in both if s in q[c]] for s in {s for c in both for s in q[c]}}
+
+    def held(q):
+        by = collections.defaultdict(list)
+        for c in both:
+            for s in q[c]:
+                by[s].append(c)
+        return by
+
     ha, hb = held(a), held(b)
     split = {}
     for s, l in ha.items():
@@ -152,6 +166,11 @@ def main(folder_a, folder_b, numbers, qa, qb):
         c = common(r, False)
         if c and c[1] >= 0.3 * len(r) and 1 / 1.5 <= pb[s] / pa[s] * float(c[0]) <= 1.5:
             split[s] = float(c[0])
+    # the site's own splits go first; one that the reports contradict takes the stock out of the pair
+    unclear = {s for s, f in stored.items() if f != 1 and s in split and abs(split[s] / f - 1) > 0.005}
+    split.update({s: f for s, f in stored.items() if f != 1})
+    for s in unclear:
+        del split[s]
     renamed = {}
     for s in sorted(ha):
         l = ha[s]
@@ -174,6 +193,7 @@ def main(folder_a, folder_b, numbers, qa, qb):
         for s, x in good.items():
             stock[s]["holders"] += 1
             stock[s]["shares"] += x[0]
+        good = {s: x for s, x in good.items() if x[1] is not None}
         worth = sum(x[1] for x in good.values())
         for s in sorted(good, key=lambda s: (-good[s][1], s))[:3]:
             if worth and good[s][1] >= 0.1 * worth:
@@ -185,7 +205,7 @@ def main(folder_a, folder_b, numbers, qa, qb):
             t, f = renamed.get(s, (s, split.get(s, 1.0)))
             had = old.get(t, (0, False))
             old[t] = (had[0] + x[0] * f, had[1] or x[2])
-        for s in set(old) | set(b[c]):
+        for s in (set(old) | set(b[c])) - unclear:
             was, is_, far = old.get(s, (0, False))[0], b[c].get(s, (0, 0, False))[0], old.get(s, (0, False))[1] or (s in b[c] and b[c][s][2])
             p = pb.get(s, pa[s] / split.get(s, 1.0) if s in pa else None)
             tiny = lambda n: n < 10000 and p is not None and n * p < 200000
@@ -213,7 +233,71 @@ def main(folder_a, folder_b, numbers, qa, qb):
         widelyHeld=rank(stock, lambda s: stock[s]["holders"], lambda s: stock[s]["holders"]),
         biggestBets=rank(stock, lambda s: stock[s]["bets"], lambda s: stock[s]["holders"]),
     )
-    print(json.dumps(dict(lists=lists, stocks=stock, changes=changes, split=split, renamed=renamed, twice=[twice_a, twice_b], units=[fa, fb])))
+    return dict(lists=lists, stocks=stock, changes=changes, split=split, renamed=renamed, unclear=sorted(unclear))
 
 
-main(*sys.argv[1:])
+def main(folder_a, folder_b, numbers, qa, qb):
+    no = json.load(open(numbers))
+    (a, pa, twice_a, fa), (b, pb, twice_b, fb) = quarter(folder_a, qa, no), quarter(folder_b, qb, no)
+    print(json.dumps(dict(compare(a, pa, b, pb, {}), twice=[twice_a, twice_b], units=[fa, fb])))
+
+
+def unpack(text):
+    """One report's positions: a version byte, how many, then column after column in numbers of seven bits a byte."""
+    raw = zlib.decompress(base64.b64decode(text), -15)
+    if raw[0] != 1:
+        raise ValueError("another version")
+    at = 1
+
+    def number():
+        nonlocal at
+        value, shift = 0, 0
+        while True:
+            c = raw[at]
+            at += 1
+            value |= (c & 127) << shift
+            if c < 128:
+                return value
+            shift += 7
+
+    n = number()
+    stocks, last = [], 0
+    for _ in range(n):
+        last += number()
+        stocks.append(last)
+    flags = raw[at:at + n]
+    at += n
+    shares = [number() for _ in range(n)]
+    money = [number() for _ in range(n)]
+    # only shares (no puts, no calls); money in thousands, 0 for not known
+    return {s: (sh, (m - 1) * 1000 if m else None, bool(f & 32)) for s, f, sh, m in zip(stocks, flags, shares, money) if f & 3 == 0}
+
+
+def packs(folder):
+    def books(which):
+        out = {}
+        for path in sorted(glob.glob(os.path.join(folder, which + "-*.json"))):
+            with open(path, encoding="utf-8") as f:
+                for r in json.load(f)["reports"]:
+                    if r["role"] == "first" and r["double_of"] is None:
+                        out[r["cik"]] = unpack(r["held"])
+        return out
+
+    def prices_of(which):
+        with open(os.path.join(folder, "refs-" + which + ".json"), encoding="utf-8") as f:
+            return {r["s"]: r["ref"] for r in json.load(f) if r["ref"] is not None}
+
+    with open(os.path.join(folder, "splits.json"), encoding="utf-8") as f:
+        stored = {int(s): f_ for s, f_ in json.load(f)}
+    out = compare(books("a"), prices_of("a"), books("b"), prices_of("b"), stored)
+    # counts a manager instead of every change: there are millions
+    funds, at = collections.defaultdict(lambda: [0, 0, 0, 0]), ["bought", "sold", "new", "closed"]
+    for key, told in out.pop("changes").items():
+        funds[key.split("|")[0]][at.index(told)] += 1
+    print(json.dumps(dict(out, funds=funds)))
+
+
+if sys.argv[1] == "packs":
+    packs(sys.argv[2])
+else:
+    main(*sys.argv[1:])

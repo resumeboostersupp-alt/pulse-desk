@@ -38,7 +38,13 @@ export function setOf(q: string): SetOf {
   return { name: `${short(from)}-${short(to)}`, from, to };
 }
 export const SETS_PAGE = "https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets";
-export const setUrl = (name: string): string => `https://www.sec.gov/files/structureddata/data/form-13f-data-sets/${name}_form13f.zip`;
+/** fund2: from the set of June 2026 on the SEC keeps the files in another folder (its page of the sets, read by the probe on 2026-12-31). */
+export const NEW_FOLDER_FROM = "2026-06-01";
+/** Our own guess at a set's address, for when the page of the sets has not named it. */
+export const setUrl = (name: string): string => {
+  const m = /^(\d{2})([a-z]{3})(\d{4})-/.exec(name), from = m ? `${m[3]}-${pad(MON.indexOf(m[2]) + 1)}-${m[1]}` : "";
+  return `https://www.sec.gov/files/${from >= NEW_FOLDER_FROM ? "datastandardsinnovation" : "structureddata"}/data/form-13f-data-sets/${name}_form13f.zip`;
+};
 /** The open quarter ends whose set should be out, newest first. */
 export function openQuarters(now: number): string[] {
   const out: string[] = [];

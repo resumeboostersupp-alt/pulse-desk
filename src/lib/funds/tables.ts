@@ -2,9 +2,11 @@
 // about the files is written in ASSUMPTIONS and checked by the probe (store.server.ts) before anything is stored. Pure.
 import { isOpen } from "./quarters.ts";
 
+// The probe of 2026-12-31 found the tables as assumed; only the folder of the two newest files was another (quarters.ts
+// setUrl). The parser is unchanged, so the version stays and the probe need not be run again.
 export const TABLES_VERSION = 1;
 export const ASSUMPTIONS = [
-  { id: "address", text: "The sets stand at www.sec.gov/files/structureddata/data/form-13f-data-sets/<name>_form13f.zip: calendar quarters of filing days to 2023 (2022q4), then three months from March, June, September, December (01sep2026-30nov2026). The SEC's page of the sets names them; a name on the page goes before ours." },
+  { id: "address", text: "The sets stand at www.sec.gov/files/structureddata/data/form-13f-data-sets/<name>_form13f.zip, from the set of June 2026 on in the folder datastandardsinnovation instead of structureddata: calendar quarters of filing days to 2023 (2022q4), then three months from March, June, September, December (01sep2026-30nov2026). The SEC's page of the sets names them; a name on the page goes before ours." },
   { id: "ranges", text: "The SEC answers a ranged read of such a file (206) and says the whole size." },
   { id: "size", text: "A set of 2025 or 2026 is 70 to 120 MB packed; the table of holdings is nearly all of it and 350 to 500 MB unpacked, about 3 million lines." },
   { id: "members", text: "The archive holds SUBMISSION, COVERPAGE, OTHERMANAGER, SIGNATURE, SUMMARYPAGE, OTHERMANAGER2 and INFOTABLE as .tsv, with or without a folder before the name." },

@@ -184,7 +184,7 @@ export async function nextQuarter(sql: Sql, now: number, s: State): Promise<{ qu
   const open = openQuarters(now), back = await readSwitch(sql, "fund-holdings-back"), quarter = open.slice(0, back ? open.length : IN_FULL).find((q) => !s.done?.[q]);
   return quarter ? { quarter } : { why: back ? "every open quarter is stored" : `the newest ${IN_FULL} quarters are stored; older ones wait for their own switch` };
 }
-/** What the job is to fetch: the quarter, the archive's index and the number of pieces. At most one request, for the index. */
+/** What the job is to fetch: the quarter, the archive's index and the number of pieces. One request, for the index; two more when the file is not where it was thought to be, to read its address from the SEC's own page. */
 export async function next(sql: Sql, deps: Deps = {}) {
   const now = (deps.now ?? Date.now)(), s0 = await readState(sql), q = await nextQuarter(sql, now, s0);
   if ("why" in q) return { ok: true, go: false, end: true, why: q.why };
@@ -193,7 +193,13 @@ export async function next(sql: Sql, deps: Deps = {}) {
   const set = setOf(q.quarter);
   if (s0.missing?.set === set.name && now - s0.missing.at < AGAIN_MS) return { ok: true, go: false, end: true, why: `${set.name} was not there; asked again after three days` };
   const r = await inTurn(sql, deps, async (ask, s) => {
-    const url = s.probe?.links.find((l) => l.toLowerCase().includes(`/${set.name}_`)) ?? setUrl(set.name), g = await ask(url, `-${TAIL}`, TAIL);
+    const named = (l: readonly string[] | undefined) => l?.find((x) => x.toLowerCase().includes(`/${set.name}_`));
+    let url = named(s.probe?.links) ?? setUrl(set.name), g = await ask(url, `-${TAIL}`, TAIL);
+    if (g.status === 404) {
+      // fund2: the SEC has moved these files once; its own page says where a set stands now
+      const page = await ask(SETS_PAGE, undefined, 3_000_000), there = page.status === 200 ? named(linksIn(new TextDecoder().decode(page.bytes))) : undefined;
+      if (there && there !== url) { url = there; g = await ask(url, `-${TAIL}`, TAIL); }
+    }
     if (g.status === 404) { s.missing = { set: set.name, at: now }; return null; }
     if (g.status === 0 || g.status >= 500) return null;
     const dir = g.status === 206 && g.total ? directoryOf(g.bytes, g.total) : null, names = dir?.entries.map((e) => e.name) ?? [], mine = NEEDED.map((t) => memberOf(names, t));
