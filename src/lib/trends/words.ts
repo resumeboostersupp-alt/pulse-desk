@@ -37,6 +37,30 @@ export function saidIn(sentence: string): Said[] {
   return out;
 }
 
+// ---------------------------------------------------------------- version 2 (earn7, register 2026-12-31-earn7-kept-sentences-lot)
+// Written on the 90 clear sentences of that lot's first half only. Judged beside version 1 on the half kept apart. No page and no
+// reader uses it.
+/** A sentence that explains a measure or lists what could matter tells of nothing that happened. */
+const EXPLAINS = /\b(we define|is defined as|are defined as|represents? (?:operating )?(?:costs|expenses|expenditures|charges)|excluding, as applicable|subject to (?:\w+ )?risks?|various factors|including,? but not limited to|risks and uncertainties|labor availability, supply)\b/i;
+const PAY = /\b(?:payments? to|increases? in|increased|higher|growth in|additions? to)\s+(?:\w+\s+){0,4}(?:employees?|personnel)(?:\s+and\s+\w+)?(?:[ -]related)?(?:\s+(?:costs?|expenses?|compensation|spend(?:ing)?))?/gi;
+const MORE: Readonly<Partial<Record<Subject, RegExp>>> = {
+  demand: /\b(?:(?:increas|decreas|declin|lower|higher|reduc|fewer|grow)\w*\s+(?:(?!cost|expense)\w+\s+){0,3}(?:sales |unit |order |testing |shipment )?(?:volumes?|shipments|usage|adoption|traffic)|(?:sales|unit|order|shipment|testing)\s+volumes?\s+(?:\w+\s+){0,2}(?:increas|decreas|declin|grew|fell|rose)\w*|(?:gallons|units|tons|barrels) (?:sold|shipped)\s+(?:[\w.,%]+\s+){0,12}?(?:increas|decreas|declin|grew|fell|rose)\w*)\b/i,
+  prices: /\b(?:(?:un)?favorable\s+(?:pric(?:e|ing))|new pricing|lower[- ]priced|pricing\s+(?:\w+\s+){0,2}(?:improv|increas|decreas|declin)\w*)\b/i,
+  hiring: /\b(?:employee|staff|headcount|personnel) additions\b/i,
+  supply: /\bsupply[- ]chain (?:issues?|challenges?|problems?)\b/i,
+};
+export function saidIn2(sentence: string): Said[] {
+  if (sentence.length > 1200) return [];
+  const explains = EXPLAINS.test(sentence), told = sentence.replace(/\banticipated (?:increase|decrease|growth) in demand\b/gi, ""), was = saidIn(told), out: Said[] = [];
+  for (const subject of SUBJECTS) {
+    const old = was.find((x) => x.subject === subject), more = MORE[subject]?.test(told) === true;
+    // more pay for the people it has is not more people
+    if (subject === "hiring" && old && !more && !saidIn(told.replace(PAY, "").replace(/\bhiring personnel, raising capital\b/i, "")).some((x) => x.subject === "hiring")) continue;
+    if (old || more) out.push({ subject, happened: (old?.happened ?? !MAYBE.test(told)) && !(explains && subject !== "going-concern") });
+  }
+  return out;
+}
+
 /** Names a subject, whatever is said of it. */
 export const NEAR = /\b(demand|pric(?:e|es|ing)|hir(?:e|ed|ing)|headcount|lay-?offs?|workforce|backlog|suppl(?:y|ier|iers)|shortages?|customers?|going concern)\b/i;
 
