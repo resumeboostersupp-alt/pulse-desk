@@ -20743,6 +20743,108 @@
       "display": "'Not proven yet' on every card.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card7-nba-cards-forward'.",
       "entered": "2026-12-31 by the card7 builder."
+    },
+    {
+      "id": "2026-12-31-card2-lines-on-time-rule",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T03:07Z",
+      "family": "card2-2026-12-31",
+      "strategyMap": "rule",
+      "planItem": "The owner, 2026-12-30: 'keep focusing on kalshi and polymarket'; 'Focus on determining which bets will win and tell me what to bet on'. Round card2, part 1: bookmakers' lines read shortly before the games that have open bets. Entered before the code and before any such read.",
+      "describes": "DESCRIPTIVE, no pass or fail: up to three more requests a day to The Odds API, when they are made, what stops them, and where the answers may go.",
+      "expected": "Written first. One to three reads on most days from November to April. A line and a price less than 15 minutes apart for most games of the group read, and no gap left after the fee on nearly all of them.",
+      "rule": {
+        "leagues": "NBA, NHL, NFL, college football and men's college basketball. On each New York day the leagues are put in order by their open bets on who wins a game of that day, both exchanges together, from the stored bets. The first three may be read, each once. No game, no request.",
+        "when": "For a league the group of a day is the hour of starts that holds the most of those bets. It is read when its first game is 15 to 65 minutes away. The step runs right after the Watch has stored the exchanges' prices, about minutes 10 and 40 of each hour, so for a start on the hour or the half hour the read comes about 50 minutes before.",
+        "notWithout": "No request unless at least one bet of that league and day, still ahead, has a buying and a selling price at most 15 minutes old: a line with no fresh price beside it is of no use here.",
+        "starts": "To choose the time only: Polymarket's own start of the game, and for Kalshi the closing time less 48 hours, which was the start in 20 of 20 games listed on both exchanges on 31 December. The start used for a card is the bookmakers' list's own.",
+        "cost": "One market (who wins) in one region is one credit a request; so were all requests until now. The site made 279 in the 30 days to 31 December.",
+        "budget": "Every read is taken from the site's one count for this source (400 a month, 15 a day; the provider's free plan gives 500). These reads stop first: none when the month's count, plus 10 for each day still to come, is 390 or more; none when the day's count is 12 or more; at most three a New York day. No paid plan.",
+        "refusal": "An answer 401, 403 or 429 stops these reads for a day and every read of the host in that process, as today. The host is never asked by another way.",
+        "goesTo": "Only table game_lines, in rows whose own id begins with 'card2|'. The older reader's kept lists are not filled, so outside_marks, the outside view and the stored starts of games see nothing of it; and the step of 2026-12-31-kpm166-game-lines-forward skips these rows, because that entry says that no request is added for it."
+      },
+      "prices": "One side of each game on Kalshi is added to the free places of the half-hourly re-read, as kpm158 and kpm166 do for theirs. No request is added to any exchange.",
+      "theOlderReader": "Why no figure of this source was stored after 3 December, from the stored listing and the code: the outside pass takes never-read questions in order of closing, ten Kalshi questions a run, and Kalshi closes a game's question 48 hours after its start. So a game comes to the front when it is over, the list is paid for, and the reader rightly refuses a game that has begun. It is written down, not mended: another order would change which questions 2026-12-02-outside-forward collects.",
+      "unchanged": "Every running entry, record, judge, bar and day.",
+      "switch": "Its own, off when the code is deployed.",
+      "multipleTesting": "No tested part.",
+      "display": "Counts in a status route and one line on the health page while it is on.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card2-lines-on-time-rule' (descriptive record)."
+    },
+    {
+      "id": "2026-12-31-card2-names-matched",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T03:07Z",
+      "family": "card2-2026-12-31",
+      "strategyMap": "rule",
+      "planItem": "Round card2, part 2: the names of college teams.",
+      "describes": "A fixed table of college names: each school's names as Kalshi, Polymarket and lists of games write them, from sources already in the repository or stored (the hand-written school list of bp15, the other names of algo13 and algo25, the names on the stored listing of 31 December).",
+      "rule": "A name is looked up whole: the school alone or the school with its nickname. A name in the table twice, or not in it, is 'not sure'. Then the two programs of 2026-12-31-kpm166-listed-games-matched, unchanged, must name the same game and side, one from the title, one from the ticker or the rule. For a Polymarket title that names no league: professional teams only where exactly one league has both; two schools only where Kalshi lists them against each other that day in exactly one of the leagues. Women's games never match.",
+      "expected": "Written first. No wrong pair. 95 in 100 found on the part used to build the table, 85 to 95 on the part kept aside; most misses are small schools that play outside the first division.",
+      "test": "Pairs of a real open question about who wins a game and the game's two full names. BUILDING PART: the listing stored on 31 December 2026, 00:36 UTC. KEPT ASIDE: the questions on the boards in the first read after this entry whose games are not in the building part; read once, after the table is fixed, and never used to change it. At least 300 pairs in both together. Near misses as in kpm166: another day, one team swapped, the same schools in the women's game. Where both exchanges list a game, Polymarket's own full names stand for the list, so the names do not come from our table.",
+      "passRule": "PASSES with no wrong pair in either part and at least 80 in 100 of the true ones found in the part kept aside. If it does not pass, college games get no card.",
+      "limit": "The names as The Odds API writes them cannot be read from the builder's machine. The status route lists every name of a live answer that the table does not know.",
+      "unchanged": "kpm166's own matching, the older outside reader and every record of theirs: they do not use this table.",
+      "multipleTesting": "No tested part.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card2-names-matched'."
+    },
+    {
+      "id": "2026-12-31-card2-line-cards-forward",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T03:07Z",
+      "family": "card2-2026-12-31",
+      "strategyMap": [
+        [
+          "OUT",
+          "sp",
+          "after"
+        ]
+      ],
+      "planItem": "Round card2, part 3: practice cards from the bookmakers' lines. Entered before their code and before any card.",
+      "claim": "Buying the side a bookmakers' card names, at the price shown with the fee, and holding it to the end makes money.",
+      "expected": "Written first. TOO FEW TO TELL (75%) or DID NOT PASS (23%). The exchanges follow the bookmakers within a point or two, so cards will be rare, fewer than one a week, and many of them will rest on news that one side had first.",
+      "whyAllowed": {
+        "2026-12-31-kpm159-bet-card-rule": "'BUYs from an outside chance [...] stay BUYs on the boards without an amount.' A kind opens by an entry of its own; this is that entry, for a chance taken from the bookmakers' lines directly.",
+        "2026-12-14-bets5-verdict-forward": "'The page never sizes anything' binds the BUYs of that test. A card here is no BUY, never says BUY, writes nothing into that record, and a bet that carries any BUY on the boards when the cards are made gets no card.",
+        "2026-12-31-kpm166-game-lines-forward": "Its lines, rows, flag and looks are not used and not changed."
+      },
+      "cardRule": {
+        "base": "2026-12-31-kpm159-bet-card-rule in every figure, unless this entry is stricter. A part of its own, its own made-up $100 and caps, its own ceiling of 20 rows a day.",
+        "kinds": "Who wins one game, before the start. NBA, NHL, NFL, college football, men's college basketball, on Kalshi and Polymarket.",
+        "chance": "The bookmakers', not ours. Each book's margin is taken out by plain scaling, as for every two-way line of this site, then a plain average over the books. At least three books, each last seen at most 5 minutes before the read. The line's time is the oldest stamp among them.",
+        "range": "8 points either way, or from the lowest to the highest book if that is wider. Eight is the older rule's recipe (the worst miss of a tenth on past seasons, plus 3, rounded up): in the stored result of 2026-12-05-nfl-game-model-history the betting line's worst tenth with 50 games or more missed by 4.4 points (2,219 NFL games, 2018 to 2025; 25.4 said, 21.0 came true). For the other sports no stored result exists; the same figure is used and that is a limit.",
+        "prices": "When a card is made the line and the bet's price are each at most 15 minutes old and at most 10 minutes apart. Otherwise no card.",
+        "ends": "40 minutes after the line's time, or 10 minutes before the start, or when a newer stored price is above 'pay up to'.",
+        "oneCard": "One card a game over both exchanges and over all kinds. Where a game also has a card of our own chance, the older kind stands and there is none here: first the hockey cards of kpm159, then the NBA cards of card7, then these.",
+        "longShots": "A price of 2 to 20 cents. A part of their own.",
+        "says": "In plain words, on the closed card, that the chance is the bookmakers' and not ours."
+      },
+      "alsoCounted": "At each run, for bets whose line and price are at most 15 minutes old: how many leave 2 cents after the fee at the near end of a range of 3, 5 and 8 points either way, and how many would at any age. Counts only; a narrower range is a new entry.",
+      "rows": "As for every card in bet_shown, written before it is shown and never changed, with the first price stored 1 to 60 minutes later.",
+      "parts": {
+        "line-winner": "a card over 20 cents",
+        "line-long-shot": "a card at 2 to 20 cents"
+      },
+      "test": "One game is one case: the plain mean over its cards of 1 or 0 less the price shown and the fee, a share. The New York day of the game is the group for the error.",
+      "passRule": "Judged once on 2028-07-08, each part on its own: at least 100 games on at least 40 days, a mean above zero with t at least 2.5, above zero in each half by day, and a mean above zero for those who bought at the first price stored 1 to 60 minutes later, where it was still at or under 'pay up to'. Fewer: too few to tell. Anything else: did not pass.",
+      "power": "A rough sum, not a measurement: with a spread of about 45 cents a share, 100 games give an error of 4.5 cents, so only a gain of 11 cents or more could pass. With under one card a week the 100 games will most likely not come together.",
+      "judgeOn": "2028-07-08, once, on games by 2028-06-20 with a result stored by the day before",
+      "why2028": "The same contracts are held by 2026-12-31-kpm166-game-lines-forward, 2026-12-08-sig-08-longshot-by-category-horizon, 2026-12-07-pm-source-vs-mid-forward and 2026-12-08-kalshi-dear-maker-tapes-forward until 2027-12-31, by 2026-12-30-algo29-before-start-nfl-forward until 2028-02-20 and by 2026-12-31-card7-nba-cards-forward until 2028-07-01. Nobody else may read how they ended before.",
+      "mustAlsoReport": [
+        "the practice budget of $100 as a curve, its end and its worst fall",
+        "the same with $1 on every card",
+        "the share that came true beside the mean price and the mean chance"
+      ],
+      "states": "As in the older rule. BET needs a pass of its part here and a new entry. None today: real money reads $0.",
+      "heldBack": "Until the day only counts are shown, here and on the page.",
+      "meaning": "A pass says that this kind of card made money after fees in these months. It is no promise and no advice.",
+      "multipleTesting": "Two parts at t 2.5 each; one entry in the whole-register count.",
+      "unchanged": "Every running entry, record, judge, bar and day.",
+      "switches": "The switch for cards, the switch for the reads and a switch for these cards. All off when the code is deployed.",
+      "kill": "A change of the range, ages, leagues, caps, unit, bar or day is a new version with a new entry.",
+      "judge": "src/lib/kpm157/judge.server.ts, called by /api/jobs?mode=looks",
+      "display": "'Not proven yet' on every card. The record so far as counts.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-card2-line-cards-forward': running."
     }
   ]
 }
