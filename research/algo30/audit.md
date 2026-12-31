@@ -125,6 +125,7 @@ Cases a day come from stored counts where marked *; the rest are estimates and m
 - The Tests page opens with the plain answer, the next answers and our own guesses. Drawn at 390 pixels wide and looked at.
 - The list of passes says that most show a better chance or the size of a move.
 - Three tests no longer look as if they were on their way.
+- The league table of stock ideas (`scripts/buys12.mjs`) names the NFL margin test among the entries it leaves out, now that it has an answer: 129 left out, 128 before. No other figure in it moved.
 - Tests hold the count, the days, each guess to its entry, and the margin result to its own rule.
 
 ## Not verified

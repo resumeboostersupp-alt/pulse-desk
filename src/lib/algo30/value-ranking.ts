@@ -18,7 +18,7 @@ export function agreementOf(a: readonly number[], b: readonly number[]): number 
   const c = x.reduce((s, v, i) => s + (v - m) * (y[i] - m), 0), u = x.reduce((s, v) => s + (v - m) ** 2, 0), w = y.reduce((s, v) => s + (v - m) ** 2, 0);
   return u > 0 && w > 0 ? c / Math.sqrt(u * w) : null;
 }
-export function compareRanking(runs: Record<string, { horizons: ReadonlyArray<{ h: number; importance: { inputs: ReadonlyArray<{ input: string; rise: number }> } }> }> = wlChallengers.runs as never): Compared[] {
+export function compareRanking(runs: Record<string, { horizons: ReadonlyArray<{ h: number; importance: { inputs: ReadonlyArray<{ input: string; rise: number }> } }> }> = (wlChallengers?.runs ?? {}) as never): Compared[] {
   return Object.entries(runs).flatMap(([run, r]) => r.horizons.map((h) => {
     const by = new Map(h.importance.inputs.map((i) => [i.input, i.rise]));
     const got = EXPECTED.flatMap(([name, inputs], i) => { const mine = inputs.filter((x) => by.has(x)); return mine.length ? [{ name, place: -i, rise: mine.reduce((s, x) => s + by.get(x)!, 0) }] : []; });
