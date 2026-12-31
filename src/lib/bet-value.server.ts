@@ -341,6 +341,8 @@ export type ValueBoard = {
   scope: number;
   /** bets5: each card's verdict by card key (the best BUY among its outcomes, else NO BET), questions in scope with a buy, and whether "Bets only" is on. Absent from an older server. */
   verdicts?: Record<string, CardVerdict>;
+  /** kpm182: by card key, what the rules hold on a call-off, for a card whose BUY is two bets. Added as the page is answered, never to a kept board; absent while kpm177's switch is off. */
+  callOffs?: Record<string, string>;
   bets?: { on: boolean; total: number };
   /** tabs16: present when this is the kept board (readKeptBoard): when it was worked out and whether a full read follows. */
   kept?: { at: string; stale: boolean };
