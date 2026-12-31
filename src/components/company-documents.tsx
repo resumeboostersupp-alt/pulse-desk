@@ -11,7 +11,7 @@ import { turnsPay } from "@/lib/trends/turns-pay-results";
 import { loadStockTrendFn, loadTrendsFn } from "@/lib/trends/trends.functions";
 
 /** One read when shown, and again when `key` changes; undefined while it runs, null when it failed. */
-function useRead<T>(read: () => Promise<T>, key: string): T | null | undefined {
+export function useRead<T>(read: () => Promise<T>, key: string): T | null | undefined {
   const [got, setGot] = useState<{ key: string; value: T | null }>();
   useEffect(() => {
     let alive = true;
@@ -22,14 +22,14 @@ function useRead<T>(read: () => Promise<T>, key: string): T | null | undefined {
   return got?.key === key ? got.value : undefined;
 }
 const n = (x: number) => x.toLocaleString("en-US"), FEW = 10;
-const dayWords = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-const paper = (url: string | null, text: string) => (url ? <a className="underline" href={url} target="_blank" rel="noreferrer noopener">{text}</a> : <>{text}</>);
-const pick = (on: boolean) => `min-h-9 rounded-md border px-2 text-xs ${on ? "border-primary text-primary" : "border-border text-muted"}`;
+export const dayWords = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+export const paper = (url: string | null, text: string) => (url ? <a className="underline" href={url} target="_blank" rel="noreferrer noopener">{text}</a> : <>{text}</>);
+export const pick = (on: boolean) => `min-h-9 rounded-md border px-2 text-xs ${on ? "border-primary text-primary" : "border-border text-muted"}`;
 const WHY_NOT = "It does not say why: a one-time gain or a purchase can do it.";
 /** card3: the answer of 2026-12-31-earn7-do-turns-pay, scored once. */
 const TESTED = "We tested this against past prices: nothing clear. Such a change did not tell where the stock went next.";
 const pts = (x: number) => Math.abs(100 * x).toFixed(1);
-const Name = ({ s, onOpen }: { s: string; onOpen?: (symbol: string) => void }) => (onOpen ? <button type="button" className="cell-tap font-mono font-semibold hover:underline" onClick={() => onOpen(s)}>{s}</button> : <span className="font-mono font-semibold">{s}</span>);
+export const Name = ({ s, onOpen }: { s: string; onOpen?: (symbol: string) => void }) => (onOpen ? <button type="button" className="cell-tap font-mono font-semibold hover:underline" onClick={() => onOpen(s)}>{s}</button> : <span className="font-mono font-semibold">{s}</span>);
 
 function Industry({ r, onOpen }: { r: PageIndustry; onOpen?: (symbol: string) => void }) {
   const same = r.way === "up" ? r.up : r.down, other = r.way === "up" ? r.down : r.up;

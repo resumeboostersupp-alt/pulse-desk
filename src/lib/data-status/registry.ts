@@ -308,6 +308,21 @@ export const DATASETS: readonly Dataset[] = [
     waiting: "built, off: owner decision (/api/jobs?mode=company-figures-on)", waitsOn: "company-figures-mode",
   },
   {
+    // earn8 (2026-12-31): six more figures of each quarter, and what stock pages and the filings search show from them.
+    id: "company-figures-more", name: "Six more first-filed figures of every company", what: "For each quarter since the end of 2019, as first reported: cash from the business, sales, gross and operating margin, share count and book value.",
+    tables: ["company_figures_more"], newest: "select max(read_at) as newest from company_figures_more", rule: { kind: "hours", hours: 96 },
+    validity: [{ id: "early", text: "companies with a quarter filed before it ended", sql: "select count(*)::int as bad from company_figures_more c where exists (select 1 from jsonb_array_elements(c.rows) r where r->>0 < r->>1)", level: "red" }],
+    usedBy: "What the numbers show", source: "the SEC's figures file the site already downloads for each stock page; no request of its own",
+    waiting: "built, off: owner decision (/api/jobs?mode=number-figures-on)", waitsOn: "number-figures-mode",
+  },
+  {
+    id: "number-trends", name: "What the numbers show", what: "For each company, the trends its own reported figures show over five to nine quarters: sales growth slowing, more left of each sale, cash running low, more or fewer shares. No price is read.",
+    tables: [], kv: ["number-trends", "number-trends-stocks"], newest: "select max(at) as newest from kv where key = 'number-trends'", rule: { kind: "hours", hours: 96 },
+    validity: [{ id: "paper", text: "lines whose newest report is not linked", sql: "select count(*)::int as bad from kv, jsonb_each(value) e, jsonb_array_elements(e.value->'lines') l where key = 'number-trends-stocks' and l->'to'->>'url' is null" }],
+    usedBy: "stock pages; Catalysts, Company documents", source: "the stored figures of yearly and quarterly reports, worked out once a weekday (company-trends.yml); no request",
+    waiting: "built, off: owner decision (/api/jobs?mode=number-trends-on)", waitsOn: "number-trends-mode",
+  },
+  {
     id: "report-words", name: "Words of yearly and quarterly reports", what: "How much of each report is new against the company's last four, and short passages about demand, prices, hiring, layoffs, backlog, supply, customers and going-concern doubt. Its finders are not tested yet, so nothing of it is shown.",
     tables: ["report_words"], kv: ["report-words"], newest: "select max(read_at) as newest from report_words", rule: { kind: "hours", hours: 96 },
     validity: [

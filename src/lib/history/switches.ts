@@ -27,6 +27,9 @@ export const SWITCHES = {
   // earn6 (src/lib/trends/, migration 0398; research/earn/round6.md).
   "company-figures": { key: "company-figures-mode", name: "First-filed figures of every company", step: "sec figures", why: "no request of its own: it keeps inventories, money owed by customers, debt due soon and plant spending out of the SEC file already downloaded for each stock page; at most 30 MB" },
   "report-words": { key: "report-words-mode", name: "Words of yearly and quarterly reports", step: "words of the reports", why: "at most 10 SEC requests a run and 240 a day, last in line after every other SEC reader; counts and short passages, at most 60 MB; on no page until its finders are judged" },
+  // earn8 (src/lib/trends/numbers.server.ts, migration 0413; research/earn/round8.md).
+  "number-figures": { key: "number-figures-mode", name: "Six more first-filed figures of every company", step: "sec figures", why: "no request of its own: it keeps cash from the business, sales, gross and operating margin, share count and book value out of the SEC file already downloaded for each stock page; at most 12 MB" },
+  "number-trends": { key: "number-trends-mode", name: "What the numbers show", step: "turns in company reports", why: "no request: worked out once a weekday from stored figures and shown on stock pages and beside the filings search; about 1 MB; feeds no BUY" },
   // cause2 (src/lib/cause/minutes.server.ts, migration 0391; research/cause/round2.md).
   "cause-minutes": { key: "cause-minutes-mode", name: "Past minute prices, the days drawn by lot", step: "minute prices", why: "about 6,000 requests once to the price feed the site's market-data key reads, 30 a minute and never beside the past headlines, for research only; no price is stored" },
   "cause-news-days": { key: "cause-news-days-mode", name: "Past headlines, every day", step: "past headlines", why: "whole days, newest first, after the drawn ones; needs the switch above as well" },

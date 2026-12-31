@@ -285,6 +285,8 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
   // earn6: the same downloaded file also gives the quarters' first-filed figures (trends/figures.ts): no request of its own, off by default.
   let figuresKept = 0;
   const keep = await import("./trends/store.server.ts").then(async (m) => ((await m.mayKeep(sql)) ? m.keepFigures : null)).catch(() => null);
+  // earn8: and six more of them, behind a switch of their own (trends/figures-more.ts).
+  const keepMore = await import("./trends/numbers.server.ts").then(async (m) => ((await m.mayKeepMore(sql)) ? m.keepMore : null)).catch(() => null);
   const done = async (note: string) => {
     if (triedNew) await sql`insert into kv (key, value, at) values (${EVIDENCE_TRIED_KEY}, ${JSON.stringify(tried)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
     // Served asks are taken out of the stored queue one by one, in the database, so an ask added while this pass ran is kept.
@@ -304,6 +306,7 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
       if (payerSet.has(s) && (got.status === "ok" || got.status === "none")) payersRead++;
       if (fillSet.has(s) && got.status === "ok") fillRead++;
       if (keep && got.raw != null && (await keep(sql, s, got.raw).catch(() => 0)) > 0) figuresKept++;
+      if (keepMore && got.raw != null) await keepMore(sql, s, got.raw).catch(() => 0);
       // Read (with figures or with none to read): the ask is served. A read that did not answer stays asked.
       if (askedSet.has(s) && (got.status === "ok" || got.status === "none")) served.add(s);
       // A wide-list company's evidence is kept from the same file too (no extra request); it is not put first for it.

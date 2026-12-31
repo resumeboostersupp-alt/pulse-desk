@@ -52,7 +52,7 @@ export function joined(...lists: Quarter[][]): Quarter[] {
   return [...by.values()].sort((a, b) => (a.end < b.end ? -1 : 1));
 }
 
-async function names(): Promise<Map<string, { name: string; industry: string | null }>> {
+export async function names(): Promise<Map<string, { name: string; industry: string | null }>> {
   const [{ universe }, { cheapUniverse }] = await Promise.all([import("../universe-data.ts"), import("../cheap-universe-data.ts")]), out = new Map<string, { name: string; industry: string | null }>();
   for (const m of [...universe.markets, ...cheapUniverse.markets] as Array<{ s: string; n?: string; ind?: string }>) { const s = plain(m.s); if (!out.has(s)) out.set(s, { name: m.n ?? "", industry: m.ind?.trim() || null }); }
   return out;
