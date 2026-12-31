@@ -143,7 +143,7 @@ export const VIEW_JUDGE = Object.freeze({
   forward: { id: "2026-12-12-bet-outside-view-forward", key: "bet-view-grade-forward", judgeOn: "2027-06-30", from: "2026-12-12", marksBy: "2027-06-15", settledBy: "2027-06-29" },
 });
 
-async function resultsFor(sql: Sql, keys: ReadonlyArray<{ venue: string; id: string }>): Promise<Map<string, import("./view-grade.ts").GradeResult>> {
+export async function resultsFor(sql: Sql, keys: ReadonlyArray<{ venue: string; id: string }>): Promise<Map<string, import("./view-grade.ts").GradeResult>> {
   const out = new Map<string, import("./view-grade.ts").GradeResult>();
   for (let i = 0; i < keys.length; i += 5000) {
     const part = keys.slice(i, i + 5000);
@@ -151,6 +151,18 @@ async function resultsFor(sql: Sql, keys: ReadonlyArray<{ venue: string; id: str
     for (const r of rows) out.set(`${r.venue}|${r.id}`, { yes: r.yes, at: r.checked_at instanceof Date ? r.checked_at.toISOString() : new Date(String(r.checked_at)).toISOString() });
   }
   return out;
+}
+
+/** The history entry's marks and the stored rows they are made of, for its judge and for the two readings kept beside it (audit34). */
+export async function historyRows(sql: Sql): Promise<{ marks: import("./view-grade.ts").GradeMark[]; refs: import("./view-history.ts").RefRow[]; crowds: import("./view-history.ts").CrowdRow[] }> {
+  const j = VIEW_JUDGE.history;
+  const { historyMarks } = await import("./view-history.ts");
+  const iso = (x: unknown) => (x instanceof Date ? x.toISOString() : x == null ? "" : new Date(String(x)).toISOString());
+  const refs = ((await sql.query(`select venue, id, family, day::text as day, at, event_id, p, source_as_of, bid, ask, fee_rate from bet_refs where day >= $1::date and day <= $2::date`, [j.from, j.marksBy])) as Array<Record<string, unknown>>)
+    .map((r) => ({ venue: String(r.venue), id: String(r.id), family: String(r.family), day: String(r.day), at: iso(r.at), eventId: String(r.event_id ?? ""), p: Number(r.p), sourceAsOf: String(r.source_as_of ?? ""), bid: num(r.bid), ask: num(r.ask), feeRate: num(r.fee_rate) }));
+  const crowds = ((await sql.query(`select venue, id, source, day::text as day, at, event_id, chance, source_as_of, bid, ask from outside_marks where source = 'predictit' and day >= $1::date and day <= $2::date`, [j.from, j.marksBy])) as Array<Record<string, unknown>>)
+    .map((r) => ({ venue: String(r.venue), id: String(r.id), source: String(r.source), day: String(r.day), at: iso(r.at), eventId: String(r.event_id ?? ""), chance: Number(r.chance), sourceAsOf: String(r.source_as_of ?? ""), bid: num(r.bid), ask: num(r.ask) }));
+  return { marks: historyMarks(refs, crowds), refs, crowds };
 }
 
 /**
@@ -168,14 +180,7 @@ export async function judgeViewTests(sql: Sql, now = Date.now()): Promise<string
     if (had) continue;
     let marks: import("./view-grade.ts").GradeMark[];
     if (which === "history") {
-      const { historyMarks } = await import("./view-history.ts");
-      const iso = (x: unknown) => (x instanceof Date ? x.toISOString() : x == null ? "" : new Date(String(x)).toISOString());
-      const refs = (await sql.query(`select venue, id, family, day::text as day, at, event_id, p, source_as_of, bid, ask, fee_rate from bet_refs where day >= $1::date and day <= $2::date`, [j.from, j.marksBy])) as Array<Record<string, unknown>>;
-      const crowds = (await sql.query(`select venue, id, source, day::text as day, at, event_id, chance, source_as_of, bid, ask from outside_marks where source = 'predictit' and day >= $1::date and day <= $2::date`, [j.from, j.marksBy])) as Array<Record<string, unknown>>;
-      marks = historyMarks(
-        refs.map((r) => ({ venue: String(r.venue), id: String(r.id), family: String(r.family), day: String(r.day), at: iso(r.at), eventId: String(r.event_id ?? ""), p: Number(r.p), sourceAsOf: String(r.source_as_of ?? ""), bid: num(r.bid), ask: num(r.ask), feeRate: num(r.fee_rate) })),
-        crowds.map((r) => ({ venue: String(r.venue), id: String(r.id), source: String(r.source), day: String(r.day), at: iso(r.at), eventId: String(r.event_id ?? ""), chance: Number(r.chance), sourceAsOf: String(r.source_as_of ?? ""), bid: num(r.bid), ask: num(r.ask) })),
-      );
+      marks = (await historyRows(sql)).marks;
     } else {
       const [{ newestLines }, { rowStart }] = await Promise.all([import("../game-start.server.ts"), import("../game-start.ts")]);
       const lines = await newestLines(sql).catch(() => new Map<string, string>());
