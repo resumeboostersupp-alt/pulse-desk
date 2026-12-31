@@ -46,6 +46,7 @@ A future one is not covered. The next day of mourning has to be typed into `SPEC
 ## 2. The outside view
 
 Scored once at 14:32Z: three questions, all too few to tell. The table is in research/audit34/audit.md. The ledger and the reading list say so. The day list (mode=test-days) named nothing as passed.
+The league table of stock ideas (buys12) now names the entry among those it leaves out, as a test about bets. No row or figure of the table moved.
 
 ## 3. The calendar of looks
 
