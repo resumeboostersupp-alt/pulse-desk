@@ -26,5 +26,6 @@ export function legMonth(q: ReadonlyMap<string, number>, ex: ReadonlyMap<string,
 /** What a verdict holds; `verdict` is missing from an event arm until Holm has been applied, `pre` is its own bar. */
 export type Verdict = { verdict?: string; months?: number; n?: number; meanNet?: Num; meanGross?: Num; t?: Num; halves?: Num[]; p?: number; pre?: boolean };
 export function monthlyVerdict(months: ReadonlyArray<{ net: number; gross: number }>, minMonths: number, nwLag: number | null): Verdict;
+export function firstWarnings<T extends { cik: string; arm: string; day: string }>(rows: readonly T[]): T[];
 export function eventVerdict(events: ReadonlyArray<{ day: string; ex: number; cost: number }>, minEvents?: number): Verdict;
 export function readiness(status: unknown, hasLabels: boolean): Record<"a1" | "a2" | "b1" | "b2" | "c1", string>;

@@ -2,7 +2,8 @@
 //   node --test scripts/filings-score-lib.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cells, clusteredT, detectSplits, eventVerdict, holm, legMonth, marketValue, matchedExcess, monthlyVerdict, nwT, quintiles, readiness, tStat } from "./filings-score-lib.mjs";
+import { newEvents } from "../src/lib/filings/forward-judge.ts";
+import { firstWarnings, cells, clusteredT, detectSplits, eventVerdict, holm, legMonth, marketValue, matchedExcess, monthlyVerdict, nwT, quintiles, readiness, tStat } from "./filings-score-lib.mjs";
 
 test("statistics: t, Newey-West with no lag equals the plain t times sqrt((n-1)/n), clustered t, Holm", () => {
   const xs = [0.01, 0.02, -0.005, 0.015, 0.03, 0.0, 0.012];
@@ -62,4 +63,15 @@ test("a registered test runs only when nothing its dates name is waiting", () =>
   assert.match(at({ olderListsUnread: 4 }).a2, /before 2018/);
   assert.match(at({ figuresBeforeOlderLists: 2 }).c1, /before their older lists/);
   assert.match(readiness({ companies: { companies: 10 } }, true).a1, /does not say/);
+});
+
+test("earn6: a warning repeated within 365 days is one event, as the entry says, and as the forward record counts it", () => {
+  const w = (cik, arm, day) => ({ cik, arm, day }), days = (xs) => firstWarnings(xs).map((x) => `${x.cik} ${x.arm} ${x.day}`);
+  // four late notices in a year are one event; the next one more than 365 days after the first counts again
+  assert.deepEqual(days(["2021-03-31", "2021-05-17", "2021-08-16", "2021-11-15", "2022-04-01"].map((d) => w("1", "LATE", d))), ["1 LATE 2021-03-31", "1 LATE 2022-04-01"]);
+  assert.equal(firstWarnings([w("1", "LATE", "2021-01-04"), w("1", "LATE", "2022-01-04")]).length, 1, "365 days is still within");
+  assert.equal(firstWarnings([w("1", "LATE", "2021-01-04"), w("1", "RESTATE", "2021-02-04"), w("2", "LATE", "2021-02-04")]).length, 3, "another warning or another company is another event");
+  let s = 7; const r = (n) => { s = (s * 48271) % 2147483647; return s % n; };
+  const many = Array.from({ length: 600 }, () => w(String(r(12)), ["LATE", "GC_NEW", "MW_NEW"][r(3)], new Date(Date.UTC(2019, 0, 1 + r(2600))).toISOString().slice(0, 10))).sort((a, b) => (a.day < b.day ? -1 : 1));
+  assert.deepEqual(days(many), newEvents(many, []).fresh.map((x) => `${x.cik} ${x.arm} ${x.day}`));
 });

@@ -1,0 +1,1440 @@
+{
+ "registerId": "2026-12-30-earn6-company-trends",
+ "asOf": "2026-12-30",
+ "companies": 4229,
+ "readings": {
+  "sales": {
+   "companies": 1457,
+   "now": {
+    "reported": 1082,
+    "up": 47,
+    "down": 33
+   },
+   "real": {
+    "quarters": 22971,
+    "up": 1041,
+    "down": 1095,
+    "judged": 1601,
+    "half": 122,
+    "all": 59,
+    "upIn100": 4.53,
+    "downIn100": 4.77,
+    "backIn100": 7.6,
+    "allBackIn100": 3.7
+   },
+   "chance": {
+    "quarters": 459420,
+    "up": 20139,
+    "down": 20600,
+    "judged": 32184,
+    "half": 9196,
+    "all": 4706,
+    "upIn100": 4.38,
+    "downIn100": 4.48,
+    "backIn100": 28.6,
+    "allBackIn100": 14.6
+   },
+   "backByWay": {
+    "up": {
+     "judged": 835,
+     "backIn100": 6.9
+    },
+    "down": {
+     "judged": 766,
+     "backIn100": 8.4
+    }
+   },
+   "byYear": {
+    "2012": {
+     "quarters": 58,
+     "up": 0,
+     "down": 3,
+     "judged": 3,
+     "half": 0,
+     "all": 0,
+     "upIn100": 0,
+     "downIn100": 5.17,
+     "backIn100": 0,
+     "allBackIn100": 0
+    },
+    "2013": {
+     "quarters": 238,
+     "up": 13,
+     "down": 7,
+     "judged": 20,
+     "half": 1,
+     "all": 1,
+     "upIn100": 5.46,
+     "downIn100": 2.94,
+     "backIn100": 5,
+     "allBackIn100": 5
+    },
+    "2014": {
+     "quarters": 773,
+     "up": 30,
+     "down": 17,
+     "judged": 46,
+     "half": 5,
+     "all": 4,
+     "upIn100": 3.88,
+     "downIn100": 2.2,
+     "backIn100": 10.9,
+     "allBackIn100": 8.7
+    },
+    "2015": {
+     "quarters": 1359,
+     "up": 50,
+     "down": 73,
+     "judged": 117,
+     "half": 13,
+     "all": 6,
+     "upIn100": 3.68,
+     "downIn100": 5.37,
+     "backIn100": 11.1,
+     "allBackIn100": 5.1
+    },
+    "2016": {
+     "quarters": 1492,
+     "up": 56,
+     "down": 63,
+     "judged": 116,
+     "half": 5,
+     "all": 2,
+     "upIn100": 3.75,
+     "downIn100": 4.22,
+     "backIn100": 4.3,
+     "allBackIn100": 1.7
+    },
+    "2017": {
+     "quarters": 1741,
+     "up": 90,
+     "down": 70,
+     "judged": 152,
+     "half": 11,
+     "all": 5,
+     "upIn100": 5.17,
+     "downIn100": 4.02,
+     "backIn100": 7.2,
+     "allBackIn100": 3.3
+    },
+    "2018": {
+     "quarters": 1584,
+     "up": 71,
+     "down": 83,
+     "judged": 118,
+     "half": 9,
+     "all": 4,
+     "upIn100": 4.48,
+     "downIn100": 5.24,
+     "backIn100": 7.6,
+     "allBackIn100": 3.4
+    },
+    "2019": {
+     "quarters": 1093,
+     "up": 43,
+     "down": 65,
+     "judged": 100,
+     "half": 12,
+     "all": 6,
+     "upIn100": 3.93,
+     "downIn100": 5.95,
+     "backIn100": 12,
+     "allBackIn100": 6
+    },
+    "2020": {
+     "quarters": 1093,
+     "up": 34,
+     "down": 58,
+     "judged": 91,
+     "half": 10,
+     "all": 4,
+     "upIn100": 3.11,
+     "downIn100": 5.31,
+     "backIn100": 11,
+     "allBackIn100": 4.4
+    },
+    "2021": {
+     "quarters": 1902,
+     "up": 243,
+     "down": 56,
+     "judged": 293,
+     "half": 11,
+     "all": 8,
+     "upIn100": 12.78,
+     "downIn100": 2.94,
+     "backIn100": 3.8,
+     "allBackIn100": 2.7
+    },
+    "2022": {
+     "quarters": 3072,
+     "up": 90,
+     "down": 289,
+     "judged": 112,
+     "half": 8,
+     "all": 2,
+     "upIn100": 2.93,
+     "downIn100": 9.41,
+     "backIn100": 7.1,
+     "allBackIn100": 1.8
+    },
+    "2025": {
+     "quarters": 4213,
+     "up": 128,
+     "down": 162,
+     "judged": 282,
+     "half": 25,
+     "all": 14,
+     "upIn100": 3.04,
+     "downIn100": 3.85,
+     "backIn100": 8.9,
+     "allBackIn100": 5
+    },
+    "2026": {
+     "quarters": 4353,
+     "up": 193,
+     "down": 149,
+     "judged": 151,
+     "half": 12,
+     "all": 3,
+     "upIn100": 4.43,
+     "downIn100": 3.42,
+     "backIn100": 7.9,
+     "allBackIn100": 2
+    }
+   }
+  },
+  "margin": {
+   "companies": 1512,
+   "now": {
+    "reported": 1133,
+    "up": 39,
+    "down": 38
+   },
+   "real": {
+    "quarters": 29229,
+    "up": 1339,
+    "down": 1234,
+    "judged": 2138,
+    "half": 309,
+    "all": 164,
+    "upIn100": 4.58,
+    "downIn100": 4.22,
+    "backIn100": 14.5,
+    "allBackIn100": 7.7
+   },
+   "chance": {
+    "quarters": 584580,
+    "up": 24243,
+    "down": 24145,
+    "judged": 39817,
+    "half": 11123,
+    "all": 6191,
+    "upIn100": 4.15,
+    "downIn100": 4.13,
+    "backIn100": 27.9,
+    "allBackIn100": 15.5
+   },
+   "backByWay": {
+    "up": {
+     "judged": 1141,
+     "backIn100": 12.2
+    },
+    "down": {
+     "judged": 997,
+     "backIn100": 17.1
+    }
+   },
+   "byYear": {
+    "2012": {
+     "quarters": 249,
+     "up": 6,
+     "down": 3,
+     "judged": 9,
+     "half": 2,
+     "all": 2,
+     "upIn100": 2.41,
+     "downIn100": 1.2,
+     "backIn100": 22.2,
+     "allBackIn100": 22.2
+    },
+    "2013": {
+     "quarters": 796,
+     "up": 32,
+     "down": 26,
+     "judged": 56,
+     "half": 11,
+     "all": 4,
+     "upIn100": 4.02,
+     "downIn100": 3.27,
+     "backIn100": 19.6,
+     "allBackIn100": 7.1
+    },
+    "2014": {
+     "quarters": 1403,
+     "up": 48,
+     "down": 40,
+     "judged": 86,
+     "half": 7,
+     "all": 5,
+     "upIn100": 3.42,
+     "downIn100": 2.85,
+     "backIn100": 8.1,
+     "allBackIn100": 5.8
+    },
+    "2015": {
+     "quarters": 1568,
+     "up": 63,
+     "down": 72,
+     "judged": 131,
+     "half": 21,
+     "all": 11,
+     "upIn100": 4.02,
+     "downIn100": 4.59,
+     "backIn100": 16,
+     "allBackIn100": 8.4
+    },
+    "2016": {
+     "quarters": 1802,
+     "up": 71,
+     "down": 70,
+     "judged": 138,
+     "half": 31,
+     "all": 17,
+     "upIn100": 3.94,
+     "downIn100": 3.88,
+     "backIn100": 22.5,
+     "allBackIn100": 12.3
+    },
+    "2017": {
+     "quarters": 2045,
+     "up": 86,
+     "down": 73,
+     "judged": 154,
+     "half": 24,
+     "all": 14,
+     "upIn100": 4.21,
+     "downIn100": 3.57,
+     "backIn100": 15.6,
+     "allBackIn100": 9.1
+    },
+    "2018": {
+     "quarters": 1820,
+     "up": 107,
+     "down": 74,
+     "judged": 140,
+     "half": 24,
+     "all": 13,
+     "upIn100": 5.88,
+     "downIn100": 4.07,
+     "backIn100": 17.1,
+     "allBackIn100": 9.3
+    },
+    "2019": {
+     "quarters": 1379,
+     "up": 56,
+     "down": 85,
+     "judged": 134,
+     "half": 18,
+     "all": 9,
+     "upIn100": 4.06,
+     "downIn100": 6.16,
+     "backIn100": 13.4,
+     "allBackIn100": 6.7
+    },
+    "2020": {
+     "quarters": 2139,
+     "up": 91,
+     "down": 114,
+     "judged": 201,
+     "half": 34,
+     "all": 16,
+     "upIn100": 4.25,
+     "downIn100": 5.33,
+     "backIn100": 16.9,
+     "allBackIn100": 8
+    },
+    "2021": {
+     "quarters": 3233,
+     "up": 305,
+     "down": 115,
+     "judged": 407,
+     "half": 44,
+     "all": 20,
+     "upIn100": 9.43,
+     "downIn100": 3.56,
+     "backIn100": 10.8,
+     "allBackIn100": 4.9
+    },
+    "2022": {
+     "quarters": 3675,
+     "up": 97,
+     "down": 228,
+     "judged": 159,
+     "half": 15,
+     "all": 6,
+     "upIn100": 2.64,
+     "downIn100": 6.2,
+     "backIn100": 9.4,
+     "allBackIn100": 3.8
+    },
+    "2025": {
+     "quarters": 4563,
+     "up": 189,
+     "down": 161,
+     "judged": 344,
+     "half": 48,
+     "all": 27,
+     "upIn100": 4.14,
+     "downIn100": 3.53,
+     "backIn100": 14,
+     "allBackIn100": 7.8
+    },
+    "2026": {
+     "quarters": 4557,
+     "up": 188,
+     "down": 173,
+     "judged": 179,
+     "half": 30,
+     "all": 20,
+     "upIn100": 4.13,
+     "downIn100": 3.8,
+     "backIn100": 16.8,
+     "allBackIn100": 11.2
+    }
+   }
+  },
+  "cash": {
+   "companies": 2423,
+   "now": {
+    "reported": 846,
+    "up": 38,
+    "down": 72
+   },
+   "real": {
+    "quarters": 12325,
+    "up": 516,
+    "down": 933,
+    "judged": 1044,
+    "half": 315,
+    "all": 158,
+    "upIn100": 4.19,
+    "downIn100": 7.57,
+    "backIn100": 30.2,
+    "allBackIn100": 15.1
+   },
+   "chance": {
+    "quarters": 246500,
+    "up": 10959,
+    "down": 15391,
+    "judged": 19263,
+    "half": 5328,
+    "all": 3040,
+    "upIn100": 4.45,
+    "downIn100": 6.24,
+    "backIn100": 27.7,
+    "allBackIn100": 15.8
+   },
+   "backByWay": {
+    "up": {
+     "judged": 365,
+     "backIn100": 35.6
+    },
+    "down": {
+     "judged": 679,
+     "backIn100": 27.2
+    }
+   },
+   "byYear": {
+    "2018": {
+     "quarters": 1,
+     "up": 0,
+     "down": 0,
+     "judged": 0,
+     "half": 0,
+     "all": 0,
+     "upIn100": 0,
+     "downIn100": 0,
+     "backIn100": null,
+     "allBackIn100": null
+    },
+    "2019": {
+     "quarters": 716,
+     "up": 25,
+     "down": 56,
+     "judged": 74,
+     "half": 20,
+     "all": 8,
+     "upIn100": 3.49,
+     "downIn100": 7.82,
+     "backIn100": 27,
+     "allBackIn100": 10.8
+    },
+    "2020": {
+     "quarters": 1525,
+     "up": 86,
+     "down": 87,
+     "judged": 151,
+     "half": 61,
+     "all": 36,
+     "upIn100": 5.64,
+     "downIn100": 5.7,
+     "backIn100": 40.4,
+     "allBackIn100": 23.8
+    },
+    "2021": {
+     "quarters": 1673,
+     "up": 54,
+     "down": 173,
+     "judged": 214,
+     "half": 61,
+     "all": 43,
+     "upIn100": 3.23,
+     "downIn100": 10.34,
+     "backIn100": 28.5,
+     "allBackIn100": 20.1
+    },
+    "2022": {
+     "quarters": 1909,
+     "up": 50,
+     "down": 151,
+     "judged": 94,
+     "half": 13,
+     "all": 7,
+     "upIn100": 2.62,
+     "downIn100": 7.91,
+     "backIn100": 13.8,
+     "allBackIn100": 7.4
+    },
+    "2025": {
+     "quarters": 3134,
+     "up": 133,
+     "down": 219,
+     "judged": 332,
+     "half": 107,
+     "all": 46,
+     "upIn100": 4.24,
+     "downIn100": 6.99,
+     "backIn100": 32.2,
+     "allBackIn100": 13.9
+    },
+    "2026": {
+     "quarters": 3367,
+     "up": 168,
+     "down": 247,
+     "judged": 179,
+     "half": 53,
+     "all": 18,
+     "upIn100": 4.99,
+     "downIn100": 7.34,
+     "backIn100": 29.6,
+     "allBackIn100": 10.1
+    }
+   }
+  },
+  "debt": {
+   "companies": 2792,
+   "now": {
+    "reported": 1529,
+    "up": 31,
+    "down": 63
+   },
+   "real": {
+    "quarters": 27870,
+    "up": 737,
+    "down": 811,
+    "judged": 1205,
+    "half": 333,
+    "all": 169,
+    "upIn100": 2.64,
+    "downIn100": 2.91,
+    "backIn100": 27.6,
+    "allBackIn100": 14
+   },
+   "chance": {
+    "quarters": 557400,
+    "up": 14344,
+    "down": 14406,
+    "judged": 22100,
+    "half": 4992,
+    "all": 2485,
+    "upIn100": 2.57,
+    "downIn100": 2.58,
+    "backIn100": 22.6,
+    "allBackIn100": 11.2
+   },
+   "backByWay": {
+    "up": {
+     "judged": 557,
+     "backIn100": 28.4
+    },
+    "down": {
+     "judged": 648,
+     "backIn100": 27
+    }
+   },
+   "byYear": {
+    "2019": {
+     "quarters": 2098,
+     "up": 49,
+     "down": 66,
+     "judged": 111,
+     "half": 34,
+     "all": 20,
+     "upIn100": 2.34,
+     "downIn100": 3.15,
+     "backIn100": 30.6,
+     "allBackIn100": 18
+    },
+    "2020": {
+     "quarters": 4243,
+     "up": 140,
+     "down": 157,
+     "judged": 286,
+     "half": 87,
+     "all": 43,
+     "upIn100": 3.3,
+     "downIn100": 3.7,
+     "backIn100": 30.4,
+     "allBackIn100": 15
+    },
+    "2021": {
+     "quarters": 4502,
+     "up": 90,
+     "down": 169,
+     "judged": 251,
+     "half": 48,
+     "all": 23,
+     "upIn100": 2,
+     "downIn100": 3.75,
+     "backIn100": 19.1,
+     "allBackIn100": 9.2
+    },
+    "2022": {
+     "quarters": 4848,
+     "up": 156,
+     "down": 93,
+     "judged": 117,
+     "half": 26,
+     "all": 17,
+     "upIn100": 3.22,
+     "downIn100": 1.92,
+     "backIn100": 22.2,
+     "allBackIn100": 14.5
+    },
+    "2025": {
+     "quarters": 6041,
+     "up": 148,
+     "down": 162,
+     "judged": 296,
+     "half": 100,
+     "all": 46,
+     "upIn100": 2.45,
+     "downIn100": 2.68,
+     "backIn100": 33.8,
+     "allBackIn100": 15.5
+    },
+    "2026": {
+     "quarters": 6138,
+     "up": 154,
+     "down": 164,
+     "judged": 144,
+     "half": 38,
+     "all": 20,
+     "upIn100": 2.51,
+     "downIn100": 2.67,
+     "backIn100": 26.4,
+     "allBackIn100": 13.9
+    }
+   }
+  },
+  "shares": {
+   "companies": 3902,
+   "now": {
+    "reported": 2548,
+    "up": 64,
+    "down": 69
+   },
+   "real": {
+    "quarters": 47235,
+    "up": 1161,
+    "down": 1207,
+    "judged": 1768,
+    "half": 193,
+    "all": 93,
+    "upIn100": 2.46,
+    "downIn100": 2.56,
+    "backIn100": 10.9,
+    "allBackIn100": 5.3
+   },
+   "chance": {
+    "quarters": 944700,
+    "up": 22338,
+    "down": 21710,
+    "judged": 33087,
+    "half": 7065,
+    "all": 3542,
+    "upIn100": 2.36,
+    "downIn100": 2.3,
+    "backIn100": 21.4,
+    "allBackIn100": 10.7
+   },
+   "backByWay": {
+    "up": {
+     "judged": 863,
+     "backIn100": 11.5
+    },
+    "down": {
+     "judged": 905,
+     "backIn100": 10.4
+    }
+   },
+   "byYear": {
+    "2018": {
+     "quarters": 1,
+     "up": 0,
+     "down": 0,
+     "judged": 0,
+     "half": 0,
+     "all": 0,
+     "upIn100": 0,
+     "downIn100": 0,
+     "backIn100": null,
+     "allBackIn100": null
+    },
+    "2019": {
+     "quarters": 3744,
+     "up": 91,
+     "down": 70,
+     "judged": 153,
+     "half": 15,
+     "all": 6,
+     "upIn100": 2.43,
+     "downIn100": 1.87,
+     "backIn100": 9.8,
+     "allBackIn100": 3.9
+    },
+    "2020": {
+     "quarters": 7629,
+     "up": 247,
+     "down": 137,
+     "judged": 362,
+     "half": 42,
+     "all": 22,
+     "upIn100": 3.24,
+     "downIn100": 1.8,
+     "backIn100": 11.6,
+     "allBackIn100": 6.1
+    },
+    "2021": {
+     "quarters": 7754,
+     "up": 176,
+     "down": 222,
+     "judged": 387,
+     "half": 42,
+     "all": 22,
+     "upIn100": 2.27,
+     "downIn100": 2.86,
+     "backIn100": 10.9,
+     "allBackIn100": 5.7
+    },
+    "2022": {
+     "quarters": 8205,
+     "up": 168,
+     "down": 276,
+     "judged": 211,
+     "half": 20,
+     "all": 10,
+     "upIn100": 2.05,
+     "downIn100": 3.36,
+     "backIn100": 9.5,
+     "allBackIn100": 4.7
+    },
+    "2025": {
+     "quarters": 9929,
+     "up": 212,
+     "down": 243,
+     "judged": 418,
+     "half": 50,
+     "all": 21,
+     "upIn100": 2.14,
+     "downIn100": 2.45,
+     "backIn100": 12,
+     "allBackIn100": 5
+    },
+    "2026": {
+     "quarters": 9973,
+     "up": 267,
+     "down": 259,
+     "judged": 237,
+     "half": 24,
+     "all": 12,
+     "upIn100": 2.68,
+     "downIn100": 2.6,
+     "backIn100": 10.1,
+     "allBackIn100": 5.1
+    }
+   }
+  }
+ },
+ "across": {
+  "sales": {
+   "quarters": 46,
+   "industryQuarters": 621,
+   "shown": 32,
+   "shownIn100": 5.2,
+   "byLotIn100": 0.2,
+   "firstRule": {
+    "shown": 185,
+    "shownIn100": 29.8,
+    "byLotIn100": 16.5
+   },
+   "filingSeason": {
+    "early": 18,
+    "late": 28,
+    "sameEarly": 17,
+    "gone": 2
+   },
+   "byYear": {
+    "2015": 1,
+    "2017": 1,
+    "2019": 2,
+    "2020": 4,
+    "2021": 3,
+    "2022": 10,
+    "2024": 3,
+    "2025": 8
+   },
+   "newest": [
+    {
+     "industry": "Savings Institutions",
+     "quarter": "2022Q3",
+     "way": "up",
+     "up": 13,
+     "down": 1,
+     "filed": 15,
+     "expected": 16,
+     "rest": -0.26
+    },
+    {
+     "industry": "Investment Bankers/Brokers/Service",
+     "quarter": "2024Q4",
+     "way": "up",
+     "up": 9,
+     "down": 1,
+     "filed": 11,
+     "expected": 11,
+     "rest": -0.06
+    },
+    {
+     "industry": "Major Banks",
+     "quarter": "2024Q4",
+     "way": "down",
+     "up": 1,
+     "down": 43,
+     "filed": 46,
+     "expected": 65,
+     "rest": 0
+    },
+    {
+     "industry": "Major Chemicals",
+     "quarter": "2024Q4",
+     "way": "up",
+     "up": 15,
+     "down": 4,
+     "filed": 22,
+     "expected": 24,
+     "rest": -0.06
+    },
+    {
+     "industry": "Major Banks",
+     "quarter": "2025Q1",
+     "way": "down",
+     "up": 3,
+     "down": 53,
+     "filed": 64,
+     "expected": 65,
+     "rest": -0.05
+    },
+    {
+     "industry": "Savings Institutions",
+     "quarter": "2025Q1",
+     "way": "down",
+     "up": 1,
+     "down": 13,
+     "filed": 16,
+     "expected": 17,
+     "rest": -0.08
+    },
+    {
+     "industry": "Semiconductors",
+     "quarter": "2025Q1",
+     "way": "up",
+     "up": 11,
+     "down": 2,
+     "filed": 15,
+     "expected": 18,
+     "rest": -0.1
+    },
+    {
+     "industry": "Major Banks",
+     "quarter": "2025Q2",
+     "way": "down",
+     "up": 5,
+     "down": 48,
+     "filed": 65,
+     "expected": 66,
+     "rest": -0.05
+    },
+    {
+     "industry": "Semiconductors",
+     "quarter": "2025Q2",
+     "way": "up",
+     "up": 13,
+     "down": 3,
+     "filed": 17,
+     "expected": 17,
+     "rest": -0.1
+    },
+    {
+     "industry": "Major Banks",
+     "quarter": "2025Q3",
+     "way": "down",
+     "up": 11,
+     "down": 37,
+     "filed": 65,
+     "expected": 65,
+     "rest": 0
+    },
+    {
+     "industry": "Savings Institutions",
+     "quarter": "2025Q3",
+     "way": "down",
+     "up": 0,
+     "down": 11,
+     "filed": 16,
+     "expected": 17,
+     "rest": -0.02
+    },
+    {
+     "industry": "Semiconductors",
+     "quarter": "2025Q3",
+     "way": "up",
+     "up": 12,
+     "down": 2,
+     "filed": 17,
+     "expected": 18,
+     "rest": -0.04
+    }
+   ]
+  },
+  "margin": {
+   "quarters": 50,
+   "industryQuarters": 805,
+   "shown": 37,
+   "shownIn100": 4.6,
+   "byLotIn100": 0.2,
+   "firstRule": {
+    "shown": 243,
+    "shownIn100": 30.2,
+    "byLotIn100": 17.4
+   },
+   "filingSeason": {
+    "early": 21,
+    "late": 31,
+    "sameEarly": 21,
+    "gone": 1
+   },
+   "byYear": {
+    "2012": 1,
+    "2016": 1,
+    "2017": 2,
+    "2018": 1,
+    "2019": 1,
+    "2020": 3,
+    "2021": 7,
+    "2022": 9,
+    "2024": 2,
+    "2025": 6,
+    "2026": 4
+   },
+   "newest": [
+    {
+     "industry": "Computer Software: Prepackaged Software",
+     "quarter": "2024Q4",
+     "way": "up",
+     "up": 38,
+     "down": 9,
+     "filed": 59,
+     "expected": 71,
+     "rest": 0.09
+    },
+    {
+     "industry": "Oil & Gas Production",
+     "quarter": "2024Q4",
+     "way": "down",
+     "up": 4,
+     "down": 15,
+     "filed": 22,
+     "expected": 24,
+     "rest": 0.13
+    },
+    {
+     "industry": "Major Banks",
+     "quarter": "2025Q3",
+     "way": "up",
+     "up": 42,
+     "down": 10,
+     "filed": 66,
+     "expected": 67,
+     "rest": 0.08
+    },
+    {
+     "industry": "Major Chemicals",
+     "quarter": "2025Q3",
+     "way": "down",
+     "up": 3,
+     "down": 18,
+     "filed": 24,
+     "expected": 24,
+     "rest": 0.12
+    },
+    {
+     "industry": "Oil & Gas Production",
+     "quarter": "2025Q3",
+     "way": "down",
+     "up": 7,
+     "down": 17,
+     "filed": 24,
+     "expected": 24,
+     "rest": 0.12
+    },
+    {
+     "industry": "Major Banks",
+     "quarter": "2025Q4",
+     "way": "up",
+     "up": 43,
+     "down": 8,
+     "filed": 58,
+     "expected": 68,
+     "rest": 0.02
+    },
+    {
+     "industry": "Major Chemicals",
+     "quarter": "2025Q4",
+     "way": "down",
+     "up": 4,
+     "down": 16,
+     "filed": 24,
+     "expected": 24,
+     "rest": 0.07
+    },
+    {
+     "industry": "Medical/Dental Instruments",
+     "quarter": "2025Q4",
+     "way": "up",
+     "up": 18,
+     "down": 3,
+     "filed": 28,
+     "expected": 32,
+     "rest": 0.04
+    },
+    {
+     "industry": "Major Banks",
+     "quarter": "2026Q1",
+     "way": "up",
+     "up": 49,
+     "down": 9,
+     "filed": 68,
+     "expected": 70,
+     "rest": 0.05
+    },
+    {
+     "industry": "Major Banks",
+     "quarter": "2026Q2",
+     "way": "up",
+     "up": 48,
+     "down": 16,
+     "filed": 70,
+     "expected": 70,
+     "rest": 0.11
+    },
+    {
+     "industry": "Computer Software: Prepackaged Software",
+     "quarter": "2026Q3",
+     "way": "up",
+     "up": 46,
+     "down": 13,
+     "filed": 74,
+     "expected": 77,
+     "rest": 0.14
+    },
+    {
+     "industry": "Oil & Gas Production",
+     "quarter": "2026Q3",
+     "way": "up",
+     "up": 20,
+     "down": 2,
+     "filed": 23,
+     "expected": 24,
+     "rest": 0.15
+    }
+   ]
+  },
+  "cash": {
+   "quarters": 26,
+   "industryQuarters": 134,
+   "shown": 3,
+   "shownIn100": 2.2,
+   "byLotIn100": 0.1,
+   "firstRule": {
+    "shown": 34,
+    "shownIn100": 25.4,
+    "byLotIn100": 14.6
+   },
+   "filingSeason": {
+    "early": 2,
+    "late": 3,
+    "sameEarly": 2,
+    "gone": 0
+   },
+   "byYear": {
+    "2021": 1,
+    "2025": 2
+   },
+   "newest": [
+    {
+     "industry": "Medical/Dental Instruments",
+     "quarter": "2021Q1",
+     "way": "up",
+     "up": 12,
+     "down": 1,
+     "filed": 16,
+     "expected": 19,
+     "rest": 0
+    },
+    {
+     "industry": "Biotechnology: Pharmaceutical Preparations",
+     "quarter": "2025Q1",
+     "way": "down",
+     "up": 35,
+     "down": 85,
+     "filed": 148,
+     "expected": 175,
+     "rest": -0.08
+    },
+    {
+     "industry": "Biotechnology: Pharmaceutical Preparations",
+     "quarter": "2025Q2",
+     "way": "down",
+     "up": 30,
+     "down": 95,
+     "filed": 153,
+     "expected": 161,
+     "rest": -0.04
+    }
+   ]
+  },
+  "debt": {
+   "quarters": 26,
+   "industryQuarters": 943,
+   "shown": 14,
+   "shownIn100": 1.5,
+   "byLotIn100": 0.2,
+   "firstRule": {
+    "shown": 158,
+    "shownIn100": 16.8,
+    "byLotIn100": 11.9
+   },
+   "filingSeason": {
+    "early": 8,
+    "late": 12,
+    "sameEarly": 8,
+    "gone": 1
+   },
+   "byYear": {
+    "2019": 2,
+    "2020": 4,
+    "2022": 5,
+    "2025": 2,
+    "2026": 1
+   },
+   "newest": [
+    {
+     "industry": "Hotels/Resorts",
+     "quarter": "2020Q1",
+     "way": "up",
+     "up": 14,
+     "down": 1,
+     "filed": 17,
+     "expected": 17,
+     "rest": 0.2
+    },
+    {
+     "industry": "Hotels/Resorts",
+     "quarter": "2020Q2",
+     "way": "up",
+     "up": 15,
+     "down": 1,
+     "filed": 17,
+     "expected": 18,
+     "rest": 0.22
+    },
+    {
+     "industry": "Oil & Gas Production",
+     "quarter": "2020Q3",
+     "way": "up",
+     "up": 19,
+     "down": 5,
+     "filed": 31,
+     "expected": 36,
+     "rest": -0.19
+    },
+    {
+     "industry": "Industrial Machinery/Components",
+     "quarter": "2020Q4",
+     "way": "down",
+     "up": 5,
+     "down": 37,
+     "filed": 59,
+     "expected": 65,
+     "rest": -0.22
+    },
+    {
+     "industry": "Oil & Gas Production",
+     "quarter": "2022Q1",
+     "way": "down",
+     "up": 4,
+     "down": 27,
+     "filed": 34,
+     "expected": 38,
+     "rest": 0.03
+    },
+    {
+     "industry": "Power Generation",
+     "quarter": "2022Q1",
+     "way": "up",
+     "up": 7,
+     "down": 0,
+     "filed": 10,
+     "expected": 12,
+     "rest": 0
+    },
+    {
+     "industry": "Oil & Gas Production",
+     "quarter": "2022Q2",
+     "way": "down",
+     "up": 6,
+     "down": 22,
+     "filed": 35,
+     "expected": 35,
+     "rest": 0.04
+    },
+    {
+     "industry": "Computer Software: Programming Data Processing",
+     "quarter": "2022Q3",
+     "way": "up",
+     "up": 10,
+     "down": 1,
+     "filed": 13,
+     "expected": 13,
+     "rest": 0.02
+    },
+    {
+     "industry": "Oil & Gas Production",
+     "quarter": "2022Q3",
+     "way": "down",
+     "up": 6,
+     "down": 18,
+     "filed": 34,
+     "expected": 37,
+     "rest": 0.03
+    },
+    {
+     "industry": "Electrical Products",
+     "quarter": "2025Q2",
+     "way": "down",
+     "up": 0,
+     "down": 10,
+     "filed": 17,
+     "expected": 17,
+     "rest": 0.01
+    },
+    {
+     "industry": "Real Estate Investment Trusts",
+     "quarter": "2025Q2",
+     "way": "up",
+     "up": 35,
+     "down": 7,
+     "filed": 81,
+     "expected": 86,
+     "rest": -0.01
+    },
+    {
+     "industry": "Electronic Components",
+     "quarter": "2026Q2",
+     "way": "down",
+     "up": 2,
+     "down": 10,
+     "filed": 12,
+     "expected": 12,
+     "rest": 0
+    }
+   ]
+  },
+  "shares": {
+   "quarters": 26,
+   "industryQuarters": 1410,
+   "shown": 22,
+   "shownIn100": 1.6,
+   "byLotIn100": 0.2,
+   "firstRule": {
+    "shown": 171,
+    "shownIn100": 12.1,
+    "byLotIn100": 9.4
+   },
+   "filingSeason": {
+    "early": 12,
+    "late": 21,
+    "sameEarly": 11,
+    "gone": 3
+   },
+   "byYear": {
+    "2018": 2,
+    "2019": 1,
+    "2020": 5,
+    "2021": 2,
+    "2022": 2,
+    "2025": 4,
+    "2026": 6
+   },
+   "newest": [
+    {
+     "industry": "Homebuilding",
+     "quarter": "2022Q2",
+     "way": "down",
+     "up": 0,
+     "down": 13,
+     "filed": 18,
+     "expected": 22,
+     "rest": -0.22
+    },
+    {
+     "industry": "Hotels/Resorts",
+     "quarter": "2022Q3",
+     "way": "down",
+     "up": 0,
+     "down": 17,
+     "filed": 21,
+     "expected": 22,
+     "rest": -0.16
+    },
+    {
+     "industry": "Metal Mining",
+     "quarter": "2025Q1",
+     "way": "up",
+     "up": 9,
+     "down": 0,
+     "filed": 10,
+     "expected": 11,
+     "rest": -0.05
+    },
+    {
+     "industry": "Hospital/Nursing Management",
+     "quarter": "2025Q3",
+     "way": "down",
+     "up": 0,
+     "down": 10,
+     "filed": 14,
+     "expected": 14,
+     "rest": -0.03
+    },
+    {
+     "industry": "Investment Managers",
+     "quarter": "2025Q4",
+     "way": "down",
+     "up": 0,
+     "down": 16,
+     "filed": 27,
+     "expected": 36,
+     "rest": -0.06
+    },
+    {
+     "industry": "Other Consumer Services",
+     "quarter": "2025Q4",
+     "way": "down",
+     "up": 0,
+     "down": 15,
+     "filed": 24,
+     "expected": 25,
+     "rest": -0.06
+    },
+    {
+     "industry": "Computer Software: Prepackaged Software",
+     "quarter": "2026Q1",
+     "way": "down",
+     "up": 13,
+     "down": 46,
+     "filed": 86,
+     "expected": 91,
+     "rest": -0.03
+    },
+    {
+     "industry": "EDP Services",
+     "quarter": "2026Q1",
+     "way": "down",
+     "up": 6,
+     "down": 23,
+     "filed": 48,
+     "expected": 52,
+     "rest": -0.04
+    },
+    {
+     "industry": "Biotechnology: Biological Products (No Diagnostic Substances)",
+     "quarter": "2026Q2",
+     "way": "up",
+     "up": 33,
+     "down": 13,
+     "filed": 62,
+     "expected": 67,
+     "rest": 0.01
+    },
+    {
+     "industry": "Finance: Consumer Services",
+     "quarter": "2026Q2",
+     "way": "down",
+     "up": 8,
+     "down": 25,
+     "filed": 46,
+     "expected": 62,
+     "rest": 0.02
+    },
+    {
+     "industry": "Hotels/Resorts",
+     "quarter": "2026Q2",
+     "way": "up",
+     "up": 13,
+     "down": 2,
+     "filed": 22,
+     "expected": 23,
+     "rest": 0.01
+    },
+    {
+     "industry": "Semiconductors",
+     "quarter": "2026Q2",
+     "way": "up",
+     "up": 24,
+     "down": 4,
+     "filed": 57,
+     "expected": 65,
+     "rest": 0.01
+    }
+   ]
+  }
+ },
+ "check": {
+  "companies": 200,
+  "readings": 20264,
+  "turns": 1000,
+  "differences": 0
+ }
+}

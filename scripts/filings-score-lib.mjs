@@ -183,6 +183,23 @@ export function monthlyVerdict(months, minMonths, nwLag) {
   return { verdict: pass ? "passed" : "did not pass", months: nets.length, meanNet: mean(nets), meanGross: mean(months.map((m) => m.gross)), t, halves: [mean(a), mean(b)], p: oneSidedP(t, 1) };
 }
 
+/**
+ * B1's own words: "A repeat of the same arm by the same company within 365 days is not a new event." The first of each run
+ * of repeats; what follows within 365 days of a counted event is dropped (the rule of the forward record,
+ * src/lib/filings/forward-judge.ts newEvents). `rows` hold cik, arm and day, and may reach back before the test's first day,
+ * so a repeat of an older warning is dropped too. Until earn6 (2026-12-30) the scorer counted every repeat.
+ */
+export function firstWarnings(rows) {
+  const last = new Map(), out = [];
+  for (const r of [...rows].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))) {
+    const k = `${r.cik}|${r.arm}`, was = last.get(k);
+    if (was != null && (Date.parse(r.day) - Date.parse(was)) / 86_400_000 <= 365) continue;
+    last.set(k, r.day);
+    out.push(r);
+  }
+  return out;
+}
+
 /** The registered event verdict for one arm (direction -1): net = mean + cost < 0, t <= -3 clustered by month, both halves < 0. */
 export function eventVerdict(events, minEvents = 100) {
   if (events.length < minEvents) return { verdict: "too few to tell", n: events.length };

@@ -435,6 +435,15 @@ import { createFileRoute } from "@tanstack/react-router";
 //   POST /api/jobs?papers=enroll&list=all|lot[&go=1]  the same for a list of days sent as text, gzipped (at most 3 MB).
 //   /api/jobs?papers=part[&after=NUMBER]          cause3: the papers read WITH their words, 500 at a time, gzipped, for our own
 //                                                  research only: never into the repository, a log or an artifact.
+//   /api/jobs?trends=status|build                 earn6: counts; what the "Company documents" page and the line on a stock page
+//                                                  show, worked out from the store (company-trends.yml, once a weekday).
+//   /api/jobs?trends=part[&after=CIK]             earn6: the kept first-filed figures, 500 companies at a time, gzipped.
+//   /api/jobs?mode=company-figures-on|off         earn6: keep those figures from the SEC file already downloaded for each stock
+//                                                  page; no request of its own (off by default).
+//   /api/jobs?mode=report-words-on|off            earn6: the words of yearly and quarterly reports, last in line (off by default).
+//   /api/jobs?words=status|run                    earn6: counts; one run of that reader (company-words.yml).
+//   /api/jobs?words=part[&after=NUMBER]           earn6: its kept passages, for the corpus outside the repository only.
+//   /api/jobs?datafound=j1-right|j1-right-stored  earn6: J1 on the SEC's time read right: runs once and is stored; reads that.
 //   /api/jobs?mode=fund-holdings-on|off           fund1: what funds hold (13F), read last in line, the newest two quarters (off
 //   /api/jobs?mode=fund-holdings-back-on|off      by default); older quarters need the second switch as well.
 //   /api/jobs?fund=status                         fund1: counts.
@@ -974,6 +983,11 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]), which = modeArg.startsWith("fund-holdings-back") ? "fund-holdings-back" as const : "fund-holdings" as const;
             return Response.json({ ok: true, [which]: await setSwitch(await getSql(), which, modeArg.endsWith("-on")) });
           }
+          if (modeArg === "company-figures-on" || modeArg === "company-figures-off" || modeArg === "report-words-on" || modeArg === "report-words-off") {
+            // earn6: first-filed figures (no request of its own) and the words of reports (last in line). Off by default.
+            const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]), which = modeArg.startsWith("company-figures") ? "company-figures" as const : "report-words" as const;
+            return Response.json({ ok: true, [which]: await setSwitch(await getSql(), which, modeArg.endsWith("-on")) });
+          }
           if (modeArg === "filings-before-2019-on" || modeArg === "filings-before-2019-off") {
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]);
             return Response.json({ ok: true, "filings-before-2019": await setSwitch(await getSql(), "filings-before-2019", modeArg === "filings-before-2019-on") });
@@ -1480,6 +1494,13 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/history/studies.server")]);
             return Response.json({ ok: true, ...(await m.storedStudy(await getSql(), study === "j1-stored" ? "j1" : "j5")) }, { headers: { "cache-control": "no-store" } });
+          }
+          if (study === "j1-right" || study === "j1-right-stored") {
+            // earn6: J1 on the right clock (2026-12-30-earn6-filing-reaction-right-clock). Store only; scored once.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/history/j1-right.server")]), sql = await getSql();
+            return Response.json({ ok: true, ...(study === "j1-right" ? await m.runJ1Right(sql) : { stored: await m.storedJ1Right(sql) }) }, { headers: { "cache-control": "no-store" } });
           }
           if (study === "j1" || study === "j5") {
             const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/history/studies.server")]);
@@ -2331,6 +2352,26 @@ export const Route = createFileRoute("/api/jobs")({
             if (papers === "enroll" && params.get("list") === "drawn") return Response.json({ ok: true, ...(await p.enroll(sql, "drawn", (await import("@/lib/cause/picks")).PICKS, params.get("go") === "1")) }, noStore);
             if (papers === "part") return new Response(new Uint8Array(await p.papersPart(sql, (params.get("after") ?? "").slice(0, 25))), { headers: { "content-type": "application/gzip", "cache-control": "no-store" } });
             return Response.json({ ok: false, error: "papers is one of status, run, enroll (list=drawn), part; the lists all and lot are sent by POST" }, { status: 400 });
+          }
+          const trends = params.get("trends"), reportWords = params.get("words");
+          if (trends || reportWords) {
+            // earn6: trends in company documents (research/earn/round6.md). Store only, but words=run, which may ask the SEC.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const sql = await (await import("@/lib/db")).getSql(), noStore = { headers: { "cache-control": "no-store" } }, after = (params.get("after") ?? "").slice(0, 25);
+            const packed = async (v: unknown) => new Response(new Uint8Array((await import("node:zlib")).gzipSync(JSON.stringify(v))), { headers: { "content-type": "application/gzip", "cache-control": "no-store" } });
+            if (trends) {
+              const t = await import("@/lib/trends/store.server");
+              if (trends === "status") return Response.json({ ok: true, ...(await t.status(sql)) }, noStore);
+              if (trends === "build") return Response.json(await t.build(sql), noStore);
+              if (trends === "part") return packed(await t.part(sql, after));
+              return Response.json({ ok: false, error: "trends is one of status, build, part" }, { status: 400 });
+            }
+            const w = await import("@/lib/trends/words.server");
+            if (reportWords === "status") return Response.json({ ok: true, ...(await w.wordsStatus(sql)) }, noStore);
+            if (reportWords === "run") return Response.json(await w.runWords(sql), noStore);
+            if (reportWords === "part") return packed(await w.passagesPart(sql, after));
+            return Response.json({ ok: false, error: "words is one of status, run, part" }, { status: 400 });
           }
           const fund = params.get("fund");
           if (fund) {

@@ -294,6 +294,31 @@ export const DATASETS: readonly Dataset[] = [
     waiting: "built, off: owner decision (/api/jobs?mode=fund-holdings-on)", waitsOn: "fund-holdings-mode",
   },
   {
+    // earn6 (2026-12-30): what the "Company documents" part of the Catalysts page shows, and the two stores behind the next steps.
+    id: "company-trends", name: "Turns in companies' reported figures", what: "Which companies' sales growth, profit margin or share count has just turned, and in which industries most turn the same way, from the reports already stored. No price is read.",
+    tables: [], kv: ["company-trends", "company-trends-stocks"], newest: "select max(at) as newest from kv where key = 'company-trends'", rule: { kind: "hours", hours: 96 },
+    validity: [{ id: "closed", text: "turns that became known in 2023 or 2024, which stay closed", sql: "select count(*)::int as bad from kv, jsonb_array_elements(value->'turns') t where key = 'company-trends' and t->>'filed' between '2023-01-01' and '2024-12-31'", level: "red" }],
+    usedBy: "Catalysts, Company documents; one line on each stock page", source: "the stored figures of yearly and quarterly reports, worked out once a weekday (company-trends.yml); no request",
+  },
+  {
+    id: "company-figures", name: "First-filed figures of every company", what: "For each quarter since the end of 2019, what a company's report first said: sales, profit, plant spending, inventories, money owed by customers, debt due soon and cash.",
+    tables: ["company_figures"], newest: "select max(read_at) as newest from company_figures", rule: { kind: "hours", hours: 96 },
+    validity: [{ id: "early", text: "companies with a quarter filed before it ended", sql: "select count(*)::int as bad from company_figures c where exists (select 1 from jsonb_array_elements(c.rows) r where r->>0 < r->>1)", level: "red" }],
+    usedBy: "Company documents (sales, margin and share count); the other figures wait for their own count", source: "the SEC's figures file the site already downloads for each stock page; no request of its own",
+    waiting: "built, off: owner decision (/api/jobs?mode=company-figures-on)", waitsOn: "company-figures-mode",
+  },
+  {
+    id: "report-words", name: "Words of yearly and quarterly reports", what: "How much of each report is new against the company's last four, and short passages about demand, prices, hiring, layoffs, backlog, supply, customers and going-concern doubt. Its finders are not tested yet, so nothing of it is shown.",
+    tables: ["report_words"], kv: ["report-words"], newest: "select max(read_at) as newest from report_words", rule: { kind: "hours", hours: 96 },
+    validity: [
+      { id: "closed", text: "reports filed in 2023 or 2024, which stay closed", sql: "select count(*)::int as bad from report_words where filed between '2023-01-01' and '2024-12-31'", level: "red" },
+      { id: "whole", text: "reports with more than 12 passages or a passage over 300 characters", sql: "select count(*)::int as bad from report_words where jsonb_array_length(passages) > 12 or exists (select 1 from jsonb_array_elements(passages) p where length(p->>3) > 300)", level: "red" },
+      { id: "shape", text: "reports set aside because none of their parts was found", sql: "select count(*)::int as bad from report_words where status = 'aside' and why = 'none of its parts was found'" },
+    ],
+    usedBy: "nothing yet", source: "the SEC's own file of each report, company-words.yml, off until switched on; last in line after every other SEC reader",
+    waiting: "built, off: owner decision (/api/jobs?mode=report-words-on)", waitsOn: "report-words-mode",
+  },
+  {
     // rise8 (2026-12-30): which 20 stocks move most like each stock, worked out once a week from stored closes.
     id: "like-movers", name: "Stocks that move alike", what: "For each US stock the site lists, the 20 stocks whose daily moves were most like its own over the last year.",
     tables: ["like_movers"], newest: "select max(made_at) as newest from like_movers", rule: { kind: "hours", hours: 400 },
@@ -420,7 +445,7 @@ export const DATASETS: readonly Dataset[] = [
     waiting: "built, off: owner decision (/api/jobs?mode=ftd-on)", waitsOn: "ftd-mode",
   },
   {
-    id: "filing-reactions", name: "Results-filing reactions (J1)", what: "Each results filing (8-K item 2.02) joined to the session its news reached the price, with that session's return and SPY's.",
+    id: "filing-reactions", name: "Results-filing reactions (J1)", what: "Each results filing (8-K item 2.02) joined to the session its news reached the price, with that session's return and SPY's. The rows made before 2026-12-30 read the SEC's time 4 to 5 hours late: they are not aligned, and no study may read them.",
     tables: ["filing_reactions"], newest: "select max(computed_at) as newest from filing_reactions", rule: { kind: "hours", hours: 96 },
     // dataaudit9: a return below -100% cannot happen; one over +500% in a day is a price-basis error far more often.
     validity: [{ id: "impossible", text: "filing reactions with a return at or below -100% or above +500%", sql: "select count(*)::int as bad from filing_reactions where ret <= -1 or spy_ret <= -1 or ret > 5" }],
@@ -428,7 +453,7 @@ export const DATASETS: readonly Dataset[] = [
   },
   // ---------------------------------------------------------------- filings (migration 0119)
   {
-    id: "filings", name: "What the filings say", what: "Each scan company's 10-K, 10-Q and results releases read for the registered features: how much each filing changed from a year earlier, going-concern and control warnings, restatements, late filings, auditor resignations, guidance raised or cut, and measures from the filed figures. No filing text is kept.",
+    id: "filings", name: "What the filings say", what: "Each scan company's 10-K, 10-Q and results releases read for the registered features: how much each filing changed from a year earlier, going-concern and control warnings, restatements, late filings, auditor resignations, what a release says about its forecast (in the company's own sentence), and measures from the filed figures. No filing text is kept.",
     tables: ["filing_companies", "filing_queue", "filing_features", "filing_sections", "filing_changes", "filing_events", "filing_history"], newest: "select max(written_at) as newest from filing_features", rule: { kind: "hours", hours: 72 },
     coverage: { sql: "select (select count(*) from filing_companies where pass1_done)::int as n, (select count(distinct cik) from securities where active and kind in ('s', 'a') and cik is not null)::int as of", of: "listed companies with an SEC number, 2018 onward read" },
     validity: [{ id: "features-before-acceptance", text: "feature rows whose entry session is on or before their acceptance day", sql: "select count(*)::int as bad from filing_features where entry_session is not null and known_at is not null and entry_session < (known_at at time zone 'America/New_York')::date" }],

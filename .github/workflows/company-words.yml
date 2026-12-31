@@ -1,0 +1,42 @@
+name: Words of company reports (earn6)
+
+# earn6 (2026-12-30): one run of the reader of the words of yearly and quarterly reports (/api/jobs?words=run). The site does
+# nothing while its switch is off (/api/jobs?mode=report-words-on). It is last in line: it calls at minute 8 of a half hour, and
+# the site itself waits for the other SEC readers of that window. This log holds counts only.
+on:
+  schedule:
+    - cron: "6,36 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: company-words
+  cancel-in-progress: false
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    # Up to 30 minutes' wait for its minute, one call, slack.
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            scripts
+      - name: One run in its turn
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          waited=$(bash scripts/wait-db-window.sh 8 8)
+          echo "waited ${waited}s for its minute, now $(date -u +%H:%M:%S)"
+          code=$(curl -sS -o run.json -w "%{http_code}" --max-time 150 -A "github-actions-company-words" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?words=run" || echo 000)
+          note=$(jq -r '.note // "no answer"' run.json 2>/dev/null || echo "no answer")
+          echo "HTTP $code: $note"
+          { echo "## Words of company reports"; echo "- HTTP $code: $note"; } >> "$GITHUB_STEP_SUMMARY"
+          # 409: started outside the window, nothing asked. Anything else must be a 200 that says ok.
+          if [ "$code" = "409" ]; then exit 0; fi
+          if [ "$code" != "200" ] || [ "$(jq -r '.ok' run.json)" != "true" ]; then echo "::error::the run did not answer"; exit 1; fi
