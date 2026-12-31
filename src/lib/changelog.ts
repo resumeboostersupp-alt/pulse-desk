@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "What the numbers in a company's reports show",
+    changes: [
+      { kind: "feature", text: "Stock pages can show \"What the numbers show\": up to three trends in the company's own reports, good and bad, each with its figures and a link to the report. It is off for now." },
+      { kind: "feature", text: "\"Company documents\" can list companies by trend: cash running low, sales growth slowed or ended, keeping more of each $100 of sales, fewer shares, more shares. It is off for now." },
+      { kind: "data", text: "We checked our trend finder on 304 real company reports. Five of ten trends were good enough to show. Sales growing faster and a first profit were wrong too often, so they are not shown." },
+      { kind: "data", text: "These trends are facts, not a forecast. We have found no proof that they move a stock up or down." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Why a bet leaves our price list",
     changes: [
       { kind: "data", text: "Our price list holds open bets only. A bet leaves it when its exchange no longer lists it as open, most often because the game or question is over. We can now count which bets leave, how soon and why. The count is off until we switch it on." },
