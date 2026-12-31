@@ -54,6 +54,8 @@ export const WHY = {
   small: "The amount would be less than one share.",
   hours: "Fewer than 8 or more than 24 hours are left. We make coin cards only in between.",
   still: "The coin would have to stand still for this one to hold.",
+  early: "The game is more than a day away.",
+  boardBuy: "The boards call this one a BUY. Its own test names no amount, so it gets no card.",
   recordFull: "We can write down no more cards today, and show none that is not written down.",
 } as const;
 

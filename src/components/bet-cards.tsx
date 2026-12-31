@@ -9,8 +9,9 @@ import { Pill, type PillTone } from "@/components/ui/pill";
 import { TestLink } from "@/components/ui/site-link";
 import { loadBetCards } from "@/lib/kpm157/cards.functions";
 import { bigPayouts, visitorAmounts, type Card, type Practice, type State } from "@/lib/kpm157/card";
-import { CARDS_ID } from "@/lib/kpm157/kinds";
+import { CARDS_ID, isNba } from "@/lib/kpm157/kinds";
 import { COIN_CARDS_ID } from "@/lib/card1/ids";
+import { NBA_CARDS_ID } from "@/lib/card7/ids";
 import type { CardsView } from "@/lib/kpm157/store.server";
 import { closedCard, FOOT, HELP, moreOf, NOTHING, TITLE } from "@/lib/kpm157/words";
 
@@ -43,13 +44,13 @@ export function BetCard({ card, view, mine, now }: { card: Card; view: CardsView
       </div>
       <Fold lazy summary="Show me more" className="border-t border-border">
         <dl className="space-y-2 px-3 pb-3 text-sm">
-          {moreOf(card, now, card.coin ? (view.coinsSoFar ?? null) : view.soFar, mine).map((m) => (
+          {moreOf(card, now, card.coin ? (view.coinsSoFar ?? null) : isNba(card.kind) ? (view.nbaSoFar ?? null) : view.soFar, mine).map((m) => (
             <div key={m.label}>
               <dt className="font-medium">{m.label}</dt>
               <dd className="text-muted">{m.text}</dd>
             </div>
           ))}
-          <div><TestLink id={card.coin ? COIN_CARDS_ID : CARDS_ID}>How these cards are tested</TestLink></div>
+          <div><TestLink id={card.coin ? COIN_CARDS_ID : isNba(card.kind) ? NBA_CARDS_ID : CARDS_ID}>How these cards are tested</TestLink></div>
         </dl>
       </Fold>
     </li>

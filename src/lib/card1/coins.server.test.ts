@@ -64,7 +64,7 @@ test("on: one row, then the card; kpm158's own rows and value are not touched, a
   assert.equal(JSON.stringify(await sql.query("select * from coin_chances")), chances);
   const view = (await store.cardsView(sql, NOW))!;
   assert.deepEqual([view.cards.length, view.cards[0].state, view.coinsSoFar], [1, "PRACTICE ONLY", { cards: 1, games: 1, over: 0 }]);
-  assert.deepEqual([await store.soFar(sql, NOW), (await store.shownBefore(sql, NOW)).length, (await store.shownBefore(sql, NOW, true)).length], [{ cards: 0, games: 0, over: 0 }, 0, 1]);
+  assert.deepEqual([await store.soFar(sql, NOW), (await store.shownBefore(sql, NOW)).length, (await store.shownBefore(sql, NOW, "coins")).length], [{ cards: 0, games: 0, over: 0 }, 0, 1]);
   // The ceilings are apart: 200 rows of the others leave the coins' own places free, and the other way round.
   assert.equal((await store.writeShown(sql, [{ ...(row as any), id: "Z", what: "buy", kind: "fair", sources: [], edges: [] }], NOW, 1)).left, 0);
   // Half an hour on: the same row, its first price kept.

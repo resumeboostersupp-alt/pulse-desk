@@ -6,8 +6,9 @@ import type { BestBet } from "../best-bets.ts";
 import type { ShownVerdict } from "../bets6.ts";
 import type { Card } from "./card.ts";
 import type { Closed } from "./words.ts";
-import { BUYS_ID, CARD_RULE_ID, heldUntil } from "./kinds.ts";
+import { BUYS_ID, CARD_RULE_ID, heldUntil, isNba } from "./kinds.ts";
 import { COIN_RULE_ID } from "../card1/ids.ts";
+import { NBA_CARDS_ID } from "../card7/ids.ts";
 
 /** Best bets writes its own first 20 down (best-bets-record.ts BEST_TOP_N); a test holds the two together. */
 export const LEANS_FROM = 20;
@@ -59,7 +60,7 @@ export function leanRows(list: readonly BestBet[], start: StartOf, ruleId: strin
 }
 
 export const cardRow = (c: Card, words: Closed): ShownRow => ({
-  what: "card", venue: c.venue, id: c.id, side: c.side, kind: c.kind, rule: c.coin ? COIN_RULE_ID : CARD_RULE_ID, unit: c.eventKey, unit_day: c.eventDay, subject: c.coin ? "Crypto" : "Sports", question: c.what,
+  what: "card", venue: c.venue, id: c.id, side: c.side, kind: c.kind, rule: c.coin ? COIN_RULE_ID : isNba(c.kind) ? NBA_CARDS_ID : CARD_RULE_ID, unit: c.eventKey, unit_day: c.eventDay, subject: c.coin ? "Crypto" : "Sports", question: c.what,
   held_until: c.coin ? "2027-12-31" : "2027-06-30", closes_at: c.endsAt, starts_at: c.startsAt, ends_at: c.endsAt, start_state: c.coin ? "not a game" : c.scoreAt ? "after the start" : "before the start",
   price: c.price, fee: c.fee, fee_rate: c.feeRate, price_at: c.priceAt, chance: c.chance, low: c.near, high: c.far, chance_at: c.scoreAt ?? c.chanceAt, sources: ["our own"], size: c.resting, limit_price: c.limit, shares: c.practice.shares, cost: c.practice.cost,
   words: { ...words, part: c.part, win: c.practice.win, score: c.score, ...(c.coin ? { coin: c.coin } : {}) }, edges: [],

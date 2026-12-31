@@ -71,7 +71,7 @@ export const coinsDiffer = (cards: readonly Card[]) => cards.filter((c) => {
 export async function makeCoinCards(sql: Sql, now = Date.now(), opts: { dry?: boolean } = {}): Promise<{ ok: boolean; on: boolean; counts?: CoinCounts; note?: string }> {
   const [cards, own, table] = await Promise.all([cardSwitch(sql), coinSwitchCards(sql), hasColumn(sql, "bet_shown", "got_at")]), on = cards.on && own.on;
   if (!opts.dry && (!on || !table)) return { ok: true, on, note: on ? "migration 0399 has not run" : "off: nothing is written or shown" };
-  const r = await readNow(sql, now), had = table ? await shownBefore(sql, now, true) : [], make = coinMaker(r.asks), list = r.asks.flatMap((q) => coinIn(q) ?? []);
+  const r = await readNow(sql, now), had = table ? await shownBefore(sql, now, "coins") : [], make = coinMaker(r.asks), list = r.asks.flatMap((q) => coinIn(q) ?? []);
   const none: Partial<Record<Why, number>> = {}, made: Card[] = [];
   const add = (w: Why, n = 1) => { none[w] = (none[w] ?? 0) + n; };
   // The cap runs over a settling day, so each day is chosen by itself.
@@ -83,7 +83,7 @@ export async function makeCoinCards(sql: Sql, now = Date.now(), opts: { dry?: bo
   const age = (p: Past | null) => (p ? Math.round((now - p.at) / MIN) : null);
   const counts: CoinCounts = { at: iso(now), listed: r.listed, checked: list.length, cards: made.length, none, coinPriceMinutes: { BTC: age(r.past.BTC), ETH: age(r.past.ETH) }, written: 0, notWritten: 0, programsDiffer: coinsDiffer(made), note: r.note };
   if (opts.dry) return { ok: true, on, counts };
-  const w = await writeShown(sql, made.map((x) => cardRow(x, closedCard(x))), now, COIN.rowsPerDay, true);
+  const w = await writeShown(sql, made.map((x) => cardRow(x, closedCard(x))), now, COIN.rowsPerDay, "coins");
   counts.written = w.added.get("card") ?? 0;
   counts.notWritten = w.left;
   if (w.left) add("recordFull", w.left);
@@ -93,7 +93,7 @@ export async function makeCoinCards(sql: Sql, now = Date.now(), opts: { dry?: bo
   const before = [...(old?.cards ?? []), ...(old?.past ?? [])].filter((x, i, all) => !keys.has(x.key) && now - Date.parse(x.firstAt ?? x.priceAt) < PAST_H * HOUR && all.findIndex((y) => y.key === x.key) === i);
   const ends = await endings(sql, before, now, { on: COIN_JUDGE.on, id: COIN_CARDS_ID, parts: 2 });
   const past = before.map((x) => laterState({ ...x, state: "PRACTICE ONLY", stateWhy: null }, now, fresh.get(`${x.venue}|${x.id}`) ?? null, COIN_JUDGE.on, ends.free, ends.won.get(x.key) ?? null, make)).map((x): Card => (x.state === "PRACTICE ONLY" ? { ...x, state: "PASS", stateWhy: "Another card took its place." } : x)).slice(0, 10);
-  await put(sql, COIN_PICTURE_KEY, { v: 1, at: iso(now), cards: shown, past, counts, soFar: await soFar(sql, now, true) } satisfies CoinPicture);
+  await put(sql, COIN_PICTURE_KEY, { v: 1, at: iso(now), cards: shown, past, counts, soFar: await soFar(sql, now, "coins") } satisfies CoinPicture);
   return { ok: true, on, counts };
 }
 

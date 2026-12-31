@@ -90,6 +90,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 Database window only; no ending of a bet is read.
 //   /api/jobs?mode=coin-cards-make|-on|-off       card1: the coin cards of the same part, called by collect.yml after the lanes (dry=1:
 //                                                 counts only, also while off); the switch. In the lanes' window; counts stand in bet-cards.
+//   /api/jobs?mode=nba-chance-make|-status|-on|-off  card7: our own chance for NBA games before the start. -make: twice an hour from
+//                                                 bets5-verdicts.yml (dry=1: counts from what is kept; asks and writes nothing);
+//                                                 -on, -off with &what=record|cards; -status: counts only. Database window only.
 //   /api/jobs?mode=kpm151-buys                    kpm151: read-only, what every BUY now on the two boards rests on, as counts;
 //                                                 no ending of a bet is read. Database window only.
 //   /api/jobs?mode=sig4-best-first-grade          sig4: read-only check of the Best buys report card's first grades (tiers,
@@ -1318,6 +1321,20 @@ export const Route = createFileRoute("/api/jobs")({
             const sql = await getSql(), noStore = { headers: { "cache-control": "no-store" } };
             if (modeArg === "coin-cards-make") return Response.json(await coins.makeCoinCards(sql, Date.now(), { dry: params.get("dry") === "1" }), noStore);
             return Response.json(await coins.setCoinCards(sql, modeArg === "coin-cards-on"), noStore);
+          }
+          if (modeArg === "nba-chance-make" || modeArg === "nba-chance-on" || modeArg === "nba-chance-off" || modeArg === "nba-chance-status") {
+            // card7 (2026-12-31-card7-nba-before-start-forward, -nba-cards-forward): our own NBA chance, its record and its practice
+            // cards, both off until switched on. The Odds API is asked only by -make and only while the record is on. Never a result.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, nba] = await Promise.all([import("@/lib/db"), import("@/lib/card7/live.server")]);
+            const sql = await getSql(), noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg === "nba-chance-make") return Response.json(await nba.makeNba(sql, Date.now(), { dry: params.get("dry") === "1" }), noStore);
+            if (modeArg === "nba-chance-status") return Response.json(await nba.nbaStatus(sql), noStore);
+            const what = params.get("what"), on = modeArg === "nba-chance-on";
+            if (what === "record") return Response.json(await nba.setRecord(sql, on), noStore);
+            if (what === "cards") return Response.json(await (await import("@/lib/card7/cards.server")).setNbaCards(sql, on), noStore);
+            return Response.json({ ok: false, note: "what must be record (read the scores and write our chances down) or cards (the practice cards)" }, noStore);
           }
           if (modeArg === "kpm151-buys") {
             // kpm151 (2026-12-30-kpm151-where-buys-go-wrong, item 3): counts over the BUYs on the boards. Read-only, store
