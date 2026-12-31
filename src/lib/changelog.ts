@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Commentary reader missed its bar; central bank articles",
+    changes: [
+      { kind: "model", text: "We tested a reader that finds who has an opinion on a stock or coin, and why. It was right 69 times in 100 and needed 80, so we do not show it." },
+      { kind: "data", text: "A new free source is built and waits to be switched on: articles by economists at the New York Fed, the Federal Reserve and the European Central Bank." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "What to bet on: practice cards",
     changes: [
       { kind: "feature", text: "\"What to bet on\" sits at the top of the Kalshi, Polymarket, Both and Best bets pages: what to pick, the most to pay, how much and why, in four short lines." },

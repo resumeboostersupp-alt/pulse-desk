@@ -2,13 +2,13 @@
 
 Written by scripts/sig21-map.mjs from the register, the test ledger and the results files. Do not edit by hand.
 
-The register up to 2026-12-31-kpm157-shown-buys-forward. Run the script again after new results; the test only fails when a new entry has no place.
+The register up to 2026-12-31-sent3-who-says-what-v2. Run the script again after new results; the test only fails when a new entry has no place.
 
-792 register entries. 373 test a strategy and are on the map; 419 do not:
+794 register entries. 373 test a strategy and are on the map; 421 do not:
 
 - 98: how big a move, how often one comes, or a price range: no side to take
 - 11: a company, a player or a fantasy score, not a price
-- 8: how well a reader or matcher of words works
+- 10: how well a reader or matcher of words works
 - 106: a reading with no pass or fail, or a check of an alarm or an older result
 - 196: a data rule, a change to how an entry is read, or how a page shows something
 

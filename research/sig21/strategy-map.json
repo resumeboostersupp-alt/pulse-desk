@@ -1,11 +1,11 @@
 {
- "upTo": "2026-12-31-kpm157-shown-buys-forward",
- "entries": 792,
+ "upTo": "2026-12-31-sent3-who-says-what-v2",
+ "entries": 794,
  "strategies": 373,
  "notStrategies": {
   "size": 98,
   "business": 11,
-  "reader": 8,
+  "reader": 10,
   "described": 106,
   "rule": 196
  },
