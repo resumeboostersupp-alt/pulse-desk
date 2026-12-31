@@ -1,0 +1,8 @@
+{
+ "about": "Committed before the labels of the half kept apart were opened and before version 2 of the finders was judged (register 2026-12-31-earn7-kept-sentences-lot).",
+ "keptSentences": {
+  "lotSha256": "3bf0b4e4e041059dca36ec44bb3440a2ea61a1fe202e462b13d2f5591ef11746",
+  "apart": ["4201ad79bbacd0c996dd5fe546d7cb787a030367da9605a76f517ecc67ee209b", "7f098f0f7419881dcc8eb2f85a116f5d98fad76f8c653ac8c5e96488ea8c706a"],
+  "work": ["0c746dbc66fb0518d64041c6b0f5e56761a546ee5e26bec6f19b38d7cd76c4a8", "70311647e80640ee67c24a408dee897581fa3c2b8a7de5d0643a79f6b141283f"]
+ }
+}
