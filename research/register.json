@@ -22002,6 +22002,27 @@
       "effective": "From the first list on. Not behind a switch.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-lag1-laggard-lists-companies-only'.",
       "entered": "2026-12-31 by the lag1 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-kpm175-our-own-checks-ask-less",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T09:42Z",
+      "family": "kpm175-2026-12-31",
+      "strategyMap": "described",
+      "planItem": "Round kpm175: fewer refusals from Kalshi by asking less. Entered alone, before its code. It counts requests and refusals. It is not a test of a strategy.",
+      "describes": "DESCRIPTIVE, with an expected answer. Whether Kalshi refuses us less often once our own live check of the site reads five stored boards instead of asking Kalshi again.",
+      "seenBefore": "The ten kept refusals from 2026-12-30 10:49 to 2026-12-31 07:37 UTC, the health answer of 2026-12-31 08:40 UTC, and the start and end times of the live check on GitHub. All ten refusals fell while a live check was running; the 38 live checks covered 776 of the 1,311 minutes (59 in 100), so ten of ten by chance alone would be about 1 in 190. That link was found by looking, so it is a reason for this change and not a proof.",
+      "change": "A page load of our own live check says so in a cookie. With the switch on, the weather, economy, politics and player-props boards and Kalshi's exchange notice then answer that load from the stored copy when it is whole, made by the running build and under 45 minutes old, and no new read is started. A copy made by an earlier build is handled as before, so a new build is still tried once. A visitor's load is handled as before.",
+      "measure": "From the hourly request tally by caller and the refusal log, whole UTC days after switch-on: requests to Kalshi by the live check's page functions, by visitors' page functions and by our jobs; refusals by the same three; and the number of finished live checks from GitHub.",
+      "before": "10 refusals in 22 hours with 38 live checks (0.26 a check), 9 of them to page functions and 7 of those 9 to one of the five boards. About 7,100 requests a day, of which the five boards asked from pages about 1,050 (politics 405 and props 200 are counted; weather, economy and the notice are estimated from request shapes).",
+      "expected": "Written first. Requests by the five boards from pages: about 1,050 a day falls to about 450 on a day with some 38 live checks. Refusals: 10 falls to about 6 (3 to 10 would not surprise) if each page request carries the same risk; to about 9 if the risk follows all our requests alike. Per live check: from 0.26 to about 0.16.",
+      "readOnce": "After seven whole UTC days with the switch on. If refusals per live check are then 0.26 or more, the change is said not to have helped, whatever the requests did. Nothing is moved to make it look better.",
+      "never": "No result of any contract and no later price of a BUY, lean or card of ours is read. No pause after a refusal is shortened.",
+      "multipleTesting": "None: one count, read once.",
+      "effective": "When the switch is turned on. The caller label that tells our check from a visitor counts from the release.",
+      "display": "Nothing on a visitor's page changes.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm175-our-own-checks-ask-less' (descriptive record).",
+      "entered": "2026-12-31 by the kpm175 builder."
     }
   ]
 }
