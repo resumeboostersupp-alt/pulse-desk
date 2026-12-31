@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Filing trends across industries: too few to tell",
+    changes: [
+      { kind: "data", text: "We checked whether whole industries show the same trend in their reports, such as slower sales or more shares. In 964 checks only two were clear enough, both more shares at drug companies. That is too few to trust, so we show no such list." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Past stock tests on prices as they traded, part two",
     changes: [
       { kind: "fix", text: "The best-buy formula's past gain is now also given on prices as they really traded: +3.76%, where the older prices gave +3.13%. These days were judged before, so it is not a new pass, and it is still being tested live." },

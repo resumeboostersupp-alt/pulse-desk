@@ -1,11 +1,11 @@
 {
- "upTo": "2026-12-31-tests3c-big-moves-and-squeeze-on-traded-prices",
- "entries": 832,
+ "upTo": "2026-12-31-earn9-trends-across-companies",
+ "entries": 833,
  "strategies": 387,
  "notStrategies": {
   "size": 98,
   "business": 11,
-  "reader": 13,
+  "reader": 14,
   "described": 114,
   "rule": 209
  },
