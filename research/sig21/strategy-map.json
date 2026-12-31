@@ -1,12 +1,12 @@
 {
- "upTo": "2026-12-31-kpm164-one-row-best-price",
- "entries": 820,
+ "upTo": "2026-12-31-tests3-answer-key-check",
+ "entries": 823,
  "strategies": 384,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 12,
-  "described": 107,
+  "described": 110,
   "rule": 208
  },
  "counts": {

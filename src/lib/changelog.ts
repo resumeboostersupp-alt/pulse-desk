@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Past stock tests checked again on prices as they traded",
+    changes: [
+      { kind: "fix", text: "The stock BUY we show was 0.19% behind SPY in its past test on prices as they really traded. The pages said 0.26%, on prices changed by later share splits. Both now stand together, both are too small to tell from chance, and it still did not pass." },
+      { kind: "data", text: "The five swing setups were run again on prices as they really traded. All five still lose to SPY after costs. The Swing page shows the new and the old figure for each." },
+      { kind: "data", text: "We worked out 340 answers of finished tests a second time from separate files. 337 agree, and the other 3 change no result. Bets are not in it yet, because their tests are still open." },
+      { kind: "fix", text: "The NFL page no longer shows how an open test is doing so far. You see how many games are counted and when the answer comes." },
+      { kind: "fix", text: "The note under the Under $10 figures is shorter and easier to read." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Best bets: one row a bet, the cheaper exchange, and the most to pay",
     changes: [
       { kind: "feature", text: "Each row of Best bets can now say, in plain words, what the bet is, where to look, the most to pay for a share, why it is there and how sure we are. Where our doubt is bigger than the gap at today's price, the row says so and keeps its place." },
