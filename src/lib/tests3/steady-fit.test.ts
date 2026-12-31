@@ -7,7 +7,7 @@ import { mulberry32, sigmoid } from "../squeeze.ts";
 function world(seed: number, n: number, a: number, w: readonly number[], share: readonly number[]): FitGroup[] {
   const rnd = mulberry32(seed), xs: number[][] = [], ys: number[] = [];
   for (let i = 0; i < n; i++) {
-    const x = share.map((s) => (rnd() < s ? 1 : 0));
+    const x = share.map((s): number => (rnd() < s ? 1 : 0));
     xs.push(x);
     ys.push(rnd() < sigmoid(a + x.reduce((s, v, j) => s + v * w[j], 0)) ? 1 : 0);
   }

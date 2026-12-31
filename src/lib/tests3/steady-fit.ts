@@ -9,7 +9,7 @@ export type SteadyFit = {
   settled: true; a: number; w: number[]; steps: number; halvings: number; error: number;
 } | { settled: false; why: string; steps: number };
 
-export const STEADY = Object.freeze({ l2: 1, steps: 100, halvings: 40, tol: 1e-9 });
+export const STEADY: Readonly<{ l2: number; steps: number; halvings: number; tol: number }> = Object.freeze({ l2: 1, steps: 100, halvings: 40, tol: 1e-9 });
 
 const chance = (z: number) => (z >= 0 ? 1 / (1 + Math.exp(-z)) : Math.exp(z) / (1 + Math.exp(z)));
 /** ln(1 + e^z) without overflow. */
