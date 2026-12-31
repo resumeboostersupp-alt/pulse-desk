@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Today's bets in one look, in plainer words",
+    changes: [
+      { kind: "feature", text: "\"What to bet on\" now starts with one line for each open card: what to pick, the most to pay and when it ends, the soonest first. A tap takes you to the card." },
+      { kind: "fix", text: "Practice cards now say that you buy nothing, at what minute we saw the price, and that the fee is why a 50¢ share must be right more than half the time." },
+      { kind: "fix", text: "PASS now says \"Skip this one\", and a cheap pick that will more often be wrong than right says so." },
+      { kind: "fix", text: "When the boards have a BUY on the same game as a card, one sentence says that the BUY is not proven." },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Our own baseball chance",
     changes: [
       { kind: "model", text: "Our first chance of our own for MLB games, from past scores, home and the park. On five past seasons it passed for one kind of bet only: winning by two runs or more. Who wins and the total runs did not pass. We do not know who pitches, so no page shows it yet." },
