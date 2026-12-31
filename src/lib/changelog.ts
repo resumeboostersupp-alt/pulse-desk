@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-31",
+    title: "Ready to read our first bet tests",
+    changes: [
+      { kind: "fix", text: "From the day a test of our bets has been read, our pages would have said some wrong things about it. For one, that no more tests are due. We found this with made-up numbers, before the first real answer, and fixed it." },
+      { kind: "data", text: "We worked out again what our temperature bets must show on March 31, 2027. The bar is higher than we said, and later looks can hardly pass. We still expect these bets to lose." },
+      { kind: "feature", text: "\"Bets without a card\" now also lists the tests that count all bets of a kind, with their days and counts. (Only once `card-when` is on.)" },
+    ],
+  },
+  {
+    date: "2026-12-31",
     title: "Surveys, bitcoin fund money and a longer past for two gauges",
     changes: [
       { kind: "feature", text: "The Sentiment tab can say what US households expect of stock prices, how unusual that is, and which month they were asked in." },
