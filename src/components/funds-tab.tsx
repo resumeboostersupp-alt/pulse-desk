@@ -10,7 +10,7 @@ import { useShowFirst } from "@/components/ui/show-first";
 import { useUrlState, useUrlText } from "@/components/ui/use-url-state";
 import type { Group, ListName } from "@/lib/funds/changes";
 import { loadFundLine, loadFundManager, loadFundStock, loadFunds, searchFunds, type FundsHome } from "@/lib/funds/funds.functions";
-import { LISTS, MONEY_NOTE, NOBODY, NOTHING_YET, ONE_QUARTER, SEARCH_LEAST, asOf, asOfOne, changeWords, count, dayWords, dollars, leftOut, listsFor, rowWords, share, since, stockLineWords, toldWords, topWords, type Found, type HolderRow, type Home, type ManagerRow, type ManagerView, type Position, type StockLineView, type StockName, type StockView } from "@/lib/funds/view";
+import { LISTS, MONEY_NOTE, NOBODY, NOTHING_YET, ONE_QUARTER, SEARCH_LEAST, asOf, asOfOne, count, dayWords, didWords, dollars, leftOut, listsFor, rowWords, share, since, stockLineWords, toldWords, topWords, type Found, type HolderRow, type Home, type ManagerRow, type ManagerView, type Position, type StockLineView, type StockName, type StockView } from "@/lib/funds/view";
 import { marketHref } from "@/lib/market-address";
 
 type Open = (what: "fund" | "stock", key: string) => void;
@@ -118,14 +118,14 @@ export function ManagerPage({ v, open }: { v: ManagerView; open: Open }) {
         <Fact name="Worth of the positions">{v.unitNotClear ? "not clear in the report" : dollars(v.value)}</Fact>
         <Fact name="Positions">{v.stocks.toLocaleString("en-US")}</Fact>
         <Fact name="In its ten largest">{share(v.top10)}</Fact>
-        {v.turnover != null && <Fact name="Of its list turned over in the quarter">{share(v.turnover)}</Fact>}
+        {v.turnover != null && <Fact name="Of its list swapped in the quarter">{share(v.turnover)}</Fact>}
       </dl>
       {v.doubleOf && <p className="mt-2 text-sm text-muted">The same shares are also reported by {v.doubleOf}, so this report is left out of the lists and its changes are not told.</p>}
       {pair && !v.filedBefore && <p className="mt-2 text-sm text-muted">It filed no report for {dayWords(v.stamp.before!)}, so nothing can be called bought or new.</p>}
       {v.moves && <SegmentedControl<Part> className="mt-3" label="Which positions" value={part} onChange={setPart} options={PARTS.map((k) => ({ value: k, label: k === "holds" ? PART_WORDS[k] : `${PART_WORDS[k]} (${v.moves![k].n.toLocaleString("en-US")})` }))} />}
       <h3 className="mt-3 text-sm font-semibold">{part === "holds" ? "What it held, largest first" : `${PART_WORDS[part]} since ${dayWords(v.stamp.before!)}, filed ${dayWords(v.filed)}`}</h3>
       {rows.length === 0 ? <p className="mt-1 text-sm text-muted">None.</p> : (
-        <ol key={part}>{shown.map((p) => <Line key={p.s} onOpen={() => open("stock", String(p.s))} tag={p.ticker} name={stockName(p)} under={[toldWords(p.told, v.moves != null), changeWords(p)].filter(Boolean).join(", ")} figure={part === "holds" ? share(p.part) : dollars(p.money)} side={part === "holds" ? (p.value == null ? "" : dollars(p.value)) : part === "closed" ? "" : p.part == null ? "" : `${share(p.part)} of its list`} />)}</ol>
+        <ol key={part}>{shown.map((p) => <Line key={p.s} onOpen={() => open("stock", String(p.s))} tag={p.ticker} name={stockName(p)} under={didWords(p.told, p.change, v.moves != null)} figure={part === "holds" ? share(p.part) : dollars(p.money)} side={part === "holds" ? (p.value == null ? "" : dollars(p.value)) : part === "closed" ? "" : p.part == null ? "" : `${share(p.part)} of its list`} />)}</ol>
       )}
       {more}
       {all > rows.length && <p className="mt-1 text-xs text-muted">The {rows.length} largest of {all.toLocaleString("en-US")}.</p>}
@@ -143,7 +143,7 @@ function People({ title, rows, pair, open, change }: { title: string; rows: read
   return (
     <>
       <h3 className="mt-4 text-sm font-semibold">{title}</h3>
-      <ol>{shown.map((h) => { const c = changeWords({ told: h.told, change: h.told == null ? null : h.now - h.before }), told = toldWords(h.told, pair); return <Line key={h.cik} onOpen={() => open("fund", h.cik)} name={h.name} under={change ? told : [told, c].filter(Boolean).join(", ")} figure={change ? c : `${h.now.toLocaleString("en-US")} shares`} />; })}</ol>
+      <ol>{shown.map((h) => { const d = h.now - h.before; return <Line key={h.cik} onOpen={() => open("fund", h.cik)} name={h.name} under={change ? toldWords(h.told, pair) : didWords(h.told, d, pair)} figure={change ? `${Math.abs(d).toLocaleString("en-US")} ${d < 0 ? "fewer" : "more"}` : h.now.toLocaleString("en-US")} />; })}</ol>
       {more}
     </>
   );
@@ -160,9 +160,9 @@ export function StockPage({ v, open }: { v: StockView; open: Open }) {
         {v.buyers != null && v.sellers != null && <Fact name="Bought and sold">{v.buyers.toLocaleString("en-US")} bought, {v.sellers.toLocaleString("en-US")} sold</Fact>}
         {v.opened != null && v.closed != null && <Fact name="Among them">{v.opened.toLocaleString("en-US")} new, {v.closed.toLocaleString("en-US")} closed</Fact>}
       </dl>
-      <People title="Largest holders" rows={v.holds} pair={pair} open={open} />
-      <People title="Bought the most" rows={v.bought} pair={pair} open={open} change />
-      <People title="Sold the most" rows={v.sold} pair={pair} open={open} change />
+      <People title="Largest holders, by shares" rows={v.holds} pair={pair} open={open} />
+      <People title="Bought the most shares" rows={v.bought} pair={pair} open={open} change />
+      <People title="Sold the most shares" rows={v.sold} pair={pair} open={open} change />
       {v.ticker && <p className="mt-3 text-sm"><a href={marketHref(v.ticker)} className="underline underline-offset-2 hover:text-fg">Open {v.ticker}&apos;s page</a></p>}
     </section>
   );
