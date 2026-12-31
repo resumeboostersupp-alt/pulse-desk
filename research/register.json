@@ -20165,6 +20165,93 @@
       "judge": "src/lib/kpm157/judge.server.ts, called by /api/jobs?mode=looks",
       "display": "None beyond counts.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm157-shown-buys-forward': running."
+    },
+    {
+      "id": "2026-12-31-sent3-who-says-what-and-why",
+      "registered": "2026-12-31",
+      "registeredAt": "2026-12-31T00:39Z",
+      "family": "sent-2026-12-30",
+      "strategyMap": "reader",
+      "planItem": "sent3 (third of twenty rounds of free sentiment; owner 2026-12-30: 'do 20 rounds of free sentiment', then 'Focus more on stock and asset commentary'). Entered alone in its commit with its test-ledger row, before the reader was written, before the lot was drawn and before one label was given.",
+      "claim": "Descriptive. From the headline alone, fixed word rules can say often enough to be shown: whether a stored story carries a view of somebody outside the company on a stock, coin, commodity, currency, rate or the market, who holds it, which way it points, the reason given, the time span and how sure it is. No price is tested, nothing here feeds a BUY.",
+      "seenBefore": "The code of the headline readers the site has (sentiment-core, media7 stance v4, analyst-action) and the counts in research/sent/round1.md (12,614 stories in 37 days: 7,087 from companies, 836 promoters, 733 officials, 3,958 media). No headline was read for this round.",
+      "expected": "Written first. (1) About 1 in 12 of all stored stories carries an outside view on a named asset; of the media stories about 1 in 4; of companies' own releases almost none, because a company about itself is not an outside view. (2) Most views on stocks come from brokers (rating and price target changes) and from journalists' own 'should you buy' pieces; economists and officials speak mostly on rates, currencies and the market. More views point up than down, about 2 to 1. (3) On the sealed half the reader's 'outside view' is right about 85 times in 100, 'analyst' and 'up' pass the bar, 'down' and 'journalist' are close to it, 'mixed' fails. (4) Of the thirteen reasons at most five pass (results, forecast, price already high or low, demand, deal); the others have too few cases to tell. (5) Time span and how sure are seldom said in a headline; at most two of their classes pass. (6) The reader misses about 4 in 10 of the views the labels find.",
+      "classes": {
+        "unit": "One headline and one asset it was stored for. The headline alone is read, because the site shows headlines and most stored rows hold no more. 'Not sure' is an answer and is counted as no class.",
+        "holds": {
+          "view": "somebody says what the asset is worth, where it goes, or how good or bad its prospects are: a rating, a target, a forecast of the price or the business, a call to buy or avoid, a warning, a judgement of the price",
+          "fact": "something happened or was announced, a price moved, a question with no lean, a list with no view of the asset",
+          "other": "the view is of another asset or company than the one it was stored for",
+          "unsure": "cannot be told"
+        },
+        "speaker": {
+          "analyst": "a broker, bank, rating house or research firm speaking of an asset (also 'Wall Street', 'analysts')",
+          "economist": "an economist, or a bank's or institute's forecast of the economy, rates or a currency",
+          "fund": "a fund, its manager, or a named investor",
+          "company": "the company, its managers or its own release about itself: never an outside view",
+          "official": "a central bank, ministry, regulator, court or elected person",
+          "journalist": "the outlet or its writer in their own voice, with nobody else named",
+          "unsure": "somebody else or cannot be told"
+        },
+        "direction": {
+          "up": "good for the asset's price",
+          "down": "bad for it",
+          "mixed": "both, or neither clearly better (hold, neutral, two sides)",
+          "none": "no direction said"
+        },
+        "reason": [
+          "results",
+          "forecast",
+          "price already high or low",
+          "demand",
+          "costs",
+          "rates",
+          "rules and courts",
+          "deal",
+          "product",
+          "supply",
+          "war and trade",
+          "flows",
+          "chart"
+        ],
+        "reasonRule": "The main reason the headline gives, one only; none when it gives none.",
+        "span": {
+          "short": "days to a month",
+          "middle": "more than a month up to a year",
+          "long": "more than a year",
+          "none": "not said"
+        },
+        "sure": {
+          "may": "may, could, might, a question, 'if'",
+          "will": "will, stated flatly as coming, 'guaranteed', 'must'",
+          "none": "neither said"
+        }
+      },
+      "outsideView": "holds = view, and the speaker is not the company. This is what a page counts.",
+      "corpus": {
+        "frame": "The headlines the site itself lists from its store for an asset over 37 days, through its own read routes (/api/sentiment3?part=corpus for the 41 commodity, index, currency and rate rows; /api/sentiment3?symbol= for coins and stocks, at most the newest 60 of each). Assets: the 41 rows; the 24 coins with the most stored stories by the site's list; the 100 largest listed companies; and 100 others of the two listing files by lot. Headlines out of fiscal.ai or Alpaca are in neither route. After deploy /api/jobs?mode=views-check counts the whole store with the reader.",
+        "lot": "Pairs in the order of the SHA-256 of 'sent3 lot 2026-12-31', the asset and the link; one asset's copies of the same words once; at most 5 pairs of one stock, 25 of one coin, 14 of one other row; a headline is drawn once. Two heaps: those a wide word net finds (net, below) and the rest, 7 to 3, so that views are frequent enough to judge. 900 pairs: stocks 500, coins 200, commodities, currencies, rates and indexes 200. A kind with fewer gives its places to stocks.",
+        "net": "analyst, upgrade, downgrade, target, rating, buy, sell, hold, outperform, underperform, overweight, underweight, bull, bear, should, could, may, might, will, why, predict, forecast, expect, outlook, says, said, sees, warns, thinks, believes, according, strategist, economist, investor, fund, undervalued, overvalued, cheap, expensive, bubble, risk, rally, crash, better, best, top, bet, hike, cut, think, worth, opportunity, or a question mark",
+        "halves": "By their place in the lot every third pair is for learning (300), the other two thirds are sealed (600). The writer of the rules sees headlines and labels of the learning third only. The sealed labels are written to a file whose SHA-256 is committed together with the finished rules, before the one judging.",
+        "labels": "By a separate, fresh AI reader for each batch, from the guide alone, blind to the rules and to the reader's answers. Not a person: every page and note says so. Every tenth pair is labelled again by another fresh reader; the agreement is reported. The first label stands.",
+        "kept": "The repository holds place number, asset kind, heap and labels only: no headline. The headlines lie outside it and are deleted when the round is handed over."
+      },
+      "bar": "Judged once, on the sealed pairs. For each class of each question: of the pairs the reader puts in the class, at least 80 in 100 are in it by the label, with a lower end of the 90% range (Wilson) of at least 70 in 100, and at least 20 such pairs. For speaker, direction, reason, span and sure the pair must also be an outside view by the label: a direction read out of a headline that holds no view is wrong. Fewer than 20: too few to tell. A class that does not pass is shown and counted nowhere; a mend is a new version, judged on new pairs.",
+      "alsoReported": "For each class what share of the labelled ones the reader finds; the same figures by kind of asset; the share of stories with an outside view by source and by kind of asset, each heap weighted back to its size; the agreement of the two label readers. A figure of the learning third is never given as evidence.",
+      "once": {
+        "sameStory": "Copies of one story (same words once marks and capitals are gone, within 72 hours, any outlet) are one; the earliest stands.",
+        "sameSpeaker": "A named house or person counts once for an asset in the seven days a page looks at, by its newest view; if it said both up and down on the same day, mixed.",
+        "noName": "A speaker without a name ('analysts', 'Wall Street') is joined to an earlier view of the same asset, kind and direction within three days when at least half of the words of the two headlines are the same. An outlet speaking for itself is one voice for an asset however many pieces it runs.",
+        "toldAgain": "A view whose speaker gave the same direction on the asset in the 30 days before the seven, with no new rating or target in the headline, is told again: not new, not counted.",
+        "lists": "A headline that names three or more listed companies, or counts them ('5 stocks to buy'), is a list and gives no view of any one of them."
+      },
+      "priceBefore": "Beside the views: the asset's move over the five sessions (coins: five days) that ended with the last stored close before each view was published, the plain mean over the counted views, with how many had stored closes. It is there because views follow prices.",
+      "display": "On the pages of stocks, coins, commodities and currencies: how many outside views in seven days, which way they point, the two most frequent reasons for and against, each with its source, day and link, and the move before. Under three independent views: 'Not enough people have said anything'. Always: 'This has not been shown to predict the price.' No score, no advice.",
+      "forwardRecord": "None is started. The stories are kept 180 days with the time the site first saw them, so round 19 of the program can work out every day's lean as it stood, without a second record.",
+      "multipleTesting": "No test of a gain. About 30 classes are judged at the same bar; with that many, one or two may pass or fail by luck, and the page says how often each was right.",
+      "kill": "If 'outside view' itself does not pass, nothing of this is shown on any page.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-sent3-who-says-what-and-why'.",
+      "entered": "2026-12-31 (UTC) by the sent3 builder, alone in its commit."
     }
   ]
 }
