@@ -176,8 +176,8 @@ export const DATASETS: readonly Dataset[] = [
   },
   {
     id: "views-board", name: "Whose views the headlines carry", what: "The stocks, coins, commodities and currencies most outsiders had a view on in seven days, counted twice a day from headlines already stored.",
-    tables: [], kv: ["feed:views-board"], newest: "select max(at) as newest from kv where key = 'feed:views-board'", rule: { kind: "hours", hours: 36 },
-    validity: [{ id: "empty", text: "lists kept without one headline read", sql: "select count(*)::int as bad from kv where key = 'feed:views-board' and coalesce((value->'data'->'held'->>'read')::int, 0) = 0" }],
+    tables: [], kv: ["views-board"], newest: "select max(at) as newest from kv where key = 'views-board'", rule: { kind: "hours", hours: 36 },
+    validity: [{ id: "empty", text: "lists kept without one headline read", sql: "select count(*)::int as bad from kv where key = 'views-board' and coalesce((value->'data'->'held'->>'read')::int, 0) = 0" }],
     usedBy: "the Sentiment tab", source: "the site's own stored headlines",
   },
   {
