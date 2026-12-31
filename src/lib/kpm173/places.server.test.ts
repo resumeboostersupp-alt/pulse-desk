@@ -81,11 +81,18 @@ async function run(on: boolean, now: number, coinsWanted: number, refuse = false
     guard.forgetTurns(); guard.forgetRefusals();
   }
 }
+/** The count of requests is kept by slots of time. A run that crosses from one slot into the next has two where the other has one: added together here, so no clock decides this test. */
+function oneSlot(r: Record<string, unknown>): Record<string, unknown> {
+  if (!String(r.key).startsWith("exchange-requests:")) return r;
+  const v = r.value as { buckets?: Record<string, Record<string, Record<string, number>>> }, sum: Record<string, Record<string, number>> = {};
+  for (const slot of Object.values(v.buckets ?? {})) for (const [venue, lanes] of Object.entries(slot)) for (const [lane, n] of Object.entries(lanes)) (sum[venue] ??= {})[lane] = (sum[venue][lane] ?? 0) + n;
+  return { ...r, value: { ...v, buckets: Object.fromEntries(Object.entries(sum).sort().map(([k, x]) => [k, Object.fromEntries(Object.entries(x).sort())])) } };
+}
 /** Every row of every table, moments left out, this round's own values apart. */
 async function everything(sql: Sql) {
   const out: Record<string, string> = {}, mine = [places.PLACES_SWITCH, places.CHECK_KEY, places.LIST_KEY] as string[];
   for (const { t } of (await sql.query("select table_name as t from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by 1")) as unknown as Array<{ t: string }>) {
-    const rows = (await sql.query(`select * from "${t}" order by 1`)) as unknown as Array<Record<string, unknown>>, kept = t === "kv" ? rows.filter((r) => !mine.includes(String(r.key))) : rows;
+    const rows = (await sql.query(`select * from "${t}" order by 1`)) as unknown as Array<Record<string, unknown>>, kept = t === "kv" ? rows.filter((r) => !mine.includes(String(r.key))).map(oneSlot) : rows;
     if (kept.length) out[t] = JSON.stringify(kept).replace(/\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|\+00)?/g, "T").replace(/"\d{13}":/g, '"T":').replace(/"(minutes|years|yearly|days|cash|age)":[\d.e-]+/g, '"$1":0');
   }
   return out;
@@ -211,4 +218,11 @@ test("the counts say why a price is old and what is held for the rows without a 
 test("the names kept beside the list are its Kalshi bets", async () => {
   const [r] = (await off.sql.query("select value from kv where key = $1", [places.NAMES_KEY])) as Array<{ value: { at: string; ids: string[] } }>;
   assert.deepEqual([r.value.at, [...r.value.ids].sort()], [off.stored.at, ["BARE", "HELD", "OLD"]]);
+});
+
+test("two runs, one of which crosses into the next slot of the request count, still compare equal", async () => {
+  const slots = (n: number) => ({ key: "exchange-requests:a", value: { retry: {}, buckets: n === 1 ? { "1": { kalshi: { other: 5, alone: 2 }, polymarket: { other: 1 } } } : { "1": { kalshi: { other: 3 } }, "2": { polymarket: { other: 1 }, kalshi: { alone: 2, other: 2 } } } } });
+  assert.deepEqual(JSON.stringify(oneSlot(slots(2))), JSON.stringify(oneSlot(slots(1))));
+  const more = slots(2); (more.value.buckets as Record<string, Record<string, Record<string, number>>>)["2"].kalshi.other = 3;
+  assert.notEqual(JSON.stringify(oneSlot(more)), JSON.stringify(oneSlot(slots(1))), "one request more is still seen");
 });
