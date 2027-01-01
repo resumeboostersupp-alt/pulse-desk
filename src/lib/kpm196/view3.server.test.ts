@@ -11,8 +11,8 @@ const v2 = await import("../kpm156/view2.server.ts");
 const v3 = await import("./view3.server.ts");
 const { setSwitch } = await import("../kpm156/reading.server.ts");
 
-// 15:00 UTC on a day after the start, whatever the clock says.
-const NOW = Date.parse("2027-02-03T15:00:00Z");
+// 15:00 UTC tomorrow, and never before the start: the store's own now() is the real one, and the hour of the run must not matter.
+const DAY = new Date(Math.max(Date.now(), Date.parse("2027-01-04")) + 86_400_000).toISOString().slice(0, 10), NOW = Date.parse(`${DAY}T15:00:00Z`);
 const ago = (min: number) => new Date(NOW - min * 60_000).toISOString(), later = (days: number) => new Date(NOW + days * 86_400_000).toISOString();
 const kv = (sql: Sql, key: string, value: unknown) => sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [key, JSON.stringify(value)]);
 async function bet(sql: Sql, id: string, outcome: string, mid: number, half: number) {
@@ -41,7 +41,7 @@ test("off: nothing is made or kept; a dry run counts the change; on: version 2's
   assert.equal((await sql.query(`select 1 from kv where key like '%-3%'`)).length, 0);
   await setSwitch(sql, v3.VIEW3_SWITCH_KEY, true, NOW - 1000);
   const run = await v3.makeView3(sql, NOW);
-  assert.deepEqual([run.wrote, run.day], [2, "2027-02-03"]);
+  assert.deepEqual([run.wrote, run.day], [2, DAY]);
   assert.equal((await v3.makeView3(sql, NOW + 60_000)).wrote, 0);
   assert.equal(await dump(sql), before);
   const marks = await sql.query(`select outcome_id, sort, lean_two, lean_three, why, low, high from outside_view3_marks order by outcome_id`) as Array<Record<string, unknown>>;
