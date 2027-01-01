@@ -23,7 +23,7 @@ import type { CardsView } from "@/lib/kpm157/store.server";
 import { ABOUT, buyWords, lookLine, lookTitle, oneOpen, soonestFirst } from "@/lib/card11/look";
 import { asOf, clockGap, elsewhereWords, firstWords, isOpen, noneWords, oneWords, openByEnd, rowOf, titleOf, toLeave, LOOK, WHY_NONE } from "@/lib/card29/list";
 import { FOLD_FROM } from "@/lib/card29/owner";
-import { doneNote, LEAVE_IT, payEasy, PAYS_BIG, withEnd } from "@/lib/card33/ends";
+import { doneNote, LEAVE_IT, payEasy, withEnd } from "@/lib/card33/ends";
 import { WhenKnow } from "@/components/when-know";
 import { closedCard, FOOT, HELP, moreOf, NOTHING, TITLE, usd } from "@/lib/kpm157/words";
 
@@ -247,7 +247,7 @@ export function BetCardsPart({ view, venue, now, foldFrom = FOLD_FROM }: { view:
         {look && list.length > 0 && <OneList open={openByEnd(list)} leave={big ? [] : toLeave(past, now)} amounts={given?.amounts ?? null} now={now} go={go} ends={view.ends} />}
         {!look && list.length > 0 && <OneLook cards={soonestFirst(list)} now={now} easy={view.easy} />}
         {here.length > 0 && <div className="flex flex-wrap gap-2" role="group" aria-label="Which cards">
-          {([[false, "All cards"], [true, view.ends ? PAYS_BIG : "Big payouts"]] as const).map(([v, name]) => (
+          {([[false, "All cards"], [true, "Big payouts"]] as const).map(([v, name]) => (
             <button key={name} type="button" aria-pressed={big === v} onClick={() => setBig(v)} className={`min-h-11 rounded-full border px-4 text-sm ${big === v ? "border-primary text-primary" : "border-border text-muted hover:text-fg"}`}>{name}</button>
           ))}
         </div>}
