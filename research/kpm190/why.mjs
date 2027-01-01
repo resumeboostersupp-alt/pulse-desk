@@ -3,9 +3,9 @@
 //   node research/kpm190/why.mjs <weather folder> <card13 data folder> <card13 left.tsv>   writes why.json beside this file
 import { readFileSync, writeFileSync } from "node:fs";
 import { feePerShare } from "../../src/lib/bet-value.ts";
-import { chance, lead, nightly, stat, sum, mean, six, tenths } from "./sums.mjs";
+import { chance, lead, nightly, stat, mean, six, tenths } from "./sums.mjs";
 const [wx, data, leftFile] = process.argv.slice(2);
-const FROM = "2025-01-01", TO = "2025-03-31", CUT = "2025-02-15", H = 0.07, HOUR = 3600e3;
+const FROM = "2025-01-01", TO = "2025-03-31", CUT = "2025-02-15", H = 0.07;
 const inDays = (d) => d >= FROM && d <= TO;
 const ST = { AUS: "KAUS", CHI: "KMDW", DEN: "KDEN", LAX: "KLAX", MIA: "KMIA", NY: "KNYC", PHIL: "KPHL" };
 const lines = (f) => readFileSync(f, "utf8").trim().split("\n").map((l) => l.split("\t"));
