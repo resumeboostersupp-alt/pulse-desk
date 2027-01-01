@@ -146,7 +146,7 @@ export function previousSession(day: string): string {
   return d;
 }
 
-/** Weekdays the exchange stayed shut outside its own yearly rules. Days before 2026 are out of reach of every record that started since. */
+/** Weekdays the exchange stayed shut outside its own yearly rules. Type a new one in the same day: two records grade on the next real session by it (audit37/due-day.ts). Days before 2026 are out of reach of every record that started since. */
 export const SPECIAL_CLOSURES: ReadonlySet<string> = new Set(["2001-09-11", "2001-09-12", "2001-09-13", "2001-09-14", "2004-06-11", "2007-01-02", "2012-10-29", "2012-10-30", "2018-12-05", "2025-01-09"]);
 /** Whether the exchange really traded on this date: a session by the rules, and no special closure. */
 export const traded = (day: string): boolean => isSession(day) && !SPECIAL_CLOSURES.has(day);

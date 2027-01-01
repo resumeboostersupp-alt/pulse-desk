@@ -13,7 +13,8 @@
 // Nothing is ever rewritten; a missed period is not back-filled.
 import { RANGE_MARKETS, seriesFromChart, type Series, type YahooChart } from "./ranges.ts";
 import { fundSeriesFromChart, type FundChart, type FundSeries } from "./stock-ranges-live.ts";
-import { lastClosedSession, nextSession } from "./nyse-calendar.ts";
+import { lastClosedSession, nextSession, SPECIAL_CLOSURES } from "./nyse-calendar.ts";
+import { dueDay, noPricesNote } from "./audit37/due-day.ts";
 import { parseYahooMonthly, type OwnTarget } from "./price-target.ts";
 import type { FrozenTable } from "./conformal.ts";
 import { ASSETS_FWD_ID, CONFORMAL_FWD_ID, CONFORMAL_STOCK_RULE, conformalGroups, RANGE_KIND, RECORD_RULE, SHOWN_ID, STOCK_DAY_KIND, gradeRange, gradeStockDay, modelRecord, rangeRow, stockDay, type Closes, type Drawer, type ModelRecord, type RangeDetail, type RangeOutcome, type StockDayDetail, type StockDayOutcome, type Tally } from "./range-record.ts";
@@ -229,20 +230,27 @@ export async function writeStockDay(sql: Sql, now = Date.now()): Promise<string>
   return wrote ? `stock ranges: ${day} written (${detail.rows.length} stocks${detail.conformal ? "" : "; drawer figures only"}; ${drawer.size} with the swing drawer's interval)` : `stock ranges: ${day} already written`;
 }
 
-export async function gradeStockDays(sql: Sql, now = Date.now()): Promise<string> {
+export async function gradeStockDays(sql: Sql, now = Date.now(), closed: ReadonlySet<string> = SPECIAL_CLOSURES): Promise<string> {
   const due = await sql<{ id: number; slot: string; detail: unknown }>`select id, slot, detail from estimates where kind = ${STOCK_DAY_KIND} and subject = 'stocks' and graded_at is null and due_at <= ${new Date(now).toISOString()}::timestamptz order by slot limit 2`;
   let graded = 0, waiting = 0;
+  const shut: string[] = [];
   for (const rec of due) {
     const d = asJson<StockDayDetail>(rec.detail);
-    const out5 = sessionsAfter(rec.slot, 5), out20 = sessionsAfter(rec.slot, 20);
+    // audit37: shut without warning on the last day, the row takes the next real session (audit37/due-day.ts).
+    const out5 = sessionsAfter(rec.slot, 5), out20 = dueDay(sessionsAfter(rec.slot, 20), closed);
     const have = await sql<{ n: number }>`select count(*)::int as n from closes_daily where day = ${out20}::date`;
-    if ((have[0]?.n ?? 0) < RECORD_RULE.minUniverse) { waiting++; continue; }
+    if ((have[0]?.n ?? 0) < RECORD_RULE.minUniverse) {
+      waiting++;
+      const [later] = await sql<{ n: number }>`select count(*)::int as n from closes_daily where day = ${nextSession(out20)}::date`;
+      if (!(have[0]?.n ?? 0) && Number(later?.n ?? 0) >= RECORD_RULE.minUniverse) shut.push(out20);
+      continue;
+    }
     const series = await closesBetween(sql, rec.slot, out20, d.rows.map((r) => r[0]));
     const out: StockDayOutcome = gradeStockDay(d, series, out5, out20);
     await sql`update estimates set graded_at = now(), hit = null, outcome = ${JSON.stringify(out)}::jsonb where id = ${rec.id} and graded_at is null`;
     graded++;
   }
-  return `stock ranges: graded ${graded}${waiting ? `, ${waiting} waiting for closes` : ""}`;
+  return `stock ranges: graded ${graded}${waiting ? `, ${waiting} waiting for closes` : ""}${shut.map((d) => `; ${noPricesNote(d)}`).join("")}`;
 }
 
 // ------------------------------------------------------------------ 4. the running record
