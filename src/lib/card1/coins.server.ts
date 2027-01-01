@@ -44,7 +44,7 @@ async function pasts(sql: Sql, now: number): Promise<Record<"BTC" | "ETH", Past 
 }
 
 type Read = { asks: CoinAsk[]; listed: number; past: Record<"BTC" | "ETH", Past | null>; note: string };
-async function readNow(sql: Sql, now: number): Promise<Read> {
+export async function readNow(sql: Sql, now: number): Promise<Read> {
   const [{ shownCoins, coinSwitch }, { readShut }, { newestAll }] = await Promise.all([import("../kpm158/live.server.ts"), import("@/lib/shut-markets.server"), import("@/lib/bets-board.server")]);
   const kept: KeptCoins | null = (await coinSwitch(sql)).record ? await shownCoins(sql, now) : null, past = await pasts(sql, now);
   if (!kept) return { asks: [], listed: 0, past, note: "no fresh chance of ours: one of kpm158's switches is off, or its last run is over an hour old" };

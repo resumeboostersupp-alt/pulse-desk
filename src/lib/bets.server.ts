@@ -5,6 +5,8 @@ import type { LeaveLog } from "@/lib/kpm171/gone.server";
 import type { CoinPlaces } from "@/lib/card3/places";
 import { keepCoinQuotes, openCoinPlaces } from "@/lib/card3/places.server";
 import { behindCoins, type BestPlaces } from "@/lib/kpm173/places";
+import { behind } from "@/lib/kpm186/places";
+import { keepAnswers, openGamePlaces } from "@/lib/kpm186/places.server";
 import type { Terms } from "@/lib/bet-terms";
 import { polyRaw, type PolyRaw } from "@/lib/algo29/state";
 import { shutCounts, whyShut, type ShutWhy } from "@/lib/shut-markets";
@@ -1775,10 +1777,13 @@ export async function watchGaps(sql: Sql, deadline = Date.now() + 40000): Promis
   const coins = await openCoinPlaces(sql);
   // kpm173 (register 2026-12-31-kpm173-old-prices-and-unused-chances): what is still empty after them; null while its switch is off.
   const own = await import("@/lib/kpm173/places.server"), best = await own.openPlaces(sql);
-  const gaps = await betGaps(sql, deadline, best ? behindCoins(coins, best) : coins, best);
+  // kpm186 (register 2027-01-01-kpm186-game-bet-places): and behind both, bets on coming games; null while its switch is off.
+  const before = best ? behindCoins(coins, best) : coins, games = await openGamePlaces(sql);
+  const gaps = await betGaps(sql, deadline, games ? behind(before, games) : before, best);
   await keepValue(sql, "bet-gaps-last", gaps);
   if (coins) await keepCoinQuotes(sql, coins);
   if (best) await own.keepPlaces(sql, best);
+  if (games) await keepAnswers(sql, games);
   // audit21: the note says how many of Kalshi's books the check read, so a short read shows in the run's note (in words
   // noteState reads as neither a failure nor a pause: a short read is the check's own budget, not a fault).
   const books = gaps.books ? `, Kalshi books ${gaps.books.read} of ${gaps.books.wanted}${gaps.books.stopped ? ` (the rest on the best price: ${gaps.books.stopped === "refused" ? "after a refusal" : gaps.books.stopped === "pacer" ? "no pacer turn" : "the check's time"})` : ""}` : "";

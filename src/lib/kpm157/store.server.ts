@@ -8,12 +8,13 @@ import { lookedWords, nextLook } from "../card3/empty.ts";
 import type { Sql } from "../db.ts";
 import { hasColumn } from "../game-start.server.ts";
 import type { HotQuote } from "../bets-board.ts";
-import { chooseCards, laterState, WHY, type Card, type CardIn, type Shown, type Why } from "./card.ts";
+import { cardOf, chooseCards, laterState, WHY, type Card, type CardIn, type Shown, type Why } from "./card.ts";
 import { amountB, limitB } from "./card-b.ts";
 import { CARD_RULE_ID, CARDS_ID, CLOSED, BUYS_ID, COIN_KIND, JUDGE, LINE_KIND, MLB_KINDS, NBA_KINDS, NFL_KINDS, OPEN, RULE, WX_KIND } from "./kinds.ts";
 import { gamesWithBuy, nextGame, questionsOf } from "./questions.ts";
 import { buyRows, cardRow, leanRows, type ShownRow } from "./shown.ts";
 import { closedCard, type SoFar } from "./words.ts";
+import { keepNames, withGameAnswers, withGamePrices } from "../kpm186/places.server.ts";
 
 export const SWITCH_KEY = "kpm157-switch", PICTURE_KEY = "kpm157-cards";
 /** Places kept free for cards in the day's 200 rows. */
@@ -104,7 +105,8 @@ async function readNow(sql: Sql, now: number): Promise<Read> {
   const start = (venue: string, id: string) => { const x = rowStart([{ venue, id }], now, lines); return x ? START[x] : null; };
   const q = questionsOf(s.rows, kept), best = two ?? one?.best ?? null, buys = buyRows(s.rows, boardVerdicts(s, ctx, now), ctx?.refs ?? new Map(), s.matched, start);
   const buyGames = gamesWithBuy(s.rows, new Set(buys.map((b) => `${b.venue}|${b.id}`)), kept);
-  return { list: q.list, closed: q.closed as Record<string, number>, next: nextGame(kept, now), buys, buyGames, leans: leanRows(best?.rows ?? [], start, BUYS_ID), newest, note: kept ? "" : "no fresh chance of ours: algo29's step or its show switch is off, or its last run is over an hour old" };
+  // kpm186: the answers of the gap check's own requests beside these questions, while its switch is on.
+  return { list: await withGameAnswers(sql, q.list, now), closed: q.closed as Record<string, number>, next: nextGame(kept, now), buys, buyGames, leans: leanRows(best?.rows ?? [], start, BUYS_ID), newest, note: kept ? "" : "no fresh chance of ours: algo29's step or its show switch is off, or its last run is over an hour old" };
 }
 
 const count = <T,>(xs: readonly T[], f: (x: T) => string) => xs.reduce<Record<string, number>>((a, x) => ({ ...a, [f(x)]: (a[f(x)] ?? 0) + 1 }), {});
@@ -121,6 +123,7 @@ export async function makeCards(sql: Sql, now = Date.now(), opts: { dry?: boolea
   const r = await readNow(sql, now), had = table ? await shownBefore(sql, now) : [], { cards, none } = chooseCards(r.list, had, now);
   const counts: Counts = { at: new Date(now).toISOString(), checked: count(r.list, (x) => x.kind), cards: count(cards, (c) => c.kind), none, closed: r.closed, buys: count(r.buys, (b) => b.kind), leans: r.leans.length, written: {}, notWritten: 0, programsDiffer: differs(cards), note: r.note };
   if (opts.dry) return { ok: true, on, counts };
+  await keepNames(sql, "hockey", r.list, cardOf, now);
   const c = await writeShown(sql, cards.map((x) => cardRow(x, closedCard(x))), now, RULE.rowsPerDay);
   const b = await writeShown(sql, [...r.buys, ...r.leans], now, RULE.rowsPerDay - FOR_CARDS);
   counts.written = Object.fromEntries([...c.added, ...b.added]);
@@ -179,7 +182,7 @@ async function readView(sql: Sql, now: number): Promise<CardsView | null> {
   const nba = await import("../card7/cards.server.ts").then((m) => m.nbaView(sql, now)).catch(() => null);
   const wx = await import("../card13/cards.server.ts").then((m) => m.wxView(sql, now)).catch(() => null);
   const pic = await kv<Picture>(sql, PICTURE_KEY), stored = pic?.v === 1 ? pic : null;
-  const newest = stored?.cards.length ? await import("@/lib/bets-board.server").then((m) => m.newestAll(sql)).catch(() => new Map<string, HotQuote>()) : new Map<string, HotQuote>();
+  const newest = stored?.cards.length ? await import("@/lib/bets-board.server").then((m) => m.newestAll(sql)).then((m) => withGamePrices(sql, m)).catch(() => new Map<string, HotQuote>()) : new Map<string, HotQuote>();
   const old = stored != null && now - Date.parse(stored.at) > PICTURE_OLD_MIN * 60_000;
   const all = (stored?.cards ?? []).map((c): Card => {
     const q = newest.get(`${c.venue}|${c.id}`), price = q && Date.parse(q.at) > Date.parse(c.priceAt) ? (c.side === "yes" ? q.ask : q.bid == null ? null : 1 - q.bid) : null;
