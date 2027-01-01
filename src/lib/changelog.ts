@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "How a bet ends, in plain words",
+    changes: [
+      { kind: "feature", text: "A practice card whose time is up now says what happened to the made-up money, or both sums if the result may not be told yet, and what is left to do." },
+      { kind: "feature", text: "An open card now says what happens next, and what a tie or a game called off would pay where the exchange's rule says so." },
+      { kind: "feature", text: "The list of today's bets now says \"Leave this one\" beside PASS, and \"The most a share may cost\" in place of \"Pay up to\"." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "What central banks said, by market",
     changes: [
       { kind: "feature", text: "The Sentiment tab can now show what central banks said about each currency in the last 30 days: how many speeches and articles, how old, from whom, with links, and how the price moved before. You no longer have to search each bank's site." },
