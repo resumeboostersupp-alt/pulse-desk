@@ -420,6 +420,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=fear-lines-dry                 sent4: the lines of fear and big traders' bets as the page would show them, and
 //                                                  the markets without a price before; read only.
 //   /api/jobs?mode=fear-lines-on|fear-lines-off   sent4: show them on the Sentiment tab (off by default).
+//   /api/jobs?mode=read-samples[&source=...]      read1: read only: which raw answers are kept for the second reader; with a source, that answer.
+//   /api/jobs?mode=read-samples-on|-off           read1: keep one answer of each source that has none (off by default; no request of its own).
 //   /api/jobs?mode=mood-days-check                sent5: read only, counts only: the days kept of bitcoin fund money and of the coins'
 //                                                  options gauge, the survey months noted, and their room.
 //   /api/jobs?mode=mood-days-on|mood-days-off     sent5: keep them (off by default; no request of its own).
@@ -1157,6 +1159,12 @@ export const Route = createFileRoute("/api/jobs")({
             const { getSql } = await import("@/lib/db");
             if (modeArg === "fear-lines-dry") return Response.json({ ok: true, ...(await (await import("@/lib/sent4/lines.server")).buildLines(await getSql())) }, { headers: { "cache-control": "no-store" } });
             return Response.json({ ok: true, "fear-lines": await (await import("@/lib/history/switches")).setSwitch(await getSql(), "fear-lines", modeArg === "fear-lines-on") });
+          }
+          if (modeArg === "read-samples" || modeArg === "read-samples-on" || modeArg === "read-samples-off") {
+            // read1: one raw answer a source, for the second reader. The first only reads the store.
+            const { getSql } = await import("@/lib/db"), sql = await getSql(), head = { headers: { "cache-control": "no-store" } };
+            if (modeArg === "read-samples") return Response.json({ ok: true, samples: await (await import("@/lib/read/samples.server")).readSamples(sql, params.get("source")) }, head);
+            return Response.json({ ok: true, "read-samples": await (await import("@/lib/history/switches")).setSwitch(sql, "read-samples", modeArg === "read-samples-on") }, head);
           }
           if (modeArg === "mood-days-check" || modeArg === "mood-days-dry" || modeArg === "mood-days-positions") {
             // sent5: store reads only, nothing written.

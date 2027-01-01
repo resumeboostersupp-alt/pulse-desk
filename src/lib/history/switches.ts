@@ -52,6 +52,8 @@ export const SWITCHES = {
   "cause-minutes": { key: "cause-minutes-mode", name: "Past minute prices, the days drawn by lot", step: "minute prices", why: "about 6,000 requests once to the price feed the site's market-data key reads, 30 a minute and never beside the past headlines, for research only; no price is stored" },
   "cause-news-days": { key: "cause-news-days-mode", name: "Past headlines, every day", step: "past headlines", why: "whole days, newest first, after the drawn ones; needs the switch above as well" },
   "smalldeals-sample": { key: "smalldeals-sample-mode", name: "Small-company deals labelling sample", step: "small deals sample", why: "about 560 SEC requests once: 225 band filings' papers kept for hand labelling" },
+  // read1 (src/lib/read/samples.server.ts, migration 0426; research/read/round1.md).
+  "read-samples": { key: "read-samples-mode", name: "One raw answer of each source that has none kept", step: "none, taken as answers pass by", why: "no request of its own: eight answers the site gets anyway, each kept once and cut short, so that a second reader can be held beside ours; under 2 MB in all, nothing a month after that; no result of a bet, no name and no key in them" },
 } as const;
 export type SwitchId = keyof typeof SWITCHES;
 
