@@ -25,6 +25,7 @@ import { asOf, clockGap, elsewhereWords, firstWords, isOpen, noneWords, oneWords
 import { FOLD_FROM } from "@/lib/card29/owner";
 import { doneNote, LEAVE_IT, payEasy, withEnd } from "@/lib/card33/ends";
 import { betName, changeWords, FIRST, FIRST_KEY, FIRST_TITLE, firstOpen, lessSaid } from "@/lib/card34/first";
+import { PastCards } from "@/components/past-cards";
 import { WhenKnow } from "@/components/when-know";
 import { CANNOT_READ, dollars, lossLimit } from "@/lib/card47/money";
 import { closedCard, FOOT, HELP, moreOf, NOTHING, TITLE, usd } from "@/lib/kpm157/words";
@@ -327,6 +328,7 @@ export function BetCardsPart({ view, venue, now, foldFrom = FOLD_FROM }: { view:
             <ul className="grid items-start gap-3 pt-2 md:grid-cols-2">{past.map((c) => <BetCard key={c.key} card={c} view={view} mine={null} now={now} />)}</ul>
           </Fold>
         )}
+        {view.find && <PastCards />}
         {view.whenKnow && <WhenKnow view={view.whenKnow} />}
         <Fold summary="Your budget and loss limit">
           <div className="space-y-2 pt-1 text-sm">

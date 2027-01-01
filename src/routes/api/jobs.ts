@@ -147,6 +147,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 and the words. Database window only.
 //   /api/jobs?mode=card-when[-on|-off]            card42: per kind of bet card the day it is judged, rows so far and needed, the pace, and what each
 //                                                 answer changes: read-only counts of rows, and the switch. No result is read. Database window only.
+//   /api/jobs?mode=card-find[-on|-off]            card44: every bet card kept as it was first shown, the list of old cards and the record of the
+//   /api/jobs?mode=card-keep-on|-off              made-up $100: both switches and counts of rows. card-keep only keeps; card-find also shows. Database window only.
 //   /api/jobs?mode=whole-rules[-on|-off]          kpm177: what the exchange's rule says on overtime, a tie, a move, a call-off or someone who does
 //                                                 not play: the switch, and counts per kind of bet of rules cut by us and read whole, some
 //                                                 seconds a call: ask again until done is true (fresh=1 begins anew). No request is added.
@@ -1513,7 +1515,9 @@ export const Route = createFileRoute("/api/jobs")({
               const dry = params.get("dry") === "1", made = await cards.makeCards(sql, Date.now(), { dry });
               // card42: the counts under the cards, at most every three hours and only while their switch is on. A failure leaves the cards as they are.
               if (!dry) await import("@/lib/card42/count.server").then((m) => m.refreshWhen(sql)).catch(() => null);
-              return Response.json(made, noStore);
+              // card44: every card that is on the page now is kept as it was first shown, for all kinds; only while its switch is on. A failure leaves the cards as they are.
+              const kept = dry ? null : await import("@/lib/card44/keep.server").then((m) => m.keepCards(sql)).catch((e: unknown) => ({ on: true, note: e instanceof Error ? e.message.slice(0, 160) : "not kept" }));
+              return Response.json(kept?.on ? { ...made, kept } : made, noStore);
             }
             if (modeArg !== "bet-cards") return Response.json(await cards.setCardSwitch(sql, modeArg === "bet-cards-on"), noStore);
             return Response.json(await cards.cardsStatus(sql), noStore);
@@ -1545,6 +1549,14 @@ export const Route = createFileRoute("/api/jobs")({
             const sql = await getSql();
             if (modeArg !== "card-when") await when.setWhen(sql, modeArg === "card-when-on");
             return Response.json(await when.whenStatus(sql), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "card-find" || modeArg === "card-find-on" || modeArg === "card-find-off" || modeArg === "card-keep-on" || modeArg === "card-keep-off") {
+            // card44: the two switches for old cards and counts of the rows kept. No result is read, no card, price or amount is changed.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, keep] = await Promise.all([import("@/lib/db"), import("@/lib/card44/keep.server")]), sql = await getSql();
+            const set = modeArg === "card-find" ? null : await (modeArg.startsWith("card-keep") ? keep.setKeep : keep.setFind)(sql, modeArg.endsWith("-on"));
+            return Response.json(set && !set.ok ? set : await keep.keepStatus(sql), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "card-winter" || modeArg === "card-winter-on" || modeArg === "card-winter-off") {
             // card18 (2026-12-31-card18-practice-size-seasons): the switch for what made-up winters did to a made-up $100, and its words. No row of a card is read, no amount is changed.
