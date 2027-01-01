@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "Thirty-one bet cards checked from start to finish",
+    changes: [
+      { kind: "fix", text: "A practice card for hockey no longer disappears without a word. It now says PASS with the reason, and DONE for a day after the game." },
+      { kind: "fix", text: "A card that we could not check again now says so, in place of saying that another card took its place." },
+      { kind: "fix", text: "A bet that ends at midnight now says which day is starting." },
+      { kind: "fix", text: "A game that starts later the same day is no longer called begun or over at its old time." },
+      { kind: "fix", text: "A loss limit that cannot be read now gives no amount and says so. Before, it counted as no limit." },
+      { kind: "fix", text: "A card turns to PASS when a newer price shows that nobody is selling that side any more." },
+      { kind: "fix", text: "Chances just under one half are no longer shown as one half, and the top of our range is no longer rounded up." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "Four hockey teams our tests had missed",
     changes: [
       { kind: "fix", text: "Our hockey tests now also read Kalshi's bets on Los Angeles, New Jersey, San Jose and Tampa Bay. Kalshi shortens these clubs differently, so we had missed them. If the letters and the names in a bet do not agree, we leave it out." },
