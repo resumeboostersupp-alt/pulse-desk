@@ -112,9 +112,8 @@ function FindOld() {
 
 /** The money left at the end of each day, with the $100 it began with as a line. */
 function Curve({ said }: { said: KindSaid }) {
-  const xs = [said.points[0]?.[1] ?? 100, ...said.points.map(([, m]) => m)], all = [100, ...xs], lo = Math.min(...all), hi = Math.max(...all), span = hi - lo || 1;
   if (said.points.length < 2) return null;
-  const line = [100, ...said.points.map(([, m]) => m)], x = (i: number) => 4 + (i * 292) / (line.length - 1), y = (m: number) => 76 - ((m - lo) * 72) / span;
+  const line = [100, ...said.points.map(([, m]) => m)], lo = Math.min(...line), hi = Math.max(...line), span = hi - lo || 1, x = (i: number) => 4 + (i * 292) / (line.length - 1), y = (m: number) => 76 - ((m - lo) * 72) / span;
   return (
     <svg viewBox="0 0 300 80" className="h-20 w-full max-w-md text-fg" role="img" aria-label={`The made-up $100 from ${said.points[0][0]} to ${said.points.at(-1)![0]}. The sentence above gives the figures.`}>
       <line x1="4" x2="296" y1={y(100)} y2={y(100)} stroke="currentColor" strokeOpacity="0.35" strokeDasharray="4 4" />
