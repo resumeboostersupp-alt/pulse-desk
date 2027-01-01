@@ -65,7 +65,7 @@ async function run(on: boolean, now: number, due: number, opts: Opts = {}) {
     guard.forgetTurns(); guard.forgetRefusals();
   }
 }
-const OURS = [mine.GRADING_SWITCH, mine.REASON_SWITCH, mine.GRADING_KEY, mine.SAID_KEY, mine.AGES_KEY];
+const OURS = [mine.GRADING_SWITCH, mine.REASON_SWITCH, mine.GRADING_KEY, mine.SAID_KEY, mine.AGES_KEY, "kpm189-cents-hockey"];
 /** Every row of every table, moments left out, this part's own values and the count of requests by half hour (`sent` holds those) apart. */
 async function everything(sql: Sql) {
   const out: Record<string, string> = {};

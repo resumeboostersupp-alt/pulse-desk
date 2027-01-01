@@ -19,6 +19,7 @@ import { cardSwitch, endings, kv, PICTURE_OLD_MIN, put, shownBefore, soFar, writ
 import { closedCard, type SoFar } from "../kpm157/words.ts";
 import { withCoinQuotes } from "../card3/places.server.ts";
 import { coinReason, countAges } from "../kpm188/places.server.ts";
+import { countCents } from "../kpm189/cents.server.ts";
 import { lookedWords } from "../card3/empty.ts";
 import { eventsOf, markBuys } from "../card11/look.ts";
 import { COIN, COIN_FULL, coinIn, coinMaker, forDay, PAST_LINE, pastLine, type CoinAsk } from "./coins.ts";
@@ -96,6 +97,7 @@ export async function makeCoinCards(sql: Sql, now = Date.now(), opts: { dry?: bo
   const counts: CoinCounts = { at: iso(now), listed: r.listed, checked: list.length, cards: made.length, none, coinPriceMinutes: { BTC: age(r.past.BTC), ETH: age(r.past.ETH) }, written: 0, notWritten: 0, programsDiffer: coinsDiffer(made), note: r.note };
   if (opts.dry) return { ok: true, on, counts };
   await countAges(sql, list, now);
+  await countCents(sql, "coins", list, make, now);
   const w = await writeShown(sql, made.map((x) => cardRow(x, closedCard(x))), now, COIN.rowsPerDay, "coins");
   counts.written = w.added.get("card") ?? 0;
   counts.notWritten = w.left;

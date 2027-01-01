@@ -15,6 +15,7 @@ import { closedCard, type SoFar } from "../kpm157/words.ts";
 import { nbaIn, nbaMaker } from "./cards.ts";
 import { keepNames, withGameAnswers, withGamePrices } from "../kpm186/places.server.ts";
 import { countAges } from "../kpm188/places.server.ts";
+import { countCents } from "../kpm189/cents.server.ts";
 import { eventsOf, markBuys } from "../card11/look.ts";
 import { LIVE, NBA_CARDS_ID, NBA_JUDGE } from "./ids.ts";
 import { recordSwitch, type Now } from "./live.server.ts";
@@ -53,6 +54,7 @@ export async function makeNbaCards(sql: Sql, r: Now, opts: { dry?: boolean } = {
   if (opts.dry) return { ok: true, on, counts };
   await keepNames(sql, "basketball", list, make, now);
   await countAges(sql, list, now);
+  await countCents(sql, "basketball", list, make, now);
   const w = await writeShown(sql, made.map((x) => cardRow(x, closedCard(x))), now, LIVE.cardRowsPerDay, "nba");
   counts.written = w.added.get("card") ?? 0;
   counts.notWritten = w.left;

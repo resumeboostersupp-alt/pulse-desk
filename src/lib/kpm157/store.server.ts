@@ -16,6 +16,7 @@ import { buyRows, cardRow, leanRows, type ShownRow } from "./shown.ts";
 import { closedCard, type SoFar } from "./words.ts";
 import { keepNames, withGameAnswers, withGamePrices } from "../kpm186/places.server.ts";
 import { countAges } from "../kpm188/places.server.ts";
+import { countCents } from "../kpm189/cents.server.ts";
 import { eventsOrNone, takesOrNot } from "../kpm185/spreads.server.ts";
 import { readsClubs } from "../kpm187/clubs.server.ts";
 
@@ -132,6 +133,7 @@ export async function makeCards(sql: Sql, now = Date.now(), opts: { dry?: boolea
   if (opts.dry) return { ok: true, on, counts };
   await keepNames(sql, "hockey", r.list, cardOf, now);
   await countAges(sql, r.list, now);
+  await countCents(sql, "hockey", r.list, cardOf, now);
   const c = await writeShown(sql, cards.map((x) => cardRow(x, closedCard(x))), now, RULE.rowsPerDay);
   const b = await writeShown(sql, [...r.buys, ...r.leans], now, RULE.rowsPerDay - FOR_CARDS);
   counts.written = Object.fromEntries([...c.added, ...b.added]);
