@@ -7,7 +7,7 @@ import { COPIED, listOf, page, type CopiedId, type Detail } from "./lists.ts";
 
 export const KEEP_SWITCH = "proof1-keep";
 /** The most names one list keeps a session, and the most letters of one stock's reasons. */
-export const MOST = { names: 400, why: 220 } as const;
+export const MOST = { names: 2000, why: 220 } as const;
 export type KeptName = [symbol: string, price: number | null, why: string];
 export type Copy = { list: CopiedId; day: string; seenAt: string; late: boolean; words: string; names: KeptName[] };
 
@@ -54,7 +54,7 @@ const READERS: Record<CopiedId, (sql: Sql, now: number, had: Had) => Promise<Cop
   buy: async (sql, _now, had) => {
     const [{ readStrictDays }, { finishedDay, RULE_LINE }] = await Promise.all([import("../buys6/shown.server.ts"), import("../buys6/shown.ts")]);
     const days = await readStrictDays(sql), newest = finishedDay(days);
-    return days.filter((d) => !d.open && !had("buy", d.day)).map((d) => ({ list: "buy", day: d.day, seenAt: iso(d.at), late: d !== newest, words: `BUY. ${RULE_LINE}`, names: d.names.map(([s, , close]): KeptName => [page(s), num(close), ""]) }));
+    return days.filter((d) => !d.open && !had("buy", d.day)).map((d): Copy => ({ list: "buy", day: d.day, seenAt: iso(d.at), late: d !== newest, words: `BUY. ${RULE_LINE}`, names: d.names.map(([s, , close]): KeptName => [page(s), num(close), ""]) }));
   },
   best: async (sql, now, had) => {
     const day = await finished(sql, now);
