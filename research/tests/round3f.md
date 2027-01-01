@@ -93,7 +93,7 @@ None. Nothing here asks for a change of a shown call.
 1. Catalysts, "What moves stocks most", the notes under the table: "The share-price rows: Run again on prices as they really traded", and a second line after "After the news".
 2. Catalysts, "Most likely to explode next", the notes: "The base rates in the score stay as they were written down before this list started."
 3. An earnings catalyst under "Just happened", for a stock with a price: "On prices as they really traded it is 6.8%" (under $10) or "2.2%".
-4. Drivers, a stock's card, the note on "From 52-week high": "Run again on prices as they really traded".
+4. Drivers, a stock's card, the note on "From the 52-week high": "Run again on prices as they really traded".
 5. Tests list: two new rows, "Correction, history". The drivers one ends by saying the combined model has not been run yet.
 
 ## Not verified
