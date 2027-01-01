@@ -21,6 +21,7 @@ import { hasColumn } from "../game-start.server.ts";
 import { cardOf, feeOf, type CardIn, type Maker } from "../kpm157/card.ts";
 import { questionsOf } from "../kpm157/questions.ts";
 import { eventsOrNone, takesOrNot } from "../kpm185/spreads.server.ts";
+import { readsClubs } from "../kpm187/clubs.server.ts";
 import { kv } from "../kpm157/store.server.ts";
 import { daysOf, stepsOf, type Falls, type Kept, type Steps } from "./funnel.ts";
 import { withGameAnswers } from "./places.server.ts";
@@ -44,10 +45,11 @@ export async function cardFunnel(sql: Sql, now = Date.now()) {
     for (const venue of VENUES) rows.push({ venue, kind, listed: of ? on(venue, of) : null, read: read(venue), ...(note ? { note } : {}), ...stepsOf(list.filter((x) => x.venue === venue), make, now, freshMin) });
   };
   // Hockey, with the chances of the last run also while their switch keeps them off the page.
-  const nhl = (kept?.games ?? []).map((g) => g.g).filter((g) => g.league === "NHL"), readNhl = board.rows.filter((b) => askOf({ venue: b.venue, id: b.id, eventId: b.eventId, event: b.event, outcome: b.outcome, other: b.otherName, url: b.url }, nhl));
+  const clubs = await readsClubs(sql, "nhlCards", now, false);
+  const nhl = (kept?.games ?? []).map((g) => g.g).filter((g) => g.league === "NHL"), readNhl = board.rows.filter((b) => askOf({ venue: b.venue, id: b.id, eventId: b.eventId, event: b.event, outcome: b.outcome, other: b.otherName, url: b.url }, nhl, clubs));
   // kpm185: the card step's own reading of Polymarket's point spreads; nothing is written here.
   const spreads = (await takesOrNot(sql, "nhlCards", now, false)) ? await eventsOrNone(sql, board.rows.map((b) => ({ venue: b.venue, id: b.id, url: b.url, event: b.event, outcome: b.outcome, other: b.otherName ?? null })), new Set(["NHL"] as const)) : null;
-  const hockey = await withGameAnswers(sql, questionsOf(board.rows, kept, spreads?.events).list, now), hidden = score.show ? undefined : "The switch that shows our hockey chance is off, so none of these can have a card today.";
+  const hockey = await withGameAnswers(sql, questionsOf(board.rows, kept, spreads?.events, clubs).list, now), hidden = score.show ? undefined : "The switch that shows our hockey chance is off, so none of these can have a card today.";
   add("hockey, before the game", "hockey", (v) => readNhl.filter((b) => b.venue === v).length, hockey.filter((x) => x.kind.endsWith("-before")), cardOf, undefined, hidden);
   add("hockey, during the game", null, () => 0, hockey.filter((x) => x.kind.endsWith("-live")), cardOf, undefined, hidden);
   add("basketball (NBA), before the game", "basketball (NBA)", (v) => nbaBets.filter((b) => b.venue === v && askNba(b, nba.games.games)).length, await withGameAnswers(sql, nba.lines.flatMap((l) => nbaIn(l, now) ?? []), now), nbaMaker(new Set()));

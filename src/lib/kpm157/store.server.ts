@@ -16,6 +16,7 @@ import { buyRows, cardRow, leanRows, type ShownRow } from "./shown.ts";
 import { closedCard, type SoFar } from "./words.ts";
 import { keepNames, withGameAnswers, withGamePrices } from "../kpm186/places.server.ts";
 import { eventsOrNone, takesOrNot } from "../kpm185/spreads.server.ts";
+import { readsClubs } from "../kpm187/clubs.server.ts";
 
 export const SWITCH_KEY = "kpm157-switch", PICTURE_KEY = "kpm157-cards";
 /** Places kept free for cards in the day's 200 rows. */
@@ -106,8 +107,10 @@ async function readNow(sql: Sql, now: number, write: boolean): Promise<Read> {
   const start = (venue: string, id: string) => { const x = rowStart([{ venue, id }], now, lines); return x ? START[x] : null; };
   // kpm185: hockey's Polymarket point spreads, read by their own rule, only if this record had no card before the first run that could take one.
   const spreads = (await takesOrNot(sql, "nhlCards", now, write)) ? await eventsOrNone(sql, s.rows.map((b) => ({ venue: b.venue, id: b.id, url: b.url, event: b.event, outcome: b.outcome, other: b.otherName ?? null })), new Set(["NHL"] as const)) : null;
-  const q = questionsOf(s.rows, kept, spreads?.events), best = two ?? one?.best ?? null, buys = buyRows(s.rows, boardVerdicts(s, ctx, now), ctx?.refs ?? new Map(), s.matched, start);
-  const buyGames = gamesWithBuy(s.rows, new Set(buys.map((b) => `${b.venue}|${b.id}`)), kept);
+  // kpm187: the same for Kalshi's bets on the four clubs it writes with two letters.
+  const clubs = await readsClubs(sql, "nhlCards", now, write);
+  const q = questionsOf(s.rows, kept, spreads?.events, clubs), best = two ?? one?.best ?? null, buys = buyRows(s.rows, boardVerdicts(s, ctx, now), ctx?.refs ?? new Map(), s.matched, start);
+  const buyGames = gamesWithBuy(s.rows, new Set(buys.map((b) => `${b.venue}|${b.id}`)), kept, clubs);
   // kpm186: the answers of the gap check's own requests beside these questions, while its switch is on.
   return { list: await withGameAnswers(sql, q.list, now), closed: q.closed as Record<string, number>, next: nextGame(kept, now), buys, buyGames, leans: leanRows(best?.rows ?? [], start, BUYS_ID), newest, note: kept ? "" : "no fresh chance of ours: algo29's step or its show switch is off, or its last run is over an hour old" };
 }

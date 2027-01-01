@@ -27,19 +27,20 @@ const HOLDS: Record<RecordName, string> = {
   nhlCards: `select 1 from bet_shown where what = 'card' and kind in (${sqlList(OPEN)}) limit 1`,
 };
 const json = <T,>(v: unknown): T | null => { try { return (typeof v === "string" ? JSON.parse(v) : (v ?? null)) as T | null; } catch { return null; } };
-export const readKept = async (sql: Sql): Promise<Stored> => json<Stored>(((await sql.query("select value from kv where key = $1", [KEY])) as Array<{ value: unknown }>)[0]?.value) ?? {};
+/** `key`: kpm187 keeps its own moments the same way under a name of its own. */
+export const readKept = async <T extends Partial<Record<RecordName, From>> = Stored>(sql: Sql, key = KEY): Promise<T> => json<T>(((await sql.query("select value from kv where key = $1", [key])) as Array<{ value: unknown }>)[0]?.value) ?? ({} as T);
 /** `first`: what stands already wins; otherwise the new one does. One statement, so two jobs at once cannot undo each other. */
-const merge = (sql: Sql, v: Stored, first: boolean) => sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = ${first ? "excluded.value || kv.value" : "kv.value || excluded.value"}, at = now()`, [KEY, JSON.stringify(v)]);
+export const mergeKept = (sql: Sql, key: string, v: Stored | object, first: boolean) => sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = ${first ? "excluded.value || kv.value" : "kv.value || excluded.value"}, at = now()`, [key, JSON.stringify(v)]);
 
 /** Whether a record takes these spreads. `write` false (a dry run): what would be said now, nothing kept. */
-export async function takesSpreads(sql: Sql, record: RecordName, now: number, write: boolean): Promise<boolean> {
-  const had = (await readKept(sql))[record];
+export async function takesSpreads(sql: Sql, record: RecordName, now: number, write: boolean, key = KEY): Promise<boolean> {
+  const had = (await readKept(sql, key))[record];
   if (had) return had.takes;
   const late = (record === "nhl" || record === "nfl") && now >= Date.parse(FIRST_DAY), holds = ((await sql.query(HOLDS[record])) as unknown[]).length > 0;
   const say: From = { takes: !late && !holds, at: new Date(now).toISOString(), why: holds ? "it held a row that will be judged" : late ? "its first judged day had come" : "it held no row that will be judged" };
   if (!write) return say.takes;
-  await merge(sql, { [record]: say }, true);
-  return (await readKept(sql))[record]?.takes === true;
+  await mergeKept(sql, key, { [record]: say }, true);
+  return (await readKept(sql, key))[record]?.takes === true;
 }
 
 /** The event texts to read the stored spreads of these leagues by. */
@@ -55,5 +56,5 @@ export const eventsOrNone = (sql: Sql, rows: readonly Listed[], leagues: Readonl
 /** Whether a record takes them; no where that cannot be read. */
 export const takesOrNot = (sql: Sql, record: RecordName, now: number, write: boolean): Promise<boolean> => takesSpreads(sql, record, now, write).catch(() => false);
 /** The last run's counts, for the status routes. */
-export const keepLast = (sql: Sql, name: "lastGames" | "lastNba", tally: Tally, now: number): Promise<unknown> => merge(sql, { [name]: { at: new Date(now).toISOString(), ...tally } }, false).catch(() => null);
+export const keepLast = (sql: Sql, name: "lastGames" | "lastNba", tally: Tally, now: number): Promise<unknown> => mergeKept(sql, KEY, { [name]: { at: new Date(now).toISOString(), ...tally } }, false).catch(() => null);
 export const spreadsNote = (t: Tally): string => (t.spreads || Object.keys(t.leftOut).length ? `; ${t.named} of ${t.spreads} Polymarket spreads read` : "");

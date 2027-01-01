@@ -24,8 +24,8 @@ export function otherQuestion(q: Ask, home: string, away: string): string {
 export const NHL_HOURS = 3.5;
 const scoreWords = (g: KeptGame) => (g.home == null || g.away == null ? null : `${g.homeName} ${g.home}, ${g.awayName} ${g.away}${g.clock ? `, ${g.clock}` : ""}`);
 
-/** Every kept line as a question, or the closed kind it falls under. `byRule` (kpm185): the text to read a Polymarket point spread by, whose listing names no team. */
-export function questionsOf(rows: readonly BoardBet[], kept: KeptLines | null, byRule?: ReadonlyMap<string, string>): { list: CardIn[]; closed: Partial<Record<ClosedKind, number>> } {
+/** Every kept line as a question, or the closed kind it falls under. `byRule` (kpm185): the text to read a Polymarket point spread by, whose listing names no team. `clubs` (kpm187): Kalshi's two-letter clubs too. */
+export function questionsOf(rows: readonly BoardBet[], kept: KeptLines | null, byRule?: ReadonlyMap<string, string>, clubs = false): { list: CardIn[]; closed: Partial<Record<ClosedKind, number>> } {
   const list: CardIn[] = [], closed: Partial<Record<ClosedKind, number>> = {};
   if (!kept) return { list, closed };
   const no = (k: ClosedKind) => { closed[k] = (closed[k] ?? 0) + 1; };
@@ -35,7 +35,7 @@ export function questionsOf(rows: readonly BoardBet[], kept: KeptLines | null, b
     if (g.g.league !== "NHL") { no("nfl"); continue; }
     const kind = `nhl-${l[1]}-${g.pre ? "before" : "live"}`, k = openKind(kind);
     if (!k || !g.passed.includes(l[1])) { no("gamesNotPassed"); continue; }
-    const a = askOf({ venue: r.venue, id: r.id, eventId: r.eventId, event: byRule?.get(`${r.venue}|${r.id}`) ?? r.event, outcome: r.outcome, other: r.otherName, url: r.url }, [g.g]);
+    const a = askOf({ venue: r.venue, id: r.id, eventId: r.eventId, event: byRule?.get(`${r.venue}|${r.id}`) ?? r.event, outcome: r.outcome, other: r.otherName, url: r.url }, [g.g], clubs);
     if (!a || g.g.startsAt == null) continue;
     const what = plainQuestion(a.ask, g.homeName, g.awayName), other = otherQuestion(a.ask, g.homeName, g.awayName), p = l[2], clip = (x: number) => Math.min(1, Math.max(0, Math.round(x * 1e4) / 1e4));
     // On Polymarket each side has a name of its own; "yes" is the outcome the listing names.
@@ -51,9 +51,9 @@ export function questionsOf(rows: readonly BoardBet[], kept: KeptLines | null, b
   return { list, closed };
 }
 /** card11: hockey games on which the boards have a BUY now, whatever it asks, under the name a card's game has. */
-export function gamesWithBuy(rows: readonly BoardBet[], buys: ReadonlySet<string>, kept: KeptLines | null): Set<string> {
+export function gamesWithBuy(rows: readonly BoardBet[], buys: ReadonlySet<string>, kept: KeptLines | null, clubs = false): Set<string> {
   const games = (kept?.games ?? []).map((g) => g.g).filter((g) => g.league === "NHL");
-  return new Set(games.length ? rows.filter((r) => buys.has(`${r.venue}|${r.id}`)).flatMap((r) => { const g = gameOf(r, games); return g ? [`NHL|${g.day}|${g.away}|${g.home}`] : []; }) : []);
+  return new Set(games.length ? rows.filter((r) => buys.has(`${r.venue}|${r.id}`)).flatMap((r) => { const g = gameOf(r, games, clubs); return g ? [`NHL|${g.day}|${g.away}|${g.home}`] : []; }) : []);
 }
 /** The next hockey game with a chance of ours; null when none is known. */
 export function nextGame(kept: KeptLines | null, now: number): string | null {
