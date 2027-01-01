@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "Sixty bet tips followed from source to page",
+    changes: [
+      { kind: "fix", text: "Best bets: where the tip is No, the market's chance is now given for No too, so the two numbers can be compared." },
+      { kind: "fix", text: "Best bets: each bet in a set now says whether to buy Yes or No." },
+      { kind: "fix", text: "Bets: \"thin\" now speaks of the side you would buy. If few shares are wanted on the other side, it says there is little to sell to." },
+      { kind: "data", text: "Bets: where a question's rule runs on long after the end date the exchange lists, the page says so and counts your money as tied up until then." },
+      { kind: "data", text: "Best bets: a tip that rests on a source's lowest possible price now says that the real chance may be lower." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "One short reading for each market",
     changes: [
       { kind: "feature", text: "The Sentiment tab can now tell each market in a few plain sentences: what is unusual, who feels it, whether the groups agree, how old it is and how the price moved before. It takes about a third of the words, and everything else is one tap away." },
