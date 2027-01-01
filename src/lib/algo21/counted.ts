@@ -8,7 +8,7 @@
 //   tally         its units are kept elsewhere (a kv tally, a bet table): the page or function named counts them.
 
 export type Per = "row" | "slot" | "subject";
-export type Counted = { id: string; needs: number; unit: string; rows?: { kinds: readonly string[]; per: Per; where?: string; /** algo22: its grader stamps rows it closes without an answer, so only a row with an answer is graded */ answered?: boolean; /** rows a unit needs besides, e.g. sessions */ slots?: number; quiet?: number }; tally?: string; /** counted from the daily marks of bets: bets at 2 to 20 in 100, or events */ marks?: "bet" | "event"; /** the round that builds its judge, where it has none */ round?: number };
+export type Counted = { id: string; needs: number; unit: string; rows?: { kinds: readonly string[]; per: Per; where?: string; /** algo22: its grader stamps rows it closes without an answer, so only a row with an answer is graded */ answered?: boolean; /** rows a unit needs besides, e.g. sessions */ slots?: number; quiet?: number; /** audit36: a row holds several units and `quoted` is their number, as written before any outcome */ several?: boolean }; tally?: string; /** counted from the daily marks of bets: bets at 2 to 20 in 100, or events */ marks?: "bet" | "event"; /** the round that builds its judge, where it has none */ round?: number };
 
 const day = (id: string, kind: string, needs: number, unit = "sessions", round?: number): Counted => ({ id, needs, unit, rows: { kinds: [kind], per: "slot" }, ...(round ? { round } : {}) });
 const row = (id: string, kind: string | readonly string[], needs: number, unit = "rows", slots?: number, round?: number): Counted => ({ id, needs, unit, rows: { kinds: typeof kind === "string" ? [kind] : kind, per: "row", ...(slots ? { slots } : {}) }, ...(round ? { round } : {}) });
@@ -51,7 +51,8 @@ export const COUNTED_LOOKS: readonly Counted[] = [
   day("2026-12-07-options-ivrank-forward", "options-card-day", 120), day("2026-12-07-options-skew-forward", "options-card-day", 120),
   row("2026-12-07-big-calls-forward", "big-calls-event", 250, "graded events"), row("2026-12-07-unusual-clusters-forward", "unusual-cluster-grade", 600, "graded events"),
   row("2026-12-07-buying-windows-forward", "buying-window", 200, "graded windows", 40), row("2026-12-07-buying-windows-tiers-forward", "buying-window", 200, "graded windows a tier", 40),
-  day("2026-12-07-explosive-direction-commodity-forward", "explosive-direction-day", 150, "graded calls, at most one a session", 24),
+  // audit36: a session holds a call for every commodity that moved; counted by session its day was months too late.
+  { id: "2026-12-07-explosive-direction-commodity-forward", needs: 150, unit: "graded calls, several a session", rows: { kinds: ["explosive-direction-day"], per: "slot", several: true } },
   day("2026-12-08-coverage-spike-forward", "coverage-spike-day", 120, "days"), row("2026-12-08-swing-setups-forward", "swing-setups-day", 300, "graded trades a family"),
   day("2026-12-08-explosive4-forward", "explosive4-day", 60, "sessions", 23), day("2026-12-08-explosive4-implied-forward", "explosive4-day", 40, "sessions (300 rows)", 23),
   day("2026-12-08-sw2-ensemble-forward", "swing2-top20-day", 60), day("2026-12-12-sw2-ensemble-forward-v2", "swing2-top20-day", 60),
@@ -64,7 +65,7 @@ export const COUNTED_LOOKS: readonly Counted[] = [
   day("2026-12-22-ratings4-buy-challengers-forward", "ratings4-challenger-day", 60), row("2026-12-22-ratings5-insider-cluster-forward", "ratings6-insider-cluster", 150, "graded clusters"),
   day("2026-12-12-congress-lean-forward", "congress-lean-week", 52, "graded weeks", 24), { id: "2026-12-20-learn2-laggard-forward", needs: 24, unit: "monthly lists", rows: { kinds: ["learn2-laggard-list"], per: "slot", quiet: 45 } },
   // Kept as tallies by their own steps.
-  own("2026-12-07-news-press-events-forward", 100, "rows a kind", "news-pipeline.server.ts", 24), own("2026-12-07-congress-trades-forward", 300, "graded events", "congress-trades.server.ts", 24),
+  own("2026-12-07-news-press-events-forward", 100, "rows a kind", "news-pipeline.server.ts"), own("2026-12-07-congress-trades-forward", 300, "graded events", "congress-trades.server.ts", 24),
   own("2026-12-07-commodity-shock-headlines-forward", 100, "surge rows", "supply-shock.server.ts"), own("2026-12-12-shortage-tightness-forward", 250, "market-days over 40 weeks", "shortages.server.ts"),
   own("2026-12-12-shortage-producers-forward", 30, "events", "commodity-companies.server.ts"), own("2026-12-07-crypto-dev-forward", 26, "signal weeks", "crypto-dev.server.ts"),
   own("2026-12-05-breakout-rules-forward", 200, "flagged rows a rule over 6 months", "breakout-forward.server.ts"),
