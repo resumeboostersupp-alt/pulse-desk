@@ -129,6 +129,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 fall out; the hockey chances of the days kept too. Counts only, no switch. Database window only.
 //   /api/jobs?mode=game-places[-on|-off]          kpm186: the empty places of the regular gap check read bets on coming games that could have a card: the
 //                                                 switch, and the last run as counts. No request is added. Database window only.
+//   /api/jobs?mode=grading-places[-on|-off]       kpm188: the empty places of the grading job's last Kalshi request read the same bets two to three
+//                                                 minutes before the cards (game-places must be on too); coin-reason-on|-off: a coin bet nobody offers on
+//                                                 both sides is counted as that. The switches, the last run and the age of prices as counts. Database window only.
 //   /api/jobs?mode=card-twins                    card12: how many open game bets are one bet on both exchanges, and how many cards had such a twin. Counts only, no switch.
 //   /api/jobs?mode=poly-spreads                  kpm184: how Polymarket writes its open game bets, whose point spread each is by its own rule, and how
 //                                                 many would have a chance of ours or a card. Counts only, no switch, used by nothing. Database window only.
@@ -1564,6 +1567,13 @@ export const Route = createFileRoute("/api/jobs")({
             if (modeArg === "card-funnel") return Response.json(await (await import("@/lib/kpm186/funnel.server")).cardFunnel(sql), noStore);
             const places = await import("@/lib/kpm186/places.server");
             return Response.json(modeArg === "game-places" ? await places.gamePlacesStatus(sql) : await places.setGamePlaces(sql, modeArg === "game-places-on"), noStore);
+          }
+          if (modeArg === "grading-places" || modeArg === "grading-places-on" || modeArg === "grading-places-off" || modeArg === "coin-reason-on" || modeArg === "coin-reason-off") {
+            // kpm188: the two switches and their counts. Stored rows only: no exchange is asked here, no ending of a bet is read.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, places] = await Promise.all([import("@/lib/db"), import("@/lib/kpm188/places.server")]), sql = await getSql();
+            return Response.json(modeArg === "grading-places" ? await places.gradingPlacesStatus(sql) : modeArg.startsWith("coin-reason") ? await places.setCoinReason(sql, modeArg.endsWith("-on")) : await places.setGradingPlaces(sql, modeArg.endsWith("-on")), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "card-twins") {
             // card12: counts of stored rows, and the sentences that decide them. Nothing is written, no exchange is asked, no result is read.
