@@ -6,7 +6,7 @@ import { HALF_HOUR, type HalfHour } from "../kpm174/half-hours.ts";
 import { CATCH, costs, days, filled, mayRead, overPace, owed, replayAges, share, type CatchFacts, type Moment } from "./rules.ts";
 
 const MIN = 60_000, T = (s: string) => Date.parse(`${s}:00.000Z`), iso = (t: number) => new Date(t).toISOString();
-const MOMENTS = JSON.parse(readFileSync(new URL("../../../research/algo35/refusals.json", import.meta.url), "utf8")) as Array<Moment & { own10s: number }>;
+const MOMENTS = JSON.parse(readFileSync(new URL("../../../research/algo35/refusals.json", import.meta.url), "utf8")) as Array<Moment & { own10s: number; liveCheck: boolean }>;
 /** Half hours without a read, 30 December 11:00 to 1 January 03:00 UTC: by a refusal, and never started. */
 const BY_REFUSAL = ["30T16:30", "30T20:30", "30T22:00", "30T22:30", "31T02:30", "31T07:30", "31T17:30", "31T18:00", "31T18:30", "31T22:30", "31T23:00"].map((s) => T(`2026-12-${s}`)).concat(T("2027-01-01T02:30"));
 const NOT_STARTED = ["31T08:00", "31T19:30"].map((s) => T(`2026-12-${s}`)).concat(T("2026-12-30T14:00"));
@@ -31,7 +31,7 @@ test("what the refused moments share is not a fast pace", () => {
 });
 
 test("every page load that was refused came while our own live check of the site was running, and five boards it need not ask for made up eight", () => {
-  const kept = MOMENTS as Array<Moment & { liveCheck: boolean }>, pages = kept.filter((m) => !/run|job/.test(m.by));
+  const kept = MOMENTS, pages = kept.filter((m) => !/run|job/.test(m.by));
   assert.deepEqual([kept.filter((m) => m.liveCheck).length, pages.length, pages.filter((m) => m.liveCheck).length], [12, 10, 10]);
   // kpm175's switch answers these from the stored copy for our check: they stopped four of the six half hours lost to a page load.
   const spared = pages.filter((m) => /^(Politics|Weather|Economy|Props) page/.test(m.by));
