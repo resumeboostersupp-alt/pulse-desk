@@ -36,7 +36,7 @@ function features(sql: Sql, second = featureAgain): OnceEntry {
   const R = RULES.media6, until = `${R.lastAsOf}T23:59:59Z`;
   const read = once(async () => {
     const rows: FeatureRow[] = [];
-    for (let from = R.firstAsOf; from <= R.lastAsOf; from = back(from, -14)) {
+    for (let from: string = R.firstAsOf; from <= R.lastAsOf; from = back(from, -14)) {
       const to = back(from, -14) > R.lastAsOf ? until : `${back(from, -14)}T00:00:00Z`;
       for (const r of await sql<Record<string, unknown>>`select entity, as_of, known_at, surprise, change, level, buzz, novel_24h, reader from entity_sentiment_features where kind = 'equity' and as_of >= ${`${from}T00:00:00Z`}::timestamptz and as_of < ${to}::timestamptz order by as_of, entity`)
         rows.push({ s: String(r.entity), asOf: iso(r.as_of), known: iso(r.known_at), v: [r.surprise, r.change, r.level, r.buzz].map((x) => (x == null ? null : Number(x))), novel: Number(r.novel_24h), reader: String(r.reader) });
