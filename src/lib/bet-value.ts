@@ -755,7 +755,7 @@ export type PairFacts = { id: string; eventId?: string; settles?: string | null;
 /** A set that locks in money, as the regular check keeps it (mispriced.ts LockedRow, the fields the cards read). */
 export type KeptLock = { /** kpm182: the listing of each leg, in the legs' order, of a set on one exchange; absent where it was not kept. */ ids?: string[]; /** kpm164: the exchange its Yes was bought on, for a pair across the two; absent where the check did not say. */ yesOn?: "kalshi" | "polymarket"; /** kpm5: a pair across the exchanges: its listings, and the rule check of them (pair-check.ts). */ pair?: { kalshi: string; polymarket: string }; check?: PairCheck | null; kind: string; venue: string; title: string; legs: Array<{ event: string; url: string }>; profit: number; outlay: number; checkedAt: string; url: string; /** The outcomes' names, for a one-winner field. */ labels?: string[];
   /** tabs21: days until the last bet closes (the money is tied up until then), and what the same outlay would earn in Treasury bills over them, as the regular check kept them; null or absent when not known. */
-  days?: number | null; cash?: number | null; /** kpm2: the rule a field set was made by (mispriced.ts FIELD_RULE). */ rule?: number | null };
+  days?: number | null; cash?: number | null; /** kpm195: the side to buy of each leg, in the legs' order; absent where the check did not keep it. */ sides?: Array<"yes" | "no">; /** kpm2: the rule a field set was made by (mispriced.ts FIELD_RULE). */ rule?: number | null };
 
 /**
  * tabs21 ("what's missing" on Bets): what a lock-in set is worth for the time the money is tied up. "$452 on $87,638"

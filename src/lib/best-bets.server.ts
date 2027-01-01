@@ -211,7 +211,8 @@ export async function buildBest(sql: Sql, flags: readonly BetRow[], now: number,
     const legs = [r.leg, ...(r.second ? [r.second] : [])];
     const clash = [...new Set(legs.flatMap((l) => marks.get(`${l.venue}|${l.id}`)?.clash ?? []))];
     const starts = legs.filter((l) => marks.get(`${l.venue}|${l.id}`)?.starts).map((l) => l.venue);
-    return clash.length || starts.length ? { ...r, ...(clash.length ? { clash } : {}), ...(starts.length ? { starts } : {}) } : r;
+    const until = r.setLegs.length || r.second ? undefined : marks.get(`${r.leg.venue}|${r.leg.id}`)?.until;
+    return clash.length || starts.length ? { ...r, ...(until ? { until } : {}), ...(clash.length ? { clash } : {}), ...(starts.length ? { starts } : {}) } : r;
   });
   const kept = { ...part, rows, setAside: part.setAside.slice(0, SET_ASIDE_KEPT) };
   return pairRows == null ? { ...kept, note: "The matched questions could not be read just now, so no lock-in or price saving is listed." } : kept;

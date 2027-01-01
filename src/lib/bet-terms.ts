@@ -178,7 +178,7 @@ export function storedTerms(venue: string, rule: string | null | undefined, term
 
 // ------------------------------------------------------------------ where the question's words and the rule part
 
-export type Clash = { kind: "edge" | "part" | "date" | "fact"; words: string };
+export type Clash = { kind: "edge" | "part" | "date" | "fact" | "late"; words: string };
 
 const plainNo = (s: string) => s.replace(/(\d),(?=\d{3}\b)/g, "$1");
 const NUM = "\\$?\\s?(-?\\d+(?:\\.\\d+)?)";
@@ -218,6 +218,11 @@ function lastDays(text: string): number[] {
   return [...years, ...days];
 }
 const dayText = (n: number) => new Date(n * 86400000).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
+/** kpm195: the rule's own last day, as an ISO time at its end, where the rule runs more than two days past the end the exchange lists; else null. */
+export function runsTo(must: string | null | undefined, closesAt: string | null | undefined): string | null {
+  const close = Date.parse(closesAt ?? ""), last = Math.max(...[...(must ?? "").matchAll(DATE)].flatMap((m) => lastDays(m[0])));
+  return Number.isFinite(close) && Number.isFinite(last) && last * 86400000 - close > 2 * 86400000 ? new Date((last + 1) * 86400000 - 1).toISOString() : null;
+}
 const TAKES_OFFICE = /\b(?:inaugurated|sworn in)\b/i;
 
 /**
@@ -243,6 +248,8 @@ export function clashes(q: { event: string; outcome: string; closesAt?: string |
   const asked = lastDays(q.outcome).length ? lastDays(q.outcome) : lastDays(q.event);
   const ruled = lastDays(must);
   if (asked.length && ruled.length && !ruled.some((r) => asked.some((a) => Math.abs(a - r) <= 1))) out.push({ kind: "date", words: `The question's last day is ${dayText(asked.at(-1)!)}, the rule's ${dayText(ruled.at(-1)!)}. The rule decides.` });
+  const until = runsTo(must, q.closesAt);
+  if (until) out.push({ kind: "late", words: `The exchange lists ${dayText(Date.parse(q.closesAt!) / 86400000)} as the end, but the rule runs to ${dayText(Date.parse(until) / 86400000)}: your money can be tied up until then.` });
   if (/\b(?:election|senate|governor|house|presidential)\b.*\bwinner\b/i.test(q.event) && TAKES_OFFICE.test(must)) out.push({ kind: "fact", words: "The question asks who wins the election; the rule pays on who then takes office. The two are weeks apart and can differ." });
   return out;
 }

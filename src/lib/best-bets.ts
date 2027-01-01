@@ -325,6 +325,8 @@ export type BestBet = {
   clash?: string[];
   /** kpm5: the exchanges whose stated end is when the event starts, by the listing's own rules; never called a close. */
   starts?: VenueId[];
+  /** kpm195: the rule's own last day, where it runs on past the end the exchange lists. Shown only: no order or record reads it. */
+  until?: string;
   /** True for a model row whose reference only leans this way: its own range reaches the price. Ranked under every flag. */
   lean?: boolean;
   rank: number;
@@ -490,7 +492,13 @@ export function mediaStale(m: Pick<MediaIn, "at">, now: number): boolean {
 /** A kept pair that adds to under $1 but is not called a lock-in, with what differs or cannot be confirmed (kpm5). */
 export type NotLockIn = { key: string; name: string; why: string };
 
-export type LockIn = { /** kpm182: each leg's listing, of a set on one exchange (bet-value.ts KeptLock); no row of the list carries it. */ ids?: string[]; /** The rule check of a pair of questions; absent = not checked, so not a lock-in. */ check?: PairCheck | null; kind: string; venue: string; title: string; legs: Array<{ event: string; url: string }>; labels?: string[]; rule?: number | null; profit: number; outlay: number; checkedAt: string; url: string ; /** card3: days from the check to the last leg's close (bet-value.ts KeptLock). */ days?: number | null; /** kpm164: a pair's two listings, and the exchange its Yes was bought on (bet-value.ts KeptLock). */ pair?: { kalshi: string; polymarket: string }; yesOn?: VenueId };
+export type LockIn = { /** kpm195: the side to buy of each leg (bet-value.ts KeptLock). */ sides?: Array<"yes" | "no">; /** kpm182: each leg's listing, of a set on one exchange (bet-value.ts KeptLock); no row of the list carries it. */ ids?: string[]; /** The rule check of a pair of questions; absent = not checked, so not a lock-in. */ check?: PairCheck | null; kind: string; venue: string; title: string; legs: Array<{ event: string; url: string }>; labels?: string[]; rule?: number | null; profit: number; outlay: number; checkedAt: string; url: string ; /** card3: days from the check to the last leg's close (bet-value.ts KeptLock). */ days?: number | null; /** kpm164: a pair's two listings, and the exchange its Yes was bought on (bet-value.ts KeptLock). */ pair?: { kalshi: string; polymarket: string }; yesOn?: VenueId };
+/** kpm195: what to buy on one leg of a kept set, before its question: "Yes on Kalshi: ", "No on Above 3%: ". A set that did not keep its sides reads as before. */
+function legSide(l: LockIn, i: number, label: string | undefined): string {
+  const side = l.sides?.length === l.legs.length ? (l.sides[i] === "yes" ? "Yes" : "No") : "";
+  const on = l.kind === "cross" ? (side ? (i === 0 ? VENUE.kalshi : VENUE.polymarket) : "") : (label ?? "");
+  return !side || /^(?:yes|no)\b/i.test(on) ? (on ? `${on}: ` : "") : `${side}${on ? ` on ${on}` : ""}: `;
+}
 export type Paths = ReadonlyMap<string, ReadonlyArray<readonly [number, number]>>;
 
 export type BestBetsInput = {
@@ -735,7 +743,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
       drawer: { venue, id: "" },
       ...(l.kind === "field-yes" ? { setRule: l.rule ?? null } : {}),
       ...(l.check?.same ? { pairChecked: true as const } : {}),
-      setLegs: l.legs.map((g, i) => `${labels[i] ? `${labels[i]}: ` : ""}${g.event}`),
+      setLegs: l.legs.map((g, i) => `${legSide(l, i, labels[i])}${g.event}`),
       score: ret * freshness(age),
       scoreLine: `return after fees ${(ret * 100).toFixed(1)}% × freshness ${freshness(age)} (checked ${agoWords(age)})`,
       stale: age == null || age > R.staleMinutes,
