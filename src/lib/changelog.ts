@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "An outside site's lowest price now means that or less",
+    changes: [
+      { kind: "fix", text: "(true only when the switch is on) In Best bets, an outside source's lowest price now means \"this chance or less\". PredictIt cannot show less than 1¢, so its 1¢ is no longer a reason to lean Yes." },
+      { kind: "model", text: "(true only when the switch is on) In a PredictIt question with many candidates, we now allow for the candidates stuck at 1¢. A No must still hold when they are worth nothing." },
+      { kind: "feature", text: "(true only when the switch is on) A Best bets row now says when we could not check that the outside source asks the very same question. A source we can see asks another question is not counted." },
+      { kind: "data", text: "We now keep PredictIt's end dates and both sides of its prices, and Manifold's own rules where we already receive them. This adds no requests." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "Why stocks jump, counted again by a second program",
     changes: [
       { kind: "fix", text: "On stock pages, \"sales growth 5 points faster\" now means points. Our count had used another scale for 1 results day in 25. 53 more big days now show it, and 3 no longer do." },

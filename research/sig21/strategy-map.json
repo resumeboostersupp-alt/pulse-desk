@@ -1,7 +1,7 @@
 {
- "upTo": "2027-01-01-cause10-sales-pace-in-points",
- "entries": 878,
- "strategies": 392,
+ "upTo": "2027-01-01-kpm196-outside-view-v3-forward",
+ "entries": 879,
+ "strategies": 393,
  "notStrategies": {
   "size": 98,
   "business": 11,
@@ -9328,6 +9328,11 @@
      "2026-12-31-kpm157-shown-buys-forward",
      "after",
      "running"
+    ],
+    [
+     "2027-01-01-kpm196-outside-view-v3-forward",
+     "after",
+     "running"
     ]
    ]
   },
@@ -9399,6 +9404,11 @@
      "2026-12-31-kpm157-shown-buys-forward",
      "after",
      "running"
+    ],
+    [
+     "2027-01-01-kpm196-outside-view-v3-forward",
+     "after",
+     "running"
     ]
    ]
   },
@@ -9460,6 +9470,11 @@
      "2026-12-31-kpm157-shown-buys-forward",
      "after",
      "running"
+    ],
+    [
+     "2027-01-01-kpm196-outside-view-v3-forward",
+     "after",
+     "running"
     ]
    ]
   },
@@ -9519,6 +9534,11 @@
     ],
     [
      "2026-12-31-kpm157-shown-buys-forward",
+     "after",
+     "running"
+    ],
+    [
+     "2027-01-01-kpm196-outside-view-v3-forward",
      "after",
      "running"
     ]
@@ -9592,6 +9612,11 @@
      "2026-12-31-kpm157-shown-buys-forward",
      "after",
      "running"
+    ],
+    [
+     "2027-01-01-kpm196-outside-view-v3-forward",
+     "after",
+     "running"
     ]
    ]
   },
@@ -9663,6 +9688,11 @@
      "2026-12-31-kpm157-shown-buys-forward",
      "after",
      "running"
+    ],
+    [
+     "2027-01-01-kpm196-outside-view-v3-forward",
+     "after",
+     "running"
     ]
    ]
   },
@@ -9724,6 +9754,11 @@
      "2026-12-31-kpm157-shown-buys-forward",
      "after",
      "running"
+    ],
+    [
+     "2027-01-01-kpm196-outside-view-v3-forward",
+     "after",
+     "running"
     ]
    ]
   },
@@ -9783,6 +9818,11 @@
     ],
     [
      "2026-12-31-kpm157-shown-buys-forward",
+     "after",
+     "running"
+    ],
+    [
+     "2027-01-01-kpm196-outside-view-v3-forward",
      "after",
      "running"
     ]
@@ -9886,6 +9926,11 @@
      "2026-12-31-card2-line-cards-forward",
      "after",
      "running"
+    ],
+    [
+     "2027-01-01-kpm196-outside-view-v3-forward",
+     "after",
+     "running"
     ]
    ]
   },
@@ -9940,6 +9985,11 @@
     ],
     [
      "2026-12-30-kpm156-outside-view-v2-forward",
+     "after",
+     "running"
+    ],
+    [
+     "2027-01-01-kpm196-outside-view-v3-forward",
      "after",
      "running"
     ]
@@ -10001,6 +10051,11 @@
     ],
     [
      "2026-12-30-kpm156-outside-view-v2-forward",
+     "after",
+     "running"
+    ],
+    [
+     "2027-01-01-kpm196-outside-view-v3-forward",
      "after",
      "running"
     ]
