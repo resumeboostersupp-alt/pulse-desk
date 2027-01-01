@@ -4,7 +4,8 @@
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { topicOf, toneOf, SENT7_ID } from "../src/lib/sent7/pieces.ts";
+import { SENT7_ID } from "../src/lib/sent7/pieces.ts";
+import { topicOf, toneOf } from "../src/lib/sent7/words.server.ts";
 
 const [dir, ...flags] = process.argv.slice(2), learn = flags.includes("--learn");
 const rows = JSON.parse(readFileSync(join(dir, learn ? "learn.json" : "judged.json"), "utf8"));

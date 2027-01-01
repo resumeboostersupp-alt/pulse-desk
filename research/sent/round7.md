@@ -61,6 +61,8 @@ The live check gave 201 titles, the newest from 31 December. The counts below we
 
 By source the lot held: Liberty Street 85, Federal Reserve Board speeches 48, Bank for International Settlements 30, ECB blog 15, FEDS Notes 15, ECB press 7. Tone failed in every one. No second try was made.
 
+The failed rules are kept in `src/lib/sent7/words.server.ts` for the record; no page uses them. They were moved there unchanged after the judging, because one pattern would have stopped older iPhones from loading the page.
+
 ## What we expected, and what came
 
 | Expected | Came |
