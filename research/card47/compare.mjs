@@ -24,7 +24,7 @@ export function compare(cases, ours, second, { readerSays, ENDS }) {
     has("if right", m["If you are right"], `you win ${$(s.win)} on top of your ${$(s.cost)}`); has("if wrong", m["If you are wrong"], `you lose ${$(s.cost)}. That is ${s.shares} share`);
     const own = s.side === "yes" ? s.chanceOfYes : 1 - s.chanceOfYes, [a, b] = shares(w.why), need = s.price + s.fee, pays = /pays about ([\d.]+) times/.exec(m["Big payout, small chance"] ?? "");
     if (!near(a, own, 0.051)) say("our chance in words", a, own); if (!near(b, need, 0.051)) say("needed chance in words", b, need); if (own > need && a < b) say("the two chances turned round", [a, b], [own, need]);
-    if (w.why.includes("more likely wrong than right") !== a < 0.5) say("more likely wrong", w.why, own);
+    if (w.why.includes("more likely wrong than right") !== own < 0.5) say("more likely wrong", w.why, own);
     if (Boolean(pays) !== s.bigPayout || (pays && (Number(pays[1]) > 1 / need + 1e-9 || !near(Number(pays[1]), 1 / need, 0.1)))) say("big payout in words", pays?.[1] ?? null, 1 / need);
     const day = ny(s.endsAt, { month: "short", day: "numeric" }); has("day of the end", m["When it is decided"], `${day}, ${clock(s.endsAt)}`); has("good until", m["When we looked"], `good until ${ny(s.goodUntil, { month: "short", day: "numeric" })}, ${clock(s.goodUntil)}`);
     const hour = clock(s.endsAt).replace(":00", ""), short = hour === "12 PM" ? "noon" : hour === "12 AM" ? "midnight" : hour; has("row, the end", x.ends, `${short} ET`);

@@ -7,7 +7,7 @@
 import type { Sql } from "../db.ts";
 import type { HotQuote } from "../bets-board.ts";
 import { hasColumn } from "../game-start.server.ts";
-import { chooseCards, laterState, WHY, type Card, type Why } from "../kpm157/card.ts";
+import { atQuote, chooseCards, laterState, WHY, type Card, type Why } from "../kpm157/card.ts";
 import { LINE_KIND } from "../kpm157/kinds.ts";
 import { cardRow } from "../kpm157/shown.ts";
 import { cardSwitch, differs, endings, kv, PICTURE_KEY, PICTURE_OLD_MIN, put, shownBefore, soFar, writeShown } from "../kpm157/store.server.ts";
@@ -85,9 +85,9 @@ export async function makeLineCards(sql: Sql, now = Date.now(), opts: { dry?: bo
   const keys = new Set(shown.map((x) => x.key)), before = [...(old?.cards ?? []), ...(old?.past ?? [])].filter((x, i, a) => !keys.has(x.key) && now - Date.parse(x.firstAt ?? x.priceAt) < PAST_H * HOUR && a.findIndex((y) => y.key === x.key) === i);
   const ends = await endings(sql, before, now, { on: LINE_JUDGE.on, id: LINE_CARDS_ID, parts: 2 });
   // A card outlives the run that made it by at most 40 minutes of its line; without a newer line the last price alone can end it.
-  const later = before.map((x) => { const was = laterState({ ...x, state: "PRACTICE ONLY", stateWhy: null }, now, fresh.get(`${x.venue}|${x.id}`) ?? null, LINE_JUDGE.on, ends.free, ends.won.get(x.key) ?? null, make); return isLive(was) && fresh.has(`${x.venue}|${x.id}`) ? { ...was, state: "PASS" as const, stateWhy: "Another card took its place." } : isLive(was) && x.state === "PASS" ? x : was; });
+  const held = new Set(shown.map((x) => x.eventKey)), later = before.map((x) => { const was = laterState({ ...x, state: "PRACTICE ONLY", stateWhy: null }, now, fresh.get(`${x.venue}|${x.id}`) ?? null, LINE_JUDGE.on, ends.free, ends.won.get(x.key) ?? null, make); return isLive(was) && (fresh.has(`${x.venue}|${x.id}`) || held.has(x.eventKey)) ? { ...was, state: "PASS" as const, stateWhy: "Another card took its place." } : isLive(was) && x.state === "PASS" ? x : was; });
   const still = later.filter(isLive);
-  await put(sql, LINE_PICTURE, { v: 1, at: iso(now), cards: [...shown, ...still], past: later.filter((x) => !isLive(x)).slice(0, 10), counts: lines.length || !old ? counts : old.counts, soFar: await soFar(sql, now, "lines") } satisfies LinePicture);
+  await put(sql, LINE_PICTURE, { v: 1, at: iso(now), cards: [...shown, ...still], past: later.filter((x) => !isLive(x)).slice(0, 40), counts: lines.length || !old ? counts : old.counts, soFar: await soFar(sql, now, "lines") } satisfies LinePicture);
   if (lines.length) {
     const t = await kv<Totals>(sql, TOTALS), g = counts.gaps;
     await put(sql, TOTALS, { since: t?.since ?? iso(now), runs: (t?.runs ?? 0) + 1, matched: (t?.matched ?? 0) + counts.matched, games: (t?.games ?? 0) + counts.matchedGames, cards: (t?.cards ?? 0) + counts.written, withPrice: (t?.withPrice ?? 0) + g.withPrice, under15: (t?.under15 ?? 0) + g.under15, left: sum(g.left, t?.left ?? []), leftAnyAge: sum(g.leftAnyAge, t?.leftAnyAge ?? []) } satisfies Totals);
@@ -114,8 +114,7 @@ export async function lineView(sql: Sql, now: number, older: readonly Card[]): P
     const later = laterState(c, now, null, LINE_JUDGE.on, false, null);
     if (!isLive(later)) return later;
     if (first.has(c.eventKey)) return { ...c, state: "PASS", stateWhy: "Another card took its place." };
-    const q = newest.get(`${c.venue}|${c.id}`), price = q && Date.parse(q.at) > Date.parse(c.priceAt) ? (c.side === "yes" ? q.ask : q.bid == null ? null : 1 - q.bid) : null;
-    return price != null && price > c.limit + 1e-9 ? { ...c, state: "PASS", stateWhy: "The price is now too high." } : c;
+    return atQuote(c, newest.get(`${c.venue}|${c.id}`));
   });
   const past = (p?.past ?? []).map((c): Card => { const x = laterState({ ...c, stateWhy: null }, now, null, LINE_JUDGE.on, false, null); return x.state === "DONE" && c.state !== "DONE" ? x : c; });
   return { cards: all.filter(isLive), past: [...all.filter((c) => !isLive(c)), ...past], why: whyNoLine(p, now), soFar: p?.soFar ?? { cards: 0, games: 0, over: 0 } };

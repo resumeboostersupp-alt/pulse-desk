@@ -186,3 +186,16 @@ test("kpm186: the games whose odds are read soon are kept for the next gap check
   const b = await run();
   assert.deepEqual([a.checked, a.none.thin ?? 0, b.checked, b.none.thin ?? 0], [1, 1, 1, 0]);
 });
+
+test("card47: the first bet leaves the list and another on the same game gets a card: only one stands", async () => {
+  const sql = await ready();
+  await read.readLines(sql, NOW);
+  await cards.makeLineCards(sql, NOW + MIN);
+  const [one] = (await cards.lineView(sql, NOW + 2 * MIN, []))!.cards;
+  await sql.query("delete from bets where venue = $1 and id = $2", [one.venue, one.id]);
+  await cards.makeLineCards(sql, NOW + 5 * MIN);
+  const v = (await cards.lineView(sql, NOW + 6 * MIN, []))!;
+  assert.equal(v.cards.length, 1);
+  assert.notEqual(v.cards[0].key, one.key);
+  assert.deepEqual(v.past.map((x) => [x.key, x.stateWhy]), [[one.key, "Another card took its place."]]);
+});

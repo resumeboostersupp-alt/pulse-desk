@@ -177,6 +177,8 @@ export const PICK_RIGHT = "The pick was right.", PICK_WRONG = "The pick was wron
  * let go of the contract. `won`: the stored result, or null; it is looked at only once that day has come and our own judge has read.
  */
 export function laterState(c: Card, now: number, fresh: CardIn | null, resultOn: string, free: boolean, won: boolean | null, make: Maker = cardOf): Card {
+  // card47: a game that starts later than we first read goes by its new times, where the question still stands.
+  if (fresh) c = { ...c, startsAt: fresh.startsAt ?? c.startsAt, endsAt: fresh.endsAt ?? c.endsAt };
   const as = (state: State, stateWhy: string): Card => ({ ...c, state, stateWhy });
   const end = time(c.endsAt), start = time(c.startsAt), live = openKind(c.kind)?.live === true;
   if (end != null && now >= end) {
@@ -192,6 +194,13 @@ export function laterState(c: Card, now: number, fresh: CardIn | null, resultOn:
   }
   if (now >= Date.parse(c.goodUntil)) return as("PASS", live ? "The score may have changed since." : "The price we hold is too old.");
   return c;
+}
+/** card47: a card beside a newer stored quote: it can only turn to PASS, for a price above the limit or when nobody sells this side any more. */
+export function atQuote(c: Card, q: { at: string; bid: number | null; ask: number | null } | undefined): Card {
+  if (!q || !(Date.parse(q.at) > Date.parse(c.priceAt))) return c;
+  const price = c.side === "yes" ? q.ask : q.bid == null ? null : 1 - q.bid;
+  if (price == null || !(price > 0) || price >= 1) return { ...c, state: "PASS", stateWhy: WHY.noPrice };
+  return price > c.limit + EPS ? { ...c, state: "PASS", stateWhy: "The price is now too high." } : c;
 }
 /** card47: a card shown before is told of until a day after its own end, however long before that it was first shown. */
 export const stillTold = (c: Pick<Card, "firstAt" | "priceAt" | "endsAt">, now: number, hours = 36): boolean => now < Math.max(Date.parse(c.firstAt ?? c.priceAt) + hours * 60 * MIN, (time(c.endsAt) ?? 0) + 24 * 60 * MIN);
