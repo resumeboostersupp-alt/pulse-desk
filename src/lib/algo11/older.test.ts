@@ -199,7 +199,7 @@ test("the night's block: only looks a week away or open early are counted, a due
     return { r, b: row.b };
   };
   const quiet = await block("2027-01-03");
-  assert.deepEqual([quiet.b.looks.length, quiet.b.self], [14 + 32 + 1 + 7 + 5, []], JSON.stringify(quiet.r)) /* the 32: the parts of algo23's seven judges, which can open early; the 1: the count of wx2; the 7: audit36's, which can open at a count; the 5: audit37's, the same */;
+  assert.deepEqual([quiet.b.looks.length, quiet.b.self], [14 + 32 + 1 + 7 + 5 + 1, []], JSON.stringify(quiet.r)) /* the 32: the parts of algo23's seven judges, which can open early; the 1: the count of wx2; the 7: audit36's, which can open at a count; the 5: audit37's, the same; the last 1: audit38's, which opens when the record it stands beside is judged */;
   const day = await block("2027-02-15");
   const mine = day.b.looks.find((l) => l.registerId === s.id)!;
   assert.deepEqual([mine.kept, day.b.self.some((n) => n.kind === "attention" && n.look.startsWith(s.id))], [{ date: "2027-02-15", rows: 396 }, true]);
