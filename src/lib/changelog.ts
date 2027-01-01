@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "What central banks said, by market",
+    changes: [
+      { kind: "feature", text: "The Sentiment tab can now show what central banks said about each currency in the last 30 days: how many speeches and articles, how old, from whom, with links, and how the price moved before. You no longer have to search each bank's site." },
+      { kind: "data", text: "We can now read each month how factory and service managers in the euro area say business is going, and whether that is unusual for the past ten years." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "Polymarket's point spreads, read right",
     changes: [
       { kind: "data", text: "We can now tell which team a Polymarket point spread belongs to, from the bet's own rule. In the copies we checked it worked for 274 of 276 spreads. No pick or test uses this yet." },
