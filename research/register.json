@@ -22973,6 +22973,36 @@
       "storage": "No table. One small stored value, and up to about 2 MB a month more in two tables that exist.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm185-polymarket-spreads-counted'.",
       "entered": "2026-12-31 (New York) by the kpm185 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-kpm185-real-sessions-around-a-closed-day",
+      "registered": "2026-12-31",
+      "registeredAt": "2027-01-01T03:08Z",
+      "family": "kpm185-2026-12-31",
+      "strategyMap": "described",
+      "planItem": "kpm185 part 2. The owner said yes in chat on 2026-12-31 (evening, New York) to the two cases audit37 left open. Entered alone in its commit with its test-ledger row, before the code.",
+      "claim": "Descriptive only, with no pass or fail. When the exchange is shut without warning (a day of mourning, a storm): (a) the strict BUY's record with stopped companies left in grades on the next real session if its planned last day was shut, as the strict record itself does; (b) a weekly stock range row counts its 5 and its 20 sessions over the days the exchange really traded, so a closed day in their middle no longer drops every stock of that week.",
+      "expected": "Written first. (1) No row stored today and no planned day changes: a day moves only if a day on the list of unplanned closed days falls inside a row's sessions, and none does so far. (2) It may never be used: since 2000 the exchange was shut without warning on 10 weekdays, in 6 years. (3) Where only the last day is shut, (b) gives the same day as audit37's rule.",
+      "amends": [
+        "2026-12-28-buys8-strict-buy-stopped-forward: the day 20 sessions on",
+        "2026-12-12-m5-shown-ranges-forward: models (4) and (5), the weekly stock row only",
+        "2026-12-12-m5-conformal-stocks-forward and 2026-12-13-m5-drawer-horizons-forward: graded from that same row",
+        "2026-12-31-audit37-due-on-an-unplanned-closed-day: its 'notCovered', for these two cases"
+      ],
+      "seenBefore": "The code of both records. No graded row, price or result was read for this entry.",
+      "rule": [
+        "Closed days are those on the typed list (SPECIAL_CLOSURES in src/lib/nyse-calendar.ts).",
+        "(a) The planned day is counted as before, 20 sessions by the yearly calendar. If it is on the list, the first real session after it is used for the names, the comparison stocks and SPY alike.",
+        "(b) The outcome days are the 5th and the 20th session after the row's day on which the exchange really traded.",
+        "(b) If a whole session inside the 20 has no stored price of any stock though the last one has them, and it is not on the list, the row waits and the job's note names the day, so that a person can add it. It waits until 10 sessions after its last day at the most; then it is graded as it was before this entry."
+      ],
+      "notCovered": "A closed day in the middle of the 20 sessions of (a) changes nothing: that record, like the strict record, goes by its planned day. Every other record counts as before.",
+      "unchanged": "Every bar, date, look, verdict and count of those entries; every row already written or graded; every row without a closed day in its sessions. No BUY is changed, hidden or thinned. Nothing more is asked of any outside host.",
+      "check": "On made-up calendars two programs written apart name the days; a month without a closed day is graded the same to the last character as by the code before.",
+      "multipleTesting": "No test, no cell.",
+      "storage": "None.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm185-real-sessions-around-a-closed-day'.",
+      "entered": "2026-12-31 (New York) by the kpm185 builder, alone in its commit."
     }
   ]
 }
