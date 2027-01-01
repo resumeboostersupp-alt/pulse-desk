@@ -20,7 +20,7 @@ const n = process.env.CARD47_PLANT;
 if (n != null) {
   const [, file, from, to] = PLANTS[Number(n)];
   registerHooks({ load(url, ctx, next) { const r = next(url, ctx); if (!url.endsWith(`/src/lib/${file}`)) return r; const s = String(r.source); if (!s.includes(from)) throw new Error(`the place for plant ${n} is not in ${file}`); return { ...r, source: s.replaceAll(from, to) }; } });
-} else {
+} else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const out = process.argv[2], trace = fileURLToPath(new URL("./trace.mjs", import.meta.url)), me = import.meta.url;
   let found = 0;
   for (let i = 0; i < PLANTS.length; i++) {
