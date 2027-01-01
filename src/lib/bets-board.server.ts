@@ -64,6 +64,7 @@ import {
 } from "@/lib/bets-board";
 import type { MoodChipIn } from "@/lib/bet-card";
 import { gapsLongLast, laterClose, longLast, withWaits } from "@/lib/card3/wait";
+import { buysAtSide } from "@/lib/kpm195/words";
 import { oldestRead, tooOldToCompare } from "@/lib/quote-age";
 import { readPairQuotes } from "@/lib/pair-quotes.server";
 import { partShut, shutCounts, shutNow, type ShutWhy } from "@/lib/shut-markets";
@@ -800,7 +801,7 @@ export async function attachQuestionVerdicts(sql: Sql, rows: Array<{ venue: stri
   try {
     const s = await visitorBoard(sql, now);
     const ctx = await verdictContext(sql, now).catch(() => null);
-    const verdicts = boardVerdicts(s, ctx, now);
+    const verdicts = buysAtSide(s.rows, boardVerdicts(s, ctx, now));
     const byEvent = new Map<string, BoardBet[]>();
     const byId = new Map<string, BoardBet>();
     for (const r of s.rows) {
@@ -853,7 +854,7 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
   // bets5: every open market's verdict (one context read per five minutes; pure arithmetic after).
   const ctx = await verdictContext(sql, now).catch(() => null);
   const easy = await import("@/lib/card20/easy.server").then((m) => m.easyOn(sql)).catch(() => false);
-  const verdicts = withWaits(s.rows, boardVerdicts(s, ctx, now), easy);
+  const verdicts = withWaits(s.rows, buysAtSide(s.rows, boardVerdicts(s, ctx, now)), easy);
   const isBuy = (r: BoardBet) => verdicts.get(`${r.venue}|${r.id}`)?.call !== undefined && verdicts.get(`${r.venue}|${r.id}`)?.call !== "NO BET";
   // bets6: the BUY filters (edge size, record), read only with "Bets only".
   const record = boardRecord(ctx, both ? "kalshi" : venue);

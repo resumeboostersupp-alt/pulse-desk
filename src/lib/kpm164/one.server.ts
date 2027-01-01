@@ -65,11 +65,11 @@ export async function addedFor(sql: Sql, part: BestBetsPart, heard: Heard, reads
   // Two listings version 2 put in one row because they rest on one outside figure: the rule check is asked here.
   const across = twins.flatMap((t) => { const l = row.get(t.of)!.leg, o = t.row.leg; return l.venue === o.venue ? [] : [{ t, pair: l.venue === "kalshi" ? { kalshi: l.id, polymarket: o.id } : { kalshi: o.id, polymarket: l.id } }]; });
   const checks = across.length ? await checkPairs(sql, across.map((x) => x.pair), now).catch(() => null) : null;
-  const marks = twins.length ? await import("@/lib/rule-marks.server").then((m) => m.ruleMarks(sql, twins.map((t) => t.row.leg))) : new Map<string, { clash?: string[]; starts?: boolean }>();
+  const marks = twins.length ? await import("@/lib/rule-marks.server").then((m) => m.ruleMarks(sql, twins.map((t) => t.row.leg))) : new Map<string, { clash?: string[]; starts?: boolean; until?: string }>();
   for (const t of twins) {
     const pair = across.find((x) => x.t === t)?.pair, check = pair ? checks?.get(pairId(pair)) : null, one = check?.same === true || check?.points === true, l = row.get(t.of)!.leg;
     const m = marks.get(`${t.row.leg.venue}|${t.row.leg.id}`);
-    added.split.push({ of: t.of, same: one, row: { ...t.row, ...(m?.clash?.length ? { clash: m.clash } : {}), ...(m?.starts ? { starts: [t.row.leg.venue] } : {}) } });
+    added.split.push({ of: t.of, same: one, row: { ...t.row, ...(m?.clash?.length ? { clash: m.clash } : {}), ...(m?.starts ? { starts: [t.row.leg.venue] } : {}), ...(m?.until ? { until: m.until } : {}) } });
     if (pair && one) mate(pair.kalshi, pair.polymarket);
     else added.apart.push({ a: `${l.venue}|${l.id}`, b: `${t.row.leg.venue}|${t.row.leg.id}`, ...(pair ? { easy: easyApart(check?.words ?? ""), full: check?.words ?? "The two listings' rules could not be set side by side just now." } : { easy: SAME_PLACE, full: "Both are on one exchange, and only bets across the two are ever joined." }) });
   }

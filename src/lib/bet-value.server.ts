@@ -6,6 +6,7 @@
 // (kv, never re-run from here), and the price path of the cards on screen from bet_snaps. The bets run copies the
 // stored quotes it has just refreshed into bet_snaps and bet_late (writeValueSnaps); that is the only writer.
 import { longLast, withWaits, type Wait } from "@/lib/card3/wait";
+import { buysAtSide } from "@/lib/kpm195/words";
 import { setFresh } from "@/lib/mispriced";
 import { lockShut } from "@/lib/shut-markets";
 import type { Sql } from "@/lib/db";
@@ -211,7 +212,7 @@ export async function keptLocks(sql: Sql, now = Date.now()): Promise<KeptLock[]>
       const profit = num(r.profit);
       const outlay = num(r.outlay);
       if (profit == null || outlay == null) continue;
-      out.push({ kind: String(r.kind ?? ""), venue: String(r.venue ?? ""), title: String(r.title ?? ""), legs, labels: Array.isArray(r.legs) ? (r.legs as Array<Record<string, unknown>>).map((g) => String(g.label ?? "")) : [], profit, outlay, checkedAt: String(r.checkedAt ?? ""), url: String(r.url ?? ""), rule: num(r.rule), days: num(r.days), cash: num(r.cash), ...(legs.length > 1 && Array.isArray(r.ids) && r.ids.length === legs.length && r.ids.every((x) => typeof x === "string" && x) ? { ids: r.ids as string[] } : {}), ...(r.kind === "cross" && k.split("|").length === 3 ? { pair: { kalshi: k.split("|")[1], polymarket: k.split("|")[2] } } : {}) });
+      out.push({ kind: String(r.kind ?? ""), venue: String(r.venue ?? ""), title: String(r.title ?? ""), legs, labels: Array.isArray(r.legs) ? (r.legs as Array<Record<string, unknown>>).map((g) => String(g.label ?? "")) : [], ...(legs.length && (r.legs as Array<{ side?: unknown }>).every((g) => g.side === "yes" || g.side === "no") ? { sides: (r.legs as Array<{ side: "yes" | "no" }>).map((g) => g.side) } : {}), profit, outlay, checkedAt: String(r.checkedAt ?? ""), url: String(r.url ?? ""), rule: num(r.rule), days: num(r.days), cash: num(r.cash), ...(legs.length > 1 && Array.isArray(r.ids) && r.ids.length === legs.length && r.ids.every((x) => typeof x === "string" && x) ? { ids: r.ids as string[] } : {}), ...(r.kind === "cross" && k.split("|").length === 3 ? { pair: { kalshi: k.split("|")[1], polymarket: k.split("|")[2] } } : {}) });
     }
   }
   const gapsKept = gaps as { cross?: unknown; liveAt?: unknown } | null;
@@ -224,7 +225,7 @@ export async function keptLocks(sql: Sql, now = Date.now()): Promise<KeptLock[]>
     const profit = num(live.walk?.profit) ?? net;
     const outlay = num(live.walk?.outlay) ?? (num(live.yesAsk) ?? 0) + (num(live.noCost) ?? 0) + (num(live.fees) ?? 0);
     const ids = g.ids as { kalshi?: unknown; polymarket?: unknown } | undefined;
-    out.push({ ...(ids?.kalshi && ids?.polymarket ? { pair: { kalshi: String(ids.kalshi), polymarket: String(ids.polymarket) } } : {}), ...(live.cheap === "kalshi" || live.cheap === "polymarket" ? { yesOn: live.cheap } : {}), kind: "cross", venue: "both", title: `${String(g.question ?? "")}${g.outcome ? `: ${String(g.outcome)}` : ""}`, legs: [{ event: String(k?.event ?? ""), url: String(k?.url ?? "") }, { event: String(p?.event ?? ""), url: String(p?.url ?? "") }], profit, outlay, checkedAt: String(gapsKept?.liveAt ?? ""), url: String(k?.url ?? ""), days: num(g.years) != null ? (num(g.years) as number) * 365 : null, cash: num(live.cash) });
+    out.push({ ...(ids?.kalshi && ids?.polymarket ? { pair: { kalshi: String(ids.kalshi), polymarket: String(ids.polymarket) } } : {}), ...(live.cheap === "kalshi" || live.cheap === "polymarket" ? { yesOn: live.cheap, sides: live.cheap === "kalshi" ? ["yes" as const, "no" as const] : ["no" as const, "yes" as const] } : {}), kind: "cross", venue: "both", title: `${String(g.question ?? "")}${g.outcome ? `: ${String(g.outcome)}` : ""}`, legs: [{ event: String(k?.event ?? ""), url: String(k?.url ?? "") }, { event: String(p?.event ?? ""), url: String(p?.url ?? "") }], profit, outlay, checkedAt: String(gapsKept?.liveAt ?? ""), url: String(k?.url ?? ""), days: num(g.years) != null ? (num(g.years) as number) * 365 : null, cash: num(live.cash) });
   }
   const pairs = out.flatMap((l) => (l.pair ? [l.pair] : []));
   if (!pairs.length) return out;
@@ -456,7 +457,7 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timi
   const inCoverage = coverage ? inScope.filter((c) => (coverage === "few" ? n(c) < 3 : n(c) >= 3)) : inScope;
   const sorted = vb.sortCards(filter.view || filter.media || filter.beyond ? inCoverage.filter((c) => vb.passes(stored.get(c.key), filter)) : inCoverage, stored, sort);
   at = Date.now();
-  const verdictOf = cardVerdicts(inScope, rows, withWaits(rows, boardVerdicts(s, ctx, now), easy));
+  const verdictOf = cardVerdicts(inScope, rows, withWaits(rows, buysAtSide(s.rows, boardVerdicts(s, ctx, now)), easy));
   if (timings) timings["verdicts (no query)"] = Date.now() - at;
   const isBuy = (c: { key: string }) => (verdictOf.get(c.key)?.call ?? "NO BET") !== "NO BET";
   const betsOn = q.bets === true;

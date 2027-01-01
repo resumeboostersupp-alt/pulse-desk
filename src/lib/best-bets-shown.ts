@@ -7,6 +7,7 @@
 import { MAX_COMPARE_AGE_MIN, notCompared, quoteMinutes, tooOldToCompare, type QuoteLeg } from "./quote-age.ts";
 import { agoWords, payoff, staleLine, type BestBet, type BestBetsPart, type Leg } from "./best-bets.ts";
 import { isLong, longLast, waitWords, waitWordsEasy, type Wait } from "./card3/wait.ts";
+import { rightWords } from "./kpm195/words.ts";
 import { ORDER_SHARES, realCost, realCostWords } from "./real-cost.ts";
 
 export type AgedRow = { key: string; name: string; label: string; why: string; /** Its exchange said a leg is not trading. */ closed?: boolean };
@@ -100,7 +101,7 @@ export function shownBest(part: BestBetsPart, now: number): ShownBest {
     // A kept set's sentence says when its check ran, in the words of the moment the list was built.
     const was = agoWords(r.leg.ageMin);
     const sentence = r.setLegs.length ? r.reason.sentence.replace(`the regular check read ${was}`, `the regular check read ${agoWords(at.leg.ageMin)}`) : r.reason.sentence;
-    rows.push({ ...at, rank: rows.length + 1, stale: age == null || age > MAX_COMPARE_AGE_MIN, staleLine: staleLine(age, MAX_COMPARE_AGE_MIN), reason: { ...r.reason, sentence } });
+    rows.push(rightWords({ ...at, rank: rows.length + 1, stale: age == null || age > MAX_COMPARE_AGE_MIN, staleLine: staleLine(age, MAX_COMPARE_AGE_MIN), reason: { ...r.reason, sentence } }, now));
   }
   // A set-aside question's ages were taken when the list was built: the time since then is added.
   const since = Math.max(0, quoteMinutes(part.at, now) ?? 0);

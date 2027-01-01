@@ -1,11 +1,11 @@
 // kpm5 item 3: "name and rule differ" (bet-terms.ts clashes) for any listings a page shows, from stored rows only: the
 // marks the market's own line has had since kpm4, for Best bets, the event cards and the Questions list. One read by key.
 import type { Sql } from "./db.ts";
-import { clashes, storedTerms } from "./bet-terms.ts";
+import { clashes, runsTo, storedTerms } from "./bet-terms.ts";
 import { closeIsStart } from "./plain/bet-terms-words.ts";
 
 /** `clash`: where a listing's name and its rule say different things, in whole sentences. `starts`: its stated end is when the event starts (Polymarket's games), not when it ends. */
-export type RuleMark = { clash?: string[]; starts?: true };
+export type RuleMark = { clash?: string[]; starts?: true; /** kpm195: the rule's own last day, where it runs on past the stated end. */ until?: string };
 
 /** The marks of each listing, by "venue|id"; only listings with one. A failed read is an empty map. */
 export async function ruleMarks(sql: Sql, items: ReadonlyArray<{ venue: string; id: string }>): Promise<Map<string, RuleMark>> {
@@ -17,9 +17,10 @@ export async function ruleMarks(sql: Sql, items: ReadonlyArray<{ venue: string; 
     .catch(() => [])) as Array<{ venue: string; id: string; rule: string | null; terms: unknown; event: string; outcome: string | null; closes_at: string | Date | null }>;
   for (const r of rows) {
     const terms = storedTerms(r.venue, r.rule, r.terms);
-    const c = clashes({ event: r.event, outcome: r.outcome ?? "" }, terms);
-    const starts = closeIsStart(r.venue, terms, r.closes_at ? new Date(r.closes_at).toISOString() : null);
-    if (c.length || starts) out.set(`${r.venue}|${r.id}`, { ...(c.length ? { clash: c.map((x) => x.words) } : {}), ...(starts ? { starts: true as const } : {}) });
+    const closesAt = r.closes_at ? new Date(r.closes_at).toISOString() : null;
+    const c = clashes({ event: r.event, outcome: r.outcome ?? "", closesAt }, terms), until = runsTo(terms?.must, closesAt);
+    const starts = closeIsStart(r.venue, terms, closesAt);
+    if (c.length || starts) out.set(`${r.venue}|${r.id}`, { ...(c.length ? { clash: c.map((x) => x.words) } : {}), ...(starts ? { starts: true as const } : {}), ...(until ? { until } : {}) });
   }
   return out;
 }
