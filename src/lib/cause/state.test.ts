@@ -39,9 +39,9 @@ test("the words of a state: a tilt needs every line, and few events are no answe
 test("the page's figures are the study's own, and its words are plain", () => {
   const g = JSON.parse(readFileSync(new URL("../../../research/cause/round9.json", import.meta.url), "utf8")).groups.results, { all, jumpy, line } = W.NEWS_DAYS, z = g.states.jumpy;
   assert.deepEqual([all.days, all.rises, all.falls], [g.all.events, g.all.rises, g.all.falls]); assert.equal(line, S.STATE.jumpy);
-  assert.deepEqual({ ...jumpy }, { days: z.there, rises: z.per1000.rises, risesRange: z.per1000.risesRange, falls: z.per1000.falls, fallsRange: z.per1000.fallsRange }); assert.equal(z.word, "more of both");
-  assert.match(W.resultsWords("ABC", { days: 4, average: 0.123 })!, /^On its last four results days ABC moved 12\.3% on average.*128 brought a rise.*125 a fall.*all stocks it was 42 and 42\.$/);
-  assert.match(W.resultsWords("ABC", { days: 2, average: 0.031 })!, /last two results days ABC moved 3\.1%.*under the 10%.*42 brought a rise.*42 a fall.*128 and 125\.$/);
+  assert.deepEqual({ ...jumpy }, { days: z.there, rises: z.per1000.rises, risesRange: z.per1000.risesRange, falls: z.per1000.falls, fallsRange: z.per1000.fallsRange, likeRises: z.per1000.likeRises, likeFalls: z.per1000.likeFalls }); assert.equal(z.word, "more of both");
+  assert.match(W.resultsWords("ABC", { days: 4, average: 0.123 })!, /^On its last four results days ABC moved 12\.3% on average.*128 brought a rise.*125 a fall.*all stocks it was 42 and 42; for stocks like them in swing, price, past gain and trading, 66 and 61\.$/);
+  assert.match(W.resultsWords("ABC", { days: 2, average: 0.031 })!, /last two results days ABC moved 3\.1%.*under the 10%.*42 brought a rise.*42 a fall.*128 and 125; for stocks like them in swing, price, past gain and trading, 66 and 61\.$/);
   assert.equal(W.resultsWords("ABC", null), null); assert.equal(W.resultsWords("ABC", { days: 1, average: 0.2 }), null);
   for (const t of [W.resultsSmall, W.resultsWords("ABC", { days: 3, average: 0.2 })!]) assert.doesNotMatch(t, /NaN|undefined|Infinity|\bbuy\b|\bsell\b|chance of/i);
 });

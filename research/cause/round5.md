@@ -11,6 +11,8 @@
 
 Companies that have since left the market are missing from every figure. 2023 and 2024 stay closed, also as the past of a 2025 day. Entry: `2026-12-30-cause5-what-the-results-said`, alone in its commit before any price was read beside a feature.
 
+**Corrected 2027-01-01** (`2027-01-01-cause10-sales-pace-in-points`, `round10.md`): the two sides of sales pace were counted on growths in logarithms, not in points. In points, pace alone: 86 rises and 39 falls in 1,000, against 40 and 86. With profit: 106 and 28, against 30 and 98. The pace figures below are the older ones. No conclusion moves.
+
 ## 1. Tried before, not scored again
 
 | Study | What it asked | State |
