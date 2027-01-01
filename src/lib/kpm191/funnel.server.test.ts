@@ -36,6 +36,7 @@ test("the site's pair and the wider one are counted apart, step by step, and not
   assert.equal(r.site.pairs, 1);
   assert.deepEqual(r.site.steps.inOrder, { joined: 1, bothSides: 1, freshTogether: 1, underBeforeFees: 1, underAfterFees: 1, sizeKnownBothSides: 0, accepted: 0 }, "Polymarket's list gives no size");
   assert.equal(r.site.steps.alone.accepted, 1);
+  assert.deepEqual(r.site.acceptedQuestions, { "Who leads?": 1 });
   assert.equal(r.wider.pairs, 1, "the spread kept under the game's own name is left out");
   assert.equal(r.leftOutAsPointSpread, 1);
   assert.deepEqual(r.wider.refusedBecause, { "rules not comparable": 1 });
