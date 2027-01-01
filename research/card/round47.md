@@ -5,7 +5,7 @@
 ## 1. The trace
 
 31 cards made by the site's own code from made-up rows, and 12 rows just outside a limit. Hockey before (10) and during (8), basketball with made-up results (7), coins (6);
-both exchanges, both sides; at the limit, half a cent under it, at 20 cents, at 2 and 15 minutes' edges, 10 and 11 minutes before a start, over New Year, over the clock change, at midnight.
+both exchanges, both sides; at the limit and a cent over it, half a cent under it, at 20 cents, just inside and just outside the ages of price and score, the 10 cent gap, the $25 size, 10 and 11 minutes before a start, 24 hours before, over New Year, on the night the clocks change, at midnight.
 A second program (`research/card47/second.mjs`) was written by another agent from `spec.md` and the rows alone; it was not shown the site's code. `compare.mjs` sets side by side: chance, near end, price, pay up to, shares, cost, win, ends, the coin line,
 and reads the sentences themselves: who wins at each of 72 (hockey), 1,560 (basketball) or 400 (coin) ends, the amounts, the times, the day.
 
