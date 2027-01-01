@@ -94,6 +94,7 @@ test("a card ends 40 minutes after its coin price, when it is too late, and when
 test("the question in plain words, and the clock", () => {
   assert.equal(coinQuestion(madeRead()), "Will Bitcoin be $50,000 or more at 5 p.m. New York time on Monday, January 11?");
   assert.equal(coinQuestion(madeRead({ coin: "ETH", lo: 1600, source: "binance", end: Date.parse("2027-01-11T17:00:00Z") })), "Will Ether be above $1,600 at 12 noon New York time on Monday, January 11?");
+  assert.equal(coinQuestion(madeRead({ end: Date.parse("2030-01-01T05:00:00Z") })), "Will Bitcoin be $50,000 or more at midnight New York time, as Tuesday, January 1, starts?");
   assert.equal(coinQuestion(madeRead({ lo: 45_000, hi: 49_999.99 })), "Will Bitcoin be between $45,000 and $50,000 at 5 p.m. New York time on Monday, January 11?");
   assert.equal(coinQuestion(madeRead({ lo: null, hi: 46_000 })), "Will Bitcoin be below $46,000 at 5 p.m. New York time on Monday, January 11?");
   assert.deepEqual(["2027-01-11T04:59:00Z", "2027-01-11T05:00:00Z"].map((x) => clockWords(Date.parse(x))), ["11:59 p.m.", "midnight"]);

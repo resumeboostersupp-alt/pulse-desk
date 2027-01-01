@@ -26,7 +26,7 @@ export const oneOpen = (c: Card, now: number) => `1 open now. It ${endsIn(c, now
 
 export type LookLine = { state: Card["state"]; pick: string; pay: string; ends: string };
 /** The day of a coin bet is left to the card: the line says how long it still runs. */
-export const lookLine = (c: Card, now: number): LookLine => ({ state: c.state, pick: `Pick ${c.pick}: ${c.what.replace(/ New York time on \w+, \w+ \d+\?$/, "?")}`, pay: `Pay up to ${cents(c.limit)}.`, ends: endsIn(c, now) });
+export const lookLine = (c: Card, now: number): LookLine => ({ state: c.state, pick: `Pick ${c.pick}: ${c.what.replace(/ New York time(?: on \w+, \w+ \d+|, as \w+, \w+ \d+, starts)\?$/, "?")}`, pay: `Pay up to ${cents(c.limit)}.`, ends: endsIn(c, now) });
 export function lookTitle(cards: readonly Pick<Card, "state">[]): string {
   const bets = cards.filter((c) => c.state === "BET").length;
   return `${cards.length} open now${bets && bets < cards.length ? ": BET first, then the soonest to end" : ", the soonest to end first"}`;

@@ -35,6 +35,7 @@ test("when it ends, in words", () => {
 test("a line says the pick, the most to pay and the end; every line is in easy words", () => {
   assert.deepEqual(lookLine(late, T0), { state: "PRACTICE ONLY", pick: "Pick YES: Will the Bears win by 2 goals or more?", pay: "Pay up to 54¢.", ends: "ends in about 4 hours" });
   assert.equal(lookLine({ ...late, what: "Will Ether be above $1,650 at 12 noon New York time on Friday, January 11?" }, T0).pick, "Pick YES: Will Ether be above $1,650 at 12 noon?");
+  assert.equal(lookLine({ ...late, what: "Will Ether be above $1,650 at midnight New York time, as Friday, January 11, starts?" }, T0).pick, "Pick YES: Will Ether be above $1,650 at midnight?");
   for (const line of [ABOUT, lookTitle([late, soon]), lookTitle([bet, late]), oneOpen(late, T0), lookLine(late, T0).pick, lookLine(late, T0).pay, buyWords([{ ...late, boardBuy: true }, { ...soon, boardBuy: true }])!]) assert.deepEqual(hardWords(line, ["Bears", "Foxes", "Seals", "Crows"]), [], line);
 });
 
