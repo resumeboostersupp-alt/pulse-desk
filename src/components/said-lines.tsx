@@ -32,18 +32,7 @@ export function SaidBody({ lines, managers, elsewhere }: { lines: readonly SaidL
       <p className="mt-1 text-xs text-muted">{NO_SIGNAL}</p>
       {lines.length ? <Rows lines={lines} /> : <p className="mt-2">We hold nothing said in the last 30 days.</p>}
       {managers.length > 0 && (
-        <ul className="mt-2 divide-y divide-border border-t border-border">
-          {managers.map((m) => (
-            <li key={m.id} className="py-2" data-managers-line={m.id}>
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <span className="font-medium">{m.said}</span>
-                <span className="text-xs text-muted">{m.age}</span>
-              </div>
-              {m.how && <p className="mt-0.5 text-xs text-muted">{m.how}</p>}
-              {m.before && <p className="mt-0.5 text-xs text-muted">{m.before}</p>}
-            </li>
-          ))}
-        </ul>
+        <div className="mt-2 border-t border-border"><ManagersRows managers={managers} /></div>
       )}
       <Fold summary="How we count, and where this comes from" className="mt-3" inset>
         <div className="space-y-2 text-xs text-muted">
@@ -54,6 +43,28 @@ export function SaidBody({ lines, managers, elsewhere }: { lines: readonly SaidL
       </Fold>
     </section>
   );
+}
+
+function ManagersRows({ managers }: { managers: readonly ManagersLine[] }) {
+  return (
+    <ul className="divide-y divide-border">
+      {managers.map((m) => (
+        <li key={m.id} className="py-2" data-managers-line={m.id}>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <span className="font-medium">{m.said}</span>
+            <span className="text-xs text-muted">{m.age}</span>
+          </div>
+          {m.how && <p className="mt-0.5 text-xs text-muted">{m.how}</p>}
+          {m.before && <p className="mt-0.5 text-xs text-muted">{m.before}</p>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+/** The two managers' lines alone, on the euro's own page (sent8). */
+export function ManagersHere() {
+  const managers = useSaid()?.said?.managers ?? [];
+  return managers.length ? <div><ManagersRows managers={managers} /><p className="mt-1 text-xs text-muted">{MANAGERS_CREDIT}</p></div> : null;
 }
 
 /** On a market's own page: its line, or both sides of a currency pair. */

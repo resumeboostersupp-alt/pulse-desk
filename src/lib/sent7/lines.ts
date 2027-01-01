@@ -92,21 +92,22 @@ export function linesAt(lines: readonly SaidLine[], id: string, kind: string): S
 // ------------------------------------------------------------------ managers in the euro area
 
 export type Sector = "industry" | "services";
-export type ManagersLine = { id: Sector; said: string; how: string; before: string; age: string; step: Step | null };
+export type ManagersLine = { id: Sector; said: string; how: string; before: string; age: string; step: Step | null; /** The last day of the month asked about, and the price move alone (sent8). */ date: string | null; moved: string };
 const WHO: Record<Sector, string> = { industry: "Factory managers in the euro area", services: "Managers of service companies in the euro area" };
 const MONTH = new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" });
 export function managersLine(sector: Sector, r: Reading | null, euro: readonly DayValue[], now: number): ManagersLine {
-  const none = (why: string): ManagersLine => ({ id: sector, said: `${WHO[sector]}: no reading, ${why}.`, how: "", before: "", age: "", step: null });
+  const none = (why: string): ManagersLine => ({ id: sector, said: `${WHO[sector]}: no reading, ${why}.`, how: "", before: "", age: "", step: null, date: null, moved: "" });
   if (!r) return none("because nothing is stored yet");
   const month = MONTH.format(new Date(dayMs(r.date))), ended = daysOld(r.date, now);
   if (ended + Number(r.date.slice(8)) - 1 > RULE.survey.maxAgeDays) return none(`because the last one is from ${month}, which is too old`);
   if (r.place == null) return none("because we do not hold enough past to say what is usual");
+  const moved = moveSaid("The euro", moveBefore(euro, r.date), `the four weeks to the end of ${month}`);
   const step = stepOf(r.place), n = Math.min(99, Math.max(1, Math.round(r.place * 100))), low = n < 50;
   return {
-    id: sector, step,
+    id: sector, step, date: r.date, moved,
     said: step === "usual" ? `${WHO[sector]} are about as hopeful as usual.` : `${WHO[sector]} are ${step} hopeful than usual.`,
     how: `Their answers on how business is going, put together, were ${low ? "less" : "more"} hopeful than in ${low ? 100 - n : n}% of the months of the past ten years. We call only the top and the bottom tenth unusual.`,
-    before: `${moveSaid("The euro", moveBefore(euro, r.date), `the four weeks to the end of ${month}`)} Answers can partly follow prices that have already moved; we have not yet counted how much.`,
+    before: `${moved} Answers can partly follow prices that have already moved; we have not yet counted how much.`,
     age: ended < 1 ? `Asked in ${month}` : `Asked in ${month}, which ended ${ended === 1 ? "1 day" : `${ended} days`} ago`,
   };
 }

@@ -13,6 +13,7 @@ import { toneGate } from "@/lib/sentiment-core/measured";
 import { ReadFailed } from "@/components/ui/states";
 import { SentimentWhere } from "@/components/sentiment-where";
 import { FearLines } from "@/components/fear-lines";
+import { OneReading, useOne } from "@/components/one-reading";
 import { SaidLines } from "@/components/said-lines";
 
 /** sentiment7 (no-lean rule): the line a board row shows in place of its media score when its market's headline matching is under the bar, or null. */
@@ -57,7 +58,7 @@ type Sort = "expert" | "media" | "change" | "coverage";
 const EMPTY_NOTE = "The first daily record is written after the first session close once this update is live (from the Dec 14 session); until then there is nothing to rank.";
 
 export function SentimentBoard({ list, onOpen }: { list: BoardList; onOpen?: (symbol: string, kind: string, name: string) => void }) {
-  const state = useBoard();
+  const state = useBoard(), one = useOne();
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<Sort>("expert");
   const [query, setQuery] = useState("");
@@ -80,10 +81,12 @@ export function SentimentBoard({ list, onOpen }: { list: BoardList; onOpen?: (sy
   }, [state, list, filter, sort, query]);
   // tabs11: the same grey rows as the part's own fallback while the record loads, so the page does not shrink to one
   // line and grow back (equity/sentiment moved 0.41 on 2026-12-20).
-  if (!state) return <PartLoading name="What people are saying" rows={8} />;
-  if (state.unavailable) return <ReadFailed what="What people are saying" detail={state.unavailable} />;
+  // sent8: the short reading stands above the table, so both are awaited: nothing may push the table down later.
+  if (!state || !one) return <PartLoading name="What people are saying" rows={8} />;
+  const top = <OneReading got={one} tab={list} />;
+  if (state.unavailable) return <>{top}<ReadFailed what="What people are saying" detail={state.unavailable} /></>;
   const b = state.board;
-  if (!b) return <p className="text-sm text-muted" data-s3-board-empty>{EMPTY_NOTE}</p>;
+  if (!b) return <>{top}<p className="text-sm text-muted" data-s3-board-empty>{EMPTY_NOTE}</p></>;
   const mediaShown = rows.some((r) => r.mediaShown);
   // tabs8: the record began 2026-12-14, so until one is five sessions old no row has a change; the column (and its
   // sort) is left out then rather than drawn as a dash in every row (the header line already says why).
@@ -101,6 +104,8 @@ export function SentimentBoard({ list, onOpen }: { list: BoardList; onOpen?: (sy
   const quiet = rows.filter(silent);
   const visible = all ? spoken : spoken.slice(0, 100);
   return (
+    <>
+    {top}
     <section className="rounded-xl border border-border bg-surface" data-s3-board={list}>
       <header className="px-4 pt-3">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -197,11 +202,11 @@ export function SentimentBoard({ list, onOpen }: { list: BoardList; onOpen?: (sy
         Stored reads only. Each name's page has the full block: the parts behind the experts' number, the stories behind the media column, and what was looked for. Forward tests, judged once on 2027-06-30: {Object.values(S3_TESTS).join(", ")}.
       </p>
       <div className="px-4 pb-3">
-        <FearLines />
-        <SaidLines />
+        {!one.lines && <><FearLines /><SaidLines /></>}
         <SentimentWhere />
       </div>
     </section>
+    </>
   );
 }
 

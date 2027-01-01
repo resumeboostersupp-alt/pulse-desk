@@ -12,7 +12,7 @@ import { CREDIT, MOVE_SAID, NO_SIGNAL, NOT_HELD, RULE_SAID, TITLE, type Line } f
 const MORE = new Set<Line["kind"]>(["survey", "flows", "swing"]);
 type Got = { lines: Line[] | null; unavailable: string | null };
 
-export function FearLines() {
+function useFear(): Got | null {
   const load = useServerFn(loadFearLines);
   const [got, setGot] = useState<Got | null>(null);
   useEffect(() => {
@@ -20,6 +20,11 @@ export function FearLines() {
     load().then((r) => live && setGot(r)).catch(() => live && setGot(null));
     return () => { live = false; };
   }, [load]);
+  return got;
+}
+
+export function FearLines() {
+  const got = useFear();
   if (got?.unavailable) return <ReadFailed what={TITLE} detail={got.unavailable} />;
   if (!got?.lines) return null;
   return <FearLinesBody lines={got.lines} />;
@@ -48,6 +53,21 @@ export function FearLinesBody({ lines }: { lines: readonly Line[] }) {
         </div>
       </Fold>
     </section>
+  );
+}
+/** The lines of one market alone, for its own page (sent8). */
+export function FearLinesAt({ ids }: { ids: readonly string[] }) {
+  const got = useFear();
+  if (got?.unavailable) return <ReadFailed what={TITLE} detail={got.unavailable} />;
+  const mine = got?.lines?.filter((l) => ids.includes(l.id)) ?? [];
+  return mine.length ? <FearLinesAtBody lines={mine} /> : null;
+}
+export function FearLinesAtBody({ lines }: { lines: readonly Line[] }) {
+  return (
+    <div data-fear-lines-at>
+      <Rows lines={lines} />
+      <p className="mt-1 text-xs text-muted">{RULE_SAID} {MOVE_SAID} {CREDIT}{lines.some((l) => MORE.has(l.kind)) ? ` ${MORE_CREDIT}` : ""}</p>
+    </div>
   );
 }
 function Rows({ lines }: { lines: readonly Line[] }) {
