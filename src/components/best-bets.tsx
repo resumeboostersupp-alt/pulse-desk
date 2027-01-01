@@ -32,6 +32,7 @@ import { faceOf, RECORD_LINE } from "@/lib/kpm164/words";
 import { BEST_BETS_NAME } from "@/lib/card29/owner";
 import { easyFace, easyShort } from "@/lib/card20/best-words";
 import { CALL_OFF_LABEL } from "@/lib/kpm177/label";
+import { VIEW3_LINE } from "@/lib/kpm196/words";
 import { countLine, JUMP_LINE, LOSE_ALL, ORDER_LINE, SHARE_LINE, shortOf } from "@/lib/kpm170/short";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
@@ -328,6 +329,7 @@ export function BestBets({ part: kept }: { part: BestBetsPart | undefined }) {
         <p className={`text-sm font-medium${jargon}`}>{h.line}</p>
         {part.one ? <p className="mt-1 text-sm">Each row is one bet. If both exchanges have it, we show the one that costs less. {JUMP_LINE} {RECORD_LINE}</p> : null}
         {part.view === 2 ? <p className={`mt-1 text-xs text-muted${jargon}`} data-view-two="">Untested. Each outside figure here is the newest one held, set against a price read within the hour; a row without one says so and comes lower. The record below is of the older version, which reads the day&apos;s first figure and is still kept each day.</p> : null}
+        {part.view === 3 ? <p className={`mt-1 text-xs text-muted${jargon}`} data-view-three="">{VIEW3_LINE}</p> : null}
         {part.notCounted?.length ? <p className="mt-1 text-xs text-muted" data-not-counted="">{part.notCounted.length} more {part.notCounted.length === 1 ? "outcome has" : "outcomes have"} only an outside figure we do not count, mostly last trades that can be days old.</p> : null}
         <dl className={`mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5${jargon}`}>
           {tiles.map(([k, n, title]) => (

@@ -70,6 +70,13 @@ jobs:
             "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=outside-view-2-make" || echo 000)
           echo "$(date -u +%H:%M) outside view 2 (HTTP $code): $(jq -r '.note // "no note"' view2.json 2>/dev/null)" | tee -a hot.txt
           case "$code" in 200|409) ;; *) echo "::warning::outside-view-2-make answered HTTP $code (200 or 409 expected)" ;; esac
+          # kpm196: version 3 beside it, from the same stored rows (no exchange is asked; nothing is made while its switch is off).
+          # A bad answer is a warning, not a red run.
+          code=$(curl -sS -o view3.json -w "%{http_code}" --max-time 40 -A "github-actions-outside-view-3" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=outside-view-3-make" || echo 000)
+          echo "$(date -u +%H:%M) outside view 3 (HTTP $code): $(jq -r '.note // "no note"' view3.json 2>/dev/null)" | tee -a hot.txt
+          case "$code" in 200|409) ;; *) echo "::warning::outside-view-3-make answered HTTP $code (200 or 409 expected)" ;; esac
           # bets13: the Kalshi 91-99c maker test's paper-order recorder (stored rows only; no order is ever placed), one
           # call of up to 20 s, after the hot quotes and before grading, so the site's jobs never ask Kalshi at once.
           code=$(curl -sS -o maker.json -w "%{http_code}" --max-time 40 -A "github-actions-bets13-maker" \

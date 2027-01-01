@@ -97,7 +97,7 @@ export async function addedFor(sql: Sql, part: BestBetsPart, heard: Heard, reads
 }
 /** kpm173: the names of the list's Kalshi bets, kept in the same run; a failure there stops nothing. */
 export const keepAllAdded = async (sql: Sql, part: BestBetsPart, added: Added) => { await keepAdded(sql, added); await keepNames(sql, part, added).catch(() => undefined); };
-export const keepAdded = (sql: Sql, added: Added) => sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [ONE_KEY, JSON.stringify(added)]);
+export const keepAdded = (sql: Sql, added: Added, key: string = ONE_KEY) => sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [key, JSON.stringify(added)]);
 
 const kept = new WeakMap<object, { of: string; at: number; p: Promise<Quotes> }>();
 /** The newest prices for a list, read at most once a minute; the ones kept with the list when the read fails or is slow. */
@@ -116,14 +116,14 @@ async function quotesNow(sql: Sql, part: BestBetsPart, added: Added, now: number
 }
 const shutOf = (store: ShutStore) => (l: { venue: VenueId; id: string; quoteAt: string | null }) => shutNow(store, { venue: l.venue, id: l.id, seenAt: l.quoteAt }) != null;
 
-/** The additions, only while the switch is on. Never throws. */
-export async function addedOn(sql: Sql): Promise<Added | null> {
-  const [sw, added] = await Promise.all([readSwitch(sql, ONE_SWITCH_KEY), read<Added>(sql, ONE_KEY)]);
+/** The additions, only while the switch is on; `key`: kpm196 keeps version 3's under its own. Never throws. */
+export async function addedOn(sql: Sql, key: string = ONE_KEY): Promise<Added | null> {
+  const [sw, added] = await Promise.all([readSwitch(sql, ONE_SWITCH_KEY), read<Added>(sql, key)]);
   return sw.on && added?.v === 1 ? withSpare(sql, await withSwitch(sql, added)) : null;
 }
 /** The list as shown: `part` as it came when no additions belong to it, or on any failure. */
 export async function oneShown(sql: Sql, part: BestBetsPart, added: Added | null, store: ShutStore, now = Date.now()): Promise<BestBetsPart> {
-  if (!added || part.view !== 2 || added.of !== part.at) return part;
+  if (!added || part.view == null || added.of !== part.at) return part;
   try {
     return oneList(part, added, await quotesNow(sql, part, added, now), shutOf(store), now).part;
   } catch {

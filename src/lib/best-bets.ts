@@ -423,7 +423,7 @@ export type BestBetsHeader = {
 
 /** One reason's forward record as the page shows it (best-bets-record.ts ReasonRecord, kept loose here so this file imports nothing from it). */
 export type ReasonRecordView = { type: ReasonType; testId: string; state: "collecting" | "passed" | "no edge" | "too few"; judgeOn: string; written: number; first: number; graded: number; voided: number; hits: number; hitRate: number | null; mean: number | null; se: number | null; line: string };
-export type BestBetsPart = { v: 1; /** card20: the easier words, only while their switch is on; no stored list has it. */ easy?: true; /** kpm177: by row key, what each site's rule holds on a call-off, for a row of two bets on two sites; only while its switch is on, on no stored list. */ callOffs?: Record<string, string>; /** kpm156: 2 on a list made on the newest chance and price; absent on version 1's. */ view?: 2; /** kpm156: outcomes whose only outside figure is not counted, and why. */ notCounted?: Array<{ name: string; why: string }>; /** kpm164: when the additions this shown list was made with were worked out; absent on every stored list. */ one?: string; /** kpm5: BEST_ORDER; absent on a list made under the first order. */ order?: number; at: string; rows: BestBet[]; total: number; setAside: SetAside[]; header: BestBetsHeader; note: string | null; records?: ReasonRecordView[]; /** kpm5: kept pairs under $1 that are not lock-ins. Absent on a list kept before it. */ notLockIns?: NotLockIn[]; /** kpm2-b: keys of rows with a leg its exchange has said is not trading, worked out when the page is read; never stored. */ notTrading?: string[] };
+export type BestBetsPart = { v: 1; /** card20: the easier words, only while their switch is on; no stored list has it. */ easy?: true; /** kpm177: by row key, what each site's rule holds on a call-off, for a row of two bets on two sites; only while its switch is on, on no stored list. */ callOffs?: Record<string, string>; /** kpm156: 2 on a list made on the newest chance and price; absent on version 1's. */ /** kpm196: 3 on a list that also reads a source's lowest price as "this or less". */ view?: 2 | 3; /** kpm156: outcomes whose only outside figure is not counted, and why. */ notCounted?: Array<{ name: string; why: string }>; /** kpm164: when the additions this shown list was made with were worked out; absent on every stored list. */ one?: string; /** kpm5: BEST_ORDER; absent on a list made under the first order. */ order?: number; at: string; rows: BestBet[]; total: number; setAside: SetAside[]; header: BestBetsHeader; note: string | null; records?: ReasonRecordView[]; /** kpm5: kept pairs under $1 that are not lock-ins. Absent on a list kept before it. */ notLockIns?: NotLockIn[]; /** kpm2-b: keys of rows with a leg its exchange has said is not trading, worked out when the page is read; never stored. */ notTrading?: string[] };
 
 type Cand = Omit<BestBet, "rank" | "also" | "tested" | "lead"> & { merge: string; contract?: string };
 
@@ -515,9 +515,11 @@ export type BestBetsInput = {
   paths: Paths;
   /** kpm156 (register 2026-12-30-kpm156-outside-view-v2-forward): the rows version 2 counts for an outcome. Absent: version 1, unchanged. */
   newest?: {
-    pick: (rows: ReadonlyArray<OutsideRow>, f: Fact, other: Fact | undefined) => Picked;
+    pick: (rows: ReadonlyArray<OutsideRow>, f: Fact, other: Fact | undefined, points?: readonly PointDiff[]) => Picked;
+    /** kpm196, version 3 only: the view joined from what was picked, each end of a range apart. Absent: the plain view. */
+    join?: (picked: Picked, f: Fact, label: string) => OutsideView & { range?: readonly [number, number] };
     /** Every outcome looked at, with version 1's rows for it: what the forward record is written from. */
-    seen?: (x: { f: Fact; rowsOne: ReadonlyArray<OutsideRow>; picked: Picked; view: OutsideView }) => void;
+    seen?: (x: { f: Fact; rowsOne: ReadonlyArray<OutsideRow>; picked: Picked; view: OutsideView; /** what the quote's age can move */ allow: number }) => void;
     /** kpm164: a listing named in another row (`of`, that row's key), with the row it would have had. Told only: the list is the same with or without it. */
     twin?: (x: { of: string; row: BestBet }) => void;
   };
@@ -602,6 +604,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
   const sameBet = new Map<string, Fact>(); // venue|id -> the same bet on the other venue
   const canon = new Map<string, string>(); // venue|id -> the merge key of its pair
   const badPair = new Set<string>(); // listings whose pair was set aside
+  const pointsAt = new Map<string, readonly PointDiff[]>(); // kpm196: where the two rules of a listing's pair differ
   const cmpOf = new Map<string, Comparable>(); // venue|id -> the rule check of its pair
   // One heading for a question listed on both exchanges: Kalshi's event stands for the pair.
   const headOf = new Map<string, { key: string; title: string }>();
@@ -625,6 +628,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
     }
     sameBet.set(fk(k.venue, k.id), q);
     sameBet.set(fk(q.venue, q.id), k);
+    for (const f of [k, q]) pointsAt.set(fk(f.venue, f.id), p.points ?? []);
     canon.set(fk(k.venue, k.id), `pair|${p.key}`);
     canon.set(fk(q.venue, q.id), `pair|${p.key}`);
     const pairHead = { key: fk(k.venue, k.eventId || k.id), title: k.event };
@@ -770,11 +774,12 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
       if (!f || f.price == null || !twoSided(f)) continue;
       // The other exchange's price counts only when the two listings are the same bet.
       const rows = badPair.has(fk(f.venue, f.id)) || !sameBet.has(fk(f.venue, f.id)) ? o.read.rows.filter((r) => r.kind !== "exchange") : o.read.rows;
-      const picked = input.newest?.pick(rows, f, sameBet.get(fk(f.venue, f.id)));
-      const view: OutsideView = outsideView(f.venue, { id: f.id, label: outcomeLabel(f.event, f.outcome) || f.event, price: f.price, bid: f.bid, ask: f.ask, feeRate: f.feeRate }, { rows: picked?.rows ?? rows, state: o.read.state }, null, now);
+      const joins = input.newest?.join, points = joins ? pointsAt.get(fk(f.venue, f.id)) : undefined;
+      const picked = input.newest?.pick(rows, f, sameBet.get(fk(f.venue, f.id)), points), label = outcomeLabel(f.event, f.outcome) || f.event;
+      const view: OutsideView & { range?: readonly [number, number] } = joins && picked ? joins(picked, f, label) : outsideView(f.venue, { id: f.id, label, price: f.price, bid: f.bid, ask: f.ask, feeRate: f.feeRate }, { rows: picked?.rows ?? rows, state: o.read.state }, null, now);
       viewsRead += 1;
       if (picked) {
-        input.newest!.seen?.({ f, rowsOne: rows, picked, view });
+        input.newest!.seen?.({ f, rowsOne: rows, picked, view, allow: noise(f) });
         if (!picked.rows.length && picked.said.length) notCounted.push({ name: fullName(f.event, f.outcome), why: picked.said.join(" ") });
       }
       if (!view.beyond || view.gap == null || view.cost == null || view.chance == null) continue;
@@ -788,7 +793,8 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
         continue;
       }
       // The best price for that side: the other venue's when it is the same bet and cheaper.
-      const there = sameBet.get(fk(f.venue, f.id));
+      // kpm196: with version 3, a listing whose rule pays on something else is not this bet at another price.
+      const there = points?.some((d) => d.kind === "pays") ? undefined : sameBet.get(fk(f.venue, f.id));
       const thereLeg = there ? legOf(there, side, now) : null;
       const useThere = !!(there && thereLeg && thereLeg.cost < here.cost);
       const leg = useThere ? (thereLeg as Leg) : here;
@@ -814,7 +820,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
         reason: {
           type: "outside-view",
           label: REASON_LABEL["outside-view"],
-          sentence: `${view.n === 1 ? "One outside source puts" : `${view.n} independent outside sources put`} ${side === "yes" ? "Yes" : "No"} at ${pctOf(sideChance)} (${view.sources.map((s) => `${s.name} ${pctOf(side === "yes" ? s.chance : 1 - s.chance)}`).join(", ")}) against ${cents(leg.cost)} here with the fee: ${cents(Math.abs(view.gap))} from the market's ${pctOf(view.market as number)}, more than the cost to act (${cents(view.cost)})${view.spread != null ? `, the sources' own spread (${cents(view.spread)})` : ""} and what the quote's age can move (${cents(allow)}) together.${view.n === 1 ? " It rests on one source." : ""}`,
+          sentence: `${view.n === 1 ? "One outside source puts" : `${view.n} independent outside sources put`} ${side === "yes" ? "Yes" : "No"} at ${view.range ? "no less than " : ""}${pctOf(sideChance)} (${view.sources.map((s) => `${s.name} ${pctOf(side === "yes" ? s.chance : 1 - s.chance)}`).join(", ")}) against ${cents(leg.cost)} here with the fee: ${cents(Math.abs(view.gap))} from the market's ${pctOf(view.market as number)}, more than the cost to act (${cents(view.cost)})${view.spread != null ? `, the sources' own spread (${cents(view.spread)})` : ""} and what the quote's age can move (${cents(allow)}) together.${view.n === 1 ? " It rests on one source." : ""}`,
         },
         wrongIf: `It is wrong if the outside ${view.n === 1 ? "source is" : "sources are"} off and the market is right: whether such a gap says anything the price does not is exactly what its test measures, and it has not been judged. ${view.change}`,
         rules: there && sameBet.has(fk(f.venue, f.id)) ? [ruleSide(f.venue === "kalshi" ? f : there), ruleSide(f.venue === "kalshi" ? there : f)] : [ruleSide(f)],
@@ -971,7 +977,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
     quotesTo: times[times.length - 1] ?? null,
     line: `${counts["lock-in"] === 0 ? "No true lock-in right now" : plural(counts["lock-in"], "true lock-in", "true lock-ins")}; ${plural(counts["outside-view"], "outside-view gap", "outside-view gaps")} beyond cost${noFresh ? ` and ${noFresh} with no fresh chance` : ""} (${viewsRead} outcomes had an outside source); ${plural(counts["model-flag"], "model flag", "model flags")}${leans ? ` and ${plural(leans, "weaker model lean", "weaker model leans")}` : ""}; ${plural(counts["price-saving"], "price saving", "price savings")}; ${plural(counts.divergence, "news-and-price divergence", "news-and-price divergences")}. ${setAside.length} of ${input.pairs.length} matched questions set aside as not the same bet.`,
   };
-  return { v: 1, ...(input.newest ? { view: 2 as const, ...(notCounted.length ? { notCounted } : {}) } : {}), order: BEST_ORDER, at: new Date(now).toISOString(), rows, total: kept.length, setAside: [...setAside].sort((a, b) => (b.pairAfterFees ?? -1) - (a.pairAfterFees ?? -1) || (a.key < b.key ? -1 : 1)), header, note: null, ...(notLockIns.length ? { notLockIns } : {}) };
+  return { v: 1, ...(input.newest ? { view: input.newest.join ? (3 as const) : (2 as const), ...(notCounted.length ? { notCounted } : {}) } : {}), order: BEST_ORDER, at: new Date(now).toISOString(), rows, total: kept.length, setAside: [...setAside].sort((a, b) => (b.pairAfterFees ?? -1) - (a.pairAfterFees ?? -1) || (a.key < b.key ? -1 : 1)), header, note: null, ...(notLockIns.length ? { notLockIns } : {}) };
 }
 
 /** The list's order: the reason, leans under flags, gaps with no fresh chance under the others, then the score. */

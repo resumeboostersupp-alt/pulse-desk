@@ -51,8 +51,20 @@ export type Here = { venue: string; id: string; at: string | null; event: string
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 /** pairPoints names its two sides Kalshi and Polymarket; here they are this exchange and the source. Quoted words stay as they are. */
 const named = (words: string, here: string, source: string) => words.split(/(".*")/).map((t, i) => (i % 2 ? t : t.replace(/Kalshi|Polymarket/g, (w) => (w === "Kalshi" ? here : source)))).join("");
-const YEAR = /\b20\d\d\b/g, MONTH = /\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/gi;
-const setOf = (s: string, re: RegExp) => new Set((s.match(re) ?? []).map((w) => w.slice(0, 4).toLowerCase().replace(/^([a-z]{3}).*/, "$1")));
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+// With its capital: "may" and "march" are also verbs.
+const MONTH = "(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b";
+/** The years and months some words name. "Before 2027" and "before January 2027" end where "in 2026" and "by December" do, so both are taken. */
+export function datesIn(s: string): { years: Set<string>; months: Set<string> } {
+  const years = new Set(s.match(/\b20\d\d\b/g) ?? []), months = new Set([...s.matchAll(new RegExp(`\\b${MONTH}`, "g"))].map((m) => m[1].slice(0, 3)));
+  for (const m of s.matchAll(new RegExp(`\\b(?:before|by) (?:${MONTH}(?: 1(?:st)?\\b)?,? ?)?(20\\d\\d)?`, "gi"))) {
+    const before = /^before/i.test(m[0]) || / 1(?:st)?\b/.test(m[0]), at = m[1] ? MONTHS.findIndex((x) => x.toLowerCase() === m[1].slice(0, 3).toLowerCase()) : -1;
+    if (!before) continue;
+    if (at >= 0) months.add(MONTHS[(at + 11) % 12]);
+    if (m[2] && at <= 0) years.add(String(Number(m[2]) - 1));
+  }
+  return { years, months };
+}
 const apart = (a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size > 0 && b.size > 0 && ![...a].some((x) => b.has(x));
 
 /** One source row against the bet here. `points`: the rule check of the two exchanges' listings, where the row is the other exchange's. */
@@ -65,7 +77,7 @@ export function sameQuestion(r: OutsideRow, here: Here, words: SourceWords, poin
   };
   if (r.kind === "exchange") return points ? judge(points, (w) => w) : { known: "not stored", said: `The two sites' rules are not both stored, so ${name}'s is not shown to be the same question.` };
   const theirs = `${r.question} ${r.pairs.find((p) => p.outcomeId === here.id)?.theirs ?? ""}`, ours = `${here.event} ${here.outcome}`;
-  if (apart(setOf(theirs, YEAR), setOf(`${ours} ${here.rule}`, YEAR)) || apart(setOf(theirs, MONTH), setOf(ours, MONTH))) return { known: "different", said: `Not counted: ${name}'s question names another month or year.` };
+  if (apart(datesIn(theirs).years, datesIn(`${ours} ${here.rule}`).years) || apart(datesIn(theirs).months, datesIn(`${ours} ${here.rule}`).months)) return { known: "different", said: `Not counted: ${name}'s question names another month or year.` };
   const rule = words[r.url]?.rule;
   if (!rule || !here.rule) return { known: "not stored", said: `${rule ? `${site}'s` : `${name}'s`} own rule is not stored. The two questions are worded alike, but that does not show they are the same.` };
   return judge(pairPoints({ text: here.rule, cut: /(?:…|\.\.\.)$/.test(here.rule), event: here.event, outcome: here.outcome }, { text: rule, event: r.question, outcome: theirs.slice(r.question.length + 1) }), (w) => named(w, site, name));
@@ -76,6 +88,7 @@ export function sameQuestion(r: OutsideRow, here: Here, words: SourceWords, poin
 /** Version 2's pick with two ends: `rows` hold each source's low end, `high` its high end. */
 export type Ranged = Picked & { high: OutsideRow[]; known: Record<string, Known> };
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
+const whole = (x: number) => (x < 0.005 ? "under 1%" : x > 0.995 ? "over 99%" : `${Math.round(x * 100)}%`);
 const cent = (x: number) => `${Math.round(x * 1000) / 10}¢`;
 
 export function rangedRows(rows: readonly OutsideRow[], here: Here, other: { price: number | null; at: string | null } | null, n: Newest, words: SourceWords, points?: readonly PointDiff[]): Ranged {
@@ -122,6 +135,6 @@ export function joinView(venue: string, focus: ViewFocus, low: readonly OutsideR
   return {
     ...base, ...both, spread, verdict, beyond: up || down, words: VIEW_WORDS[verdict],
     line: `Outside view of "${focus.label}": between ${pct(range[0])} and ${pct(range[1])} from ${names}, because a source's lowest price means "this or less"; the market says ${pct(m)}. ${VIEW_WORDS[verdict][0].toUpperCase()}${VIEW_WORDS[verdict].slice(1)}.`,
-    change: up || down ? `The gap would be gone if the market moved to within ${cent(bar)} of ${pct(base.chance!)}, or if the outside figures moved toward the price.` : `It would lean only if the market stood more than ${cent(bar)} below ${pct(range[0])} or above ${pct(range[1])}.`,
+    change: up || down ? `It would read "agree" if the market moved to within ${cent(bar)} of ${whole(base.chance!)}, or if the outside figures moved toward the price.` : `It would lean only if the market stood more than ${cent(bar)} below ${pct(range[0])} or above ${pct(range[1])}.`,
   };
 }

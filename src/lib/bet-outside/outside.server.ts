@@ -125,6 +125,8 @@ export async function collectCrowds(sql: Sql, deps: CrowdDeps = {}): Promise<str
         const n = await storeMarkets(sql, markets, now);
         // kpm156: beside it, how each PredictIt figure was made, for version 2 of the outside view. Version 1 does not read it.
         if (due.id === "predictit" && n) await Promise.all([import("../kpm156/predictit-fields.ts"), import("../kpm156/newest.ts")]).then(([m, k]) => kvSet(sql, k.PREDICTIT_KEY, m.fieldsOfFeed(r.json, now))).catch(() => undefined);
+        // kpm196: from the same answer, each question's end dates and both sides of its quotes. No request is added, and no version reads them yet.
+        if (due.id === "predictit" && n) await import("../kpm196/words-kept.ts").then((m) => m.keepPredictItWords(sql, r.json, now)).catch(() => undefined);
         delete held[due.host];
         lists[due.id] = { ...lists[due.id], lastOk: new Date(now).toISOString(), note: `${n} markets`, n };
         note = `${due.id} ${n} markets`;
@@ -281,6 +283,8 @@ export async function matchBetOutside(sql: Sql, deps: CrowdDeps & { deadline?: n
             break;
           }
           const answers = r.status === 200 ? parseManifoldAnswers(r.json) : null;
+          // kpm196: the same answer holds the market's own words on how it ends, kept for version 3's same-question check.
+          if (r.status === 200) await import("../kpm196/words-kept.ts").then((m) => m.keepManifoldWords(sql, r.json, now)).catch(() => undefined);
           // A market with no readable answers is marked read, so it is not asked for again every run.
           await sql.query(`update crowd_markets set answers = $3::jsonb, answers_at = $4::timestamptz where source = 'manifold' and id = $1 and ($2::boolean or answers is null)`, [id, answers != null, JSON.stringify(answers ?? []), new Date(now).toISOString()]);
           read++;

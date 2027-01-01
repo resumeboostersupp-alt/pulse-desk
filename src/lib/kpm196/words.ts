@@ -1,0 +1,2 @@
+// kpm196: version 3's one line on the page, apart so that the page's code does not load the rest. Pure.
+export const VIEW3_LINE = "Untested. An outside source's lowest price means \"this chance or less\", and its highest \"this or more\". So a Yes here must still cost less than the lowest chance the sources can mean, and a No must hold at the highest. A source that asks a different question is not counted; where we do not hold its rules, the row says so. The record below is of an older version.";
