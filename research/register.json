@@ -22821,6 +22821,59 @@
       "kill": "If Deribit refuses or answers with fewer days, the request goes back to 31 days and no other address is tried.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-sent6-options-gauge-year-back'.",
       "entered": "2026-12-31 by the sent6 builder, alone in its commit."
+    },
+    {
+      "id": "2027-01-01-sent7-what-professionals-say",
+      "registered": "2027-01-01",
+      "registeredAt": "2027-01-01T01:18Z",
+      "family": "sent-2026-12-30",
+      "strategyMap": "described",
+      "planItem": "sent7 (owner 2026-12-30: 'Focus more on stock and asset commentary'). Entered alone in its commit with its test-ledger row, before the code, before one title of the lot was read and before the scorer was run on any of them.",
+      "claim": "Descriptive only. What central banks and their economists say, already kept by title, is shown beside the currency or market it is about: how many pieces, how old, by whom, on what, and the price move that came before. And what managers in Europe answer in the European Commission's surveys is laid beside the euro by the rule sent5 uses for a survey. Nothing here is a signal and nothing feeds a BUY, a lean or a score.",
+      "seenBefore": "The code of the readers and of the site's word rules; research/sent/round1.md to round6.md; that the two readers of speeches and articles were switched on on 2026-12-31. No title they keep was read for this entry, no figure of the Commission's surveys was seen, no price was looked at.",
+      "expected": "Written first. (1) The store holds about 100 pieces, two thirds of them speeches from the BIS feed; in the last seven days, a holiday week, under 10. (2) About half come from the Federal Reserve and the euro area's banks; the yen, the pound, the Swiss franc, the Canadian and the Australian dollar have one to five each in 30 days; gold, oil and coins are named in under 5 titles together, single stocks in none. (3) Most titles say what a piece is on, not how the speaker feels: by the labels under 1 in 6 is cautious and under 1 in 10 hopeful. (4) The scorer finds a tone in under 1 title in 8 and has too few cases to pass in any source, so no tone is shown. (5) The topic rule passes for prices and interest rates and for payments and digital money, and is close to the bar for banks and for the economy. (6) Under 1 piece in 10 is a double. (7) Eurostat carries the Commission's surveys monthly, seasonally adjusted, back to the 1980s or 1990s.",
+      "piece": {
+        "what": "A title kept in bank_speeches: a speech (BIS, Federal Reserve Board) or an article by a bank's economists (New York Fed, Federal Reserve Board, ECB). And, of the ECB's own press feed that the news store already keeps, the speeches, interviews and blog posts, known by their address; never its press releases.",
+        "subject": "The currency and interest rates the bank decides on: Federal Reserve Board and the twelve Reserve Banks, the US dollar; the ECB and the national banks of the euro area, the euro; Bank of Japan, the yen; Bank of England, the pound; Swiss National Bank, the franc; Bank of Canada, the Canadian dollar; Reserve Bank of Australia, the Australian dollar. Every other bank is counted in one line, other countries. A title that itself names gold, silver, copper, oil, natural gas, a crop, a coin or the US stock market, by the site's own matcher, is counted there too.",
+        "double": "The same bank and the same title words, after the speaker's name, marks and capitals are taken out, within 45 days: one piece. The earliest day stands. A speech in the Board's feed and in the BIS feed is one.",
+        "time": "By the day it was said or published. A piece is used only from the time we read it. BIS copies come one day to three weeks late, and the page says so.",
+        "window": "Pieces of the last 30 days, with the number of the last 7. None in 30 days: no line.",
+        "names": "The speaker's name is not shown."
+      },
+      "topics": {
+        "classes": {
+          "rates": "prices, inflation, interest rates, the bank's own policy",
+          "economy": "growth, jobs, wages, trade, productivity, housing, public debt",
+          "banks": "banks, credit, markets, financial stability, supervision",
+          "money": "payments, cash, digital money, coins, stablecoins",
+          "other": "everything else, or cannot be told"
+        },
+        "rule": "One class a title, by fixed words on the title alone.",
+        "shown": "A class is named on the page only if it passes the bar; the others are counted together as other subjects."
+      },
+      "tone": {
+        "scorer": "The site's own word rules as they stand (sentiment-core stanceOf, version 3, the table for the market as a whole) on the title alone: negative is called cautious, positive hopeful, neutral neither. Not changed for this round and not mended after it.",
+        "labels": "cautious: the title itself warns, names a danger, a loss or something getting worse. hopeful: it names something getting better, strength or success. neither: it only says what the piece is on, asks without leaning, or cannot be told."
+      },
+      "lot": {
+        "frame": "The titles the same public feeds hand out on the day of this entry to one read each, and, where a feed holds fewer than needed, older titles of the same publisher out of its own open list. Titles lie outside the repository and are deleted when the round is handed over.",
+        "draw": "In the order of the SHA-256 of 'sent7 lot 2027-01-01', the source and the address; doubles out first. Up to 300 titles: the first 200 are judged, the rest are for writing the topic rule. At least 30 from each source where it has them.",
+        "labels": "Given before the topic rule is written and before the scorer is run on any title, by a fresh AI reader that sees the guide and the titles only. Not a person, and called so. A second fresh reader labels the same 200; the agreement is reported and the first label stands. The file's SHA-256 is committed before the judging."
+      },
+      "bar": "Judged once on the 200. Topic, each class: of the titles the rule puts there at least 80 in 100 right, the lower end of the 90% range (Wilson) at least 70, at least 20 cases. Tone: of the titles the scorer calls cautious or hopeful at least 80 in 100 right, lower end at least 70, at least 20 cases, in each source by itself; a source under it shows counts and what the pieces are on, and no tone. No second try in this round.",
+      "survey": {
+        "source": "Eurostat, which the site reads already, if it carries the Commission's monthly business surveys: the balances for industry and for services in the euro area, seasonally adjusted. CC BY 4.0, credit and changes named.",
+        "rule": "sent5's rule for a survey word for word: against the 120 months before, at least 24 of them; 0.90 or higher is more hopeful than usual, 0.10 or lower less; none when the month began more than 75 days ago.",
+        "beside": "The euro's move against the dollar in the four weeks to the end of that month.",
+        "count": "How much of it is only the price move before is not counted in this round, and the line says so."
+      },
+      "beforeMove": "The change in price over the 28 days that end on the day of the newest piece, as sent4. Nothing after it is read.",
+      "forwardTest": "None is opened. No look at any later price is planned.",
+      "unchanged": "Every running entry, record, judge, bar and day; every BUY, lean and score; what the readers keep and for how long.",
+      "multipleTesting": "No test of a strategy, no cell.",
+      "kill": "Any refusal by a source ends it here. If the lines are read as a call to buy or sell by a fresh reader, they stay off.",
+      "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-sent7-what-professionals-say'.",
+      "entered": "2027-01-01 by the sent7 builder, alone in its commit."
     }
   ]
 }
