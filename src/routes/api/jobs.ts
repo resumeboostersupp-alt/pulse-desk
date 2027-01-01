@@ -136,6 +136,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 both sides is counted as that. The switches, the last run and the age of prices as counts. Database window only.
 //   /api/jobs?mode=cents-missing                 kpm189: how many cents the bets with a chance of ours lack for a card, split into the gap between the
 //                                                 prices, the fee, the rule's room, our range and our lead over the price. Means and counts, no switch. Database window only.
+//   /api/jobs?mode=board-asks[-on|-off]           kpm194: the half-hourly run keeps the soonest question's name of seven Kalshi series and asks for their
+//                                                 prices in one request: the switch, the saving by day, and the run's requests by step. Database window only.
 //   /api/jobs?mode=pairs-funnel                  kpm191: pairs of bets on two exchanges, step by step to "under $1 after both fees and for sale", and what
 //                                                 they would leave. Counts and sums of stored rows, no switch, used by nothing. Database window only.
 //   /api/jobs?mode=card-twins                    card12: how many open game bets are one bet on both exchanges, and how many cards had such a twin. Counts only, no switch.
@@ -1609,6 +1611,13 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { centsStatus }] = await Promise.all([import("@/lib/db"), import("@/lib/kpm189/cents.server")]);
             return Response.json(await centsStatus(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "board-asks" || modeArg === "board-asks-on" || modeArg === "board-asks-off") {
+            // kpm194: the switch, and where the half-hourly run's requests to Kalshi went. Stored counts only: no exchange is asked here.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, asks] = await Promise.all([import("@/lib/db"), import("@/lib/kpm194/asks.server")]), sql = await getSql();
+            return Response.json(modeArg === "board-asks" ? await asks.asksStatus(sql) : await asks.setAsks(sql, modeArg === "board-asks-on"), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "pairs-funnel") {
             // kpm191: counts of stored pairs, step by step. Nothing is written, no exchange is asked, no result is read.

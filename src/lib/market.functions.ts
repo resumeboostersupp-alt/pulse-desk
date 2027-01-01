@@ -1412,8 +1412,8 @@ function midPrice(m: KalshiMarket): number | null {
 
 /** Kalshi's open markets for a query; null when the read failed (betsnext2, debugall C1): not the same as none. */
 /** audit18: the same read, throwing its own error, so the board's named reads (board-reads.ts gatherReads) keep why. */
-async function kalshiMarketsOrThrow(query: string): Promise<KalshiMarket[]> {
-  const data = (await getJson(`https://api.elections.kalshi.com/trade-api/v2/markets?limit=200&status=open&${query}`)) as { markets?: KalshiMarket[] };
+async function kalshiMarketsOrThrow(query: string, limit = 200): Promise<KalshiMarket[]> {
+  const data = (await getJson(`https://api.elections.kalshi.com/trade-api/v2/markets?limit=${limit}&status=open&${query}`)) as { markets?: KalshiMarket[] };
   return Array.isArray(data.markets) ? data.markets : [];
 }
 async function kalshiMarketsRead(query: string): Promise<KalshiMarket[] | null> {
@@ -1665,7 +1665,10 @@ async function soonTempEvent(series: string): Promise<string | null> {
   return ids.at(-1) ?? null;
 }
 
-async function climateCards(opts: { temps: boolean } = { temps: true }): Promise<BoardCard[]> {
+/** kpm194: the run's own reader of a series' soonest open question, with fewer requests; null while its switch is off and for every other caller. */
+type Soonest = ((series: string) => Promise<{ event: string | null; markets: KalshiMarket[] }>) | null;
+
+async function climateCards(opts: { temps: boolean } = { temps: true }, soonest: Soonest = null): Promise<BoardCard[]> {
   const out: BoardCard[] = [];
   const temps: Array<[string, number, number, "high" | "low", string, string]> = [
     ["KXHIGHCHI", 41.79, -87.75, "high", "Chicago Midway Airport (MDW), 41.79°N 87.75°W", "KMDW"],
@@ -1700,12 +1703,13 @@ async function climateCards(opts: { temps: boolean } = { temps: true }): Promise
   ];
   for (const [series, place, lat, lon, station] of rains) {
     try {
-      const eventId = (await openEvents(series))[0];
+      const own = await soonest?.(series);
+      const eventId = own ? own.event : (await openEvents(series))[0];
       const span = eventId ? eventMonth(eventId) : null;
       if (!eventId || !span) continue;
       const next = span.month === 12 ? `${span.year + 1}-01-01` : `${span.year}-${String(span.month + 1).padStart(2, "0")}-01`;
       const [markets, soFar, grid] = await Promise.all([
-        kalshiMarkets(`event_ticker=${eventId}`),
+        own?.markets ?? kalshiMarkets(`event_ticker=${eventId}`),
         monthInches(station, span.year, span.month),
         remainingInches(lat, lon, next),
       ]);
@@ -1735,8 +1739,9 @@ async function climateCards(opts: { temps: boolean } = { temps: true }): Promise
     } catch { /* skip */ }
   }
   try {
-    const eventId = (await openEvents("KXGTEMP"))[0];
-    const markets = eventId ? await kalshiMarkets(`event_ticker=${eventId}`) : [];
+    const own = await soonest?.("KXGTEMP");
+    const eventId = own ? own.event : (await openEvents("KXGTEMP"))[0];
+    const markets = own ? own.markets : eventId ? await kalshiMarkets(`event_ticker=${eventId}`) : [];
     const card = eventId ? cardFromMarkets(eventId, "Climate", markets, null) : null;
     if (card && eventId) {
       // models9 (register 2026-12-26-models9-gtemp-ytd-forward): the year so far from the kept NASA GISTEMP months and
@@ -1972,13 +1977,24 @@ export async function buildBoard(opts: { climate: boolean | "no-temps" }): Promi
   return (await buildBoardRead(opts)).cards;
 }
 
+/** kpm194: only the half-hourly run's board reads this way. Any fault here means the board asks as it always did. */
+async function runAsks() {
+  try {
+    const [{ getSql }, { openAsks }] = await Promise.all([import("@/lib/db"), import("@/lib/kpm194/asks.server")]);
+    return await openAsks<KalshiMarket>(await getSql(), { events: openEventsOrThrow, markets: kalshiMarketsOrThrow });
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The board and the Kalshi groups whose read failed (betsnext2, debugall C1): a refused or timed-out read used to come
  * back as "no markets", so the board quietly lost the group and the collector's note could not say why.
  */
 export async function buildBoardRead(opts: { climate: boolean | "no-temps" }): Promise<{ cards: BoardCard[]; unread: string[]; /** audit18: each unread read's own reason. */ unreadWhy: Map<string, string> }> {
   const { gatherReads } = await import("@/lib/board-reads");
-  const cards: BoardCard[] = [...(opts.climate ? await climateCards({ temps: opts.climate === true }) : []), ...(await predictItCards().catch(() => []))];
+  const asks = opts.climate === "no-temps" ? await runAsks() : null, soonest: Soonest = asks && ((series) => asks.soonest(series));
+  const cards: BoardCard[] = [...(opts.climate ? await climateCards({ temps: opts.climate === true }, soonest) : []), ...(await predictItCards().catch(() => []))];
   const macro: Array<[string, string, string | null]> = [
     ["KXFEDDECISION", "Rates", "Crowd price for the next decision. Not a rate path we fit."],
     ["KXCPIYOY", "Inflation", null],
@@ -1989,6 +2005,8 @@ export async function buildBoardRead(opts: { climate: boolean | "no-temps" }): P
     name: group,
     read: async () => {
       // audit18: a failed read throws its own error, kept by gatherReads, so the crowd note can say a wait from a fault.
+      const own = await soonest?.(series);
+      if (own) return [own.event ? cardFromMarkets(own.event, group, own.markets, ours) : null].filter((c) => c != null);
       const events = await openEventsOrThrow(series);
       const eventId = events[0];
       // No open event in the series is an answer: nothing to show, nothing failed.
@@ -1999,6 +2017,7 @@ export async function buildBoardRead(opts: { climate: boolean | "no-temps" }): P
     },
   })));
   for (const [, got] of macroReads.got) cards.push(...got);
+  await asks?.close();
   const [nba, nfl, sportReads] = await Promise.all([
     espnGames("basketball/nba"),
     espnGames("football/nfl"),

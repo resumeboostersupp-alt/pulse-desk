@@ -39,7 +39,18 @@ export function turnFor(host: string, now: number, turns: Map<string, number> = 
  * it has stored, and the queue is not lengthened. Hosts with no plan go at once.
  */
 export async function hostTurn(url: string, maxWaitMs = 6000, share: Share = "other", caller?: Caller): Promise<boolean> {
+  // kpm194: a step that saved requests hands the time back; 0 everywhere else. A refusal met meanwhile is obeyed, as after any wait.
+  const back = LINE_HOSTS.has(hostOf(url)) ? (standsBack?.() ?? 0) : 0;
+  if (back > 0) {
+    await new Promise((resolve) => setTimeout(resolve, back));
+    if (pausedFor(url)) return false;
+  }
   return takeTurn(url, share, maxWaitMs, Date.now(), caller);
+}
+/** kpm194: how long a Kalshi request stands back before it takes its turn, in ms (kpm194/asks.server.ts); none until that is loaded. */
+let standsBack: (() => number) | null = null;
+export function easeWith(fn: typeof standsBack): void {
+  standsBack = fn;
 }
 /** For tests: forget the queue. */
 export function forgetTurns(): void {

@@ -44,7 +44,7 @@ test("Climate: the daily ledger builds the rain and global cards only, and skips
   for (const t of ["KXHIGHCHI-26DEC25-B45.5", "KXLOWTNYC-26DEC25-T30", "KXHIGHTBOS-26DEC25-T40"]) assert.ok(re.test(t), t);
   for (const t of ["KXRAINLAXM-26DEC-2", "KXGTEMP-26-T1.5"]) assert.equal(re.test(t), false, t);
   const market = readFileSync(new URL("../market.functions.ts", import.meta.url), "utf8");
-  assert.match(market, /climateCards\(\{ temps: opts\.climate === true \}\)/);
+  assert.match(market, /climateCards\(\{ temps: opts\.climate === true \}[,)]/);
   assert.match(market, /if \(opts\.temps\) await Promise\.all\(temps\.map/);
   // The board page still builds every Climate card.
   assert.match(market, /buildBoard\(\{ climate: true \}\)/);
