@@ -22821,6 +22821,31 @@
       "kill": "If Deribit refuses or answers with fewer days, the request goes back to 31 days and no other address is tried.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-sent6-options-gauge-year-back'.",
       "entered": "2026-12-31 by the sent6 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-audit37-blend-own-figure-kept-daily",
+      "registered": "2026-12-31",
+      "registeredAt": "2027-01-01T01:30Z",
+      "family": "audit37-2026-12-31",
+      "strategyMap": "described",
+      "planItem": "audit37 item 6(a). The owner said yes in chat on 2026-12-31 (evening, New York). Entered alone in its commit with its test-ledger row, before the code and before any such row exists.",
+      "claim": "Descriptive only, with no pass or fail. From now on the site keeps every day the figure that 2026-12-08-s4-nbm-percentiles is held against: the National Blend of Models' own daily high and low with their spread (TXN and XND of the NBS station bulletin). Until now only the newest copy was kept, so that test could never be judged.",
+      "expected": "Written first. (1) No request is added: the figures come out of the bulletin the site already reads every 6 hours. (2) Nine stations, four figures each (high and low, figure and spread) for the day after the bulletin, and the bulletin's hour: 45 series. Between 9 and 45 new rows a read, about 110 a day, under 1.5 MB a month with their indexes. (3) On most days exactly one bulletin of 13 to 18 UTC is kept for a station, and it is seldom the 13 UTC one itself, because the two readers run on their own clocks. (4) About 270 station-days a month, as the amended entry says, so its 300 per half can be reached by 2027-06-30. Nothing is expected about who wins; that entry's own words stand.",
+      "amends": "2026-12-08-s4-nbm-percentiles: how its baseline is kept, and which bulletin stands in when the same cycle was not read. Nothing else in it.",
+      "seenBefore": "The code of both readers and the register. No stored percentile, no bulletin figure and no settled temperature was read or compared.",
+      "kept": {
+        "series": "nbs:<station>:<high|low>-txn-d1-1d and nbs:<station>:<high|low>-xnd-d1-1d in degrees F; nbs:<station>:cycle-d1-1d, the hours from the bulletin's cycle to 00 UTC of the day it speaks of.",
+        "day": "The day after the cycle in the station's own standard time, the same rule as the percentile rows.",
+        "when": "Only at a read that really reached the host, and only stations whose block came out of that read. A figure the bulletin leaves out is not written and never made zero.",
+        "known": "Known from the moment we read it. Append only: a changed figure is a new row beside the old one. Nothing is filled in for days before the first row."
+      },
+      "pairing": "Fixed now, before the first row. For a station and day: the percentiles as known at 20:30 UTC of the day before (the 13 UTC cycle, when the 6-hourly read ran). The baseline is TXN and max(XND, 1) of the first kept bulletin of that same day whose cycle is 13, 14, 15, 16, 17 or 18 UTC. A later bulletin knows a little more, so the choice can only make it harder for the percentiles. No such bulletin, no TXN or no XND: the station-day is left out and counted. The result on the days with the 13 UTC bulletin alone, and the number of days by hour, are printed beside it with no verdict.",
+      "from": "Station-days count only from the first day both are kept.",
+      "unchanged": "That entry's claim, universe, labels, procedure, pass rule, placebo, kill date (2027-06-30), display words and family step. The site's temperature chances and their formula, which stay as they are until 2027-03-31 at the earliest; the Weather tab; every other record. No new request to any host.",
+      "multipleTesting": "No new cell. Family sources4-2026-12-08 keeps its 6 primaries.",
+      "kill": "If the read no longer gives TXN, nothing is written and no other host or file is tried.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-audit37-blend-own-figure-kept-daily'.",
+      "entered": "2026-12-31 (New York) by the audit37 builder, alone in its commit."
     }
   ]
 }
