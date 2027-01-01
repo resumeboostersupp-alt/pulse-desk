@@ -119,6 +119,7 @@ Storage: one small stored value. About 1.5 to 2 MB a month more for hockey and f
 - Anything on the live database. The round 184 route was not live yet either, so the live share of spreads without a stored rule is not known.
 - The replay takes the second side from the title. The live job uses the stored one.
 - The storage estimate.
+- The full suite with the clock moved ahead: the branch run skips it. The tests of the files touched here were run that way and passed.
 - How New York's two hockey clubs are written in the live list of games. If the place is not "New York", their Polymarket bets are left out, now as before.
 
 ## 8. Owner's decision, with the same date
