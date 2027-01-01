@@ -12,6 +12,7 @@ import { cardRow } from "../kpm157/shown.ts";
 import type { CardsView } from "../kpm157/store.server.ts";
 import { closedCard } from "../kpm157/words.ts";
 import { aliasImports, migratedDb } from "../test-pglite.ts";
+import type { PastPage } from "./keep.server.ts";
 
 aliasImports();
 const keep = await import("./keep.server.ts"), rec = await import("./record.server.ts"), { sectionsOf } = await import("./more.ts");
@@ -89,7 +90,7 @@ test("by kind, by New York day, and page by page without a card twice or left ou
   const seen: string[] = [];
   let after: { at: string; key: string } | null = null, pages = 0;
   for (;;) {
-    const p = (await keep.pastPage(sql, { ...all, after }, T0))!;
+    const p: PastPage = (await keep.pastPage(sql, { ...all, after }, T0))!;
     pages++;
     seen.push(...p.rows.map((r) => r.id));
     if (!p.more) break;

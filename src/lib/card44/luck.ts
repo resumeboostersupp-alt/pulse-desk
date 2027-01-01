@@ -19,7 +19,7 @@ export function luckWords(): string[] {
   const x = weatherLuck();
   return [
     "Very big. A good kind of card can lose for a long time. A bad kind can win for a long time.",
-    `We have past numbers for one kind only: weather long shots. On past days, ${PAST.picks} picks like them won a little money in all. Suppose the new ones are just as good. After 20 cards, you would still have lost money about ${nearest(x.after20)}. After 100 cards, about ${nearest(x.after100)}.`,
+    `We have past numbers for one kind only: weather long shots. On past days, ${PAST.picks} picks like them, taken together, made a little money. Suppose the new ones are just as good. After 20 cards, you would still have lost money about ${nearest(x.after20)}. After 100 cards, about ${nearest(x.after100)}.`,
     "So a few wins or losses tell you almost nothing. For the other kinds we have no such numbers yet.",
   ];
 }

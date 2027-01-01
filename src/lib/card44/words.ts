@@ -7,24 +7,24 @@ import { groupKind, groupOf, type Group } from "./ids.ts";
 import { standing, type Old, type Turn } from "./keep.ts";
 
 export const FIND_TITLE = "Find an old card";
-export const FIND_ABOUT = "Every card we ever showed stays here, the newest first. That includes cards we took back. Each opens as it was first shown. We never change those words.";
+export const FIND_ABOUT = "Our cards stay here, the newest first. Cards we took back stay too. Each opens as it was first shown. We never change those words.";
 export const NONE_KEPT = "No old card yet.", NONE_FOUND = "No card fits. Try another day or another kind.";
 export const NOT_KEPT = "We did not keep this part for this card. We began to keep it later.";
-export const MORE_TITLE = "What stood behind \"Show me more\"";
+export const MORE_TITLE = "The rest of the card, as it was";
 
 const yearClock = (iso: string) => `${new Date(iso).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "long", day: "numeric", year: "numeric" })}, ${new Date(iso).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })}`;
 /** "As shown on January 3, 2027, 6:05 PM (New York)" */
 export const shownAt = (x: Pick<Old, "firstAt">): string => `As shown on ${yearClock(x.firstAt)} (New York)`;
-const NOW: Record<ReturnType<typeof standing>, string> = { open: "Still open when we last looked", back: "Taken back", over: "Time is up" };
+const NOW: Record<ReturnType<typeof standing>, string> = { open: "Still open when we last looked", back: "Taken back", over: "The bet is over" };
 export const standsNow = (x: Pick<Old, "endsAt" | "turns">, now: number): string => NOW[standing(x, now)];
 /** So that nobody takes an old card for a new one. */
 export const oldNote = (x: Pick<Old, "endsAt" | "turns">, now: number): string => (standing(x, now) === "open" ? "These are the first words of this card. Use the card above, not this one: the price may have changed." : "This is an old card. Do not use it now.");
 
 export const CHANGED_TITLE = "What changed later", NO_CHANGE = "Nothing that we saw.";
 export function turnWords(t: Turn): string {
-  if (t.is === "open") return `The card was open at a price of ${cents(t.price)}. It said to pay up to ${cents(t.limit)}.`;
-  if (t.is === "back") return `We took the card back. ${t.why}`;
-  return "The time of the card was up.";
+  if (t.is === "open") return `The card still stood. The price was ${cents(t.price)}. It said to pay up to ${cents(t.limit)}.`;
+  if (t.is === "back") return `We took the card back. We said: "${t.why}"`;
+  return "The bet was over.";
 }
 export const turnClock = (t: Turn): string => clock(t.at).replace(" New York time", "");
 
@@ -42,7 +42,7 @@ export const OWN_100 = "Each kind of card has its own made-up $100. No real mone
 export const ON_THE_DAY_TITLE = "What will you see on that day?";
 export const ON_THE_DAY: readonly string[] = [
   "How much of the $100 is left, and how low it went on the way.",
-  "How the same cards did with $1 on each. That shows if our amounts helped.",
+  "What the same cards would have made with $1 on each of them.",
   "How many cards came true, and how many had to come true to get the money back.",
   "A card that lost by a little still counts as a loss.",
   "Good or bad, we show it.",
@@ -57,7 +57,7 @@ export type RecordLine = { id: Group; name: string; on: string; cards: number; l
 /** For a kind whose day has not come, or whose answer is not written yet: a count and a day. */
 export function waitWords(l: RecordLine): string {
   const n = l.cards === 0 ? "No card yet." : `${l.cards.toLocaleString("en-US")} ${l.cards === 1 ? "card" : "cards"} so far.`;
-  const late = l.late > 0 ? ` ${l.late.toLocaleString("en-US")} of them came too late for this test and will not count.` : "";
+  const late = l.late > 0 ? ` ${l.late.toLocaleString("en-US")} of them came after the last day of this test and will not count.` : "";
   return l.due ? `${n}${late} The day to look was ${dayWords(l.on)}. The answer is not here yet.` : `${n}${late} We look on ${dayWords(l.on)}.`;
 }
 const money = (x: number) => usd(Math.round(Math.abs(x) * 100) / 100);
