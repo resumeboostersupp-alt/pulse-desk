@@ -13,8 +13,8 @@
 // Nothing is ever rewritten; a missed period is not back-filled.
 import { RANGE_MARKETS, seriesFromChart, type Series, type YahooChart } from "./ranges.ts";
 import { fundSeriesFromChart, type FundChart, type FundSeries } from "./stock-ranges-live.ts";
-import { lastClosedSession, nextSession, SPECIAL_CLOSURES } from "./nyse-calendar.ts";
-import { dueDay, noPricesNote } from "./audit37/due-day.ts";
+import { lastClosedSession, nextSession, sessionsBetween, SPECIAL_CLOSURES } from "./nyse-calendar.ts";
+import { LIST_WAIT, noPricesNote, realSessionAfter } from "./audit37/due-day.ts";
 import { parseYahooMonthly, type OwnTarget } from "./price-target.ts";
 import type { FrozenTable } from "./conformal.ts";
 import { ASSETS_FWD_ID, CONFORMAL_FWD_ID, CONFORMAL_STOCK_RULE, conformalGroups, RANGE_KIND, RECORD_RULE, SHOWN_ID, STOCK_DAY_KIND, gradeRange, gradeStockDay, modelRecord, rangeRow, stockDay, type Closes, type Drawer, type ModelRecord, type RangeDetail, type RangeOutcome, type StockDayDetail, type StockDayOutcome, type Tally } from "./range-record.ts";
@@ -236,8 +236,8 @@ export async function gradeStockDays(sql: Sql, now = Date.now(), closed: Readonl
   const shut: string[] = [];
   for (const rec of due) {
     const d = asJson<StockDayDetail>(rec.detail);
-    // audit37: shut without warning on the last day, the row takes the next real session (audit37/due-day.ts).
-    const out5 = sessionsAfter(rec.slot, 5), out20 = dueDay(sessionsAfter(rec.slot, 20), closed);
+    // kpm185 (audit37 before it): a day on the list of closed days is not one of the 5 or 20 sessions (audit37/due-day.ts).
+    const out5 = realSessionAfter(rec.slot, 5, closed), out20 = realSessionAfter(rec.slot, 20, closed);
     const have = await sql<{ n: number }>`select count(*)::int as n from closes_daily where day = ${out20}::date`;
     if ((have[0]?.n ?? 0) < RECORD_RULE.minUniverse) {
       waiting++;
@@ -245,12 +245,20 @@ export async function gradeStockDays(sql: Sql, now = Date.now(), closed: Readonl
       if (!(have[0]?.n ?? 0) && Number(later?.n ?? 0) >= RECORD_RULE.minUniverse) shut.push(out20);
       continue;
     }
+    // kpm185: a session inside the 20 without a single price, and not on the list: a person looks first, for LIST_WAIT sessions at the most.
+    const stored = new Set((await sql<{ day: string }>`select distinct day::text as day from closes_daily where day > ${rec.slot}::date and day < ${out20}::date`).map((r) => r.day));
+    const bare = Array.from({ length: 19 }, (_, i) => realSessionAfter(rec.slot, i + 1, closed)).filter((x) => !stored.has(x));
+    if (bare.length && sessionsBetween(out20, new Date(now).toISOString().slice(0, 10)) <= LIST_WAIT) {
+      waiting++;
+      shut.push(...bare);
+      continue;
+    }
     const series = await closesBetween(sql, rec.slot, out20, d.rows.map((r) => r[0]));
     const out: StockDayOutcome = gradeStockDay(d, series, out5, out20);
     await sql`update estimates set graded_at = now(), hit = null, outcome = ${JSON.stringify(out)}::jsonb where id = ${rec.id} and graded_at is null`;
     graded++;
   }
-  return `stock ranges: graded ${graded}${waiting ? `, ${waiting} waiting for closes` : ""}${shut.map((d) => `; ${noPricesNote(d)}`).join("")}`;
+  return `stock ranges: graded ${graded}${waiting ? `, ${waiting} waiting for closes` : ""}${[...new Set(shut)].map((d) => `; ${noPricesNote(d)}`).join("")}`;
 }
 
 // ------------------------------------------------------------------ 4. the running record

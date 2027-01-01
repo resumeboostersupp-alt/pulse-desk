@@ -4,6 +4,7 @@
 import type { Sql } from "../db.ts";
 import { sessionsBetween } from "../nyse-calendar.ts";
 import { sessionAfter } from "../signals/forward.ts";
+import { dueDay, noPricesNote } from "../audit37/due-day.ts";
 import { S1, STRICT_KIND, type StrictDetail } from "../buys1/strict.ts";
 import type { Window } from "../buys7/accel.ts";
 import * as T from "./strict-stopped.ts";
@@ -30,14 +31,15 @@ export async function twinWindows(sql: Sql, symbols: readonly string[], day: str
   return out;
 }
 
-export async function gradeTwins(sql: Sql, o: { stored: string | null; until: number }): Promise<{ graded: number; waiting: number }> {
+export async function gradeTwins(sql: Sql, o: { stored: string | null; until: number; /** The typed list of unplanned closed days; tests pass their own. */ closed?: ReadonlySet<string> }): Promise<{ graded: number; waiting: number; /** Days later closes have passed and that have none. */ shut?: string[] }> {
   const { spyOn } = await import("../screener-forward.server.ts");
   let graded = 0, waiting = 0;
+  const shut = new Set<string>();
   if (!o.stored) return { graded, waiting };
   const rows = await sql<{ id: number; slot: string }>`select l.id, l.slot::text as slot from estimates l where l.kind = ${STRICT_KIND} and l.subject = 'stocks'
     and not exists (select 1 from estimates g where g.kind = ${T.TWIN_KIND} and g.subject = 'stocks' and g.slot = l.slot) order by l.slot`;
   for (const row of rows) {
-    const day = day10(row.slot), hd = sessionAfter(day, S1.h);
+    const day = day10(row.slot), hd = dueDay(sessionAfter(day, S1.h), o.closed); // kpm185: shut without warning on the last day, the next real session, as in the strict record
     if (hd > o.stored || Date.now() > o.until) { waiting++; continue; }
     const [got] = await sql<{ detail: unknown }>`select detail from estimates where id = ${row.id}`;
     const d = asJson<StrictDetail>(got.detail);
@@ -45,12 +47,12 @@ export async function gradeTwins(sql: Sql, o: { stored: string | null; until: nu
     if (T.twinWaits(T.twinShare(d, hd, windows), sessionsBetween(hd, o.stored))) { waiting++; continue; }
     const spy = await spyOn(sql, [day, hd]);
     const out = T.gradeTwin(d, hd, windows, [spy.get(day) ?? null, spy.get(hd) ?? null]);
-    if (!out) { waiting++; continue; }
+    if (!out) { waiting++; if (hd < o.stored && spy.get(hd) == null) shut.add(hd); continue; }
     await sql`insert into estimates (kind, subject, slot, due_at, graded_at, quoted, outcome, detail)
       values (${T.TWIN_KIND}, 'stocks', ${day}, now(), now(), ${out.rule.n}::float8, ${JSON.stringify(out)}::jsonb, ${JSON.stringify({ registerId: T.TWIN_ID, day })}::jsonb) on conflict (kind, subject, slot) do nothing`;
     graded++;
   }
-  return { graded, waiting };
+  return { graded, waiting, ...(shut.size ? { shut: [...shut] } : {}) };
 }
 
 export async function twinCard(sql: Sql): Promise<T.TwinCard> {
@@ -65,5 +67,5 @@ export async function runTwin(sql: Sql): Promise<string> {
   const g = await gradeTwins(sql, { stored: latest?.day ? day10(latest.day) : null, until: Date.now() + 10_000 });
   const card = await twinCard(sql);
   if (card.graded) await sql`insert into kv (key, value, at) values (${T.TWIN_CARD_KEY}, ${JSON.stringify(card)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
-  return `strict BUY's forward record with stopped companies graded: graded ${g.graded}, waiting ${g.waiting}`;
+  return `strict BUY's forward record with stopped companies graded: graded ${g.graded}, waiting ${g.waiting}${(g.shut ?? []).map((d) => `; ${noPricesNote(d)}`).join("")}`;
 }

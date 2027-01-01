@@ -69,6 +69,25 @@ test("in the store: the strict record's rows stay untouched, the kept closes sta
   assert.doesNotMatch(JSON.stringify(card), /mean|spy|hits/, "no return before a look");
 });
 
+test("shut without warning on the planned last day: the next real session, for the names and SPY alike; once", async () => {
+  const { gradeTwins } = await import("./strict-stopped.server.ts");
+  const run = async (shut: string[], closed: ReadonlySet<string> | undefined, stored: string) => {
+    const sql = await migratedDb(), ds = Array.from({ length: 25 }, (_, i) => (i ? sessionAfter(DAY, i) : DAY)).filter((d) => !shut.includes(d));
+    for (const [i, d] of ds.entries()) await sql`insert into closes_daily (symbol, day, close, adj_factor) values ('SPY', ${d}::date, ${100 + i * 0.1}, 1)`;
+    await writePacks(sql, [{ symbol: "LIVE", pack: { d: ds, c: ds.map((_, i) => 100 + i), v: ds.map(() => 1) } as never, longRead: null, reseed: false }]);
+    await sql`insert into estimates (kind, subject, slot, due_at, graded_at, detail) values (${STRICT_KIND}, 'stocks', ${DAY}, now(), now(), ${JSON.stringify(D(["LIVE"], ["LIVE"]))}::jsonb)`;
+    const o = { stored, until: Date.now() + 600_000, closed }, g = await gradeTwins(sql, o), again = await gradeTwins(sql, o);
+    return { g, again, o: (await sql<{ outcome: T.TwinOutcome }>`select outcome from estimates where kind = ${T.TWIN_KIND}`)[0]?.outcome ?? null };
+  };
+  const late = sessionAfter(H, 4), next = sessionAfter(H, 1), plain = await run([], undefined, late);
+  assert.deepEqual([plain.g, plain.o.horizonDay], [{ graded: 1, waiting: 0 }, H]);
+  for (const closed of [new Set<string>(), new Set([sessionAfter(DAY, 9)]), new Set([next])]) assert.deepEqual((await run([], closed, late)).o, plain.o, "a closed day that is not the last one changes nothing");
+  assert.deepEqual([(await run([H], new Set(), late)).g, (await run([H], new Set([H]), H)).g], [{ graded: 0, waiting: 1, shut: [H] }, { graded: 0, waiting: 1 }], "not on the list, it waits and names the day; on it, it waits for the next one's prices");
+  const moved = await run([H], new Set([H]), late);
+  assert.deepEqual([moved.g, moved.again, moved.o.horizonDay, moved.o.rule.counts["at H"]], [{ graded: 1, waiting: 0 }, { graded: 0, waiting: 0 }, next, 1]);
+  assert.ok(Math.abs(moved.o.rule.mean! - (0.2 - 0.02 - costOf(100))) < 1e-9 && Math.abs(moved.o.spy - 0.02) < 1e-9, "20 real sessions for both");
+});
+
 test("a record's stopped names are counted, with no return; one that left before the list or after the horizon is not", async () => {
   const stopped = [{ page: "BUST", leftOn: "2027-01-08", lastDay: "2027-01-07" }];
   const at = (day: string, kind = "signals1-day") => ({ kind, day, symbol: "BUST" });
