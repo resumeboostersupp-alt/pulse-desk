@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "Five big-move tests get one final answer",
+    changes: [
+      { kind: "data", text: "Five tests of our big-move signals, four on stocks and one on coins, now each get one final answer, at a set count or on a set day." },
+      { kind: "data", text: "We now keep the US weather blend's own daily high and low for nine stations. That lets us judge, next June, whether its detailed chances are better." },
+      { kind: "fix", text: "If the stock exchange shuts without warning, our weekly price ranges and our strict BUY record now use the next trading day. Before, they could have waited for ever." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "How a bet ends, in plain words",
     changes: [
       { kind: "feature", text: "A practice card whose time is up now says what happened to the made-up money, or both sums if the result may not be told yet, and what is left to do." },

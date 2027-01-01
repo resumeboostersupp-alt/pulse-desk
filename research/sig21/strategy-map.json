@@ -1,12 +1,12 @@
 {
- "upTo": "2027-01-01-sent7-what-professionals-say",
- "entries": 857,
+ "upTo": "2026-12-31-audit37-due-on-an-unplanned-closed-day",
+ "entries": 859,
  "strategies": 391,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 19,
-  "described": 124,
+  "described": 126,
   "rule": 214
  },
  "counts": {
