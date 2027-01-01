@@ -7,7 +7,7 @@ import { migratedDb } from "../test-pglite.ts";
 import { sent7Judged } from "./judged-results.ts";
 import { COUNTED, CREDIT, linesAt, managersLine, MANAGERS_CREDIT, moveSaid, NO_SIGNAL, NO_TONE, saidLines, SUBJECTS, TITLE } from "./lines.ts";
 import { dryManagers, MANAGERS_KEY, managersDue, MANAGERS_URL, parseManagers, warmManagers } from "./managers.server.ts";
-import { currencyOf, ecbSaid, onePiece, type Piece } from "./pieces.ts";
+import { currencyOf, ecbSaid, onePiece, withoutSpeaker, type Piece } from "./pieces.ts";
 import { buildSaid, checkSaid, pageSaid } from "./said.server.ts";
 
 const NOW = Date.parse("2026-12-31T17:00:00Z"), DAY = 86_400_000;
@@ -32,12 +32,12 @@ test("sent7: a line says how many, how old, by whom and the move before; nothing
   const rows = [piece("Bank of Japan", "Prices and wages", 5), piece("Bank of Japan", "Our economy", 20), piece("Bank of Japan", "Long ago", 31), piece("Bank of Japan", "Tomorrow", -1), piece("Bank of Chile", "Copper prices", 2)];
   const closes: DayValue[] = [[day(33), 150], [day(5), 165], [day(4), 900]];
   const got = saidLines(rows, (t) => (t.startsWith("Copper") ? ["commodity:HG=F"] : []), (s) => (s.id === "yen" ? closes : []), NOW), yen = got.lines.find((l) => l.id === "yen");
-  assert.equal(yen?.said, "From the banks that set interest rates for the Japanese yen: 2 pieces in the last 30 days, 1 of them in the last 7.");
+  assert.equal(yen?.said, "The Japanese yen: 2 pieces from the Bank of Japan in the last 30 days, 1 of them in the last 7.");
   assert.equal(yen?.by, "Bank of Japan (2)");
   assert.match(yen?.before ?? "", /^The yen fell 9\.1% in the four weeks to December 26, the day of the newest piece\./);
   assert.deepEqual(yen?.titles.map((t) => t.title), ["Prices and wages", "Our economy"]);
   const copper = got.lines.find((l) => l.id === "copper");
-  assert.match(copper?.said ?? "", /^Central banks on copper: 1 piece in the last 30 days, all in the last 7\./);
+  assert.match(copper?.said ?? "", /^Copper: 1 piece from central banks in the last 30 days, all in the last 7\./);
   assert.match(copper?.before ?? "", /no price/);
   assert.equal(got.elsewhere, 1);
   assert.equal(got.lines.length, 2, "a subject with nothing said has no line");
@@ -73,8 +73,8 @@ test("sent7: managers' answers come from the euro area's newest name, and are pl
   assert.equal(parseManagers({ ...table(), size: [2, 2, 1, 2, 130] }), null, "a dimension we did not ask for");
   const line = managersLine("industry", { date: "2026-11-30", place: 0.95, net: null }, [["2026-11-02", 1], ["2026-11-30", 1.1], ["2026-12-01", 9]], NOW);
   assert.equal(line.said, "Factory managers in the euro area are more hopeful than usual.");
-  assert.match(line.how, /higher than in 95 of 100 months/);
-  assert.match(line.before, /^The euro rose 10\.0% in the four weeks to the end of November\. We have not yet counted/);
+  assert.match(line.how, /more hopeful than in 95% of the months/);
+  assert.match(line.before, /^The euro rose 10\.0% in the four weeks to the end of November\. Answers can partly follow/);
   assert.equal(line.age, "Asked in November, which ended 31 days ago");
   assert.match(managersLine("services", { date: "2026-09-30", place: 0.5, net: null }, [], NOW).said, /too old/);
   assert.match(managersLine("services", null, [], NOW).said, /nothing is stored/);
@@ -87,7 +87,7 @@ test("sent7: both switches are off at first; the reader asks nobody until its ow
   await put(piece("European Central Bank", "Gold prices and reserves", 3));
   await put(piece("Federal Reserve Board", "Banks", 4, "fed"));
   const news = (id: string, url: string, title: string) => sql`insert into news_items (id, source, lane, url, title, title_norm, published, fetched, cluster) values (${id}, 'ecb-press', 'regulator', ${url}, ${title}, ${title.toLowerCase()}, ${new Date(NOW - 2 * DAY).toISOString()}::timestamptz, ${new Date(NOW).toISOString()}::timestamptz, ${id})`;
-  await news("a", "https://www.ecb.europa.eu//press/inter/date/2026/html/a.en.html", "An interview");
+  await news("a", "https://www.ecb.europa.eu//press/inter/date/2026/html/a.en.html", "Jane de Vries: An interview");
   await news("b", "https://www.ecb.europa.eu//press/pr/date/2026/html/b.en.html", "A release");
   assert.equal(await pageSaid(sql, NOW), null);
   await warmManagers(sql, { now: NOW, fetch });
@@ -97,6 +97,8 @@ test("sent7: both switches are off at first; the reader asks nobody until its ow
   const off = await buildSaid(sql, NOW);
   assert.deepEqual(off.lines.map((l) => [l.id, l.n30]), [["dollar", 1], ["euro", 2], ["gold", 1]]);
   assert.deepEqual(off.managers, []);
+  assert.ok(off.lines.flatMap((l) => l.titles).some((t) => t.title === "An interview"), "no speaker's name");
+  assert.equal(withoutSpeaker("Inflation: what comes next"), "Inflation: what comes next");
 
   await setSwitch(sql, "managers-survey", true);
   assert.equal(await managersDue(sql, NOW + 60_000), true);
