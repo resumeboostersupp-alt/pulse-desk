@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "How often opposite bets on the two sites cost under a dollar",
+    changes: [
+      { kind: "data", text: "We counted the pairs of bets on two exchanges that cost under $1 together. They leave about 27 cents on $100, and the money is often tied up for over a year. So we make no card for them." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "Why cheap temperature bets looked better than they were",
     changes: [
       { kind: "model", text: "We looked into why our number for cheap temperature bets was twice too high on past days. The forecast was not broken. We had picked the bets where we differed most from the price, and there the price was mostly right. With a stricter rule no bet was left, so nothing changes." },

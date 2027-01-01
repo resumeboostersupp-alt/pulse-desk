@@ -1,13 +1,13 @@
 {
- "upTo": "2027-01-01-kpm190-long-shots-why-read",
- "entries": 867,
+ "upTo": "2027-01-01-kpm191-pairs-funnel",
+ "entries": 868,
  "strategies": 391,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 19,
   "described": 129,
-  "rule": 219
+  "rule": 220
  },
  "counts": {
   "passed": 23,
