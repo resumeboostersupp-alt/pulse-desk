@@ -6,7 +6,7 @@
 import { outsideView, VIEW_WORDS, type OutsideView, type ViewFocus, type ViewVerdict } from "../bet-outside/outside-view.ts";
 import type { OutsideRow } from "../bet-outside/outside-read.ts";
 import { newestRows, type Newest, type Picked, type PredictItField } from "../kpm156/newest.ts";
-import { pairPoints, type PointDiff } from "../pair-points.ts";
+import { pairPoints, pointSide, type PointDiff } from "../pair-points.ts";
 
 export const V3_ID = "2027-01-01-kpm196-outside-view-v3-forward";
 export type Range = readonly [low: number, high: number];
@@ -67,6 +67,7 @@ export function datesIn(s: string): { years: Set<string>; months: Set<string> } 
 }
 const apart = (a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size > 0 && b.size > 0 && ![...a].some((x) => b.has(x));
 
+const side = (rule: string, event: string, outcome: string) => pointSide({ terms: null, closesAt: null, rule, event, outcome });
 /** One source row against the bet here. `points`: the rule check of the two exchanges' listings, where the row is the other exchange's. */
 export function sameQuestion(r: OutsideRow, here: Here, words: SourceWords, points: readonly PointDiff[] | undefined): { known: Known; said: string | null } {
   const name = r.sourceName, site = VENUE[here.venue] ?? here.venue;
@@ -80,7 +81,7 @@ export function sameQuestion(r: OutsideRow, here: Here, words: SourceWords, poin
   if (apart(datesIn(theirs).years, datesIn(`${ours} ${here.rule}`).years) || apart(datesIn(theirs).months, datesIn(`${ours} ${here.rule}`).months)) return { known: "different", said: `Not counted: ${name}'s question names another month or year.` };
   const rule = words[r.url]?.rule;
   if (!rule || !here.rule) return { known: "not stored", said: `${rule ? `${site}'s` : `${name}'s`} own rule is not stored. The two questions are worded alike, but that does not show they are the same.` };
-  return judge(pairPoints({ text: here.rule, cut: /(?:…|\.\.\.)$/.test(here.rule), event: here.event, outcome: here.outcome }, { text: rule, event: r.question, outcome: theirs.slice(r.question.length + 1) }), (w) => named(w, site, name));
+  return judge(pairPoints(side(here.rule, here.event, here.outcome), side(rule, r.question, theirs.slice(r.question.length + 1))), (w) => named(w, site, name));
 }
 
 // ------------------------------------------------------------------ the rows, each end apart
