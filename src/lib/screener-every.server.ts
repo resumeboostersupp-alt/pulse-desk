@@ -787,6 +787,8 @@ export async function buildScreenerRows(sql: Sql, opts: { until: number; deps?: 
     tail += await (await import("./screener-opps.server.ts")).writeOpps(sql, ctx.last, now()).catch((e) => `; opportunities record not written: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"}`);
     // screener4 BEST: the Best buys report card (register 2026-12-21-screener4-best-buys-forward), once a session.
     tail += await (await import("./screener-best.server.ts")).writeBest(sql, ctx.last, now()).catch((e) => `; best buys record not written: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"}`);
+    // proof1: each list of stocks as the pages show it, kept once a session (off until switched on). Last, and only with time left.
+    if (opts.until - now() > 10_000) tail += await import("./proof1/keep.server.ts").then((m) => m.keepNote(sql, now())).catch((e) => `; picks as shown not kept: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"}`);
   }
   s.note = null;
   await kvPut(sql, STATE_KEY, s);

@@ -68,11 +68,11 @@ export type OppsPage = {
   /** buys6: what the list rests on, and its words when it is empty. */
   strictNote?: string; empty?: string;
 };
-/** The page: the first 100 tradable names and the first 40 that are not, in the registered order. */
-export async function opportunitiesPage(sql: Sql, now: number = Date.now()): Promise<OppsPage> {
+/** The page's names in its order, and nothing of how any list did (proof1 keeps the list from here). */
+export async function shownOpps(sql: Sql, now: number = Date.now()) {
   // buys6: the page lists the shown BUYs (the stricter rule); the record below keeps its own registered input. buys9:
   // until the newest close is checked the list stands on the last finished session, each word with its own date.
-  const [{ readStrictDays }, { shownBuysOf }, { emptyLine, listDay, shownNames, strictNote }] = await Promise.all([import("./buys6/shown.server.ts"), import("./buys6/shown-views.ts"), import("./buys6/shown.ts")]);
+  const [{ readStrictDays }, { shownBuysOf }, { listDay, shownNames }] = await Promise.all([import("./buys6/shown.server.ts"), import("./buys6/shown-views.ts"), import("./buys6/shown.ts")]);
   const strict = await readStrictDays(sql), last = listDay(strict, lastClosedSession(now, 15));
   const got = await readOppInputs(sql, last, shownNames(strict, last).map((x) => x.symbol));
   // sig13 (2026-12-25-sig13-blank-check-trust-band): trust-band blank-check listings are not read.
@@ -80,6 +80,11 @@ export async function opportunitiesPage(sql: Sql, now: number = Date.now()): Pro
   // sig7 (2026-12-24-sig7-one-class-per-company): one share class per company, the most liquid kept.
   const one = await (await import("./sig7/one-class.server.ts")).oneClassOf(sql, trust.kept);
   const ranked = rankOpps(one.kept);
+  return { strict, last, got, trust, one, ranked };
+}
+/** The page: the first 100 tradable names and the first 40 that are not, in the registered order. */
+export async function opportunitiesPage(sql: Sql, now: number = Date.now()): Promise<OppsPage> {
+  const [{ strict, last, got, trust, one, ranked }, { emptyLine, strictNote }] = await Promise.all([shownOpps(sql, now), import("./buys6/shown.ts")]);
   const byEvidence: Record<string, number> = {};
   for (const o of ranked) if (o.tradable) byEvidence[String(o.evidence)] = (byEvidence[String(o.evidence)] ?? 0) + 1;
   const [rec] = await sql<{ value: unknown }>`select value from kv where key = ${OPPS_RECORD_KEY}`.catch(() => []);

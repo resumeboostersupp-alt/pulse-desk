@@ -88,11 +88,11 @@ export type BestPage = {
   crowd?: string | null;
 };
 
-/** The page: the first 100 tradable names and the first 40 that are not, in the order. */
-export async function bestPage(sql: Sql, now: number = Date.now()): Promise<BestPage> {
+/** The page's names in its order, and nothing of how any list did (proof1 keeps the list from here). */
+export async function shownBest(sql: Sql, now: number = Date.now()) {
   // buys6: the page lists the shown BUYs (the stricter rule); the record below keeps its own registered input. buys9:
   // until the newest close is checked the list stands on the last finished session, each word with its own date.
-  const [{ readStrictDays }, { shownBuysOf }, { emptyLine, listDay, shownNames, strictNote }, { liveCrowd }, { buyNote, crowdLine }] = await Promise.all([import("./buys6/shown.server.ts"), import("./buys6/shown-views.ts"), import("./buys6/shown.ts"), import("./buys11/crowd.server.ts"), import("./buys11/words.ts")]);
+  const [{ readStrictDays }, { shownBuysOf }, { listDay, shownNames }] = await Promise.all([import("./buys6/shown.server.ts"), import("./buys6/shown-views.ts"), import("./buys6/shown.ts")]);
   const strict = await readStrictDays(sql), last = listDay(strict, lastClosedSession(now, 15));
   const got = await readBestInputs(sql, last, shownNames(strict, last).map((x) => x.symbol));
   // sig13 (2026-12-25-sig13-blank-check-trust-band): trust-band blank-check listings are not read.
@@ -100,6 +100,12 @@ export async function bestPage(sql: Sql, now: number = Date.now()): Promise<Best
   // sig7 (2026-12-24-sig7-one-class-per-company): one share class per company, the most liquid kept.
   const one = await (await import("./sig7/one-class.server.ts")).oneClassOf(sql, trust.kept);
   const ranked = rankBest(one.kept);
+  return { strict, last, got, trust, one, ranked };
+}
+
+/** The page: the first 100 tradable names and the first 40 that are not, in the order. */
+export async function bestPage(sql: Sql, now: number = Date.now()): Promise<BestPage> {
+  const [{ strict, last, got, trust, one, ranked }, { emptyLine, shownNames, strictNote }, { liveCrowd }, { buyNote, crowdLine }] = await Promise.all([shownBest(sql, now), import("./buys6/shown.ts"), import("./buys11/crowd.server.ts"), import("./buys11/words.ts")]);
   const byTier = { a: 0, b: 0, c: 0 };
   for (const b of ranked) byTier[b.tier]++;
   const kv = await sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${[BEST_CARD_KEY, BEST_RULES_KEY]}::text[])`.catch(() => []);
