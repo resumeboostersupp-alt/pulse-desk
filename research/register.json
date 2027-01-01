@@ -23511,6 +23511,83 @@
       "multipleTesting": "No tested part.",
       "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-kpm194-board-asks-once' (descriptive record).",
       "entered": "2027-01-01 (UTC) by the kpm194 builder, alone in its commit."
+    },
+    {
+      "id": "2027-01-01-proof1-what-happened-to-our-picks",
+      "registered": "2027-01-01",
+      "registeredAt": "2027-01-01T13:15Z",
+      "family": "proof-2027-01-01",
+      "strategyMap": "described",
+      "planItem": "proof1 (round 1 of the picks program; owner, 2027-01-01: \"We need to upgrade our tests we also need to know if stocks you suggest have exploded from past recommendations. Do 100 rounds\"). Entered alone in its commit with its test-ledger row, before any code of the round and before any price after a pick was read.",
+      "claim": "Descriptive only, with no pass or fail. What the price of every stock the site suggested did from the first price a person could have got: how many went up a lot, how many went down as much, how many did neither, how many stopped trading, and how often stocks like them that were not suggested did the same on the same days.",
+      "expected": "Written before any price after a pick was read. (1) Most picks do neither: big moves are rare in the stocks we call BUY, which are mostly large and steady, so within 21 sessions fewer than 1 in 50 of those goes up 40% and fewer than 1 in 50 falls as much. (2) The Explosive lists and the lists under $10 have many more big moves, and they go both ways: falls within a quarter of the number of rises either side. They were built to find the size of a move, not its direction. (3) Against like stocks: the Explosive lists a little ahead in both directions, the BUY lists level. (4) Most picks are too early to tell for 63 sessions, and about half for 21. So the honest first answer is likely to be: a few did, about as many fell as hard, and it is too early to say more.",
+      "seenBefore": "Nothing of what follows a pick: no price, no result, no count of a result, by anybody of this round. Read for this entry: the code that writes each list, the register entries of those lists and the marks of the study of big rises. The round before this one that looked at moves of ordinary stock-days (2026-12-30-rise9-before-the-rise) ends on 2026-12-01, before the first of these lists.",
+      "lists": {
+        "shown": "Lists a visitor could see, each under its own name and never added up with another: stock BUY as shown (the older rule until 2026-12-27, the stricter one from 2026-12-28: two lists, not one); Best buys, first ten; Opportunities; Undervalued; Explosive board, all three parts; Explosive, Today's 10; Swing, the top 20; Swing setups; Under $10, Today's 10; Under $10, the setup's top fifth; Model rating; the formula's ten; Buying windows; monthly Picks; monthly Top-ranked stocks.",
+        "background": "Lists kept for a test and not shown as a suggestion: the stricter BUY's own record, the steadier list, the ten fastest growers, the older rule's BUYs and its first ten after 2026-12-27, the rest of the explosive4 scores. Told apart everywhere: a background pick is never called something we suggested.",
+        "notHere": "Kalshi and Polymarket, in any form. Coins, futures and currencies: a later round. A list of stocks to avoid is no suggestion to buy. Lists made again later by today's rules are not picks and are never mixed with these."
+      },
+      "pick": "One stock on one list, counted once for each unbroken stay. The stay starts on the first session the list names it. It ends when five sessions of that list in a row are written without it; for a weekly or monthly list, one. Back after that is a new pick; back sooner is the same one. A session for which the list was not written is no evidence either way and is not counted. A stock already there on the first session kept is counted from that session and marked so. A stock on three lists is a pick on each of them, and one stock in the line that counts stocks.",
+      "start": "The first price a person could have got after it was shown: the opening price of the first session that opens at least 30 minutes after the list was written (2026-12-30-buytest2-bench-check-v2 uses the same step). Where no opening price is held, or the site's own check of opening prices has not passed for that store, the close of that session, and the pick says so. No trade in that session or the five after it: 'could not be bought', counted, neither up nor down. The price on the page when it was shown is kept beside it as it was. Where only a later time of writing is known, the later one is used.",
+      "exploded": {
+        "horizons": "1, 5, 21 and 63 sessions. 21 and 63, and not 20 and 60, because the study of big rises has its lines there. A pick bought at the open has that session as its first; bought at a close, the next.",
+        "up": "A close at or above the first price by: 15% within 1 session, 25% within 5, 40% within 21, 75% within 63. The lines for 1, 21 and 63 are those of 2026-12-30-rise1-big-rises-list; 25% is the Explosive tab's own line and lies between its neighbours.",
+        "down": "The same size the other way: a fall that takes that rise to make good. So 13.0% within 1 session, 20.0% within 5, 28.6% within 21, 42.9% within 63 (1 less 1 / (1 + the line)). A fall of the same number of percent is a far larger loss, and would make falls look rare. The count with the same number of percent is given beside it.",
+        "own": "By the stock's own price, as a person would have felt it, not over SPY as the list of rises is. What the market did is in the like stocks.",
+        "both": "Closes only, so one day is never both. A pick that reached both lines is counted as both, with the one that came first.",
+        "gaveBack": "A pick that went up that far and at the end of the window stands at less than half the line is still counted as up, and also as 'gave it back'.",
+        "bestAndWorst": "The highest and the lowest close since the first price, each with its day; the same close on two days: the earlier day. And where it stands at the newest close."
+      },
+      "corrections": {
+        "splits": "Every price is put on the share count of the first price. A one-day step within 2% of 2, 3, 4, 5, 6, 7, 8, 10, 15, 20, 25, 30, 40 or 50 times, up or down, with no split stored is 'price in doubt': counted on a line of its own, named, and settled by hand from a filing, never dropped.",
+        "payouts": "Added back from their day where they are held; where they are not, the price alone, and the pick says so.",
+        "renames": "A company that changes its ticker stays the same pick under the new one. A ticker taken over by another company ends the pick.",
+        "stopped": "A stock that stops trading stays in, with its last price, on a line of its own beside up or down. Until it is known why it stopped, the count is also given with its value at nothing.",
+        "missingDays": "A day without a close is a day without a close: nothing is filled in. With none on the last day of a window, the next close within five sessions ends it."
+      },
+      "tooEarly": "A pick is in the count of a horizon only when that many sessions are over, whichever way it went. One that has already reached a line is named on its own row as having done so, and waits like the others for the count: else the quick ones would be counted and the quiet ones not.",
+      "likeStocks": "Up to five for each pick, by 2026-12-30-rise2-matched-controls-and-power ('same': sector, dollars traded a day within three times, daily swing within one and a half times), with the price within three times added, chosen from what was known at the last close before the pick was shown. Not a stock that stood on any shown list on that day or in the 20 sessions before. One that is picked later stays in: leaving it out would use what came after. A pick under $5 or under $1 million a day takes its like stocks from names under those lines too. Same first session, same lines, same windows. Given beside every count: in how many of 100 picks it happened, and in how many of 100 for the like stocks. Fewer than three like stocks: the pick is counted, and named as having none.",
+      "neverSaid": "No pass or fail word. No average return, and no average against the market or the like stocks, for a list whose test is still open. No 'we knew': a pick that exploded is a pick that exploded. Rises never without falls beside them, in the same size of letters.",
+      "openTests": {
+        "touched": [
+          "2026-12-14-signals1-indicator-rule-forward",
+          "2026-12-20-screener2-wide-indicator-forward",
+          "2026-12-22-ratings4-buy-challengers-forward",
+          "2026-12-20-screener3-opportunities-forward",
+          "2026-12-21-screener4-best-buys-forward",
+          "2026-12-21-signals1-best-buys-formula-challenger",
+          "2026-12-27-buys1-strict-buy-forward",
+          "2026-12-28-buys13-steady-buy-forward",
+          "2026-12-28-buys7-ten-fastest-forward-60",
+          "2026-12-28-buys7-ten-fastest-forward-120",
+          "2026-12-08-explosive-board-forward-v2",
+          "2026-12-12-explosive-top10-forward",
+          "2026-12-08-explosive4-forward",
+          "2026-12-08-explosive4-implied-forward",
+          "2026-12-13-explosive-fuel-spark-forward",
+          "2026-12-14-explosive-closes-only",
+          "2026-12-08-swing-setups-forward",
+          "2026-12-08-sw2-ensemble-forward",
+          "2026-12-12-sw2-ensemble-forward-v2",
+          "2026-12-13-under10-setup-forward",
+          "2026-12-02-cheap-growth-forward",
+          "2026-12-14-learn1-wl-model-forward",
+          "2026-12-14-value1-value-score-forward",
+          "2026-12-07-buying-windows-forward",
+          "2026-12-07-buying-windows-tiers-forward",
+          "2026-12-08-picks-movers-forward",
+          "2026-12-08-picks-stocks-monthly-forward"
+        ],
+        "said": "What single picks did is part of what these tests will be judged on, so telling it is an early look at part of their answers. The owner asked for it. Closest are the three that ask how often big moves come: the Explosive board, its ten and its chances.",
+        "unchanged": "No rule, bar, day, list, row, grader or judge of any of them changes, and none is read by this work. Their verdicts are worked out by fixed code on their own days. No BUY rule is changed because of what this shows before the test of that rule has been judged. No BUY is hidden, thinned, renamed or moved."
+      },
+      "order": "This round reads no price after a pick: it maps the lists, counts the picks, keeps new ones as shown, and proves the sums on made-up prices. The next round reads the prices once both programs agree on the made-up ones.",
+      "secondImplementation": "Two programs, the second written from research/proof/rules.md alone. Every difference is explained or nothing is shown.",
+      "limits": "A few weeks of one market. Picks of one day move together, so 200 picks are far fewer than 200 separate cases. What was on the page before a list was first kept is not known, and is named in the round's note.",
+      "kill": "The marks, the start and the rule for a stay are fixed here. A change is a new entry, and says what had been seen by then.",
+      "multipleTesting": "No test, no cell.",
+      "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-proof1-what-happened-to-our-picks' (descriptive record).",
+      "entered": "2027-01-01 (UTC) by the proof1 builder, alone in its commit."
     }
   ]
 }
