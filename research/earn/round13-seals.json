@@ -6,5 +6,14 @@
   "src/lib/trends/who-names.ts": "18987eb6bff26d1d3212b09aeaa48ee1176e58f7a8a680c6fd6871b3ff7b52c9",
   "scripts/earn13-names.mjs": "b8ee9d8545fd478b6a20aef6c6a29fbf942434ff734845eef3a9a29acad67b4d",
   "scripts/earn11-signs.mjs": "55825043fd4eac87233bf9c05d2fa39fe82f2e86eb4d0103014f87ee5da3fede"
+ },
+ "kept": {
+  "sealed": "2027-01-01T02:47:47.508Z",
+  "lot": "14d7400b082690d6810bc44bdaa2717dbdc559160a20a599148e7f3a9fcc8f5c",
+  "labels": {
+   "a.txt": "2f3095b57d478a34c812b074d47dec6a9040998ebb89ff3bfe9f4357a1e8f2bf",
+   "b.txt": "25d0aecbd1db3949f38dcce24527398f829c8ee8459a12cb9490dea72196f244",
+   "c.txt": "3a1cbb6cb99ada54d5a761b6b0567e907fcbb7ca2b07c197bc36d81d840cda5f"
+  }
  }
 }
