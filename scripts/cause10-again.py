@@ -110,7 +110,7 @@ def features(r, b, F, splits, way):
     rel = [x for x in pr.get(s, []) if eve < x[0] < close]
     if rel:
         x = rel[-1]
-        g = x[1]
+        g = x[1]; r["when"] = "in the session" if x[0] >= day.replace(hour=9, minute=30) else "before the open"
         if g is not None: out["raised"] = 1 if g == "RAISED" else -1 if g != "CUT" else 0
         old = [y for y in pr[s] if y[0] <= eve and 60 <= (day - y[0]).days <= 200 and not closed(str(y[0])[:10])]
         if num(x[2]) and old and num(old[-1][2]): out["tone"] = side(x[2] - old[-1][2] >= .15, x[2] - old[-1][2] <= -.15)
@@ -382,7 +382,47 @@ def moves(listdir, events, extras, drugs, outfile):
     json.dump(out, open(outfile, "w"), indent=1); print(json.dumps(out, indent=1))
 
 
+def traps(work, outfile):
+    """One count for each of the program's traps, on the days of the rounds (the way "points")."""
+    import random
+    rows = pickle.load(open(f"{work}/told-points.pkl", "rb")); out = {}; big = [r for r in rows if abs(r["m"]) >= BIG]; jumpy = [r for r in rows if r["jumpy"] is not None and r["jumpy"] >= .1]
+    at_open = lambda v: round(100 * sum(math.log1p(r["open"]) / math.log1p(r["m"]) for r in v) / len(v), 1) if v else None
+    share = lambda v: round(100 * sum(r["m"] > 0 for r in v) / len(v), 1) if v else None
+    gap = lambda v, k: [len([r for r in v if r["f"].get(k) == 1]), share([r for r in v if r["f"].get(k) == 1]), len([r for r in v if r["f"].get(k) == -1]), share([r for r in v if r["f"].get(k) == -1])]
+    seen = [r for r in rows if "when" in r]; w = {}
+    for k in ("before the open", "in the session"):
+        v = [r for r in seen if r["when"] == k]; b2 = [r for r in v if abs(r["m"]) >= BIG and r["open"] is not None]
+        w[k] = {**count(v), "of its big moves, there at the open (mean share)": at_open(b2), "half or more there at the open": sum(math.log1p(r["open"]) / math.log1p(r["m"]) >= .5 for r in b2), "of": len(b2), "raised: big moves, share that rose; the other side": gap(b2, "raised"), "tone": gap(b2, "tone")}
+    out["release before or in the session"] = w
+    def many(v):
+        c = Counter(r["s"] for r in v); n = len(v); top = sum(x for _, x in c.most_common(50)); return {"days": n, "stocks": len(c), "on the 50 stocks with most": top, "once only": sum(x == 1 for x in c.values())}
+    out["one stock many times"] = {"all": many(rows), "big": many(big), "jumpy": many(jumpy), "jumpy and big": many([r for r in jumpy if abs(r["m"]) >= BIG])}
+    first = {}
+    for r in sorted(jumpy, key=lambda r: r["day"]): first.setdefault(r["s"], r)
+    def drawn(v, by):
+        rnd = random.Random(7); g = defaultdict(lambda: [0, 0, 0])
+        for r in v: q = g[r["s"] if by == "stock" else r["day"][:7]]; q[0] += 1; q[1] += r["m"] >= BIG; q[2] += r["m"] <= -BIG
+        g = list(g.values()); z = []
+        for _ in range(1000):
+            a = [sum(x) for x in zip(*(g[rnd.randrange(len(g))] for _ in g))]; z.append((1000 * a[1] / a[0], 1000 * a[2] / a[0]))
+        return [[round(sorted(x[j] for x in z)[k]) for k in (25, 974)] for j in (0, 1)]
+    out["jumpy, ranges"] = {"months drawn again": drawn(jumpy, "month"), "stocks drawn again": drawn(jumpy, "stock"), "only a stock's first such day": count(list(first.values()))}
+    years = Counter(r["day"][:4] for r in jumpy); al = {y: count([r for r in rows if r["day"][:4] == y]) for y in years}
+    out["years"] = {"jumpy days by year": dict(sorted(years.items())), "all days, each year as often as it is among the jumpy": [round(sum(n * al[y][k] for y, n in years.items()) / len(jumpy), 1) for k in ("rises", "falls")], "jumpy by year": {y: [count([r for r in jumpy if r["day"][:4] == y])[k] for k in ("rises", "falls")] for y in sorted(years)}}
+    cut = sorted(r["dollars"] for r in rows); lo, hi = cut[len(cut) // 3], cut[2 * len(cut) // 3]; out["size"] = {}
+    for n, f in (("least traded third", lambda r: r["dollars"] < lo), ("middle third", lambda r: lo <= r["dollars"] < hi), ("most traded third", lambda r: r["dollars"] >= hi)):
+        v = [r for r in rows if f(r)]; b2 = [r for r in v if abs(r["m"]) >= BIG]
+        out["size"][n] = {**count(v), "release read, in 100": round(100 * sum("raised" in r["f"] for r in v) / len(v), 1), "report the same evening, in 100": round(100 * sum("profit" in r["f"] for r in v) / len(v), 1), **{k: gap(b2, k) for k in ("sales", "pace", "profit", "margin", "raised", "tone", "profit+pace")}}
+    six = ("sales", "pace", "profit", "margin", "raised", "tone"); out["several things in one release"] = {"big moves": len(big), "features known, none to six": [sum(sum(k in r["f"] for k in six) == n for r in big) for n in range(7)], "better and worse at once": sum(len({r["f"].get(k) for k in six} & {1, -1}) == 2 for r in big)}
+    split = [r for r in rows if r.get("split")]; out["splits and payouts"] = {"price then under today's-share line": None, "results day is the first day without the dividend": sum(r["exdiv"] for r in rows), "of those big": sum(r["exdiv"] and abs(r["m"]) >= BIG for r in rows)}
+    # how many missing days it would take: gone companies as a share of all results days, falling k times as often
+    a = count(rows); out["gone companies"] = {f"{g} gone for every 100 held, falling {k} times as often": round((a["falls"] * 100 + a["falls"] * k * g) / (100 + g), 1) for g in (25, 50, 100) for k in (1.5, 2)}
+    near = [r for r in big if abs(r["m"]) < .16]; out["near the line"] = {"big moves under 16%": len(near), "of": len(big)}
+    json.dump(out, open(outfile, "w"), indent=1); print(json.dumps(out, indent=1))
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "days": days(*sys.argv[2:8])
     if sys.argv[1] == "tell": tell(*sys.argv[2:6])
     if sys.argv[1] == "moves": moves(*sys.argv[2:7])
+    if sys.argv[1] == "traps": traps(*sys.argv[2:4])
