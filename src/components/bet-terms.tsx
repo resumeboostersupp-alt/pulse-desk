@@ -2,6 +2,7 @@
 // close, and when the money is settled. Every quoted line is the exchange's own sentence (bet-terms.ts); a point the
 // rules held do not cover is named as such, never filled in. Used by the opened market and the opened question.
 import { moneyLine, termLines, type Terms } from "@/lib/plain/bet-terms-words";
+import type { PairKind } from "@/lib/bet-terms";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 
@@ -42,10 +43,12 @@ export function BetTerms({ venue, terms: read, closesAt, clash, of, url, reading
 export const RuleMark = ({ clash }: { clash: string[] | undefined }) => (clash?.length ? <span className="text-warn" title={clash.join(" ")} data-rule-mark="">· name and rule differ</span> : null);
 
 /** What two exchanges' stored rules show to be different about the same bet. */
-export function PairRules({ diff, kind }: { diff: string[] | undefined; kind?: "pays" | "rules" | "close" }) {
+export function PairRules({ diff, kind }: { diff: string[] | undefined; kind?: PairKind }) {
   if (!diff) return <span className="text-muted">The rules may differ: they could not be set side by side here.</span>;
   if (!diff.length) return <span className="text-muted">No difference was seen in the rules stored for both; that is not proof they settle alike.</span>;
   // kpm5: a later stated close is not another bet; it is said, and not in the colour of a warning about what pays.
   if (kind === "close") return <span className="text-muted" data-pair-diff="close">No difference was seen in what the two pay on. {diff.join(" ")}</span>;
+  // kpm192: a point left open is not a difference seen; it is what keeps the two from being called one bet.
+  if (kind === "open") return <span className="text-muted" data-pair-diff="open">Not shown to be the same bet. {diff.join(" ")}</span>;
   return <span className="text-warn" data-pair-diff={kind ?? ""}>{kind === "pays" ? "These are two different bets" : "The stored rules differ"}: {diff.join(" ")}</span>;
 }

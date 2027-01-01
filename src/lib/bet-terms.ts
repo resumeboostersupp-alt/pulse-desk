@@ -249,14 +249,15 @@ export function clashes(q: { event: string; outcome: string; closesAt?: string |
 
 // ------------------------------------------------------------------ the two exchanges' rules, side by side
 
-export type PairSide = { terms: Terms | null; closesAt: string | null; /** The listing's own question and outcome name, read where its rule only says "the specified date" or number. */ event?: string; outcome?: string };
+export type PairSide = { terms: Terms | null; closesAt: string | null; /** The listing's own question and outcome name, read where its rule only says "the specified date" or number. */ event?: string; outcome?: string; /** kpm192: the start of the rule as stored (400 letters at most), for pair-points.ts; only where it was read. */ rule?: string };
 
 /**
  * One difference between two matched listings (kpm5). "pays": they pay on something different, so they are not one bet,
  * whatever the prices say. "source": decided by someone else. "part": only one names a case that pays part of $1.
+ * "open" (kpm192, pair-points.ts): one or both do not say what happens in a case that matters, so they are not shown to be one bet.
  * "close": only the stated close differs, which ties money up longer but does not change what pays.
  */
-export type PairDiff = { kind: "pays" | "source" | "part" | "close"; words: string };
+export type PairDiff = { kind: "pays" | "source" | "part" | "open" | "close"; words: string };
 
 const AT_DAY = /* @__PURE__ */ new RegExp(`\\b(on or before|before|by|through|until|on|for|to|and)\\s+(?:(${MON})[a-z]*\\.?\\s+(\\d{1,2}),?\\s+(20\\d\\d)|(\\d{1,2})\\s+(${MON})[a-z]*\\.?\\s+(?:'|20)(\\d\\d))`, "gi");
 const DAY_NAME = /* @__PURE__ */ new RegExp(`^(?:on or before |before |by |on )?(${MON})[a-z]*\\.?\\s+(\\d{1,2})(?:,?\\s+(20\\d\\d))?$`, "i");
@@ -348,8 +349,9 @@ export function pairParts(k: PairSide, p: PairSide, same: (a: string, b: string)
   return out;
 }
 
+export type PairKind = "pays" | "rules" | "open" | "close";
 /** The strongest kind among a pair's differences; undefined with none. */
-export const pairKind = (d: readonly PairDiff[]): "pays" | "rules" | "close" | undefined => (!d.length ? undefined : d.some((x) => x.kind === "pays") ? "pays" : d.some((x) => x.kind !== "close") ? "rules" : "close");
+export const pairKind = (d: readonly PairDiff[]): PairKind | undefined => (!d.length ? undefined : d.some((x) => x.kind === "pays") ? "pays" : d.some((x) => x.kind === "source" || x.kind === "part") ? "rules" : d.some((x) => x.kind === "open") ? "open" : "close");
 
 /** What the two rules pay on differently, in sentences; empty when nothing was seen. Any of it means they are two bets. */
 export const paysApart = (k: PairSide, p: PairSide): string[] => pairParts(k, p, () => true).filter((d) => d.kind === "pays").map((d) => d.words);

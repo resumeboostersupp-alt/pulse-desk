@@ -8,6 +8,7 @@ import { aliasImports, migratedDb } from "./test-pglite.ts";
 import type { Sql } from "./db.ts";
 import { bestRecords, buildBest, drawerEvent, gradeBestPicks, withRecords, writeBestPicks } from "./best-bets.server.ts";
 import { BEST_KIND, BEST_TESTS } from "./best-bets-record.ts";
+import { putWholeRules } from "./test-whole-rules.ts";
 import { RULE_EXCERPT, fromKalshi, ruleExcerpt } from "./bets.ts";
 import { buildView, readTopPicks, runTopPicks, VIEW_KEY } from "./top-picks.server.ts";
 import { holdClockBefore } from "./test-clock.ts";
@@ -40,6 +41,7 @@ async function seeded(at?: number): Promise<Sql> {
   // A true lock-in: Yes on Kalshi 40c + No on Polymarket 50c, both naming TIME.
   await bet(sql, "kalshi", "K-ALT", { key: "time | altman", outcome: "Sam Altman", bid: 0.38, ask: 0.4, price: 0.39, settles: "TIME" });
   await bet(sql, "polymarket", "P-ALT", { key: "time | altman", outcome: "Sam Altman", bid: 0.5, ask: 0.52, price: 0.51, settles: "TIME", fee: 0 });
+  await putWholeRules(sql, "Sam Altman", "K-ALT", "P-ALT");
   // The screenshot's kind of row: a paper gap, neither rule naming a source.
   await bet(sql, "kalshi", "K-HUA", { key: "time | huang", outcome: "Jensen Huang", bid: 0.05, ask: 0.061, price: 0.055 });
   await bet(sql, "polymarket", "P-HUA", { key: "time | huang", outcome: "Jensen Huang", bid: 0.093, ask: 0.14, price: 0.1, fee: 0 });
@@ -138,6 +140,7 @@ test("a stored price path sets what the quote's age can move: a pair whose path 
   const sql = await migratedDb();
   await bet(sql, "kalshi", "K1", { key: "q | a", bid: 0.44, ask: 0.46, price: 0.45, settles: "TIME", ageMin: 50 });
   await bet(sql, "polymarket", "P1", { key: "q | a", bid: 0.5, ask: 0.51, price: 0.505, settles: "TIME", fee: 0, ageMin: 50 });
+  await putWholeRules(sql, "Sam Altman", "K1", "P1");
   assert.equal((await buildBest(sql, [], NOW)).header.lockIns, 1);
   for (const [min, price] of [[240, 0.45], [200, 0.52], [160, 0.45], [120, 0.46], [80, 0.45]] as const) await sql.query(`insert into bet_snaps (venue, id, at, price, bid, ask) values ('kalshi', 'K1', now() - ($1 || ' minutes')::interval, $2, $2, $2)`, [String(min), price]);
   const part = await buildBest(sql, [], NOW);
@@ -170,6 +173,7 @@ test("Kalshi's stored series sources make a pair comparable where Kalshi's own r
   // Neither Kalshi rule names a source; Polymarket names time.com. Without the series sources the pair is set aside.
   await bet(sql, "kalshi", "KXTIMEPOY-27-ALT", { eventId: "KXTIMEPOY-27", key: "time | altman", bid: 0.38, ask: 0.4, price: 0.39, settles: "" });
   await bet(sql, "polymarket", "P-ALT", { key: "time | altman", bid: 0.5, ask: 0.52, price: 0.51, settles: "time.com", fee: 0 });
+  await putWholeRules(sql, "Sam Altman", "KXTIMEPOY-27-ALT", "P-ALT");
   const before = await buildBest(sql, [], NOW);
   assert.equal(before.header.lockIns, 0);
   assert.equal(before.setAside[0]?.why, "rules not comparable");
@@ -177,7 +181,7 @@ test("Kalshi's stored series sources make a pair comparable where Kalshi's own r
   const after = await buildBest(sql, [], NOW);
   assert.equal(after.header.lockIns, 1);
   assert.equal(after.header.setAside, 0);
-  assert.match(after.rows[0].rules[0].words, /Kalshi names TIME \(time\.com\) for this series of questions/);
+  assert.match(after.rows[0].rules[0].words, /Kalshi settles on TIME \(time\.com\) \(the source Kalshi lists for this series of questions/);
 });
 
 // ------------------------------------------------------------------ the forward record (stage B)

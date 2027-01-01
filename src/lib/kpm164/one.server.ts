@@ -58,7 +58,8 @@ export async function addedFor(sql: Sql, part: BestBetsPart, heard: Heard, reads
     const a = `kalshi|${p.kalshi.id}`, b = `polymarket|${p.polymarket.id}`;
     if (!ids.has(a) && !ids.has(b)) continue;
     const aside = setAsideOf(p, now);
-    if (!aside) mate(p.kalshi.id, p.polymarket.id);
+    // kpm192: a pair refused only for a point left open is no lock-in; its rows stay joined and priced as they were, and say the point.
+    if (!aside || aside.points) mate(p.kalshi.id, p.polymarket.id);
     else if (ids.has(a) && ids.has(b)) added.apart.push({ a, b, easy: easyApart(aside.reason), full: aside.reason });
   }
   // Two listings version 2 put in one row because they rest on one outside figure: the rule check is asked here.
@@ -66,10 +67,10 @@ export async function addedFor(sql: Sql, part: BestBetsPart, heard: Heard, reads
   const checks = across.length ? await checkPairs(sql, across.map((x) => x.pair), now).catch(() => null) : null;
   const marks = twins.length ? await import("@/lib/rule-marks.server").then((m) => m.ruleMarks(sql, twins.map((t) => t.row.leg))) : new Map<string, { clash?: string[]; starts?: boolean }>();
   for (const t of twins) {
-    const pair = across.find((x) => x.t === t)?.pair, check = pair ? checks?.get(pairId(pair)) : null, l = row.get(t.of)!.leg;
+    const pair = across.find((x) => x.t === t)?.pair, check = pair ? checks?.get(pairId(pair)) : null, one = check?.same === true || check?.points === true, l = row.get(t.of)!.leg;
     const m = marks.get(`${t.row.leg.venue}|${t.row.leg.id}`);
-    added.split.push({ of: t.of, same: check?.same === true, row: { ...t.row, ...(m?.clash?.length ? { clash: m.clash } : {}), ...(m?.starts ? { starts: [t.row.leg.venue] } : {}) } });
-    if (pair && check?.same) mate(pair.kalshi, pair.polymarket);
+    added.split.push({ of: t.of, same: one, row: { ...t.row, ...(m?.clash?.length ? { clash: m.clash } : {}), ...(m?.starts ? { starts: [t.row.leg.venue] } : {}) } });
+    if (pair && one) mate(pair.kalshi, pair.polymarket);
     else added.apart.push({ a: `${l.venue}|${l.id}`, b: `${t.row.leg.venue}|${t.row.leg.id}`, ...(pair ? { easy: easyApart(check?.words ?? ""), full: check?.words ?? "The two listings' rules could not be set side by side just now." } : { easy: SAME_PLACE, full: "Both are on one exchange, and only bets across the two are ever joined." }) });
   }
   for (const r of all) {

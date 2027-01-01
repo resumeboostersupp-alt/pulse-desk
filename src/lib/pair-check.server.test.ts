@@ -11,6 +11,7 @@ import { heldSets, type BestBetsPart } from "./best-bets.ts";
 import { fromGapLog, lockedHeadline, splitLocked } from "./mispriced.ts";
 import { notLockIn } from "./pair-check.ts";
 import { checkPairs, withPairChecks } from "./pair-check.server.ts";
+import { putWholeRules } from "./test-whole-rules.ts";
 import { tsxImports } from "./test-tsx.ts";
 
 tsxImports();
@@ -37,6 +38,7 @@ async function seeded(): Promise<Sql> {
   for (const [name, source, closes] of [["Same", "AP", day(30)], ["Unnamed", "", day(30)], ["Later", "AP", day(402)]] as const) {
     await put(sql, "kalshi", `K-${name}`, name, 0.38, 0.4, "AP", day(30));
     await put(sql, "polymarket", `P-${name}`, name, 0.5, 0.52, source, closes);
+    await putWholeRules(sql, name, `K-${name}`, `P-${name}`);
   }
   const gap = (name: string) => ({ question: `Who wins the ${name} vote?`, outcome: name, ids: { kalshi: `K-${name}`, polymarket: `P-${name}` }, kalshi: { event: `Who wins the ${name} vote?`, url: "k" }, polymarket: { event: "other words", url: "p" }, differs: null, flags: [], years: 0.1, live: { net: 0.08, yesAsk: 0.4, noCost: 0.5, fees: 0.02, walk: { profit: 8, outlay: 92 }, cash: 0.1 } });
   await sql.query(`insert into kv (key, value, at) values ('bet-gaps-last', $1::jsonb, now())`, [JSON.stringify({ liveAt: new Date(NOW).toISOString(), cross: [gap("Same"), gap("Unnamed"), gap("Later"), gap("Gone")] })]);

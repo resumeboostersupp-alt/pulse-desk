@@ -2,6 +2,7 @@
 // series sources): the same check, on the same facts, that sets a pair aside on the Best bets list. No outside request.
 import type { Sql } from "./db.ts";
 import { paysApart, storedTerms } from "./bet-terms.ts";
+import { pointsOf, type PointDiff } from "./pair-points.ts";
 import { notLockIn, type PairCheck } from "./pair-check.ts";
 
 export type PairIds = { kalshi: string; polymarket: string };
@@ -21,8 +22,8 @@ export async function checkPairs(sql: Sql, pairs: readonly PairIds[], now = Date
       continue;
     }
     const pays = paysApart(k.side, q.side);
-    const aside = setAsideOf({ key: pairId(p), kalshi: k, polymarket: q, pays }, now);
-    out.set(pairId(p), aside ? { same: false, words: aside.reason } : { same: true, words: comparable(k, q, pays).words });
+    const aside = setAsideOf({ key: pairId(p), kalshi: k, polymarket: q, pays, points: pointsOf(k.side, q.side) }, now);
+    out.set(pairId(p), aside ? { same: false, words: aside.reason, ...(aside.points ? { points: true as const } : {}), ...(aside.points === "pays" ? { apart: true as const } : {}) } : { same: true, words: comparable(k, q, pays).words });
   }
   return out;
 }
@@ -38,25 +39,27 @@ const PAYS_SQL = `with one as (select match_key, max(id) filter (where venue = '
   select k.id as kid, k.event as ke, k.outcome as ko, k.closes_at as kc, kr.rule as kr, to_jsonb(kr)->'terms' as kt, p.event as pe, p.outcome as po, p.closes_at as pc, pr.rule as pr, to_jsonb(pr)->'terms' as pt
   from one join bets k on k.venue = 'kalshi' and k.id = one.k join bets p on p.venue = 'polymarket' and p.id = one.p
     join bet_rules kr on kr.venue = 'kalshi' and kr.id = one.k join bet_rules pr on pr.venue = 'polymarket' and pr.id = one.p`;
-const paysKept = new WeakMap<object, { at: number; p: Promise<Map<string, string[]>> }>();
+export type PairReads = { pays: Map<string, string[]>; /** kpm192: where the two rules differ or leave a point open (pair-points.ts). */ points: Map<string, PointDiff[]> };
+const paysKept = new WeakMap<object, { at: number; p: Promise<PairReads> }>();
 
-/** For each matched pair whose two rules pay on something different: the Kalshi listing's id and what differs. Read at most once in five minutes; a failed read is an empty map and is not kept. */
-export function pairPays(sql: Sql, now = Date.now()): Promise<Map<string, string[]>> {
+/** For each matched pair whose two rules pay on something different: the Kalshi listing's id and what differs. Read at most once in five minutes; a failed read is empty and is not kept. */
+export function pairReads(sql: Sql, now = Date.now()): Promise<PairReads> {
   const had = paysKept.get(sql as object);
   if (had && now - had.at < 5 * 60_000 && now >= had.at) return had.p;
   const day = (x: unknown) => (x ? new Date(x as string).toISOString() : null);
   const p = (sql.query(PAYS_SQL) as Promise<Array<Record<string, unknown>>>).then((rows) => {
-    const out = new Map<string, string[]>();
+    const out: PairReads = { pays: new Map(), points: new Map() };
     for (const r of rows) {
-      const side = (v: "k" | "p") => ({ terms: storedTerms(v === "k" ? "kalshi" : "polymarket", String(r[`${v}r`] ?? ""), r[`${v}t`]), closesAt: day(r[`${v}c`]), event: String(r[`${v}e`] ?? ""), outcome: String(r[`${v}o`] ?? "") });
-      const d = paysApart(side("k"), side("p"));
-      if (d.length) out.set(String(r.kid), d);
+      const side = (v: "k" | "p") => ({ terms: storedTerms(v === "k" ? "kalshi" : "polymarket", String(r[`${v}r`] ?? ""), r[`${v}t`]), closesAt: day(r[`${v}c`]), event: String(r[`${v}e`] ?? ""), outcome: String(r[`${v}o`] ?? ""), rule: String(r[`${v}r`] ?? "") });
+      const k = side("k"), p = side("p"), d = paysApart(k, p), open = pointsOf(k, p);
+      if (d.length) out.pays.set(String(r.kid), d);
+      if (open.length) out.points.set(String(r.kid), open);
     }
     return out;
   });
   paysKept.set(sql as object, { at: now, p });
   return p.catch(() => {
     paysKept.delete(sql as object);
-    return new Map();
+    return { pays: new Map(), points: new Map() };
   });
 }

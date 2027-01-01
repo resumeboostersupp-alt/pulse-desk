@@ -6,6 +6,8 @@
 // side, or add a condition the other does not have. Either way the two are not shown to be one bet. Nothing here says "the same":
 // an empty answer means only that every point we know to matter is said alike. Pure: no store, no clock, no price.
 
+import { pairParts, sentencesOf, type PairDiff, type PairSide } from "./bet-terms.ts";
+
 export type PointName = "shared" | "replaced" | "office" | "lastday" | "calledoff" | "extra";
 export type PointDiff = { kind: "pays" | "open"; point: PointName; words: string };
 export type PointSide = { /** the words we hold of the rule */ text: string; /** only the start of it */ cut?: boolean; event?: string; outcome?: string };
@@ -275,4 +277,24 @@ export function pairPoints(k: PointSide, p: PointSide): PointDiff[] {
   const [kx, px] = [extra(kl, p.text), extra(pl, k.text)];
   for (const [who, s] of [["Kalshi", kx], ["Polymarket", px]] as const) if (s) out.push({ kind: "open", point: "extra", words: `Only ${who}'s rule says: "${s.length > 160 ? `${s.slice(0, 157).trimEnd()}…` : s}"` });
   return out;
+}
+
+// ------------------------------------------------------------------ from what is stored
+
+/** The words held of one listing's rule: its stored start, then each kept sentence that start does not hold whole. */
+export function pointSide(s: PairSide): PointSide {
+  const t = s.terms, kept = t ? [t.must, t.tie, t.off, t.part, t.gap, t.early, t.who].filter((x): x is string => !!x) : [];
+  const start = flat(s.rule ?? ""), broken = /(?:…|\.\.\.)$/.test(start) || (start.length >= 395 && !/[.!?"')]$/.test(start));
+  const list = sentencesOf(start), last = broken ? list.pop() : undefined, stem = last?.replace(/(?:…|\.\.\.)$/, "").trim();
+  const more = kept.map(flat).filter((x, i, all) => !start.includes(x) && all.indexOf(x) === i);
+  // The sentence the start breaks off in is used only where no kept one holds it whole.
+  const text = [...list, ...(last && !(stem && more.some((x) => x.startsWith(stem))) ? [last] : []), ...more].join(" ");
+  return { text, cut: broken || t?.cut === true, event: s.event, outcome: s.outcome };
+}
+export const pointsOf = (k: PairSide, p: PairSide): PointDiff[] => pairPoints(pointSide(k), pointSide(p));
+
+/** Everything the stored rules of two matched listings show: what differs (bet-terms.ts pairParts), then the points above. */
+export function pairAll(k: PairSide, p: PairSide, same: (a: string, b: string) => boolean): PairDiff[] {
+  const seen = pairParts(k, p, same), told = seen.some((d) => d.kind === "pays" && /^Kalshi pays on /.test(d.words));
+  return [...seen, ...pointsOf(k, p).filter((d) => !(told && d.point === "office")).map((d) => ({ kind: d.kind, words: d.words }))];
 }

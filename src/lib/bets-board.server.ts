@@ -13,7 +13,8 @@ import type { Sql } from "@/lib/db";
 import { spellCities } from "@/lib/bet-media/teams";
 import { settleSentence } from "@/lib/plain/bet-line";
 import { shownTerms } from "./kpm177/shown.server.ts";
-import { clashes, kalshiTerms, pairKind, pairParts, polymarketTerms, storedTerms, type Terms } from "./bet-terms.ts";
+import { clashes, kalshiTerms, pairKind, polymarketTerms, storedTerms, type PairKind, type Terms } from "./bet-terms.ts";
+import { pairAll } from "./pair-points.ts";
 import { sameSource } from "./best-price.ts";
 import {
   BOARD_RULE,
@@ -364,8 +365,8 @@ export type BoardRowOut = BoardBet & {
   starts?: boolean;
   /** kpm4: what the two exchanges' stored rules show to be different about the same bet; an empty list means none was seen. Only with `other`. */
   pairDiff?: string[];
-  /** kpm5: the strongest kind among them. "pays": two different bets. "rules": another source, or a part payout. "close": only the stated close, which is not another bet. */
-  pairKind?: "pays" | "rules" | "close";
+  /** kpm5: the strongest kind among them. "pays": two different bets. "rules": another source, or a part payout. "open" (kpm192): a point that matters is not said alike by both, so they are not shown to be one bet. "close": only the stated close, which is not another bet. */
+  pairKind?: PairKind;
   /** bets4: the event's stored coverage mood toward its first outcome (sentiment4's bet_mood, the last day); null without one. */
   mood?: MoodChipIn | null;
   /** bets5: BUY YES, BUY NO or NO BET with its reason and tested record (bet-verdict.ts); bets6: with the depth behind a
@@ -457,9 +458,9 @@ async function attachRules(sql: Sql, rows: BoardRowOut[]): Promise<void> {
       if (closeIsStart(r.venue, mine?.terms, r.closesAt)) r.starts = true;
       const there = r.other ? by.get(`${r.other.venue}|${r.other.id}`) : undefined;
       if (r.other && mine && there) {
-        const a = { terms: mine.terms, closesAt: r.closesAt, event: r.event, outcome: r.outcome };
-        const b = { terms: there.terms, closesAt: r.other.closesAt ?? null, event: there.event, outcome: there.outcome };
-        const d = r.venue === "kalshi" ? pairParts(a, b, sameSource) : pairParts(b, a, sameSource);
+        const a = { terms: mine.terms, closesAt: r.closesAt, event: r.event, outcome: r.outcome, rule: mine.rule };
+        const b = { terms: there.terms, closesAt: r.other.closesAt ?? null, event: there.event, outcome: there.outcome, rule: there.rule };
+        const d = r.venue === "kalshi" ? pairAll(a, b, sameSource) : pairAll(b, a, sameSource);
         r.pairDiff = d.map((x) => x.words);
         r.pairKind = pairKind(d);
       }
@@ -532,7 +533,7 @@ function visitorVerdicts(s: Stored, ctx: VerdictContext | null, now: number): Sh
   const board = shownView(s, ctx, now, "board");
   const k = shownKept.get(raw)!;
   if (k.visitor) return k.visitor;
-  const checkOf = pairCheckOf(ctx?.series, ctx?.pays);
+  const checkOf = pairCheckOf(ctx?.series, ctx?.pays, ctx?.points);
   let alone: Map<string, Verdict> | null = null;
   const why = new Map<string, string>();
   for (const r of s.rows) {
@@ -600,7 +601,7 @@ export function boardVerdicts(s: Stored, ctx: VerdictContext | null, now: number
 const ownKept = new WeakMap<Shown, Shown>();
 /** kpm156: the way from every stored question to this board's BUYs, with a count at each gate, over what a visitor sees. */
 export function boardFunnel(s: Stored, ctx: VerdictContext | null, board: Board, now: number): BoardFunnel {
-  const checkOf = pairCheckOf(ctx?.series, ctx?.pays);
+  const checkOf = pairCheckOf(ctx?.series, ctx?.pays, ctx?.points);
   const own = ctx?.own ? new Set([...ctx.own.rows].filter(([, r]) => ctx.own!.groups[r.group]).map(([id]) => id)) : null;
   const shown = boardVerdicts(s, ctx, now);
   return funnelOf(board, s.rows, {
