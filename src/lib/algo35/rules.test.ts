@@ -30,6 +30,15 @@ test("what the refused moments share is not a fast pace", () => {
   assert.equal(MOMENTS.filter((m) => m.by.includes("run") || m.by.includes("job")).filter((m) => m.by === "half-hourly run" && m.askers! > 1).length, 0, "no run was asking at the same time as a page");
 });
 
+test("every page load that was refused came while our own live check of the site was running, and five boards it need not ask for made up eight", () => {
+  const kept = MOMENTS as Array<Moment & { liveCheck: boolean }>, pages = kept.filter((m) => !/run|job/.test(m.by));
+  assert.deepEqual([kept.filter((m) => m.liveCheck).length, pages.length, pages.filter((m) => m.liveCheck).length], [12, 10, 10]);
+  // kpm175's switch answers these from the stored copy for our check: they stopped four of the six half hours lost to a page load.
+  const spared = pages.filter((m) => /^(Politics|Weather|Economy|Props) page/.test(m.by));
+  assert.equal(spared.length, 8);
+  assert.deepEqual([pages, spared].map((l) => l.filter((m) => costs(m.at) !== "no run").length), [6, 4]);
+});
+
 test("the replay: at half the pace prices would be older, with the catch-up they are as young as without a loss", () => {
   const lost = [...BY_REFUSAL, ...NOT_STARTED], mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length;
   const play = (gone: readonly number[], pages: number, catching: boolean) => {
