@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "Polymarket's point spreads, read right",
+    changes: [
+      { kind: "data", text: "We can now tell which team a Polymarket point spread belongs to, from the bet's own rule. In the copies we checked it worked for 274 of 276 spreads. No pick or test uses this yet." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "The same bet on two exchanges",
     changes: [
       { kind: "data", text: "We counted how often a practice card's bet is also sold, under the same rules, on the other exchange. So far it is none, so cards do not name a \"cheaper\" exchange. Two listings that look alike can end differently when a game is called off." },
