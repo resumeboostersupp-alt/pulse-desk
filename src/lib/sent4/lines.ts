@@ -85,10 +85,14 @@ export type Line = {
   said: string;
   /** How unusual, what it is from, and the price before it. Empty without a reading. */
   how: string; before: string;
+  /** The first sentence of `before`: the price move alone (sent8). */
+  moved: string;
   date: string | null; age: string | null; place: number | null; move: number | null;
 };
 const DAY_SAID = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
 const MONTH_SAID = new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" });
+/** Whole days from a reading's day to today in New York. */
+export const daysOld = (d: string, now: number): number => Math.round((dayMs(nyDayAndMinute(now).day) - dayMs(d)) / 86_400_000);
 export const daySaid = (d: string): string => DAY_SAID.format(new Date(dayMs(d)));
 const ago = (n: number) => (n <= 0 ? "today" : n === 1 ? "1 day ago" : `${n} days ago`);
 
@@ -116,9 +120,9 @@ function howSaid(m: Market, place: number, net: number | null, value?: number): 
   return `Their bets on a rise, set against their bets on a fall, stood ${than} of the past three years.${side}${m.paired ? " Futures are contracts on a later price. Funds often hold these against something else they own, so this says little about what they expect." : ""}`;
 }
 export function lineOf(m: Market, r: Reading | null, closes: readonly DayValue[], now: number): Line {
-  const none = (why: string, date: string | null = null): Line => ({ id: m.id, kind: m.kind, name: m.name, step: null, said: `${m.name[0]!.toUpperCase()}${m.name.slice(1)}: ${why}`, how: "", before: "", date, age: null, place: null, move: null });
+  const none = (why: string, date: string | null = null): Line => ({ id: m.id, kind: m.kind, name: m.name, step: null, said: `${m.name[0]!.toUpperCase()}${m.name.slice(1)}: ${why}`, how: "", before: "", moved: "", date, age: null, place: null, move: null });
   if (!r) return none("no reading, because nothing is stored.");
-  const old = Math.round((dayMs(nyDayAndMinute(now).day) - dayMs(r.date)) / 86_400_000), month = m.kind === "survey" ? MONTH_SAID.format(new Date(dayMs(r.date))) : null;
+  const old = daysOld(r.date, now), month = m.kind === "survey" ? MONTH_SAID.format(new Date(dayMs(r.date))) : null;
   // A survey's age limit runs from the first day of the month it was asked in.
   if (old + (month ? Number(r.date.slice(8)) - 1 : 0) > RULE[m.kind].maxAgeDays) return none(`no reading. The last one is from ${month ?? daySaid(r.date)}, which is too old.`, r.date);
   if (r.place == null) return none("no reading. We do not hold enough past to say what is usual.", r.date);
@@ -128,7 +132,7 @@ export function lineOf(m: Market, r: Reading | null, closes: readonly DayValue[]
   const before = pct == null ? "We have no price for the four weeks before."
     : pct === "0.0" ? `${m.priceOf}: no change in price in ${span}.`
     : `${m.priceOf} ${move! > 0 ? "rose" : "fell"} ${pct}% in ${span}.`;
-  return { id: m.id, kind: m.kind, name: m.name, step, said: r.value != null ? moreSaid(m, step, r.value) : sentence(m, step), how: howSaid(m, r.place, r.net, r.value), before: `${before} ${shareSaid(m)}`, date: r.date, age: month ? `Asked in ${month}, which ended ${ago(old)}${r.firstRead ? `. We first saw the answers on ${daySaid(r.firstRead)}` : ""}` : `${m.kind === "positions" ? "Counted" : "From"} ${daySaid(r.date)}, ${ago(old)}`, place: r.place, move };
+  return { id: m.id, kind: m.kind, name: m.name, step, said: r.value != null ? moreSaid(m, step, r.value) : sentence(m, step), how: howSaid(m, r.place, r.net, r.value), before: `${before} ${shareSaid(m)}`, moved: before, date: r.date, age: month ? `Asked in ${month}, which ended ${ago(old)}${r.firstRead ? `. We first saw the answers on ${daySaid(r.firstRead)}` : ""}` : `${m.kind === "positions" ? "Counted" : "From"} ${daySaid(r.date)}, ${ago(old)}`, place: r.place, move };
 }
 
 export const TITLE = "Fear and big traders' bets, market by market";

@@ -424,6 +424,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=said-dry                       sent7: the lines of What central banks said as a page would show them; stores nothing.
 //   /api/jobs?mode=said-lines-on|said-lines-off   sent7: show them (off by default; no request).
 //   /api/jobs?mode=managers-survey-dry&dry=1      sent7: one read of Eurostat's table of managers' answers; no value printed, nothing stored.
+//   /api/jobs?mode=one-reading-dry                sent8: the one short reading a market as a page would show it; store reads only, nothing written.
+//   /api/jobs?mode=one-reading-on|one-reading-off sent8: show it, with the other lines behind "Show me more" (off by default; needs fear-lines on).
 //   /api/jobs?mode=managers-survey-on|-off        sent7: read it once a day and show its two lines (needs said-lines on as well).
 //   /api/jobs?mode=voices-check                   sent1: read only, counts only: what is held, the clock check, the privacy rule.
 //   /api/jobs?mode=src22-dry&feed=stations|positions&dry=1   one read of a new source; stores nothing.
@@ -1173,6 +1175,14 @@ export const Route = createFileRoute("/api/jobs")({
             if (modeArg === "managers-survey-dry") return params.get("dry") === "1" ? Response.json(await (await import("@/lib/sent7/managers.server")).dryManagers(), head) : Response.json({ ok: false, note: "runs only as dry=1; it stores nothing" }, { status: 400 });
             const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/sent7/said.server")]);
             return Response.json(modeArg === "said-check" ? await m.checkSaid(await getSql()) : { ok: true, ...(await m.buildSaid(await getSql())) }, head);
+          }
+          if (modeArg === "one-reading-dry" || modeArg === "one-reading-on" || modeArg === "one-reading-off") {
+            // sent8: one short reading a market out of the lines above. Off by default; stores nothing.
+            const { getSql } = await import("@/lib/db"), sql = await getSql();
+            if (modeArg !== "one-reading-dry") return Response.json({ ok: true, "one-reading": await (await import("@/lib/history/switches")).setSwitch(sql, "one-reading", modeArg === "one-reading-on") });
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            return Response.json({ ok: true, ...(await (await import("@/lib/sent8/one.server")).dryOne(sql)) }, { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "said-lines-on" || modeArg === "said-lines-off" || modeArg === "managers-survey-on" || modeArg === "managers-survey-off") {
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]), which = modeArg.startsWith("said-lines") ? "said-lines" as const : "managers-survey" as const;
