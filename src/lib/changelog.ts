@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "Thirteen more tests get a final day",
+    changes: [
+      { kind: "data", text: "Thirteen more running tests, on news, stock readings, gas, rain, coins and commodities, now each get one final answer on a set day." },
+      { kind: "fix", text: "The test of our player props model can now be settled after the Super Bowl. Playoff games would have blocked it." },
+      { kind: "fix", text: "The countdown for our commodity calls now counts calls, not days, so you see the real progress." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "A called-off game is told once",
     changes: [
       { kind: "fix", text: "A rule about a game called off for good is no longer shown a second time as a rule about a moved game." },
