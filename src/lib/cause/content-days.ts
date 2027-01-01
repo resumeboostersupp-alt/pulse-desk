@@ -1,4 +1,5 @@
 // cause5: what the results of each big results day said, as the study read it. Made by scripts/cause5-content.mjs list; read only on the server.
+// Sales pace (g) in points since 2027-01-01-cause10-sales-pace-in-points: 53 days gained it, 3 lost it.
 // A ticker, then per day: days since DAY0 in base 36, + a rise or - a fall of 15% or more over SPY, a letter a feature (capital: the better side).
 export const CONTENT_DAYS = `A:234+R
 AA:0xi-r
@@ -37,12 +38,12 @@ AGYS:1x8+P,1zr-P
 AHCO:0qb+R,0y1+r,1xf+r
 AI:117-Sgmr,1t0+r,1v2-rt,20l-r
 AIN:1ur-sp
-AIP:1ux-gr,1xg+pr
+AIP:1ux-gr,1xg+Gpr
 AKAM:22k+r
 AKBA:0dm+rT
-ALAB:1ux+SMr,206-r
+ALAB:1ux+SGMr,206-r
 ALEC:10g+Pr,134-prt
-ALG:08f-p
+ALG:08f-gp
 ALGN:05p-rT,0ic+rT,0xp-r,12r-r,1ur-rT
 ALGT:1xg+Rt
 ALHC:24w-PRT
@@ -77,9 +78,9 @@ AOUT:0pr-Sgr
 AP:214-gp
 APEI:062-sprT,0dt+Pr,0gc+GPr,210+sgPr
 APLD:1rs-SgPMr,1ur+Pmr,1wq+Spmr
-APP:207-r,252-SPr,27l+PMr
+APP:207-r,252-SgPr,27l+PMr
 APPF:0lz-gpmrt,1s2-pmr,1us+Pr
-APPN:064+PMR,0bk-gPMr,0ir+GPMr,12z-Spmrt,1xh+r
+APPN:064+PMR,0bk-gPMr,0ir+GPMr,12z-Sgpmrt,1xh+r
 APPS:0g7+SGP,0l9+SGP,0st-SGp,135+sgP,1ux-P,1xg+GP,27q-P
 APYX:10n-sgp
 ARCT:0c4-rt,0gc-sgmr,1v3+sgPmr,253+spmr
@@ -96,7 +97,7 @@ ARTV:27c-rt
 ARVN:1s8-rT,1ux-rt
 ARWR:012+P,095+SgP,1y1+P
 ARX:22q+SG
-ASAN:0r3+R,0tn-r,0wc-r,11e+Spmr,1t6-PMR,235+PMrT
+ASAN:0r3+R,0tn-r,0wc-r,11e+Sgpmr,1t6-PMR,235+PMrT
 ASIX:0vs-rT,1xi-rt,22k-r,253-r
 ASLE:0t0-SgR,1uy+r
 ASMB:0ir-SgPMr
@@ -104,8 +105,8 @@ ASO:13w+R
 ASPN:0so+R,1sf-rt,252+Rt
 ASTH:1uz+Sgpr,1xi-r,20p+rt
 ASTS:24h-rt
-ASYS:0t8-SGP,201-sgp,22k+SGP
-ATEC:1us+SPMR,1xb+SPMR,1zc-rT,22i-gPMrT,27f-PMr
+ASYS:0t8-SGP,201-sp,22k+SGP
+ATEC:1us+SGPMR,1xb+SPMR,1zc-rT,22i-gPMrT,27f-PMr
 ATEN:0lf-R,0so+r
 ATER:0qf-gpmt
 ATEX:1xo+GPr
@@ -113,14 +114,14 @@ ATI:0vc+rt,1ur-R
 ATOM:0nl-rt,0qa+r,0xp+mr,1se+rT
 AUPH:0nt-mr,0qc+mr,0w2-pmrT,0y1+PMr,12y-SgPMr
 AVAH:259+R
-AVAV:0tr-r,241+SPr
+AVAV:0tr-r,241+SgPr
 AVIR:0o0+r,22p-prt
 AVNT:12x-rt
 AVNW:0ns-gr,22h-sgpmr,27q-r
 AVO:14c-grt
-AVPT:1uz-SMR
+AVPT:1uz-SGMR
 AVTR:0dh+t,1s2-sr,1x9-spmr,24u+pR
-AXGN:062-SP
+AXGN:062-SgP
 AXON:08n+SGRT,0dp+Sgpt,134+SpmR,1uw+SpmR,20k+SGpmrT,27m-PMr
 AXSM:0qf-rt
 AXTI:0lo+r,124-rt,20f+r,24w+r
@@ -169,7 +170,7 @@ BRC:22u+G
 BRCC:27j-p
 BRKR:250-rt
 BROS:0y3-r,135+R,1uy+SPR,252-SPR,27l-Pr
-BRZE:11j-Sr,1t8-Pr,1yf+Spr,21c+Spr,260-SPMrT
+BRZE:11j-Sgr,1t8-Pr,1yf+Spr,21c+Spr,260-SPMrT
 BTGO:22q-r,27q-rt
 BTSG:24w-SPR
 BTU:08d-rt,0b4+r,0sd+rT
@@ -186,7 +187,7 @@ CACI:252+r
 CADL:27t-prt
 CAH:1xa+SG
 CAL:06m+rT,0bd-rt,0gy+rt,0yg+RT,10z-r,216+r
-CALM:14i-SPMrT
+CALM:14i-SGPMrT
 CALX:010-r,0fs+Pr,0ib+SGPMr,106+r,12p+r
 CAR:0ss+SgP,1uq-sp
 CARG:0vz+SGpmr,0y1-SGpmr,10k-Sgpmr
@@ -292,7 +293,7 @@ DAVE:1sf+RT,1ux-R
 DBI:09j-T,0c9-rt,0gz-r,13q-rt
 DBX:0bk+r
 DCO:03i+P,061+P,08f+P,0bk+P
-DCTH:1sf+SgP,252+S,27p+P
+DCTH:1sf+SgP,252+Sg,27p+P
 DDD:03j-sgp,063-sp,0do-sP,0nx+P,0qg+SGP
 DDOG:1xh+r,252-rt,27k-r
 DELL:20m+r,235+R,25t+R
@@ -307,7 +308,7 @@ DLTR:0yh+P
 DLX:1xh+GP
 DNA:1xi-sgpr,20m-sGPr
 DNOW:0qa-r,20f-rt
-DNTH:20w+sGpmr
+DNTH:20w+spmr
 DOCN:1uw+R,1xg+RT,22h+R
 DOCS:0vj+r,136+SmrT,201-gpmr,22q-r,253+pmrT
 DOCU:06w+r,0ol+rT,0tn-rT,0wd-rt,0yw-SgprT
@@ -355,7 +356,7 @@ ESRT:24v-r
 ESTA:1xg+r
 ESTC:09e-r,0bq+r,0tm-r,0yo+r,1xw-R,20m-r,25o+r
 ETON:25a+SGPMR,27m+PMRt
-ETSY:08f-SpmRt,0bq+SpmrT,0ns-SGPMr,12y+pmrt
+ETSY:08f-SgpmRt,0bq+SpmrT,0ns-SGPMr,12y+pmrt
 EVC:257-SGPMr,27m+PMr
 EVCM:1xi-Pr,210-Pr
 EVER:0g6-R,0q9-r,0xu-r,22h+r,27j+r
@@ -381,7 +382,7 @@ FIGS:20m+SGPrT,253+SPRT
 FIS:27k-r
 FIVE:13q+R
 FIVN:05w+SPR,22d+PMr,253+Pr,27m-pr
-FIX:05q-Spr,1ul+SPr,1x4+SGPMrt
+FIX:05q-SGpr,1ul+SPr,1x4+SGPMrt
 FLGT:0c3-r,0dm-r,0g6+SGMr,1s9+GMr,1xi+MR,20m-gmr,24w-Gmr,27m+mr
 FLNC:1v3-SGP,200-SGp,22j+gP
 FLR:03d-sgprt,05x-spm,08f-Gpm,0bh-rT,1us-sgPMR,22k-sgPMr,253+Gpmr
@@ -389,7 +390,7 @@ FLS:1x9+P
 FLWS:00u+RT,0ij-rt,0nl+rt,0v6-r,0xp-rt,12y+r
 FLY:1xo+r
 FLYW:1ux+RT,22i+SGPMR
-FN:06f-rT,25e-SPR,27j+PR
+FN:06f-rT,25e-SGPR,27j+PR
 FND:05x+Pr
 FNKO:08g-Sgrt,0b5-rT,0m9+GPMr,0nt+SGPMR,0xx+SGPR,10g-Sgprt,12z-SprT
 FOA:0qi-rt
@@ -409,7 +410,7 @@ FTDR:12y+R,20l+R,252+R
 FTNT:0do+SPMr,10f-r,1uy-R,22j+R,27e-R
 FUBO:22i-rT
 FWRD:1xh+sP,252+Gp
-FWRG:1sd-r,20j-SPMr
+FWRG:1sd-r,20j-SgPMr
 G:1sf-r,1xi+Pr
 GBFH:24v-r
 GCO:09f+R,117-r
@@ -417,18 +418,18 @@ GCT:1uz+r,1xi+GPr,20l+SGPr
 GDDY:08m+Mrt,24w-r
 GDOT:03k-r,063-rt,08n-r,0dt+m,1sg+R,1v3+SR
 GDRX:0w3-Sr,0y1-SgPr,134-sgprt
-GDYN:0qc+SGPMr,0sv+SPmr,1us-SPMr,1xb+pr,27f+PMr
-GFF:05x+P,0iy-P
+GDYN:0qc+SGPMr,0sv+SGPmr,1us-SPMr,1xb+pr,27f+PMr
+GFF:05x+P,0iy-GP
 GH:0xx-Sgpr,1xa+SGPMR
 GHM:1uw-gP
 GIC:1uq+P,1x9-P
-GKOS:0br-r,1xa+R,22c+SpMRT,27e+PMR
+GKOS:0br-r,1xa+R,22c+SGpMRT,27e+PMR
 GLRE:061+SgPMr,0c2-SgPMr
 GME:04b-rT,09k-rt,0jo-sP,0or-SGt
 GMED:1sg-sgPMrt,1xi+SPMR
 GNE:060-rt,1uy-r
 GNRC:12j-rt,206+r,22b+RT
-GO:0ny-r,0y2+R,1ux+r,20s-mr
+GO:0ny-r,0y2+R,1ux+r,20s-Gmr
 GOGO:0w5+r
 GOLF:0ns+r
 GPI:24v-r
@@ -446,7 +447,7 @@ GTM:22o-Pr
 GTX:1x3+GPR,22c+GPRT
 GWRE:1t6+SPMr,1vr+r
 HAE:0vi+g,1uy-sp,1xh+sP
-HALO:1se+SPMR,253+SPMR,27m-PMRt
+HALO:1se+SGPMR,253+SGPMR,27m-PMRt
 HAWK:27t+R
 HBB:1s8-t
 HCAT:10g-PMr,134+gpr
@@ -506,7 +507,7 @@ INFU:0xw+rt,250+rT
 INGM:20q+P
 INGN:01l-SPM,03j-gpm,062-gpmT,0ah-r,0dn-sGpm,0qb-SGPT
 INNV:0vk-r
-INOD:1sg-SP,1us-SgP,22k+SGP
+INOD:1sg-SgP,1us-SgP,22k+SGP
 INSM:006+r,10f+SGPMr,1xa+SGpmR,22j-SGPMr,252+SGPMR,27e+PMR
 INSP:0io+SGpMR,1uw-gpmr,1xf+pmRT,250+sgPR
 INTA:1v4+r
@@ -522,7 +523,7 @@ IPGP:0dm+T,0q9-t,207+R,22h-RT
 IPI:0ss-R,12y-r,1sd+r
 IQV:1ui+r
 IRMD:05u+rt,0ve+r,0xq-R,1us+Rt
-IRTC:0n4-r,0vy+rt,1us+SPMR,27m-pmR
+IRTC:0n4-r,0vy+rt,1us+SGPMR,27m-pmR
 IT:1uw-P,250+sP
 ITRI:061+GP,0dm-sgP
 JAKK:0g0-r
@@ -593,7 +594,7 @@ LRN:087-pr,0aw-prT,0v5+PMR,12q-gpmrt,1x9-gPr,24v-rT
 LSCC:1uw+sGp
 LTBR:0mm+rt,0sy+rt,1v3+r,1xh-r
 LTRX:27q-Pr
-LULU:1t8-r,1vr-rt,25v-sgr
+LULU:1t8-gr,1vr-rt,25v-sgr
 LUNG:12z-r
 LUNR:1sk+r
 LW:1uj+r,1yo-rt
@@ -618,7 +619,7 @@ MD:0bj-p,0ir+GP,0ln-sgp,0nt+GP,12y-sP,1xe+sP
 MDB:0ol+r,0r4+r,0wb+r,0yo+r,117-r,13w+r,1vi+Rt,20q-r
 MED:22h+sp,250+sGp
 MEDP:01k-r,05u+r,0vp-r,12p+r,1ui+r,205-r,225-r,24o+r
-MEI:23w+G
+MEI:23w+G,25u-g
 MELI:01l+rt,03e+rT,0dn+r,10f+r
 MG:08k-t,257+R
 MGNI:0su-Sgpmr,0vy+Sgpmr,135+gr,1sf+PMr,252+GPrT,27l+PMr
@@ -644,7 +645,7 @@ MTZ:05x+GPR,12z+gprT,24w-SgPR
 MU:23w+SGP
 MUSA:08f+r
 MXCT:0t1+r
-MXL:089-sGPMr,0ct+rT,0fd+RT,226+SPMR,24p-SGPMr
+MXL:089-sGPMr,0ct+rT,0fd+RT,226+SgPMR,24p-SGPMr
 MYGN:03j-p,069-gp,0b6-sp,0iu+sGP,1se-sgP,1xf-sp,22i-p,24w-sgP
 MYRG:0bx+SgP,1s8+GP,22c+SP
 NATR:1xi+GP,253-p,27l-p
@@ -653,7 +654,7 @@ NCLH:0fm-r
 NCMI:08k-prt,0bk+GPrT
 NEO:0su-r,133+r,1s6-r,1up-mr,24u+MR
 NESR:20c+r,256+r
-NET:0xx-SMr,10g+Spr,12z-SPMr,22k-SPr
+NET:0xx-SMr,10g+Spr,12z-SgPMr,22k-SPr
 NGS:1sk+pR
 NGVC:0dp+SGPrt,1sg+PR
 NGVT:0dh+r,1uw+R
@@ -662,8 +663,8 @@ NLY:0cv+rT
 NMAX:27t+P
 NMRK:12s-r
 NOW:225-SPR,27e-pmR
-NPCE:1sl+SPMRt,1xg+SGPMRt,27t-PMr
-NRDS:12y+SGr,1se+Sgpr,1uz-SPMr,27m-pmr
+NPCE:1sl+SGPMRt,1xg+SGPMRt,27t-PMr
+NRDS:12y+SGr,1se+Sgpr,1uz-SgPMr,27m-pmr
 NRG:1sj+r,250-r
 NRGV:22i-r
 NSP:015+r,05t-r,08j-r,0bb-pr,1s6-r,1us-t,1xf-pr,22d-pr
@@ -682,14 +683,14 @@ NVST:201+r
 NVT:1us+R
 NVTS:0vq-r,10r+RT,1uw-sGprT,20k+r
 NX:25v+r
-NXPI:22b+PMr
+NXPI:22b+GPMr
 OCUL:0hx+rT
 OEC:1uy+spr,1wu-r,252+GpRT,27l-PMR
 OFIX:08d-p
 OFLX:20s-r
 OFRM:27i-r
 OIS:20f+rT
-OKTA:117-SgPMr,13q+SPMr,1sz-PMr,235+P,25n+PM
+OKTA:117-SgPMr,13q+SgPMr,1sz-PMr,235+P,25n+PM
 OLED:01g+sgpr,08f+SgPRt,0vy+gpr
 OLLI:06o-r,0tn-r,13w-rT
 OLMA:10l-rt
@@ -697,7 +698,7 @@ OMDA:27m-Rt
 OMER:0bv+SgpMr,0gc-sgpmrT,10l+pr,1xp+rt,259+Pr,27x-pr
 OMF:05u+r
 ON:1uv-r
-ONDS:0o3+r,1xo+SPMrT,22q+RT
+ONDS:0o3+r,1xo+SGPMrT,22q+RT
 ONEW:27x+r
 ONT:27l+r
 ONTO:1sg-P
@@ -720,7 +721,7 @@ OUST:1sg+rt
 OXM:1vx+s,25v-s
 PACK:0xx-sgpm,108-spm,1xa-r,20s-t
 PACS:1xv+SP,22o+P
-PAHC:03i-sgpr,06n-spmr,0b3+spr,1vj+SPMrt,200+SgPMR,22j-gPT
+PAHC:03i-sgpr,06n-spmr,0b3+spr,1vj+SGPMrt,200+SgPMR,22j-gPT
 PANW:0qu+r
 PAR:1xi+SgP,20m-gP
 PATH:0wx-r,1y9+r
@@ -732,7 +733,7 @@ PBYI:01n+r,03l-r,064+r,0sv-sGpmrt,20m-SGpmr,27m-R
 PCOR:27k+R
 PCT:20m-PrT
 PD:0cb+r,0gz-rt,0jj+r,0wj+r,1y1-PMrt,235+PMr
-PDEX:1s9-SgP,1vr-p,1xb+SGP,25v+P
+PDEX:1s9-SgP,1vr-gp,1xb+SGP,25v+P
 PDFS:0qh+SGpMr,0t0+SPMr,136+SGPMrT
 PDM:1s6-sPMr
 PDYN:20s+PRt
@@ -753,7 +754,7 @@ PLBY:0t6+r,10l-Sgr
 PLNT:22j-r
 PLSE:20f-Mr
 PLTK:0st-r,0vz+rT
-PLTR:0y0-r,250+SPMR
+PLTR:0y0-r,250+SGPMR
 PLUG:0nx+rt
 PLUS:1xi+SPR
 PMTS:0sv-SgPr
@@ -800,7 +801,7 @@ RBA:132-SPr
 RBLX:22d-SpMr,24w-SPMrt,27f-PMr
 RCEL:1sg-SGPMr,1uz-SgPMrt
 RCUS:0vy+PMr
-RDDT:1us+SGMr,24w-SPMr,27f-Pr
+RDDT:1us+SGMr,24w-SgPMr,27f-Pr
 RDW:0wy-r,1xh-r,27l-r
 REAL:0nx-SGpmr,0qg-SGprt,0sz+SgpMrt,1sg-PMr,1uz+PMR,1xm+pmR
 RELY:0xx-RT,1uy+SPMR,1xh-SgPR,20e+SPMr,27l-PMRt
@@ -808,7 +809,7 @@ REPL:27d+Pr
 REZI:01t-r,087-rT,0bq+R,0iq+GPMrT,12x-grt,1uq+rT,1xh-gPMr,22p-Grt,27r+rt
 RGNX:22q-pmrT
 RGR:05w-sgp,1s8-sgP,1xh-p
-RH:02f-t,04j+Rt,0h6+Gr,0or+SGR,21j-Pr
+RH:02f-t,04j+Rt,0h6+Gr,0or+SGR,21j-gPr
 RIGL:1ux+SGPMrT,1xg+SgPMR
 RILY:1v5+rT
 RIOT:1us-SGPMr
@@ -817,7 +818,7 @@ RKLB:10n+SGr
 RKT:0ns-r
 RM:08m+PM,1s8-r,24v-r
 RMNI:0m1+PMR,0nx-pmR,0su-pr,12y-Pr
-RNG:0t0+Spmr,135+SpmR,1ux+R,20f+rT,24p+PR
+RNG:0t0+Spmr,135+SgpmR,1ux+R,20f+rT,24p+PR
 ROAD:09j-rt,13h-r,253+R,27l-r
 ROIV:201+sgpmrT
 ROOT:0qi-rT,1uy-SPMr,252-gPrt,27l-PMr
@@ -827,7 +828,7 @@ RRGB:046-T,0bp-rt,0qp-r,0wd+r,0yi+r,10m-r,259+r
 RSI:0w5-r,22b+T
 RUM:1sg+SPr
 RUN:12y+SPMr,1uy+PMr,1xi-SGPMr,20m-SGPMrt,27l+PMr
-RVLV:08n-r,0ge+rT,0qb-t,0xv-SgmrT,22i-PrT
+RVLV:08n-r,0ge+rT,0qb-t,0xv-SgmrT,22i-GPrT
 RXRX:0t0-r,1sc-Gpmrt
 RXST:1u5-T
 RXT:10l-pr
@@ -842,7 +843,7 @@ SANM:1up+P,1zr-SGp,22a+SGP,24t-SgP
 SBH:08m+r,0ns+rT,1sj+rt,1uw+R
 SCSC:0qv+SGP,10z-p,200-GP,27l-p
 SD:0m1-r
-SDGR:0m1-Sr,0vz+SGpmr,12z-SprT
+SDGR:0m1-Sr,0vz+SGpmr,12z-SgprT
 SEDG:03i+rt,062+r,0io-r,0nq-r,0q9+r,10e-rt,133+rT,1xg+r,251-r
 SEER:10l+SgMrT
 SEI:1uk+Rt
@@ -878,9 +879,9 @@ SMMT:22d-pr
 SMPL:1x3-t,21r-sgpmrt
 SMR:1sk+PrT
 SMRT:10n-Sr
-SMTC:117-P
+SMTC:117-gP
 SMTI:1v4+SP
-SNAP:05o+SGPMr,0b4-SpMr,0d9+SPMr,0ib+SGPMr,0py+SGPMr,0sh-SgPMr,0ve+SgPMR,102-gpmrT,12l-gpmr,1ux-pr
+SNAP:05o+SGPMr,0b4-SgpMr,0d9+SPMr,0ib+SGPMr,0py+SGPMr,0sh-SgPMr,0ve+SgPMR,102-gpmrT,12l-gpmr,1ux-gpr
 SNDX:0bw+r,1sd-pMrT,1uw+pMr
 SNOW:1vj+r,234+R,25u+R
 SNPS:1vw-p
@@ -900,7 +901,7 @@ SRI:0w3+pmr
 SRRK:1xp+pr
 SRZN:253+pr
 SSRM:1ux+SGP
-STAA:05w+P,08f+SP,0qb+SG,0vy+SP,10m+S
+STAA:05w+P,08f+SGP,0qb+SG,0vy+SP,10m+SG
 STIM:0kn+rT,0nq+rT,0q9-r,0s8-rT
 STLN:27m-Pr
 STOK:10j+r,139-prT,1v4+Prt
@@ -950,7 +951,7 @@ TPC:08m+Gp,1sf+GP,1uy+SP,20m-SGP,22j-gp
 TPR:06a-r,0y3+r,1v5-pmrt,259-gPMr
 TRDA:22j-pmr
 TREE:05p-r,0km+RT,1s9-r,1uk+RT,20q+r,22d-r,24v-r,27k+r
-TREX:05u+spmrT,0sz+SP,1xg-SGPrt
+TREX:05u+sgpmrT,0sz+SP,1xg-SGPrt
 TRIP:08m-spm,10g+SgPMr,133-SgPMr,252-spr,27l-pmr
 TRNS:27k+P
 TROX:1ur-r,252+r
@@ -973,13 +974,13 @@ UBER:10d+r
 UCTT:08f+rt,0g0+rt,0sn+rT
 UFCS:0vp+r,10f-r
 UFI:0ax-t,0v6-r
-UI:012+SGPMr,08n+GPr,0dp+GPr,0ir+SGPr,0xx-sgpmr,1sg+SPMrT,1vd+SGPMr,1xi-SgPMr
+UI:012+SGPMr,08n+GPr,0dp+GPr,0ir+SGPr,0xx-sgpmr,1sg+SGPMrT,1vd+SGPMr,1xi-SgPMr
 UIS:05v+GP,08e+p,0st-sgp,0xp-sgP
 ULH:089-rt,22g-r,27f+r
 UNCY:1tw-r
 UNFI:07m-SGr,09k-r,0du+T,0m7+r,0oq-r,0rt+r,1wg+r
 UPST:0qh+rt,0t0-rT,0vq+rT,0y1-SgrT,0zo-rt,1ux-SGPMr,206-SgPMRT
-UPWK:03k-rT,0iq+SPMr,108-Sp,1sd+PMRT,205-r
+UPWK:03k-rT,0iq+SGPMr,108-Sp,1sd+PMRT,205-r
 URGN:0nz-PT,0t5-SgpM,1xh+mrT,251+SGMR,27k-Mr
 URI:225+PR
 USFD:207+r
@@ -1008,7 +1009,7 @@ VNDA:05w+SGPMrT,0lg+GPMr,1xa-GpmrT,207-gpmr
 VPG:22o+r,251-grt
 VRA:01z+T,06u-R,0gy+r,0ts-rt
 VRDN:0y4+Pmrt,10q+PmrT,22h+mr
-VREX:062-rt,0la+sGr,1sg-r,1uz+sgr,22k-r,256+r
+VREX:062-rt,0la+sr,1sg-r,1uz+sgr,22k-r,256+r
 VRNS:12w-r
 VRT:0vx-r,206+r,24u-R,27d+R
 VSEC:22i+rt
@@ -1032,7 +1033,7 @@ WGS:1s7-SgPRT,22h-gpr,27q-pr
 WHD:24v+rT
 WING:0fz+r,108+r,12q+RT,1uq+rt
 WK:0iq+PMR,1us+Spr,27m-PMr
-WLDN:08f-rt,1uz+SR,20m-Sr,22k+gR,253+SGr
+WLDN:08f-rt,1uz+SR,20m-SGr,22k+gR,253+SGr
 WLFC:22h+rt
 WMS:0l9+r,1uy+rt
 WOR:0wp-rt
@@ -1040,7 +1041,7 @@ WRBY:20l+r,27l+r
 WRLD:05p-r,08f-r,0sl-r,12r-r,1zr-r
 WSO:0ft+rt
 WST:1uk+R
-WTI:134-SPM
+WTI:134-SgPM
 WTTR:0vx+r,251+r
 WU:24w-spmr
 WULF:1x8+rT
@@ -1068,4 +1069,4 @@ ZNTL:134-prT,253-pr
 ZS:01n+r,0bk-rt,0ea+r,0ji+r,0vz-r,11f+rT,233-Spr
 ZTS:22j-rT
 ZUMZ:09f+R,1vr+rt,23c-rT
-ZVRA:1v4-SMr,20x+SgMr`;
+ZVRA:1v4-SgMr,20x+SgMr`;

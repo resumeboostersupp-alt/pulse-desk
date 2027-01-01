@@ -421,8 +421,18 @@ def traps(work, outfile):
     json.dump(out, open(outfile, "w"), indent=1); print(json.dumps(out, indent=1))
 
 
+def keep(work, outfile):
+    """What the repository keeps: counts only."""
+    R = lambda n: json.load(open(f"{work}/{n}.json")); full = lambda g: {"n": g["days"], "jumped": round(1000 * g["up"] / g["days"], 5), "fell": round(1000 * g["down"] / g["days"], 5)}
+    own, first, pts = R("again-own"), R("again-first"), R("again-points")
+    json.dump({"registerId": "2027-01-01-cause10-sales-pace-in-points", "note": "Counts of the second program (scripts/cause10-again.py). Past days described; nothing here is scored.",
+        "pace": {n: {"better": full(pts["features"][n]["better"]), "worse": full(pts["features"][n]["worse"]), "ofBigMovesRose": pts["features"][n]["of big moves, rose"], "gapMonthsDrawnAgain": pts["features"][n]["gap by months drawn again"], "gapStocksDrawnAgain": pts["features"][n]["gap by stocks drawn again"]} for n in ("pace", "profit+pace", "pace+cash")}, "ruleInPoints": pts["rule"],
+        "entriesAsReadBlind": own, "firstProgramsWay": first, "moves": R("moves"), "traps": R("traps")}, open(outfile, "w"), indent=1)
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "days": days(*sys.argv[2:8])
     if sys.argv[1] == "tell": tell(*sys.argv[2:6])
     if sys.argv[1] == "moves": moves(*sys.argv[2:7])
     if sys.argv[1] == "traps": traps(*sys.argv[2:4])
+    if sys.argv[1] == "keep": keep(*sys.argv[2:4])

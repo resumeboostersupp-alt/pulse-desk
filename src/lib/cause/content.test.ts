@@ -49,7 +49,8 @@ test("the page's figures are the stored run's, only features that stood apart ar
   const r = JSON.parse(readFileSync(new URL("../../../research/cause/round5.json", import.meta.url), "utf8"));
   assert.deepEqual([W.SAID_ALL.days, W.SAID_ALL.rises, W.SAID_ALL.falls], [r.all.n, r.all.jumped, r.all.fell]);
   assert.deepEqual([...W.TOLD], C.IDS.filter((n) => r.features[n].big.word === "tells them apart"));
-  for (const n of W.TOLD) { const { better: g, worse: b } = r.features[n].days, s = W.SAID[n]; assert.deepEqual([s[1], s[2], s[3], s[5], s[6], s[7]], [g.n, g.jumped, g.fell, b.n, b.jumped, b.fell], n); }
+  const points = JSON.parse(readFileSync(new URL("../../../research/cause/round10.json", import.meta.url), "utf8")).pace.pace;
+  for (const n of W.TOLD) { const { better: g, worse: b } = n === "pace" ? points : r.features[n].days, s = W.SAID[n]; assert.deepEqual([s[1], s[2], s[3], s[5], s[6], s[7]], [g.n, g.jumped, g.fell, b.n, b.jumped, b.fell], n); }
   const days = [{ day: "2026-08-05", up: true, said: "SPg" }, { day: "2026-05-06", up: false, said: "PR" }];
   assert.equal(W.daySaid(days[1]), "profit per share above the same quarter a year before; a raised forecast"); assert.equal(W.oftenOf(days).length, 4);
   assert.deepEqual(W.oftenOf([days[1]]).map((x) => [x.rises, x.falls]), [["73", "45"], ["81", "29"]]);

@@ -6,10 +6,10 @@ import type { Feature } from "./content.ts";
 export const TOLD = ["sales", "pace", "profit", "margin", "raised", "tone"] as const satisfies readonly Feature[];
 export const LETTERS = "sgpmrt";
 type Told = (typeof TOLD)[number];
-/** Results days, and of 1,000 of them how many brought a rise and a fall of 15% or more over SPY. A test holds these to the stored run. */
+/** Results days, and of 1,000 of them how many brought a rise and a fall of 15% or more over SPY. A test holds these to the stored run; pace to round10.json, counted in points (2027-01-01-cause10-sales-pace-in-points). */
 export const SAID: Record<Told, readonly [good: string, days: number, rises: number, falls: number, bad: string, days: number, rises: number, falls: number]> = {
   sales: ["sales up 20% or more on the year", 3128, 85.03836, 58.50384, "sales down on the year", 2255, 44.3459, 66.96231],
-  pace: ["sales growth at least 5 points faster than a quarter before", 2636, 84.97724, 37.93627, "sales growth at least 5 points slower than a quarter before", 2657, 40.27098, 83.17651],
+  pace: ["sales growth at least 5 points faster than a quarter before", 2776, 86.0951, 38.9049, "sales growth at least 5 points slower than a quarter before", 2816, 40.48295, 85.58239],
   profit: ["profit per share above the same quarter a year before", 5925, 73.24895, 44.72574, "profit per share below the same quarter a year before", 4516, 36.31532, 68.86625],
   margin: ["a profit margin at least 1 point higher than in the last report", 2111, 87.63619, 63.95073, "a profit margin at least 1 point lower than in the last report", 1790, 45.2514, 77.09497],
   raised: ["a raised forecast", 3831, 80.65779, 28.97416, "no raised or cut forecast that we could read", 19295, 44.98575, 51.30863],

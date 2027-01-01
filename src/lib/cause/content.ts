@@ -51,7 +51,7 @@ export function valuesAt(k: Known, w: Window, last: number): { v: number[]; past
   const shares = p?.shares && p0?.shares && p.sharesOn && p0.sharesOn && p.end > p0.end ? p.shares / p0.shares / k.split(p0.sharesOn, p.sharesOn) - 1 : Number.NaN;
   return {
     v: [
-      s?.grow ?? Number.NaN, s && s0 ? less(s.now, s.before) : Number.NaN, p?.up ?? Number.NaN, margin,
+      s?.grow ?? Number.NaN, /* cause10: growths in logarithms, not points as the entry says; the page uses round10.json */ s && s0 ? less(s.now, s.before) : Number.NaN, p?.up ?? Number.NaN, margin,
       r ? (r.guidance === "RAISED" ? 1 : r.guidance === "CUT" ? 0 : -1) : Number.NaN,
       p && p0 ? -less(p.accruals, p0.accruals) : Number.NaN, p && p0 ? less(p.debt, p0.debt) : Number.NaN, shares, r && r0 ? less(r.tone, r0.tone) : Number.NaN, last,
     ],
