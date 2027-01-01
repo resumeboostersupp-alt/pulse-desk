@@ -23480,6 +23480,37 @@
       "kill": "If a fresh reader takes the text for a call to buy or sell, or for a forecast, after the words were changed once, it stays off.",
       "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-sent8-one-reading-a-market'.",
       "entered": "2027-01-01 by the sent8 builder, alone in its commit."
+    },
+    {
+      "id": "2027-01-01-kpm194-board-asks-once",
+      "registered": "2027-01-01",
+      "registeredAt": "2027-01-01T12:03Z",
+      "family": "kpm194-2027-01-01",
+      "strategyMap": "described",
+      "planItem": "Round kpm194: where the half-hourly run's requests to Kalshi go, and fewer of them. Entered alone in its commit with its test-ledger row, before the code and before its switch is on. It counts requests and questions. It is not a test of a strategy.",
+      "describes": "DESCRIPTIVE, with an expected answer. Each half-hourly run asks Kalshi twice for each of seven series (the Fed's decision, inflation, jobs, petrol, rain in two cities, the year's warmth): first which questions are open, then the prices of the soonest one. May the name of the soonest question be kept between runs, and may the seven price requests be one, without changing what the daily record writes down?",
+      "expected": "Written first. (1) The seven series take about 650 requests a day now. With the name kept: 8 to 14 requests in a run where a name is checked again, 7 in the others. With the prices joined as well: 1 in the others, about 110 a day. Our notes do not say whether Kalshi takes several question names in one request on this route; I expect yes, and if not the run asks as today and does not try again. (2) Lost half hours: fewer, but not none. Of the seven refusals inside this run so far, three came after 16 requests in ten seconds or fewer. (3) The record: the same contracts, each once a day, in the same runs; a price read up to about five seconds earlier.",
+      "seenBefore": {
+        "requests": "Counts only, 24 hours to 12:00 UTC on 1 January 2027: 6,349 requests to Kalshi, about 5,140 of them by this run. Lists of open questions of one series: 704, of which weather 204, player props 72 and the props yardstick 12. Prices of one question: 575, of which weather 187 and player props 72. The seven series make the rest, with the Economy page's own list reads (about 80).",
+        "soonestQuestion": "The stored copies of the daily record, 29 November to 30 December 2026: 598 contracts of the seven series. Of the stored rows only the contract's name, the time of writing and the time it closes were taken; the columns on how a contract ended were dropped unread. The soonest question changed 11 times. Every change came after the old question had closed. None was to an earlier question, and none came while the old one was open.",
+        "refusals": "The list of Kalshi's 19 refusals since 30 December 2026, 10:49 UTC: time, route and how many requests we had sent before. Seven fell inside this run, after 4, 7, 16, 19, 25, 25 and 25 requests in ten seconds."
+      },
+      "rule": {
+        "name": "The soonest open question of each series is kept with the order of its contracts and its first closing time. It is asked for again after three hours, once its first contract has closed, or when its prices come back empty. Then the run does as today.",
+        "prices": "Read fresh in every run, for every contract open now, so a contract added to a question shows as it does today. The kept questions' prices are asked for in one request. A question missing from the answer is asked for alone. If Kalshi does not take several names, that is written down and each is asked for alone from then on.",
+        "order": "The contracts stand in the order of the last request for that question alone.",
+        "refusal": "A refusal stops the run's requests as before, for as long as before. What was not read is not written and is named in the run's note. A kept name counts as checked only when Kalshi answered.",
+        "pace": "The seconds saved are spent on the same step: its next requests stand up to a quarter of a second further apart until the saved time is used up. So none goes later than it would today."
+      },
+      "unchanged": "Which contracts the daily record writes, once a day, and every rule, judge, bar and day of every running entry. The politics walk, the order books, the trades, the weather lists and the player props are read as before. No BUY, card, chance or limit changes.",
+      "requests": "Fewer to Kalshi, none to anyone else. In one run at most one more than today, and only for a question that closed before its time or the first time several names are not taken, while the other kept names save more than that.",
+      "storage": "One small stored value, replaced each run, under 10 kB.",
+      "effective": "While its switch is on. Off when the code is deployed.",
+      "lookahead": "None: a price carries the time of its run, as today.",
+      "kill": "If the record gets a contract in another run than it would have, or a day takes more requests than the same day without it, the switch goes off. Keeping the weather's or the player props' questions needs an entry of its own.",
+      "multipleTesting": "No tested part.",
+      "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-kpm194-board-asks-once' (descriptive record).",
+      "entered": "2027-01-01 (UTC) by the kpm194 builder, alone in its commit."
     }
   ]
 }
