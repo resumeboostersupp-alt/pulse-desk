@@ -1,12 +1,12 @@
 {
- "upTo": "2027-01-01-kpm189-cents-missing",
- "entries": 866,
+ "upTo": "2027-01-01-kpm190-long-shots-why-read",
+ "entries": 867,
  "strategies": 391,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 19,
-  "described": 128,
+  "described": 129,
   "rule": 219
  },
  "counts": {

@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "Why cheap temperature bets looked better than they were",
+    changes: [
+      { kind: "model", text: "We looked into why our number for cheap temperature bets was twice too high on past days. The forecast was not broken. We had picked the bets where we differed most from the price, and there the price was mostly right. With a stricter rule no bet was left, so nothing changes." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "How many cents a bet is away from being cheap enough",
     changes: [
       { kind: "feature", text: "We now count how many cents a bet is too dear for a bet card, and why: the fee, the gap between the buying and the selling price, our safety range, or a price close to our own chance." },
