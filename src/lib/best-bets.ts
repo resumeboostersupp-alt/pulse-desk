@@ -354,6 +354,10 @@ export type BestBet = {
   newerLine?: string;
   /** kpm156, version 2 of the outside view only: no outside figure was read within an hour of the price; listed under the gaps that have one. */
   noFresh?: string;
+  /** kpm196, version 3 only: `implied` is the near end of a range, so the chance is that or more. */
+  orMore?: true;
+  /** kpm196, version 3 only: how many outside sources are behind the row, and whether one of them is not shown to ask the same question. */
+  outside?: { n: number; unsure: boolean };
   /** kpm156, version 2 only: what was done to a figure, or left out. */
   said?: string[];
   /** kpm156, version 2 only: other listings set against the very same outside contract, same side, named here instead of in rows of their own. */
@@ -515,7 +519,7 @@ export type BestBetsInput = {
   paths: Paths;
   /** kpm156 (register 2026-12-30-kpm156-outside-view-v2-forward): the rows version 2 counts for an outcome. Absent: version 1, unchanged. */
   newest?: {
-    pick: (rows: ReadonlyArray<OutsideRow>, f: Fact, other: Fact | undefined, points?: readonly PointDiff[]) => Picked;
+    pick: (rows: ReadonlyArray<OutsideRow>, f: Fact, other: Fact | undefined, points?: readonly PointDiff[]) => Picked & { unsure?: boolean };
     /** kpm196, version 3 only: the view joined from what was picked, each end of a range apart. Absent: the plain view. */
     join?: (picked: Picked, f: Fact, label: string) => OutsideView & { range?: readonly [number, number] };
     /** Every outcome looked at, with version 1's rows for it: what the forward record is written from. */
@@ -815,6 +819,8 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
         staleLine: staleLine(leg.ageMin),
         ...((l) => (l ? { sourceLine: l } : {}))(picked?.noFresh ? null : sourceLine(view.sources, leg.quoteAt)),
         ...(picked?.noFresh ? { noFresh: picked.noFresh } : {}),
+        ...(view.range ? { orMore: true as const } : {}),
+        ...(joins ? { outside: { n: view.n, unsure: picked?.unsure === true } } : {}),
         ...(picked?.said.length ? { said: picked.said } : {}),
         ...((k) => (k ? { contract: `${k}|${side}` } : {}))(picked ? sameContract(rows, f.id) : null),
         reason: {

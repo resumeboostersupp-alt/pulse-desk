@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { aliasImports, migratedDb } from "../test-pglite.ts";
 import type { Sql } from "../db.ts";
+import { faceOf } from "../kpm164/words.ts";
 
 aliasImports();
 const v2 = await import("../kpm156/view2.server.ts");
@@ -60,7 +61,10 @@ test("the page shows version 3 from its start, with what belongs to it, and vers
   assert.deepEqual([two?.view, added?.of === two?.at, two?.rows.map((r) => r.leg.id)], [3, true, ["BOB"]]);
   const bob = two!.rows[0];
   assert.match(bob.reason.sentence, /One outside source puts Yes at no less than \d+% \(PredictIt \d+%\)/);
-  assert.ok(bob.said!.some((s) => /1 other choice stands at the lowest or highest price/.test(s)) && bob.said!.some((s) => /not stored/.test(s)), bob.said!.join("\n"));
+  assert.ok(bob.said!.some((s) => /1 other choice is at the lowest or highest price/.test(s)) && bob.said!.some((s) => /not stored/.test(s)), bob.said!.join("\n"));
+  assert.deepEqual([bob.orMore, bob.outside], [true, { n: 1, unsure: true }]);
+  const face = faceOf({ ...bob, one: { limit: { is: "upTo", most: 0.6 } } }, NOW)!.lines.map((l) => l.text).join(" ");
+  assert.match(face, /One other source says Yes is right at least \d+ times in 100.*We could not check that the other source asks the very same question\. You can lose all you pay\./);
   assert.equal(bob.tested.testId, "2027-01-01-kpm196-outside-view-v3-forward");
   assert.equal((await v3.shownView(sql, NOW + 61 * 60_000)).two, null, "both pictures are old");
   await setSwitch(sql, v3.VIEW3_SWITCH_KEY, true, NOW + 1000);

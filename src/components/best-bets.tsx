@@ -32,7 +32,7 @@ import { faceOf, RECORD_LINE } from "@/lib/kpm164/words";
 import { BEST_BETS_NAME } from "@/lib/card29/owner";
 import { easyFace, easyShort } from "@/lib/card20/best-words";
 import { CALL_OFF_LABEL } from "@/lib/kpm177/label";
-import { VIEW3_LINE } from "@/lib/kpm196/words";
+import { V3_ID, VIEW3_LINE } from "@/lib/kpm196/words";
 import { countLine, JUMP_LINE, LOSE_ALL, ORDER_LINE, SHARE_LINE, shortOf } from "@/lib/kpm170/short";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
@@ -101,7 +101,7 @@ function Drawer({ row }: { row: BestBet }) {
       ) : (
         <>
           {d.field ? <p className="text-[13px] text-warn">{d.field}</p> : null}
-          {row.tested.testId === V2_ID ? <p className="text-xs text-muted">The outside view below is worked out from the day&apos;s first figures; the row above uses the newest ones.</p> : null}
+          {row.tested.testId === V2_ID || row.tested.testId === V3_ID ? <p className="text-xs text-muted">The outside view below is worked out from the day&apos;s first figures; the row above uses the newest ones.</p> : null}
           <OutsideViewSection view={d.view} voices={d.voices} />
           <MediaSection media={d.media} focusId={row.drawer.id} />
         </>
