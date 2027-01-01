@@ -23,6 +23,7 @@ import type { CardsView } from "@/lib/kpm157/store.server";
 import { ABOUT, buyWords, lookLine, lookTitle, oneOpen, soonestFirst } from "@/lib/card11/look";
 import { asOf, clockGap, elsewhereWords, firstWords, isOpen, noneWords, oneWords, openByEnd, rowOf, titleOf, toLeave, LOOK, WHY_NONE } from "@/lib/card29/list";
 import { FOLD_FROM } from "@/lib/card29/owner";
+import { doneNote, LEAVE_IT, payEasy, PAYS_BIG, withEnd } from "@/lib/card33/ends";
 import { WhenKnow } from "@/components/when-know";
 import { closedCard, FOOT, HELP, moreOf, NOTHING, TITLE, usd } from "@/lib/kpm157/words";
 
@@ -72,7 +73,7 @@ function OneLook({ cards, now, easy }: { cards: readonly Card[]; now: number; ea
 }
 
 /** card29: the same in the order the bets end, with the amount, a mark on what ends within three hours, and below them the cards to leave alone. */
-function OneList({ open, leave, amounts, now, go }: { open: readonly Card[]; leave: readonly Card[]; amounts: ReadonlyMap<string, Practice> | null; now: number; go: (id: string) => void }) {
+function OneList({ open, leave, amounts, now, go, ends }: { /** card33 */ ends?: boolean; open: readonly Card[]; leave: readonly Card[]; amounts: ReadonlyMap<string, Practice> | null; now: number; go: (id: string) => void }) {
   const buy = buyWords(open), rows = [...open, ...leave.slice(0, LOOK.leaveShown)], more = leave.length - LOOK.leaveShown;
   return (
     <div className="space-y-2 text-sm" data-one-look="" data-one-list="">
@@ -83,11 +84,11 @@ function OneList({ open, leave, amounts, now, go }: { open: readonly Card[]; lea
           <li key={c.key}>
             <a href={`#${id}`} onClick={(e) => { e.preventDefault(); go(id); }} className="block min-h-11 space-y-1 px-3 py-2 no-underline hover:bg-surface-2">
               <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <Pill tone={TONE[r.state]} dot>{r.state}</Pill>
+                <span className="flex items-center gap-2"><Pill tone={TONE[r.state]} dot>{r.state}</Pill>{ends && r.state === "PASS" && <span>{LEAVE_IT}</span>}</span>
                 <span className={r.soon ? "font-medium text-warn" : "text-muted"} data-soon={r.soon ? "" : undefined}>{r.ends}</span>
               </span>
               <span className={`block min-w-0 break-words ${r.pay ? "text-fg" : "text-muted"}`}>{r.pick}</span>
-              {r.pay && <span className="block font-medium text-fg">{r.pay}</span>}
+              {r.pay && <span className="block font-medium text-fg">{ends ? payEasy(r.pay) : r.pay}</span>}
               {r.note && <span className="block text-muted">{r.note}</span>}
             </a>
           </li>
@@ -114,7 +115,8 @@ function RunPicture({ card, easy }: { card: Card; easy?: boolean }) {
 
 /** What stands behind "Show me more"; built when the fold is first opened. card20: in five parts, in the order people ask, while that switch is on. */
 export function CardMore({ card, view, mine, now }: { card: Card; view: CardsView; mine: Practice | null; now: number }) {
-  const more = moreOf(card, now, card.coin ? (view.coinsSoFar ?? null) : isNba(card.kind) ? (view.nbaSoFar ?? null) : card.weather ? (view.wxSoFar ?? null) : card.line ? (view.linesSoFar ?? null) : view.soFar, mine);
+  const all = moreOf(card, now, card.coin ? (view.coinsSoFar ?? null) : isNba(card.kind) ? (view.nbaSoFar ?? null) : card.weather ? (view.wxSoFar ?? null) : card.line ? (view.linesSoFar ?? null) : view.soFar, mine);
+  const end = view.ends ? withEnd(card, all, view.rules, now) : null, more = end?.rest ?? all;
   const line = (m: { label: string; text: string }) => (
     <div key={m.label}>
       <dt className="font-medium">{m.label}</dt>
@@ -136,7 +138,8 @@ export function CardMore({ card, view, mine, now }: { card: Card; view: CardsVie
   const test = <TestLink id={card.coin ? COIN_CARDS_ID : isNba(card.kind) ? NBA_CARDS_ID : card.weather ? WX_CARDS_ID : card.line ? LINE_CARDS_ID : CARDS_ID}>How these cards are tested</TestLink>;
   if (view.easy) return (
     <div className="space-y-4 px-3 pb-3 text-sm" data-easy="">
-      {partsOf(card, more, view.rules, now).map((p) => (
+      {end && <dl className="space-y-2" data-ends="">{[...end.first, ...(card.state === "DONE" ? [end.rule] : [])].map(line)}</dl>}
+      {partsOf(card, more, view.rules, now).map((p) => (end && card.state === "DONE" ? { ...p, lines: p.lines.filter((m) => m.label !== end.rule.label) } : end ? { ...p, lines: p.lines.map((m) => (m.label === end.rule.label ? end.rule : m)) } : p)).filter((p) => !end || p.lines.length > 0).map((p) => (
         <section key={p.group}>
           <h4 className="font-semibold">{p.group}</h4>
           <dl className="mt-1 space-y-2">
@@ -150,7 +153,8 @@ export function CardMore({ card, view, mine, now }: { card: Card; view: CardsVie
     </div>
   );
   return (
-    <dl className="space-y-2 px-3 pb-3 text-sm">
+    <dl className="space-y-2 px-3 pb-3 text-sm" data-ends={end ? "" : undefined}>
+      {end && [...end.first, end.rule].map(line)}
       {more.map(line)}
       {winter}
       {know}
@@ -160,11 +164,11 @@ export function CardMore({ card, view, mine, now }: { card: Card; view: CardsVie
 }
 
 export function BetCard({ card, view, mine, now }: { card: Card; view: CardsView; mine: Practice | null; now: number }) {
-  const w = closedCard(card, mine);
+  const w = closedCard(card, mine), note = (view.ends ? doneNote(card, now) : null) ?? w.note;
   return (
     <li id={anchorOf(card)} tabIndex={-1} className="min-w-0 scroll-mt-28 rounded-xl border border-border bg-bg" data-bet-card={card.state}>
       <div className="space-y-2 px-3 py-3">
-        <p className="flex flex-wrap items-center gap-2 text-sm"><Pill tone={TONE[card.state]} dot>{w.state}</Pill>{w.note && <span className="font-medium">{w.note}</span>}</p>
+        <p className="flex flex-wrap items-center gap-2 text-sm"><Pill tone={TONE[card.state]} dot>{w.state}</Pill>{note && <span className="font-medium">{note}</span>}</p>
         {card.coin && (card.state === "BET" || card.state === "PRACTICE ONLY") && <p className="text-sm"><a className="inline-flex min-h-11 items-center underline sm:min-h-0" href={coinPage(card.coin)} data-coin-price="">See the {card.coin.name} price now</a></p>}
         <dl className="space-y-1.5">
           <Line label="What">{w.what}</Line>
@@ -240,10 +244,10 @@ export function BetCardsPart({ view, venue, now, foldFrom = FOLD_FROM }: { view:
     <Panel label={TITLE}>
       <PanelHeader title={TITLE} />
       <div className="space-y-3 px-4 py-3 sm:px-5">
-        {look && list.length > 0 && <OneList open={openByEnd(list)} leave={big ? [] : toLeave(past, now)} amounts={given?.amounts ?? null} now={now} go={go} />}
+        {look && list.length > 0 && <OneList open={openByEnd(list)} leave={big ? [] : toLeave(past, now)} amounts={given?.amounts ?? null} now={now} go={go} ends={view.ends} />}
         {!look && list.length > 0 && <OneLook cards={soonestFirst(list)} now={now} easy={view.easy} />}
         {here.length > 0 && <div className="flex flex-wrap gap-2" role="group" aria-label="Which cards">
-          {([[false, "All cards"], [true, "Big payouts"]] as const).map(([v, name]) => (
+          {([[false, "All cards"], [true, view.ends ? PAYS_BIG : "Big payouts"]] as const).map(([v, name]) => (
             <button key={name} type="button" aria-pressed={big === v} onClick={() => setBig(v)} className={`min-h-11 rounded-full border px-4 text-sm ${big === v ? "border-primary text-primary" : "border-border text-muted hover:text-fg"}`}>{name}</button>
           ))}
         </div>}

@@ -34,10 +34,12 @@ export function sayOf(sentence: string): string | null {
 }
 /** The exchange's sentence in quotes; "50-50" is said in cents after it. */
 export const quoted = (s: string): string => `“${s}”${/\b50\s?[-/]\s?50\b/.test(s) ? " (50-50: a share pays 50¢, on both sides.)" : ""}`;
+/** Said in easy words under another point ("canceled entirely, with no make-up game" is no move): not quoted under this one as well. */
+const isOther = (s: string, about: About) => KNOWN.some((k) => k.about !== about && k.is.test(s)) && !KNOWN.some((k) => k.about === about && k.is.test(s));
 /** `quote`: the exchange's own sentence, where it is not in words we know. */
 type Point = { name: string; text?: string; quote?: string };
 function pointOf(name: string, about: About, list: readonly string[]): Point {
-  const hits = list.filter((s) => namesOf(s).includes(about));
+  const hits = list.filter((s) => namesOf(s).includes(about) && !isOther(s, about));
   if (!hits.length) return { name };
   if (about === "over") {
     if (hits.every((s) => NINETY.test(s))) return { name, text: NO_EXTRA };
@@ -49,7 +51,7 @@ function pointOf(name: string, about: About, list: readonly string[]): Point {
 }
 /** kpm177: every sentence held on a point, not the first alone: a second one may say what the first leaves out. */
 function allOn(name: string, about: About, list: readonly string[]): Point[] {
-  const hits = list.filter((s) => namesOf(s).includes(about)), overs = hits.join(" "), mixed = /\(including overtime\)/i.test(overs) && /\(excluding overtime\)/i.test(overs);
+  const hits = list.filter((s) => namesOf(s).includes(about) && !isOther(s, about)), overs = hits.join(" "), mixed = /\(including overtime\)/i.test(overs) && /\(excluding overtime\)/i.test(overs);
   const easy = (s: string): string | null => {
     if (about !== "over") { for (const k of KNOWN) { const m = k.about === about ? k.is.exec(s) : null; if (m) return k.say(m); } return null; }
     if (NINETY.test(s)) return NO_EXTRA;

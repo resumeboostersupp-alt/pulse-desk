@@ -125,6 +125,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 the switch, and what the stored rules of the open cards say. Database window only.
 //   /api/jobs?mode=card-look[-on|-off]            card29: today's bets in one list in the order they end, with what ends within three hours marked:
 //                                                 the switch, and the list as it would read now. Database window only.
+//   /api/jobs?mode=card-ends[-on|-off]            card33: how a bet ends in plain words on its card: the switch, and what the cards of now would say.
+//                                                 Database window only.
 //   /api/jobs?mode=card-when[-on|-off]            card42: per kind of bet card the day it is judged, rows so far and needed, the pace, and what each
 //                                                 answer changes: read-only counts of rows, and the switch. No result is read. Database window only.
 //   /api/jobs?mode=whole-rules[-on|-off]          kpm177: what the exchange's rule says on overtime, a tie, a move, a call-off or someone who does
@@ -1523,6 +1525,15 @@ export const Route = createFileRoute("/api/jobs")({
             const sql = await getSql();
             if (modeArg !== "card-look") await look.setLook(sql, modeArg === "card-look-on");
             return Response.json(await look.lookStatus(sql), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "card-ends" || modeArg === "card-ends-on" || modeArg === "card-ends-off") {
+            // card33: the switch for how a bet ends in plain words, and what the cards of now would say. No row, price or amount is changed; no result is read here.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, ends] = await Promise.all([import("@/lib/db"), import("@/lib/card33/ends.server")]);
+            const sql = await getSql();
+            if (modeArg !== "card-ends") await ends.setEnds(sql, modeArg === "card-ends-on");
+            return Response.json(await ends.endsStatus(sql), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "card-easy" || modeArg === "card-easy-on" || modeArg === "card-easy-off") {
             // card20: the switch for the easier words on the bet cards and Best bets, and what the stored rules of the open cards say. No row, price or amount is changed.
