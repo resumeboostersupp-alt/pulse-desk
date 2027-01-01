@@ -23286,6 +23286,33 @@
       "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
       "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-kpm192-lockin-rule-silent-points' (descriptive record).",
       "entered": "2027-01-01 (UTC) by the kpm192 builder, alone in its commit."
+    },
+    {
+      "id": "2027-01-01-kpm192-second-unseen-lot",
+      "registered": "2027-01-01",
+      "registeredAt": "2027-01-01T08:46Z",
+      "family": "kpm192-2027-01-01",
+      "strategyMap": "rule",
+      "planItem": "Round kpm192: a second lot nobody has seen, for the reading as it now stands. Entered alone in its commit with its test-ledger row, before the lot is drawn, written or labelled.",
+      "describes": "A check of a reading of words, with a bar. Nothing here is about a price, a gain or how a bet ended.",
+      "why": "The kept third of 2027-01-01-kpm192-rule-check-labels was read once, after the reading was committed. Of its 29 pairs labelled NOT for a reason other than another question, person or number, 4 were accepted: each sets one month's meeting or figure against another month's. The site's own joining refuses all 4 titles, so that bar can be read as met or as missed; the builder takes it as missed. One pair labelled SAME more than before was told to pay on different things. Both faults were mended after that look, so that third is no longer unseen.",
+      "expected": "Written first. (1) No pair of the bar's kind is accepted. (2) At most one pair labelled SAME is newly told to pay on different things. (3) At least 8 in 10 of the pairs labelled SAME are not accepted.",
+      "lot": {
+        "real": "Every pair of the first drawing (data: the same stored copies, the same order and limits) that its size left out: about 80. One outcome a pair of questions.",
+        "written": "60 pairs of rules on 30 made-up questions, written by a model that has seen neither the code, nor the first lot, nor its labels, from the same order as before with other questions. Always told apart from the real ones."
+      },
+      "labels": "As in the first entry: two model readers, blind to each other, to the site's verdict and to the code, with the same instructions. Saved before the reading is run on them.",
+      "bar": "No pair that both readers label NOT is accepted, unless their main reason is another question, person or number. Another day or month counts here. And no more than one pair labelled SAME is told to pay on different things that the old reading did not tell so.",
+      "ifMissed": "If a pair of the bar's kind is accepted, the new reading may refuse the name lock-in and name the open points, but the note and the hand-back say the bar was missed twice, and no claim of a share is made. If the second part is missed, the new differences are told as open points only, not as two different bets.",
+      "noMoreChanges": "After this look the reading is not changed in this round, except by the second sentence of 'ifMissed'.",
+      "sealed": "No row, result or later price of an open test is read.",
+      "priceAsInput": "None.",
+      "requests": "None to an exchange.",
+      "storage": "None.",
+      "lookahead": "None: no ending is read.",
+      "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
+      "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-kpm192-second-unseen-lot' (descriptive record).",
+      "entered": "2027-01-01 (UTC) by the kpm192 builder, alone in its commit."
     }
   ]
 }
