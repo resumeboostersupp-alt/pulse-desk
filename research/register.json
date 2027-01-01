@@ -23233,6 +23233,36 @@
       "kill": "Any use of the wider joining on a page or in a record needs an entry of its own.",
       "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-kpm191-pairs-funnel' (descriptive record).",
       "entered": "2027-01-01 (UTC) by the kpm191 builder, alone in its commit."
+    },
+    {
+      "id": "2027-01-01-kpm192-rule-check-labels",
+      "registered": "2027-01-01",
+      "registeredAt": "2027-01-01T08:33Z",
+      "family": "kpm192-2027-01-01",
+      "strategyMap": "rule",
+      "planItem": "Round kpm192: teach the check that sets the two exchanges' rules side by side the kinds of difference it misses. Entered alone in its commit with its test-ledger row, before the new lot is drawn, before a new label and before the code.",
+      "describes": "A check of a reading of words, with a bar. Nothing here is about a price, a gain or how a bet ended.",
+      "expected": "Written first. (1) The reading of today accepts more than half of the kept pairs labelled NOT whose two titles ask the same thing. (2) The new one accepts none of them, because it refuses wherever the words are silent. (3) The price is high: of the kept pairs labelled SAME at least 7 in 10 are no longer accepted by the words alone, nearly all because one side does not say what a shared prize, a replaced person, a called-off event or the last day does. (4) On the list of 30 December that costs nothing, as the source rule accepted none of its 152 pairs. (5) The four questions of round kpm191 are all named as paying on different things; one of them, the Democratic vice-president, rests on one word.",
+      "kinds": "Differences are told by kind, never by the name of a prize or person: a prize or place that is shared; who decides; a person who is replaced, or who is only the first of several; what counts as holding an office (running, nominated, elected, named, sworn in); the last day, and what happens when nothing is known by then; a called-off or moved event.",
+      "corpus": {
+        "old": "The 512 pairs of round kpm191 (data/fixtures/kpm191-pair-labels.json and -today.json), labels as they stand.",
+        "real": "At least 300 new pairs, one Kalshi and one Polymarket listing each, from the stored board copies of 30 and 31 December 2026, from questions whose pair of titles is in no earlier lot: ordered by the weight of the words the two titles share, at most 4 from one Kalshi series and at most 6 with one Polymarket question, at most 12 on temperatures and 60 on games, one outcome a pair of questions.",
+        "written": "120 pairs of rules on 60 made-up questions, written by a model that has not seen this code or the site's own four examples, in the style of the two exchanges. They are not real listings and are always told apart. They are here because the real texts hold very few sentences on the kinds above.",
+        "wholeRules": "The site stores no whole rule: at most 400 letters of it, and for a listing read whole up to one sentence a point. The board copies held on this Mac have one sentence of at most 220 letters. So whole rules cannot be drawn. The written pairs are whole."
+      },
+      "labels": "Two model readers, each without the other's labels, without any verdict of the site and without the code. They are not people, and being one model they are not two independent opinions. SAME, NOT or UNCLEAR as in kpm191, with the kind of the difference and the points left open. Labels are saved before the code is written. Where the two differ the pair is told apart and nobody breaks the tie.",
+      "split": "By question, so that one question is never on both sides. Kept: md5 of 'kpm192|' + the Kalshi title is 0 mod 3, in the new lots. In the old never-joined lot its own kept third (third = 0) is kept again. The 262 joined pairs of kpm191 are for making only: their differences are known to the builder. The kept third is read once, after the code is committed. If the code is changed after that look, the note says so and the kept third is no longer called unseen.",
+      "bar": "On the kept third: no pair that both readers label NOT, and whose titles the site itself could join (the difference is not that another question, person or number is asked), is accepted. Told beside it: the same over every NOT pair; the pairs labelled SAME that are refused, with the silent point; the pairs labelled SAME that are wrongly told to pay on different things; the old reading on the same pairs; pairs and questions.",
+      "ifMissed": "The reading goes in only if it accepts fewer NOT pairs than the old one and tells no more SAME pairs wrongly apart, and the note says the bar was missed.",
+      "seenBefore": "The labels and texts of today's 142 pairs and the ten questions of the joined pairs; the reasons of all kpm191 labels as counts; 100 title pairs of the new candidates, no label; the sentences of both exchanges that name a tie, a replaced person or an office, as examples.",
+      "sealed": "No row, result or later price of 2026-12-12-bestbets-lockin-forward or of any other open test is read.",
+      "priceAsInput": "None.",
+      "requests": "None to an exchange. Stored rows and copies only.",
+      "storage": "None.",
+      "lookahead": "None: no ending is read.",
+      "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
+      "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-kpm192-rule-check-labels' (descriptive record).",
+      "entered": "2027-01-01 (UTC) by the kpm192 builder, alone in its commit."
     }
   ]
 }
