@@ -5,6 +5,7 @@ import type { Sql } from "../db.ts";
 import { lastClosedSession, sessionsBetween } from "../nyse-calendar.ts";
 import { sessionAfter } from "../signals/forward.ts";
 import { onTime } from "../sig6/on-time.ts";
+import { dueDay, noPricesNote } from "../audit37/due-day.ts";
 import { gradeFromNext, type FromNextClose } from "../tests2/strict-next.ts";
 import * as S from "./strict.ts";
 
@@ -110,6 +111,8 @@ type Deps = {
   stored: string | null; until: number;
   closesFor: (symbols: readonly string[], a: string, b: string) => Promise<Map<string, [number | null, number | null]> & { split?: string[] }>;
   spyFor: (days: readonly string[]) => Promise<Map<string, number>>;
+  /** audit37: the unplanned closed days; the calendar's own list when left out. */
+  closed?: ReadonlySet<string>;
 };
 async function fromNext(d: S.StrictDetail, hd: string, o: Deps): Promise<FromNextClose | null> {
   const from = sessionAfter(d.day, 1);
@@ -117,11 +120,12 @@ async function fromNext(d: S.StrictDetail, hd: string, o: Deps): Promise<FromNex
   const spy = await o.spyFor([from, hd]);
   return gradeFromNext(d, from, hd, closes, [spy.get(from) ?? null, spy.get(hd) ?? null]);
 }
-export async function gradeStrictRecords(sql: Sql, o: Deps): Promise<{ graded: number; waiting: number }> {
+export async function gradeStrictRecords(sql: Sql, o: Deps): Promise<{ graded: number; waiting: number; shut?: string[] }> {
   const { decidedShare } = await import("../sig2/pack-splits.ts");
   let graded = 0, waiting = 0;
+  const shut = new Set<string>();
   for (const row of await sql<{ id: number; slot: string }>`select id, slot::text as slot from estimates where kind = ${S.STRICT_KIND} and subject = 'stocks' and graded_at is null order by slot`) {
-    const day = String(row.slot).slice(0, 10), hd = sessionAfter(day, S.S1.h);
+    const day = String(row.slot).slice(0, 10), hd = dueDay(sessionAfter(day, S.S1.h), o.closed);
     if (!o.stored || hd > o.stored || Date.now() > o.until) { waiting++; continue; }
     const [got] = await sql<{ detail: unknown }>`select detail from estimates where id = ${row.id}`;
     const d = asJson<S.StrictDetail>(got.detail);
@@ -129,7 +133,11 @@ export async function gradeStrictRecords(sql: Sql, o: Deps): Promise<{ graded: n
     if (d.names.length && decidedShare(d.names.map((x) => x[0]), closes, closes.split ?? []) < S.S1.decided && sessionsBetween(hd, o.stored) < S.S1.waitSessions) { waiting++; continue; }
     const spy = await o.spyFor([day, hd]);
     const out = S.gradeStrict(d, hd, closes, [spy.get(day) ?? null, spy.get(hd) ?? null]);
-    if (!out) { waiting++; continue; }
+    if (!out) {
+      waiting++;
+      if (hd < o.stored && spy.get(hd) == null) shut.add(hd);
+      continue;
+    }
     // tests2 (2026-12-29-tests2-strict-buy-from-next-close): the same lists from the next session's close, described only; it never costs the registered grade.
     const next = await fromNext(d, hd, o).catch(() => null);
     await sql`insert into estimates (kind, subject, slot, due_at, graded_at, quoted, outcome, detail)
@@ -137,7 +145,7 @@ export async function gradeStrictRecords(sql: Sql, o: Deps): Promise<{ graded: n
     await sql`update estimates set graded_at = now() where id = ${row.id} and graded_at is null`;
     graded++;
   }
-  return { graded, waiting };
+  return { graded, waiting, ...(shut.size ? { shut: [...shut] } : {}) };
 }
 
 /** The learn5-card call's step: write the newest closed session, grade what is due, keep the counts. */
@@ -154,5 +162,5 @@ export async function runStrict(sql: Sql, now: Date = new Date()): Promise<strin
     const card = S.strictCardOf(days.map((d) => ({ day: String(d.day).slice(0, 10), names: Number(d.names) })), Number(k?.n ?? 0));
     await sql`insert into kv (key, value, at) values (${S.STRICT_CARD_KEY}, ${JSON.stringify(card)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   }
-  return `strict BUY's forward record: ${wrote}; graded ${g.graded}, waiting ${g.waiting}`;
+  return `strict BUY's forward record: ${wrote}; graded ${g.graded}, waiting ${g.waiting}${(g.shut ?? []).map((d) => `; ${noPricesNote(d)}`).join("")}`;
 }
