@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "Who names whom: the blind test",
+    changes: [
+      { kind: "model", text: "We tested the program that reads if a company calls another one its customer, supplier, partner or rival. It did not pass: it missed more than half of what readers saw. Nothing from it is shown." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "Bet cards for every eye",
     changes: [
       { kind: "fix", text: "The bet cards can be read at very large type on a phone: nothing is cut off any more at three times the usual size." },
