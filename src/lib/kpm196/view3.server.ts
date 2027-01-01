@@ -52,8 +52,8 @@ const leanOf = (v: Pick<OutsideView, "verdict" | "gap" | "cost" | "spread"> | nu
 export async function makeView3(sql: Sql, now = Date.now(), opts: { dry?: boolean } = {}): Promise<Record<string, unknown>> {
   const sw = await readSwitch(sql, VIEW3_SWITCH_KEY), start = startOf(sw);
   if (!sw.on && !opts.dry) return { ok: true, on: false, note: "outside view 3: off, nothing made" };
-  const [{ buildBest }, { buildBets }, { liveKept }, { newestAll }] = await Promise.all([import("../best-bets.server.ts"), import("../top-picks.server.ts"), import("../bet-models/reference.server.ts"), import("../bets-board.server.ts")]);
-  const [live, fields, words, reads, bets, two] = await Promise.all([liveKept(sql, now), read<PredictItFields>(sql, PREDICTIT_KEY), read<KeptWords>(sql, WORDS_KEY), newestAll(sql), buildBets(sql, now), read<{ part: BestBetsPart }>(sql, "best-bets-2")]);
+  const [{ buildBest, withRecords }, { buildBets, VIEW_KEY }, { liveKept }, { newestAll }] = await Promise.all([import("../best-bets.server.ts"), import("../top-picks.server.ts"), import("../bet-models/reference.server.ts"), import("../bets-board.server.ts")]);
+  const [live, fields, words, reads, bets, two, first] = await Promise.all([liveKept(sql, now), read<PredictItFields>(sql, PREDICTIT_KEY), read<KeptWords>(sql, WORDS_KEY), newestAll(sql), buildBets(sql, now), read<{ part: BestBetsPart }>(sql, "best-bets-2"), read<{ best?: BestBetsPart }>(sql, VIEW_KEY)]);
   const n: Newest = { refs: new Map((live?.refs ?? []).map((r): [string, LiveRef] => [refKey(r.venue, r.id, r.family), { venue: r.venue, id: r.id, family: r.family, p: r.p, asOf: r.asOf }])), fields: fields ?? {} };
   const counts: View3Counts = { outcomes: 0, together: 0, ranged: 0, known: { same: 0, open: 0, "not stored": 0, ours: 0, different: 0 }, leans: { two: 0, three: 0, same: 0, went: 0, came: 0, otherSide: 0 }, why: {}, programs: { same: 0, different: 0 }, listed: 0 };
   const marks: Mark3[] = [], changes: Change[] = [], day = new Date(now).toISOString().slice(0, 10), views = new Map<string, ViewNow>(), ranges = new Map<string, Range>();
@@ -106,9 +106,8 @@ export async function makeView3(sql: Sql, now = Date.now(), opts: { dry?: boolea
     },
   });
   const untested = { badge: "Untested" as const, testId: V3_ID, record: "Untested: this newer reading of the outside sources has its own forward test, and no result yet." };
-  // The other kinds of row keep the lead version 2's stored list gives them, which carries their own records.
-  const lead = new Map((two?.part.rows ?? []).filter((r) => r.reason.type !== "outside-view").map((r) => [r.key, { lead: r.lead, tested: r.tested }]));
-  const part: BestBetsPart = { ...made, rows: made.rows.map((r) => (r.reason.type === "outside-view" ? { ...r, tested: untested } : { ...r, ...(lead.get(r.key) ?? {}) })) };
+  const recorded = first?.best?.records?.length ? withRecords(made, first.best.records as unknown as Parameters<typeof withRecords>[1]) : made;
+  const part: BestBetsPart = { ...recorded, rows: recorded.rows.map((r, i) => (r.reason.type === "outside-view" ? { ...r, lead: made.rows[i].lead, tested: untested } : r)) };
   counts.listed = part.rows.filter((r) => r.reason.type === "outside-view").length;
   const diff = two ? differs(two.part.rows, part.rows) : null, at = new Date(now).toISOString();
   let wrote = 0, wroteDay: string | null = null, judged: string | null = null;
