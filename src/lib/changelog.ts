@@ -9,13 +9,6 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
-    title: "The same question is asked of Kalshi once, not twice",
-    changes: [
-      { kind: "data", text: "We now ask Kalshi for the Fed, inflation, jobs, petrol, rain and warmth questions in far fewer requests, with prices just as fresh. Kalshi should turn us away less often, so fewer half hours go missing. (Only once the switch is on.)" },
-    ],
-  },
-  {
-    date: "2027-01-01",
     title: "One short reading for each market",
     changes: [
       { kind: "feature", text: "The Sentiment tab can now tell each market in a few plain sentences: what is unusual, who feels it, whether the groups agree, how old it is and how the price moved before. It takes about a third of the words, and everything else is one tap away." },
