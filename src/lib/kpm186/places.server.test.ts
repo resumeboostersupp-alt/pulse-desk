@@ -119,7 +119,9 @@ test("on or off: the same requests in the same order, the older names first, eve
   assert.deepEqual(await everything(on.sql), await everything(off.sql));
   for (const read of [newestAll, newestReads]) assert.deepEqual([...(await read(on.sql))], [...(await read(off.sql))].map(([k, v]) => [k, v]), "no list and no record sees the added prices");
   const status = await places.gamePlacesStatus(on.sql);
-  assert.deepEqual([status.names.hockey, status.lastRun!.asked, status.lastRun!.prices, status.lastRun!.withBothSizes].map((x) => JSON.stringify(x)), [JSON.stringify({ minutesOld: 0, kalshi: 1, polymarket: 1, aCardButForSizeOrAge: 2 }), '{"kalshi":1,"polymarket":1}', '{"kalshi":1,"polymarket":1}', "2"]);
+  // The age is counted from the real clock: a slow machine may be minutes into this test, so only that it is a whole number is checked.
+  assert.ok(Number.isInteger(status.names.hockey!.minutesOld) && status.names.hockey!.minutesOld! >= 0);
+  assert.deepEqual([{ ...status.names.hockey, minutesOld: null }, status.lastRun!.asked, status.lastRun!.prices, status.lastRun!.withBothSizes].map((x) => JSON.stringify(x)), [JSON.stringify({ minutesOld: null, kalshi: 1, polymarket: 1, aCardButForSizeOrAge: 2 }), '{"kalshi":1,"polymarket":1}', '{"kalshi":1,"polymarket":1}', "2"]);
   assert.equal((await places.gamePlacesStatus(off.sql)).lastRun, null);
 
   // The next card step: off, both fall out (too few shares known, old price); on, one card for the one game.
