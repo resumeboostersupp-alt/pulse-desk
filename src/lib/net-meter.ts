@@ -258,6 +258,12 @@ function inLine(host: string, init: RequestInit | undefined, ask: () => Promise<
   return turn;
 }
 
+/** read1: takes a copy of one answer a source while the owner's switch asks for it (read/samples.server.ts); null otherwise. */
+let sampler: ((url: string, res: Response) => unknown) | null = null;
+export function setSampler(fn: typeof sampler): void {
+  sampler = fn;
+}
+
 /** A fetch wrapped so every request it makes to an http(s) address is counted on `meter`. */
 export function meteredFetch(inner: typeof fetch, meter: NetMeter, /** weak47: obey and feed this process's stored pauses; the installed fetch does. */ pauses: boolean = meter === netMeter()): typeof fetch {
   const answered = (host: string, res: Response | null, caller: string | null, scope: ScopeTally | null, input?: RequestInfo | URL) => {
@@ -265,6 +271,7 @@ export function meteredFetch(inner: typeof fetch, meter: NetMeter, /** weak47: o
     const challenge = res != null && isChallenge(res);
     meter.noteRequest(host, status, challenge, caller, scope);
     if (!pauses) return;
+    if (sampler && res) sampler(typeof input === "string" ? input : input instanceof URL ? input.href : ((input as Request | undefined)?.url ?? ""), res);
     const wait = res ? retryAfterMs(res.headers.get("retry-after"), Date.now()) : null;
     noteAnswer(host, status, challenge, Date.now(), wait);
     // kpm3-a: what Kalshi said when it turned a request away, who asked, and what the site had sent just before.
@@ -398,6 +405,7 @@ export async function flushNetMeter(sql: Sql, meter: NetMeter = netMeter()): Pro
   // ends (the pacer's own flush runs at most once a minute and is lost with the process). One kv row, and only when the
   // process holds counts.
   await import("./exchange-pacer.ts").then((p) => p.flushCounts(sql, Date.now(), true)).catch(() => undefined);
+  await import("./read/samples.server.ts").then((m) => m.turn(sql)).catch(() => undefined);
   const callers = meter.drainCallers();
   if (callers.length) {
     try {

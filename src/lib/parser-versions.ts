@@ -64,7 +64,7 @@ export const PARSERS: Readonly<Record<string, readonly [v: number, print: string
   "feed:deribit-big-trades": [1, "adee88f1c3"],
   "feed:deribit-oi-days": [1, "2915b079b7"],
   "feed:deribit-options-summary": [1, "b2eef8f8c5"],
-  "feed:deribit-vol": [1, "d5291293f4"],
+  "feed:deribit-vol": [1, "7566eca9e4"],
   "feed:econ-calendar": [2, "5d036c4af0"],
   "feed:eia-weekly": [1, "493b3c575a"],
   "feed:epoch-models": [1, "1373d61c15"],
