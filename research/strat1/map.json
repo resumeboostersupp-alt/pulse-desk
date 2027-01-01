@@ -1,6 +1,6 @@
 {
- "upTo": "2026-12-31-tests3f-drivers-tests-on-traded-prices",
- "onTheMap": 391,
+ "upTo": "2027-01-01-kpm193-own-chance-share-real",
+ "onTheMap": 392,
  "markets": [
   {
    "id": "large",
@@ -3741,7 +3741,7 @@
     "fair": 18,
     "fragile": 1,
     "unfair": 9,
-    "live": 48,
+    "live": 49,
     "notrun": 9
    },
    "strategies": [
@@ -4236,6 +4236,11 @@
      "Our own forecast against the price"
     ],
     [
+     "2027-01-01-kpm193-own-chance-share-real",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
      "2026-12-08-kalshi-dear-maker-tapes-forward",
      "notrun",
      "Resting orders on both sides"
@@ -4666,7 +4671,7 @@
     "fair": 19,
     "fragile": 2,
     "unfair": 10,
-    "live": 69,
+    "live": 70,
     "notrun": 5
    },
    "strategies": [
@@ -5204,6 +5209,11 @@
      "Our own forecast against the price"
     ],
     [
+     "2027-01-01-kpm193-own-chance-share-real",
+     "live",
+     "Our own forecast against the price"
+    ],
+    [
      "2026-12-02-props-model-gate",
      "live",
      "Our own forecast against the price"
@@ -5295,7 +5305,7 @@
     "fair": 11,
     "fragile": 5,
     "unfair": 6,
-    "live": 57,
+    "live": 58,
     "notrun": 10
    },
    "strategies": [
@@ -5793,6 +5803,11 @@
     [
      "2026-12-31-kpm181-weather-morning-joint-history",
      "fair",
+     "Our own forecast against the price"
+    ],
+    [
+     "2027-01-01-kpm193-own-chance-share-real",
+     "live",
      "Our own forecast against the price"
     ],
     [

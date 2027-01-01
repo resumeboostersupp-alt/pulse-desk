@@ -2,7 +2,7 @@
 
 Written by scripts/strat1-table.mjs. Verdicts come from the test ledger and the fairness audit, never by hand.
 
-Register up to 2026-12-31-tests3f-drivers-tests-on-traded-prices. 18 markets, 189 strategies, 391 register entries placed.
+Register up to 2027-01-01-kpm193-own-chance-share-real. 18 markets, 189 strategies, 392 register entries placed.
 
 A study here is one whose record we opened. 42 were read as far as their summary; for the rest we saw little more than the title and authors, and the list at the end says which. We did not read the full papers, and a study is no proof that a strategy pays today.
 
@@ -22,10 +22,10 @@ A study here is one whose record we opened. 42 were read as far as their summary
 | [Small coins and stablecoins](#smallcoins) | 7 | 0 | 2 | 0 | 0 | 0 |
 | [Options and how much things move](#options) | 11 | 4 | 1 | 1 | 7 | 5 |
 | [Between markets](#between) | 8 | 5 | 1 | 0 | 0 | 0 |
-| [Kalshi and Polymarket: economy and market prices](#kalshi) | 11 | 19 | 9 | 1 | 48 | 9 |
+| [Kalshi and Polymarket: economy and market prices](#kalshi) | 11 | 19 | 9 | 1 | 49 | 9 |
 | [Kalshi and Polymarket: politics and everything else](#politics) | 7 | 17 | 8 | 1 | 35 | 4 |
-| [Sports and player props](#sports) | 8 | 26 | 10 | 2 | 69 | 5 |
-| [Weather](#weather) | 8 | 14 | 6 | 5 | 57 | 10 |
+| [Sports and player props](#sports) | 8 | 26 | 10 | 2 | 70 | 5 |
+| [Weather](#weather) | 8 | 14 | 6 | 5 | 58 | 10 |
 
 One test often covers several markets, so the columns do not add up to the whole.
 
@@ -750,7 +750,7 @@ Other tests placed in this market (1):
 | Follow the bet's own drift | [Snowberg and Wolfers, 2010](https://econpapers.repec.org/RePEc:nbr:nberwo:15923) | Fair test, did not pass | 2026-12-01-bet-trend-attention<br>2026-12-08-late-favourite-drift-forward<br>2026-12-20-bets7-time-decay-backtest<br>2026-12-20-bets8-time-decay-forward |  |
 | Our own chance on coins against the price | [Breeden and Litzenberger, 1978](https://econpapers.repec.org/RePEc:ucp:jnlbus:v:51:y:1978:i:4:p:621-51) | Tested, but not a fair test, or too weak to tell | 2026-12-12-m5-btc15-forward<br>2026-12-13-m5-btc15-vs-exchange-forward<br>2026-12-23-models8-btc15-recalibrated-held-out<br>2026-12-26-bp4-btc15-exchange-quote-forward |  |
 
-Other tests placed in this market (56):
+Other tests placed in this market (57):
 
 - 2026-12-08-bet-media-forward: live record running (news, mood and attention)
 - 2026-12-09-bet-media-forward-v2: live record running (news, mood and attention)
@@ -807,6 +807,7 @@ Other tests placed in this market (56):
 - 2026-12-31-card1-coin-cards-forward: live record running (our own forecast against the price)
 - 2026-12-31-card7-nba-cards-forward: live record running (our own forecast against the price)
 - 2026-12-31-card5-btc15-after-fees-forward: live record running (our own forecast against the price)
+- 2027-01-01-kpm193-own-chance-share-real: live record running (our own forecast against the price)
 - 2026-12-08-kalshi-dear-maker-tapes-forward: written down, never run (resting orders on both sides)
 
 <a id="politics"></a>
@@ -907,7 +908,7 @@ Other tests placed in this market (46):
 | Player props against the crowd's price | - | Held up, about how much it moves and not about profit | 2026-12-28-bp13-props-after-fees-forward<br>2026-12-28-bp13-own-chance-after-fees-history<br>2026-12-26-bp2-props-role-forward<br>2026-12-27-bp8-props-role-questionable-forward<br>2026-12-28-models11-props-role-change-history<br>2026-12-28-algo6-props-shape-history<br>2026-12-28-algo6-props-shape-forward | No study opened |
 | Take the margin out properly | - | Held up, about how much it moves and not about profit | 2026-12-02-devig-method<br>2026-12-12-devig-two-way-history | Asks which way is most accurate, not whether it pays. No study opened |
 
-Other tests placed in this market (85):
+Other tests placed in this market (86):
 
 - 2026-12-01-bet-trend-attention: fair test, did not pass (news, mood and attention; the bet's own price trend and time left)
 - 2026-12-08-bet-media-forward: live record running (news, mood and attention)
@@ -980,6 +981,7 @@ Other tests placed in this market (85):
 - 2026-12-31-card8-nfl-before-start-forward: live record running (our own forecast against the price)
 - 2026-12-31-card10-mlb-before-start-history: held up, about how much it moves and not about profit (our own forecast against the price)
 - 2026-12-31-card10-mlb-before-start-forward: live record running (our own forecast against the price)
+- 2027-01-01-kpm193-own-chance-share-real: live record running (our own forecast against the price)
 - 2026-12-02-props-model-gate: live record running (our own forecast against the price)
 - 2026-12-07-props-usage-matchup-forward: live record running (our own forecast against the price)
 - 2026-12-24-weak3-props-stat-recalibrated-forward: live record running (our own forecast against the price)
@@ -1020,7 +1022,7 @@ Other tests placed in this market (85):
 | Trade a month's rain from the rain so far | - | Live record running | 2026-12-24-weak4-rain-month-forward<br>2026-12-24-weak7-rain-month-normals-forward | No study opened |
 | Weather futures of the exchange in Chicago | [Campbell and Diebold, 2003](https://econpapers.repec.org/RePEc:nbr:nberwo:10141) | Not tested | - | Not stored, and hard for a visitor to hold |
 
-Other tests placed in this market (71):
+Other tests placed in this market (72):
 
 - 2026-12-08-bet-media-forward: live record running (news, mood and attention)
 - 2026-12-09-bet-media-forward-v2: live record running (news, mood and attention)
@@ -1090,6 +1092,7 @@ Other tests placed in this market (71):
 - 2026-12-31-wx2-weather-afternoon-price-forward: live record running (our own forecast against the price)
 - 2026-12-31-wx2-weather-observed-own-forward: live record running (our own forecast against the price)
 - 2026-12-31-kpm181-weather-morning-joint-history: fair test, did not pass (our own forecast against the price)
+- 2027-01-01-kpm193-own-chance-share-real: live record running (our own forecast against the price)
 - 2026-12-06-h9-maker-taker-split: passed on past data only, and fragile (resting orders on both sides)
 - 2026-12-06-paper-market-making: live record running (resting orders on both sides)
 - 2026-12-08-kalshi-dear-maker-tapes-forward: written down, never run (resting orders on both sides)

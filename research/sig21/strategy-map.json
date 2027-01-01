@@ -1,7 +1,7 @@
 {
- "upTo": "2026-12-31-tests3f-drivers-tests-on-traded-prices",
- "entries": 873,
- "strategies": 391,
+ "upTo": "2027-01-01-kpm193-own-chance-share-real",
+ "entries": 874,
+ "strategies": 392,
  "notStrategies": {
   "size": 98,
   "business": 11,
@@ -10165,6 +10165,11 @@
      "2026-12-31-card5-btc15-after-fees-forward",
      "after",
      "running"
+    ],
+    [
+     "2027-01-01-kpm193-own-chance-share-real",
+     "score",
+     "running"
     ]
    ]
   },
@@ -10262,6 +10267,11 @@
     [
      "2026-12-31-card7-nba-cards-forward",
      "after",
+     "running"
+    ],
+    [
+     "2027-01-01-kpm193-own-chance-share-real",
+     "score",
      "running"
     ]
    ]
@@ -10392,6 +10402,11 @@
     ],
     [
      "2026-12-31-card10-mlb-before-start-forward",
+     "score",
+     "running"
+    ],
+    [
+     "2027-01-01-kpm193-own-chance-share-real",
      "score",
      "running"
     ]
@@ -10625,6 +10640,11 @@
      "2026-12-31-kpm181-weather-morning-joint-history",
      "score",
      "did not pass"
+    ],
+    [
+     "2027-01-01-kpm193-own-chance-share-real",
+     "score",
+     "running"
     ]
    ]
   },
@@ -10756,6 +10776,11 @@
     [
      "2026-12-28-bp13-props-after-fees-forward",
      "after",
+     "running"
+    ],
+    [
+     "2027-01-01-kpm193-own-chance-share-real",
+     "score",
      "running"
     ]
    ]

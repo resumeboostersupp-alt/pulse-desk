@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "We can now measure how much of our difference from the price is real",
+    changes: [
+      { kind: "data", text: "For every question where we have our own chance, the site can now also keep the next stored price, not only for the bets it would pick. No new requests are made." },
+      { kind: "model", text: "A new test will say how much of the difference between our chance and the market's price is real. It is read once for each kind, from January 2028, because older tests must finish first." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "Two more tests can now give a final answer",
     changes: [
       { kind: "model", text: "Next June, one final answer will say whether the US weather blend's detailed chances beat a simple bell curve for the day's high." },
