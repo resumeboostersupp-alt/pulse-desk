@@ -1,12 +1,12 @@
 {
- "upTo": "2027-01-01-kpm192-second-unseen-lot",
- "entries": 871,
+ "upTo": "2026-12-31-tests3f-drivers-tests-on-traded-prices",
+ "entries": 873,
  "strategies": 391,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 19,
-  "described": 129,
+  "described": 131,
   "rule": 223
  },
  "counts": {

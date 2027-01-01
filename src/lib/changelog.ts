@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "Two older stock studies run again on prices as they traded",
+    changes: [
+      { kind: "fix", text: "We re-checked how far earnings reports move stocks, using prices as they really traded, because later share splits change saved prices. Under $10, 6.8% of reports moved the stock 25% or more, not 6.6%. At $10 or more it was 2.2%, not 2.3%. Every result that passed still passes." },
+      { kind: "fix", text: "The price readings on the Drivers card were run again on prices as they really traded. None of them shows an edge, as before, and each reading's note now gives both figures." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "Two bets are called the same only when both rules say so",
     changes: [
       { kind: "fix", text: "The board called some questions on Kalshi and Polymarket \"the same bet\" when their rules pay on different things, such as winning a vote and being sworn in. It no longer does." },
