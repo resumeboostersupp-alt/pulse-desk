@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "How many cents a bet is away from being cheap enough",
+    changes: [
+      { kind: "feature", text: "We now count how many cents a bet is too dear for a bet card, and why: the fee, the gap between the buying and the selling price, our safety range, or a price close to our own chance." },
+      { kind: "data", text: "For hockey, Bitcoin and Ether, basketball and weather bets we now keep daily totals of how far our chance is from the price. No result is used." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "How old our prices are when bet cards are made",
     changes: [
       { kind: "data", text: "We now count how old our prices are each time we make bet cards." },
