@@ -23059,6 +23059,42 @@
      "display": "Nothing on a visitor's page changes but the age of some prices.",
      "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-algo35-lost-half-hours' (descriptive record).",
      "entered": "2027-01-01 by the algo35 builder."
+    },
+    {
+      "id": "2026-12-31-kpm187-four-hockey-clubs-read",
+      "registered": "2026-12-31",
+      "registeredAt": "2027-01-01T04:31Z",
+      "family": "kpm187-2026-12-31",
+      "strategyMap": "rule",
+      "planItem": "kpm187. The owner said yes in chat on 2026-12-31 (late evening, New York): the running hockey tests read Kalshi's bets on the four clubs that Kalshi writes with two letters. Hockey only. Entered alone in its commit with its test-ledger row, before the code.",
+      "claim": "Descriptive only, with no pass or fail of its own. The hockey records say that they take every open Kalshi bet on the winner, spread or total. Kalshi writes Los Angeles, New Jersey, San Jose and Tampa Bay as LA, NJ, SJ and TB; the records look for LAK, NJD, SJS and TBL, so no Kalshi bet on a game of these clubs was read. From now on those letters are read too.",
+      "expected": "Written first. (1) About a quarter of all hockey games have one of the four clubs, so about a quarter more Kalshi bets, 50 to 150 a week. (2) Few more games or none: most of these games have rows from Polymarket already, so the answer on accuracy hardly moves. (3) More BUYs in the part from before the start, so its count of 100 is reached a little sooner, without a better chance to pass by luck. (4) More practice cards are possible, because Kalshi gives the sizes; still one a game. (5) No expected verdict changes.",
+      "records": {
+        "reads them, its text says so": {
+          "2026-12-30-algo29-score-buys-nhl-forward": "every open Kalshi or Polymarket bet on the winner, spread or total of a game under way",
+          "2026-12-30-algo29-before-start-nhl-forward": "every open Kalshi or Polymarket bet on the winner, spread or total, in the last 35 minutes before the start",
+          "2026-12-31-kpm159-practice-cards-forward": "its hockey kinds name no exchange and leave out no club"
+        },
+        "not touched": "Every other record. 2026-12-07-sports-exchange-favourites-forward finds its games by the clubs' names and never missed these. The list of known game starts (algo26 to algo28) misses these four clubs too; it is not changed here, because a start that becomes known can change a call on the boards."
+      },
+      "seenBefore": "Counts only, read at 04:30 UTC on 1 January 2027: 0 rows that will be judged in the two hockey records of algo29 (769 rows, all of games before 8 January) and 0 hockey cards. From stored copies of listings, letters and names only: all 32 clubs, 131 Kalshi bets on a winner, spread or total of 38 hockey games, 25 of them on 8 games of the four clubs; no other club is written differently. Worked out before this entry: 992 pairs of clubs give 992 different rows of letters. No chance, price, result or outcome of any row was read.",
+      "from": {
+        "rule": "Each record reads these bets from its first run with the code, and only if it holds no row that will be judged at that moment. That moment is written down once and never again. A record that does hold one never reads them, and its counts say so.",
+        "algo29": "Besides, only if that run is before 2027-01-08 00:00 UTC, the start of its judged games. The two hockey records of algo29 have one table and are asked together; the cards are asked on their own."
+      },
+      "reading": {
+        "letters": "A club's own three letters, or for these four clubs Kalshi's two. Over all 992 ordered pairs of 32 clubs, in every mix of the two ways, no row of letters may stand for two different pairs. If one ever can, its bets are left out and counted.",
+        "twice": "The names in the bet's own text must name the same two clubs in the same order as the letters, and for a winner or a spread the same club as the ending. Where they do not, or a name is missing, the bet is left out and counted with the reason. Only bets on games of these four clubs pass through this second look.",
+        "homeAndAway": "From the league's own schedule as stored, as for every other game; never from the order of the letters. How often Kalshi's order differs from the schedule's is counted.",
+        "others": "Every other bet, Kalshi's on the other 28 clubs and all of Polymarket's, is read exactly as before."
+      },
+      "unchanged": "Every bar, date, unit, model, range, cap, rule for a BUY or a card, and every row already written. No BUY on the boards changes. No price enters a chance of ours. No exchange is asked for anything more.",
+      "check": "On stored copies every bet read before comes out the same to the last character. A wrong club, planted in the letters, in the text and in our own table, is left out each time.",
+      "kill": "A reader that gives a bet to the wrong club, found after the first judged row, ends this note's use from that day; what was written stays and is told.",
+      "multipleTesting": "No test, no cell.",
+      "storage": "No table. One small stored value, and under 1 MB a month more in two tables that exist.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm187-four-hockey-clubs-read'.",
+      "entered": "2026-12-31 (New York) by the kpm187 builder, alone in its commit."
     }
   ]
 }
