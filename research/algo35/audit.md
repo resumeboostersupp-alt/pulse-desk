@@ -131,7 +131,7 @@ Off again: `lost-half-hours-off` with the same `what`.
 - That our live check causes the refused page loads. They fall together; kpm175's switch is the trial of it.
 - That a shared address explains the rest. It is a guess that fits.
 - That the second clock sees a start within a minute. If GitHub's list is later than that, a second run queues and finds its lanes already done.
-- The type check of `src/routes/api/jobs.ts` and `src/lib/ledger.server.ts`, and the whole test suite, were left to GitHub.
+- The whole test suite and the type check of the whole repo ran on GitHub only, not on the Mac.
 
 ## 8. Owner decisions
 
