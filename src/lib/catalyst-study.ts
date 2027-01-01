@@ -3,6 +3,7 @@
 // -after-the-news). A size record, not a direction call: no part of the after-the-news test passed.
 import { catalystAfterNews, catalystStudy } from "./catalyst-study-results.ts";
 import { TYPE_WORD, type CatalystType } from "./catalyst-id/types.ts";
+import { sharePriceTraded } from "./tests3/round3f.ts";
 
 export const STUDY_ID = catalystStudy.registerId;
 export const AFTER_ID = catalystAfterNews.registerId;
@@ -53,7 +54,7 @@ export function recordWords(type: CatalystType, subtype: string, ctx: { dollarVo
   const held = fig.held5 != null && fig.held5N >= MIN_SHOWN ? ` Of the moves of 10% or more, ${pc(fig.held5)} held at least half after 5 sessions.` : "";
   const before = fig.runupShare != null ? ` A median ${pc(fig.runupShare)} of the move came in the 5 sessions before.` : "";
   const test = verdict === "passed" ? ` Moving 25%+ more often than an ordinary day passed its registered test (${STUDY_ID}).` : verdict ? ` Registered test for this group: ${verdict} (${STUDY_ID}).` : "";
-  const long = `Events like this (${label}, ${where}, ${yearSpan(fig.first, fig.last)}): ${fig.n.toLocaleString("en-US")}. Moved 25% or more over two sessions in ${pc1(fig.share25)}${base != null ? ` (an ordinary two sessions for stocks this size: ${pc1(base)})` : ""}; 10% or more in ${pc(fig.share10)}; median move ${pc1(fig.medianAbs)}.${before}${held}${test} A size record, not a direction call. Survivors only.`;
+  const long = `Events like this (${label}, ${where}, ${yearSpan(fig.first, fig.last)}): ${fig.n.toLocaleString("en-US")}. Moved 25% or more over two sessions in ${pc1(fig.share25)}${base != null ? ` (an ordinary two sessions for stocks this size: ${pc1(base)})` : ""}; 10% or more in ${pc(fig.share10)}; median move ${pc1(fig.medianAbs)}.${cell ? sharePriceTraded(kind, cell.bucketKind, cell.bucket) : ""}${before}${held}${test} A size record, not a direction call. Survivors only.`;
   return { short: `25%+ in ${pc1(fig.share25)} of ${fig.n.toLocaleString("en-US")}`, long };
 }
 

@@ -27,6 +27,7 @@ import {
 import { readingsHistory } from "./drivers-readings-results.ts";
 import type { DriversCall } from "./drivers-weighted.ts";
 import { signedFixed } from "./signed-text.ts";
+import { READING_TRADED } from "./tests3/round3f.ts";
 
 // ------------------------------------------------------------------ inputs
 
@@ -156,7 +157,7 @@ export function historyTag(ruleKey: string): Tag | null {
   const flagged = r.horizons[0]?.flagged ?? 0;
   const other = r.verdict === "points the other way" ? " The result went against the card's lean; the lean is unchanged (a flipped rule would need its own test)." : "";
   const surv = r.key === "illiquid" || r.key === "reverseSplit" ? " Today's listings only: companies that failed or were delisted are missing, which flatters thin and split stocks." : " Today's listings only (survivorship).";
-  return { word, registerId: readingsHistory.registerId, note: `${r.label}, signed by the card's lean, ${readingsHistory.coverage.from} to ${readingsHistory.coverage.to}, ${flagged.toLocaleString("en-US")} flagged stock-dates. ${hz}.${other}${surv}` };
+  return { word, registerId: readingsHistory.registerId, note: `${r.label}, signed by the card's lean, ${readingsHistory.coverage.from} to ${readingsHistory.coverage.to}, ${flagged.toLocaleString("en-US")} flagged stock-dates. ${hz}.${READING_TRADED[r.key] ? ` ${READING_TRADED[r.key]}` : ""}${other}${surv}` };
 }
 
 const BEING_TESTED: Tag = {

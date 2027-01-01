@@ -8,6 +8,7 @@ import { UntestedChip } from "@/components/ui/untested-chip";
 import { CatalystTypeChip } from "@/components/catalyst-id-chips";
 import { loadExplodeViewFn, type ExplodeView } from "@/lib/catalyst-explode.functions";
 import { EXPLODE_ID, EXPLODE_VERSION } from "@/lib/catalyst-explode";
+import { CATALYST_TRADED } from "@/lib/tests3/round3f";
 
 type Open = (symbol: string) => void;
 let viewPromise: Promise<{ view: ExplodeView | null; unavailable: string | null }> | null = null;
@@ -76,6 +77,7 @@ export function ExplodeNext({ onOpen }: { onOpen?: Open }) {
           <div className="space-y-1 border-t border-border px-4 py-3 text-xs text-muted sm:px-5">
             <p><TallyLine t={view.tally} /></p>
             {view.notes.map((n) => <p key={n}>{n}</p>)}
+            <p>The base rates in the score stay as they were written down before this list started. {CATALYST_TRADED}</p>
             <p>Only earnings dates are scheduled catalysts the site stores. There is no stored FDA decision (PDUFA) calendar, so drug decisions cannot be listed here; trial completion dates are on the trials card. Float is not stored. Survivors-only history.</p>
           </div>
         </>
