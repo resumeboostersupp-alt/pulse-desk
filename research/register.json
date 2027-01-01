@@ -22927,6 +22927,52 @@
       "multipleTesting": "No test, no cell.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-audit37-due-on-an-unplanned-closed-day'.",
       "entered": "2026-12-31 (New York) by the audit37 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-kpm185-polymarket-spreads-counted",
+      "registered": "2026-12-31",
+      "registeredAt": "2027-01-01T03:04Z",
+      "family": "kpm185-2026-12-31",
+      "strategyMap": "rule",
+      "planItem": "kpm185 part 1. The owner said yes in chat on 2026-12-31 (evening, New York): the running hockey, football and basketball tests may count Polymarket point spreads. Entered alone in its commit with its test-ledger row, before the code.",
+      "claim": "Descriptive only, with no pass or fail of its own. Seven running records say that they take Polymarket's point spreads and got none, because the listing ('Spread -7.5') names no team. From now on such a bet is read by its own stored rule (kpm184) and goes into them, as their texts say.",
+      "expected": "Written first. (1) About 3 more bets a game for hockey and football, and at most 3 more rows a game for basketball. (2) Not one more game: the games have rows already, so the count of games and the answer on accuracy hardly move. (3) More BUYs in the hockey record from before the start, whose unit is a bet: its count of 100 may be reached sooner, without a better chance to pass by luck, because the error goes by days. (4) No card, because Polymarket's list gives no size. (5) No expected verdict of the seven changes.",
+      "records": {
+        "counts them, its text says so": {
+          "2026-12-30-algo29-score-buys-nhl-forward": "every open Kalshi or Polymarket bet on the winner, spread or total of a game under way",
+          "2026-12-30-algo29-score-buys-nfl-forward": "the same",
+          "2026-12-30-algo29-before-start-nhl-forward": "every open Kalshi or Polymarket bet on the winner, spread or total, in the last 35 minutes before the start",
+          "2026-12-30-algo29-before-start-nfl-forward": "the same",
+          "2026-12-31-card7-nba-before-start-forward": "of the spreads and totals, the three of each on each exchange whose price is nearest 50 cents",
+          "2026-12-31-card7-nba-cards-forward": "of all winner, spread and total bets on one game over both exchanges, the one with the most room",
+          "2026-12-31-kpm159-practice-cards-forward": "its kind 'NHL spread before the start' names no exchange, and its rule speaks of bets on one game 'on either exchange'"
+        },
+        "left out, its text does not": {
+          "2026-12-31-card8-nfl-before-start-forward": "stored bets stand beside the test and are no part of it",
+          "2026-12-31-card10-mlb-before-start-forward": "the same; the owner's yes does not name baseball"
+        }
+      },
+      "seenBefore": "Counts only, read at 03:00 UTC on 1 January 2027: 0 rows that will be judged in the four algo29 records (754 rows, all of games before 8 January); 0 rows in the NBA record; 0 NBA cards; 0 hockey cards. No chance, price, result or outcome of any row was read.",
+      "from": {
+        "rule": "Each record takes these spreads from its first run with the code, and only if it holds no row that will be judged at that moment. That moment is written down once and never again. A record that does hold one gets none, for good, and its counts say so.",
+        "algo29": "Besides, only if that run is before 2027-01-08 00:00 UTC, the start of its judged games. Each league on its own."
+      },
+      "reading": {
+        "team": "src/lib/kpm184/read.ts: only the sentence of the stored rule decides who must win and by how much. Neither the order of the two sides nor a price is used.",
+        "twice": "A second program (read-b.ts) works it out by another road. Where the two differ, or anything is missing or does not fit, the bet is left out and counted with the reason.",
+        "then": "The bet is handed to the older readers written as they know it. They find the game and the side themselves and are not changed.",
+        "others": "Every Kalshi bet, and every Polymarket winner and total, reaches them as before."
+      },
+      "basketballCeiling": "That record writes at most 200 rows a New York day. A game can have 12 rows without these spreads. On a day with g games each game may have as many of them as the day's 200 leave after 12 a game, shared evenly, and at most three: three up to 13 games, two at 14, one at 15. So they never take the place of another row.",
+      "oneGame": "The same line on both exchanges is one game in every part whose unit is the game: all accuracy parts and both card records. In the two BUY parts of algo29 the unit is the bet and its side, as registered, so there it counts twice, as winners and totals on both exchanges always have; the day is the group for the error.",
+      "judgesAlsoPrint": "Beside each verdict of the algo29 and NBA records, without a verdict of its own: the same figures without Polymarket's spreads; and for the BUY parts, each question once over both exchanges, the first one written.",
+      "unchanged": "Every bar, date, unit, model, range, cap, rule for a BUY or a card, and every row already written. No BUY on the boards changes. No price enters a chance of ours. No exchange is asked for anything more.",
+      "check": "On stored copies every Kalshi row comes out the same to the last character. The same with a wrong sign planted, which the second program catches.",
+      "kill": "A reader that gives a bet to the wrong team, found after the first judged row, ends this note's use from that day; what was written stays and is told.",
+      "multipleTesting": "No test, no cell.",
+      "storage": "No table. One small stored value, and up to about 2 MB a month more in two tables that exist.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm185-polymarket-spreads-counted'.",
+      "entered": "2026-12-31 (New York) by the kpm185 builder, alone in its commit."
     }
   ]
 }
