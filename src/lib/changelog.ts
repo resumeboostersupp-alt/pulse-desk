@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "Two more tests can now give a final answer",
+    changes: [
+      { kind: "model", text: "Next June, one final answer will say whether the US weather blend's detailed chances beat a simple bell curve for the day's high." },
+      { kind: "model", text: "If our swing list passes its test, you will also see whether it beat stocks that swing just as much, so a win from bigger swings alone is not mistaken for skill." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "Two older stock studies run again on prices as they traded",
     changes: [
       { kind: "fix", text: "We re-checked how far earnings reports move stocks, using prices as they really traded, because later share splits change saved prices. Under $10, 6.8% of reports moved the stock 25% or more, not 6.6%. At $10 or more it was 2.2%, not 2.3%. Every result that passed still passes." },
