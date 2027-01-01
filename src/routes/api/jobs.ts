@@ -94,6 +94,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 counts only, also while off); the switch. In the lanes' window; counts stand in bet-cards.
 //   /api/jobs?mode=btc15-buys-status|-on|-off     card5: would buying Kalshi's 15-minute Bitcoin question by our own chance have paid:
 //                                                 counts only, and the switch of its record. No exchange is asked, no result read.
+//   /api/jobs?mode=share-real[-on|-off]           kpm193: for every question with a chance of ours, the first price after it: counts by
+//                                                 kind, and the switch of its record. No exchange is asked, no result read.
 //   /api/jobs?mode=price-after-buy-counts         algo34: read-only, how many new BUYs a day, stored later prices and fit controls by kind;
 //                                                 never a later price of a BUY of ours, nor a result. Database window only.
 //   /api/jobs?mode=prices-missing[-on|-off]       kpm171: read-only counts: which bets leave the price list and by which door, why the coin
@@ -1651,6 +1653,14 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, buys] = await Promise.all([import("@/lib/db"), import("@/lib/card5/record.server")]);
             const sql = await getSql(), noStore = { headers: { "cache-control": "no-store" } };
             return Response.json(modeArg === "btc15-buys-status" ? await buys.buysStatus(sql) : await buys.setBuys(sql, modeArg === "btc15-buys-on"), noStore);
+          }
+          if (modeArg === "share-real" || modeArg === "share-real-on" || modeArg === "share-real-off") {
+            // kpm193 (2027-01-01-kpm193-own-chance-share-real): counts and the switch. The rows are written at the end of each bets run.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, share] = await Promise.all([import("@/lib/db"), import("@/lib/kpm193/record.server")]);
+            const sql = await getSql();
+            return Response.json(modeArg === "share-real" ? await share.shareStatus(sql) : await share.setShare(sql, modeArg === "share-real-on"), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "price-after-buy-counts") {
             // algo34 (2026-12-31-algo34-price-after-buy-counts): whether a test of prices after our BUYs could be judged. Reads only.
