@@ -49,7 +49,7 @@ export async function ruleTermsCount(sql: Sql, opts: { pairs?: boolean } = {}) {
   for (const m of matched.values()) {
     if (!m.kalshi || !m.polymarket) continue;
     pairs += 1;
-    const side = (r: Row) => ({ terms: storedTerms(r.venue, r.rule, r.terms), closesAt: r.closes_at ? new Date(r.closes_at).toISOString() : null, event: r.event, outcome: r.outcome ?? "", rule: r.rule });
+    const side = (r: Row) => ({ terms: storedTerms(r.venue, r.rule, r.terms), closesAt: r.closes_at ? new Date(r.closes_at).toISOString() : null, event: r.event, outcome: r.outcome ?? "", rule: r.rule ?? undefined });
     const parts = pairAll(side(m.kalshi), side(m.polymarket), sameSource);
     const d = parts.map((x) => x.words);
     const kind = pairKind(parts) ?? "none";
