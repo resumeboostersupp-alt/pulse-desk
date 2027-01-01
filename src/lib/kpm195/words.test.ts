@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { clashes, runsTo } from "../bet-terms.ts";
+import type { ShownVerdict } from "../bets6.ts";
 import { bestPickRows } from "../best-bets-record.ts";
 import { shownBest } from "../best-bets-shown.ts";
 import { leg, madeRow, partOf, quote, T0 } from "../kpm164/made-up.ts";
@@ -62,10 +63,10 @@ test("thin is the side you buy; a thin other side is said as few to sell to", ()
   assert.deepEqual(thinAtSide(["thin: $2 resting", "closes in 3 h"], "no", q), ["little to sell to: $1 rests on the other side", "closes in 3 h"]);
   assert.deepEqual(thinAtSide(["thin: $2 resting"], "yes", q), ["thin: $1 on offer at this price"]);
   assert.deepEqual(thinAtSide(["quote 50 min old"], "no", q), ["quote 50 min old"]);
-  const v = { call: "BUY NO", flags: ["thin: $2 resting"] } as never, none = { call: "NO BET", flags: ["thin: $2 resting"] } as never, rows = [{ venue: "kalshi", id: "a", ...q }, { venue: "kalshi", id: "b", ...q }];
-  const map = new Map<string, never>([["kalshi|a", v], ["kalshi|b", none]]), out = buysAtSide(rows, map);
-  assert.deepEqual([(out.get("kalshi|a") as { flags: string[] }).flags, (out.get("kalshi|b") as { flags: string[] }).flags], [["little to sell to: $1 rests on the other side"], ["thin: $2 resting"]]);
-  assert.deepEqual((map.get("kalshi|a") as unknown as { flags: string[] }).flags, ["thin: $2 resting"], "the map the records read is not changed");
-  const calm = new Map<string, never>([["kalshi|b", none]]);
+  const v = { call: "BUY NO", flags: ["thin: $2 resting"] } as unknown as ShownVerdict, none = { call: "NO BET", flags: ["thin: $2 resting"] } as unknown as ShownVerdict, rows = [{ venue: "kalshi", id: "a", ...q }, { venue: "kalshi", id: "b", ...q }];
+  const map = new Map<string, ShownVerdict>([["kalshi|a", v], ["kalshi|b", none]]), out = buysAtSide(rows, map);
+  assert.deepEqual([out.get("kalshi|a")?.flags, out.get("kalshi|b")?.flags], [["little to sell to: $1 rests on the other side"], ["thin: $2 resting"]]);
+  assert.deepEqual(map.get("kalshi|a")?.flags, ["thin: $2 resting"], "the map the records read is not changed");
+  const calm = new Map<string, ShownVerdict>([["kalshi|b", none]]);
   assert.equal(buysAtSide(rows, calm), calm, "no BUY with the line: the very same map");
 });
