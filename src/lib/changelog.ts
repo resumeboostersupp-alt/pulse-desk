@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "Bet cards for every eye",
+    changes: [
+      { kind: "fix", text: "The bet cards can be read at very large type on a phone: nothing is cut off any more at three times the usual size." },
+      { kind: "fix", text: "A screen reader now hears which bet each card and its button are about, and is told once when a bet opens or ends. With a keyboard, your place in the list is no longer lost when a card ends." },
+      { kind: "fix", text: "Links on the bet cards are easier to hit with a thumb." },
+      { kind: "feature", text: "New to bets like these? Three sentences above the cards say what a share is, what a practice card is, and that nothing is bought here. Close them once and they stay closed on your device. (Only once the switch is on.)" },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "Five big-move tests get one final answer",
     changes: [
       { kind: "data", text: "Five tests of our big-move signals, four on stocks and one on coins, now each get one final answer, at a set count or on a set day." },
