@@ -38,7 +38,7 @@ function features(sql: Sql, second = featureAgain): OnceEntry {
     const rows: FeatureRow[] = [];
     for (let from = R.firstAsOf; from <= R.lastAsOf; from = back(from, -14)) {
       const to = back(from, -14) > R.lastAsOf ? until : `${back(from, -14)}T00:00:00Z`;
-      for (const r of await sql<Record<string, unknown>>`select entity, as_of, known_at, surprise, change, level, buzz, novel_24h, reader from entity_sentiment_features where kind = 'equity' and as_of >= ${from}::date and as_of < ${to}::timestamptz order by as_of, entity`)
+      for (const r of await sql<Record<string, unknown>>`select entity, as_of, known_at, surprise, change, level, buzz, novel_24h, reader from entity_sentiment_features where kind = 'equity' and as_of >= ${`${from}T00:00:00Z`}::timestamptz and as_of < ${to}::timestamptz order by as_of, entity`)
         rows.push({ s: String(r.entity), asOf: iso(r.as_of), known: iso(r.known_at), v: [r.surprise, r.change, r.level, r.buzz].map((x) => (x == null ? null : Number(x))), novel: Number(r.novel_24h), reader: String(r.reader) });
     }
     const closes = await closesFor(sql, rows.map((r) => r.s), back(R.firstAsOf, 7), sessionAfter(closedBefore(until), R.horizon)), cells = featureCells(rows, closes);
@@ -48,7 +48,7 @@ function features(sql: Sql, second = featureAgain): OnceEntry {
   return {
     id: MEDIA6_ID, date: R.on, bar: "own",
     counts: async (): Promise<Counts> => {
-      const [days, newest] = [await sql<{ d: string; n: number }>`select to_char(as_of at time zone 'UTC', 'YYYY-MM-DD') as d, count(*)::int as n from entity_sentiment_features where kind = 'equity' and as_of >= ${R.firstAsOf}::date and as_of < ${until}::timestamptz group by 1`, await newestClose(sql)];
+      const [days, newest] = [await sql<{ d: string; n: number }>`select to_char(as_of at time zone 'UTC', 'YYYY-MM-DD') as d, count(*)::int as n from entity_sentiment_features where kind = 'equity' and as_of >= ${`${R.firstAsOf}T00:00:00Z`}::timestamptz and as_of < ${until}::timestamptz group by 1`, await newestClose(sql)];
       const sessions = [...new Set(days.map((r) => closedBefore(`${r.d}T12:00`)))], over = sessions.filter((d) => sessionAfter(d, R.horizon) <= newest).length;
       return { units: days.reduce((a, r) => a + Number(r.n), 0), graded: over, dueDays: over, note: `units are rows of stocks over ${sessions.length} sessions; graded is sessions whose next five have closed` };
     },
