@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "Today's bets in one short list",
+    changes: [
+      { kind: "feature", text: "\"What to bet on\" now shows each open card in one row, the soonest to end first: what to pick and where, the most to pay, the made-up amount and when it ends. What ends within three hours is marked. (Only once the switch is on.)" },
+      { kind: "feature", text: "A card whose price has gone past its limit, or is too old to use, now says so in the list, and a row says when we may not look at the price again in time. (Only once the switch is on.)" },
+      { kind: "fix", text: "On a page left open, a card that has run out now ends by itself, and \"ends in\" counts on. (Only once the switch is on.)" },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "A longer past for the coins' fear gauge",
     changes: [
       { kind: "data", text: "We can now fill a year of the coins' options gauge from a request we already make. So we can soon say whether traders expect bigger price moves in Bitcoin and Ether than usual, instead of in about five months." },
