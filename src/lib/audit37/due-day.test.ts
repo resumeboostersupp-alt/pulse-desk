@@ -7,7 +7,7 @@ import type { Sql } from "../db.ts";
 import { addDays, isSession, nextSession } from "../nyse-calendar.ts";
 import { gradeStockDay, STOCK_DAY_KIND, type Closes, type StockDayDetail, type StockDayOutcome, type StockRow } from "../range-record.ts";
 import { STRICT_KIND, STRICT_KIND_20, type StrictDetail } from "../buys1/strict.ts";
-import { dueDay, noPricesNote } from "./due-day.ts";
+import { dueDay, LIST_WAIT, noPricesNote, realSessionAfter } from "./due-day.ts";
 
 aliasImports();
 const { gradeStockDays, sessionsAfter } = await import("../range-record.server.ts");
@@ -87,12 +87,51 @@ test("weekly stock ranges: an ordinary month grades as before; shut on the last 
   assert.deepEqual(await gradedRow(shut), o);
 });
 
-test("weekly stock ranges: a closed day in the middle is not covered, and is as it was", async () => {
-  const mid = days[9], sql = await rangeStore([mid], 22);
-  await gradeStockDays(sql, at(days[22]), new Set([mid]));
-  const o = await gradedRow(sql);
-  assert.deepEqual(o, before([mid]));
-  assert.deepEqual([o!.graded, o!.dropped], [0, 510], "every stock dropped, as its code asks for exactly 20 stored closes");
+test("weekly stock ranges: a closed day in the middle is not counted as a session, and no stock is dropped for it", async () => {
+  // Shut on the 9th day, on the 3rd (inside the 5 too), on two days in a row, and on one in the middle and the last one.
+  for (const [shut, out5, out20] of [[[9], 5, 21], [[3], 6, 21], [[8, 9], 5, 22], [[9, 20], 5, 22]] as const) {
+    const list = new Set(shut.map((i) => days[i])), sql = await rangeStore([...list], out20);
+    assert.deepEqual([gradeable(before([...list])), secondCount(5, list), secondCount(20, list)], [0, days[out5], days[out20]]);
+    assert.match(await gradeStockDays(sql, at(days[out20]), list), /^stock ranges: graded 1$/);
+    const o = (await gradedRow(sql))!;
+    assert.deepEqual([o.out5, o.out20, o.graded, o.dropped], [days[out5], days[out20], 510, 0]);
+    assert.match(await gradeStockDays(sql, at(days[24]), new Set()), /graded 0$/, "never graded again");
+    assert.deepEqual(await gradedRow(sql), o);
+  }
+});
+const gradeable = (o: StockDayOutcome) => o.graded;
+/** The second count: lay out the days, strike the closed ones, take the nth left. */
+const secondCount = (n: number, closed: ReadonlySet<string>) => days.slice(1).filter((d) => !closed.has(d))[n - 1];
+
+test("weekly stock ranges: a middle day without prices that is not on the list yet: the row waits and names it, but not for ever", async () => {
+  const mid = days[9], sql = await rangeStore([mid], 22), note = await gradeStockDays(sql, at(days[20]), new Set());
+  assert.ok(note.includes("graded 0, 1 waiting") && note.includes(noPricesNote(mid)), note);
+  assert.equal(await gradedRow(sql), null);
+  assert.match(await gradeStockDays(sql, at(days[22]), new Set([mid])), /^stock ranges: graded 1$/, "typed in time, it is graded over 20 real sessions");
+  assert.equal((await gradedRow(sql))!.graded, 510);
+  // Nobody types it: after ten sessions it is graded as the code before did.
+  const left = await rangeStore([mid], 22), day = (n: number) => at(sessionsAfter(days[20], n)) - 12 * 3_600_000;
+  assert.match(await gradeStockDays(left, day(LIST_WAIT), new Set()), /1 waiting/);
+  assert.match(await gradeStockDays(left, day(LIST_WAIT + 1), new Set()), /^stock ranges: graded 1$/);
+  assert.deepEqual(await gradedRow(left), before([mid]));
+});
+
+test("real sessions: two programs agree on 3,000 made-up calendars; without a closed day inside, and with only the last one shut, as audit37 had it", () => {
+  let seed = 185, moved = 0;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  for (let k = 0; k < 3000; k++) {
+    let start = addDays("2026-12-14", Math.floor(rnd() * 1500));
+    while (!isSession(start)) start = addDays(start, 1);
+    const closed = new Set<string>(Array.from({ length: k % 4 }, () => addDays(start, Math.floor(rnd() * 40)))), n = k % 2 ? 20 : 5, planned = sessionsAfter(start, n);
+    if (k % 7 === 0) { closed.clear(); closed.add(planned); }
+    const open = Array.from({ length: 90 }, (_, i) => addDays(start, i + 1)).filter((d) => isSession(d) && !closed.has(d)), got = realSessionAfter(start, n, closed);
+    assert.equal(got, open[n - 1], `${start} ${[...closed]}`);
+    const inside = [...closed].filter((d) => isSession(d) && d > start && d <= planned);
+    if (!inside.length) assert.equal(got, planned);
+    if (inside.length === 1 && inside[0] === planned) assert.equal(got, dueDay(planned, closed));
+    if (got !== planned) moved++;
+  }
+  assert.ok(moved > 1000);
 });
 
 test("strict BUY: an ordinary day grades on the planned session; shut on it, the next real one, for stocks and SPY alike", async () => {
