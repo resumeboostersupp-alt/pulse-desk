@@ -2057,6 +2057,25 @@
    }
   }
  },
+ "falls": {
+  "falls": 4914,
+  "falls, price in doubt": 114,
+  "falls, a stored split near": 24,
+  "falls, results or their calendar day": 2242,
+  "falls, filing list held": 4724,
+  "falls, a news paper": 995,
+  "falls, a news paper, no results": 432,
+  "falls, a results paper": 1930,
+  "not under the middle stock": 393,
+  "size of a split": 240,
+  "size of a split, price in doubt": 12,
+  "size of a split, a stored split near": 4,
+  "size of a split, results or their calendar day": 98,
+  "size of a split, filing list held": 229,
+  "size of a split, a news paper": 75,
+  "size of a split, a news paper, no results": 39,
+  "size of a split, a results paper": 89
+ },
  "traps": {
   "release before or in the session": {
    "before the open": {
