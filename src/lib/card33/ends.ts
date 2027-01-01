@@ -68,8 +68,7 @@ const ONLY_BEFORE: ReadonlySet<string> = new Set(["If you are wrong", "If you ar
 export const withEnd = (c: Card, more: readonly More[], rules: RuleLines | null | undefined, now: number): { first: More[]; rule: More; rest: More[] } =>
   ({ first: endMore(c, now), rule: ruleMore(c, rules), rest: c.state === "DONE" ? more.filter((m) => !ONLY_BEFORE.has(m.label)) : [...more] });
 
-// Three places of the list that card29's readers stopped at. The state word itself stays.
+// Two places of the list that card29's readers stopped at. The state word itself stays.
 export const LEAVE_IT = "Leave this one";
-export const PAYS_BIG = "Could pay 3 times the cost, but loses more often";
 /** "Pay up to 54¢. Practice, buy nothing: $3.11 of a made-up $100." said so that "pay" and "buy nothing" do not clash. */
 export const payEasy = (pay: string): string => pay.replace(/^Pay up to ([\d.]+¢)\./, "The most a share may cost: $1.").replace(/Practice, buy nothing: (\$[\d.]+) of a made-up \$(\d+)\./, "Only practice, so buy nothing: write down $1 of a made-up $$$2.");
