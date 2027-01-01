@@ -1,9 +1,9 @@
-// tests3-f, registers 2026-12-31-tests3f-*: the catalyst and drivers studies run again as published (plain) and with every
+// tests3-f, registers 2026-12-31-tests3f-*: the catalyst, drivers and models5-b studies run again as published (plain) and with every
 // price level read on prices as they traded (traded). The site's own scripts in a scratch copy; the changed lines are below.
-//   node research/tests/round3f-studies.mjs <plain|traded> copy | catalyst | readings | drivers   with
+//   node research/tests/round3f-studies.mjs <plain|traded> copy | catalyst | readings | drivers | vol | regime | ranker   with
 //   TESTS3_PARTS (price store files), TESTS3C_KEPT (the kept cache; only linked, never written), TESTS3F_WORK (scratch)
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { codeCopy } from "./round3c-copy.mjs";
 import { patched } from "./round2-traded-band.mjs";
@@ -40,7 +40,7 @@ export function factorsOf(symbol, days) {
 }
 `;
 
-const [CS, CL, DR, RE] = ["catalyst-study", "catalyst-study-lib", "backtest-drivers", "backtest-drivers-readings"].map((x) => `scripts/${x}.mjs`);
+const [CS, CL, DR, RE, M5] = ["catalyst-study", "catalyst-study-lib", "backtest-drivers", "backtest-drivers-readings", "backtest-models5-b"].map((x) => `scripts/${x}.mjs`);
 const SAME = "const TEXT = new Map(), sameText = (d) => TEXT.get(d) ?? (TEXT.set(d, d), d);\n";
 const IMPORT = `import { factorsOf } from "./tests3f-factor.mjs";\n`, OUT = "process.env.TESTS3F_OUT";
 /** In both runs: the lists of names, and less memory. No figure may change by these: the plain run proves it. */
@@ -91,6 +91,15 @@ function fitOnce({ X, cols, y, mask, lambda = LAMBDA, start = null, steady = fal
     }
     for (let a = 0; a < k; a++) {\n      beta[a] -= delta[a];\n`],
   [DR, "  return { beta, mean, sd, cols, n };\n", "  if (steady && !settled) throw new Error(\"a fit did not settle\");\n  return { beta, mean, sd, cols, n, halved };\n"],
+  [M5, "function yahooBars(", `${SAME}function yahooBars(`], [M5, "    d.push(day); c.push(cc);\n", "    d.push(sameText(day)); c.push(cc);\n"],
+  // short-sale shares kept as one row of figures a stock, for the kept charts only: a day is asked for as before
+  [M5, "  const by = new Map(); // symbol -> Map(day -> share)\n", `  const files = readdirSync(dir).filter((f) => /^\\d{4}-\\d{2}-\\d{2}\\.json$/.test(f)), place = new Map(files.map((f, i) => [f.slice(0, 10), i])), wanted = new Set(panel().series.map((s) => s.id));
+  const row = () => { const a = new Float64Array(files.length).fill(NaN); return { set: (d, x) => { a[place.get(d)] = x; }, get: (d) => { const x = a[place.get(d) ?? -1]; return Number.isNaN(x) ? undefined : x; } }; };
+  const by = new Map(); // symbol -> day -> share\n`],
+  [M5, "      if (!(v?.[1] > 0)) continue;\n      if (!by.has(s)) by.set(s, new Map());\n", "      if (!(v?.[1] > 0) || !wanted.has(s)) continue;\n      if (!by.has(s)) by.set(s, row());\n"],
+  [M5, "  const dates = [...perDate.keys()].sort((a, b) => a - b);\n  const P = RK_COLS.length;\n", `  const dates = [...perDate.keys()].sort((a, b) => a - b);
+  writeFileSync(\`\${${OUT}}ranker-\${h}.txt\`, dates.flatMap((D) => perDate.get(D).map((r) => \`\${series[r.sid].id}|\${master[D]}|\${r.cheap ? 1 : 0}\`)).sort().join("\\n"));
+  const P = RK_COLS.length;\n`],
 ];
 const on = (from) => [from, IMPORT + from];
 export const TRADED = [
@@ -105,9 +114,13 @@ export const TRADED = [
   [DR, ...on(`import { createHash } from "node:crypto";`)],
   [DR, "    out.push({ sym, b, dv20, idx });\n", "    out.push({ sym, b, dv20, idx, f: factorsOf(sym, b.days) });\n"],
   [DR, "s.b.close[i] >= 1 &&", "s.b.close[i] * s.f[i] >= 1 &&"],
+  [M5, ...on(`import { createHash } from "node:crypto";`)],
+  [M5, "      if (s) series.push({ id:", "      if (s) series.push({ f: factorsOf(f.slice(\"cheap-stocks-yahoo-\".length, -5), s.d), id:"],
+  [M5, "if (s.c[t] < RULE.minPrice || t < 19)", "if (s.c[t] * s.f[t] < RULE.minPrice || t < 19)"],
+  [M5, "cheap: c[t] < RULE.ranker.cheap,", "cheap: c[t] * s.f[t] < RULE.ranker.cheap,"],
 ];
-const LINKS = /^(cheap-stocks-yahoo-.*|entry-oc-yahoo-.*|levels-yahoo-.*|explosive|drivers|occ-lean|exploder-splits|earnings-swing-nasdaq|earnings-surprise\.json|below-line-swing-yahoo-SPY\.json)$/;
-const STEPS = { catalyst: CS, readings: RE, drivers: DR };
+const LINKS = /^(cheap-stocks-yahoo-.*|entry-oc-yahoo-.*|levels-yahoo-.*|explosive|drivers|occ-lean|exploder-splits|earnings-swing-nasdaq|earnings-surprise\.json|below-line-swing-yahoo-SPY\.json|squeeze-shortvol|xasset-yahoo-SPY\.json|xasset-cboe-VIX\.csv)$/;
+const STEPS = { catalyst: [CS], readings: [RE], drivers: [DR], vol: [M5, "vol"], regime: [M5, "regime"], ranker: [M5, "ranker"] };
 
 const [mode, step] = process.argv.slice(2), WORK = process.env.TESTS3F_WORK;
 if (/^(plain|traded)$/.test(mode ?? "") && WORK) {
@@ -119,8 +132,9 @@ if (/^(plain|traded)$/.test(mode ?? "") && WORK) {
     writeFileSync(`${dir}/src/lib/cheap-universe-data.ts`, execFileSync("git", ["show", "9aa917d81:src/lib/cheap-universe-data.ts"], { maxBuffer: 1e8 }));
     patched(dir, [...BOTH, ...(mode === "traded" ? TRADED : [])]);
     writeFileSync(`${dir}/scripts/tests3f-factor.mjs`, FACTOR);
+    mkdirSync(`${dir}/data/cache/models5`); cpSync(`${kept}/models5/b-commodity.json`, `${dir}/data/cache/models5/b-commodity.json`); // a copy: that script writes beside it
   } else if (STEPS[step]) {
     const env = { ...process.env, TESTS3F_SPLITS: splitFile(process.env.TESTS3_PARTS, kept, WORK), TESTS3F_OUT: `${WORK}/${mode}-`, TESTS3F_MODE: mode }; delete env.PULSE_CACHE; delete env.CATALYST_STUDY_CACHE;
-    execFileSync(process.execPath, ["--max-old-space-size=1800", "--import", "./scripts/no-real-fetch.mjs", "--experimental-strip-types", `${dir}/${STEPS[step]}`], { cwd: dir, env, stdio: "inherit" });
+    execFileSync(process.execPath, ["--max-old-space-size=1800", "--import", "./scripts/no-real-fetch.mjs", "--experimental-strip-types", `${dir}/${STEPS[step][0]}`, ...STEPS[step].slice(1)], { cwd: dir, env, stdio: "inherit" });
   }
 }
