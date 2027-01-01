@@ -24,8 +24,8 @@ export function otherQuestion(q: Ask, home: string, away: string): string {
 export const NHL_HOURS = 3.5;
 const scoreWords = (g: KeptGame) => (g.home == null || g.away == null ? null : `${g.homeName} ${g.home}, ${g.awayName} ${g.away}${g.clock ? `, ${g.clock}` : ""}`);
 
-/** Every kept line as a question, or the closed kind it falls under. */
-export function questionsOf(rows: readonly BoardBet[], kept: KeptLines | null): { list: CardIn[]; closed: Partial<Record<ClosedKind, number>> } {
+/** Every kept line as a question, or the closed kind it falls under. `byRule` (kpm185): the text to read a Polymarket point spread by, whose listing names no team. */
+export function questionsOf(rows: readonly BoardBet[], kept: KeptLines | null, byRule?: ReadonlyMap<string, string>): { list: CardIn[]; closed: Partial<Record<ClosedKind, number>> } {
   const list: CardIn[] = [], closed: Partial<Record<ClosedKind, number>> = {};
   if (!kept) return { list, closed };
   const no = (k: ClosedKind) => { closed[k] = (closed[k] ?? 0) + 1; };
@@ -35,7 +35,7 @@ export function questionsOf(rows: readonly BoardBet[], kept: KeptLines | null): 
     if (g.g.league !== "NHL") { no("nfl"); continue; }
     const kind = `nhl-${l[1]}-${g.pre ? "before" : "live"}`, k = openKind(kind);
     if (!k || !g.passed.includes(l[1])) { no("gamesNotPassed"); continue; }
-    const a = askOf({ venue: r.venue, id: r.id, eventId: r.eventId, event: r.event, outcome: r.outcome, other: r.otherName, url: r.url }, [g.g]);
+    const a = askOf({ venue: r.venue, id: r.id, eventId: r.eventId, event: byRule?.get(`${r.venue}|${r.id}`) ?? r.event, outcome: r.outcome, other: r.otherName, url: r.url }, [g.g]);
     if (!a || g.g.startsAt == null) continue;
     const what = plainQuestion(a.ask, g.homeName, g.awayName), other = otherQuestion(a.ask, g.homeName, g.awayName), p = l[2], clip = (x: number) => Math.min(1, Math.max(0, Math.round(x * 1e4) / 1e4));
     // On Polymarket each side has a name of its own; "yes" is the outcome the listing names.
