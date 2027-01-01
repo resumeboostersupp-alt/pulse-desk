@@ -115,6 +115,22 @@ export function lateDue(nowMs, lastMs) {
   return LATE_MINUTES.includes(new Date(nowMs).getUTCMinutes()) && (lastMs == null || nowMs - lastMs > 20 * 60_000);
 }
 
+/**
+ * algo35: chain b's one look in minutes 9 and 39, a minute after chain a starts the Watch. On 2026-12-31 chain a's machine was lost between
+ * 19:08 and 19:37; GitHub went on listing it as running until 19:57, so chain b, which goes by that list, started nothing and the half hour
+ * of 19:30 passed without one price. Now b looks for the Watch itself.
+ */
+export const WATCH_FILE = "collect.yml";
+export const STAND_IN_MINUTES = [9, 39];
+export function standInDue(nowMs, lastMs) {
+  return STAND_IN_MINUTES.includes(new Date(nowMs).getUTCMinutes()) && (lastMs == null || nowMs - lastMs > 20 * 60_000);
+}
+/** Whether the Watch of this half hour was started, by anyone: a run made from two minutes before its time (:07, :37) on. */
+export function watchStarted(runs, nowMs) {
+  const due = Math.floor(nowMs / 1_800_000) * 1_800_000 + 7 * 60_000;
+  return runs.some((r) => r.createdMs >= due - EARLY_MIN * 60_000 && r.createdMs <= nowMs + 60_000);
+}
+
 /** A clock run as the runs list shows it: its chain from the run's title ("Clock a", "Clock b", "Clock start"). */
 export function chainOf(run) {
   const m = /^Clock (a|b|start)\b/.exec(String(run?.display_title ?? ""));

@@ -132,6 +132,10 @@ export type LoggedRefusal = {
   server: string;
   /** Requests this one process sent the host in the ten seconds before, itself included. */
   own10s: number;
+  /** algo35: the same for the last minute, how long ago the first of those was, and the age of this process: was it the start of a burst, from a new server? */
+  own60s?: number;
+  burstSec?: number;
+  upSec?: number;
   /** The same for the whole site, by who asked. Null when the line had no row to read. */
   before: Record<string, number> | null;
 };
@@ -141,6 +145,9 @@ const LOG_SQL = `with q as (select value->'turns' as turns from kv where key = $
   e as (select $1::jsonb || jsonb_build_object('before', case when exists (select 1 from q) then (select coalesce(jsonb_object_agg(who, n), '{}'::jsonb) from b) end) as entry)
   insert into kv as l (key, value, at) select '${REFUSAL_LOG_KEY}', jsonb_build_array(entry), now() from e
   on conflict (key) do update set at = now(), value = (select coalesce(jsonb_agg(x.v order by x.i), '[]'::jsonb) from (select v, i from jsonb_array_elements(case when jsonb_typeof(l.value) = 'array' then l.value else '[]'::jsonb end) with ordinality as t(v, i) order by i desc limit ${LOG_MAX - 1}) x) || excluded.value`;
+
+/** algo35: this process's last minute at the host, in three numbers. */
+const burst = (at: readonly number[], now: number) => ({ own60s: at.length, burstSec: at.length ? Math.max(0, Math.round((now - Math.min(...at)) / 1000)) : 0, upSec: Math.round(typeof process === "undefined" ? 0 : process.uptime()) });
 
 /** Writes one refusal down at once. Never throws; without a database in use it is only counted, as before. */
 export function logRefusal(r: { host: string; status: number | null; challenge: boolean; path: string; retryAfterSec: number | null; says?: Promise<string>; server?: string }, now = Date.now()): void {
@@ -152,6 +159,7 @@ export function logRefusal(r: { host: string; status: number | null; challenge: 
     at: new Date(now).toISOString(), host: h, status: r.status, challenge: r.challenge, path: r.path, route: route(), retryAfterSec: r.retryAfterSec,
     says: "", server: (r.server ?? "").slice(0, 40),
     own10s: s.own.filter((o) => o.host === h && now - o.at <= BEFORE_MS).length,
+    ...burst(s.own.filter((o) => o.host === h && now - o.at < 60_000).map((o) => o.at), now),
   };
   // The answer's words are waited for a second at most; the ten seconds before are counted back from the answer itself.
   const words = Promise.race([r.says ?? Promise.resolve(""), new Promise<string>((ok) => setTimeout(() => ok(""), 1000).unref?.())]).catch(() => "");

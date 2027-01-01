@@ -99,14 +99,14 @@ export function days(list: readonly HalfHour[], readings: readonly Reading[], pa
 // ------------------------------------------------------------------ what the refused moments have in common
 
 export type Moment = { at: string; by: string; path: string; /** Requests of the whole site in the ten seconds before, this one included. */ sent10s: number | null; /** Different askers among them. */ askers: number | null };
-/** The refusal's half hour is lost when its pause of 15 minutes reaches into the run that begins at minute 8, or the refusal falls in that run before its list. */
+/** Kalshi's pause after a refusal, and the minute of the half hour in which the run begins; it is over within four more. */
 export const PAUSE_MIN = 15, RUN_AT_MIN = 8;
 export type Costs = "the run it fell in" | "the next run" | "no run";
 /** `listRead`: the run had already read its list when it was refused (it is the last of its steps). */
 export function costs(at: string, listRead = false): Costs {
   const t = Date.parse(at), into = (t % HALF_HOUR) / MIN;
   if (into >= RUN_AT_MIN && into < RUN_AT_MIN + 4) return listRead ? "no run" : "the run it fell in";
-  return (into + PAUSE_MIN) % 30 > RUN_AT_MIN && (into < RUN_AT_MIN || into + PAUSE_MIN > 30 + RUN_AT_MIN) ? "the next run" : "no run";
+  return into < RUN_AT_MIN || into + PAUSE_MIN > 30 + RUN_AT_MIN ? "the next run" : "no run";
 }
 /** How many of these moments a pace of `per10s` requests in ten seconds would have forbidden: those with more than that. */
 export const overPace = (m: readonly Moment[], per10s: number): number => m.filter((x) => x.sent10s != null && x.sent10s > per10s).length;
