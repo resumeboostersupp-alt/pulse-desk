@@ -8,7 +8,7 @@ import { lookedWords, nextLook } from "../card3/empty.ts";
 import type { Sql } from "../db.ts";
 import { hasColumn } from "../game-start.server.ts";
 import type { HotQuote } from "../bets-board.ts";
-import { cardOf, chooseCards, laterState, WHY, type Card, type CardIn, type Shown, type Why } from "./card.ts";
+import { cardOf, chooseCards, laterState, putAside, stillTold, WHY, type Card, type CardIn, type Shown, type Why } from "./card.ts";
 import { amountB, limitB } from "./card-b.ts";
 import { CARD_RULE_ID, CARDS_ID, CLOSED, BUYS_ID, COIN_KIND, JUDGE, LINE_KIND, MLB_KINDS, NBA_KINDS, NFL_KINDS, OPEN, RULE, WX_KIND } from "./kinds.ts";
 import { gamesWithBuy, nextGame, questionsOf } from "./questions.ts";
@@ -21,7 +21,7 @@ import { readsClubs } from "../kpm187/clubs.server.ts";
 export const SWITCH_KEY = "kpm157-switch", PICTURE_KEY = "kpm157-cards";
 /** Places kept free for cards in the day's 200 rows. */
 const FOR_CARDS = 50;
-const KEEP_DAYS_AFTER_JUDGE = 90, PAST_H = 36;
+const KEEP_DAYS_AFTER_JUDGE = 90;
 export const PICTURE_OLD_MIN = 75;
 
 export type Counts = { at: string; checked: Record<string, number>; cards: Record<string, number>; none: Record<string, Partial<Record<Why, number>>>; closed: Record<string, number>; buys: Record<string, number>; leans: number; written: Record<string, number>; notWritten: number; programsDiffer: number; note: string };
@@ -140,9 +140,9 @@ export async function makeCards(sql: Sql, now = Date.now(), opts: { dry?: boolea
   const shown = markBuys(cards.filter((x) => c.have.has(`card|${x.key}`)), r.buyGames).map((x) => ({ ...x, firstAt: x.firstAt ?? new Date(now).toISOString() }));
   for (const x of cards.filter((y) => !c.have.has(`card|${y.key}`))) (none[x.kind] ??= {}).recordFull = (none[x.kind].recordFull ?? 0) + 1;
   const old = await kv<Picture>(sql, PICTURE_KEY), now1 = new Set(shown.map((x) => x.key)), fresh = new Map(r.list.map((x) => [`${x.venue}|${x.id}|${x.kind}`, x]));
-  const before = [...(old?.cards ?? []), ...(old?.past ?? [])].filter((x, i, all) => !now1.has(x.key) && now - Date.parse(x.firstAt ?? x.priceAt) < PAST_H * 3600_000 && all.findIndex((y) => y.key === x.key) === i);
+  const before = [...(old?.cards ?? []), ...(old?.past ?? [])].filter((x, i, all) => !now1.has(x.key) && stillTold(x, now) && all.findIndex((y) => y.key === x.key) === i);
   const results = await endings(sql, before, now);
-  const past = before.map((x) => laterState({ ...x, state: "PRACTICE ONLY", stateWhy: null }, now, fresh.get(`${x.venue}|${x.id}|${x.kind}`) ?? null, JUDGE.on, results.free, results.won.get(x.key) ?? null)).filter((x) => x.state !== "PRACTICE ONLY").slice(0, 20);
+  const past = before.map((x) => laterState({ ...x, state: "PRACTICE ONLY", stateWhy: null }, now, fresh.get(`${x.venue}|${x.id}|${x.kind}`) ?? null, JUDGE.on, results.free, results.won.get(x.key) ?? null)).map((x) => putAside(x, fresh.has(`${x.venue}|${x.id}|${x.kind}`))).slice(0, 40);
   await put(sql, PICTURE_KEY, { v: 1, at: new Date(now).toISOString(), cards: shown, past, next: r.next, counts, soFar: await soFar(sql, now) } satisfies Picture);
   return { ok: true, on, counts };
 }

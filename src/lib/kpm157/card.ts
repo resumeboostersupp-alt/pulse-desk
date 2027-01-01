@@ -188,10 +188,15 @@ export function laterState(c: Card, now: number, fresh: CardIn | null, resultOn:
     const r = make(fresh, now);
     if ("why" in r) return as("PASS", r.why === "tooDear" ? "The price is now too high." : r.why === "hours" ? "Too late: under 8 hours are left, and coins move too fast." : WHY[r.why]);
     if (r.card.side !== c.side) return as("PASS", "Our view has changed.");
+    return c; // card47: looked at again just now and it holds, so the old price's age says nothing
   }
   if (now >= Date.parse(c.goodUntil)) return as("PASS", live ? "The score may have changed since." : "The price we hold is too old.");
   return c;
 }
+/** card47: a card shown before is told of until a day after its own end, however long before that it was first shown. */
+export const stillTold = (c: Pick<Card, "firstAt" | "priceAt" | "endsAt">, now: number, hours = 36): boolean => now < Math.max(Date.parse(c.firstAt ?? c.priceAt) + hours * 60 * MIN, (time(c.endsAt) ?? 0) + 24 * 60 * MIN);
+/** card47: a card that is not among the cards made now never leaves without a word, and says what is true: another one stands on its game only where this bet was looked at again and held. */
+export const putAside = (c: Card, looked: boolean): Card => (c.state === "BET" || c.state === "PRACTICE ONLY" ? { ...c, state: "PASS", stateWhy: looked ? "Another card took its place." : "We could not check it again." } : c);
 export const dayWords = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" });
 
 /** The "Big payouts" view: at least three times the cost back, the most room at the near end first. */

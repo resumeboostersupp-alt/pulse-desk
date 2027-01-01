@@ -28,7 +28,9 @@ const dayOf = (t: number) => new Date(t).toLocaleDateString("en-US", { timeZone:
 const isCent = (x: number) => Math.abs(x + 0.01 - Math.round(x + 0.01)) < 1e-6 && Math.abs(x - Math.round(x)) > 1e-6;
 const whole = (x: number) => (isCent(x) ? Math.round(x + 0.01) : x);
 export function coinQuestion(r: CoinRead): string {
-  const name = COIN_NAME[r.coin], when = `at ${clockWords(r.end)} New York time on ${dayOf(r.end)}`;
+  const name = COIN_NAME[r.coin], hour = clockWords(r.end);
+  // card47: "midnight on Tuesday" is taken for the night after Tuesday by many; the bet ends as Tuesday starts.
+  const when = hour === "midnight" ? `at midnight New York time, as ${dayOf(r.end)}, starts` : `at ${hour} New York time on ${dayOf(r.end)}`;
   if (r.lo != null && r.hi != null) return `Will ${name} be between ${dollars(whole(r.lo))} and ${dollars(whole(r.hi))} ${when}?`;
   if (r.lo != null) return `Will ${name} be ${isCent(r.lo) ? `${dollars(whole(r.lo))} or more` : `above ${dollars(r.lo)}`} ${when}?`;
   return `Will ${name} be below ${dollars(whole(r.hi!))} ${when}?`;
