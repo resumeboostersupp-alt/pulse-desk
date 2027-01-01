@@ -13,6 +13,7 @@ export const CHANGELOG: Release[] = [
     changes: [
       { kind: "fix", text: "We re-checked how far earnings reports move stocks, using prices as they really traded, because later share splits change saved prices. Under $10, 6.8% of reports moved the stock 25% or more, not 6.6%. At $10 or more it was 2.2%, not 2.3%. Every result that passed still passes." },
       { kind: "fix", text: "The price readings on the Drivers card were run again on prices as they really traded. None of them shows an edge, as before, and each reading's note now gives both figures." },
+      { kind: "data", text: "For government bond futures and the US dollar, the Sentiment tab now says how much of what big funds hold only follows earlier price moves: about 3 in 100 for bonds and 21 in 100 for the dollar. The dollar count uses a dollar fund with its payouts added back." },
     ],
   },
   {

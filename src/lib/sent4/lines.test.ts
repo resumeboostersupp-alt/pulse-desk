@@ -50,7 +50,8 @@ test("sent4: every market is one line, its share comes from the count, and no wo
   }
   assert.match(shareSaid(market("corn")), /mostly/);
   assert.match(shareSaid(market("oil")), /partly/);
-  assert.match(shareSaid(market("bonds")), /not yet counted/);
+  assert.match(shareSaid(market("bonds")), /only a little/);
+  assert.match(shareSaid(market("bitcoin-funds")), /not yet counted/); // under 150 weeks to the end of 2022
   assert.equal(Object.values(sent4Count.forward).some((f) => f.open), false);
 });
 
