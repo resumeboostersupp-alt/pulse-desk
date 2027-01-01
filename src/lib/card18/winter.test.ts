@@ -77,7 +77,7 @@ test("off: nothing new is drawn. On: the closed cards read the same, word for wo
   const drawer = (winter?: boolean) => renderToStaticMarkup(h(CardMore as unknown as ComponentType<Record<string, unknown>>, { card: one, view: { ...(winter ? { winter } : {}), soFar: null }, mine: null, now: T0 }));
   assert.doesNotMatch(drawer(), /data-winter|data-run-picture/);
   assert.match(drawer(true), /data-winter/);
-  assert.equal(drawer(true).match(/<span class="size-2[^"]*"/g)?.length, 50);
+  assert.equal(drawer(true).match(/<span class="aspect-square[^"]*"/g)?.length, 50);
   assert.ok(wordsOf(drawer(true)).includes(winterWords(one.kind)));
   assert.ok(moreOf(one, T0, null).some((m) => m.label === RUN_LABEL), "the picture stands under the card's own words on losing runs");
   const sql = (value: unknown) => ({ query: async () => (value === undefined ? [] : [{ value }]) }) as unknown as Parameters<typeof winterOn>[0];
