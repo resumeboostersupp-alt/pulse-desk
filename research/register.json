@@ -22899,6 +22899,34 @@
       "kill": "If the read no longer gives TXN, nothing is written and no other host or file is tried.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-audit37-blend-own-figure-kept-daily'.",
       "entered": "2026-12-31 (New York) by the audit37 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-audit37-due-on-an-unplanned-closed-day",
+      "registered": "2026-12-31",
+      "registeredAt": "2027-01-01T01:32Z",
+      "family": "audit37-2026-12-31",
+      "strategyMap": "described",
+      "planItem": "audit37 item 6(b). The owner said yes in chat on 2026-12-31 (evening, New York). Entered alone in its commit with its test-ledger row, before the code.",
+      "claim": "Descriptive only, with no pass or fail. When the exchange is shut without warning (a day of mourning, a storm) on the very day a row is to be graded, two records grade on the next real session instead of waiting for ever: the weekly stock ranges and the strict BUY record.",
+      "expected": "Written first. (1) No row stored today and no planned day changes: a day moves only if it is on the list of unplanned closed days, and no record here has one in its time so far. (2) It may never be used: since 2000 the exchange was shut without warning on 10 weekdays, in 6 years. (3) A moved row spans as many real sessions as any other, 20, because the closed day was counted as one and the next real one takes its place.",
+      "amends": [
+        "2026-12-12-m5-shown-ranges-forward: models (4) and (5), the weekly stock row only",
+        "2026-12-12-m5-conformal-stocks-forward and 2026-12-13-m5-drawer-horizons-forward: graded from that same row",
+        "2026-12-27-buys1-strict-buy-forward: its day 20 sessions on; 2026-12-29-tests2-strict-buy-from-next-close shares that last day"
+      ],
+      "seenBefore": "The code of both records and audit36's reading of it. No graded row, price after a list's day or result was read.",
+      "rule": [
+        "The planned day is counted as before, by the yearly calendar: 20 sessions after the row's day.",
+        "If the planned day is on the list of unplanned closed days (SPECIAL_CLOSURES in src/lib/nyse-calendar.ts), the day graded on is the first day after it on which the exchange really traded. Otherwise it is the planned day.",
+        "The list is typed by hand. A missing price alone moves nothing: until the day is on the list the row waits, and the job's note names the day so that someone looks.",
+        "Everything that hung on the planned day hangs on the moved one: the closes, SPY's close, the strict record's wait of 3 sessions for 90% of its names."
+      ],
+      "notCovered": "An unplanned closed day anywhere else in the 20 sessions changes nothing by this entry. The strict record then grades on its planned day, over 19 real sessions. The weekly row is then graded with every stock dropped, as its code does today, because it asks for exactly 5 and 20 stored closes. Nor is 2026-12-28-buys8-strict-buy-stopped-forward covered, which reads the strict record's lists and would wait for ever in the same way. Both are left to the owner.",
+      "unchanged": "Every bar, date, look, verdict and count of those entries; every row already written or graded; every list, BUY and range shown.",
+      "check": "On made-up calendars two programs written apart name the day graded on, and both records are run with and without a closed day. Without one the stored answer is the same to the last character.",
+      "multipleTesting": "No test, no cell.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-audit37-due-on-an-unplanned-closed-day'.",
+      "entered": "2026-12-31 (New York) by the audit37 builder, alone in its commit."
     }
   ]
 }
