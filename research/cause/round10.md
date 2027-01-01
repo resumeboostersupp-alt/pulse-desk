@@ -12,7 +12,7 @@ Nothing was scored. 2023 and 2024 stayed closed. No open forward record was read
 
 ## 1. The figures in use
 
-Every one is held to its stored run by a test.
+Each figure on a page is held to its stored run by a test.
 
 | Where a visitor meets it | Figure | Entry | Lot | Line of code |
 |---|---|---|---|---|
@@ -68,7 +68,7 @@ Of the published 41,308 days my own reading finds 41,294, and not one of their m
 | An older sales row had to lie in the open years | a few days of early 2025 | The first. Mine was looser and is mended |
 | Which sales heading a margin stands on | margin known on 5,162 days before, 6,228 after | The first |
 | A share count from the closed years | small companies: 3,539 and mine 3,785 | The first is stricter. Mine is not brought fully level; the rates agree |
-| Two papers within 20 sessions, doubt one day further | 14 days only theirs, 189 only mine | Either can be defended. No rate moves by more than 0.1 |
+| Two papers within 20 sessions, doubt one day further | 14 days only theirs, 189 only mine | Either can be defended. The rates of all results days stay as they were to 0.1; those after lively results move by up to 2 in 1,000 |
 | Share count and last reaction | 1,447 days for 1,565; 3,577 for 3,603 | Not settled. Both readings tell nothing in either program and are on no page |
 
 ## 3. The traps, each with its count
