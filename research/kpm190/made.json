@@ -1,0 +1,107 @@
+[
+ {
+  "priceMiss": 1.6,
+  "weKnowSomethingOfOurOwn": true,
+  "nights": 200000,
+  "worstTenthOnFixedRanges": 0.000985,
+  "onOfferedRangesOver60": {
+   "said": 0.782473,
+   "came": 0.356973
+  },
+  "picksA100": 55.663,
+  "said": 0.431269,
+  "cost": 0.090875,
+  "came": 0.190414,
+  "w": 0.292423
+ },
+ {
+  "priceMiss": 1.5,
+  "weKnowSomethingOfOurOwn": true,
+  "nights": 200000,
+  "worstTenthOnFixedRanges": 0.00067,
+  "onOfferedRangesOver60": {
+   "said": 0.778406,
+   "came": 0.313991
+  },
+  "picksA100": 54.617,
+  "said": 0.417697,
+  "cost": 0.083594,
+  "came": 0.165269,
+  "w": 0.244461
+ },
+ {
+  "priceMiss": 1.5,
+  "weKnowSomethingOfOurOwn": false,
+  "nights": 200000,
+  "worstTenthOnFixedRanges": 0.00159,
+  "onOfferedRangesOver60": {
+   "said": 0.651136,
+   "came": 0.166667
+  },
+  "picksA100": 18.0005,
+  "said": 0.259288,
+  "cost": 0.116406,
+  "came": 0.117913,
+  "w": 0.010548
+ },
+ {
+  "priceMiss": 1.4,
+  "weKnowSomethingOfOurOwn": true,
+  "nights": 200000,
+  "worstTenthOnFixedRanges": 0.00019,
+  "onOfferedRangesOver60": {
+   "said": 0.77459,
+   "came": 0.275199
+  },
+  "picksA100": 53.731,
+  "said": 0.396498,
+  "cost": 0.077071,
+  "came": 0.141529,
+  "w": 0.201793
+ },
+ {
+  "priceMiss": 1.4,
+  "weKnowSomethingOfOurOwn": false,
+  "nights": 200000,
+  "worstTenthOnFixedRanges": 0.000672,
+  "onOfferedRangesOver60": {
+   "said": 0.658617,
+   "came": 0.146006
+  },
+  "picksA100": 36.293,
+  "said": 0.261693,
+  "cost": 0.096742,
+  "came": 0.096231,
+  "w": -0.003099
+ },
+ {
+  "priceMiss": 1.2,
+  "weKnowSomethingOfOurOwn": true,
+  "nights": 200000,
+  "worstTenthOnFixedRanges": 0.001036,
+  "onOfferedRangesOver60": {
+   "said": 0.766461,
+   "came": 0.187642
+  },
+  "picksA100": 36.931,
+  "said": 0.414982,
+  "cost": 0.085869,
+  "came": 0.139138,
+  "w": 0.161855
+ },
+ {
+  "priceMiss": 1.2,
+  "weKnowSomethingOfOurOwn": false,
+  "nights": 200000,
+  "worstTenthOnFixedRanges": 0.000903,
+  "onOfferedRangesOver60": {
+   "said": 0.689973,
+   "came": 0.08732
+  },
+  "picksA100": 36.2775,
+  "said": 0.312007,
+  "cost": 0.098118,
+  "came": 0.094714,
+  "w": -0.015913
+ }
+]

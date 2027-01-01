@@ -1,0 +1,103 @@
+{
+ "from": "2027-01-11",
+ "spreadOfANight": 0.2628,
+ "nightsWithABetA100": 76.1,
+ "rows": [
+  {
+   "bar": "the cards' bar, t 2.5",
+   "cents": 2,
+   "pace": "every night card13's rule gives",
+   "nightsWithABet": 1929,
+   "calendarNights": 2537,
+   "lastNight": "2033-12-22"
+  },
+  {
+   "bar": "the cards' bar, t 2.5",
+   "cents": 2,
+   "pace": "half of those nights",
+   "nightsWithABet": 1929,
+   "calendarNights": 5073,
+   "lastNight": "2040-12-01"
+  },
+  {
+   "bar": "the cards' bar, t 2.5",
+   "cents": 3,
+   "pace": "every night card13's rule gives",
+   "nightsWithABet": 857,
+   "calendarNights": 1127,
+   "lastNight": "2030-02-11"
+  },
+  {
+   "bar": "the cards' bar, t 2.5",
+   "cents": 3,
+   "pace": "half of those nights",
+   "nightsWithABet": 857,
+   "calendarNights": 2254,
+   "lastNight": "2033-03-14"
+  },
+  {
+   "bar": "the cards' bar, t 2.5",
+   "cents": 4.6,
+   "pace": "every night card13's rule gives",
+   "nightsWithABet": 365,
+   "calendarNights": 480,
+   "lastNight": "2028-05-05"
+  },
+  {
+   "bar": "the cards' bar, t 2.5",
+   "cents": 4.6,
+   "pace": "half of those nights",
+   "nightsWithABet": 365,
+   "calendarNights": 960,
+   "lastNight": "2029-08-28"
+  },
+  {
+   "bar": "the whole register's bar on 1 January 2027, z 3.66",
+   "cents": 2,
+   "pace": "every night card13's rule gives",
+   "nightsWithABet": 3499,
+   "calendarNights": 4601,
+   "lastNight": "2039-08-17"
+  },
+  {
+   "bar": "the whole register's bar on 1 January 2027, z 3.66",
+   "cents": 2,
+   "pace": "half of those nights",
+   "nightsWithABet": 3499,
+   "calendarNights": 9202,
+   "lastNight": "2052-03-22"
+  },
+  {
+   "bar": "the whole register's bar on 1 January 2027, z 3.66",
+   "cents": 3,
+   "pace": "every night card13's rule gives",
+   "nightsWithABet": 1556,
+   "calendarNights": 2047,
+   "lastNight": "2032-08-19"
+  },
+  {
+   "bar": "the whole register's bar on 1 January 2027, z 3.66",
+   "cents": 3,
+   "pace": "half of those nights",
+   "nightsWithABet": 1556,
+   "calendarNights": 4093,
+   "lastNight": "2038-03-27"
+  },
+  {
+   "bar": "the whole register's bar on 1 January 2027, z 3.66",
+   "cents": 4.6,
+   "pace": "every night card13's rule gives",
+   "nightsWithABet": 662,
+   "calendarNights": 871,
+   "lastNight": "2029-05-31"
+  },
+  {
+   "bar": "the whole register's bar on 1 January 2027, z 3.66",
+   "cents": 4.6,
+   "pace": "half of those nights",
+   "nightsWithABet": 662,
+   "calendarNights": 1741,
+   "lastNight": "2031-10-18"
+  }
+ ]
+}
