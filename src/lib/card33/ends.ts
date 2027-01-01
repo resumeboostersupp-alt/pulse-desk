@@ -19,7 +19,7 @@ export function endOf(c: Card, now: number): End | null {
 const isGame = (c: Card) => kindOf(c) === "game";
 /** A game's end is our guess from the planned start, so it is never said to have been played. */
 const timeUp = (c: Card) => (c.weather ? "The day is over" : c.coin ? "The time is up" : "It should be over by now");
-const sums = (c: Card) => `If the pick was right, it won ${usd(c.practice.win)}. If it was wrong, it lost ${usd(c.practice.cost)}.`;
+const sums = (c: Card) => `If the pick was right, it won ${usd(c.practice.win)}. If it was wrong, it lost ${usd(c.practice.cost)}. If the exchange paid a part back, it is something in between.`;
 
 /** Beside the word DONE; null for every other state, whose own note stays. */
 export function doneNote(c: Card, now: number): string | null {
@@ -27,7 +27,7 @@ export function doneNote(c: Card, now: number): string | null {
   switch (endOf(c, now)) {
     case "right": return `The pick was right. The practice bet won ${usd(c.practice.win)} of made-up money, after the fee.`;
     case "wrong": return `The pick was wrong. The practice bet lost all ${usd(c.practice.cost)} of its made-up money, fee included.`;
-    case "held": return `${timeUp(c)}. We do not say yet if the pick was right. ${on} shows that, once it is decided.`;
+    case "held": return `${timeUp(c)}. We have not looked yet if the pick was right. ${on} shows that, once it is decided.`;
     case "none": return `${timeUp(c)}. We have no right or wrong for it yet. ${on} shows that, once it is decided.`;
     default: return null;
   }
@@ -47,18 +47,18 @@ export function endMore(c: Card, now: number): More[] {
   const real = PASSED[c.part] ? ` Did you put real money on it? Then look at your account on ${on}.` : "";
   if (!end) {
     const when = Number.isFinite(t) && t > now ? `It ends ${endWords(t, now, isGame(c))}.${isGame(c) ? " That is our guess." : ""}` : "It ends when the game is over.";
-    if (c.state === "PASS") return [{ label: "What happens next", text: `Did you write nothing down? Then you made no bet, and you lose $0. Did you make the practice bet before? Then it goes on. ${when} You win ${usd(a.win)} if the pick is right, and lose ${usd(a.cost)} if it is wrong.` }];
-    return [{ label: "What happens next", text: `Write the practice bet down now, or leave it. Then you only wait. ${when} After that, this card says DONE for some hours, and ${on} shows how it ended.${real}` }];
+    if (c.state === "PASS") return [{ label: "What happens next", text: `Did you write nothing down? Then you made no bet, and you lose $0. Did you make the practice bet before? Then it goes on. ${when} If the pick is right, you win ${usd(a.win)} of made-up money. If it is wrong, you lose ${usd(a.cost)} of it.` }];
+    return [{ label: "What happens next", text: `Write the practice bet down now, or leave it. Then you only wait. ${when} After that, this card says DONE for a day or so, and ${on} shows how it ended.${real}` }];
   }
   if (end === "right" || end === "wrong") return [
     { label: "What happened to the practice bet", text: end === "right" ? `It cost ${usd(a.cost)} and paid ${usd(a.shares)}. So it won ${usd(a.win)}, with the fee taken off.` : `It cost ${usd(a.cost)} with the fee, and paid $0. So it lost ${usd(a.cost)}.` },
     { label: "What is left to do", text: NOTHING_LEFT + real },
   ];
   return [
-    { label: "What happened to the practice bet", text: `${end === "held" ? "We do not say yet." : "We do not know yet."} ${sums(c)} The fee is counted in both.` },
+    { label: "What happened to the practice bet", text: `${end === "held" ? "We have not looked yet." : "We do not know yet."} ${sums(c)} The fee is counted in.` },
     { label: "What is left to do", text: `${NOTHING_LEFT} To know how it ended, look at this bet on ${on}.${real}` },
-    end === "held" ? { label: "Why we do not say it yet", text: `A test is running. We look at the results of all these cards once, on ${dayWords(judgeDay(c))}, and at none before. This card leaves the page within a day or so.` }
-      : { label: "Why there is no right or wrong", text: `${on} may not have decided yet. Or it paid back a part of the money, and then a pick is not right and not wrong.` },
+    end === "held" ? { label: "Why we have not looked", text: `A test is running. We look at the results of all these cards once, on ${dayWords(judgeDay(c))}, and at none before. This card leaves the page within a day or so.` }
+      : { label: "Why there is no right or wrong", text: `${on} may not have decided yet. Or it paid back a part of the money, and then there is no right or wrong.` },
     ...(isGame(c) ? [{ label: "If the game was not played", text: "We guess the end from the planned start. We do not check here if the game was played. If it was moved or called off, look at the next line." }] : []),
   ];
 }
@@ -70,6 +70,6 @@ export const withEnd = (c: Card, more: readonly More[], rules: RuleLines | null 
 
 // Three places of the list that card29's readers stopped at. The state word itself stays.
 export const LEAVE_IT = "Leave this one";
-export const PAYS_BIG = "Pays 3 times or more, loses more often";
+export const PAYS_BIG = "Could pay 3 times the cost, but loses more often";
 /** "Pay up to 54¢. Practice, buy nothing: $3.11 of a made-up $100." said so that "pay" and "buy nothing" do not clash. */
 export const payEasy = (pay: string): string => pay.replace(/^Pay up to ([\d.]+¢)\./, "The most a share may cost: $1.").replace(/Practice, buy nothing: (\$[\d.]+) of a made-up \$(\d+)\./, "Only practice, so buy nothing: write down $1 of a made-up $$$2.");
