@@ -51,9 +51,9 @@ Days: 1 January to 31 March 2025, seven cities, 630 city days, 3,756 ranges. The
 | Our number more than 30 cents above the price | 27 | **54** | 10 | **11** |
 
 - **The more we differ from the price, the more we are wrong.** With more than 30 cents between us, 11 in 100 came true, which is what the price said.
-- **Of each 10 cents we say above the price, about 1 was real** (w 0.13, error 0.07 by night; 0.04 on the older half, 0.21 on the newer). card13's own sums on its later days give 2.
+- **Of each 10 cents we say above the price, about 1 was real** (w 0.13, error 0.07 by night; 0.04 on the older half, 0.21 on the newer). card13's printed sums for its later picks give 2.
 - **Made-up nights show the same with no fault anywhere.** We made a chance that is exactly right on average, and a price as good or better. Picked by the same rule, ours then says 26 to 43 in 100, and 9 to 19 come true. So "twice too high" is what such a rule must give, and not a sign of a broken forecast.
-- It also explains why our high chances (over 60) look too sure on the exchange's ranges: the ranges on offer already stand where the market expects the high.
+- It may also be why our high chances (over 60) look too sure on the exchange's ranges: the ranges on offer already stand where the market expects the high.
 
 **Other faults, one at a time.** The gap is 21 points.
 
@@ -84,7 +84,7 @@ One number, fixed on 1 January to 14 February 2025: how much of our lead over th
 | **Picks after the mend** | **0** | **0** |
 
 - By the entry, w under 0.05 means that no pick stays. So there is no gain to count after the mend.
-- w is badly known: both halves fit anything from nothing to about a quarter. We did not take the newer half's number instead. That would be choosing after looking.
+- w is badly known: its error is as large as the figure on the older half, and half of it on the newer. We did not take the newer half's number instead. That would be choosing after looking.
 - **Lowering the number shown is not a mend either.** Saying 16 in place of 37 is what card13's cards already do: they say what such picks did, and that our number was about twice too high.
 
 ## 4. When could a live test answer?
