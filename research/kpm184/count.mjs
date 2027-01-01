@@ -18,7 +18,7 @@ for (const r of poly) {
   if (old.test(splitEvent(r.event).label)) add(l, "  read by the old pattern");
   if (form !== "spread, no team named") continue;
   const b = { event: r.event, outcome: r.outcome, other: other(r) }, s = spreadOf(b, { rule: r.rule }), two = givenByFirst(b, { rule: r.rule });
-  if ("why" in s) { add(l, `  left out: ${s.why}`); continue; }
+  if ("why" in s) { add(l, `  left out: ${s.why}`); console.log("  left out:", s.why, "|", r.event, "|", r.outcome, "|", r.rule); continue; }
   add(l, "  read by the new one"); add(l, s.yes ? "  the first side gives the points" : "  the second side gives the points");
   if (two !== (s.yes ? s.line : -s.line)) add(l, "  THE TWO PROGRAMS DIFFER");
   read.push({ r, b, s, l });
@@ -30,8 +30,8 @@ for (const { r, b, s } of read) { const w = winner.get(`${r.ev}|${r.outcome}`) ?
 console.log("against the winner's price", JSON.stringify(c1));
 // Check 2, by Kalshi: its listing of the same game and line names the team in words.
 const list = rows.map((r) => ({ q: { venue: r.venue, id: r.id, event: r.event, outcome: r.outcome, closes: r.closes, rule: r.rule }, other: "", bid: null, ask: null, feeRate: null, seenAt: r.seen }));
-const by = new Map(read.map((x) => [x.r.id, x])), c2 = { pairs: 0, nearerThisWay: 0, nearerTheOtherWay: 0, level: 0 }, gaps = [];
-for (const p of pairsOf(readAll(list)).pairs) { const x = by.get(p.polymarket.q.id), k = seen.get(`kalshi|${p.kalshi.q.id}`); if (!x || p.kind !== "spread" || k.price == null || x.r.price == null) continue; c2.pairs++; const a = Math.abs(k.price - x.r.price), z = Math.abs(1 - k.price - x.r.price); gaps.push(a); if (Math.abs(a - z) < 1e-9) c2.level++; else if (a < z) c2.nearerThisWay++; else { c2.nearerTheOtherWay++; console.log("  nearer the other way:", x.l, "line", x.s.line, "ours", x.r.price, "Kalshi", k.price); } }
+const by = new Map(read.map((x) => [x.r.id, x])), c2 = { pairs: 0, nearerThisWay: 0, nearerTheOtherWay: 0, level: 0, clear: 0, clearThisWay: 0 }, gaps = [];
+for (const p of pairsOf(readAll(list)).pairs) { const x = by.get(p.polymarket.q.id), k = seen.get(`kalshi|${p.kalshi.q.id}`); if (!x || p.kind !== "spread" || k.price == null || x.r.price == null) continue; c2.pairs++; const a = Math.abs(k.price - x.r.price), z = Math.abs(1 - k.price - x.r.price); gaps.push(a); if (Math.abs(k.price - 0.5) >= 0.05 && Math.abs(x.r.price - 0.5) >= 0.05) { c2.clear++; if (a < z) c2.clearThisWay++; } if (Math.abs(a - z) < 1e-9) c2.level++; else if (a < z) c2.nearerThisWay++; else { c2.nearerTheOtherWay++; console.log("  nearer the other way:", x.l, "line", x.s.line, "ours", x.r.price, "Kalshi", k.price); } }
 gaps.sort((a, b) => a - b);
 console.log("against Kalshi's price of the same line", JSON.stringify(c2), "middle gap", gaps[gaps.length >> 1]);
 for (const l of new Set(read.map((x) => x.l))) { const some = read.filter((x) => x.l === l); console.log(l, "spreads read", some.length, "games", new Set(some.map((x) => x.r.ev)).size); }
