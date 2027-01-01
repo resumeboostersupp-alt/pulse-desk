@@ -123,6 +123,9 @@ export const WARM_JOBS: Readonly<Record<string, WarmJob>> = {
   "voices lemmy": { budgetMs: 18_000, run: async (d) => (await import("./voices/store.server.ts")).warmVoices(d.sql, "lemmy", { now: d.now }), due: async (d) => (await import("./voices/store.server.ts")).voicesDue(d.sql, "lemmy", d.now) },
   "voices speeches": { budgetMs: 22_000, run: async (d) => (await import("./voices/store.server.ts")).warmVoices(d.sql, "speeches", { now: d.now }), due: async (d) => (await import("./voices/store.server.ts")).voicesDue(d.sql, "speeches", d.now) },
   "voices writing": { budgetMs: 30_000, run: async (d) => (await import("./voices/store.server.ts")).warmVoices(d.sql, "writing", { now: d.now }), due: async (d) => (await import("./voices/store.server.ts")).voicesDue(d.sql, "writing", d.now) },
+  // sent7 (2027-01-01): the European Commission's surveys of managers, from Eurostat once a day, off until its dry read and
+  // mode=managers-survey-on (sent7/managers.server.ts). Its own rule says when it is due.
+  "managers survey": { budgetMs: 16_000, run: async (d) => (await import("./sent7/managers.server.ts")).warmManagers(d.sql, { now: d.now }), due: async (d) => (await import("./sent7/managers.server.ts")).managersDue(d.sql, d.now) },
   // src22 (2026-12-30): station forecasts of the German weather service every six hours and the CFTC's weekly positions every
   // 12, each off until its dry read and mode=src22-on (src22/feeds.server.ts). Their own rule says when they are due.
   "src22 stations": { budgetMs: 52_000, run: async (d) => (await import("./src22/feeds.server.ts")).warmSrc22(d.sql, "stations", { now: d.now }), due: async (d) => (await import("./src22/feeds.server.ts")).src22Due(d.sql, "stations", d.now) },

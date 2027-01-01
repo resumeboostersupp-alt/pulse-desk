@@ -560,6 +560,8 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   "feed:bea-fred": H72, "feed:bis-canada": H72,
   // sent1 (2026-12-30): a day for posts, comments and speeches (the rule's floor).
   "feed:voices-mastodon": 24, "feed:voices-lemmy": 24, "feed:voices-speeches": 24, "feed:voices-writing": 48,
+  // sent7 (2027-01-01): once a day; three days is three missed reads.
+  "feed:managers-ec": H72,
   // src22 (2026-12-30): a day for the six-hourly station forecasts (the service keeps two days of files), three for the CFTC.
   "feed:src22-dwd-stations": 24, "feed:src22-cftc-history": H72,
   // etherscan1 (2026-12-20): gas and supply every 30 minutes, stablecoin mints every 3 hours (a day: the rule floor).

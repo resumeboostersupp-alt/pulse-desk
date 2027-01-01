@@ -44,8 +44,8 @@ export function toneOf(title: string): Tone {
 
 export type Piece = { source: string; who: string; day: string; title: string; link: string };
 export const SAME_WITHIN_DAYS = 45;
-/** A title without the speaker's name before a colon, marks and capitals. */
-const plainTitle = (t: string): string => flat(t).replace(/^[A-Z][\w.'-]+(?: [A-Z][\w.'-]*){1,3}: /, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+/** A title without marks and capitals. The speaker's name is taken out when the title is stored (voices/items.ts); the BIS gives none. */
+const plainTitle = (t: string): string => flat(t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const ms = (d: string): number => Date.parse(`${d.slice(0, 10)}T00:00:00Z`);
 /** Earliest first; a later copy of the same bank's same words within 45 days is dropped. */
 export function onePiece<T extends Piece>(rows: readonly T[]): { pieces: T[]; doubles: number } {

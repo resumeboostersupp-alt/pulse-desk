@@ -13,6 +13,7 @@ export const WHERE: readonly Where[] = [
   { kind: "Central banks", name: "Their economists", gives: "titles of articles by the New York Fed, the Federal Reserve and the ECB", copy: "feed:voices-writing", late: 48, mode: "voices-writing-mode" },
   { kind: "Surveys", name: "University of Michigan", gives: "how US consumers feel, twice a month", copy: "feed:sweep2-umich", late: 72 },
   { kind: "Surveys", name: "New York Fed", gives: "how many households expect higher stock prices", copy: "feed:sentiment-sce", late: 960 },
+  { kind: "Surveys", name: "European Commission", gives: "how managers in the euro area say business is going, each month", copy: "feed:managers-ec", late: 72, mode: "managers-survey-mode" },
   { kind: "What traders hold", name: "Futures positions (CFTC)", gives: "who holds futures, each week", copy: "feed:macro-cftc-tff", late: 72 },
   { kind: "What traders hold", name: "Bitcoin funds", gives: "money into and out of them, each day", copy: "feed:tftc-etf-flows", late: 72 },
   { kind: "Fear gauges", name: "Stock fear gauges (VIX)", gives: "what protection against a fall costs", copy: "feed:sentiment-vix", late: 72 },

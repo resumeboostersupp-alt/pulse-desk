@@ -179,7 +179,7 @@ export const DATASETS: readonly Dataset[] = [
     id: "bank-speeches", name: "Central banks' speeches and articles", what: "The title, day and bank of each speech by a central bank and of each article by its economists, for what is said about rates and currencies.",
     tables: ["bank_speeches"], newest: "select max(read_at) as newest from bank_speeches", rule: { kind: "hours", hours: 24 * 21 },
     validity: [{ id: "day", text: "speeches dated after they were read", sql: "select count(*)::int as bad from bank_speeches where day > read_at::date + 1" }],
-    usedBy: "nothing yet: the coming round on currencies and rates", source: "Bank for International Settlements, the Federal Reserve Board, the New York Fed and the European Central Bank",
+    usedBy: "What central banks said, on the Sentiment tab and on a market's page (behind a switch)", source: "Bank for International Settlements, the Federal Reserve Board, the New York Fed and the European Central Bank",
     waiting: "built, off until its dry read is clean (/api/jobs?mode=voices-on&feed=speeches)", waitsOn: "voices-speeches-mode",
   },
   {

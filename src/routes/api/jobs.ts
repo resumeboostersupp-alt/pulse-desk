@@ -400,6 +400,11 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=mood-days-positions            sent5: read only: weekly futures positions to the end of 2022, for scripts/sent5-count.mjs.
 //   /api/jobs?mode=survey-sheets-dry&dry=1        sent6: one read of the New York Fed's survey workbook (the file the site reads once a
 //                                                  day): its sheets' names, counts and headings. Stores nothing, hands out no reading.
+//   /api/jobs?mode=said-check                     sent7: read only, counts only: speeches and articles held, and the pieces a line rests on.
+//   /api/jobs?mode=said-dry                       sent7: the lines of What central banks said as a page would show them; stores nothing.
+//   /api/jobs?mode=said-lines-on|said-lines-off   sent7: show them (off by default; no request).
+//   /api/jobs?mode=managers-survey-dry&dry=1      sent7: one read of Eurostat's table of managers' answers; no value printed, nothing stored.
+//   /api/jobs?mode=managers-survey-on|-off        sent7: read it once a day and show its two lines (needs said-lines on as well).
 //   /api/jobs?mode=voices-check                   sent1: read only, counts only: what is held, the clock check, the privacy rule.
 //   /api/jobs?mode=src22-dry&feed=stations|positions&dry=1   one read of a new source; stores nothing.
 //   /api/jobs?mode=src22-on|src22-off&feed=...    the switch of that source (off until its dry read is clean).
@@ -1139,6 +1144,18 @@ export const Route = createFileRoute("/api/jobs")({
           }
           if (modeArg === "mood-days-on" || modeArg === "mood-days-off" || modeArg === "mood-days-lines-on" || modeArg === "mood-days-lines-off") {
             const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]), which = modeArg.startsWith("mood-days-lines") ? "mood-days-lines" as const : "mood-days" as const;
+            return Response.json({ ok: true, [which]: await setSwitch(await getSql(), which, modeArg.endsWith("-on")) });
+          }
+          if (modeArg === "said-check" || modeArg === "said-dry" || modeArg === "managers-survey-dry") {
+            // sent7: what central banks said, beside the currency it is about. Nothing is written; only the last one asks a host.
+            const { tickWindowOpen } = await import("@/lib/tick-window"), head = { headers: { "cache-control": "no-store" } };
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            if (modeArg === "managers-survey-dry") return params.get("dry") === "1" ? Response.json(await (await import("@/lib/sent7/managers.server")).dryManagers(), head) : Response.json({ ok: false, note: "runs only as dry=1; it stores nothing" }, { status: 400 });
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/sent7/said.server")]);
+            return Response.json(modeArg === "said-check" ? await m.checkSaid(await getSql()) : { ok: true, ...(await m.buildSaid(await getSql())) }, head);
+          }
+          if (modeArg === "said-lines-on" || modeArg === "said-lines-off" || modeArg === "managers-survey-on" || modeArg === "managers-survey-off") {
+            const [{ getSql }, { setSwitch }] = await Promise.all([import("@/lib/db"), import("@/lib/history/switches")]), which = modeArg.startsWith("said-lines") ? "said-lines" as const : "managers-survey" as const;
             return Response.json({ ok: true, [which]: await setSwitch(await getSql(), which, modeArg.endsWith("-on")) });
           }
           if (modeArg === "filings-before-2019-on" || modeArg === "filings-before-2019-off") {
