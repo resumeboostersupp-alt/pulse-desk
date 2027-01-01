@@ -47,7 +47,7 @@ export const NOT_THEIR_DAY: ReadonlyArray<readonly [why: string, ids: readonly s
   ["The day a stopped source or an old row drops out of a moving window, or a fallback that was not needed.", ["2026-12-22-sentiment5-inputs-fresh-and-matched", "2026-12-22-sentiment7-no-lean-and-v3", "2026-12-22-sentiment7-corpus-pool-widened"]],
   ["An example, a forecast or a count that ends on that day; nothing is read then.", ["2026-12-14-catalysts5-explosion-precursors-history", "2026-12-21-formulas1-cboe-sessions-calendar", "2026-12-25-src4-props-gate-archive-amendment", "2026-12-28-bp13-buy-gate-map-read", "2026-12-29-algo22-catalysts-calendar-rows"]],
   ["The day of another test, which has a judge of its own.", ["2026-12-14-m9-live-vs-history-read", "2026-12-28-algo7-weather-family-one-count", "2026-12-30-earn5-filings-forward-judge-rows"]],
-  ["The day the running tests it names begin. Their own judges read them, and the code itself lets nothing new in from that day (kpm185/spreads.server.ts).", ["2026-12-31-kpm185-polymarket-spreads-counted"]],
+  ["The day the running tests it names begin. Their own judges read them, and the code itself lets nothing new in from that day (kpm185/spreads.server.ts).", ["2026-12-31-kpm185-polymarket-spreads-counted", "2026-12-31-kpm187-four-hockey-clubs-read"]],
   ["Read already; the day is the end of the rows it read, or the day they were written.", ["2026-12-24-sig8-first-one-class-records-read", "2026-12-27-algo4-clv-censoring-read", "2026-12-27-algo4-conformal-intervals-read", "2026-12-28-algo5-stock-records-watch-read"]],
 ];
 

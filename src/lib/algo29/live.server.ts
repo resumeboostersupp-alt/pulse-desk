@@ -16,6 +16,8 @@ import { parseNhlWeek, type NhlWeekGame } from "../sports-slate.ts";
 import { look, take, expected, teamKey, type Played, type Walk } from "./before.ts";
 import { buyOf } from "./buy.ts";
 import { eventsOrNone, keepLast, readKept, spreadsNote, takesOrNot } from "../kpm185/spreads.server.ts";
+import { clubsNote, keepClubs, keptClubs, readsClubs } from "../kpm187/clubs.server.ts";
+import { tallyOf } from "../kpm187/clubs.ts";
 import { FITS, START } from "./fit.ts";
 import { BUY_RULE, FIRST_DAY, FORWARD, LAST_MIN } from "./ids.ts";
 import type { KeptGame, KeptLines } from "./show.ts";
@@ -148,7 +150,10 @@ export async function runScoreStep(sql: Sql, board: readonly BoardBet[], now: nu
   for (const [league, name] of [["NHL", "nhl"], ["NFL", "nfl"]] as const) if (await takesOrNot(sql, name, now, true)) takes.add(league);
   const spreads = await eventsOrNone(sql, byKey.size === 0 ? [] : board.map((b) => ({ venue: b.venue, id: b.id, url: b.url, event: b.event, outcome: b.outcome, other: b.otherName ?? null })), takes);
   if (byKey.size) await keepLast(sql, "lastGames", spreads.tally, now);
-  const all = byKey.size === 0 ? [] : board.flatMap((b) => { const a = askOf({ venue: b.venue, id: b.id, eventId: b.eventId, event: spreads.events.get(`${b.venue}|${b.id}`) ?? b.event, outcome: b.outcome, other: b.otherName, url: b.url }, [...on, ...ahead]); return a ? [{ b, q: a.ask, g: byKey.get(gameKey(a.g.league, a.g.day, a.g.away, a.g.home))! }] : []; });
+  // kpm187: Kalshi writes four hockey clubs with two letters; a bet on their games is read where its letters and its names agree.
+  const clubs = await readsClubs(sql, "nhl", now, true), tally = clubs && byKey.size ? tallyOf(board, [...on, ...ahead], (b) => askOf({ ...b, eventId: "", url: "" }, [...on, ...ahead], true)?.g ?? null) : null;
+  if (tally) await keepClubs(sql, tally, now);
+  const all = byKey.size === 0 ? [] : board.flatMap((b) => { const a = askOf({ venue: b.venue, id: b.id, eventId: b.eventId, event: spreads.events.get(`${b.venue}|${b.id}`) ?? b.event, outcome: b.outcome, other: b.otherName, url: b.url }, [...on, ...ahead], clubs); return a ? [{ b, q: a.ask, g: byKey.get(gameKey(a.g.league, a.g.day, a.g.away, a.g.home))! }] : []; });
 
   const bets = all.filter((x) => x.g.start <= now);
 
@@ -200,7 +205,7 @@ export async function runScoreStep(sql: Sql, board: readonly BoardBet[], now: nu
   }
 
   // 2. The chances. One view before the game and one state a game; every bet on it at once.
-  const toShow: KeptLines = { at: readAt, games: [], lines: {} }, rows: Row[] = [], walks: Partial<Record<League, Walk>> = {};
+  const toShow: KeptLines = { at: readAt, ...(clubs ? { clubs } : {}), games: [], lines: {} }, rows: Row[] = [], walks: Partial<Record<League, Walk>> = {};
   const walk = (league: League): Walk => (walks[league] ??= walkOf(league, league === "NHL"
     ? kept.games.map((g) => ({ id: g[0], season: SEASON, day: g[1], home: g[3], away: g[4], homePts: g[5], awayPts: g[6] }))
     : core.done.map((g) => ({ id: g.id, season: Number(g.id.slice(0, 4)), day: "", home: g.home, away: g.away, homePts: g.hs, awayPts: g.as }))));
@@ -258,7 +263,7 @@ export async function runScoreStep(sql: Sql, board: readonly BoardBet[], now: nu
   for (const f of Object.entries(FORWARD)) if (now > Date.parse(f[1].judgeOn) + 60 * DAY) await sql.query(`delete from score_chances where league = $1 and starts_at < $2::timestamptz + interval '1 day'`, [f[0], f[1].through]);
   await put(sql, LINES, toShow);
   if (keep) await put(sql, FINALS, kept);
-  return say(`${run.games} games on with ${bets.length} bets, ${run.ahead} to come; ${run.written} chances written, ${run.buys} of them BUYs, ${run.unknown} bets without a known score; ${run.finals} rows given a final score; ${run.requests} requests${spreadsNote(spreads.tally)}${paused ? "; the NHL's answers are paused after a refusal" : ""}${kept.next ? `; earlier NHL results read up to ${kept.next}` : ""}`);
+  return say(`${run.games} games on with ${bets.length} bets, ${run.ahead} to come; ${run.written} chances written, ${run.buys} of them BUYs, ${run.unknown} bets without a known score; ${run.finals} rows given a final score; ${run.requests} requests${spreadsNote(spreads.tally)}${clubsNote(tally)}${paused ? "; the NHL's answers are paused after a refusal" : ""}${kept.next ? `; earlier NHL results read up to ${kept.next}` : ""}`);
 }
 
 /** The lines the pages show on a bet's row while the switch is on; null when off or older than an hour. */
@@ -272,13 +277,14 @@ export async function shownLines(sql: Sql, now: number): Promise<KeptLines | nul
 export async function scoreStatus(sql: Sql) {
   const on = await scoreSwitch(sql);
   if (!(await hasColumn(sql, "score_chances", "p_pace"))) return { ok: true, switch: on, note: "migration 0393 has not run" };
-  const spreads = await readKept(sql);
-  const [rows, states, says, kept, poly] = [
+  const spreads = await readKept(sql), clubs = await keptClubs(sql);
+  const [rows, states, says, kept, poly, fourClubs] = [
     await sql`select league, phase, early, count(*)::int as rows, count(distinct game)::int as games, count(buy_side)::int as buys, count(distinct game) filter (where final_home is not null)::int as finished, max(at) as last, round(avg(extract(epoch from at - score_at) / 60)::numeric, 1)::float8 as score_age_min, round(avg(extract(epoch from at - price_at) / 60)::numeric, 1)::float8 as price_age_min from score_chances group by 1, 2, 3 order by 1, 2, 3`,
     await sql`select source, count(*)::int as rows, count(distinct game)::int as games, max(read_at) as last from game_states group by 1 order by 1`,
     await sql`select said from game_states where source = 'poly' and said->>'league' = 'NFL' order by read_at desc limit 3`,
     await kv<Finals>(sql, FINALS),
     await sql`select league, phase, early, count(*)::int as rows, count(distinct id)::int as bets, count(distinct game)::int as games, count(buy_side)::int as buys from score_chances where venue = 'polymarket' and kind = 'spread' group by 1, 2, 3 order by 1, 2, 3`,
+    await sql`select phase, early, count(*)::int as rows, count(distinct id)::int as bets, count(distinct game)::int as games, count(buy_side)::int as buys from score_chances where venue = 'kalshi' and league = 'NHL' and string_to_array(game, '|') && array['LAK', 'NJD', 'SJS', 'TBL'] group by 1, 2 order by 1, 2`,
   ];
-  return { ok: true, switch: on, rows, states, /** kpm185 */ polymarketSpreads: { from: { nhl: spreads.nhl ?? null, nfl: spreads.nfl ?? null, nhlCards: spreads.nhlCards ?? null }, lastRun: spreads.lastGames ?? null, rows: poly }, polymarketSays: says.map((r) => json((r as { said: unknown }).said)), nhlResults: { games: kept?.games.length ?? 0, next: kept == null ? SEASON_FROM : kept.next, pausedAt: kept?.pausedAt ?? null }, note: "Counts only. How the chances and BUYs came out is read once, on the registered day." };
+  return { ok: true, switch: on, rows, states, /** kpm185 */ polymarketSpreads: { from: { nhl: spreads.nhl ?? null, nfl: spreads.nfl ?? null, nhlCards: spreads.nhlCards ?? null }, lastRun: spreads.lastGames ?? null, rows: poly }, /** kpm187 */ kalshiFourClubs: { from: { nhl: clubs.nhl ?? null, nhlCards: clubs.nhlCards ?? null }, lastRun: clubs.lastGames ?? null, rows: fourClubs }, polymarketSays: says.map((r) => json((r as { said: unknown }).said)), nhlResults: { games: kept?.games.length ?? 0, next: kept == null ? SEASON_FROM : kept.next, pausedAt: kept?.pausedAt ?? null }, note: "Counts only. How the chances and BUYs came out is read once, on the registered day." };
 }

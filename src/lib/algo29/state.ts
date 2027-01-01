@@ -4,6 +4,7 @@
 //         clock is not explained, so both are PROVED from stored rows (conventions) before a chance is made from it.
 // IMPORTS: relative ".ts" paths, so the node test runs this file.
 import { TICKER_MONTHS } from "../game-day.ts";
+import { doubt, nhlCodes } from "../kpm187/clubs.ts";
 import { kalshiCodes, TEAMS } from "../nfl-data.ts";
 import { teamByName, type NhlTeam } from "../outside/hockey-model.ts";
 import type { Ask, League } from "./score-chance.ts";
@@ -150,32 +151,34 @@ export function polyState(p: PolyRaw, at: { g: Scheduled; firstIsHome: boolean }
 
 export type BetRow = { venue: string; id: string; eventId: string; event: string; outcome: string; other?: string | null; url: string };
 const dayOf = (yy: string, mon: string, dd: string): string => `20${yy}-${String(TICKER_MONTHS.indexOf(mon as (typeof TICKER_MONTHS)[number]) + 1).padStart(2, "0")}-${dd}`;
-const codes = (g: Scheduled, side: "home" | "away") => (g.league === "NFL" ? kalshiCodes(g[side]) : [g[side]]);
+/** `clubs` (kpm187): Kalshi's two letters for four hockey clubs count too, and a bet on their games is looked at twice. */
+const codes = (g: Scheduled, side: "home" | "away", clubs: boolean) => (g.league === "NFL" ? kalshiCodes(g[side]) : clubs ? nhlCodes(g[side]) : [g[side]]);
 const half = (x: string): number | null => (/^\d+\.5$/.test(x) ? Number(x) : null);
 
 /** The running game any stored bet is about, whatever it asks (a player's goals, a half, a quarter); null when none or unclear. */
-export function gameOf(b: Pick<BetRow, "venue" | "id" | "event" | "url">, games: readonly Scheduled[]): Scheduled | null {
+export function gameOf(b: Pick<BetRow, "venue" | "id" | "event" | "url">, games: readonly Scheduled[], clubs = false): Scheduled | null {
   if (b.venue === "kalshi") {
     const m = /^KX(NFL|NHL)[A-Z0-9]*-(\d\d)([A-Z]{3})(\d\d)(?:\d{4})?([A-Z]+)(?:-|$)/.exec(b.id);
     if (!m) return null;
-    const day = dayOf(m[2], m[3], m[4]), hits = games.filter((g) => g.league === m[1] && g.day === day && codes(g, "home").some((h) => codes(g, "away").some((a) => m[5] === `${a}${h}` || m[5] === `${h}${a}`)));
-    return hits.length === 1 ? hits[0] : null;
+    const day = dayOf(m[2], m[3], m[4]), hits = games.filter((g) => g.league === m[1] && g.day === day && codes(g, "home", clubs).some((h) => codes(g, "away", clubs).some((a) => m[5] === `${a}${h}` || m[5] === `${h}${a}`)));
+    return hits.length !== 1 || (clubs && hits[0].league === "NHL" && doubt({ id: b.id, event: b.event }, hits[0])) ? null : hits[0];
   }
   const slug = /\/event\/(nfl|nhl)-[a-z0-9]+-[a-z0-9]+-(\d{4}-\d\d-\d\d)(?:-|$)/.exec(b.url), sides = /^(.+?) (?:vs\.?|@|at) (.+?)(?: - .*)?$/i.exec(b.event.split(":")[0].trim());
   return slug && sides ? (polyGame({ league: slug[1] === "nfl" ? "NFL" : "NHL", day: slug[2], first: sides[1], second: sides[2] }, games)?.g ?? null) : null;
 }
 
 /** The game and the ask of a stored bet on a winner, a spread or a total; null for anything else or anything unclear. */
-export function askOf(b: BetRow, games: readonly Scheduled[]): { g: Scheduled; ask: Ask } | null {
+export function askOf(b: BetRow, games: readonly Scheduled[], clubs = false): { g: Scheduled; ask: Ask } | null {
   if (b.venue === "kalshi") {
     const m = /^KX(NFL|NHL)(GAME|SPREAD|TOTAL)-(\d\d)([A-Z]{3})(\d\d)(?:\d{4})?([A-Z]+)-([A-Z0-9.]+)$/.exec(b.id);
     if (!m) return null;
     const day = dayOf(m[3], m[4], m[5]);
-    const hits = games.filter((g) => g.league === m[1] && g.day === day && codes(g, "home").some((h) => codes(g, "away").some((a) => m[6] === `${a}${h}` || m[6] === `${h}${a}`)));
+    const hits = games.filter((g) => g.league === m[1] && g.day === day && codes(g, "home", clubs).some((h) => codes(g, "away", clubs).some((a) => m[6] === `${a}${h}` || m[6] === `${h}${a}`)));
     if (hits.length !== 1) return null;
     const g = hits[0];
+    if (clubs && g.league === "NHL" && doubt(b, g)) return null;
     if (m[2] === "TOTAL") { const line = half(/^over (\d+(?:\.\d+)?)\b/i.exec(b.outcome)?.[1] ?? ""); return line == null ? null : { g, ask: { kind: "total", side: "over", line } }; }
-    const team = m[7].replace(/[\d.]+$/, ""), h = codes(g, "home").includes(team), a = codes(g, "away").includes(team);
+    const team = m[7].replace(/[\d.]+$/, ""), h = codes(g, "home", clubs).includes(team), a = codes(g, "away", clubs).includes(team);
     if (h === a) return null;
     const side = h ? "home" : "away";
     if (m[2] === "GAME") return m[7] === team ? { g, ask: { kind: "winner", side, line: 0 } } : null;
