@@ -23511,6 +23511,34 @@
       "multipleTesting": "No tested part.",
       "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-kpm194-board-asks-once' (descriptive record).",
       "entered": "2027-01-01 (UTC) by the kpm194 builder, alone in its commit."
+    },
+    {
+      "id": "2027-01-01-cause10-sales-pace-in-points",
+      "registered": "2027-01-01",
+      "registeredAt": "2027-01-01T13:01Z",
+      "family": "cause-2026-12-30",
+      "strategyMap": "described",
+      "planItem": "cause10 (looking back at rounds 1 to 6 and 9 with a second program). A correction of the record, not a test. Entered alone in its commit with its test-ledger row, before any figure or word on a page was changed.",
+      "corrects": [
+        "2026-12-30-cause5-what-the-results-said"
+      ],
+      "expected": "Written first, and not blind: the second program had already counted both readings when this was entered. No conclusion moves. Sales growth gaining or losing 5 points still goes with rises and falls about as published (within 3 in 1,000). About 300 more results days count as faster or slower, because the published reading asked for more than 5 points from companies growing fast. On stock pages about 50 days gain the line on sales pace and a handful lose it.",
+      "seenBefore": "Everything: the counts of cause5 as published, and the second program's counts by both readings. Nothing is left to be found out, so nothing here passes or fails.",
+      "claim": "What the reading 'sales growth 5 points faster or slower than a quarter before' gives when it is counted as the entry wrote it, in points of growth.",
+      "defect": "The entry, the note and the stock pages say points. The program took the difference of two growths in logarithms. From 40% to 46% growth is 6 points, and was counted as 4.2. From -20% to -15.8% is 4.2 points, and was counted as 5.1. So the published line was too strict for companies that grow and too loose for those that shrink.",
+      "rule": "Each growth is turned back into a plain share (exp of it, less 1) before one is taken from the other. The line of 5 points, the days, the move, the other nine readings, the draws, the seed and every bar are cause5's.",
+      "counted": {
+        "results days where both readings are known and the side is the same": 9392,
+        "where the side differs, always between a side and the middle, never from better to worse": 390
+      },
+      "reads": "The second program (scripts/cause10-again.py, written from the entries before the first programs were opened). Its figures for the pace reading and the pairs with it are kept in research/cause/round10.json. Read the first programs' way, the same program gives the published 41,308 days, 41.9 rises and 41.6 falls.",
+      "whatFollows": "The stock pages take the pace figures from research/cause/round10.json, and the days on which they name sales pace are set by this reading. research/cause/round5.json and the older entry stay as they were; their pace figures are marked as corrected by this one.",
+      "verdict": "Unmoved: the reading still tells rises from falls after the results are out. It remains a description of days that are over, with nothing left to buy at the next open.",
+      "limits": "The ranges and the error control of cause5 are not worked out a second time. The second program redraws months and stocks for its own gap only. Today's companies only.",
+      "heldBack": "2023 and 2024 stay closed, as in the older entry.",
+      "multipleTesting": "No tested part.",
+      "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-cause10-sales-pace-in-points'.",
+      "entered": "2027-01-01 (UTC) by the cause10 builder, alone in its commit."
     }
   ]
 }
