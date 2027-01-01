@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "We now keep each day's stock picks as they were shown",
+    changes: [
+      { kind: "data", text: "(true only when the keeper is on) Each list of stocks is now kept as it was shown, once a day, with the price and the reasons, so that we can later say what happened to every one." },
+      { kind: "data", text: "We found that the daily Undervalued lists and the order of Best buys since 28 December were not being kept. Those days cannot be brought back." },
+      { kind: "model", text: "Before looking at any price we fixed what counts as a stock that exploded: up 40% within a month, for one, and a fall of the same size counted beside it. Stocks that fell, stopped trading or were taken off a list all count." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "Sixty bet tips followed from source to page",
     changes: [
       { kind: "fix", text: "Best bets: where the tip is No, the market's chance is now given for No too, so the two numbers can be compared." },

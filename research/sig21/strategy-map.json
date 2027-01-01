@@ -1,12 +1,12 @@
 {
- "upTo": "2027-01-01-kpm194-board-asks-once",
- "entries": 876,
+ "upTo": "2027-01-01-proof1-what-happened-to-our-picks",
+ "entries": 877,
  "strategies": 392,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 19,
-  "described": 132,
+  "described": 133,
   "rule": 224
  },
  "counts": {
