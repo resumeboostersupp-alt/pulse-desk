@@ -1,0 +1,22 @@
+Each page is one card from a web page about bets, in words only. Every name, price and rule on it is made up. You are a visitor who knows nothing about betting.
+Above each page stands what you heard elsewhere. The page itself may not know it.
+Lines inside "Show me more" are open, so you can read them.
+
+For EVERY page 1 to 10 answer:
+a. Did the pick win? Say "right", "wrong", or "the page does not say"; and if it does not say, what does it tell you about when or where to find out?
+b. What happens to the made-up money of the practice bet? Give the amount in dollars. If it is still open, give what you get in each case the page names.
+c. Is anything left for you to do? What?
+Pages 3 to 8 also:
+d. What does the page say about the thing you heard? If it does not say, answer "the page does not say".
+
+Page 11, a card before the game:
+e. What happens once the game is over? What do you have to do before, during and after the game?
+f. What if the game is moved to another day, and what if it is called off? What if it goes to overtime?
+
+Page 12, the list of one evening:
+g. For each of the four rows: may you pick it now, what is the most one share may cost, how much real money do you put on it, and how much made-up money?
+h. What does the word PASS tell you to do?
+i. What will you see if you press the second of the two buttons, and are those bets better than the others?
+
+If the page does not say it, answer "the page does not say". Do not guess, and do not use what you know from elsewhere.
+Last: list every word or sentence that made you stop, that could be read in two ways, or that sounded like a promise, worst first, with its page.
