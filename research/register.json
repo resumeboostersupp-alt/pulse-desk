@@ -23313,6 +23313,80 @@
       "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
       "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-kpm192-second-unseen-lot' (descriptive record).",
       "entered": "2027-01-01 (UTC) by the kpm192 builder, alone in its commit."
+    },
+    {
+      "id": "2027-01-01-kpm193-own-chance-share-real",
+      "registered": "2027-01-01",
+      "registeredAt": "2027-01-01T10:20Z",
+      "family": "kpm193-2027-01-01",
+      "strategyMap": [
+        [
+          "OWN",
+          "w km pm pr sp",
+          "score"
+        ]
+      ],
+      "planItem": "Round kpm193: how much of our difference from the price is real, for each chance of ours. Entered alone in its commit with its test-ledger row, before its code and before any row is set beside an ending.",
+      "claim": "Where our own chance differs from the price, a part w of the difference is real. One figure for each kind, on every question, picked or not.",
+      "expected": "Written first. Temperatures: w between 0.1 and 0.4, and PART IS REAL for the board's chance 60%. The evening chance and the morning chance: NOT CLEAR. Coins, football players, hockey and basketball: TOO FEW TO TELL or NOT CLEAR, 85%. No kind has w near 1.",
+      "measure": {
+        "w": "What happens = the price + w x (our chance - the price). 1: our chance is right. 0: the price is right and our difference says nothing. No fee, no side and no pick enters.",
+        "twoPrices": "EARLY is the price stored beside our chance when it was written. LATE is the first price stored 1 to 360 minutes after that, and before the start for a game. A price is the middle of bid and ask, both there, at most 10 cents apart, the middle from 2 to 98 cents. A question without both prices is left out and counted.",
+        "sum": "For each bet: d = our chance - EARLY. For each unit the mean over its bets of d x (outcome - LATE), and of d x (our chance - LATE). w = the sum of the first over all units divided by the sum of the second. Chance, price and outcome are of 'yes'; a contract counts once, at its first written chance that has both prices.",
+        "whyTwo": "With one price, an old or a rough price makes a useless chance look good. On made-up bets with a true w of 0 one price said 0.50 (a price 5 cents behind the news) and 0.27 (gap of 10 cents); two prices said 0.01 and 0.03. What the price learns between the two readings counts for the price.",
+        "unit": "All bets on one game, on one city's day (one question's event), or on one coin settling at one minute are one unit, and units weigh the same.",
+        "error": "Units of one day may share their luck: the sandwich by day, G/(G-1). The day: the New York day of a game, the day a temperature is for, the UTC day a coin question settles. On 3,600 made-up sets this held the true w 92 to 97 times in 100; taking every bet on its own held it 54 to 79 times.",
+        "programs": "src/lib/kpm193/share.ts and share-b.ts, written apart from these words. If they differ by more than 1e-9 on a part, that part has no answer."
+      },
+      "parts": {
+        "weather-board": "The chance on the site's temperature bets: estimates of kind crowd, group Weather, and of kind wx-more.",
+        "weather-morning": "The morning chance: estimates of kind wx-morning, oursMorning.",
+        "weather-evening": "wx-card-v1, bets the National Weather Service decides.",
+        "weather-evening-twc": "The same chance, bets The Weather Company decides.",
+        "coins": "The coin chance of 2026-12-30-kpm158-coins-own-chance-forward.",
+        "props": "The football player chance: estimates of kind crowd, group Props.",
+        "hockey": "The hockey chance before the start (2026-12-30-algo29-before-start-nhl-forward).",
+        "nba": "The basketball chance (2026-12-31-card7-nba-before-start-forward), all its kinds together."
+      },
+      "rows": "Chances written from the day the record is switched on, not before 2027-01-02. Weather and coins: days up to 2027-12-31. Football players: up to 2028-02-14. Hockey: up to 2027-04-20 and basketball up to 2027-06-20, where their own records end.",
+      "kept": "Table share_rows (migration 0422), one small row a question, copied from the site's own tables: the chance, EARLY, LATE and their times, and for a game its final score once the record it comes from has it, because those records delete their rows before the day this one is read. Stored prices are dropped after 30 hours, so LATE cannot be rebuilt later. No request to anybody. Off until switched on.",
+      "judgeOn": {
+        "weather-board": "2028-01-10, once, and only when no test entered before this one still holds these contracts",
+        "weather-morning": "2028-01-10, once, and only when no test entered before this one still holds these contracts",
+        "weather-evening": "2028-01-10, once, and only when no test entered before this one still holds these contracts",
+        "weather-evening-twc": "2028-01-10, once, and only when no test entered before this one still holds these contracts",
+        "coins": "2028-01-10, once, and only when no test entered before this one still holds these contracts",
+        "props": "2028-02-18, once, and only when no test entered before this one still holds these contracts",
+        "hockey": "2028-07-10, once, and only when no test entered before this one still holds these contracts",
+        "nba": "2028-07-10, once, and only when no test entered before this one still holds these contracts"
+      },
+      "whyThen": "Other running tests hold the same contracts until the day before or later, and by items 1 and 8 of 2026-12-29-algo20-open-test-contracts-rule nobody may look sooner. This entry holds no contract itself: its formula, bars and days are frozen here, and no other reader has to wait for it.",
+      "passRule": "Each part by itself, in this order. TOO FEW TO TELL: under 60 units or 30 days, or the sum below the line is under 4 times its own spread by day. PART IS REAL: w at least 2.5 times its error (about one chance in 20 over all eight parts that one says so by luck) and above 0 in both halves by day. NOTHING WE CAN USE: w + 1.645 errors is under 0.25. Else NOT CLEAR.",
+      "meaning": {
+        "PART IS REAL": "A later version of that chance may be moved toward the price by this w, as a new entry with its own rows from after that day. It is not a pass for any bet: a real part can be smaller than the fee.",
+        "NOTHING WE CAN USE": "No more building time goes into that chance. Its running tests go on to their own day.",
+        "NOT CLEAR, TOO FEW TO TELL": "Nothing changes."
+      },
+      "mustAlsoReport": [
+        "w of the plain version where one is stored",
+        "w by the early price alone, labelled as flattering",
+        "how far apart we and the price were on average",
+        "questions left out, by reason"
+      ],
+      "power": "Made-up bets, 80% of the time at 2.5 errors. Days until a w of 0.25 is told from 0, and 0.5 from 0: board temperatures 55 to 142, and 14 to 38; morning 123 to 333, and 33 to 85; evening 295 to 736, and 75 to 176; coins 1,900 to 4,000, and 450 to 1,080; football players 410 to 1,210 game days, and 96 to 316; hockey 990 to 1,920, and 240 to 520; basketball 580 to 1,720, and 140 to 435. So by its day only temperatures are likely to have an answer.",
+      "notIn": {
+        "hockey during the game": "The price is read before the score, so our chance knows goals the price does not. What is kept cannot answer it.",
+        "Bitcoin in 15 minutes": "Left to 2026-12-13-m5-btc15-vs-exchange-forward and 2026-12-31-card5-btc15-after-fees-forward; prices are stored too seldom for a second one inside 15 minutes.",
+        "NFL and baseball games": "Held by other tests until 2031 and late 2028."
+      },
+      "seenBefore": "The made-up sets; counts of stored rows and how far our chance is from the price on 1 January 2027; the finished figures quoted in research/kpm/round193.md. No ending of a row of this entry.",
+      "heldBack": "Until its day only counts are shown: no w, no result, no final score.",
+      "unchanged": "No chance, card, BUY, order, bar, day or verdict of another entry.",
+      "storage": "About 300 to 600 rows a day, 2 to 4 MB a month; it stops at 300,000 rows.",
+      "kill": "A change of the sum, a price rule, a part, a bar or a day is a new entry.",
+      "judge": "src/lib/kpm193/judge.server.ts, called by /api/jobs?mode=looks",
+      "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-kpm193-own-chance-share-real'.",
+      "entered": "2027-01-01 (UTC) by the kpm193 builder, alone in its commit."
     }
   ]
 }
