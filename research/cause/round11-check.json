@@ -1,0 +1,354 @@
+{
+ "registerId": "2026-12-30-cause2-what-was-left",
+ "note": "Made before the scoring. Counts only.",
+ "list": {
+  "sha256": "907543423ba39ebbd095b91395673ede3c5e59a77c2c4fe3dbd819aca95d0927",
+  "theRegisteredOne": true,
+  "notTheWithdrawnOne": true,
+  "units": 4305,
+  "stockDays": 69031,
+  "eachOnce": true
+ },
+ "lots": {
+  "sameStockDaysAsTheList": true,
+  "countsAsCommitted": true,
+  "inTheOrderOfTheLot": true,
+  "noneOverItsNumber": true,
+  "closedYears": 0,
+  "after1December2026": 0
+ },
+ "read": {
+  "unitsRead": {
+   "drawn": 1151,
+   "seen": 1706,
+   "moves": 1382
+  },
+  "unitsNotAsOnTheList": 0,
+  "setAside": 0,
+  "stockDaysOfTheThreeLots": 48522,
+  "notRead": 0
+ },
+ "papers": {
+  "results": {
+   "usable": 2999,
+   "paperInTheWindow": 2999,
+   "byHalf": {
+    "2019 to 2022": [
+     1999,
+     1999
+    ],
+    "2025 and 2026": [
+     1000,
+     1000
+    ]
+   },
+   "when": {
+    "before the open": 1198,
+    "in the session": 141,
+    "the evening before": 1631,
+    "while closed": 29
+   }
+  },
+  "news": {
+   "usable": 2996,
+   "paperInTheWindow": 2995,
+   "byHalf": {
+    "2019 to 2022": [
+     1995,
+     1996
+    ],
+    "2025 and 2026": [
+     1000,
+     1000
+    ]
+   },
+   "when": {
+    "the evening before": 1715,
+    "before the open": 926,
+    "while closed": 69,
+    "in the session": 285
+   }
+  }
+ },
+ "cells": {
+  "note": "stock-days and sessions behind each cell. No result was printed or looked at.",
+  "canBeAnswered": 5,
+  "list": [
+   {
+    "cell": "at the open, up 5 to 10%",
+    "2019 to 2022": [
+     5876,
+     973
+    ],
+    "2025 and 2026": [
+     3640,
+     476
+    ],
+    "nobodyCouldAct": 19,
+    "canBeAnswered": true
+   },
+   {
+    "cell": "at the open, up 10 to 20%",
+    "2019 to 2022": [
+     1424,
+     693
+    ],
+    "2025 and 2026": [
+     990,
+     392
+    ],
+    "nobodyCouldAct": 1,
+    "canBeAnswered": true
+   },
+   {
+    "cell": "at the open, up 20% or more",
+    "2019 to 2022": [
+     290,
+     244
+    ],
+    "2025 and 2026": [
+     323,
+     233
+    ],
+    "nobodyCouldAct": 1,
+    "canBeAnswered": false
+   },
+   {
+    "cell": "5 minutes after it, up 5 to 10%",
+    "2019 to 2022": [
+     647,
+     442
+    ],
+    "2025 and 2026": [
+     350,
+     234
+    ],
+    "nobodyCouldAct": 1,
+    "canBeAnswered": true
+   },
+   {
+    "cell": "5 minutes after it, up 10 to 20%",
+    "2019 to 2022": [
+     139,
+     124
+    ],
+    "2025 and 2026": [
+     93,
+     81
+    ],
+    "nobodyCouldAct": 0,
+    "canBeAnswered": false
+   },
+   {
+    "cell": "5 minutes after it, up 20% or more",
+    "2019 to 2022": [
+     26,
+     26
+    ],
+    "2025 and 2026": [
+     37,
+     36
+    ],
+    "nobodyCouldAct": 1,
+    "canBeAnswered": false
+   },
+   {
+    "cell": "15 minutes after it, up 5 to 10%",
+    "2019 to 2022": [
+     830,
+     545
+    ],
+    "2025 and 2026": [
+     404,
+     270
+    ],
+    "nobodyCouldAct": 5,
+    "canBeAnswered": true
+   },
+   {
+    "cell": "15 minutes after it, up 10 to 20%",
+    "2019 to 2022": [
+     155,
+     135
+    ],
+    "2025 and 2026": [
+     118,
+     98
+    ],
+    "nobodyCouldAct": 0,
+    "canBeAnswered": false
+   },
+   {
+    "cell": "15 minutes after it, up 20% or more",
+    "2019 to 2022": [
+     31,
+     31
+    ],
+    "2025 and 2026": [
+     32,
+     31
+    ],
+    "nobodyCouldAct": 0,
+    "canBeAnswered": false
+   },
+   {
+    "cell": "60 minutes after it, up 5 to 10%",
+    "2019 to 2022": [
+     1322,
+     720
+    ],
+    "2025 and 2026": [
+     592,
+     349
+    ],
+    "nobodyCouldAct": 0,
+    "canBeAnswered": true
+   },
+   {
+    "cell": "60 minutes after it, up 10 to 20%",
+    "2019 to 2022": [
+     227,
+     198
+    ],
+    "2025 and 2026": [
+     142,
+     120
+    ],
+    "nobodyCouldAct": 0,
+    "canBeAnswered": false
+   },
+   {
+    "cell": "60 minutes after it, up 20% or more",
+    "2019 to 2022": [
+     45,
+     42
+    ],
+    "2025 and 2026": [
+     41,
+     39
+    ],
+    "nobodyCouldAct": 0,
+    "canBeAnswered": false
+   },
+   {
+    "cell": "1 minute after a results paper, up 5% or more",
+    "2019 to 2022": [
+     8,
+     8
+    ],
+    "2025 and 2026": [
+     13,
+     13
+    ],
+    "nobodyCouldAct": 0,
+    "canBeAnswered": false,
+    "smallestMeanSeenInPoints": 6.4
+   },
+   {
+    "cell": "5 minutes after a results paper, up 5% or more",
+    "2019 to 2022": [
+     22,
+     21
+    ],
+    "2025 and 2026": [
+     28,
+     27
+    ],
+    "nobodyCouldAct": 0,
+    "canBeAnswered": false,
+    "smallestMeanSeenInPoints": 4.2
+   },
+   {
+    "cell": "15 minutes after a results paper, up 5% or more",
+    "2019 to 2022": [
+     38,
+     37
+    ],
+    "2025 and 2026": [
+     49,
+     43
+    ],
+    "nobodyCouldAct": 0,
+    "canBeAnswered": false,
+    "smallestMeanSeenInPoints": 3.3
+   },
+   {
+    "cell": "60 minutes after a results paper, up 5% or more",
+    "2019 to 2022": [
+     77,
+     73
+    ],
+    "2025 and 2026": [
+     82,
+     64
+    ],
+    "nobodyCouldAct": 0,
+    "canBeAnswered": false,
+    "smallestMeanSeenInPoints": 2.5
+   },
+   {
+    "cell": "1 minute after a news paper, up 5% or more",
+    "2019 to 2022": [
+     2,
+     2
+    ],
+    "2025 and 2026": [
+     1,
+     1
+    ],
+    "nobodyCouldAct": 0,
+    "canBeAnswered": false,
+    "smallestMeanSeenInPoints": 16.9
+   },
+   {
+    "cell": "5 minutes after a news paper, up 5% or more",
+    "2019 to 2022": [
+     3,
+     3
+    ],
+    "2025 and 2026": [
+     6,
+     6
+    ],
+    "nobodyCouldAct": 0,
+    "canBeAnswered": false,
+    "smallestMeanSeenInPoints": 9.7
+   },
+   {
+    "cell": "15 minutes after a news paper, up 5% or more",
+    "2019 to 2022": [
+     5,
+     5
+    ],
+    "2025 and 2026": [
+     11,
+     11
+    ],
+    "nobodyCouldAct": 0,
+    "canBeAnswered": false,
+    "smallestMeanSeenInPoints": 7.3
+   },
+   {
+    "cell": "60 minutes after a news paper, up 5% or more",
+    "2019 to 2022": [
+     18,
+     18
+    ],
+    "2025 and 2026": [
+     15,
+     15
+    ],
+    "nobodyCouldAct": 0,
+    "canBeAnswered": false,
+    "smallestMeanSeenInPoints": 5.1
+   }
+  ]
+ },
+ "powerAfterPapers": "Under the full correction (40 and 1,726 other p values; the smallest must be near 0.00003), with a spread of 6 points as on days that opened 5 to 10% up. The true spread is likely wider, so these are the kindest figures. All eight cells have too few stock-days to be answered.",
+ "frozen": {
+  "src/lib/cause/minute.ts": "4258c1c445de7ad60b276840352a9a9d3ba10e0cdf0c506ab63c54169b971bd5",
+  "scripts/cause2-study.mjs": "b408d464fe9c94bbfae1f41b8f430c0b78a2c58103e59507d429a6b44032785a",
+  "scripts/cause2-second.py": "2d32d3e7b8296f04accf59af478f91e3a975cf9594c1b8da9feba8d4f331875e"
+ },
+ "frozenSince": "2026-12-30, before the list was sent and before any minute price was asked for"
+}
