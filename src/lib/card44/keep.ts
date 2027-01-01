@@ -19,7 +19,7 @@ export function turnOf(first: Pick<First, "price" | "limit">, turns: readonly Tu
   if (c.state === "DONE") return was === "over" ? null : { at, is: "over" };
   if (c.state === "PASS") return was === "back" ? null : { at, is: "back", why: c.stateWhy ?? "We could not check it again." };
   if (!isOpen(c.state)) return null;
-  const p = turns.findLast((t) => t.is === "open") ?? first;
+  const p = [...turns].reverse().find((t) => t.is === "open") ?? first;
   return was === "open" && same(p.price, c.price) && same(p.limit, c.limit) ? null : { at, is: "open", price: c.price, limit: c.limit };
 }
 /** At most this many changes a card; the first ones are kept. */

@@ -62,7 +62,7 @@ test("before the day the words hold a count, a day and the reason; on the day a 
   assert.equal(waitWords(line()), "12 cards so far. We look on July 1, 2027.");
   assert.equal(waitWords(line({ cards: 0 })), "No card yet. We look on July 1, 2027.");
   assert.equal(waitWords(line({ cards: 1 })), "1 card so far. We look on July 1, 2027.");
-  assert.match(waitWords(line({ late: 2 })), /2 of them came too late for this test and will not count\./);
+  assert.match(waitWords(line({ late: 2 })), /2 of them came after the last day of this test and will not count\./);
   assert.match(waitWords(line({ due: true })), /The answer is not here yet\./);
   assert.equal(saidWords(saidFrom("one card that won")).slice(0, 3).join(" "), "We looked on July 1, 2027. 1 card counts. The made-up $100 ended at $103.84. So it won $3.84. It never fell on the way. With $1 on each card instead, the same cards won $0.92 in all.");
   assert.match(saidWords(saidFrom("ten losses in a row, then a win")).join(" "), /ended at \$62\.24\. So it lost \$37\.76\. On the way it once fell by \$41\.60/);

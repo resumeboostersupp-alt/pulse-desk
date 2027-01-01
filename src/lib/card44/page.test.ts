@@ -41,12 +41,12 @@ test("an old card shows the first four lines as the open card drew them, with it
     assert.match(words, /We have not looked\. We check all cards of this kind once, on [A-Z][a-z]+ \d+, 202[78]\./);
     assert.doesNotMatch(words.replace(/Did it win\?/, ""), /pick was (right|wrong)|it (won|lost)\b/);
   }
-  assert.match(wordsOf(draw(OldCard, { card: old.hockey, now: NOW })), /6:50 PM: We took the card back\. Too late: the game is starting or has begun\. Jan 10, 10:20 PM: The time of the card was up\./);
+  assert.match(wordsOf(draw(OldCard, { card: old.hockey, now: NOW })), /6:50 PM: We took the card back\. We said: "Too late: the game is starting or has begun\." Jan 10, 10:20 PM: The bet was over\./);
 });
 
 test("the list: newest first as handed over, cards taken back among them, and an empty day says so", () => {
   const o = fourOld(), words = wordsOf(draw(OldCards, { rows: [o.weather, o.coin, o.nba, o.hockey], now: NOW, filtered: false }));
-  assert.match(words, /Weather long shots .* Still open when we last looked .* Bitcoin and Ether .* Taken back .* NBA .* Time is up .* Hockey .* Time is up/);
+  assert.match(words, /Weather long shots .* Still open when we last looked .* Bitcoin and Ether .* Taken back .* NBA .* The bet is over .* Hockey .* The bet is over/);
   assert.equal(wordsOf(draw(OldCards, { rows: [], now: NOW, filtered: false })), W.NONE_KEPT);
   assert.equal(wordsOf(draw(OldCards, { rows: [], now: NOW, filtered: true })), W.NONE_FOUND);
 });
@@ -66,7 +66,7 @@ test("on a kind's day its figures stand in place of the count, a loss with its l
   assert.match(words, /Hockey We looked on July 1, 2027\. 120 cards count\. The made-up \$100 ended at \$81\.40\. So it lost \$18\.60\./);
   assert.match(words, /40 in 100 came true\. To get the money back, about 45 in 100 had to\. It did not pass its test\./);
   assert.ok(!words.includes(W.WAIT.lead) && words.includes(W.WAIT.why));
-  assert.match(words, /Bitcoin and Ether 12 cards so far\. 2 of them came too late for this test and will not count\. We look on January 8, 2028\./);
+  assert.match(words, /Bitcoin and Ether 12 cards so far\. 2 of them came after the last day of this test and will not count\. We look on January 8, 2028\./);
   assert.match(html, /<polyline points="4\.0,16\.7 101\.3,[\d.]+ 198\.7,4\.0 296\.0,76\.0"/);
 });
 

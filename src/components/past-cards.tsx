@@ -25,7 +25,7 @@ export function OldCard({ card, now }: { card: Old; now: number }) {
       <p className="font-medium text-warn">{oldNote(card, now)}</p>
       <div className="space-y-2 rounded-xl border border-border bg-bg px-[min(0.75rem,3.75vw)] py-3">
         <p className="text-muted">{shownAt(card)}</p>
-        <p className="flex flex-wrap items-center gap-2"><Pill tone={TONE[f.state] ?? "muted"} dot>{f.state}</Pill>{f.note && <span className="min-w-0 font-medium">{f.note}</span>}</p>
+        <p className="flex flex-wrap items-center gap-2 [&_.pill]:max-w-full [&_.pill]:whitespace-normal [&_.pill]:[overflow-wrap:anywhere]"><Pill tone={TONE[f.state] ?? "muted"} dot>{f.state}</Pill>{f.note && <span className="min-w-0 font-medium">{f.note}</span>}</p>
         <dl className="space-y-1.5">
           {([["What", f.what], ["Pay up to", f.pay], ["How much", f.amount], ["Why", f.why]] as const).map(([label, text]) => (
             <div key={label} className="flex flex-wrap gap-x-2">
