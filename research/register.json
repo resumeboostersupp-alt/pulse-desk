@@ -23342,6 +23342,36 @@
       "multipleTesting": "No new cell: dates already judged, the same rules.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-tests3f-catalyst-study-on-traded-prices'.",
       "entered": "2026-12-31 (New York) by the tests3-f builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-tests3f-drivers-tests-on-traded-prices",
+      "registered": "2026-12-31",
+      "registeredAt": "2027-01-01T04:14Z",
+      "family": "tests3f-drivers-2026-12-31",
+      "strategyMap": "described",
+      "planItem": "tests3-f, second study: the combined drivers model and the seven price readings of the Drivers card, both of which stood on prices later splits had moved. Entered alone in its commit with its test-ledger row, before any figure of it was worked out.",
+      "corrects": [
+        "2026-12-07-drivers-ensemble-history",
+        "2026-12-07-drivers-readings-history"
+      ],
+      "claim": "A correction, with no pass or fail of its own: what the older entries' own rules give with the $1 line read on prices as they traded on the day, and with a fit that cannot run away.",
+      "defect": "Two faults. (1) Both older runs read \"close $1 or more\" on closes changed by every later split: a stock that traded at $0.30 and later merged its shares 1 for 50 stands in the file at $15 and was let in. (2) Seen in the published file while reading it for this entry: at 10 sessions the shuffled check of the combined model is worse than the plain share by 0.212 a month, where the other three stand near 0.002 to 0.007. That is the mark of a fit that ran away: the older fit always takes the full step and never looks whether the error grew. The model's own fits use the same code.",
+      "rule": "Traded close = the saved close times every split factor dated after that day, up to the last saved day, from our price store; for days before the store's first day of a stock, the splits a kept chart or split page of it lists. A stock with none of these keeps its saved price. It replaces the close in the $1 line and nowhere else: dollars traded a day do not mind splits, and no other input is a price level. Every other rule, date, cost, seed and bar is the older entries'.",
+      "runs": "Each study (1) as published, which must give back the published figures to the last digit on the kept files, or the difference is reported, and (2) with the rule above. In (1) every fit of the combined model is made again by the steady rule (the step is halved while it makes the error worse; same rows, same penalty) and those that differ by more than 0.0001 in a weight are counted and named by horizon; in (2) every fit is the steady one.",
+      "reads": "Combined model, at 1, 5, 10 and 30 sessions: gain over the plain share and over momentum with their t, both halves, slope, verdict, the share of outcomes inside the 80% range with its tails, and the range's own verdict. The seven readings at 5 and 20 sessions: dates, flagged stock-days, mean before and after costs with t, both halves, verdict. The groups of readings that move together.",
+      "secondProgram": "Written apart in another language from the entries' words, reading the charts, short-interest reports, options volumes, earnings dates and splits itself. It works out everything above but the shuffled check (drawn by chance) and the groups of readings.",
+      "calendar": "Found by tests3-e: the site's calendar takes 9 January 2025, when the market was closed, for a session, which moves the day one short-interest report counts from and the window of coming earnings dates. The second program uses the true calendar. It is also run with that day counted as the site counts it, to tell this from a real difference. Both readings are given; neither is picked.",
+      "agree": "The two agree when: the stock-days that leave and join each study, compared name by name, share at least 95 in 100 of all the names on either list; stock-days within 1 in 200; each gain within 0.0001 and its t within 0.15; each slope within 0.03; each share of the range within 0.003; each reading's mean within 0.0003 and t within 0.1; and every verdict, the range's too, reads the same. If not, the difference is reported and neither is picked.",
+      "planted": "Three mistakes are put into the second program, one at a time, and each must break at least one limit above: the factors turned over (must break the lists), outcomes counted from a session too late, and the month being predicted let into its own fit. One that no limit catches is reported as a fault of this entry.",
+      "alreadyRead": "All these dates were judged by the older entries, so this is no fresh evidence. A bar cleared now that was not cleared before is not a new pass. A bar no longer cleared is said plainly wherever the pass is quoted, and to the integrator first.",
+      "expected": "Written first. Combined model: 0.2% to 1.5% of stock-days leave, under 0.3% join: 80%. No horizon passes: 97%. The shuffled check at 10 sessions comes back to between 0 and 0.005 worse than the plain share with a steady fit: 90%. At least one fit of the model itself, not only of its shuffled check, had run away: 30%. The 80% range stays calibrated at 1 session: 90%; at 5 sessions, where its upper tail in the first half is 12.8% with 13% allowed: 60%; it stays not calibrated at 10 and 30: 85%. Readings: 0.5% to 4% of stock-days leave: 75%. None passes, even in part: 92%. \"Under $1 million a day traded\" still points the other way: 85%. \"Half or more below the high\" and \"reverse split within a year\" move the most, by more than 0.001 at 20 sessions: 65%.",
+      "mustAlsoReport": "Stock-days that leave and join; how many published fits differ from the steady fit; every figure whichever way it comes out.",
+      "unchanged": "The older entries, their verdicts, bars, dates and stored files, the card's leans, the forward records of both (2026-12-07-drivers-ensemble-forward, 2026-12-07-drivers-readings-forward) and the later models built on these rows, which tests3-d measured. No outcome of an open test is read.",
+      "limits": "Today's listings only: failed companies are missing. A split none of these lists stays wrong.",
+      "display": "Where a page gives one of these past figures, the older one and this one stand together.",
+      "multipleTesting": "No new cell: dates already judged, the same rules.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-tests3f-drivers-tests-on-traded-prices'.",
+      "entered": "2026-12-31 (New York) by the tests3-f builder, alone in its commit."
     }
   ]
 }
