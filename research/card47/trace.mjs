@@ -136,7 +136,7 @@ function siteSays(c) {
   const { cards, none } = full ? chooseCards([q], [], now, make, full) : chooseCards([q], [], now, make), d = cards[0];
   if (!d) return { n: c.n, card: false, why: Object.values(none).flatMap((o) => Object.keys(o))[0], chanceOfYes: q.chance };
   const w = closedCard(d), more = moreOf(d, now, null), list = rowOf(d, now);
-  return { n: c.n, card: true, side: d.side, chanceOfYes: q.chance, near: d.near, price: d.price, limit: d.limit, longShot: d.part.endsWith("long-shot"), bigPayout: pays(d) >= 3 - 1e-9, shares: d.practice.shares, cost: d.practice.cost, win: d.practice.win, endsAt: d.endsAt, goodUntil: d.goodUntil, coinFrom: d.coin?.from ?? null, coinTo: d.coin?.to ?? null, state: d.state, closed: w, row: list, more: Object.fromEntries(more.map((m) => [m.label, m.text])) };
+  return { n: c.n, card: true, ...(process.env.CARD47_FULL ? { full: d } : {}), side: d.side, chanceOfYes: q.chance, near: d.near, price: d.price, limit: d.limit, longShot: d.part.endsWith("long-shot"), bigPayout: pays(d) >= 3 - 1e-9, shares: d.practice.shares, cost: d.practice.cost, win: d.practice.win, endsAt: d.endsAt, goodUntil: d.goodUntil, coinFrom: d.coin?.from ?? null, coinTo: d.coin?.to ?? null, state: d.state, closed: w, row: list, more: Object.fromEntries(more.map((m) => [m.label, m.text])) };
 }
 
 /** What a reader takes from the card's own sentence: does a pick with this end come true? Reads words only. */

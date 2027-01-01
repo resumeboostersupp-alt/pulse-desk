@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { cardOf, WHY, type Card, type CardIn } from "./card.ts";
 import { CLOSED } from "./kinds.ts";
 import { madeUp, madeUpLive, T0 } from "./made-up.ts";
-import { closedCard, FOOT, hardWords, inTen, moreOf, NOTHING, usualLosingRun } from "./words.ts";
+import { closedCard, FOOT, hardWords, inTen, rangeTen, moreOf, NOTHING, usualLosingRun } from "./words.ts";
 
 const made = (x: CardIn): Card => { const r = cardOf(x, T0); assert.ok("card" in r, JSON.stringify(r)); return r.card; };
 const all = () => [made(madeUp()), made(madeUpLive()), made(madeUp({ chance: 0.24, low: 0.18, high: 0.32, bid: 0.08, ask: 0.1, askSize: 5000 }))];
@@ -39,6 +39,8 @@ test("chances in tens where that tells them apart, else finer; and a losing run 
   assert.deepEqual(inTen(0.66, 0.57), { a: 7, b: 6, of: 10 });
   assert.equal(inTen(0.54, 0.46).of, 20);
   assert.equal(inTen(0.545, 0.541).of, 100);
+  // card47: the range is rounded to the nearest at both ends.
+  assert.deepEqual([rangeTen(0.3315, 0.4915), rangeTen(0.6445, 0.8045), rangeTen(0.5, 0.52), rangeTen(0.02, 0.97)], [{ a: 3, b: 5, of: 10 }, { a: 6, b: 8, of: 10 }, { a: 50, b: 52, of: 100 }, { a: 1, b: 19, of: 20 }]);
   assert.equal(usualLosingRun(0.999), 0);
   // 50 fair coins: the chance of a run of 5 or more losses is over a half, of 6 or more under it.
   assert.equal(usualLosingRun(0.5), 5);

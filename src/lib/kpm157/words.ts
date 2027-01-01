@@ -26,6 +26,13 @@ export function inTen(p: number, other: number): { a: number; b: number; of: num
   return { a: timesOf(p, 100), b: timesOf(other, 100), of: 100 };
 }
 
+/** card47: both ends of our range, each to the nearest: a top end rounded up made our number look better than it is. */
+export function rangeTen(near: number, far: number): { a: number; b: number; of: number } {
+  const [lo, hi] = near <= far ? [near, far] : [far, near];
+  for (const n of [10, 20, 100]) { const a = timesOf(lo, n), b = timesOf(hi, n); if (a < b && Math.abs(a / n - lo) <= 0.05 + 1e-9 && Math.abs(b / n - hi) <= 0.05 + 1e-9) return { a, b, of: n }; }
+  return { a: timesOf(lo, 100), b: timesOf(hi, 100), of: 100 };
+}
+
 /** The longest run of losses in n bets that is reached or beaten half the time, each bet won with chance p. Exact. */
 export function usualLosingRun(p: number, n = 50): number {
   const q = 1 - p;
@@ -59,7 +66,7 @@ export type More = { label: string; text: string };
 export type SoFar = { cards: number; games: number; over: number };
 /** Everything behind "Show me more". */
 export function moreOf(c: Card, now: number, soFar: SoFar | null, mine: Practice | null = null): More[] {
-  const a = c.state === "BET" && mine?.shares ? mine : c.practice, live = openKind(c.kind)?.live === true, t = inTen(c.near, c.far), right = c.weather ? pastShare(c.price) : c.chance, run = usualLosingRun(right);
+  const a = c.state === "BET" && mine?.shares ? mine : c.practice, live = openKind(c.kind)?.live === true, t = rangeTen(c.near, c.far), right = c.weather ? pastShare(c.price) : c.chance, run = usualLosingRun(right);
   const lose = timesOf(1 - right, 10), hours = c.endsAt ? (Date.parse(c.endsAt) - now) / 3600_000 : null;
   const tied = hours == null ? "Until the game is over and the exchange pays." : hours > 24 * 365 ? `More than a year. The money is stuck until then unless you sell.` : hours > 24 * 60 ? `About ${Math.round(hours / 730)} months. The money is stuck until then unless you sell.` : hours > 36 ? `About ${Math.round(hours / 24)} days.` : "Less than two days.";
   const made = c.state === "BET" && mine?.shares ? "" : "Made-up money: ", coin = c.coin ? coinMore(c, c.coin) : null, nba = isNba(c.kind) ? nbaMore(cents(c.limit)) : isNfl(c.kind) ? nflMore(cents(c.limit)) : isMlb(c.kind) ? mlbMore(cents(c.limit)) : null, line = c.line ? lineMore(c, c.line) : null, wx = c.weather ? wxMore(c, c.weather) : null;
@@ -67,7 +74,7 @@ export function moreOf(c: Card, now: number, soFar: SoFar | null, mine: Practice
     { label: "If you are wrong", text: `${made}you lose ${usd(a.cost)}. That is ${a.shares} ${a.shares === 1 ? "share" : "shares"}, fee included.` },
     { label: "If you are right", text: `${made}you win ${usd(a.win)} on top of your ${usd(a.cost)}. The fee is already taken off.` },
     ...(pays(c) >= RULE.payout - 1e-9 ? [{ label: "Big payout, small chance", text: `It pays about ${Math.floor(pays(c) * 10) / 10} times the cost. Expect it to lose about ${say(lose)} in 10.` }] : []),
-    { label: "How sure are we", text: wx ? wx.sure : `Not very. The true number could be anywhere from ${Math.min(t.a, t.b)} to ${Math.max(t.a, t.b)} times in ${t.of}. We use the worst end to set the most to pay.${coin || nba || line ? ` ${(coin ?? nba ?? line)!.lean}` : ""}` },
+    { label: "How sure are we", text: wx ? wx.sure : `Not very. The true number could be anywhere from ${t.a} to ${t.b} times in ${t.of}. We use the worst end to set the most to pay.${coin || nba || line ? ` ${(coin ?? nba ?? line)!.lean}` : ""}` },
     ...(c.state === "PRACTICE ONLY" ? [{ label: "What \"not proven yet\" means", text: "Nobody has shown that cards like this one make money. So we put $0 of real money on it and only keep count." }] : []),
     ...(coin ? [{ label: "Who decides", text: coin.decides }] : wx ? [{ label: "What is measured", text: wx.decides }] : []),
     { label: "What it rests on", text: coin ? coin.rests : wx ? wx.rests : nba ? nba.rests : line ? line.rests : live ? `The score when we looked (${c.score ?? "not known"}), the time left, and how good each team has been. We do not know who is hurt or who is in goal.` : "How good each team has been, who plays at home, and thousands of past games. We do not know who is hurt or who is in goal." },
