@@ -6,6 +6,7 @@ import { MovedWithIt } from "@/components/moved-with";
 import { ResultsDays } from "@/components/results-days";
 import { loadBesideRises, type BesideLoad } from "@/lib/rise-beside.functions";
 import { allCases } from "@/lib/cause/drug-words";
+import { leftWords } from "@/lib/cause/left-words";
 import { allBefore, bothWays, ownBefore } from "@/lib/rise/before-words";
 import { ALIKE, foundSoFar, howOften, newerSaid, notYet, saidOf } from "@/lib/rise/beside-words";
 
@@ -59,6 +60,7 @@ export function BesideRisesTable({ symbol }: { symbol: string }) {
       </div>
       {rows.length > FIRST && !all ? <button type="button" onClick={() => setAll(true)} className="mt-2 text-xs text-primary hover:underline">Show all {rows.length}</button> : null}
       <p className="mt-2 text-xs text-muted">{howOften}</p>
+      <p className="mt-2 text-xs text-muted" data-testid="what-was-left">{leftWords}</p>
       {newer}
       {maker && <p className="mt-2 text-xs text-muted" data-testid="drug-news">{allCases}</p>}
       <div className="mt-3" data-testid="before-rises">
