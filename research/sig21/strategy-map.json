@@ -1,13 +1,13 @@
 {
- "upTo": "2026-12-31-audit37-due-on-an-unplanned-closed-day",
- "entries": 859,
+ "upTo": "2027-01-01-kpm186-game-bet-places",
+ "entries": 860,
  "strategies": 391,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 19,
   "described": 126,
-  "rule": 214
+  "rule": 215
  },
  "counts": {
   "passed": 23,
