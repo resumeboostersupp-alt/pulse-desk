@@ -20,7 +20,7 @@ export const MARKETS: readonly Market[] = [
   { id: "stocks", name: "US stocks", kind: "fear", code: "^VIX", fund: "SPY", priceOf: "US stocks", count: "stocks" },
   { id: "stocks-funds", name: "S&P 500 futures", kind: "positions", code: "13874A", report: "money", fund: "SPY", priceOf: "US stocks", paired: true },
   { id: "bonds", name: "10-year US government bond futures", kind: "positions", code: "043602", report: "money", fund: "IEF", priceOf: "These bonds", paired: true },
-  { id: "dollar", name: "the US dollar", kind: "positions", code: "098662", report: "money", fund: "UUP", priceOf: "The dollar" },
+  { id: "dollar", name: "the US dollar", kind: "positions", code: "098662", report: "money", series: "yahoo:EURUSD=X:close-1d", over: true, priceOf: "Against the euro, the dollar" }, // not a dollar fund: its plain price falls on the day it pays out
   { id: "euro", name: "the euro", kind: "positions", code: "099741", report: "money", series: "yahoo:EURUSD=X:close-1d", priceOf: "The euro", count: "euro" },
   { id: "yen", name: "the Japanese yen", kind: "positions", code: "097741", report: "money", series: "yahoo:JPY=X:close-1d", over: true, priceOf: "The yen", count: "yen" },
   { id: "pound", name: "the British pound", kind: "positions", code: "096742", report: "money", series: "yahoo:GBPUSD=X:close-1d", priceOf: "The pound", count: "pound" },

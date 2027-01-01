@@ -21,6 +21,7 @@ export const CHANGELOG: Release[] = [
       { kind: "fix", text: "A loss limit that cannot be read now gives no amount and says so. Before, it counted as no limit." },
       { kind: "fix", text: "A card turns to PASS when a newer price shows that nobody is selling that side any more." },
       { kind: "fix", text: "Chances just under one half are no longer shown as one half, and the top of our range is no longer rounded up." },
+      { kind: "fix", text: "The line on what traders hold in the US dollar now says how the dollar moved against the euro. Before, it used a dollar fund whose price drops on the day it pays out, so it could show too small a rise." },
     ],
   },
   {
