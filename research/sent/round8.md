@@ -130,6 +130,8 @@ Nothing is written but the switch: 0 MB a month. No migration, no table, no requ
 - The new pages were drawn from made-up rows only. The whole tab, with its table, was not opened.
 - The table now waits for the short text as well, so that nothing moves it down later. How much that adds was not measured.
 
+- The first CI run was red: adding a switch changes a shared file, and the print of one reader's code had to be renewed. Its figures read the same.
+
 ## Changelog lines
 
 - feature: The Sentiment tab can now tell each market in a few plain sentences: what is unusual, who feels it, whether the groups agree, how old it is and how the price moved before. It takes about a third of the words, and everything else is one tap away.
