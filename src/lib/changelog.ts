@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "Fresher Kalshi prices for hockey cards, with no extra requests",
+    changes: [
+      { kind: "feature", text: "Before we make hockey bet cards, we can now look up prices that are only a few minutes old. Cards stay practice only, and real money stays at $0. (Only once the switch is on.)" },
+      { kind: "fix", text: "When nobody offers a price on both sides of a Bitcoin or Ether bet, we now say that. Before, we said our price was too old. (Only once the switch is on.)" },
+      { kind: "data", text: "We now count how old our prices are each time we make bet cards." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "Thirty-one bet cards checked from start to finish",
     changes: [
       { kind: "feature", text: "New to bets like these? Three sentences above the cards say what a share is, what a practice card is, and that nothing is bought here. Close them once and they stay closed on your device." },
