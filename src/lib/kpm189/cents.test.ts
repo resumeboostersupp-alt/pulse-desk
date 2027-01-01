@@ -68,7 +68,7 @@ test("fresh: by the kind's own limit, and close enough to the score", () => {
 test("the causes: the lead toward the home team, a game as one case", () => {
   const one = (event: string, p: number, toHome: 1 | -1, cause: string): Look => ({ venue: "kalshi", chance: p, low: clip(p - 0.08), high: clip(p + 0.08), bid: 0.49, ask: 0.51, feeRate: null, group: "g", event, age: 4, toHome, cause });
   const r = sumUp([one("1", 0.54, 1, "a"), one("1", 0.46, -1, "a"), one("1", 0.54, 1, "a"), one("2", 0.48, 1, "a"), one("3", 0.5, 1, "b"), { ...one("3", 0.5, 1, "b"), bid: null }]);
-  assert.deepEqual(r.causes["g: a"], { bets: 4, events: 2, towardHome: 1, apart: 3 });
+  assert.deepEqual(r.causes["g: a"], { bets: 4, events: 2, insideTheLimit: 0, missing: 9.8, towardHome: 1, apart: 3 });
   assert.deepEqual([r.groups.g.bets, r.groups.g.events, r.groups.g.leftOut.oneSided, r.groups.g.meanPriceAgeMinutes], [5, 3, 1, 4]);
 });
 

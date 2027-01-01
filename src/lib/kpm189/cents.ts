@@ -82,10 +82,10 @@ export function addLook(had: Kept | null, list: readonly CardIn[], make: Maker, 
 
 /** One stored look: our chance with the card's range for its kind beside the price held then. `toHome`: 1 when "yes" is good for the home team, -1 for the away team. */
 export type Look = Priced & { group: string; event: string; /** how old the price was, minutes */ age: number | null; toHome?: 1 | -1 | null; /** a second grouping, such as who played the day before */ cause?: string | null };
-type Cause = { bets: number; events: number; /** mean over events of the mean over its bets, cents */ towardHome: number | null; apart: number | null };
+type Cause = { bets: number; events: number; /** of the bets */ insideTheLimit: number; missing: number | null; /** mean over events of the mean over its bets, cents */ towardHome: number | null; apart: number | null };
 const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 export function sumUp(looks: readonly Look[]) {
-  const groups = new Map<string, { t: Sums; out: Record<Out, number>; events: Set<string>; ages: number[] }>(), causes = new Map<string, Map<string, { home: number[]; apart: number[] }>>();
+  const groups = new Map<string, { t: Sums; out: Record<Out, number>; events: Set<string>; ages: number[] }>(), causes = new Map<string, Map<string, { home: number[]; apart: number[]; missing: number[] }>>();
   for (const x of looks) {
     const g = groups.get(x.group) ?? { t: noSums(), out: { oneSided: 0, wide: 0, extreme: 0 }, events: new Set<string>(), ages: [] }, s = splitOf(x);
     groups.set(x.group, g);
@@ -94,16 +94,17 @@ export function sumUp(looks: readonly Look[]) {
     g.events.add(x.event);
     if (x.age != null) g.ages.push(x.age);
     if (!x.cause) continue;
-    const key = `${x.group}: ${x.cause}`, by = causes.get(key) ?? new Map<string, { home: number[]; apart: number[] }>(), e = by.get(x.event) ?? { home: [], apart: [] };
+    const key = `${x.group}: ${x.cause}`, by = causes.get(key) ?? new Map<string, { home: number[]; apart: number[]; missing: number[] }>(), e = by.get(x.event) ?? { home: [], apart: [], missing: [] };
     causes.set(key, by);
     by.set(x.event, e);
     e.apart.push(Math.abs(s.yes));
+    e.missing.push(s.missing);
     if (x.toHome) e.home.push(s.yes * x.toHome);
   }
   const c1 = (xs: number[]) => (xs.length ? Math.round(mean(xs) * 1000) / 10 : null);
   return {
     groups: Object.fromEntries([...groups].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, g]) => [k, { ...told(g.t), events: g.events.size, meanPriceAgeMinutes: g.ages.length ? Math.round(mean(g.ages)) : null, leftOut: g.out }])),
-    causes: Object.fromEntries([...causes].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, by]): [string, Cause] => { const es = [...by.values()], home = es.filter((e) => e.home.length).map((e) => mean(e.home)); return [k, { bets: es.reduce((a, e) => a + e.apart.length, 0), events: es.length, towardHome: c1(home), apart: c1(es.map((e) => mean(e.apart))) }]; })),
+    causes: Object.fromEntries([...causes].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, by]): [string, Cause] => { const es = [...by.values()], home = es.filter((e) => e.home.length).map((e) => mean(e.home)); return [k, { bets: es.reduce((a, e) => a + e.apart.length, 0), events: es.length, insideTheLimit: es.reduce((a, e) => a + e.missing.filter((m) => m <= EPS).length, 0), missing: c1(es.map((e) => mean(e.missing))), towardHome: c1(home), apart: c1(es.map((e) => mean(e.apart))) }]; })),
   };
 }
 
