@@ -11,7 +11,7 @@ const keep = await import("./keep.server.ts"), { pickCounts } = await import("./
 /** 15:00 UTC on Wednesday 6 January 2027: the newest closed session is the 5th. */
 const NOW = Date.parse("2027-01-06T15:00:00Z");
 /** What a judge fills in, and the stores of later prices. */
-const RESULT = /\boutcome\b|\bhit\b|graded_at|closes_daily|price_points|marketstack_(bars|eod)|screen_days|last_close|tally/i;
+const RESULT = /\boutcome\b|\bhit\b|graded_at|closes_daily|price_points|\w+_(bars|eod)\b|screen_days|last_close|tally/i;
 const strict = (day: string, names: string[], o: object = {}) => ({ day, at: `${day}T23:30:00.000Z`, up: true, laggard: null, names: names.map((s, i) => [s, `${s} Inc`, 20 + i]), missed: {}, other: [], ...o });
 const kv = (sql: Sql, key: string, value: unknown) => sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value`, [key, JSON.stringify(value)]);
 const est = (sql: Sql, kind: string, subject: string, slot: string, at: string, detail: unknown, quoted: number | null = null) =>
