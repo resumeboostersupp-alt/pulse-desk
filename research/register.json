@@ -23525,7 +23525,7 @@
         ]
       ],
       "planItem": "Round kpm196, points 1 to 5: version 3 of the outside view. A source's lowest price is read as 'this or less', its highest as 'this or more', and a source known to ask another question is not counted. Entered alone in its commit with its test-ledger row, before its code.",
-      "expected": "Written first. DID NOT PASS: the leans of version 3, bought at the asking price with the fee and held to the end, do not make money. Against version 2, few leans change: none rests on a lowest price by itself, because version 2 already leaves last trades out; some No leans in fields of many candidates go, because the candidates at 1 cent make the field's sum too high. No lean changes side. The leans that go would have lost at least as much as those that stay, but there will be too few of them to tell.",
+      "expected": "Written first. TOO FEW TO TELL: few political and economic questions close by 15 December 2027. If there are enough, DID NOT PASS: the leans of version 3, bought at the asking price with the fee and held to the end, do not make money. Against version 2, few leans change: none rests on a lowest price by itself, because version 2 already leaves last trades out; some No leans in fields of many candidates go, because the candidates at 1 cent make the field's sum too high. No lean changes side. The leans that go would have lost at least as much as those that stay, but there will be too few of them to tell.",
       "claim": "Where version 3 of the outside view leans, taking that side at the asking price of the same moment, with the fee, held to the end, makes money.",
       "why": "Round kpm195 found 4 of 49 stored rows that leaned Yes because PredictIt's lowest price, 1 cent, was read as a chance of 1%. It means 1% or less. It also found that nobody had checked whether a source asks the same question; round kpm192 found 11 of 65 pairs of exchange questions that pay on different things.",
       "otherVersions": "Version 1 (2026-12-12-bet-outside-view-forward, 2026-12-12-bestbets-outside-forward) and version 2 (2026-12-30-kpm156-outside-view-v2-forward) keep their rule, inputs, rows, judge and day, 2027-06-30. Both lists are still worked out and their rows still written. 2026-12-31-kpm157-shown-buys-forward goes on reading version 2's stored list while that is on, as 2026-12-31-kpm164-one-row-best-price says; from version 3's start that is no longer the list on the page, and this entry says so in its place. No row is pooled with theirs.",
@@ -23544,7 +23544,7 @@
       "data": "FORWARD ONLY, from the same moment. Once per UTC day, at the first run at or after 14:00 UTC: every outcome with a fresh chance on which version 2 or version 3 leans, at one moment, with version 2's chance, version 3's two ends, the newest bid and ask with their time and the fee rate, both leans, why they differ, the sources with their ranges, times and what is known of their words. A question is written on the first day it has such an outcome, and once more on the first later day on which version 3 leans on it if none of its earlier rows had that. Rows are never rewritten. How a bet ended comes from bet_results, as stored for other records; nobody is asked anything new.",
       "test": "Per lean of version 3: 1 if the side won, else 0, less the ask (or 1 less the bid) and the fee at that moment. The plain mean over a question's leans on the first day it has any is one unit. Units closing on one UTC date are one group (bet-value.ts groupedMean). A question whose first leans have no stored result is left out and counted; it is not moved to another day.",
       "passRule": "Judged once, on 2027-12-31, on questions closing by 2027-12-15 with a result stored by 2027-12-30. PASSED: a mean above zero by 2.5 grouped standard errors, above zero in each half (split at the median close date, that date in the later half), at least 100 questions on at least 30 close dates. Fewer: TOO FEW TO TELL. Anything else: DID NOT PASS. Every row stays labelled untested until then.",
-      "leftOut": "Weather, player props and NFL games are written down and counted, not judged here: other tests hold them until that day or later.",
+      "leftOut": "Weather, coins, player props and every game or match, in any sport, are written down and counted, not judged here: other tests hold them until after our day. Their outside figures are worked out from models, options and bookmakers' odds, which have no lowest price, so version 3 changes nothing for them.",
       "whyThen": "After both older versions are read (2027-06-30), which ask the same question of many of the same bets. Others that may hold some of these bets up to our day, and are not waited for: 2026-12-08-sig-08-longshot-by-category-horizon, 2026-12-07-pm-source-vs-mid-forward and 2026-12-08-kalshi-dear-maker-tapes-forward. Their formulas are frozen and ask something else, and nothing is said about them from our reading.",
       "lookPower": {
         "oneLook": true,
@@ -23557,19 +23557,19 @@
         },
         "rows": [
           {
-            "perDay": 0.5,
-            "questions": 173
+            "perDay": 0.15,
+            "questions": 52
           },
           {
-            "perDay": 1,
-            "questions": 346
+            "perDay": 0.3,
+            "questions": 104
           },
           {
-            "perDay": 2,
-            "questions": 692
+            "perDay": 0.6,
+            "questions": 208
           }
         ],
-        "reading": "Worked out with src/lib/kpm180/look-power.ts. To be found 8 times in 10, and to stand after the correction over the whole register (z 3.66), a true gain must be 13.7 cents a share with half a question a day, 9.7 with one and 7.0 with two. By its own bar (2.5) alone: 10.2, 7.2 and 5.2. So only a large gain can show. A small loss or a small gain will read as DID NOT PASS."
+        "reading": "Worked out with src/lib/kpm180/look-power.ts. At 0.15 a day there are 52 questions, under the 100 needed. To be found 8 times in 10, and to stand after the correction over the whole register (z 3.66), a true gain must be 17.7 cents a share at 0.3 a day and 12.5 at 0.6. So only a very large gain can show; the record's use is the count of what the change does, and what its leans came to beside version 2's."
       },
       "mustAlsoReport": [
         "rows, questions, rows without a result, rows left out by kind",
@@ -23582,6 +23582,7 @@
       "kill": "No weight, end, bar or day changes after a row is written; a change is version 4 and a new entry.",
       "storage": "About 5 to 20 rows a day at first, then fewer: under 1 MB a month.",
       "effective": "While its switch is on. Off when the code is deployed.",
+      "corrected": "2027-01-01, a second commit, after the two ends were coded and before the list, the record or the judge was, before any row, any push and any ending read: the first wording left out only weather, player props and NFL games, though other tests hold coins until 2028-01-08 and other games until 2028-07-08 and later. Leaving them out changed expected, leftOut and lookPower. Nothing else was touched.",
       "judge": "src/lib/kpm196/record.ts gradeMarks3, called by src/lib/kpm196/view3.server.ts in the half-hourly step.",
       "display": "No stake, order or advice.",
       "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-kpm196-outside-view-v3-forward': running.",
