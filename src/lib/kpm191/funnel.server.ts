@@ -121,7 +121,9 @@ export async function pairsFunnel(sql: Sql, now = Date.now()) {
     return {
       pairs: mine.length, questions: new Set(mine.map((x) => x.name.slice(0, x.name.lastIndexOf(": ")))).size,
       steps: countSteps(mine, now), byKind: Object.fromEntries(kinds.map((k) => [k, countSteps(mine.filter((x) => x.kind === k), now)])),
-      refusedBecause: tally(mine.map((x) => x.refused)), wordsDiffer: tally(mine.map((x) => x.differs)),
+      refusedBecause: tally(mine.map((x) => x.refused)),
+      // The questions the rule check accepts, to be read by eye: its words do not see every difference (research/kpm/round191.md).
+      acceptedQuestions: tally(mine.filter((x) => x.refused == null).map((x) => x.name.slice(0, x.name.lastIndexOf(": ")))), wordsDiffer: tally(mine.map((x) => x.differs)),
       underNow: { withFreshPrices: worth.length, withOldPrices: under.length - held.length, overBills: worth.filter((z) => z.w.overBills).length, middleDollars: mid(worth.map((z) => z.w.dollars)), middleDays: mid(worth.flatMap((z) => (z.x.days == null ? [] : [z.x.days]))), largest: worth.slice(0, 8).map(({ x, l, w }) => ({ name: x.name.slice(0, 120), centsLeft: cents(l.after), pairs: w.pairs, dollars: Math.round(w.dollars * 100) / 100, outlay: Math.round(w.outlay * 100) / 100, days: x.days == null ? null : Math.round(x.days), yearlyPct: w.yearlyPct == null ? null : Math.round(w.yearlyPct * 100) / 100, refused: x.refused, differs: x.differs })) },
       looks30h: { pairsWithLooks: looks.filter((l) => l.looks > 0).length, looks: sum((l) => l.looks), under: sum((l) => l.under), withNextLook: sum((l) => l.withNext), stillUnderAtNext: sum((l) => l.still) },
     };

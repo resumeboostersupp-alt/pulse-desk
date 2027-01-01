@@ -18,6 +18,15 @@ test("the lot: 370 pairs, both readers; every pair the rule check refused reads 
   assert.ok(refused.every((r) => r.a[0] === "SAME" && r.b[0] === "SAME"));
 });
 
+test("today's other 142 pairs: 76 of four questions pay on something different, and the stored rule reading says so for none of them", () => {
+  const today = JSON.parse(readFileSync(new URL("../../../data/fixtures/kpm191-pair-labels-today.json", import.meta.url), "utf8")) as Array<{ site: string; a: string[]; b: string[] }>;
+  assert.equal(today.length, 142);
+  assert.ok(today.every((r) => r.a[0] === r.b[0]));
+  const apart = today.filter((r) => r.a[0] === "NOT");
+  assert.equal(apart.length, 76);
+  assert.equal(apart.filter((r) => r.site === "pays" || r.site === "rules").length, 0);
+});
+
 test("the wider joining on the third kept aside: 13 of 17 found, none wrongly; no worse on the two it was written from", () => {
   const count = (held: boolean) => {
     const l = LOT.filter((r) => r.set === "never" && (r.third === 0) === held);
