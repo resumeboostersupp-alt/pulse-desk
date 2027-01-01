@@ -1,0 +1,425 @@
+{
+ "registerId": "2027-01-01-kpm190-long-shots-why-read",
+ "days": [
+  "2025-01-01",
+  "2025-03-31"
+ ],
+ "cityDays": 630,
+ "ranges": 3756,
+ "readingAgreesWithEnd": [
+  3752,
+  3756
+ ],
+ "sameAsCard13": {
+  "longShots": 107,
+  "others": 331,
+  "byMonth": {
+   "2025-01": -0.056658,
+   "2025-02": 0.034322,
+   "2025-03": 0.096431
+  }
+ },
+ "q1": {
+  "allRanges": [
+   {
+    "tenth": 0,
+    "rows": 1804,
+    "said": 0.029289,
+    "came": 0.044346
+   },
+   {
+    "tenth": 1,
+    "rows": 582,
+    "said": 0.148255,
+    "came": 0.151203
+   },
+   {
+    "tenth": 2,
+    "rows": 561,
+    "said": 0.250119,
+    "came": 0.204991
+   },
+   {
+    "tenth": 3,
+    "rows": 474,
+    "said": 0.346981,
+    "came": 0.327004
+   },
+   {
+    "tenth": 4,
+    "rows": 189,
+    "said": 0.439368,
+    "came": 0.507937
+   },
+   {
+    "tenth": 5,
+    "rows": 60,
+    "said": 0.541919,
+    "came": 0.566667
+   },
+   {
+    "tenth": 6,
+    "rows": 30,
+    "said": 0.647728,
+    "came": 0.566667
+   },
+   {
+    "tenth": 7,
+    "rows": 19,
+    "said": 0.735187,
+    "came": 0.578947
+   },
+   {
+    "tenth": 8,
+    "rows": 20,
+    "said": 0.849837,
+    "came": 0.8
+   },
+   {
+    "tenth": 9,
+    "rows": 17,
+    "said": 0.949386,
+    "came": 0.823529
+   }
+  ],
+  "cheapSides": {
+   "n": 1321,
+   "nights": 90,
+   "said": 0.115523,
+   "cost": 0.095405,
+   "came": 0.071158
+  },
+  "byLead": [
+   {
+    "leadFrom": -1,
+    "leadTo": 0,
+    "n": 720,
+    "nights": 90,
+    "said": 0.040148,
+    "cost": 0.092306,
+    "came": 0.058333
+   },
+   {
+    "leadFrom": 0,
+    "leadTo": 0.05,
+    "n": 226,
+    "nights": 83,
+    "said": 0.103068,
+    "cost": 0.081062,
+    "came": 0.053097
+   },
+   {
+    "leadFrom": 0.05,
+    "leadTo": 0.1,
+    "n": 127,
+    "nights": 68,
+    "said": 0.170755,
+    "cost": 0.098819,
+    "came": 0.086614
+   },
+   {
+    "leadFrom": 0.1,
+    "leadTo": 0.15,
+    "n": 91,
+    "nights": 57,
+    "said": 0.246733,
+    "cost": 0.121429,
+    "came": 0.10989
+   },
+   {
+    "leadFrom": 0.15,
+    "leadTo": 0.2,
+    "n": 67,
+    "nights": 48,
+    "said": 0.289358,
+    "cost": 0.113284,
+    "came": 0.074627
+   },
+   {
+    "leadFrom": 0.2,
+    "leadTo": 0.3,
+    "n": 63,
+    "nights": 40,
+    "said": 0.35578,
+    "cost": 0.115238,
+    "came": 0.174603
+   },
+   {
+    "leadFrom": 0.3,
+    "leadTo": 1,
+    "n": 27,
+    "nights": 24,
+    "said": 0.535803,
+    "cost": 0.103704,
+    "came": 0.111111
+   }
+  ],
+  "picks": {
+   "n": 107,
+   "nights": 69,
+   "said": 0.372655,
+   "cost": 0.122617,
+   "came": 0.158879
+  }
+ },
+ "q2": {
+  "all": {
+   "n": 1321,
+   "nights": 90,
+   "w": 0.132811,
+   "se": 0.071876
+  },
+  "older": {
+   "n": 634,
+   "nights": 45,
+   "w": 0.041224,
+   "se": 0.09057
+  },
+  "newer": {
+   "n": 687,
+   "nights": 45,
+   "w": 0.213897,
+   "se": 0.107873
+  },
+  "yesOnly": {
+   "n": 1311,
+   "nights": 90,
+   "w": 0.124059,
+   "se": 0.070328
+  },
+  "everyPrice": {
+   "n": 4930,
+   "nights": 90,
+   "w": 0.397075,
+   "se": 0.057823
+  }
+ },
+ "q3": {
+  "byCity": {
+   "AUS": {
+    "n": 90,
+    "miss": -0.260967,
+    "usual": 2.600541,
+    "picks": {
+     "n": 14,
+     "nights": 14,
+     "said": 0.388195,
+     "cost": 0.097143,
+     "came": 0.142857
+    }
+   },
+   "CHI": {
+    "n": 90,
+    "miss": -0.126145,
+    "usual": 2.047105,
+    "picks": {
+     "n": 12,
+     "nights": 12,
+     "said": 0.403888,
+     "cost": 0.1375,
+     "came": 0.166667
+    }
+   },
+   "DEN": {
+    "n": 90,
+    "miss": -0.243157,
+    "usual": 2.501399,
+    "picks": {
+     "n": 21,
+     "nights": 21,
+     "said": 0.35581,
+     "cost": 0.133333,
+     "came": 0.285714
+    }
+   },
+   "LAX": {
+    "n": 90,
+    "miss": -0.322575,
+    "usual": 1.969471,
+    "picks": {
+     "n": 11,
+     "nights": 11,
+     "said": 0.376429,
+     "cost": 0.107273,
+     "came": 0
+    }
+   },
+   "MIA": {
+    "n": 90,
+    "miss": -0.001607,
+    "usual": 1.256907,
+    "picks": {
+     "n": 10,
+     "nights": 10,
+     "said": 0.330273,
+     "cost": 0.114,
+     "came": 0
+    }
+   },
+   "NY": {
+    "n": 90,
+    "miss": -0.650767,
+    "usual": 1.777899,
+    "picks": {
+     "n": 16,
+     "nights": 16,
+     "said": 0.382996,
+     "cost": 0.12375,
+     "came": 0.1875
+    }
+   },
+   "PHIL": {
+    "n": 90,
+    "miss": -0.206316,
+    "usual": 2.107716,
+    "picks": {
+     "n": 23,
+     "nights": 23,
+     "said": 0.37171,
+     "cost": 0.13087,
+     "came": 0.173913
+    }
+   }
+  },
+  "byMonth": {
+   "2025-01": {
+    "n": 217,
+    "miss": -0.199053,
+    "usual": 1.827754
+   },
+   "2025-02": {
+    "n": 196,
+    "miss": -0.523612,
+    "usual": 2.496982
+   },
+   "2025-03": {
+    "n": 217,
+    "miss": -0.079335,
+    "usual": 1.831623
+   }
+  },
+  "picksSaid": {
+   "asIs": 0.372655,
+   "edgeHalfDegreeDown": 0.396794,
+   "edgeHalfDegreeUp": 0.349909,
+   "width10Less": 0.369391,
+   "width20Less": 0.364647,
+   "width20More": 0.37636
+  },
+  "where": {
+   "yesPicks": 103,
+   "rangeWarmerThanOurMiddle": 60,
+   "degreesFromOurMiddle": 1.254652,
+   "inTheRange": 16,
+   "oneDegreeOff": 19,
+   "further": 68
+  },
+  "nights": {
+   "withAPick": 69,
+   "one": 40,
+   "two": 20,
+   "threeOrMore": 9
+  }
+ },
+ "mend": {
+  "w": 0.041224,
+  "half": {
+   "older": {
+    "asIs": {
+     "n": 55,
+     "nights": 34,
+     "said": 0.366967,
+     "cost": 0.123091,
+     "came": 0.109091,
+     "byBet": {
+      "n": 55,
+      "nights": 34,
+      "mean": -0.021418,
+      "se": 0.038439,
+      "t": -0.557205
+     },
+     "byNight": {
+      "nights": 34,
+      "mean": -0.021963,
+      "sd": 0.257889,
+      "se": 0.044228,
+      "t": -0.496595
+     }
+    },
+    "mended": {
+     "n": 0,
+     "byBet": {
+      "n": 0
+     },
+     "byNight": {
+      "nights": 0
+     }
+    }
+   },
+   "newer": {
+    "asIs": {
+     "n": 52,
+     "nights": 35,
+     "said": 0.378671,
+     "cost": 0.122115,
+     "came": 0.211538,
+     "byBet": {
+      "n": 52,
+      "nights": 35,
+      "mean": 0.082038,
+      "se": 0.059188,
+      "t": 1.386056
+     },
+     "byNight": {
+      "nights": 35,
+      "mean": 0.039404,
+      "sd": 0.31714,
+      "se": 0.053606,
+      "t": 0.735067
+     }
+    },
+    "mended": {
+     "n": 0,
+     "byBet": {
+      "n": 0
+     },
+     "byNight": {
+      "nights": 0
+     }
+    }
+   }
+  },
+  "both": {
+   "asIs": {
+    "n": 107,
+    "nights": 69,
+    "said": 0.372655,
+    "cost": 0.122617,
+    "came": 0.158879,
+    "byBet": {
+     "n": 107,
+     "nights": 69,
+     "mean": 0.02886,
+     "se": 0.03581,
+     "t": 0.805913
+    },
+    "byNight": {
+     "nights": 69,
+     "mean": 0.009165,
+     "sd": 0.288997,
+     "se": 0.034791,
+     "t": 0.263435
+    }
+   },
+   "mended": {
+    "n": 0,
+    "byBet": {
+     "n": 0
+    },
+    "byNight": {
+     "nights": 0
+    }
+   }
+  }
+ }
+}
