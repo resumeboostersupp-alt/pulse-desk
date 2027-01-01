@@ -23095,6 +23095,38 @@
       "storage": "No table. One small stored value, and under 1 MB a month more in two tables that exist.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm187-four-hockey-clubs-read'.",
       "entered": "2026-12-31 (New York) by the kpm187 builder, alone in its commit."
+    },
+    {
+      "id": "2027-01-01-kpm188-grading-places",
+      "registered": "2027-01-01",
+      "registeredAt": "2027-01-01T05:33Z",
+      "family": "kpm188-2027-01-01",
+      "strategyMap": "rule",
+      "planItem": "Round kpm188: fresh Kalshi prices where a bet card can come from, with the requests we already send. The owner: 'tell me what to bet on'. Entered alone in its commit with its test-ledger row, before the code and before its switches are on.",
+      "describes": "DESCRIPTIVE, no pass or fail. (A) Which bets on coming games are also read in places that stand empty in our grading job's last request to Kalshi, two to three minutes before the cards are made. (B) Which reason is counted for a coin bet that Kalshi or Polymarket answered with a price on one side only or on none. No rule for a card, no limit, range, age, least size, cap, bar or judge date changes, and no kind of bet is opened.",
+      "expected": "Written first. (A1) In about three of four half hours at least 20 places are empty, and there the Kalshi price of a hockey spread before the start is 2 to 6 minutes old when the card step looks, not about 27 (with the gap check's places on) or about 77 (without). (A2) Most of these bets then end as 'too dear'. Cards: 0 to 1 more a week, 0 on most days; a fresher price may also take a card away that an older price would have made. (B) Of the coin bets counted as 'old price', about two in three move to 'nobody offers a price on both sides'. The number of coin cards does not change by one.",
+      "seenBefore": "Counts only. From the public logs of 60 half hours, 31 December 2026 00:35 to 1 January 2027 05:03 UTC: how many closed bets each grading call asked about, from which the empty places are worked out (at least 20 in 46 of 60 half hours, if Polymarket's share of the queue was full and the second look at stored results took all of its 60). At 05:06 UTC the card step looked at 18 hockey bets: 10 old prices, 8 too dear. At 05:09 UTC the gap check asked Kalshi for 119 coin bets and got 35 with a price on both sides, and Polymarket for 39 and got 28; a minute later 132 of 211 were counted as 'old price'. No result and no later price of a card or BUY was read.",
+      "amends": "Which listings the grading job's last Kalshi request carries. 2026-12-25-audit23-settlement-cross-check keeps its places (at most 60) and its choice; these names stand behind its own. 2027-01-01-kpm186-game-bet-places keeps its rule word for word.",
+      "rule": {
+        "which": "The bets on games that have not begun which 2027-01-01-kpm186-game-bet-places already keeps as names for hockey and basketball, on Kalshi alone, 30 minutes to 24 hours before the start, none known to be over. Only while that entry's switch and this one's are both on.",
+        "order": "A bet not asked here in the last 20 minutes before one that was; then the order of that entry.",
+        "where": "The last request to Kalshi of a grading call, in the places left after the bets to be graded and the stored results looked at again. Never over 100 names, and none when no such request is sent.",
+        "use": "The answers are kept in one value of their own that only the cards on games read. A newer answer stands for price, size and time together; also an answer with a price on one side only or on none, which means no card.",
+        "duringAGame": "None, on purpose. The score is read two to three minutes after this price. A goal in between would make an old price look like a good bet, and such cards would not be real.",
+        "ended": "A bet that Kalshi says is no longer trading is passed over. How it ended is not read, kept or counted."
+      },
+      "coinReason": "While its own switch is on: if the newest thing an exchange told us about a coin bet, at most 15 minutes ago and after the stored price, was a price on one side only or on none, the count says 'Nobody is offering a price on both sides' and not 'The price we hold is too old'. Only where the rule had already said 'too old'. No card is made or lost by it.",
+      "priceAsInput": "A price decides only which bets are read again. It is no input to any chance.",
+      "requests": "None added to any exchange. The grading job sends the same requests in the same order, and stops at a refusal as before.",
+      "notAffected": "Grading, its queue, its stored results and the second look at them; the boards, BUYs, leans, stored lists, price history, reading plan, every chance and every other record. The records 2026-12-31-kpm159-practice-cards-forward and 2026-12-31-card7-nba-cards-forward keep their rule for a card word for word; they read a younger price, and it holds no hockey and no basketball card on the day of this entry.",
+      "counted": "The age of the price by kind at each card step, kept for a week, with the switches on or off: the before and after of this entry. Counts and minutes only.",
+      "storage": "A few small stored values, replaced at each run, under 60 kB in all. Turned off, the prices are deleted.",
+      "effective": "While its switches are on. Off when the code is deployed.",
+      "lookahead": "None: each price carries the moment it was read.",
+      "kill": "Bets during a game, other kinds, or another use of these prices need an entry of their own.",
+      "multipleTesting": "No tested part.",
+      "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-kpm188-grading-places' (descriptive record).",
+      "entered": "2027-01-01 (UTC) by the kpm188 builder, alone in its commit."
     }
   ]
 }
