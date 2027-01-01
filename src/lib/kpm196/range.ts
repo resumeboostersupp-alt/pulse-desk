@@ -8,7 +8,7 @@ import type { OutsideRow } from "../bet-outside/outside-read.ts";
 import { newestRows, type Newest, type Picked, type PredictItField } from "../kpm156/newest.ts";
 import { pairPoints, pointSide, type PointDiff } from "../pair-points.ts";
 
-export const V3_ID = "2027-01-01-kpm196-outside-view-v3-forward";
+export { V3_ID } from "./words.ts";
 export type Range = readonly [low: number, high: number];
 
 /** The lowest and highest price a source can show. Absent: a figure that is worked out and has neither. */
@@ -87,7 +87,7 @@ export function sameQuestion(r: OutsideRow, here: Here, words: SourceWords, poin
 // ------------------------------------------------------------------ the rows, each end apart
 
 /** Version 2's pick with two ends: `rows` hold each source's low end, `high` its high end. */
-export type Ranged = Picked & { high: OutsideRow[]; known: Record<string, Known> };
+export type Ranged = Picked & { high: OutsideRow[]; known: Record<string, Known>; /** a counted source is not shown to ask the same question */ unsure: boolean };
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
 const whole = (x: number) => (x < 0.005 ? "under 1%" : x > 0.995 ? "over 99%" : `${Math.round(x * 100)}%`);
 const cent = (x: number) => `${Math.round(x * 1000) / 10}¢`;
@@ -110,11 +110,11 @@ export function rangedRows(rows: readonly OutsideRow[], here: Here, other: { pri
       const e = endsOf(r.source, pair.chance) ?? ENDS[r.source];
       ends.push(own[0] === 0 ? `${r.sourceName} has no price under ${cent(e[0])}, so its figure means ${pct(e[0])} or less. It can back a No, never a Yes.` : `${r.sourceName} has no price over ${cent(e[1])}, so its figure means ${pct(e[1])} or more. It can back a Yes, never a No.`);
     }
-    if (f?.atEnd) ends.push(`${f.atEnd} other ${f.atEnd === 1 ? "choice stands" : "choices stand"} at the lowest or highest price ${r.sourceName} has, so its figure here is between ${pct(range[0])} and ${pct(range[1])}. A Yes is set against the lower one, a No against the higher.`);
+    if (f?.atEnd) ends.push(`${f.atEnd} other ${f.atEnd === 1 ? "choice is" : "choices are"} at the lowest or highest price ${r.sourceName} has. Those prices can mean less or more than they show, so its chance of Yes here is anything from ${pct(range[0])} to ${pct(range[1])}. We use the end that makes our bet look worse: the lower for a Yes, the higher for a No.`);
     low.push({ ...r, pairs: [{ ...pair, chance: range[0] }] });
     high.push({ ...r, pairs: [{ ...pair, chance: range[1] }] });
   }
-  return { rows: low, high, noFresh: picked.noFresh, said: [...new Set([...picked.said, ...ends, ...asked])], known };
+  return { rows: low, high, noFresh: picked.noFresh, said: [...new Set([...picked.said.filter((s) => !(ends.length && / choices add up to /.test(s))), ...ends, ...asked])], known, unsure: picked.rows.some((r) => known[r.source] === "open" || known[r.source] === "not stored") };
 }
 
 // ------------------------------------------------------------------ the joined view
