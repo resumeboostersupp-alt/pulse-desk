@@ -22927,6 +22927,32 @@
       "multipleTesting": "No test, no cell.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-audit37-due-on-an-unplanned-closed-day'.",
       "entered": "2026-12-31 (New York) by the audit37 builder, alone in its commit."
+    },
+    {
+     "id": "2027-01-01-algo35-lost-half-hours",
+     "registered": "2027-01-01",
+     "registeredAt": "2027-01-01T03:55Z",
+     "family": "algo35-2027-01-01",
+     "strategyMap": "described",
+     "planItem": "Round algo35: no more lost half hours. Entered alone, before its code. It counts half hours, requests and the age of stored prices. It is not a test of a strategy.",
+     "describes": "DESCRIPTIVE, with an expected answer. How many half hours a day pass without a read of Kalshi's list, and how old the stored Kalshi prices are, before and after two changes: pages that a lost half hour left unread are read at the end of the next run, and the second clock starts the half-hourly run when the first clock has stopped.",
+     "seenBefore": "The 16 refusals kept from 2026-12-30 10:49 to 2027-01-01 02:33 UTC with the requests sent in the ten seconds before each; the half hours without a read since 2026-12-18; requests a day since 2026-12-24; the pages of 28 runs; the public logs of the clock. Found by looking: 13 of the 16 came with 12 requests or fewer in ten seconds and five with 4 or fewer, where the exchange's own limit as we noted it is 200; the walk of the list itself, about 560 requests a day, was not refused once.",
+     "change": [
+      "Catch-up, switch algo35-catch-up-switch, off. When one of the last six half hours had no read of Kalshi's list, and this run read its own pages without a refusal, the run reads up to 15 more pages of the same list from the same place, as its very last act, at the same pace. Each lost half hour is made good once, by at most the pages of an ordinary run. Nothing is read while a pause is on; a refusal ends it and is obeyed as ever.",
+      "The limit on requests: none is sent when the requests of the last 24 hours and the pages to come would together pass the average of the seven whole UTC days before the switch went on. That average is stored when it is switched on.",
+      "Stand-in, switch algo35-standby-switch, off. The second clock looks in minutes 9 and 39 whether the half-hourly run was started. If not, it starts it."
+     ],
+     "measure": "(1) Half hours a whole UTC day without a read of Kalshi's list, by cause, from the stored notes (mode=half-hours counts them). (2) Each run, right after its own read and before any catch-up, stores the age within which half of the traded Kalshi questions were read, and nine in ten. The day's figure is the middle of its readings. A half hour with no reading counts as the one before it plus 30 minutes. (3) Requests to Kalshi a day, from the hourly tally.",
+     "before": "Seven whole UTC days before the switches go on. Known so far: 7 and 8 lost half hours on 30 and 31 December (3 more on the 30th are not known); half of the prices within 111 to 262 minutes at six moments; 6,435 to 8,135 requests a day from 24 to 31 December.",
+     "expected": "Written first. (1) Lost half hours fall by no more than 1 a day, from the stand-in alone: nothing here makes Kalshi refuse less. (2) The middle age falls by about 20 minutes (10 to 30 would not surprise) at some 8 lost half hours a day, and by less when fewer are lost. (3) About 50 to 130 requests a day of catch-up; no day above the stored average because of it.",
+     "readOnce": "After seven whole UTC days with the catch-up on. If the middle age has not fallen by 10 minutes while 4 or more half hours a day were lost, the change is said not to have helped. Nothing is moved to make it look better.",
+     "runningRecords": "None is read at another time by design: the catch-up starts after every part of the run that asks or writes for a record. Records that take the newest stored price find a fresher one after a catch-up, by the rule they already have. The lanes of such a run may end up to about 25 seconds later, and the cards made after them with it.",
+     "never": "No result of any contract and no later price of a BUY, lean or card of ours is read. No pause after a refusal is shortened. No other client, address, key or route is used.",
+     "multipleTesting": "None: three counts, read once.",
+     "effective": "The readings of (2) from the release. Each change when its switch is turned on.",
+     "display": "Nothing on a visitor's page changes but the age of some prices.",
+     "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-algo35-lost-half-hours' (descriptive record).",
+     "entered": "2027-01-01 by the algo35 builder."
     }
   ]
 }
