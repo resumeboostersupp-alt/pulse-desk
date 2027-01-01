@@ -1,0 +1,19 @@
+{"about": "kpm183: what the power program is handed. Made before any sum was run. No price, ending or later price is in this file; the counts are of stored rows (30 December 2026, 11:00 to 13:35 UTC) and of release calendars.",
+ "years": 2,
+ "bars": {"card": 2.5, "register": 3.66},
+ "barsSay": "card: what every card test of the site asks (t at least 2.5 and both halves above zero). register: what the correction over the whole register asks of one new result today (scripts/kpm180-bar.mjs, run 31 December 2026: 796 cells).",
+ "cost": [0.2, 0.8],
+ "costSays": "What a share costs after fees, spread evenly from 20 to 80 cents: the same guess as kpm179.",
+ "believableCents": 4,
+ "shared": 0.5,
+ "sharedSays": "A guess: how much luck two bets on one release share. They hang on one figure, so at least half.",
+ "kinds": [
+  {"id": "one-weekly", "name": "Any one weekly number", "aYear": 52, "bets": 1},
+  {"id": "one-weekly-three-bets", "name": "The same, three bets on each release", "aYear": 52, "bets": 3},
+  {"id": "three-weekly", "name": "Three weekly numbers as one kind (airport passengers, the Treasury's cash, the Chicago Fed's index)", "aYear": 156, "bets": 1},
+  {"id": "nine-weekly", "name": "All nine weekly numbers as one kind, closed sources too", "aYear": 468, "bets": 1},
+  {"id": "treasury-day", "name": "Treasury yields, each business day", "aYear": 250, "bets": 1},
+  {"id": "airport-day", "name": "Airport passengers, each day", "aYear": 365, "bets": 1},
+  {"id": "airport-day-half", "name": "The same, a bet worth making on every second day", "aYear": 182, "bets": 1},
+  {"id": "airport-day-three-bets", "name": "The same, three bets every day", "aYear": 365, "bets": 3}
+ ]}
