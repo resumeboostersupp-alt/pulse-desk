@@ -9,6 +9,7 @@
 // The picks step builds the list into the page's one stored picture (top-picks.server.ts); a page view reads that.
 import type { Sql } from "./db.ts";
 import { paysApart, storedTerms, type PairSide } from "./bet-terms.ts";
+import { pointsOf } from "./pair-points.ts";
 import { feePerShare } from "./bet-value.ts";
 import { ruleMarks } from "./rule-marks.server.ts";
 import { PAIR_APART_SEC, PAIR_FRESH_SQL, PAIR_HOURS } from "./bet-gap-sql.ts";
@@ -38,7 +39,7 @@ const COLS = (a: string, r: string, p = "") =>
   `${a}.venue as ${p}venue, ${a}.id as ${p}id, ${a}.event_id as ${p}event_id, ${a}.event as ${p}event, ${a}.outcome as ${p}outcome, ${a}.exclusive as ${p}exclusive, ${a}.price as ${p}price, ${a}.bid as ${p}bid, ${a}.ask as ${p}ask, ${a}.bid_size as ${p}bid_size, ${a}.ask_size as ${p}ask_size, ${a}.fee_rate as ${p}fee_rate, ${a}.settles as ${p}settles, ${a}.closes_at as ${p}closes_at, ${a}.seen_at as ${p}seen_at, ${a}.url as ${p}url, ${a}.change_day as ${p}change_day, ${a}.volume_day as ${p}volume_day, coalesce(${r}.rule, '') as ${p}rule, to_jsonb(${r})->'terms' as ${p}terms`;
 
 /** A listing as the rule comparison reads it (bet-terms.ts pairParts): its kept terms, else the start of its rule. */
-const sideOf = (r: Record<string, unknown>, p = ""): PairSide => ({ terms: storedTerms(String(r[`${p}venue`]), String(r[`${p}rule`] ?? ""), r[`${p}terms`]), closesAt: iso(r[`${p}closes_at`]), event: String(r[`${p}event`] ?? ""), outcome: String(r[`${p}outcome`] ?? "") });
+const sideOf = (r: Record<string, unknown>, p = ""): PairSide => ({ terms: storedTerms(String(r[`${p}venue`]), String(r[`${p}rule`] ?? ""), r[`${p}terms`]), closesAt: iso(r[`${p}closes_at`]), event: String(r[`${p}event`] ?? ""), outcome: String(r[`${p}outcome`] ?? ""), rule: String(r[`${p}rule`] ?? "") });
 
 function rawFact(r: Record<string, unknown>, p = ""): Fact {
   const venue: VenueId = r[`${p}venue`] === "polymarket" ? "polymarket" : "kalshi";
@@ -135,7 +136,7 @@ export async function buildBest(sql: Sql, flags: readonly BetRow[], now: number,
   };
   // Version 2 keeps the same rule for two prices set side by side (12 hours, and 2 of each other), on the newest ones held.
   const oldPairs = new Set(two ? (pairRows ?? []).filter((r) => together(iso(r.k_seen_at), iso(r.p_seen_at), now)).flatMap((r) => [`kalshi|${r.k_id}`, `polymarket|${r.p_id}`]) : []);
-  const pairs: PairIn[] = (pairRows ?? []).filter((r) => !two || together(factOf(r, "k_").seenAt, factOf(r, "p_").seenAt, now)).map((r) => ({ key: String(r.match_key), kalshi: factOf(r, "k_"), polymarket: factOf(r, "p_"), pays: paysApart(sideOf(r, "k_"), sideOf(r, "p_")) }));
+  const pairs: PairIn[] = (pairRows ?? []).filter((r) => !two || together(factOf(r, "k_").seenAt, factOf(r, "p_").seenAt, now)).map((r) => ({ key: String(r.match_key), kalshi: factOf(r, "k_"), polymarket: factOf(r, "p_"), pays: paysApart(sideOf(r, "k_"), sideOf(r, "p_")), points: pointsOf(sideOf(r, "k_"), sideOf(r, "p_")) }));
   const outside: OutsideIn[] = [];
   for (const r of outsideRows) {
     const read = asJson<OutsideSummary>(r.read);

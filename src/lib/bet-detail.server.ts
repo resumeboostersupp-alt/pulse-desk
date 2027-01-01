@@ -13,7 +13,8 @@ import { DETAIL_TICKERS_SQL, fromBatch, tickerBatches, type KalshiBatch } from "
 import { bookFacts, emptyBook, priceMoment } from "@/lib/game-start";
 import { startsFor } from "@/lib/game-start.server";
 import { shownTerms } from "@/lib/kpm177/shown.server";
-import { clashes, kalshiTerms, pairKind, pairParts, polymarketTerms, storedTerms, type Terms } from "@/lib/bet-terms";
+import { clashes, kalshiTerms, pairKind, polymarketTerms, storedTerms, type PairKind, type Terms } from "@/lib/bet-terms";
+import { pairAll } from "@/lib/pair-points";
 import { sameSource } from "@/lib/best-price";
 import { readSpan } from "@/lib/quote-age";
 import { getJson as fetchJson, isRefusal, liveCloseOf, liveState, openOnExchange, parseKey, refusedSince, hostOf, timeLeft } from "@/lib/bets-guard";
@@ -67,7 +68,7 @@ export type BetDetail = {
   clash?: string[];
   pairDiff?: string[];
   /** kpm5: the strongest kind among them (bets-board.server.ts BoardRowOut.pairKind). */
-  pairKind?: "pays" | "rules" | "close";
+  pairKind?: PairKind;
   /** The leading outcome's price over the last thirty days, oldest first, and whose it is. */
   history: Array<{ t: number; p: number; /** Contracts traded that day (Kalshi daily candles); absent where the exchange gives none (Polymarket's price history). */ v?: number }>;
   historyOf: string;
@@ -198,9 +199,9 @@ async function addTerms(sql: Sql, out: BetDetail, lead: DetailOutcome, event: st
     const there = twin ? at(twin.venue) : null;
     if (twin && there && out.terms) {
       const named = got.find((x) => x.venue === twin.venue);
-      const a = { terms: out.terms, closesAt: lead.closesAt ?? null, event, outcome: lead.outcome };
-      const b = { terms: there, closesAt: twin.closesAt, event: named?.event ?? undefined, outcome: named?.outcome ?? undefined };
-      const d = out.venue === "kalshi" ? pairParts(a, b, sameSource) : pairParts(b, a, sameSource);
+      const a = { terms: out.terms, closesAt: lead.closesAt ?? null, event, outcome: lead.outcome, rule: got.find((x) => x.venue === out.venue)?.rule };
+      const b = { terms: there, closesAt: twin.closesAt, event: named?.event ?? undefined, outcome: named?.outcome ?? undefined, rule: named?.rule };
+      const d = out.venue === "kalshi" ? pairAll(a, b, sameSource) : pairAll(b, a, sameSource);
       out.pairDiff = d.map((x) => x.words);
       out.pairKind = pairKind(d);
       // Its price is no word on this bet, so it is not set beside it (kpm5).
@@ -282,11 +283,12 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
   if (keys.length) {
     const others = (await sql.query(`select venue, id, closes_at, match_key, bid, ask, url, seen_at, count(*) over (partition by match_key) as same from bets where venue <> $1 and match_key = any($2::text[]) and (closes_at is null or closes_at > now())`, [venue, keys])) as unknown as Array<{ venue: string; id: string; closes_at: unknown; match_key: string; bid: number | null; ask: number | null; url: string; seen_at: unknown; same: number }>;
     const byKey = new Map(others.filter((o) => Number(o.same) === 1).map((o) => [o.match_key, o]));
-    const apart = byKey.size ? await import("@/lib/pair-check.server").then((m) => m.pairPays(sql)).catch(() => null) : null;
+    const apart = byKey.size ? await import("@/lib/pair-check.server").then((m) => m.pairReads(sql)).catch(() => null) : null;
     rows.forEach((row, k) => {
       const hit = row.match_key ? byKey.get(row.match_key) : undefined;
       // kpm5: a listing whose rule pays on something else says nothing of this bet's chance; the difference itself is still shown.
-      if (hit && !apart?.has(venue === "kalshi" ? String(row.id) : String(hit.id))) outcomes[k].elsewhere = { venue: hit.venue, bid: unit(num(hit.bid)), ask: unit(num(hit.ask)), url: hit.url ?? "", seenAt: isoOrNull(hit.seen_at) };
+      const pairKey = hit ? (venue === "kalshi" ? String(row.id) : String(hit.id)) : "";
+      if (hit && !apart?.pays.has(pairKey) && !apart?.points.get(pairKey)?.some((d) => d.kind === "pays")) outcomes[k].elsewhere = { venue: hit.venue, bid: unit(num(hit.bid)), ask: unit(num(hit.ask)), url: hit.url ?? "", seenAt: isoOrNull(hit.seen_at) };
       if (hit) twins.set(outcomes[k].id, { venue: hit.venue, id: String(hit.id), closesAt: isoOrNull(hit.closes_at) });
     });
   }

@@ -430,9 +430,9 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timi
   // The hour-ago price from the site's own path (Kalshi gives no hour move).
   const hourP = time("hour-ago prices", (sql.query(`select distinct on (venue, id) venue, id, price from bet_snaps where at between now() - interval '90 minutes' and now() - interval '50 minutes' and price is not null order by venue, id, at desc`) as Promise<unknown>).catch(() => [])) as Promise<Array<{ venue: string; id: string; price: unknown }>>;
   // The event cards show the most traded bets' newer hot reads (betsnext2 stage E); display only.
-  const [s, rec, keptAll, lead, series, pays] = await Promise.all([time("stored list", visitorBoard(sql, now)), time("record", valueRecord(sql)), time("lock-in sets", keptLocks(sql, now)), time("lead test", leadLine(sql)), time("series sources", import("@/lib/best-bets.server").then((m) => m.seriesSources(sql)).catch(() => null)), time("pair rules", import("@/lib/pair-check.server").then((m) => m.pairPays(sql, now)).catch(() => null))]);
+  const [s, rec, keptAll, lead, series, pairRules] = await Promise.all([time("stored list", visitorBoard(sql, now)), time("record", valueRecord(sql)), time("lock-in sets", keptLocks(sql, now)), time("lead test", leadLine(sql)), time("series sources", import("@/lib/best-bets.server").then((m) => m.seriesSources(sql)).catch(() => null)), time("pair rules", import("@/lib/pair-check.server").then((m) => m.pairReads(sql, now)).catch(() => null))]);
   // kpm5: the rule check the Best bets list makes, on the same stored facts, for every gap shown across the exchanges.
-  const checkOf = (await import("@/lib/best-bets")).pairCheckOf(series, pays);
+  const checkOf = (await import("@/lib/best-bets")).pairCheckOf(series, pairRules?.pays, pairRules?.points);
   // Only sets that lock in money whatever happens, with their times as instants (dataaudit M2, W3).
   // kpm2: a set last checked more than 45 minutes ago, or with a leg its exchange has since said is not trading, is not
   // one to call buyable now.

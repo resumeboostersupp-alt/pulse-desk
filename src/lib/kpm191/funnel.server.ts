@@ -8,6 +8,7 @@ import type { Sql } from "../db.ts";
 import { storedFacts } from "../best-bets.server.ts";
 import { setAsideOf, type Fact } from "../best-bets.ts";
 import { pairKind, pairParts, type PairSide } from "../bet-terms.ts";
+import { pairAll, pointsOf } from "../pair-points.ts";
 import { sameSource } from "../best-price.ts";
 import { subjectOf } from "../bets-board.ts";
 import { asPairQuotes, PAIR_QUOTES_KEY } from "../pair-quotes.ts";
@@ -103,8 +104,8 @@ export async function pairsFunnel(sql: Sql, now = Date.now()) {
     if (!k || !p) continue;
     if (x.by === "wider" && sidesOf(k.event) && (BY_MARGIN.test(p.rule) || BY_MARGIN.test(k.rule))) { margin += 1; continue; }
     const parts = pairParts(k.side, p.side, sameSource), a = legOf(k), b = legOf(p), ends = [ms(k.closesAt), ms(p.closesAt)].filter((t): t is number => t != null);
-    const aside = setAsideOf({ key: "", kalshi: { ...k, bid: a.bid, ask: a.ask }, polymarket: { ...p, bid: b.bid, ask: b.ask }, pays: parts.filter((d) => d.kind === "pays").map((d) => d.words) }, now);
-    pairs.push({ k: x.k, p: x.p, by: x.by, kind: sidesOf(k.event) ? "a game" : subjectOf(categories.get(k.eventId) ?? "", k.event), name: `${k.event}: ${k.outcome}`, kalshi: a, polymarket: b, days: ends.length ? (Math.max(...ends) - now) / 86400_000 : null, refused: aside ? (aside.why === "dead book or too wide" ? "no live price on both, or too far apart" : aside.why) : null, differs: pairKind(parts) ?? null });
+    const aside = setAsideOf({ key: "", kalshi: { ...k, bid: a.bid, ask: a.ask }, polymarket: { ...p, bid: b.bid, ask: b.ask }, pays: parts.filter((d) => d.kind === "pays").map((d) => d.words), points: pointsOf(k.side, p.side) }, now);
+    pairs.push({ k: x.k, p: x.p, by: x.by, kind: sidesOf(k.event) ? "a game" : subjectOf(categories.get(k.eventId) ?? "", k.event), name: `${k.event}: ${k.outcome}`, kalshi: a, polymarket: b, days: ends.length ? (Math.max(...ends) - now) / 86400_000 : null, refused: aside ? (aside.why === "dead book or too wide" ? "no live price on both, or too far apart" : aside.why) : null, differs: pairKind(pairAll(k.side, p.side, sameSource)) ?? null });
   }
 
   const history = pairs.slice(0, HISTORY);

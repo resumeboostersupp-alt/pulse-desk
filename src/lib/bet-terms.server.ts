@@ -1,7 +1,8 @@
 // kpm4: how much of what a visitor needs the stored rules say, by exchange, and where a name or the other exchange's rule
 // disagrees with the rule. Stored rows only, on request (/api/jobs?mode=rule-terms, database window); asks no exchange.
 import type { Sql } from "./db.ts";
-import { asTerms, clashes, pairKind, pairParts, storedTerms } from "./bet-terms.ts";
+import { asTerms, clashes, pairKind, storedTerms } from "./bet-terms.ts";
+import { pairAll } from "./pair-points.ts";
 import { sameSource } from "./best-price.ts";
 
 const PIECES = ["must", "by", "tie", "off", "gap", "early", "can", "part", "due", "last", "wait", "starts"] as const;
@@ -42,14 +43,14 @@ export async function ruleTermsCount(sql: Sql, opts: { pairs?: boolean } = {}) {
   let pairs = 0;
   let differ = 0;
   // kpm5: by the strongest kind. Only "pays" makes two bets of a pair; "close" is money tied up longer.
-  const pairKinds = { pays: 0, rules: 0, close: 0, none: 0 };
+  const pairKinds = { pays: 0, rules: 0, open: 0, close: 0, none: 0 };
   const pairList: Array<{ kalshi: string; polymarket: string; kind: string; words: string[]; rules: [string | null, string | null] }> = [];
   const pairExamples: string[] = [];
   for (const m of matched.values()) {
     if (!m.kalshi || !m.polymarket) continue;
     pairs += 1;
-    const side = (r: Row) => ({ terms: storedTerms(r.venue, r.rule, r.terms), closesAt: r.closes_at ? new Date(r.closes_at).toISOString() : null, event: r.event, outcome: r.outcome ?? "" });
-    const parts = pairParts(side(m.kalshi), side(m.polymarket), sameSource);
+    const side = (r: Row) => ({ terms: storedTerms(r.venue, r.rule, r.terms), closesAt: r.closes_at ? new Date(r.closes_at).toISOString() : null, event: r.event, outcome: r.outcome ?? "", rule: r.rule });
+    const parts = pairAll(side(m.kalshi), side(m.polymarket), sameSource);
     const d = parts.map((x) => x.words);
     const kind = pairKind(parts) ?? "none";
     pairKinds[kind] += 1;

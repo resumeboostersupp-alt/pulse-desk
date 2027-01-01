@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { putWholeRules } from "../test-whole-rules.ts";
 import type { Sql } from "../db.ts";
 import { aliasImports, migratedDb } from "../test-pglite.ts";
 
@@ -17,6 +18,7 @@ async function seeded(): Promise<Sql> {
   const sql = await migratedDb();
   await put(sql, "kalshi", "K1", "KE1", "Who leads?", "Ann", "leads | ann", 0.38, 0.4);
   await put(sql, "polymarket", "P1", "PE1", "Who leads?", "Ann", "leads | ann", 0.45, 0.47);
+  await putWholeRules(sql, "Ann", "K1", "P1");
   await put(sql, "kalshi", "K2", "KE2", "Oscar Winner: Best Picture (In 2027)", "The Odyssey", "a", 0.5, 0.52, "");
   await put(sql, "polymarket", "P2", "PE2", "Oscars 2027: Best Picture Winner", "The Odyssey", "b", 0.55, 0.56, "");
   await put(sql, "kalshi", "K3", "KE3", "Washington vs New York Islanders (WSH vs NYI (Dec 30))", "New York Islanders", "", 0.5, 0.52);

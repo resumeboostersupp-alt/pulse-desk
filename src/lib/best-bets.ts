@@ -28,6 +28,7 @@ import { FIELD_RULE, setFresh } from "./mispriced.ts";
 import { FIELD_WHOLE, PAIR_GAP_CEILING } from "./bet-value.ts";
 import { compareRules, sideCost, type VenueQuote } from "./best-price.ts";
 import { DEADLINE_WORDS, UNCHECKED, notLockIn, type PairCheck } from "./pair-check.ts";
+import type { PointDiff } from "./pair-points.ts";
 import type { RealCost } from "./real-cost.ts";
 import { cheapRead, isCheapYes } from "./algo23/cheap-line.ts";
 import { outsideView, type OutsideView } from "./bet-outside/outside-view.ts";
@@ -226,7 +227,14 @@ export type Comparable = { verdict: "same" | "differ" | "not comparable"; words:
  * `pays` (kpm5, bet-terms.ts pairParts): what the two rules pay on differently, in sentences; any of it means two bets,
  * whatever the sources say. A later close alone is not called another bet: on the pairs read by hand it never was one.
  */
-export function comparable(k: Pick<Fact, "settles" | "closesAt">, p: Pick<Fact, "settles" | "closesAt">, pays: readonly string[] = []): Comparable {
+export function comparable(k: Pick<Fact, "settles" | "closesAt">, p: Pick<Fact, "settles" | "closesAt">, pays: readonly string[] = [], points: readonly PointDiff[] = []): Comparable {
+  // kpm192: where nothing else tells the two apart, a point the two rules settle two ways, or that one of them leaves open.
+  if (points.length) {
+    const plain = comparable(k, p, pays);
+    if (plain.verdict !== "same") return plain;
+    const apart = points.filter((d) => d.kind === "pays").map((d) => d.words), said = apart.length ? apart : points.map((d) => d.words);
+    return { verdict: apart.length ? "differ" : "not comparable", words: `${apart.length ? "Not the same bet." : "Cannot be shown to be the same bet."} ${said.join(" ")}`, differences: said };
+  }
   const r = compareRules(k, p);
   const differences: string[] = [];
   const ks = (k.settles ?? "").trim();
@@ -300,10 +308,10 @@ export function withSeriesSource<F extends Pick<Fact, "venue" | "eventId" | "id"
 
 /** The rule check of a matched pair from a board's own rows, the Kalshi listing first, with Kalshi's series sources (kpm5): the check above, for the boards and cards. */
 export const pairCheckOf =
-  (kept: SeriesSources | null | undefined, pays?: ReadonlyMap<string, readonly string[]> | null) =>
+  (kept: SeriesSources | null | undefined, pays?: ReadonlyMap<string, readonly string[]> | null, points?: ReadonlyMap<string, readonly PointDiff[]> | null) =>
   (k: { id: string; eventId?: string; settles?: string | null; closesAt?: string | null }, p: { settles?: string | null; closesAt?: string | null }): PairCheck => {
-    const c = comparable(withSeriesSource({ venue: "kalshi", id: k.id, eventId: k.eventId ?? "", settles: k.settles ?? "", closesAt: k.closesAt ?? null }, kept), { settles: p.settles ?? "", closesAt: p.closesAt ?? null }, pays?.get(k.id));
-    return { same: c.verdict === "same", words: c.words, ...(pays?.get(k.id)?.length ? { apart: true as const } : {}) };
+    const c = comparable(withSeriesSource({ venue: "kalshi", id: k.id, eventId: k.eventId ?? "", settles: k.settles ?? "", closesAt: k.closesAt ?? null }, kept), { settles: p.settles ?? "", closesAt: p.closesAt ?? null }, pays?.get(k.id), points?.get(k.id));
+    return { same: c.verdict === "same", words: c.words, ...(pays?.get(k.id)?.length || points?.get(k.id)?.some((d) => d.kind === "pays") ? { apart: true as const } : {}) };
   };
 
 // ------------------------------------------------------------------ rows
@@ -378,6 +386,8 @@ export type SetAside = {
   outcome: string;
   name: string;
   why: "rules differ" | "rules not comparable" | "dead book or too wide" | "no winner possible";
+  /** kpm192: set aside by the points of pair-points.ts alone. Such a pair is no lock-in, but each listing by itself is listed and priced as before. */
+  points?: "pays" | "open";
   reason: string;
   /** Yes on one venue plus No on the other, after fees, as stored: shown so the reader sees what was set aside. */
   pairAfterFees: number | null;
@@ -468,7 +478,7 @@ export function newerLine(row: { implied: number | null; cost: number; quoteAt: 
 export const staleLine = (ageMin: number | null, limit: number = BEST_BETS_RULE.staleMinutes) => (ageMin == null ? "The quote's time is not stored: treat the price as stale." : ageMin > limit ? `Stale: the quote was read ${agoWords(ageMin)}, so this row is ranked lower and the price may be gone.` : null);
 const sizeWords = (l: Leg) => (l.size != null ? `about ${Math.round(l.size).toLocaleString("en-US")} shares at that price` : "size at that price not stored");
 
-export type PairIn = { key: string; kalshi: Fact; polymarket: Fact; /** What the two rules pay on differently, in sentences (kpm5); empty or absent when nothing was seen. */ pays?: readonly string[] };
+export type PairIn = { key: string; kalshi: Fact; polymarket: Fact; /** What the two rules pay on differently, in sentences (kpm5); empty or absent when nothing was seen. */ pays?: readonly string[]; /** kpm192: where the two rules differ or leave a point open (pair-points.ts); absent where it was not asked. */ points?: readonly PointDiff[] };
 export type OutsideIn = { venue: VenueId; eventId: string; read: Pick<OutsideSummary, "rows" | "state"> };
 export type MediaIn = { state: string; n7: number; stance: Array<{ outcomeId: string | null; balance: StanceBalance }>; /** When the reading was written (bet_media.at); missing or older than the rule's limit counts as no reading. */ at?: string | null };
 
@@ -510,7 +520,7 @@ const fk = (venue: string, id: string) => `${venue}|${id}`;
 /** A matched pair that may not be listed, with the specific reason; null when the two are the same bet with live books. */
 export function setAsideOf(p: PairIn, now: number): SetAside | null {
   const { kalshi: k, polymarket: q } = p;
-  const cmp = comparable(k, q, p.pays);
+  const cmp = comparable(k, q, p.pays, p.points);
   const ky = sideCost(quoteOf(k), "yes");
   const kn = sideCost(quoteOf(k), "no");
   const py = sideCost(quoteOf(q), "yes");
@@ -526,6 +536,7 @@ export function setAsideOf(p: PairIn, now: number): SetAside | null {
   const wide = pair != null && pair > PAIR_GAP_CEILING;
   let why: SetAside["why"] | null = null;
   let reason = "";
+  let points: SetAside["points"];
   if (dead || gone || wide) {
     why = "dead book or too wide";
     const who = (bad: (f: Fact) => boolean) => (bad(k) && bad(q) ? "Both exchanges" : bad(k) ? "Kalshi" : "Polymarket");
@@ -539,6 +550,7 @@ export function setAsideOf(p: PairIn, now: number): SetAside | null {
   } else if (cmp.verdict !== "same") {
     why = cmp.verdict === "differ" ? "rules differ" : "rules not comparable";
     reason = cmp.words;
+    if (p.points?.length && comparable(k, q, p.pays).verdict === "same") points = p.points.some((d) => d.kind === "pays") ? "pays" : "open";
   }
   if (!why) return null;
   return {
@@ -548,6 +560,7 @@ export function setAsideOf(p: PairIn, now: number): SetAside | null {
     name: fullName(k.event, k.outcome),
     why,
     reason,
+    ...(points ? { points } : {}),
     pairAfterFees: pair,
     kalshi: { yes: ky?.cost ?? null, no: kn?.cost ?? null, ageMin: ageMinutes(k.seenAt, now), url: k.url },
     polymarket: { yes: py?.cost ?? null, no: pn?.cost ?? null, ageMin: ageMinutes(q.seenAt, now), url: q.url },
@@ -581,6 +594,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
   const sameBet = new Map<string, Fact>(); // venue|id -> the same bet on the other venue
   const canon = new Map<string, string>(); // venue|id -> the merge key of its pair
   const badPair = new Set<string>(); // listings whose pair was set aside
+  const cmpOf = new Map<string, Comparable>(); // venue|id -> the rule check of its pair
   // One heading for a question listed on both exchanges: Kalshi's event stands for the pair.
   const headOf = new Map<string, { key: string; title: string }>();
   const head = (f: Fact) => headOf.get(fk(f.venue, f.id));
@@ -595,9 +609,11 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
     if (aside) {
       if (raw != null && raw > 0.001) rawUnderDollar += 1;
       setAside.push(aside);
-      badPair.add(fk(k.venue, k.id));
-      badPair.add(fk(q.venue, q.id));
-      continue;
+      if (!aside.points) {
+        badPair.add(fk(k.venue, k.id));
+        badPair.add(fk(q.venue, q.id));
+        continue;
+      }
     }
     sameBet.set(fk(k.venue, k.id), q);
     sameBet.set(fk(q.venue, q.id), k);
@@ -606,7 +622,9 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
     const pairHead = { key: fk(k.venue, k.eventId || k.id), title: k.event };
     headOf.set(fk(k.venue, k.id), pairHead);
     headOf.set(fk(q.venue, q.id), pairHead);
-    const cmp = comparable(k, q, p.pays);
+    const cmp = comparable(k, q, p.pays, p.points);
+    cmpOf.set(fk(k.venue, k.id), cmp);
+    cmpOf.set(fk(q.venue, q.id), cmp);
     const rules = [ruleSide(k), ruleSide(q)];
     const allow = noise(k) + noise(q);
     const age = older(ageMinutes(k.seenAt, now), ageMinutes(q.seenAt, now));
@@ -620,7 +638,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
       .filter((w): w is [Leg, Leg] => !!w[0] && !!w[1])
       .map(([y, n]) => ({ y, n, left: 1 - (y.cost + n.cost) }))
       .sort((a, b) => b.left - a.left);
-    const best = ways[0];
+    const best = aside ? undefined : ways[0];
     if (best && best.left > 0.001) {
       rawUnderDollar += 1;
       if (best.left > allow) {
@@ -651,6 +669,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
       } else belowNoise += 1;
     }
     // Saving: the same side cheaper on one venue after both fees.
+    if (aside?.points === "pays") continue;
     for (const side of ["yes", "no"] as const) {
       const a = legOf(k, side, now);
       const b = legOf(q, side, now);
@@ -676,7 +695,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
         reason: {
           type: "price-saving",
           label: REASON_LABEL["price-saving"],
-          sentence: `${sideName(side, f.event, f.outcome)} costs ${cents(cheap.cost)} with the fee on ${VENUE[cheap.venue]} against ${cents(dear.cost)} on ${VENUE[dear.venue]}: ${cents(saving)} less for the same contract (${sizeWords(cheap)}). A saving on a bet you already want, not an edge: it says nothing about whether ${side === "yes" ? "Yes" : "No"} is right.`,
+          sentence: `${sideName(side, f.event, f.outcome)} costs ${cents(cheap.cost)} with the fee on ${VENUE[cheap.venue]} against ${cents(dear.cost)} on ${VENUE[dear.venue]}: ${cents(saving)} less for ${aside ? "what reads as the same question" : "the same contract"} (${sizeWords(cheap)}). A saving on a bet you already want, not an edge: it says nothing about whether ${side === "yes" ? "Yes" : "No"} is right.`,
         },
         wrongIf: "It is wrong if the two listings are not the same contract after all (read both rules), or the cheaper quote is gone by the time you look.",
         rules,
@@ -791,7 +810,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
         },
         wrongIf: `It is wrong if the outside ${view.n === 1 ? "source is" : "sources are"} off and the market is right: whether such a gap says anything the price does not is exactly what its test measures, and it has not been judged. ${view.change}`,
         rules: there && sameBet.has(fk(f.venue, f.id)) ? [ruleSide(f.venue === "kalshi" ? f : there), ruleSide(f.venue === "kalshi" ? there : f)] : [ruleSide(f)],
-        comparable: there ? comparable(f.venue === "kalshi" ? f : there, f.venue === "kalshi" ? there : f) : null,
+        comparable: there ? cmpOf.get(fk(f.venue, f.id)) ?? null : null,
       });
     }
   }
@@ -839,7 +858,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
       },
       wrongIf: `It is wrong if the reference is off by more than its own range (the true chance of ${r.side === "yes" ? "Yes" : "No"} under ${pctOf(r.cost)}), or the quote has moved since it was read.`,
       rules: f ? (there ? [ruleSide(venue === "kalshi" ? f : there), ruleSide(venue === "kalshi" ? there : f)] : [ruleSide(f)]) : [],
-      comparable: f && there ? comparable(venue === "kalshi" ? f : there, venue === "kalshi" ? there : f) : null,
+      comparable: f && there ? cmpOf.get(fk(venue, r.id)) ?? null : null,
     });
   }
 

@@ -261,7 +261,7 @@ function MarketDetail({ row }: { row: BoardRowOut }) {
       <div className="rounded-lg bg-surface-2/60 px-3 py-2 text-sm">
         {row.other ? (
           <>
-            {row.pairKind === "pays" ? "A similar bet, not the same one, on" : row.pairKind === "rules" || !row.pairDiff ? "Matched question on" : "Same bet on"} {VENUE[row.other.venue]}: <span className="font-mono">{chanceOf(row.other.price)}</span> ({buyWords(row.other.bid, row.other.ask)}, stored {et(row.other.seenAt)}). <RealCostText quote={row.other} lead="Really costs " />. {row.pairKind === "pays" ? "The two prices are not set against each other." : notCompared(pairLegs(row, row.other), Date.now()) ?? <>Gap <span className="font-mono">{pts(row.other.gap)}</span>; holding both sides at the asks ({row.other.way ?? "–"}) {row.other.afterFees == null ? "–" : row.other.afterFees > 0 ? <>pays <span className="font-mono text-up">{cents(row.other.afterFees, 1)}</span> a pair after fees</> : <>costs <span className="font-mono">{cents(-row.other.afterFees, 1)}</span> a pair more than it pays, after fees</>}.</>} <PairRules diff={row.pairDiff} kind={row.pairKind} />
+            {row.pairKind === "pays" ? "A similar bet, not the same one, on" : row.pairKind === "rules" || row.pairKind === "open" || !row.pairDiff ? "Matched question on" : "Same bet on"} {VENUE[row.other.venue]}: <span className="font-mono">{chanceOf(row.other.price)}</span> ({buyWords(row.other.bid, row.other.ask)}, stored {et(row.other.seenAt)}). <RealCostText quote={row.other} lead="Really costs " />. {row.pairKind === "pays" ? "The two prices are not set against each other." : notCompared(pairLegs(row, row.other), Date.now()) ?? <>Gap <span className="font-mono">{pts(row.other.gap)}</span>; holding both sides at the asks ({row.other.way ?? "–"}) {row.other.afterFees == null ? "–" : row.other.afterFees > 0 ? <>pays <span className="font-mono text-up">{cents(row.other.afterFees, 1)}</span> a pair after fees</> : <>costs <span className="font-mono">{cents(-row.other.afterFees, 1)}</span> a pair more than it pays, after fees</>}.</>} <PairRules diff={row.pairDiff} kind={row.pairKind} />
             {row.other.url ? <a href={row.other.url} target="_blank" rel="noreferrer" className="ml-1 text-primary underline">Open ↗</a> : null}
           </>
         ) : (
@@ -449,7 +449,7 @@ export function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; o
                 <BetMoodChip mood={row.mood} />
                 {row.openInterest != null && row.venue === "kalshi" ? <span>· {count(row.openInterest)} open</span> : null}
                 {row.other && row.pairKind !== "pays" ? <PairGap row={row} other={row.other} /> : null}
-                {row.pairDiff?.length && row.pairKind !== "close" ? <span className="text-warn" title={row.pairDiff.join(" ")}>· {row.pairKind === "pays" ? `not the same bet on ${VENUE[row.other?.venue ?? ""] ?? "the other exchange"}` : "their rules differ"}</span> : null}
+                {row.pairDiff?.length && row.pairKind !== "close" && row.pairKind !== "open" ? <span className="text-warn" title={row.pairDiff.join(" ")}>· {row.pairKind === "pays" ? `not the same bet on ${VENUE[row.other?.venue ?? ""] ?? "the other exchange"}` : "their rules differ"}</span> : null}
                 <RuleMark clash={row.clash} />
               </>
             }

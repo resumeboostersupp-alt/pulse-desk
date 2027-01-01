@@ -420,3 +420,24 @@ test("kpm2: the kept picture is served without a set its rule no longer proves o
   assert.match(seen.header.line, /^1 true lock-in;/);
   assert.equal(part.rows.length, 3, "the stored list is not changed");
 });
+
+test("kpm192: a pair with a point left open is no lock-in, and every row about one listing keeps its place, price and amount", () => {
+  const k = { id: "K1", eventId: "E1", bid: 0.38, ask: 0.4, price: 0.39 }, p = { id: "P1", bid: 0.5, ask: 0.52, price: 0.51 };
+  const outside = [{ venue: "kalshi" as const, eventId: "E1", read: { state: "same" as const, rows: [sameRow("polymarket", "exchange", "K1", 0.51), sameRow("fed", "reference", "K1", 0.7)] } }];
+  const open = [{ kind: "open" as const, point: "shared" as const, words: "Neither rule we hold says what happens with a shared or tied win." }];
+  const apart = [{ kind: "pays" as const, point: "office" as const, words: "Kalshi pays on winning the vote, Polymarket on taking office." }, ...open];
+  const list = (points?: typeof open | typeof apart) => buildBestBets(input({ pairs: [{ ...pair("one", k, p), ...(points ? { points } : {}) }], outside, flags: [flag({ id: "K1", eventId: "E1" })] }), NOW);
+  const before = list(), said = list(open), two = list(apart);
+  const single = (x: ReturnType<typeof list>) => x.rows.filter((r) => r.reason.type === "outside-view" || r.reason.type === "model-flag").map(({ rank: _r, comparable: _c, also: _a, ...r }) => r);
+  assert.ok(single(before).length > 0);
+  assert.deepEqual(single(said), single(before));
+  assert.deepEqual(single(two), single(before));
+  assert.deepEqual([before.header.lockIns, said.header.lockIns, two.header.lockIns], [1, 0, 0]);
+  const saving = (x: ReturnType<typeof list>) => x.rows.filter((r) => [r.reason, ...r.also].some((a) => a.type === "price-saving")).length;
+  assert.ok(saving(said) > 0 && saving(said) === saving(before), "a saving stays where nothing says the two are different bets");
+  assert.equal(saving(two), 0);
+  assert.deepEqual([said.setAside[0].why, said.setAside[0].points, two.setAside[0].why, two.setAside[0].points], ["rules not comparable", "open", "rules differ", "pays"]);
+  assert.match(said.setAside[0].reason, /^Cannot be shown to be the same bet\. Neither rule we hold says what happens with a shared or tied win\.$/);
+  for (const r of said.rows) assert.doesNotMatch(r.comparable?.words ?? "", /^Same bet/);
+  assert.equal(two.setAside[0].reason, "Not the same bet. Kalshi pays on winning the vote, Polymarket on taking office.");
+});
