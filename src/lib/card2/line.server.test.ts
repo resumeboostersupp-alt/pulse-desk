@@ -165,3 +165,24 @@ test("a refusal: these reads stop for a day, also in a new process, and the host
   status = 200;
   assert.equal((await read.readLines(sql, NOW + DAY + MIN)).note, "nothing is due", "a day later it looks again");
 });
+
+test("kpm186: the games whose odds are read soon are kept for the next gap check, 15 to 110 minutes before the start, and its answer gives a size", async () => {
+  const places = await import("../kpm186/places.server.ts"), sql = await ready(), names = async () => (await places.gamePlacesStatus(sql, NOW)).names.odds;
+  await cards.makeLineCards(sql, NOW);
+  assert.equal(await names(), null, "off: nothing is kept");
+  await places.setGamePlaces(sql, true);
+  await cards.makeLineCards(sql, NOW);
+  assert.deepEqual(await names(), { minutesOld: 0, kalshi: 2, polymarket: 1, aCardButForSizeOrAge: 0 });
+  assert.deepEqual([(await places.openGamePlaces(sql, NOW))?.wanted, await places.openGamePlaces(sql, START - 14 * MIN), await places.openGamePlaces(sql, NOW + 2 * HOUR)], [{ kalshi: 2, polymarket: 1 }, null, null]);
+  // Only Polymarket's bet is left, and its listing has no size: no card, until the check's answer brings one.
+  await sql.query("delete from bets where venue = 'kalshi'");
+  await sql.query("update bets set bid_size = null, ask_size = null");
+  await read.readLines(sql, NOW);
+  const run = async () => (await cards.makeLineCards(sql, NOW + MIN, { dry: true })).counts!, a = await run(), p = (await places.openGamePlaces(sql, NOW))!;
+  p.fill("polymarket", ["1"]);
+  p.hear("polymarket", "501", { bid: 0.45, ask: 0.46, bidSize: 900, askSize: 800 });
+  for (const q of Object.values(p.quotes)) q.at = iso(NOW - MIN);
+  await places.keepAnswers(sql, p, NOW);
+  const b = await run();
+  assert.deepEqual([a.checked, a.none.thin ?? 0, b.checked, b.none.thin ?? 0], [1, 1, 1, 0]);
+});
