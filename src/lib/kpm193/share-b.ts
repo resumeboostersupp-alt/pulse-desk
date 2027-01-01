@@ -9,10 +9,12 @@ export function shareB(rows: readonly ShareRow[]): { w: number | null; se: numbe
   const z = rows.map((r) => (r.p - r.early) / count[r.unit]), x = rows.map((r) => r.p - r.late), y = rows.map((r) => Number(r.yes) - r.late);
   let zx = 0, zy = 0;
   for (let i = 0; i < rows.length; i++) { zx += z[i] * x[i]; zy += z[i] * y[i]; }
-  const days = Object.groupBy(rows.map((_, i) => i), (i) => rows[i].day), g = Object.keys(days).length, units = Object.keys(count).length;
+  const days: Record<string, number[]> = {};
+  rows.forEach((r, i) => (days[r.day] ??= []).push(i));
+  const g = Object.keys(days).length, units = Object.keys(count).length;
   if (!(zx > 0)) return { w: null, se: null, units, days: g };
   const w = zy / zx, left = rows.map((_, i) => z[i] * (y[i] - w * x[i]));
   let meat = 0;
-  for (const list of Object.values(days)) for (const i of list!) for (const j of list!) meat += left[i] * left[j];
+  for (const list of Object.values(days)) for (const i of list) for (const j of list) meat += left[i] * left[j];
   return { w, se: g < 2 || !(meat > 0) ? null : Math.sqrt((meat * g) / (g - 1)) / zx, units, days: g };
 }
