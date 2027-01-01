@@ -23127,6 +23127,43 @@
       "multipleTesting": "No tested part.",
       "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-kpm188-grading-places' (descriptive record).",
       "entered": "2027-01-01 (UTC) by the kpm188 builder, alone in its commit."
+    },
+    {
+      "id": "2027-01-01-kpm189-cents-missing",
+      "registered": "2027-01-01",
+      "registeredAt": "2027-01-01T06:43Z",
+      "family": "kpm189-2027-01-01",
+      "strategyMap": "rule",
+      "planItem": "Round kpm189: how many cents too dear the bets are that get no card, and which part of it is our chance against the price. Entered alone in its commit with its test-ledger row, before the code and before any such figure was seen.",
+      "describes": "DESCRIPTIVE, no pass or fail. For each bet with a chance of ours that a card step looks at, the cents missing for a card, split into five parts, added up by kind, exchange and day. No rule for a card, no limit, range, fee, room, age, size, bar or judge date changes, and no kind of bet is opened.",
+      "split": {
+        "side": "The side with the most room at the near end of our range, as in 2026-12-31-kpm159-bet-card-rule.",
+        "missing": "Price to pay, plus the fee, plus the 2 cents the rule asks for, less the near end of our range. Above zero: too dear. Zero or less: the price is inside the limit.",
+        "parts": [
+          "half the gap between the buying and the selling price",
+          "the exchange's fee",
+          "the 2 cents the rule asks for",
+          "our safety range: our chance less the near end",
+          "less our lead: our chance less the middle of the price, on that side"
+        ],
+        "adds": "The four costs less the lead are the missing cents, exactly.",
+        "without": "Also counted: bets that would clear the costs if our range had no width at all. This only says where a narrower range would matter. It is no proposal to narrow one."
+      },
+      "which": "Bets the kind's own rule looks at in time, with a price on both sides at most 10 cents apart and a side priced from 2 to 95 cents. Apart: prices fresh enough for that kind's card, and older ones. What falls out before is counted by reason.",
+      "alsoFrom": "The same split once, on request, of chance and price as they stand side by side in the running records of hockey, coins, basketball and the new weather chance (score_chances, coin_chances, own_game_chances, weather_chances). The final scores in two of these tables are not read.",
+      "hockeyCauses": "For the last stored look at each bet before a start: our lead toward the home team by who played the day before, a thing our chance does not know. During a game: our lead by whether the score was the same when the price was read.",
+      "expected": "Written first. Hockey before the start: 8 to 11 cents missing, of which the range is 8, the room 2, the fee 1 to 2 and half the gap 1; our lead 2 to 4 cents. Coins with a fresh price: 6 to 9 missing, lead 2 to 3. So most of what is missing is our range and the costs, and the middle of our range lies near the middle of the price. Under 1 in 5 bets would clear the costs with no range at all. Hockey: a team that played the day before is priced 1 to 3 cents lower than we have it. During a game most of a large lead is an old price.",
+      "reading": "A small lead says that our chance knows little the price does not. A large one says that the two differ, not who is right. Nothing here is joined with how a bet or game ended.",
+      "priceAsInput": "None. No figure of this entry may be used to fit, move or narrow a chance of ours toward a price.",
+      "seenBefore": "Counts only, 1 January 2027, 06:30 UTC: 15 of 15 hockey bets before the start with a fresh price were too dear; of 26 stored looks on 31 December none was inside the limit at any age of the price; during the game 3 of 30 fresh ones were. No average, gap or lead was seen.",
+      "requests": "None. Stored rows only.",
+      "notAffected": "Every card, BUY, lean, board, chance, record, switch and judge.",
+      "storage": "One small stored value for each card step, 14 days, replaced at each run, under 300 kB in all. 0 MB a month. Sums and counts only.",
+      "lookahead": "None: each chance stands beside the price held at that moment.",
+      "kill": "Another split, another use of these figures, or a chance that learns from them needs an entry of its own.",
+      "multipleTesting": "No tested part.",
+      "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-kpm189-cents-missing' (descriptive record).",
+      "entered": "2027-01-01 (UTC) by the kpm189 builder, alone in its commit."
     }
   ]
 }
