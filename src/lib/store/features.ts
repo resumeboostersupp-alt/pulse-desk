@@ -31,7 +31,7 @@ const lagDays = (days: number, note: string) => ({ days, note });
 
 /** Every series the step and the backfill write, with its publication lag (the lag-rule for history). */
 export const STORE_SERIES: readonly SeriesSpec[] = [
-  ...[...SECTOR_FUNDS, ...COUNTRY_FUNDS, "SPY"].map((s): SeriesSpec => ({ seriesId: `yahoo:${s}:close-1d`, source: "Yahoo Finance", unit: "USD (adjusted close)", frequency: "1d", description: `${s} daily adjusted close`, publicationLag: lagDays(0, "known at the close"), readerId: "feature-store/yahoo" })),
+  ...[...SECTOR_FUNDS, ...COUNTRY_FUNDS, "SPY"].map((s): SeriesSpec => ({ seriesId: `yahoo:${s}:close-1d`, source: "Yahoo Finance", unit: "USD (splits taken out; payouts only in the days filled in from history)", frequency: "1d", description: `${s} daily close`, publicationLag: lagDays(0, "known at the close"), readerId: "feature-store/yahoo" })),
   ...FX_CURRENCIES.map((c): SeriesSpec => ({ seriesId: `yahoo:${c.pair}:close-1d`, source: "Yahoo Finance", unit: c.usdPerUnit ? "USD per unit" : "units per USD", frequency: "1d", description: `${c.ccy} spot against the US dollar, daily close`, publicationLag: lagDays(0, "known at the close"), readerId: "feature-store/yahoo" })),
   ...[...FX_CURRENCIES.map((c): string => c.bis), "US"].map((a): SeriesSpec => ({ seriesId: `bis:${a}:policy-rate-1d`, source: "BIS WS_CBPOL", unit: "% a year", frequency: "1d", description: `${a} central bank policy rate`, publicationLag: lagDays(7, "the BIS updates weekly; a rate is known on its decision day, a week is allowed for the file"), readerId: "market-wide/bis-cbpol" })),
   { seriesId: "ofr:fsi:level-1d", source: "OFR Financial Stress Index", unit: "index", frequency: "1d", description: "OFR Financial Stress Index, daily", publicationLag: lagDays(1, "published the next business day"), readerId: "market-wide/ofr-fsi" },
@@ -47,7 +47,7 @@ export type FeatureSpec = { id: string; signal: string; entity: string; frequenc
 
 /** The feature catalog: what each feature is, its universe and its inputs (the coverage report lists these). */
 export const FEATURES: readonly FeatureSpec[] = [
-  { id: "sector-mom-12-1", signal: "sig-02", entity: "each SPDR sector fund", frequency: "1mo", inputs: "month-end adjusted closes", lag: "ranked at month-end t on closes t-12..t-1 (month t skipped)" },
+  { id: "sector-mom-12-1", signal: "sig-02", entity: "each SPDR sector fund", frequency: "1mo", inputs: "month-end closes (payouts only in the days filled in from history)", lag: "ranked at month-end t on closes t-12..t-1 (month t skipped)" },
   { id: "sector-top3", signal: "sig-02", entity: "each SPDR sector fund", frequency: "1mo", inputs: "sector-mom-12-1", lag: "1 when in the top 3 of the funds listed with 12 month-ends" },
   { id: "coin-mom-28", signal: "sig-03", entity: "each coin in the top 20 by 30-day dollar volume", frequency: "1d", inputs: "daily closes", lag: "28-day return to the UTC day's close" },
   { id: "coin-dvol-30", signal: "sig-03", entity: "each coin", frequency: "1d", inputs: "daily dollar volume", lag: "mean of the last 30 days kept" },
@@ -60,7 +60,7 @@ export const FEATURES: readonly FeatureSpec[] = [
   { id: "fx-carry-side", signal: "sig-17", entity: "each of 9 currencies", frequency: "1mo", inputs: "fx-rate-gap", lag: "+1 top 3, -1 bottom 3, 0 else" },
   { id: "hedging-pressure-pct-156", signal: "sig-19", entity: "each CFTC commodity market", frequency: "1w", inputs: "producer/merchant net and open interest, weekly", lag: "report Tuesday, known Friday 15:30 ET; percentile of -(net / OI) in its own last 156 weeks" },
   { id: "fsi-z-260", signal: "sig-21", entity: "market", frequency: "1d", inputs: "OFR FSI daily", lag: "z against the trailing 260 readings (known the next business day)" },
-  { id: "country-valmom", signal: "sig-25", entity: "each single-country fund", frequency: "1mo", inputs: "month-end adjusted closes", lag: "mean of the 12-1 momentum rank and the 60-month reversal rank (0 to 1)" },
+  { id: "country-valmom", signal: "sig-25", entity: "each single-country fund", frequency: "1mo", inputs: "month-end closes (payouts only in the days filled in from history)", lag: "mean of the 12-1 momentum rank and the 60-month reversal rank (0 to 1)" },
   { id: "country-top5", signal: "sig-25", entity: "each single-country fund", frequency: "1mo", inputs: "country-valmom", lag: "1 when in the top 5 of funds with 60 month-ends" },
 ];
 

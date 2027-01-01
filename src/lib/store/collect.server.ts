@@ -12,6 +12,7 @@
 // Then the day's features (features.ts) are computed from the store as known now and written to features_daily.
 // History comes from scripts/jobs-backfill-store.mjs (GitHub Actions runner), not from this step.
 import type { Sql } from "../db.ts";
+import { dayIn } from "../data-quality.ts";
 import { politeFetch } from "../polite-fetch.ts";
 import { FEED_UA } from "../feed-cache.server.ts";
 import { monthEnds, type Reading } from "./pit.ts";
@@ -111,10 +112,13 @@ async function getJson(url: string, deps: CollectDeps, timeoutMs = 12_000): Prom
   return res.json();
 }
 
-/** Yahoo spark answer to symbol -> [[day, close]] (exchange-local day via the timestamp's UTC date, as sparkSeries). */
+/**
+ * Yahoo spark answer to symbol -> [[day, close]]. The day is the one in the answer's own zone: a currency's day starts at
+ * midnight in London, which from March to October is 23:00 UTC of the day before (read1).
+ */
 export function parseSparkDaily(json: unknown): Map<string, Array<[string, number]>> {
   const out = new Map<string, Array<[string, number]>>();
-  const res = (json as { spark?: { result?: Array<{ symbol?: string; response?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ close?: Array<number | null> }>; adjclose?: Array<{ adjclose?: Array<number | null> }> } }> }> } })?.spark?.result ?? [];
+  const res = (json as { spark?: { result?: Array<{ symbol?: string; response?: Array<{ meta?: { exchangeTimezoneName?: string }; timestamp?: number[]; indicators?: { quote?: Array<{ close?: Array<number | null> }>; adjclose?: Array<{ adjclose?: Array<number | null> }> } }> }> } })?.spark?.result ?? [];
   for (const row of res) {
     const r = row.response?.[0];
     const ts = r?.timestamp ?? [];
@@ -123,7 +127,7 @@ export function parseSparkDaily(json: unknown): Map<string, Array<[string, numbe
     ts.forEach((t, i) => {
       const c = cl[i];
       if (c == null || !Number.isFinite(c) || !(c > 0)) return;
-      const d = new Date(t * 1000).toISOString().slice(0, 10);
+      const d = dayIn(t * 1000, r?.meta?.exchangeTimezoneName ?? "UTC");
       if (rows.length && rows[rows.length - 1][0] === d) rows[rows.length - 1][1] = c;
       else rows.push([d, c]);
     });
