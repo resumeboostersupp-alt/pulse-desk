@@ -9,6 +9,8 @@ import { sent7Judged } from "./judged-results.ts";
 export const WINDOW_DAYS = 30, WEEK_DAYS = 7, TITLES_MAX = 8;
 export type Subject = {
   id: string; name: string;
+  /** The bank behind a currency; a subject without one is counted by what a title names. */
+  from?: string;
   /** Whose price gives the move before: a listed fund, or a stored series (turned over where it counts units to the dollar). */
   fund?: string; series?: string; over?: true; priceOf: string;
   /** The subject a title names by the site's matcher; currencies go by the bank instead. */
@@ -18,13 +20,13 @@ export type Subject = {
 };
 const fx = (pair: string) => `yahoo:${pair}:close-1d`;
 export const SUBJECTS: readonly Subject[] = [
-  { id: "dollar", name: "the US dollar", fund: "UUP", priceOf: "The dollar", at: ["USD"] },
-  { id: "euro", name: "the euro", series: fx("EURUSD=X"), priceOf: "The euro", at: ["EUR", "6E=F"] },
-  { id: "yen", name: "the Japanese yen", series: fx("JPY=X"), over: true, priceOf: "The yen", at: ["JPY", "6J=F"] },
-  { id: "pound", name: "the British pound", series: fx("GBPUSD=X"), priceOf: "The pound", at: ["GBP", "6B=F"] },
-  { id: "franc", name: "the Swiss franc", series: fx("CHF=X"), over: true, priceOf: "The franc", at: ["CHF", "6S=F"] },
-  { id: "cad", name: "the Canadian dollar", series: fx("CAD=X"), over: true, priceOf: "The Canadian dollar", at: ["CAD", "6C=F"] },
-  { id: "aud", name: "the Australian dollar", series: fx("AUDUSD=X"), priceOf: "The Australian dollar", at: ["AUD", "6A=F"] },
+  { id: "dollar", from: "the Federal Reserve", name: "the US dollar", fund: "UUP", priceOf: "The dollar", at: ["USD"] },
+  { id: "euro", from: "the euro area's central banks", name: "the euro", series: fx("EURUSD=X"), priceOf: "The euro", at: ["EUR", "6E=F"] },
+  { id: "yen", from: "the Bank of Japan", name: "the Japanese yen", series: fx("JPY=X"), over: true, priceOf: "The yen", at: ["JPY", "6J=F"] },
+  { id: "pound", from: "the Bank of England", name: "the British pound", series: fx("GBPUSD=X"), priceOf: "The pound", at: ["GBP", "6B=F"] },
+  { id: "franc", from: "the Swiss National Bank", name: "the Swiss franc", series: fx("CHF=X"), over: true, priceOf: "The franc", at: ["CHF", "6S=F"] },
+  { id: "cad", from: "the Bank of Canada", name: "the Canadian dollar", series: fx("CAD=X"), over: true, priceOf: "The Canadian dollar", at: ["CAD", "6C=F"] },
+  { id: "aud", from: "the Reserve Bank of Australia", name: "the Australian dollar", series: fx("AUDUSD=X"), priceOf: "The Australian dollar", at: ["AUD", "6A=F"] },
   { id: "stocks", name: "US stocks", fund: "SPY", priceOf: "US stocks", named: "index:ES=F", at: ["ES=F"] },
   { id: "gold", name: "gold", fund: "GLD", priceOf: "Gold", named: "commodity:GC=F", at: ["GC=F"] },
   { id: "silver", name: "silver", fund: "SLV", priceOf: "Silver", named: "commodity:SI=F", at: ["SI=F"] },
@@ -37,7 +39,6 @@ export const SUBJECTS: readonly Subject[] = [
   { id: "bitcoin", name: "Bitcoin", series: fx("BTC-USD"), priceOf: "Bitcoin", named: "coin:BTC", at: ["BTC-USD"] },
   { id: "ether", name: "Ether", series: fx("ETH-USD"), priceOf: "Ether", named: "coin:ETH", at: ["ETH-USD"] },
 ];
-const CURRENCIES = new Set(["dollar", "euro", "yen", "pound", "franc", "cad", "aud"]);
 
 export type SaidPiece = { title: string; link: string; day: string; who: string };
 export type SaidLine = { id: string; name: string; at: readonly string[]; said: string; by: string; before: string; n30: number; n7: number; newest: string; titles: SaidPiece[] };
@@ -72,7 +73,7 @@ export function saidLines(rows: readonly Piece[], named: (title: string) => read
     const last = n7 === xs.length ? "all in the last 7" : n7 ? `${n7} of them in the last 7` : "none of them in the last 7";
     return [{
       id: s.id, name: s.name, at: s.at, n30: xs.length, n7, newest,
-      said: `${CURRENCIES.has(s.id) ? `From the banks that set interest rates for ${s.name}` : `Central banks on ${s.name}`}: ${pieces(xs.length)} in the last 30 days, ${last}.`,
+      said: `${s.name[0]!.toUpperCase()}${s.name.slice(1)}: ${pieces(xs.length)} from ${s.from ?? "central banks"} in the last 30 days, ${last}.`,
       by: `${banks.slice(0, 4).map(([w, n]) => `${w} (${n})`).join("; ")}${rest > 0 ? `; ${rest} more` : ""}`,
       before: moveSaid(s.priceOf, moveBefore(upright(closes(s), s.over), newest), `the four weeks to ${daySaid(newest)}, the day of the newest piece`),
       titles: xs.slice(0, TITLES_MAX).map(({ title, link, day, who: w }) => ({ title, link, day, who: w })),
@@ -103,8 +104,8 @@ export function managersLine(sector: Sector, r: Reading | null, euro: readonly D
   return {
     id: sector, step,
     said: step === "usual" ? `${WHO[sector]} are about as hopeful as usual.` : `${WHO[sector]} are ${step} hopeful than usual.`,
-    how: `Their answers on how business is going, put together, stood ${low ? "lower" : "higher"} than in ${low ? 100 - n : n} of 100 months of the past ten years.`,
-    before: `${moveSaid("The euro", moveBefore(euro, r.date), `the four weeks to the end of ${month}`)} We have not yet counted how much of this reading is only the price move.`,
+    how: `Their answers on how business is going, put together, were ${low ? "less" : "more"} hopeful than in ${low ? 100 - n : n}% of the months of the past ten years. We call only the top and the bottom tenth unusual.`,
+    before: `${moveSaid("The euro", moveBefore(euro, r.date), `the four weeks to the end of ${month}`)} Answers can partly follow prices that have already moved; we have not yet counted how much.`,
     age: ended < 1 ? `Asked in ${month}` : `Asked in ${month}, which ended ${ended === 1 ? "1 day" : `${ended} days`} ago`,
   };
 }
@@ -112,9 +113,9 @@ export function managersLine(sector: Sector, r: Reading | null, euro: readonly D
 // ------------------------------------------------------------------ the words around the lines
 
 export const TITLE = "What central banks said, currency by currency";
-export const NO_SIGNAL = "This is not a reason to buy or sell. We have not tested whether what is said here goes with a later price.";
+export const NO_SIGNAL = "This is not a reason to buy or sell. We have not tested whether prices move in any set way after such words.";
 const toned = sent7Judged.tone.all.n;
 export const NO_TONE = `We do not say whether a piece sounds worried or hopeful. Our word rules gave a tone to only ${toned} of ${sent7Judged.judged} titles we checked, and a title mostly says only what a piece is on. So here are the titles themselves.`;
-export const COUNTED = "Each speech or article counts once, on the day it was given. Speeches from the Bank for International Settlements reach us one day to three weeks late, so the last days are not complete.";
-export const CREDIT = "Speeches: Bank for International Settlements and Federal Reserve Board. Articles: Federal Reserve Bank of New York (Liberty Street Economics), Federal Reserve Board (FEDS Notes), European Central Bank. Titles are theirs, unchanged. Prices of gold, oil, crops and the dollar are those of a fund that follows them.";
+export const COUNTED = "Each speech or article counts once, on the day it was given. Most speeches come from the collection of the Bank for International Settlements, which lists them between 1 and 21 days late, so the last days are not complete.";
+export const CREDIT = "Speeches: Bank for International Settlements, Federal Reserve Board and European Central Bank. Articles: Federal Reserve Bank of New York (Liberty Street Economics), Federal Reserve Board (FEDS Notes), European Central Bank. Titles are theirs, without the speaker's name. For US stocks, the dollar, metals, energy and crops, the price move is that of a fund that follows them.";
 export const MANAGERS_CREDIT = "Managers: European Commission, business and consumer surveys, through Eurostat (CC BY 4.0); the place among earlier months is our own sum.";

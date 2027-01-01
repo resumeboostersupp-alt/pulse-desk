@@ -59,5 +59,7 @@ export function onePiece<T extends Piece>(rows: readonly T[]): { pieces: T[]; do
   }
   return { pieces, doubles: rows.length - pieces.length };
 }
+/** The ECB's feed writes "First Last: Title" for a speech or an interview; the name goes, the title stays. */
+export const withoutSpeaker = (title: string): string => title.replace(/^\p{Lu}[\p{L}.'’-]+(?: (?:de|di|von|van|der|\p{Lu}[\p{L}.'’-]*)){1,4}: (?=\S)/u, "");
 /** The ECB's own press feed also carries letters and releases; only what somebody said or wrote counts, known by its address. */
 export const ecbSaid = (link: string): boolean => /^https:\/\/www\.ecb\.europa\.eu\/+press\/(?:key|inter|blog)\//.test(link);

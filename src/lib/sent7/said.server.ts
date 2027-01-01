@@ -7,7 +7,7 @@ import type { DayValue } from "../sent4/rule.ts";
 import { readSeries } from "../store/pit.server.ts";
 import { makeMatcher, subjectsOf } from "../voices/match.ts";
 import { managersLine, saidLines, SUBJECTS, WINDOW_DAYS, type Counted, type ManagersLine } from "./lines.ts";
-import { ecbSaid, SAME_WITHIN_DAYS, type Piece } from "./pieces.ts";
+import { ecbSaid, SAME_WITHIN_DAYS, withoutSpeaker, type Piece } from "./pieces.ts";
 
 const DAY = 86_400_000;
 /** A fund whose price jumped this much in one day most likely split its shares: no move is given over it (as sent4). */
@@ -19,7 +19,7 @@ export async function readPieces(sql: Sql, now: number): Promise<Piece[]> {
   const from = new Date(now - (WINDOW_DAYS + SAME_WITHIN_DAYS) * DAY).toISOString().slice(0, 10);
   const kept = await sql<{ source: string; who: string; day: string; title: string; link: string }>`select source, who, day::text as day, title, link from bank_speeches where day >= ${from}::date`;
   const press = await sql<{ title: string; url: string; day: unknown }>`select title, url, coalesce(published, fetched) as day from news_items where source = 'ecb-press' and coalesce(published, fetched) >= ${from}::timestamptz`;
-  return [...kept, ...press.filter((r) => ecbSaid(r.url)).map((r) => ({ source: "ecb-press", who: "European Central Bank", day: dayOf(r.day), title: r.title, link: r.url }))];
+  return [...kept, ...press.filter((r) => ecbSaid(r.url)).map((r) => ({ source: "ecb-press", who: "European Central Bank", day: dayOf(r.day), title: withoutSpeaker(r.title), link: r.url }))];
 }
 async function readCloses(sql: Sql, now: number): Promise<Map<string, DayValue[]>> {
   const out = new Map<string, DayValue[]>(), from = new Date(now - 110 * DAY).toISOString().slice(0, 10), at = new Date(now).toISOString();
