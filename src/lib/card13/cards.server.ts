@@ -16,6 +16,7 @@ import { closedCard, type SoFar } from "../kpm157/words.ts";
 import { chooseWx, wxDiffer, wxIn, wxLater } from "./cards.ts";
 import { LIVE, WX_CARDS_ID, WX_JUDGE } from "./ids.ts";
 import { recordSwitch, windowOf, type Now } from "./live.server.ts";
+import { countCents } from "../kpm189/cents.server.ts";
 import { whyNoWx } from "./words.ts";
 
 export const CARDS_SWITCH = "card13-weather-cards-switch", PICTURE_KEY = "card13-weather-cards";
@@ -47,6 +48,7 @@ export async function makeWxCards(sql: Sql, r: Now, opts: { dry?: boolean } = {}
   const had = table ? await shownBefore(sql, now, "weather") : [], { cards: made, none, make } = chooseWx(list, had, now, buys ?? new Set());
   const counts: WxCounts = { at: iso(now), day: r.day, open: r.open, cities: r.cities.length, citiesWithChance: r.cities.filter((x) => !x.why).length, checked: list.length, cards: made.length, none, boardBuys: buys ? all.filter((x) => buys.has(`${x.venue}|${x.id}`)).length : 0, written: 0, notWritten: 0, programsDiffer: wxDiffer(made), note: buys ? "" : "the BUYs on the boards could not be read, so no card is made" };
   if (opts.dry) return { ok: true, on, counts };
+  await countCents(sql, "weather", list, make, now);
   const w = await writeShown(sql, made.map((x) => cardRow(x, closedCard(x))), now, LIVE.cardRowsPerDay, "weather");
   counts.written = w.added.get("card") ?? 0;
   counts.notWritten = w.left;

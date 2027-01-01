@@ -132,6 +132,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=grading-places[-on|-off]       kpm188: the empty places of the grading job's last Kalshi request read the same bets two to three
 //                                                 minutes before the cards (game-places must be on too); coin-reason-on|-off: a coin bet nobody offers on
 //                                                 both sides is counted as that. The switches, the last run and the age of prices as counts. Database window only.
+//   /api/jobs?mode=cents-missing                 kpm189: how many cents the bets with a chance of ours lack for a card, split into the gap between the
+//                                                 prices, the fee, the rule's room, our range and our lead over the price. Means and counts, no switch. Database window only.
 //   /api/jobs?mode=card-twins                    card12: how many open game bets are one bet on both exchanges, and how many cards had such a twin. Counts only, no switch.
 //   /api/jobs?mode=poly-spreads                  kpm184: how Polymarket writes its open game bets, whose point spread each is by its own rule, and how
 //                                                 many would have a chance of ours or a card. Counts only, no switch, used by nothing. Database window only.
@@ -1574,6 +1576,13 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, places] = await Promise.all([import("@/lib/db"), import("@/lib/kpm188/places.server")]), sql = await getSql();
             return Response.json(modeArg === "grading-places" ? await places.gradingPlacesStatus(sql) : modeArg.startsWith("coin-reason") ? await places.setCoinReason(sql, modeArg.endsWith("-on")) : await places.setGradingPlaces(sql, modeArg.endsWith("-on")), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "cents-missing") {
+            // kpm189: means and counts of stored rows. Nothing is written, no exchange is asked, no result is read.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { centsStatus }] = await Promise.all([import("@/lib/db"), import("@/lib/kpm189/cents.server")]);
+            return Response.json(await centsStatus(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "card-twins") {
             // card12: counts of stored rows, and the sentences that decide them. Nothing is written, no exchange is asked, no result is read.

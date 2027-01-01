@@ -19,6 +19,7 @@ import { besideLines, listedStart } from "./games.ts";
 import { eventsOf, markBuys } from "../card11/look.ts";
 import { LINE, LINE_CARDS_ID, LINE_JUDGE, READ } from "./ids.ts";
 import type { Name } from "../kpm186/places.ts";
+import { countCents } from "../kpm189/cents.server.ts";
 import { freshLines, openOf, openWinners, readStatus, readSwitchOn } from "./read.server.ts";
 import { easternDay } from "../sports-slate.ts";
 
@@ -76,6 +77,7 @@ export async function makeLineCards(sql: Sql, now = Date.now(), opts: { dry?: bo
   // kpm186: today's games of the leagues whose odds may be read; their chance is not known before that read.
   const near = new Set(dayOf(open, now).slice(0, READ.perDay).map((x) => x.league));
   await keepNames(sql, "odds", open.flatMap((b): Name[] => ((b.q.venue === "kalshi" || b.q.venue === "polymarket") && near.has(b.league) && b.start != null && b.start > now && easternDay(b.start) === today ? [[b.q.venue, b.q.id, b.start, 0, null]] : [])), null, now);
+  await countCents(sql, "odds", list, make, now);
   const w = await writeShown(sql, made.map((x) => cardRow(x, closedCard(x))), now, LINE.rowsPerDay, "lines");
   counts.written = w.added.get("card") ?? 0;
   counts.notWritten = w.left;
