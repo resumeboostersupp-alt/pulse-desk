@@ -19,7 +19,6 @@ export const CHANGELOG: Release[] = [
     date: "2027-01-01",
     title: "Where bets drop out before they become cards",
     changes: [
-      { kind: "feature", text: "Practice cards can now be checked for more hockey games, because we look up how many shares are for sale. Real money stays at $0. (Only once the switch is on.)" },
       { kind: "data", text: "We can now count, for each kind of bet, how many are listed and at which step the others fall out before a card." },
     ],
   },
