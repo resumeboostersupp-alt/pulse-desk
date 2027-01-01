@@ -6,6 +6,8 @@ import { GATE_PARAMS_HASH } from "../models7/params.ts";
 import type { MGame, Pos } from "../models7/props-model.ts";
 import { DECIDE_AT_SUPER_BOWL, DECIDE_EXTENDED, REGISTER_ID } from "../props-gate.ts";
 import { migratedDb } from "../test-pglite.ts";
+import { models8ExamCheck, type ExamCheckOpts } from "../props-exam/check.server.ts";
+import type { ExamUnit } from "../props-exam/exam.ts";
 import { DECISION_KEY, decidePropsGate } from "./gate-decision.server.ts";
 
 const dayOf = (w: number) => new Date(Date.UTC(2026, 8, 13 + 7 * (w - 1))).toISOString().slice(0, 10);
@@ -66,4 +68,25 @@ test("once decided it is kept once and given back unchanged", async () => {
   assert.equal(again.already, true);
   assert.deepEqual(again.stored, got);
   assert.equal(await kept(sql), 1);
+});
+
+test("audit36: playoff units, which no stored injury report or box score covers, keep the crowd's chance and do not hold the decision up", async () => {
+  const sql = await store(), now = DECIDE_AT_SUPER_BOWL;
+  for (const week of [19, 23])
+    await sql`insert into estimates (kind, subject, slot, due_at, quoted, detail, graded_at, hit, outcome) values ('props-gate', ${`p${week}`}, 'T-6h', now(), 0.45,
+      ${JSON.stringify({ game: `G${week}`, stat: "rush", season: 2026, week, phase: "exam", player: "KC RB1 Player", threshold: 40, kickoffDay: dayOf(week), t6: `${dayOf(week)}T11:00:00.000Z`, crowd: 0.45, wide: false })}::jsonb, now(), true, '{"result":"yes"}'::jsonb)`;
+  const built = async (o: ExamCheckOpts) => { let u: ExamUnit[] = []; await models8ExamCheck(sql, { ...o, take: (_, x) => { u = x; } }); return u.filter((x) => x.week > 18).map((x) => [x.state, x.stackedChance, x.laggedChance, x.shuffledChances]); };
+  const crowd = [["built", 0.45, 0.45, null], ["built", 0.45, 0.45, null]];
+  assert.deepEqual((await built(exam([13, 14]))).map((x) => x[0]), ["waiting", "waiting"], "before the decision they are counted as waiting, as before");
+  assert.deepEqual(await built({ ...exam([13, 14]), atDecision: true }), crowd);
+  const read = exam([13, 14, 19, 23]);
+  assert.deepEqual(await built({ ...read, examInjuries: { ...read.examInjuries, lists: { "19|KC": [{ name: "KC RB1 Player", status: "Out" }] } } }), crowd, "a report for those weeks would change no chance");
+  const out = await decidePropsGate(sql, { now, go: true, exam: exam([13, 14]) });
+  assert.deepEqual([out.ok, out.decided, out.examUnits], [true, false, 6]);
+});
+
+test("audit36: a regular week without its box scores refuses by name", async () => {
+  const sql = await store(), had = exam([13, 14]);
+  const out = await decidePropsGate(sql, { now: DECIDE_AT_SUPER_BOWL, go: true, exam: { ...had, season: { ...had.season, games: had.season.games.filter((g) => g.week !== 13) } } });
+  assert.match(String(out.refused), /no game of week 13/);
 });
