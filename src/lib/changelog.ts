@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "The same bet on two exchanges",
+    changes: [
+      { kind: "data", text: "We counted how often a practice card's bet is also sold, under the same rules, on the other exchange. So far it is none, so cards do not name a \"cheaper\" exchange. Two listings that look alike can end differently when a game is called off." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "Thirteen more tests get a final day",
     changes: [
       { kind: "data", text: "Thirteen more running tests, on news, stock readings, gas, rain, coins and commodities, now each get one final answer on a set day." },
