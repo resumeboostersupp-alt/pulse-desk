@@ -76,7 +76,7 @@ export function moreOf(c: Card, now: number, soFar: SoFar | null, mine: Practice
     { label: "How long your money is tied up", text: tied },
     { label: "A losing run is normal", text: wx ? `Say you make 50 bets like this one, and they do as well as the past ones. You should still expect about ${run} losses in a row at some point.` : `Say you make 50 bets like this one, and our number is right. You should still expect about ${run} losses in a row at some point.` },
     { label: "What would change our mind", text: coin ? coin.change : wx ? wx.change : nba ? nba.change : `A price above ${cents(c.limit)}${live ? ", or a new score" : ", or news about a player"}.` },
-    { label: "How we have done so far", text: soFar == null ? "No count yet." : coin ? coin.soFar(soFar) : wx ? wx.soFar(soFar) : nba ? nba.soFar(soFar) : line ? line.soFar(soFar) : `${soFar.cards} practice ${soFar.cards === 1 ? "card" : "cards"} on ${soFar.games} ${soFar.games === 1 ? "game" : "games"}; ${soFar.over} are over. How they ended is counted once, on ${dayWords("2027-07-01")}, so that nobody stops at a lucky moment.` },
+    { label: "How we have done so far", text: soFar == null ? "No count yet." : coin ? coin.soFar(soFar) : wx ? wx.soFar(soFar) : nba ? nba.soFar(soFar) : line ? line.soFar(soFar) : `${soFar.cards} practice ${soFar.cards === 1 ? "card" : "cards"} on ${soFar.games} ${soFar.games === 1 ? "game" : "games"}; ${soFar.over} ${soFar.over === 1 ? "is" : "are"} over. How they ended is counted once, on ${dayWords("2027-07-01")}, so that nobody stops at a lucky moment.` },
   ];
 }
 

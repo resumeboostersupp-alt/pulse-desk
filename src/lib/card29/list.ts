@@ -25,7 +25,7 @@ export const firstWords = (open: readonly Pick<Card, "state">[]): string => (ope
 const MIN = 60_000, EPS = 1e-9;
 const time = (x: string | null | undefined) => { const t = Date.parse(x ?? ""); return Number.isFinite(t) ? t : null; };
 export const isOpen = (c: Pick<Card, "state">) => c.state === "BET" || c.state === "PRACTICE ONLY";
-const judgeDay = (c: Card) => (c.coin ? COIN_JUDGE : isNba(c.kind) ? NBA_JUDGE : c.weather ? WX_JUDGE : c.line ? LINE_JUDGE : JUDGE).on;
+export const judgeDay = (c: Card) => (c.coin ? COIN_JUDGE : isNba(c.kind) ? NBA_JUDGE : c.weather ? WX_JUDGE : c.line ? LINE_JUDGE : JUDGE).on;
 export const WX_LATE = "Too late: this card was only for the evening before that day.";
 
 /** How far a device's clock is off, to be added to it; 0 where it is off by no more than the age of the picture explains. */

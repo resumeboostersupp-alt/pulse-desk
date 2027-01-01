@@ -171,6 +171,7 @@ export function chooseCards(list: readonly CardIn[], had: readonly Shown[], now:
   return { cards, none };
 }
 
+export const PICK_RIGHT = "The pick was right.", PICK_WRONG = "The pick was wrong.";
 /**
  * A card shown before, as it stands now. `fresh`: what the same question gives now. `resultOn`: the day other running tests
  * let go of the contract. `won`: the stored result, or null; it is looked at only once that day has come and our own judge has read.
@@ -180,7 +181,7 @@ export function laterState(c: Card, now: number, fresh: CardIn | null, resultOn:
   const end = time(c.endsAt), start = time(c.startsAt), live = openKind(c.kind)?.live === true;
   if (end != null && now >= end) {
     if (!free || won == null) return as("DONE", free ? "Over. No result is stored yet." : `Over. On ${dayWords(resultOn)} we will show how these cards did.`);
-    return as("DONE", won ? "The pick was right." : "The pick was wrong.");
+    return as("DONE", won ? PICK_RIGHT : PICK_WRONG);
   }
   if (!live && start != null && now >= start - RULE.beforeStartMin * MIN) return as("PASS", "Too late: the game is starting or has begun.");
   if (fresh) {
