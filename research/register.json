@@ -23263,6 +23263,29 @@
       "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
       "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-kpm192-rule-check-labels' (descriptive record).",
       "entered": "2027-01-01 (UTC) by the kpm192 builder, alone in its commit."
+    },
+    {
+      "id": "2027-01-01-kpm192-lockin-rule-silent-points",
+      "registered": "2027-01-01",
+      "registeredAt": "2027-01-01T08:42Z",
+      "family": "kpm192-2027-01-01",
+      "strategyMap": "rule",
+      "planItem": "Round kpm192: an addendum to the running record of lock-ins. The check that calls two listings one bet becomes stricter, so the next rows of that record can differ. Entered alone in its commit with its test-ledger row, before the code. No study is scored again.",
+      "claim": "None about prices.",
+      "amends": "2026-12-12-bestbets-lockin-forward (its rule as corrected by 2026-12-30-kpm5-lockin-pairs-unchecked) and, for the rows that rest on the same check, 2026-12-12-bestbets-saving-forward.",
+      "expected": "Written first. Few or no rows change: on 30 December 2026 the check accepted none of 152 pairs, because Polymarket's stored rules mostly name no source. From here on a lock-in will be rarer still, so the likely end of the lock-in record stays 'too few to tell'.",
+      "defect": "The check asks for one source and two closes within a day. It reads only some of what the rules say on who is paid: round kpm191 found 76 joined pairs from 4 questions that two readers say do not pay on the same thing, and the check's reading of the words marked none. Nothing but the source rule stood between them and the name lock-in.",
+      "rule": "From the deploy that carries this entry's code a pair across the two exchanges is a lock-in only when, besides the source and the close, the stored words of both rules say the same on each point that matters for that kind of question: a shared prize or place, a person who is replaced or only acting, what counts as holding the office, what happens when nothing is known by the last day, a called-off or moved event. Where both speak and differ, the pair pays on different things. Where one or both are silent, or a rule adds a condition the reading cannot match, the pair is not accepted and the page names the point.",
+      "singleBets": "A bet on one side alone keeps its row, its place among the reasons, its price and its amount. So a pair refused only by this entry's new reading still counts as joined for the outside view of each listing, as before; it loses only the name lock-in. A price-saving row, which says the same contract is cheaper on the other exchange, goes only where both rules speak and differ; where a rule is silent it stays and names the point.",
+      "record": "Rows already written stay as they are and are not read for this entry. Rows before and after are told apart by the time they were made. At the verdict the two parts are also told apart; the verdict itself is given on all rows, as registered.",
+      "otherRecords": "Those records take the top 20 rows of the same list. Where a lock-in or a saving leaves the list a row below can enter. Their rules, bars and days do not change.",
+      "notAffected": "Every bar, judge date, grade and figure. The gap record (2026-12-06-h10-gap-sightings, gap_log) goes on writing by its own rule. The records behind the boards' calls (2026-12-14-bets5-verdict-forward and later) read recordVerdicts and keep the rule they registered. The outside record (2026-12-12-bet-outside-view-forward) has no check of the rules and gets none here.",
+      "limits": "The site keeps at most 400 letters of a rule and up to one sentence a point, so 'silent' often means that we do not hold the words. No written row, result or later price was read for this entry.",
+      "effective": "From the deploy that carries this entry's code.",
+      "passRule": "None: a correction.",
+      "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
+      "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-kpm192-lockin-rule-silent-points' (descriptive record).",
+      "entered": "2027-01-01 (UTC) by the kpm192 builder, alone in its commit."
     }
   ]
 }
