@@ -29,11 +29,14 @@ export async function decidePropsGate(sql: Sql, opts: { now?: number; go?: boole
   if (had) return { ok: true, ...base, already: true, stored: had };
   const read = async () => {
     const got: { rows: ExamRow[]; units: ExamUnit[] } = { rows: [], units: [] };
-    const seen = await models8ExamCheck(sql, { ...opts.exam, take: (rows, units) => { got.rows = rows; got.units = units; } });
+    const seen = await models8ExamCheck(sql, { ...opts.exam, atDecision: true, take: (rows, units) => { got.rows = rows; got.units = units; } });
     return { ...got, seen };
   };
   const a = await read();
   if (a.seen.ok !== true) return { ...a.seen, ok: false, ...base };
+  // audit36: without a week's box scores every unit of that week would quietly keep the crowd's chance.
+  const missing = (a.seen.seasonRecord as { examWeeksMissing: number[] }).examWeeksMissing;
+  if (missing.length) return { ok: false, ...base, refused: `The season record holds no game of week ${missing.join(", ")} yet, so nothing is decided.`, seen: a.seen };
   if (!readyToDecide(a.units)) return { ok: false, ...base, refused: "A week's injury report has not been read yet, so nothing is decided.", seen: a.seen };
   if (!opts.go) return { ok: true, ...base, next: "Look at events and units: every game must be in. Then call again with &go=1, once.", seen: a.seen };
   const b = await read();

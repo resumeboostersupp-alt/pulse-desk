@@ -113,7 +113,16 @@ export type ExamArgs = {
   injuriesOf: (week: number) => Injuries | null;
   params: Params;
   b: number;
+  /**
+   * audit36: true only in the decision step, after the Super Bowl. The reader entry's (b): a week whose report is not had by
+   * the decision date is priced with the share-out off. Only for the playoffs (week 19 on), which neither the site's injury
+   * read nor the season record covers, and only while the record holds no game of that week: no player can then be placed,
+   * so each such unit keeps the crowd's chance whatever a report would say.
+   */
+  atDecision?: boolean;
 };
+/** The last week the site's injury read and the season record cover. */
+export const LAST_COVERED_WEEK = 18;
 
 /** Every exam unit's state and chances. */
 export function examUnits(a: ExamArgs): ExamUnit[] {
@@ -130,7 +139,7 @@ export function examUnits(a: ExamArgs): ExamUnit[] {
     if (r.wide) { out.push({ ...base, why: "wide quote" }); continue; }
     if (r.crowd == null || !Number.isFinite(r.crowd)) { out.push({ ...base, why: "no quote" }); continue; }
     if (r.result !== "yes" && r.result !== "no") { out.push({ ...base, why: r.result && r.result !== "unsettled" ? "part value" : "unsettled" }); continue; }
-    const injuries = a.injuriesOf(r.week);
+    const injuries = a.injuriesOf(r.week) ?? (a.atDecision && r.week > LAST_COVERED_WEEK && !a.games.some((g) => g.week === r.week) ? {} : null);
     if (!injuries) { out.push({ ...base, state: "waiting", why: "injury report not read" }); continue; }
     const crowd = r.crowd;
     const ix = ixOf(r.stat, r.week);

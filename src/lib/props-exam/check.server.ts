@@ -18,14 +18,14 @@ import { MODEL_VERSION, teamCode, type MGame, type Params, type Pos } from "../m
 import { GATE_PARAMS, GATE_PARAMS_HASH } from "../models7/params.ts";
 import { LEARN_INJURIES_2026 } from "../models7/injuries-learn-2026.ts";
 import { EXAM_INJURIES_2026 } from "./injuries-exam-2026.ts";
-import { chancesHash, examSummary, examUnits, readyToDecide, type ExamRow, type ExamUnit, type GameRow, type Injuries } from "./exam.ts";
+import { chancesHash, examSummary, examUnits, LAST_COVERED_WEEK, readyToDecide, type ExamRow, type ExamUnit, type GameRow, type Injuries } from "./exam.ts";
 import { unionDoc, EXAM_INJ_KEY, type ExamStore } from "../src6/exam-injuries.ts";
 
 export const EXAM_REGISTER_ID = "2026-12-26-models8-props-gate-exam-reader";
 
 type SeasonLike = { year: number; pos: Record<string, string>; games: Array<MGame & { qb?: { home?: { pid: string }; away?: { pid: string } } }> };
 export type ExamInjuryDoc = { weeks: number[]; reads: Array<{ readAt: string; weeks: number[] }>; lists: Injuries };
-export type ExamCheckOpts = { season?: SeasonLike; params?: Params; paramsHash?: string; examInjuries?: ExamInjuryDoc; learnInjuries?: Injuries; /** audit33: the decision step takes the same rows and chances this check counts */ take?: (rows: ExamRow[], units: ExamUnit[]) => void };
+export type ExamCheckOpts = { season?: SeasonLike; params?: Params; paramsHash?: string; examInjuries?: ExamInjuryDoc; learnInjuries?: Injuries; /** audit33: the decision step takes the same rows and chances this check counts */ take?: (rows: ExamRow[], units: ExamUnit[]) => void; /** audit36: the decision step only (exam.ts) */ atDecision?: boolean };
 
 const asObj = (v: unknown): Record<string, unknown> => {
   try {
@@ -109,7 +109,7 @@ export async function models8ExamCheck(sql: Sql, opts: ExamCheckOpts = {}): Prom
   const ids = games.filter((g) => g.week >= 12).map((g) => g.id);
   const gameRows = new Map<string, GameRow>();
   if (ids.length) for (const r of await sql<{ subject: string; made_at: string | Date; detail: unknown }>`select subject, made_at, detail from estimates where kind = 'game' and slot = 'line' and subject = any(${ids})`) gameRows.set(r.subject, r);
-  const units = examUnits({ rows, games, posOf, gameRows, injuriesOf: injuriesFor(opts.learnInjuries ?? LEARN_INJURIES_2026, exam), params, b });
+  const units = examUnits({ rows, games, posOf, gameRows, injuriesOf: injuriesFor(opts.learnInjuries ?? LEARN_INJURIES_2026, exam), params, b, atDecision: opts.atDecision });
   opts.take?.(rows, units);
   const seasonWeeks = [...new Set(games.filter((g) => g.lines.length).map((g) => g.week))].sort((x, y) => x - y);
   return {
@@ -118,7 +118,8 @@ export async function models8ExamCheck(sql: Sql, opts: ExamCheckOpts = {}): Prom
     frozen: { frozenAt: frozen.frozenAt, b, n: frozen.n ?? null, hash: frozen.hash ?? null },
     gate: `running: decided only after the Super Bowl (${new Date(DECIDE_AT_SUPER_BOWL).toISOString()}); nothing here is a result`,
     injuryReport: { examWeeksRead: exam.weeks, reads: exam.reads, everyUnitsWeekRead: readyToDecide(units), fromSiteRead: union?.fromSite ?? [], committedAndSiteDiffer: union?.bothDiffer ?? {} },
-    seasonRecord: { weeksWithBoxScores: seasonWeeks.length ? `${seasonWeeks[0]}-${seasonWeeks[seasonWeeks.length - 1]}` : "none", lastWeek: seasonWeeks.at(-1) ?? null },
+    seasonRecord: { weeksWithBoxScores: seasonWeeks.length ? `${seasonWeeks[0]}-${seasonWeeks[seasonWeeks.length - 1]}` : "none", lastWeek: seasonWeeks.at(-1) ?? null, examWeeksMissing: [...new Set(rows.map((r) => r.week))].filter((w) => w <= LAST_COVERED_WEEK && !seasonWeeks.includes(w)).sort((x, y) => x - y) },
+    playoffUnits: rows.filter((r) => r.week > LAST_COVERED_WEEK).length,
     ...examSummary(units),
     bySource,
     events,
