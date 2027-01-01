@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { upkeepDue, beatOf, cadenceMin, chainOf, clockJobs, dueStarts, earliestPending, lateDue, NEVER, nudgeDue, onStart, otherMissing, successorOf } from "./rt-clock-lib.mjs";
+import { upkeepDue, beatOf, cadenceMin, chainOf, clockJobs, dueStarts, earliestPending, lateDue, NEVER, nudgeDue, onStart, otherMissing, standInDue, successorOf, watchStarted } from "./rt-clock-lib.mjs";
 
 const dir = new URL("../.github/workflows/", import.meta.url);
 const texts = Object.fromEntries(readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).map((f) => [f, readFileSync(new URL(f, dir), "utf8")]));
@@ -49,6 +49,21 @@ test("the nudge comes at the Watch's minutes, once a half hour", () => {
 });
 
 const run = (id, chain, status, created, started = created) => ({ id, display_title: `Clock ${chain}`, status, created_at: created, run_started_at: started });
+
+test("algo35: chain b looks once a half hour, in minute 9 or 39, and only a Watch of this half hour counts", () => {
+  const day = at("2026-12-31T00:00:00Z"), looks = [];
+  for (let t = day, last = null; t < day + 86_400_000; t += 15_000) if (standInDue(t, last)) looks.push((last = t));
+  assert.equal(looks.length, 48);
+  for (const t of looks) assert.equal(new Date(t).getUTCMinutes() % 30, 9);
+  // 2026-12-31: the Watch of 19:08:01 ran; chain a's machine was then lost, and the next Watch began at 20:04:38.
+  const runs = [{ createdMs: at("2026-12-31T19:08:01Z") }];
+  assert.equal(watchStarted(runs, at("2026-12-31T19:09:00Z")), true, "an ordinary half hour: nothing to do");
+  assert.equal(watchStarted(runs, at("2026-12-31T19:39:00Z")), false, "the lost one: b starts it");
+  assert.equal(watchStarted([...runs, { createdMs: at("2026-12-31T19:37:34Z") }], at("2026-12-31T19:39:00Z")), true, "GitHub's own start counts");
+  const clock = readFileSync(new URL("./rt-clock.mjs", import.meta.url), "utf8");
+  assert.match(clock, /if \(chain === "b" && standInDue\(now, lastStandIn\)\)/, "chain b alone looks");
+  assert.match(clock, /\?\.on !== true\) return[\s\S]*await sleep\(20_000\);\n  if \(await started\(\)\) return;\n  await dispatch\(WATCH_FILE\)/, "the switch is asked and a second look taken before a start");
+});
 
 test("kpm174: the late read is asked for once a half hour, in minute 12 or 42, inside the lanes' 13 minutes", () => {
   const day = at("2026-12-31T00:00:00Z"), calls = [];

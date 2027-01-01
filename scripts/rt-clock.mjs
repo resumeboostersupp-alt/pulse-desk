@@ -5,9 +5,9 @@
 //
 // API use (the job token's allowance is 1,000 an hour for the whole repository): the run list of this workflow every
 // 2 minutes (30 an hour a chain), one list of recent runs when a start is being judged (a few an hour), and the starts
-// themselves. The site: the Watch's nudge and the late read (kpm174) twice an hour (chain a) and one heartbeat per window per chain.
+// themselves; chain b looks twice an hour whether the Watch was started (algo35). The site: the Watch's nudge and the late read (kpm174) twice an hour (chain a) and one heartbeat per window per chain.
 import { readdirSync, readFileSync } from "node:fs";
-import { beatOf, clockJobs, UPKEEP_FILE, upkeepDue, dueStarts, earliestPending, HANDOVER_MIN, LAST_MIN, lateDue, nudgeDue, onStart, otherMissing, SELF, successorOf, WATCH_EVERY_MS } from "./rt-clock-lib.mjs";
+import { beatOf, clockJobs, UPKEEP_FILE, upkeepDue, dueStarts, earliestPending, HANDOVER_MIN, LAST_MIN, lateDue, nudgeDue, onStart, otherMissing, SELF, standInDue, successorOf, WATCH_EVERY_MS, WATCH_FILE, watchStarted } from "./rt-clock-lib.mjs";
 
 const env = process.env;
 const repo = env.GITHUB_REPOSITORY;
@@ -66,7 +66,7 @@ const texts = Object.fromEntries(readdirSync(".github/workflows").filter((f) => 
 const jobs = clockJobs(texts);
 console.log(`${stamp()} chain ${chain}: keeping time for ${jobs.map((j) => j.file).join(", ")}`);
 const asked = new Set();
-let lastNudge = null, lastLate = null, lastUpkeep = null, lastWatch = 0, beatWindow = null, handedOver = false;
+let lastNudge = null, lastLate = null, lastStandIn = null, lastUpkeep = null, lastWatch = 0, beatWindow = null, handedOver = false;
 
 async function nudge() {
   // The Watch's first step, at its own minute (it runs the collector when the last run is over 14 minutes old; the
@@ -99,6 +99,19 @@ async function lateRead() {
   } catch (e) {
     console.log(`${stamp()} late read: no answer (${e instanceof Error ? e.name : "error"})`);
   }
+}
+
+/** algo35: chain b starts the Watch when nobody has. Two looks 20 s apart, so a start that the list shows late is not doubled; the site's switch decides. */
+async function standIn() {
+  const started = async () => watchStarted(((await api(`/actions/workflows/${WATCH_FILE}/runs?per_page=5`))?.workflow_runs ?? []).map((r) => ({ createdMs: Date.parse(r.created_at) })), Date.now());
+  if (!env.CRON_SECRET || (await started())) return;
+  const r = await fetch(`${SITE}/api/jobs?mode=clock-stand-in`, { headers: { authorization: `Bearer ${env.CRON_SECRET}`, "user-agent": "github-actions-clock" }, signal: AbortSignal.timeout(20_000) });
+  if ((await r.json().catch(() => null))?.on !== true) return console.log(`${stamp()} ${WATCH_FILE} was not started; standing in is switched off`);
+  await sleep(20_000);
+  if (await started()) return;
+  await dispatch(WATCH_FILE);
+  state.starts.push({ file: WATCH_FILE, due: new Date(Math.floor(Date.now() / 1_800_000) * 1_800_000 + 7 * 60_000).toISOString().slice(0, 16), at: new Date().toISOString().slice(0, 19) });
+  console.log(`${stamp()} started ${WATCH_FILE} in chain a's place`);
 }
 
 async function startMissed(now) {
@@ -164,6 +177,10 @@ for (;;) {
       }
     }
     await beat(now);
+    if (chain === "b" && standInDue(now, lastStandIn)) {
+      lastStandIn = now;
+      void standIn().catch((e) => console.log(`${stamp()} stand-in: ${e instanceof Error ? e.message : "error"}`));
+    }
     if (now - lastWatch >= WATCH_EVERY_MS) {
       lastWatch = now;
       state.watch.checks++;
