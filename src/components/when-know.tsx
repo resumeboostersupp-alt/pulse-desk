@@ -8,7 +8,7 @@ const Lines = ({ lines }: { lines: readonly Line[] }) => (
   <ul className="divide-y divide-border">
     {lines.map((l) => (
       <li key={l.id} className="py-2" data-when-kind={l.id}>
-        <p className="flex flex-wrap justify-between gap-x-3 font-medium"><span>{l.name}</span> <span className="whitespace-nowrap">{l.day}</span></p>
+        <p className="flex flex-wrap justify-between gap-x-3 font-medium"><span>{l.name}</span> <span>{l.day}</span></p>
         <p className="text-muted">{l.text}</p>
       </li>
     ))}

@@ -23,14 +23,14 @@ export function Fold({ summary, hint, children, id, open, onToggle, className = 
       onToggle={onToggle || lazy ? toggled : undefined}
       className={`${inset ? "rounded-xl border border-border bg-bg" : ""} ${className}`}
     >
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 text-sm [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-[min(1rem,5vw)] py-2 text-sm [&::-webkit-details-marker]:hidden">
         <span aria-hidden="true" className="fold-chev text-muted">›</span>
         <span className="min-w-0 flex-1">
           <span className="font-medium">{summary}</span>
           {hint && (hintLine ? <span className="block truncate text-muted">{hint}</span> : <span className="text-muted"> · {hint}</span>)}
         </span>
       </summary>
-      <div className="border-t border-border px-4 py-3 text-sm">{built ? children : null}</div>
+      <div className="border-t border-border px-[min(1rem,5vw)] py-3 text-sm">{built ? children : null}</div>
     </details>
   );
 }

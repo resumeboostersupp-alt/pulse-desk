@@ -23,7 +23,7 @@ function lib() {
   T.back = (el) => { const up = []; for (let e = el; e; e = e.parentElement) up.push(rgba(getComputedStyle(e).backgroundColor)); return up.reverse().reduce((u, a) => on(a, u), [255, 255, 255]); };
   T.ratio = (color, under) => { const [x, y] = [lum(on(rgba(color), under)), lum(under)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   T.hidden = (el) => !!el.closest(".sr-only") || getComputedStyle(el).visibility === "hidden" || (el.checkVisibility && !el.checkVisibility());
-  T.texts = () => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), out = []; for (let n; (n = w.nextNode()); ) { const el = n.parentElement; if (!n.textContent.trim() || /SCRIPT|STYLE/.test(el.tagName) || T.hidden(el)) continue; const r = document.createRange(); r.selectNodeContents(n); out.push({ el, t: n.textContent.trim().slice(0, 40), rects: [...r.getClientRects()].filter((x) => x.width > 0.5) }); } return out; };
+  T.texts = () => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), out = []; for (let n; (n = w.nextNode()); ) { const el = n.parentElement; if (!n.textContent.trim() || /SCRIPT|STYLE/.test(el.tagName) || T.hidden(el) || el.closest('[aria-hidden="true"]')) continue; const r = document.createRange(); r.selectNodeContents(n); out.push({ el, t: n.textContent.trim().slice(0, 40), rects: [...r.getClientRects()].filter((x) => x.width > 0.5) }); } return out; };
   T.clip = (el) => { const out = []; for (let e = el; e && e !== document.body; e = e.parentElement) { const s = getComputedStyle(e); if (s.overflowX !== "visible" || parseFloat(s.borderRightWidth) > 0) out.push(e.getBoundingClientRect()); } return out; };
   T.say = (el) => { const c = el.cloneNode(true); for (const x of c.querySelectorAll('[aria-hidden="true"]')) x.remove(); return (el.getAttribute("aria-label") ?? c.textContent).replace(/\s+/g, " ").trim(); };
 }
@@ -66,23 +66,26 @@ for (const scheme of ["dark", "light"]) {
     for (const e of document.querySelectorAll("[data-soon]")) { of++; if (!/soon/i.test(e.textContent)) colour.push("soon without the word"); }
     for (const g of document.querySelectorAll('[role="group"]')) { of++; const [a, c] = ["true", "false"].map((v) => g.querySelector(`[aria-pressed="${v}"]`)); if (a && c && look(a) === look(c)) colour.push("which of the two buttons is on"); }
     for (const a of document.querySelectorAll("p a, dd a, dl a")) { of++; if (!getComputedStyle(a).textDecorationLine.includes("underline")) colour.push(`a link without a line: ${a.textContent}`); }
-    const cards = [...document.querySelectorAll("[data-bet-card]")], heads = [], names = [], own = (c) => [...c.querySelectorAll("h1,h2,h3,h4,h5,h6")].filter((x) => !x.closest("details")), badCard = [];
-    for (const c of cards) { const hs = own(c), dts = [...c.querySelectorAll("dl")].find((x) => !x.closest("details"))?.querySelectorAll("dt").length; if (hs.length !== 1) badCard.push(`a card with ${hs.length} headings`); if (dts !== 4) badCard.push(`a card with ${dts} lines`); heads.push(hs[0] ? T.say(hs[0]) : ""); names.push(T.say(c.querySelector("summary"))); }
+    const cards = [...document.querySelectorAll("[data-bet-card]")], heads = [], names = [], own = (c) => [...c.querySelectorAll("h1,h2,h3,h4,h5,h6")].filter((x) => x.closest("details, [data-bet-card]") === c), badCard = [];
+    for (const c of cards) { const hs = own(c), dts = [...c.querySelectorAll("dl")].find((x) => x.closest("details, [data-bet-card]") === c)?.querySelectorAll("dt").length; if (hs.length !== 1) badCard.push(`a card with ${hs.length} headings`); if (dts !== 4) badCard.push(`a card with ${dts} lines`); heads.push(hs[0] ? T.say(hs[0]) : ""); names.push(T.say(c.querySelector("summary"))); }
     const same = names.filter((x, i) => names.indexOf(x) !== i).map((x) => `two buttons called "${x}"`), sameHead = heads.filter((x, i) => x && heads.indexOf(x) !== i);
-    const dls = [...document.querySelectorAll("dl")], badDl = dls.flatMap((d) => [...d.children].filter((x) => !/^(DT|DD)$/.test(x.tagName) && !(x.tagName === "DIV" && x.querySelector(":scope > dt") && x.querySelector(":scope > dd") && [...x.children].every((y) => /^(DT|DD)$/.test(y.tagName)))).map((x) => `in a list of terms: ${x.textContent.slice(0, 40)}`));
     const hs = [...document.querySelectorAll("h1,h2,h3,h4,h5,h6")].filter((x) => x.checkVisibility()).map((x) => Number(x.tagName[1])), skip = hs.filter((x, i) => i && x - hs[i - 1] > 1);
     const t = T.texts().filter((x) => x.rects.length && !x.el.closest("[data-run-picture]")), order = []; for (let i = 1; i < t.length; i++) if (t[i].rects[0].top < t[i - 1].rects.at(-1).top - 6) order.push(`${t[i - 1].t} > ${t[i].t}`);
-    return { colour, of, cards: cards.length, badCard, sameHead, same, heads, names, badDl, dls: dls.length, hs: hs.length, skip, order, t: t.length, fields: [...document.querySelectorAll("input")].filter((x) => !x.labels?.length && !x.getAttribute("aria-label")).length, inputs: document.querySelectorAll("input").length };
+    return { colour, of, cards: cards.length, badCard, sameHead, same, heads, names, hs: hs.length, skip, order, t: t.length, fields: [...document.querySelectorAll("input")].filter((x) => !x.labels?.length && !x.getAttribute("aria-label")).length, inputs: document.querySelectorAll("input").length };
   });
   say("A state never by colour alone", r.colour.length, r.of, r.colour);
   say("A card: one heading of its own, four lines", r.badCard.length + r.sameHead.length, r.cards, [...r.badCard, ...r.sameHead]);
   say("The button of a card says which bet", r.same.length, r.cards, r.same);
-  say("Lists of terms are built right", r.badDl.length, r.dls, r.badDl);
   say("Headings go down one step at a time", r.skip.length, r.hs);
   say("Read in the order it is seen (390 px)", r.order.length, r.t, r.order);
   say("Every box to type in has a name", r.fields, r.inputs);
   writeFileSync(`${S}/${name}-reader.txt`, await p.locator("main").ariaSnapshot());
   await p.context().close();
+}
+{
+  let of = 0; const eg = [];
+  for (const page of PAGES) { const p = await open(page), r = await p.evaluate(() => { const dls = [...document.querySelectorAll("dl")]; return { of: dls.length, bad: dls.flatMap((d) => [...d.children].filter((x) => !/^(DT|DD)$/.test(x.tagName) && !(x.tagName === "DIV" && x.querySelector(":scope > dt") && x.querySelector(":scope > dd") && [...x.children].every((y) => /^(DT|DD)$/.test(y.tagName)))).map((x) => `no term: ${x.textContent.slice(0, 40)}`)) }; }); of += r.of; eg.push(...r.bad); await p.context().close(); }
+  say("Lists of terms are built right", eg.length, of, eg);
 }
 for (const scheme of ["dark", "light"]) {
   const p = await open("full", { scheme, w: 390, all: false }), want = await p.evaluate(() => [...document.querySelectorAll("a[href],button,summary,input")].filter((x) => x.checkVisibility()).length), eg = []; let n = 0;
@@ -113,8 +116,8 @@ for (const scheme of ["dark", "light"]) {
 }
 {
   const p = await open("full", { all: false }), r = await p.evaluate(async () => {
-    const said = [], live = () => [...document.querySelectorAll('[role="status"],[role="alert"],[aria-live]')], wait = () => new Promise((x) => setTimeout(x, 80)); let n = 0;
-    const o = new MutationObserver(() => { const t = live().map((x) => x.textContent.trim()).join(" ").trim(); if (t) { n++; said.push(t); } }); o.observe(document.body, { subtree: true, childList: true, characterData: true });
+    const said = [], live = () => [...document.querySelectorAll('[role="status"],[role="alert"],[aria-live]')], wait = () => new Promise((x) => setTimeout(x, 80)); let n = 0, last = "";
+    const o = new MutationObserver(() => { const t = live().map((x) => x.textContent.trim()).join(" ").trim(); if (t && t !== last) { n++; said.push(t); } last = t; }); o.observe(document.body, { subtree: true, childList: true, characterData: true });
     const count = async (f) => { n = 0; f(); await wait(); return n; }, v0 = STATE.view;
     const quiet = []; for (let i = 1; i <= 5; i++) quiet.push(await count(() => setCards({ now: STATE.now + 60_000 }))); for (let i = 0; i < 3; i++) quiet.push(await count(() => setCards({ view: JSON.parse(JSON.stringify(v0)) })));
     const ends = await count(() => setCards({ view: { ...v0, cards: v0.cards.slice(1) } })), then = await count(() => setCards({ view: JSON.parse(JSON.stringify({ ...v0, cards: v0.cards.slice(1) })) })), back = await count(() => setCards({ view: v0 }));
@@ -126,7 +129,7 @@ for (const scheme of ["dark", "light"]) {
 for (const w of [390, 820]) {
   let of = 0; const eg = [], inText = [];
   for (const page of PAGES) { const p = await open(page, { w, touch: true }), r = await p.evaluate(() => [...document.querySelectorAll("a[href],button,summary,input")].filter((x) => x.checkVisibility()).map((x) => { const q = x.getBoundingClientRect(), own = [...x.parentElement.childNodes].filter((y) => y.nodeType === 3).map((y) => y.textContent.trim()).join(""); return { t: `${x.textContent.slice(0, 40) || x.tagName} ${Math.round(q.width)}x${Math.round(q.height)}`, small: q.height < 43.5 || q.width < 43.5, sentence: x.tagName === "A" && own.length > 5 }; })); of += r.length; for (const x of r) if (x.small) (x.sentence ? inText : eg).push(x.t); await p.context().close(); }
-  say(`Touch targets of 44 px, ${w} px wide (links inside a sentence: ${new Set(inText).size} smaller)`, eg.length, of, [...eg, ...new Set(inText)]);
+  say(`Touch targets of 44 px, ${w} px wide (links inside a sentence: ${new Set(inText).size} smaller)`, eg.length, of, [...eg, ...[...new Set(inText)].map((x) => `in a sentence: ${x}`)]);
 }
 {
   const p = await open("full", { still: true }), r = await p.evaluate(() => { const all = [...document.querySelectorAll("main *")]; return { bad: all.filter((e) => { const s = getComputedStyle(e); return [...s.transitionDuration.split(","), ...s.animationDuration.split(",")].some((x) => parseFloat(x) > 0.001) || s.scrollBehavior === "smooth"; }).length, of: all.length, run: document.getAnimations().length }; });

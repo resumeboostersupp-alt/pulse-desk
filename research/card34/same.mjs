@@ -1,0 +1,10 @@
+// card34: are two builds the same picture? node research/card34/same.mjs <folder a> <folder b> <path of a headless Chromium>: points that differ, by page, width, theme, shut and opened.
+import { chromium } from "playwright";
+const [A, B, exe] = process.argv.slice(2), b = await chromium.launch({ executablePath: exe }), t = await b.newPage({ offline: true });
+const shot = async (S, page, w, scheme, all) => { const p = await b.newPage({ viewport: { width: w, height: 900 }, offline: true, colorScheme: scheme, reducedMotion: "reduce" }); await p.goto(`file://${S}/index.html?p=${page}`); await p.waitForSelector("section"); await p.evaluate(() => document.fonts.ready); for (let i = 0; all && i < 4; i++) { await p.evaluate(() => { for (const d of document.querySelectorAll("details:not([open])")) d.querySelector("summary").click(); }); await p.waitForTimeout(60); } await p.waitForTimeout(150); const x = (await p.screenshot({ fullPage: true })).toString("base64"); await p.close(); return x; };
+for (const page of ["full", "plain", "none"]) for (const w of [320, 390, 820, 1280]) for (const all of [false, true]) {
+  const scheme = w === 390 ? "dark" : "light", [x, y] = [await shot(A, page, w, scheme, all), await shot(B, page, w, scheme, all)];
+  const d = x === y ? { n: 0 } : await t.evaluate(async ([x, y]) => { const im = async (s) => { const i = new Image(); i.src = `data:image/png;base64,${s}`; await i.decode(); const c = new OffscreenCanvas(i.width, i.height).getContext("2d"); c.drawImage(i, 0, 0); return c.getImageData(0, 0, i.width, i.height); }; const [a, b] = [await im(x), await im(y)]; if (a.height !== b.height) return { n: -1, tall: [a.height, b.height] }; let n = 0, top = -1, low = 0; for (let i = 0; i < a.data.length; i += 4) if (Math.abs(a.data[i] - b.data[i]) + Math.abs(a.data[i + 1] - b.data[i + 1]) + Math.abs(a.data[i + 2] - b.data[i + 2]) > 6) { n++; low = Math.floor(i / 4 / a.width); if (top < 0) top = low; } return { n, top, low }; }, [x, y]);
+  console.log(page, w, all ? "opened" : "shut", JSON.stringify(d));
+}
+await b.close();

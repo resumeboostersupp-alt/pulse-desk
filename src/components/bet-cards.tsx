@@ -1,7 +1,7 @@
 // kpm159: "What to bet on", the one part at the top of the Kalshi, Polymarket, Both and Best bets pages. The cards and their
 // words come from src/lib/kpm157; this file only draws them. Nothing is drawn while the switch is off. No link or button here places
 // a bet. A budget and a loss limit stay on this device: no request carries them.
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type MouseEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { Panel, PanelHeader } from "@/components/ui/panel";
@@ -24,6 +24,7 @@ import { ABOUT, buyWords, lookLine, lookTitle, oneOpen, soonestFirst } from "@/l
 import { asOf, clockGap, elsewhereWords, firstWords, isOpen, noneWords, oneWords, openByEnd, rowOf, titleOf, toLeave, LOOK, WHY_NONE } from "@/lib/card29/list";
 import { FOLD_FROM } from "@/lib/card29/owner";
 import { doneNote, LEAVE_IT, payEasy, withEnd } from "@/lib/card33/ends";
+import { betName, changeWords, FIRST, FIRST_KEY, FIRST_TITLE, firstOpen, lessSaid } from "@/lib/card34/first";
 import { WhenKnow } from "@/components/when-know";
 import { closedCard, FOOT, HELP, moreOf, NOTHING, TITLE, usd } from "@/lib/kpm157/words";
 
@@ -34,16 +35,17 @@ const amount = (x: string): number | null => { const n = Number(x.replace(/[$,\s
 
 function Line({ label, children }: { label: string; children: string }) {
   return (
-    <div className="grid grid-cols-[4.75rem_1fr] gap-x-2 sm:grid-cols-[5.5rem_1fr] text-sm">
-      <dt className="text-muted">{label}</dt>
-      <dd className="min-w-0 break-words">{children}</dd>
+    // card34: beside each other at the usual size; at large type, where a few words no longer fit beside the label, below it.
+    <div className="flex flex-wrap gap-x-2 text-sm">
+      <dt className="min-w-[min(4.75rem,100%)] text-muted sm:min-w-[min(5.5rem,100%)]">{label}</dt>
+      <dd className="min-w-0 flex-[1_1_7.5em] break-words">{children}</dd>
     </div>
   );
 }
 
 const anchorOf = (c: Card) => `bet-card-${c.key.replace(/[^\w-]+/g, "-")}`;
 /** card11: the open cards in one look; a tap goes to the card. The address bar stays as it is, since the page reads its own links from there. */
-function OneLook({ cards, now, easy }: { cards: readonly Card[]; now: number; easy?: boolean }) {
+function OneLook({ cards, now, easy, told }: { /** card35: the three sentences stand open above */ told: boolean; cards: readonly Card[]; now: number; easy?: boolean }) {
   const buy = buyWords(cards);
   const go = (e: MouseEvent, id: string) => {
     const el = document.getElementById(id);
@@ -54,15 +56,15 @@ function OneLook({ cards, now, easy }: { cards: readonly Card[]; now: number; ea
   };
   return (
     <div className="space-y-2 text-sm" data-one-look="">
-      <p className="text-muted">{ABOUT}</p>
+      <p className="text-muted">{told ? lessSaid(ABOUT) : ABOUT}</p>
       <h3 className="font-medium">{cards.length > 1 ? lookTitle(cards) : easy ? oneOpenEasy(cards[0], now) : oneOpen(cards[0], now)}</h3>
       {cards.length > 1 && <ul className="divide-y divide-border rounded-xl border border-border">
         {cards.map((c) => { const l = lookLine(c, now), id = anchorOf(c); return (
           <li key={c.key}>
-            <a href={`#${id}`} onClick={(e) => go(e, id)} className="grid min-h-11 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 px-3 py-2 no-underline hover:bg-surface-2 sm:grid-cols-[8.75rem_1fr_auto]">
+            <a href={`#${id}`} onClick={(e) => go(e, id)} className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 px-[min(0.75rem,3.75vw)] py-2 no-underline hover:bg-surface-2 sm:grid sm:grid-cols-[8.75rem_1fr_auto]">
               <span><Pill tone={TONE[c.state]} dot>{l.state}</Pill></span>
-              <span className="text-right text-muted sm:order-last">{easy ? endsAt(c, now) : l.ends}</span>
-              <span className="col-span-2 min-w-0 break-words text-fg sm:col-span-1">{l.pick} <span className="whitespace-nowrap font-medium">{l.pay}</span></span>
+              <span className="min-w-0 flex-[1_1_6em] text-right text-muted sm:order-last">{easy ? endsAt(c, now) : l.ends}</span>
+              <span className="min-w-0 basis-full break-words text-fg">{l.pick} <span className="inline-block font-medium">{l.pay}</span></span>
             </a>
           </li>
         ); })}
@@ -73,19 +75,19 @@ function OneLook({ cards, now, easy }: { cards: readonly Card[]; now: number; ea
 }
 
 /** card29: the same in the order the bets end, with the amount, a mark on what ends within three hours, and below them the cards to leave alone. */
-function OneList({ open, leave, amounts, now, go, ends }: { /** card33 */ ends?: boolean; open: readonly Card[]; leave: readonly Card[]; amounts: ReadonlyMap<string, Practice> | null; now: number; go: (id: string) => void }) {
+function OneList({ open, leave, amounts, now, go, ends, told }: { told: boolean; /** card33 */ ends?: boolean; open: readonly Card[]; leave: readonly Card[]; amounts: ReadonlyMap<string, Practice> | null; now: number; go: (id: string) => void }) {
   const buy = buyWords(open), rows = [...open, ...leave.slice(0, LOOK.leaveShown)], more = leave.length - LOOK.leaveShown;
   return (
     <div className="space-y-2 text-sm" data-one-look="" data-one-list="">
-      <p className="text-muted">{firstWords(open)}</p>
+      <p className="text-muted">{told ? lessSaid(firstWords(open)) : firstWords(open)}</p>
       <h3 className="font-medium">{rows.length > 1 ? titleOf(open.length, leave.length) : oneWords(open[0], now)}</h3>
       {rows.length > 1 && <ul className="divide-y divide-border rounded-xl border border-border">
         {rows.map((c) => { const r = rowOf(c, now, c.state === "BET" ? (amounts?.get(c.key) ?? null) : null), id = anchorOf(c); return (
           <li key={c.key}>
-            <a href={`#${id}`} onClick={(e) => { e.preventDefault(); go(id); }} className="block min-h-11 space-y-1 px-3 py-2 no-underline hover:bg-surface-2">
+            <a href={`#${id}`} onClick={(e) => { e.preventDefault(); go(id); }} className="block min-h-11 space-y-1 px-[min(0.75rem,3.75vw)] py-2 no-underline hover:bg-surface-2">
               <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <span className="flex items-center gap-2"><Pill tone={TONE[r.state]} dot>{r.state}</Pill>{ends && r.state === "PASS" && <span>{LEAVE_IT}</span>}</span>
-                <span className={r.soon ? "font-medium text-warn" : "text-muted"} data-soon={r.soon ? "" : undefined}>{r.ends}</span>
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2"><Pill tone={TONE[r.state]} dot>{r.state}</Pill>{ends && r.state === "PASS" && <span>{LEAVE_IT}</span>}</span>
+                <span className={`min-w-0 ${r.soon ? "font-medium text-warn" : "text-muted"}`} data-soon={r.soon ? "" : undefined}>{r.ends}</span>
               </span>
               <span className={`block min-w-0 break-words ${r.pay ? "text-fg" : "text-muted"}`}>{r.pick}</span>
               {r.pay && <span className="block font-medium text-fg">{ends ? payEasy(r.pay) : r.pay}</span>}
@@ -105,8 +107,8 @@ function RunPicture({ card, easy }: { card: Card; easy?: boolean }) {
   const run = madeUpRun(runChance(card));
   return run && (
     <div className="space-y-1 pt-1" data-run-picture="">
-      <div className="grid w-fit grid-cols-[repeat(25,0.5rem)] gap-0.5" aria-hidden="true">
-        {run.won.map((w, i) => <span key={i} className={`size-2 rounded-[2px] border border-muted ${w ? "" : "bg-muted"}`} />)}
+      <div className="grid w-fit max-w-full grid-cols-[repeat(25,minmax(0,0.5rem))] gap-[min(0.125rem,0.65vw)]" aria-hidden="true">
+        {run.won.map((w, i) => <span key={i} className={`aspect-square rounded-[2px] border border-muted ${w ? "" : "bg-muted"}`} />)}
       </div>
       <p>{easy ? runEasy(runCaption(run), card) : runCaption(run)}</p>
     </div>
@@ -135,9 +137,9 @@ export function CardMore({ card, view, mine, now }: { card: Card; view: CardsVie
       <dd className="text-muted">{knowWords(knowOf(card.kind))}</dd>
     </div>
   );
-  const test = <TestLink id={card.coin ? COIN_CARDS_ID : isNba(card.kind) ? NBA_CARDS_ID : card.weather ? WX_CARDS_ID : card.line ? LINE_CARDS_ID : CARDS_ID}>How these cards are tested</TestLink>;
+  const test = <TestLink className="-my-3 inline-block py-3" id={card.coin ? COIN_CARDS_ID : isNba(card.kind) ? NBA_CARDS_ID : card.weather ? WX_CARDS_ID : card.line ? LINE_CARDS_ID : CARDS_ID}>How these cards are tested</TestLink>;
   if (view.easy) return (
-    <div className="space-y-4 px-3 pb-3 text-sm" data-easy="">
+    <div className="space-y-4 px-[min(0.75rem,3.75vw)] pb-3 text-sm" data-easy="">
       {end && <dl className="space-y-2" data-ends="">{[...end.first, ...(card.state === "DONE" ? [end.rule] : [])].map(line)}</dl>}
       {partsOf(card, more, view.rules, now).map((p) => (end && card.state === "DONE" ? { ...p, lines: p.lines.filter((m) => m.label !== end.rule.label) } : end ? { ...p, lines: p.lines.map((m) => (m.label === end.rule.label ? end.rule : m)) } : p)).filter((p) => !end || p.lines.length > 0).map((p) => (
         <section key={p.group}>
@@ -153,13 +155,15 @@ export function CardMore({ card, view, mine, now }: { card: Card; view: CardsVie
     </div>
   );
   return (
-    <dl className="space-y-2 px-3 pb-3 text-sm" data-ends={end ? "" : undefined}>
-      {end && [...end.first, end.rule].map(line)}
-      {more.map(line)}
-      {winter}
-      {know}
-      <div>{test}</div>
-    </dl>
+    <div className="space-y-2 px-[min(0.75rem,3.75vw)] pb-3 text-sm" data-ends={end ? "" : undefined}>
+      <dl className="space-y-2">
+        {end && [...end.first, end.rule].map(line)}
+        {more.map(line)}
+        {winter}
+        {know}
+      </dl>
+      <p>{test}</p>
+    </div>
   );
 }
 
@@ -167,9 +171,11 @@ export function BetCard({ card, view, mine, now }: { card: Card; view: CardsView
   const w = closedCard(card, mine), note = (view.ends ? doneNote(card, now) : null) ?? w.note;
   return (
     <li id={anchorOf(card)} tabIndex={-1} className="min-w-0 scroll-mt-28 rounded-xl border border-border bg-bg" data-bet-card={card.state}>
-      <div className="space-y-2 px-3 py-3">
-        <p className="flex flex-wrap items-center gap-2 text-sm"><Pill tone={TONE[card.state]} dot>{w.state}</Pill>{note && <span className="font-medium">{note}</span>}</p>
-        {card.coin && (card.state === "BET" || card.state === "PRACTICE ONLY") && <p className="text-sm"><a className="inline-flex min-h-11 items-center underline sm:min-h-0" href={coinPage(card.coin)} data-coin-price="">See the {card.coin.name} price now</a></p>}
+      <div className="space-y-2 px-[min(0.75rem,3.75vw)] py-3">
+        {/* card34: the card's heading, for a screen reader only: which bet. The eye reads the same words in the first line. */}
+        <h3 className="sr-only">{betName(card)}</h3>
+        <p className="flex flex-wrap items-center gap-2 text-sm"><Pill tone={TONE[card.state]} dot>{w.state}</Pill>{note && <span className="min-w-0 font-medium">{note}</span>}</p>
+        {card.coin && (card.state === "BET" || card.state === "PRACTICE ONLY") && <p className="text-sm"><a className="inline-flex min-h-11 items-center underline sm:pointer-fine:min-h-0" href={coinPage(card.coin)} data-coin-price="">See the {card.coin.name} price now</a></p>}
         <dl className="space-y-1.5">
           <Line label="What">{w.what}</Line>
           <Line label="Pay up to">{w.pay}</Line>
@@ -177,11 +183,50 @@ export function BetCard({ card, view, mine, now }: { card: Card; view: CardsView
           <Line label="Why">{w.why}</Line>
         </dl>
       </div>
-      <Fold lazy summary="Show me more" className="border-t border-border">
+      <Fold lazy summary={<>Show me more<span className="sr-only"> about this bet: {betName(card)}</span></>} className="border-t border-border">
         <CardMore card={card} view={view} mine={mine} now={now} />
       </Fold>
     </li>
   );
+}
+
+/** card34: what an update takes away from under the keyboard. The focus goes to what now stands in its place in that list, else to the part's title. */
+function useKeptFocus() {
+  const box = useRef<HTMLDivElement>(null), last = useRef<{ el: Element; list: Element | null; at: number } | null>(null);
+  const onFocus = (e: FocusEvent) => {
+    const el = e.target, item = el.closest("li"), list = item?.parentElement ?? null;
+    last.current = { el, list, at: item && list ? [...list.children].indexOf(item) : 0 };
+  };
+  // Left by the visitor, not taken away: nothing to mend.
+  const onBlur = () => queueMicrotask(() => { const el = last.current?.el; if (el?.isConnected && document.activeElement !== el) last.current = null; });
+  useLayoutEffect(() => {
+    const was = last.current;
+    if (!was || was.el.isConnected) return;
+    last.current = null;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    const item = was.list?.isConnected ? was.list.children[Math.min(was.at, was.list.children.length - 1)] : null, next = item?.matches("[tabindex]") ? item : item?.querySelector("a[href]");
+    const title = box.current?.closest("section")?.querySelector("h2");
+    if (!next && title) title.tabIndex = -1;
+    ((next ?? title) as HTMLElement | null | undefined)?.focus();
+  });
+  return { ref: box, onFocus, onBlur };
+}
+
+/** card34: read out once when a card opens or ends, and when a button changes what is listed; never for a time that counts on. */
+function useSaid(open: readonly Card[]) {
+  const [said, setSaid] = useState(""), was = useRef<Array<{ key: string; what: string }> | null>(null);
+  useEffect(() => {
+    const now = open.map((c) => ({ key: c.key, what: c.what })), words = was.current ? changeWords(was.current, now) : null;
+    was.current = now;
+    if (words) setSaid(words);
+  }, [open]);
+  // Taken away after a while: nobody finds old news when reading on, and the same words can be read out again.
+  useEffect(() => {
+    if (!said) return;
+    const t = window.setTimeout(() => setSaid(""), 15_000);
+    return () => window.clearTimeout(t);
+  }, [said]);
+  return { said, setSaid };
 }
 
 /** The whole part from one picture; it reads nothing itself. */
@@ -240,15 +285,27 @@ export function BetCardsPart({ view, venue, now, foldFrom = FOLD_FROM }: { view:
       {list.map((c) => <BetCard key={c.key} card={c} view={view} mine={c.state === "BET" ? (given?.amounts.get(c.key) ?? null) : null} now={now} />)}
     </ul>
   );
+  const keep34 = useKeptFocus(), { said, setSaid } = useSaid(here);
+  // card35: the three sentences stand open until closed on this device. The part is drawn only after the cards were read, so the store can be asked at once.
+  const [intro, setIntro] = useState(() => { try { return typeof window === "undefined" || firstOpen(window.localStorage.getItem(FIRST_KEY)); } catch { return true; } }), told = view.first === true && intro;
+  const showIntro = (v: boolean) => {
+    setIntro(v);
+    try { if (v) window.localStorage.removeItem(FIRST_KEY); else window.localStorage.setItem(FIRST_KEY, "closed"); } catch { /* not kept past this visit */ }
+  };
+  const help = <><a className={view.first ? "inline-flex min-h-11 items-center underline" : "underline"} href={HELP.url} target="_blank" rel="noreferrer">{HELP.name}</a>{view.first ? " " : ", "}<a className={view.first ? "inline-flex min-h-11 items-center underline" : "underline"} href={HELP.tel}>{HELP.phone}</a></>;
   return (
     <Panel label={TITLE}>
       <PanelHeader title={TITLE} />
-      <div className="space-y-3 px-4 py-3 sm:px-5">
-        {look && list.length > 0 && <OneList open={openByEnd(list)} leave={big ? [] : toLeave(past, now)} amounts={given?.amounts ?? null} now={now} go={go} ends={view.ends} />}
-        {!look && list.length > 0 && <OneLook cards={soonestFirst(list)} now={now} easy={view.easy} />}
+      <div {...keep34} className="space-y-3 px-[min(1rem,5vw)] py-3 [overflow-wrap:anywhere] sm:px-5 [&_.pill]:max-w-full [&_.pill]:min-w-[min(4.5rem,22.5vw)] [&_.pill]:whitespace-normal!">
+        <p role="status" className="sr-only">{said}</p>
+        {view.first && <Fold summary={FIRST_TITLE} open={intro} onToggle={showIntro} inset>
+          <ul className="space-y-1" data-first-visit="">{FIRST.map((s) => <li key={s}>{s}</li>)}</ul>
+        </Fold>}
+        {look && list.length > 0 && <OneList open={openByEnd(list)} leave={big ? [] : toLeave(past, now)} amounts={given?.amounts ?? null} now={now} go={go} ends={view.ends} told={told} />}
+        {!look && list.length > 0 && <OneLook cards={soonestFirst(list)} now={now} easy={view.easy} told={told} />}
         {here.length > 0 && <div className="flex flex-wrap gap-2" role="group" aria-label="Which cards">
           {([[false, "All cards"], [true, "Big payouts"]] as const).map(([v, name]) => (
-            <button key={name} type="button" aria-pressed={big === v} onClick={() => setBig(v)} className={`min-h-11 rounded-full border px-4 text-sm ${big === v ? "border-primary text-primary" : "border-border text-muted hover:text-fg"}`}>{name}</button>
+            <button key={name} type="button" aria-pressed={big === v} onClick={() => { setBig(v); if (v !== big) { const n = (v ? bigPayouts(here) : open).length; setSaid(`${name}: ${n} listed.`); } }} className={`min-h-11 rounded-full border px-4 text-sm ${big === v ? "border-primary text-primary" : "border-border text-muted hover:text-fg"}`}>{view.first && big === v && <span aria-hidden="true">✓ </span>}{name}</button>
           ))}
         </div>}
         {list.length ? (folded ? <Fold summary={`The ${list.length} cards`} open={folds.cards} onToggle={(v) => setFolds((f) => ({ ...f, cards: v }))}>{cardList}</Fold> : cardList) : look && !(big && here.length) ? (
@@ -276,9 +333,9 @@ export function BetCardsPart({ view, venue, now, foldFrom = FOLD_FROM }: { view:
             <p className="text-muted">Used only for cards that say BET. {bets ? "" : "There are none today. "}What you type stays on this device. We never see it.</p>
             <div className="flex flex-wrap gap-3">
               {([["budget", "Budget in dollars"], ["loss", "Most you can lose in a day"]] as const).map(([k, name]) => (
-                <label key={k} className="flex flex-col gap-1">
+                <label key={k} className="flex min-w-0 max-w-full flex-col gap-1">
                   <span>{name}</span>
-                  <input inputMode="decimal" autoComplete="off" value={mine[k]} onChange={(e) => keep({ ...mine, [k]: e.target.value })} onBlur={() => setSettled(mine)} className="min-h-11 w-44 rounded-lg border border-border bg-bg px-3" />
+                  <input inputMode="decimal" autoComplete="off" value={mine[k]} onChange={(e) => keep({ ...mine, [k]: e.target.value })} onBlur={() => setSettled(mine)} className={`min-h-11 w-44 max-w-full rounded-lg border bg-bg px-3 ${view.first ? "border-muted" : "border-border"}`} />
                 </label>
               ))}
             </div>
@@ -286,8 +343,9 @@ export function BetCardsPart({ view, venue, now, foldFrom = FOLD_FROM }: { view:
           </div>
         </Fold>
         <p className="text-xs text-muted">
-          {FOOT} Is betting no longer fun? Get help: <a className="underline" href={HELP.url} target="_blank" rel="noreferrer">{HELP.name}</a>, <a className="underline" href={HELP.tel}>{HELP.phone}</a>.
+          {FOOT}{view.first ? null : <> Is betting no longer fun? Get help: {help}.</>}
         </p>
+        {view.first && <p className="flex flex-wrap items-center gap-x-4 text-xs text-muted"><span>Is betting no longer fun? Get help:</span> {help}</p>}
       </div>
     </Panel>
   );
