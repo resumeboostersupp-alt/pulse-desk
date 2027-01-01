@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """cause10: the main figures of the cause rounds, worked out again from the kept raw files by a program written from the
-register's entries alone. It was finished, and its first answers kept in git, before the code of rounds 3, 5, 6 and 9 was
-opened. It scores nothing: it checks sums. Prices are read one stock at a time. Only counts and averages leave it.
+register's entries alone. Its first version was
+committed before the code of rounds 3, 5, 6 and 9 was opened. It scores nothing: it checks sums. Prices are read one stock at a time. Only counts and averages leave it.
 WAY says how the entries' open points are read: "own" as first written here; "first" as the first programs read them (then
 every count must be theirs, which shows that nothing else differs); "points" as "first", but with the sales growth of the
 entry in points of growth, where the first program had taken logs.
   python3 -I scripts/cause10-again.py days <list dir> <events.json> <extras.json> <filings dir> <work dir> <own|first|points>
-  python3 -I scripts/cause10-again.py tell <work dir> <round5.json> <out.json> <own|first|points>
+  python3 -I scripts/cause10-again.py tell <work dir> <round5.json> <again-WAY.json> <own|first|points>
+  python3 -I scripts/cause10-again.py moves <list dir> <events.json> <extras.json> <round 6 events.json> <work dir/moves.json>
+  python3 -I scripts/cause10-again.py falls <list dir> <events.json> <work dir/falls.json>
+  python3 -I scripts/cause10-again.py traps <work dir> <work dir/traps.json>
+  python3 -I scripts/cause10-again.py keep <work dir> <research/cause/round10.json>
 """
 import gzip, json, math, os, pickle, sys
 from array import array
@@ -427,7 +431,25 @@ def keep(work, outfile):
     own, first, pts = R("again-own"), R("again-first"), R("again-points")
     json.dump({"registerId": "2027-01-01-cause10-sales-pace-in-points", "note": "Counts of the second program (scripts/cause10-again.py). Past days described; nothing here is scored.",
         "pace": {n: {"better": full(pts["features"][n]["better"]), "worse": full(pts["features"][n]["worse"]), "ofBigMovesRose": pts["features"][n]["of big moves, rose"], "gapMonthsDrawnAgain": pts["features"][n]["gap by months drawn again"], "gapStocksDrawnAgain": pts["features"][n]["gap by stocks drawn again"]} for n in ("pace", "profit+pace", "pace+cash")}, "ruleInPoints": pts["rule"],
-        "entriesAsReadBlind": own, "firstProgramsWay": first, "moves": R("moves"), "traps": R("traps")}, open(outfile, "w"), indent=1)
+        "entriesAsReadBlind": own, "firstProgramsWay": first, "moves": R("moves"), "falls": R("falls"), "traps": R("traps")}, open(outfile, "w"), indent=1)
+
+
+def falls(listdir, events, outfile):
+    """Round 1's falls under its own rule, and the falls that rule threw out because they were the size of a plain split."""
+    b = Board(listdir); ev = json.load(open(events)); start = bisect_left(b.days, "2019-01-01"); all_ = [array("d") for _ in b.days]; found = []; n = Counter(); news = {"agreement", "agreement-ended", "deal-closed", "other-news"}
+    for i, s in enumerate(b.syms):
+        c, p, d = b.closes(i), b.then(i), b.dollars(i)
+        for t in range(start, b.T):
+            if closed(b.days[t]) or closed(b.days[t - 1]) or not (c[t] > 0 and c[t - 1] > 0 and p[t - 1] >= 5 and d[t - 1] >= 1e6 and b.spy[t] > 0 and b.spy[t - 1] > 0): continue
+            g = c[t] / c[t - 1]; m = g / (b.spy[t] / b.spy[t - 1]) - 1; all_[t].append(m)
+            if m <= -BIG: found.append((i, t, g, m))
+    mid = [sorted(v)[len(v) // 2] if v else 0 for v in all_]
+    for i, t, g, m in found:
+        if (1 + m) / (1 + mid[t]) - 1 > -BIG: n["not under the middle stock"] += 1; continue
+        s = b.syms[i]; k = "size of a split" if any(abs(g / x - 1) <= .03 for x in (1 / 2, 1 / 3, 1 / 4, 1 / 5, 1 / 10, 2 / 3)) else "falls"; e = {x for x, v in ev["events"].get(s, {}).items() if t in v or t - 1 in v}; doubt = any(z in b.days[t - 2:t + 3] for z in b.doubts.get(s, []))
+        n[k] += 1; n[k + ", price in doubt"] += doubt; n[k + ", a stored split near"] += any(abs(t - u) <= 2 for u in ev["events"].get(s, {}).get("split", [])); n[k + ", results or their calendar day"] += bool(e & {"results", "results-calendar"}) and not doubt
+        if ev["filings"].get(s, 10 ** 9) <= t - 1: n[k + ", filing list held"] += 1; n[k + ", a news paper"] += bool(e & news); n[k + ", a news paper, no results"] += bool(e & news) and "results" not in e; n[k + ", a results paper"] += "results" in e
+    json.dump(dict(n), open(outfile, "w"), indent=1); print(dict(n))
 
 
 if __name__ == "__main__":
@@ -436,3 +458,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "moves": moves(*sys.argv[2:7])
     if sys.argv[1] == "traps": traps(*sys.argv[2:4])
     if sys.argv[1] == "keep": keep(*sys.argv[2:4])
+    if sys.argv[1] == "falls": falls(*sys.argv[2:5])
