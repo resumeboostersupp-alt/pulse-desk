@@ -45,6 +45,8 @@ export function buildGraph(root) {
       } else if ((ts.isFunctionDeclaration(s) || ts.isClassDeclaration(s))) {
         const n = s.name?.text ?? "default"; add(n, s);
         if (isExp) exp.set(s.modifiers.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword) ? "default" : n, [file, n]);
+      } else if (ts.isExportAssignment(s) && ts.isIdentifier(s.expression)) {
+        exp.set("default", [file, s.expression.text]); // read1: `export default nwsReader;` (most outside readers) had no edge at all
       } else if (!ts.isInterfaceDeclaration(s) && !ts.isTypeAliasDeclaration(s)) add(`(top ${s.pos})`, s);
     }
     parsed.set(file, { imports, decls, exp, stars });

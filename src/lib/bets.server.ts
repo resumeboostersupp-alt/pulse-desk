@@ -13,7 +13,7 @@ import { polyRaw, type PolyRaw } from "@/lib/algo29/state";
 import { shutCounts, whyShut, type ShutWhy } from "@/lib/shut-markets";
 import { playedSql } from "@/lib/game-day";
 import { spellCities } from "@/lib/bet-media/teams";
-import { rungOf, easierOf, type Rung, quoteOf, kalshiSeriesRate, applySeriesFees, fromKalshi, fromPolymarket, polymarketFeeRate, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
+import { cashRateOf, rungOf, easierOf, type Rung, quoteOf, kalshiSeriesRate, applySeriesFees, fromKalshi, fromPolymarket, polymarketFeeRate, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
 import type { CheapTally } from "@/lib/algo22/cheap-line";
 import { cheapRule } from "@/lib/algo22/cheap-yes";
@@ -1039,7 +1039,8 @@ export async function kalshiRates(tickers: string[], deadline = Date.now() + 100
 /** Polymarket's taker fee rate (bets.ts polymarketFeeRate); null when its schedule is not rate × p × (1 − p). */
 const polymarketRate = polymarketFeeRate;
 
-export type CashRate = { rate: number; asOf: string };
+/** read1: the reading itself is cashRateOf (bets.ts), so that a second reader can be held beside it. */
+export type CashRate = NonNullable<ReturnType<typeof cashRateOf>>;
 /**
  * What money earns doing nothing: the average rate the US Treasury is paying on its bills, from the Treasury's
  * own figures, read once a day. A gap that locks in less than this over the time the money is tied up is not a gain.
@@ -1050,10 +1051,8 @@ export async function cashRate(sql: Sql): Promise<CashRate | null> {
   if (stored && Number(kept.age) < 24) return stored;
   try {
     const { status, body } = await getJson("https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/avg_interest_rates?filter=security_desc:eq:Treasury%20Bills&sort=-record_date&page%5Bsize%5D=1", 6000);
-    const row = (body as { data?: Array<{ record_date?: string; avg_interest_rate_amt?: string }> } | null)?.data?.[0];
-    const rate = Number(row?.avg_interest_rate_amt) / 100;
-    if (status === 200 && row?.record_date && rate > 0 && rate < 0.25) {
-      const fresh = { rate, asOf: row.record_date };
+    const fresh = status === 200 ? cashRateOf(body) : null;
+    if (fresh) {
       await sql`insert into kv (key, value, at) values ('cash-rate', ${JSON.stringify(fresh)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
       return fresh;
     }

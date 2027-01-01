@@ -236,6 +236,14 @@ const when = (x: unknown): string | null => {
 };
 const clean = (x: unknown, max = 200) => (typeof x === "string" ? x.replace(/\s+/g, " ").trim().slice(0, max) : "");
 
+/** What the Treasury pays on its bills, as a fraction a year, from its "average interest rates" answer, newest month first. */
+export function cashRateOf(body: unknown): { rate: number; asOf: string } | null {
+  // read1: the row that says it is of bills, not the first one whatever it is of.
+  const row = (body as { data?: Array<{ record_date?: string; security_desc?: string; avg_interest_rate_amt?: string }> } | null)?.data?.find((x) => x?.security_desc == null || x.security_desc === "Treasury Bills");
+  const rate = Number(row?.avg_interest_rate_amt) / 100;
+  return row?.record_date && rate > 0 && rate < 0.25 ? { rate, asOf: row.record_date } : null;
+}
+
 /** The price to show: the middle of a real two-sided quote, else the last trade. A one-sided or very wide quote is not a price. */
 /**
  * Kalshi's move over the last day, in chance: today's two-sided mid less yesterday's (Kalshi gives yesterday's bid and
