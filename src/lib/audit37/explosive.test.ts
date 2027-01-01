@@ -5,7 +5,7 @@ import { test } from "node:test";
 import type { Sql } from "../db.ts";
 import type { StockSession } from "../explosive-forward.ts";
 import { aliasImports } from "../test-pglite.ts";
-import { freshStore, spied, stream } from "../algo11/made-up.ts";
+import { freshStore, joinsSettlement, spied, stream, withoutCounts } from "../algo11/made-up.ts";
 import { addDays, isSession, nextSession } from "../nyse-calendar.ts";
 
 aliasImports();
@@ -76,9 +76,12 @@ test("before the count only counts are read, and nothing is kept; no statement a
   assert.ok(asked.length > 0);
   for (const q of asked) {
     assert.doesNotMatch(q, /select (key, )?value from kv where key like/, "the rows are not fetched");
+    assert.ok(!joinsSettlement(withoutCounts(q)), q);
     const bare = q.replace(/jsonb_typeof\(x->'(ex|hit|ret935)'\) = '(boolean|number)'/g, "").replace(/jsonb_exists\(kv\.value->'grades'->d\.key, c\.key\)/g, "");
     assert.doesNotMatch(bare, /'(ex|hit|ret935|ret|flush|grades)'/, bare);
   }
+  // Whether a result is there may be asked; what it was may not.
+  for (const bad of ["select x->'hit' from kv", "where x->'hit' = 'true'::jsonb", "where (x->>'hit')::boolean"]) assert.ok(joinsSettlement(withoutCounts(bad)), bad);
 });
 
 test("h2: a hundred firings decide it; twice the base passes, less does not, and later days are never read", async () => {
