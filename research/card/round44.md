@@ -66,7 +66,7 @@ Only weather long shots have past money numbers in the register: 337 picks, 53 c
 
 ## 6. Reading test
 
-Ten questions and the key were committed before anyone read. Two fresh model readers, page text alone: 10 of 10 and 10 of 10. They still named unclear words, so "Time is up", "came too late" and four others were made plainer, and two new readers read the final words: 10 of 10 and 10 of 10. The builder marked the answers. Model readers, not people.
+Ten questions and the key were committed before anyone read. Two fresh model readers, page text alone: 10 of 10 and 10 of 10. They still named unclear words, so "Time is up", "came too late" and some others were made plainer, and two new readers read the final words: 10 of 10 and 10 of 10. The builder marked the answers. Model readers, not people.
 
 ## 7. The browser, static made-up pages, no network
 
