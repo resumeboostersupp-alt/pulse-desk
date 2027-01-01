@@ -22,9 +22,9 @@ export const FIRST_TITLE = "New to this? Three things to know";
 export const FIRST = [
   "A share is one side of a yes-or-no bet: it pays $1 if that side is right, $0 if wrong.",
   "A practice card is a bet we only test: you write it down with made-up money and pay nothing.",
-  "Nothing is bought here: this page only shows bets, and no button places one.",
+  "Nothing is bought on this page: Kalshi and Polymarket, where people make such bets, are other sites.",
 ] as const;
 /** Shown until the visitor closes it on this device. */
 export const firstOpen = (kept: string | null | undefined): boolean => kept !== "closed";
 /** The list's own first sentence, less what the three sentences above it say already. */
-export const lessSaid = (s: string): string => s.replace("We place no bets. ", "").replace("PRACTICE ONLY means $0 of real money. ", "").replace("Each card is one bet: nothing is bought here, and real money", "Real money");
+export const lessSaid = (s: string): string => s.replace("We place no bets. ", "").replace("PRACTICE ONLY means $0 of real money. ", "").replace("Each card is one bet: nothing is bought here, and real money stays at $0 until that kind", "Real money stays at $0 until a kind");
