@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "Two bets are called the same only when both rules say so",
+    changes: [
+      { kind: "fix", text: "The board called some questions on Kalshi and Polymarket \"the same bet\" when their rules pay on different things, such as winning a vote and being sworn in. It no longer does." },
+      { kind: "feature", text: "When the two sites' rules leave something open, such as a shared prize or a nominee who is replaced, the page now says which point is missing and on which site." },
+      { kind: "data", text: "We tested the new check on 140 pairs of rules it had never seen. It wrongly accepted none of the 25 that ask the same thing but pay differently. It also turned away all 24 that read the same, so expect no sure pairs across the two sites for now." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "How often opposite bets on the two sites cost under a dollar",
     changes: [
       { kind: "data", text: "We counted the pairs of bets on two exchanges that cost under $1 together. They leave about 27 cents on $100, and the money is often tied up for over a year. So we make no card for them." },

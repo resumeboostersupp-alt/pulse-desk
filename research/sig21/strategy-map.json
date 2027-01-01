@@ -1,13 +1,13 @@
 {
- "upTo": "2027-01-01-kpm191-pairs-funnel",
- "entries": 868,
+ "upTo": "2027-01-01-kpm192-second-unseen-lot",
+ "entries": 871,
  "strategies": 391,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 19,
   "described": 129,
-  "rule": 220
+  "rule": 223
  },
  "counts": {
   "passed": 23,
