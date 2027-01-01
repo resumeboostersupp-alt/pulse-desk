@@ -11,6 +11,9 @@ export const CHANGELOG: Release[] = [
     date: "2027-01-01",
     title: "Thirty-one bet cards checked from start to finish",
     changes: [
+      { kind: "feature", text: "New to bets like these? Three sentences above the cards say what a share is, what a practice card is, and that nothing is bought here. Close them once and they stay closed on your device." },
+      { kind: "feature", text: "Practice cards can now be checked for more hockey games, because we look up how many shares are for sale. Real money stays at $0." },
+      { kind: "fix", text: "If the machine that starts our price runs fails, a second one now starts them." },
       { kind: "fix", text: "A practice card for hockey no longer disappears without a word. It now says PASS with the reason, and DONE for a day after the game." },
       { kind: "fix", text: "A card that we could not check again now says so, in place of saying that another card took its place." },
       { kind: "fix", text: "A bet that ends at midnight now says which day is starting." },

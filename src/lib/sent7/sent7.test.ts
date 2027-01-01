@@ -123,3 +123,11 @@ test("sent7: the dry read names no value, and a refusal ends it", async () => {
   const no = await say(new Response("", { status: 403 }));
   assert.equal("refused" in no && no.refused, 403);
 });
+
+test("no line takes its move from the plain price of a fund that pays money out", () => {
+  const of = (id: string) => SUBJECTS.find((s) => s.id === id)!;
+  assert.equal(of("dollar").fund, undefined);
+  assert.equal(of("stocks").fund, undefined);
+  assert.deepEqual([of("dollar").series, of("dollar").over], [of("euro").series, true]);
+  assert.deepEqual(SUBJECTS.flatMap((s) => s.fund ?? []).sort(), ["CORN", "CPER", "GLD", "SLV", "SOYB", "UNG", "USO", "WEAT"]);
+});

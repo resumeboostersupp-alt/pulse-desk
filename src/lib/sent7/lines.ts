@@ -19,15 +19,16 @@ export type Subject = {
   at: readonly string[];
 };
 const fx = (pair: string) => `yahoo:${pair}:close-1d`;
+// A dollar fund and a stock fund pay money out, and their plain price falls on that day: the dollar is told against the euro, stocks from the close with payouts added back.
 export const SUBJECTS: readonly Subject[] = [
-  { id: "dollar", from: "the Federal Reserve", name: "the US dollar", fund: "UUP", priceOf: "The dollar", at: ["USD"] },
+  { id: "dollar", from: "the Federal Reserve", name: "the US dollar", series: fx("EURUSD=X"), over: true, priceOf: "Against the euro, the dollar", at: ["USD"] },
   { id: "euro", from: "the euro area's central banks", name: "the euro", series: fx("EURUSD=X"), priceOf: "The euro", at: ["EUR", "6E=F"] },
   { id: "yen", from: "the Bank of Japan", name: "the Japanese yen", series: fx("JPY=X"), over: true, priceOf: "The yen", at: ["JPY", "6J=F"] },
   { id: "pound", from: "the Bank of England", name: "the British pound", series: fx("GBPUSD=X"), priceOf: "The pound", at: ["GBP", "6B=F"] },
   { id: "franc", from: "the Swiss National Bank", name: "the Swiss franc", series: fx("CHF=X"), over: true, priceOf: "The franc", at: ["CHF", "6S=F"] },
   { id: "cad", from: "the Bank of Canada", name: "the Canadian dollar", series: fx("CAD=X"), over: true, priceOf: "The Canadian dollar", at: ["CAD", "6C=F"] },
   { id: "aud", from: "the Reserve Bank of Australia", name: "the Australian dollar", series: fx("AUDUSD=X"), priceOf: "The Australian dollar", at: ["AUD", "6A=F"] },
-  { id: "stocks", name: "US stocks", fund: "SPY", priceOf: "US stocks", named: "index:ES=F", at: ["ES=F"] },
+  { id: "stocks", name: "US stocks", series: fx("SPY"), priceOf: "US stocks", named: "index:ES=F", at: ["ES=F"] },
   { id: "gold", name: "gold", fund: "GLD", priceOf: "Gold", named: "commodity:GC=F", at: ["GC=F"] },
   { id: "silver", name: "silver", fund: "SLV", priceOf: "Silver", named: "commodity:SI=F", at: ["SI=F"] },
   { id: "copper", name: "copper", fund: "CPER", priceOf: "Copper", named: "commodity:HG=F", at: ["HG=F"] },
