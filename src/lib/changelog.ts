@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "Polymarket's point spreads now count in our sports tests",
+    changes: [
+      { kind: "data", text: "Our hockey, football and basketball tests now count Polymarket's point spreads too. The bet's own rule tells us which team it is about. If that is not clear, we leave the bet out." },
+      { kind: "fix", text: "If the stock exchange closes without warning, our weekly price ranges now count only the days it was really open. Before, one such day would have dropped a whole week of results." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "Where bets drop out before they become cards",
     changes: [
       { kind: "feature", text: "Practice cards can now be checked for more hockey games, because we look up how many shares are for sale. Real money stays at $0. (Only once the switch is on.)" },

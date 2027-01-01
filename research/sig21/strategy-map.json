@@ -1,13 +1,13 @@
 {
- "upTo": "2027-01-01-kpm186-game-bet-places",
- "entries": 860,
+ "upTo": "2026-12-31-kpm185-real-sessions-around-a-closed-day",
+ "entries": 862,
  "strategies": 391,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 19,
-  "described": 126,
-  "rule": 215
+  "described": 127,
+  "rule": 216
  },
  "counts": {
   "passed": 23,
