@@ -40,9 +40,10 @@ test("the running records: each kind with the card's own range, hockey by rest a
   const h = g["nhl-spread-before|kalshi|fresh"];
   assert.deepEqual([h.bets, h.events, h.parts.safetyRange, h.parts.lessOurLead, h.parts.halfTheGap, h.apartEitherWay, h.ourChanceOfYesLessThePrice], [2, 1, 8, 4, 1, 4, 0]);
   // Yes for the home team is 4 cents over the price, yes for the away team 4 under: both lean 4 cents to the home team, which played the day before.
-  assert.deepEqual(s.runningRecords.causes["nhl-spread-before|kalshi|fresh: only the home team played the day before"], { bets: 2, events: 1, towardHome: 4, apart: 4 });
-  assert.equal(s.runningRecords.causes["nhl-winner-live|kalshi|fresh: a goal since the price was read, or not known"].towardHome, 24);
-  assert.equal(s.runningRecords.causes["nhl-winner-live|kalshi|fresh: no goal since the price was read"].towardHome, 2);
+  assert.deepEqual(s.runningRecords.causes["nhl-spread-before|kalshi|fresh: only the home team played the day before"], { bets: 2, events: 1, insideTheLimit: 0, missing: 8.5, towardHome: 4, apart: 4 });
+  // The look that seems cheap is the one whose price was read before the goal.
+  const live = (w: string) => { const c = s.runningRecords.causes[`nhl-winner-live|kalshi|fresh: ${w}`]; return [c.towardHome, c.insideTheLimit]; };
+  assert.deepEqual([live("a goal since the price was read, or not known"), live("no goal since the price was read")], [[24, 1], [2, 0]]);
   // Our coin chance of 3 in 100 cannot go under nought: the range on that side is 8 points up, 3 down.
   assert.deepEqual([g["coin-day|kalshi|fresh"].bets, g["wx-high|kalshi|fresh"].leftOut.oneSided, g["wx-high|kalshi|fresh"].parts.safetyRange], [1, 1, 7]);
 });
