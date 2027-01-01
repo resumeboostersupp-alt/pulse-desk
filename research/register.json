@@ -22927,6 +22927,36 @@
       "multipleTesting": "No test, no cell.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-audit37-due-on-an-unplanned-closed-day'.",
       "entered": "2026-12-31 (New York) by the audit37 builder, alone in its commit."
+    },
+    {
+      "id": "2027-01-01-kpm186-game-bet-places",
+      "registered": "2027-01-01",
+      "registeredAt": "2027-01-01T03:07Z",
+      "family": "kpm186-2027-01-01",
+      "strategyMap": "rule",
+      "planItem": "Round kpm186: where bets get lost between the exchanges' lists and a card. The owner: 'tell me what to bet on'. Entered alone in its commit with its test-ledger row, before the code and before its switch is on.",
+      "describes": "DESCRIPTIVE, no pass or fail: which game bets are read again, with the number of shares for sale, in places that stand empty in requests the site sends anyway. No rule for a card, no limit, range, age, least size, cap, bar or judge date changes, and no kind of bet is opened.",
+      "expected": "Written first. (1) Polymarket game bets that fail only because no size is known get a size in most half hours; those with a fresh price then mostly end as 'too dear'. (2) Hockey spreads on Kalshi whose price was over 45 minutes old mostly get a fresh one, and mostly end as 'too dear' as well. (3) 0 to 2 cards a day more on days with hockey games, 0 on most days, all PRACTICE ONLY. (4) From bookmakers' odds and basketball nothing until their own switches are on and, for basketball, until each team has ten results. No gain is promised; the entries of these cards expect a loss.",
+      "seenBefore": "Counts only, read at 03:02 UTC on 1 January 2027: one card in 23.5 hours, a coin bet. Hockey: 0 bets looked at, because the switch that shows our hockey chance is off. Of 211 coin bets 136 had an old price. The last gap check asked for 122 coin names on Kalshi and got no answer, as Kalshi was being left alone after a refusal; Polymarket was then not asked. 708 hockey chances written so far: the price beside them was on average 77 minutes old before the start and 105 during the game. No result, and no later price of a card or BUY, was read.",
+      "amends": "Which listings the regular gap check asks about, as 2026-12-31-card3-coin-bet-places and 2026-12-31-kpm173-old-prices-and-unused-chances do. Both keep their places: these names stand behind theirs.",
+      "rule": {
+        "which": "Bets on a game that has not begun, 30 minutes to 24 hours before its start, for which a registered card kind already has a chance: hockey spreads (2026-12-31-kpm159-bet-card-rule); basketball (2026-12-31-card7-nba-cards-forward) while its cards are on; who wins a game by the bookmakers' odds (2026-12-31-card2-line-cards-forward) while its cards are on, and there only games that start in 15 to 110 minutes. None known to be over.",
+        "order": "First the bets that would be a card if only the size, or the age of the price, were known to be good; then the others. In each group the game that starts soonest first, then the one with the most room at the near end after the fee.",
+        "most": "40 names on Kalshi and 40 on Polymarket a run, and never more than the places left: at most 100 names in a request.",
+        "where": "The requests of the regular gap check alone (about minute 8 of the half hour): Kalshi's two lists by name, Polymarket's list by name and its one order-book request. After the check's own names, after the coin names and, on Kalshi, after the names of the Best bets list.",
+        "use": "The answers are kept in one value of their own that only the cards on games read. A newer answer stands for price, size and time together. Where a later read without a size has the same price, the size of ours is used beside it while ours is at most 45 minutes old; where the price has moved, the size is not known and there is no card.",
+        "duringAGame": "None. A card during a game needs a price at most 20 minutes old, and the cards are made 27 minutes after this check."
+      },
+      "priceAsInput": "A price decides only which bets are read again. It is no input to any chance, and the card's rule then works on the new price alone.",
+      "requests": "None added to any exchange. No request is sent that would not have been sent. When the gap check sends no such request, or an exchange refuses, no game bet is read. A check that a visitor's click starts adds none.",
+      "notAffected": "The boards, BUYs, leans, stored lists, price history, gap record, reading plan, every chance and every other record: none of them reads these prices. The record 2026-12-31-kpm159-practice-cards-forward keeps its rule for a card word for word; the prices and sizes that rule asks for are there more often. It holds no card on the day of this entry.",
+      "storage": "One stored value, replaced at each run, at most 80 prices (under 20 kB). Turned off, it is deleted.",
+      "effective": "While its switch is on. Off when the code is deployed.",
+      "lookahead": "None: each price carries the moment it was read.",
+      "kill": "A wider set of bets, more names or another use of these prices needs an entry of its own.",
+      "multipleTesting": "No tested part.",
+      "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-kpm186-game-bet-places' (descriptive record).",
+      "entered": "2027-01-01 (UTC) by the kpm186 builder, alone in its commit."
     }
   ]
 }
