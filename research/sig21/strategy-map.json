@@ -1,12 +1,12 @@
 {
- "upTo": "2027-01-01-sent8-one-reading-a-market",
- "entries": 875,
+ "upTo": "2027-01-01-kpm194-board-asks-once",
+ "entries": 876,
  "strategies": 392,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 19,
-  "described": 131,
+  "described": 132,
   "rule": 224
  },
  "counts": {

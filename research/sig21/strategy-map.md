@@ -2,14 +2,14 @@
 
 Written by scripts/sig21-map.mjs from the register, the test ledger and the results files. Do not edit by hand.
 
-The register up to 2027-01-01-sent8-one-reading-a-market. Run the script again after new results; the test only fails when a new entry has no place.
+The register up to 2027-01-01-kpm194-board-asks-once. Run the script again after new results; the test only fails when a new entry has no place.
 
-875 register entries. 392 test a strategy and are on the map; 483 do not:
+876 register entries. 392 test a strategy and are on the map; 484 do not:
 
 - 98: how big a move, how often one comes, or a price range: no side to take
 - 11: a company, a player or a fantasy score, not a price
 - 19: how well a reader or matcher of words works
-- 131: a reading with no pass or fail, or a check of an alarm or an older result
+- 132: a reading with no pass or fail, or a check of an alarm or an older result
 - 224: a data rule, a change to how an entry is read, or how a page shows something
 
 ## Counts
