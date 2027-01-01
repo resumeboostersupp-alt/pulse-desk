@@ -25,7 +25,7 @@ Stored rows only, copies that earlier rounds had kept (`research/card12/count.mj
 | both prices 45 minutes old or less (the cards' own rule) | 11 | 3 |
 | of those, yes or no costs 1 cent or more less on one side, after each one's own fee | 5 (3 games) | 0 |
 
-- The 11 are few and share games (6 games, 6 of the 11 bets on one football game). 5 of 11 is no rate to rely on. The five gaps were 1.48 to 1.51 cents.
+- The 11 are few and share games (6 games, 5 of the 11 bets on one football game). 5 of 11 is no rate to rely on. The five gaps were 1.48 to 1.51 cents.
 - Without the age rule, 121 of 229 differ by a cent or more. Most of those set a three-hour-old price beside a newer one, so that is mostly age, not a saving.
 - No fee rate was in the copies, so each exchange's standard rate was used.
 - NBA 151 pairs, NFL 33, NHL 17, college football 14, college basketball 14.
