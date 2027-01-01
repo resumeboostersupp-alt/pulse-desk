@@ -8,6 +8,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2027-01-01",
+    title: "A longer past for the coins' fear gauge",
+    changes: [
+      { kind: "data", text: "We can now fill a year of the coins' options gauge from a request we already make. So we can soon say whether traders expect bigger price moves in Bitcoin and Ether than usual, instead of in about five months." },
+    ],
+  },
+  {
     date: "2026-12-31",
     title: "Why Kalshi's prices were hours old",
     changes: [
