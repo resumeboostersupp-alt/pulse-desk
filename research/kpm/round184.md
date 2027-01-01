@@ -16,7 +16,7 @@ Copies of 30 and 31 December, each bet counted once (`research/kpm184/count.mjs`
 
 | | NBA | NHL | NFL | college |
 |---|---|---|---|---|
-| "Spread -7.5", no team named | 143 (10 games) | 17 (6) | 35 (10) | 81 (21 read) |
+| "Spread -7.5", no team named (games) | 143 (10 games) | 17 (6) | 35 (10) | 81 (21) |
 | "Spread: Suns (-3.5)" | 0 | 0 | 0 | 0 |
 | fits the older readers' pattern | 0 | 0 | 0 | 0 |
 | named by the new reader | 143 | 17 | 35 | 79 |
@@ -89,7 +89,7 @@ What each entry says, and what it gets on Polymarket spreads:
 | `31-card8-nfl-before-start-forward` | stored bets stand beside the test and are no part of it | none |
 | `31-card10-mlb-before-start-forward` (off) | the same | none |
 
-So the first six hold less than their text says. This round changes none of them.
+So the first seven hold less than their text says. This round changes none of them.
 
 **Owner's or integrator's decision:** may these tests read Polymarket spreads, as their entries say?
 - **For algo29 by 8 January 2027, 00:00 UTC.** Its rows before that moment are never judged, so a change until then touches no judged row.
