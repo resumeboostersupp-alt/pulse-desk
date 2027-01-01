@@ -15,6 +15,8 @@ export const FAULTS = {
   direction: "the name says above and the rule below, or the other way round",
   equal: "the name counts the number itself and the rule does not, or the other way round",
   day: "the name's day is not the rule's",
+  hour: "the name and the rule give different hours of the day",
+  place: "the rule does not name the place the name does",
   who: "the rule does not speak of the one the name speaks of",
   late: "the rule runs on past the end the exchange lists",
   moment: "the chance is for another moment than the one the bet settles at",
@@ -114,6 +116,10 @@ export function days(text: string, by: number | null): number[] {
   for (const m of text.matchAll(/\bbefore (20\d\d)\b(?!-)/gi)) out.push(Date.UTC(Number(m[1]), 0, 1) / DAY - 1);
   return out;
 }
+/** Hours of the day a text names, as minutes after midnight; "noon" and "midnight" too. */
+const hours = (s: string): number[] => [...[...s.matchAll(/\b(\d{1,2})(?::(\d\d))?(?::\d\d)? ?([ap])\.?m\b/gi)].map((m) => ((Number(m[1]) % 12) + (/p/i.test(m[3]) ? 12 : 0)) * 60 + Number(m[2] ?? 0)), ...(/\bnoon\b/i.test(s) ? [720] : []), ...(/\bmidnight\b/i.test(s) ? [0] : [])];
+/** The place a weather question names ("Highest temperature in Denver on ..."). */
+const PLACE = /\b(?:temperature|rain|snow|wave height)\b.*?\b(?:in|at) ((?:(?:St\.|[A-Z][\p{L}'.-]+) ?){1,3})/u;
 /** The first sentence that says what Yes needs. */
 const main = (rule: string): string => plain(rule).split(/(?<=[a-z)"”]\.) (?=[A-Z])/).find((s) => /\bresolves?\b/i.test(s)) ?? plain(rule);
 /** The last day a rule gives the event to happen ("by December 31, 2027"). */
@@ -122,7 +128,7 @@ export function ruleEnds(rule: string): number | null {
   return at.length ? Math.max(...at) : null;
 }
 
-export function nameFaults(b: Pick<Traced, "event" | "outcome" | "rule" | "closesAt">): Fault[] {
+export function nameFaults(b: Pick<Traced, "event" | "outcome" | "rule" | "closesAt"> & { venue?: string }): Fault[] {
   const out: Fault[] = [], rule = main(b.rule);
   if (!b.rule.trim()) return out;
   const said = levels(b.outcome).length ? levels(b.outcome) : levels(b.event), held = levels(rule);
@@ -143,6 +149,12 @@ export function nameFaults(b: Pick<Traced, "event" | "outcome" | "rule" | "close
   const who = /^(?:If|Will) /.test(b.rule) && /^[A-Z][\p{L}.'’-]+(?: [\p{L}.'’-]+){0,3}$/u.test(b.outcome.trim()) && !/^(?:Yes|No|Tie|Draw|Over|Under|Before|Above|Below|Other|None|Democratic|Republican)\b/i.test(b.outcome) ? b.outcome.trim() : null;
   const flat = (s: string) => s.normalize("NFD").replace(/\p{M}|[^\p{L}\p{N} ]/gu, "").toLowerCase();
   if (who && !flat(who).split(" ").some((w) => w.length > 2 && ` ${flat(b.rule)} `.includes(` ${w} `))) out.push("who");
+  // "2:15 pm" and a rule of "2:14:59 PM" are one moment, as are midnight and 11:59 pm.
+  const [h, g] = [hours(`${b.event} ${b.outcome}`), hours(rule)], apart = (x: number, y: number) => Math.min(Math.abs(x - y), 1440 - Math.abs(x - y));
+  if (h.length && g.length && !rule.endsWith("…") && !h.some((x) => g.some((y) => apart(x, y) <= 1))) out.push("hour");
+  // Polymarket's rules name an airport and not the town, so this is read on Kalshi only.
+  const place = b.venue === "kalshi" ? PLACE.exec(b.event)?.[1] : null;
+  if (place && !flat(place).split(" ").some((w) => w.length > 1 && ` ${flat(b.rule)} `.includes(` ${w} `))) out.push("place");
   const ends = ruleEnds(b.rule);
   if (ends != null && close != null && ends * DAY - close > 2 * DAY) out.push("late");
   return out;

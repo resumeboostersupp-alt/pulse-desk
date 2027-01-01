@@ -16,6 +16,7 @@ export const CANNOT = [
   "a price that changed after it was read",
   "whether a chance is right: only that it is the chance of this bet and beats this cost",
   "overtime, a tie, a move or a call-off on a single bet: the page quotes the rule, and no chance of ours prices them",
+  "a time zone, where the question's name gives none",
 ] as const;
 export type BuysTraced = {
   ok: true; at: string;

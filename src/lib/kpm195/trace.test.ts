@@ -49,6 +49,9 @@ const PLANTED: Array<[string, Traced, Fault]> = [
   ["at least for above", fair({ rule: "If the lake level on Mar 20, 2031 is at least 50, then the market resolves to Yes." }), "equal"],
   ["another day", fair({ rule: "If the lake level on Mar 27, 2031 is above 50, then the market resolves to Yes." }), "day"],
   ["another person", outside({ rule: "If Bob Ray leads the club before Apr 15, 2031, then the market resolves to Yes." }), "who"],
+  ["the other team", fair({ outcome: "Lake Hawks", event: "Lake Hawks vs Hill Foxes", rule: "If Hill Foxes wins the game originally scheduled for Mar 20, 2031, then the market resolves to Yes." }), "who"],
+  ["five in the afternoon for noon", fair({ event: "Lake level on Mar 20, 2031 at noon ET?", rule: "If the lake level on Mar 20, 2031 at 5 PM ET is above 50, then the market resolves to Yes." }), "hour"],
+  ["another town", fair({ event: "Highest temperature in Oakton on Mar 20, 2031?", rule: "If the highest temperature recorded at Elmville on Mar 20, 2031 is above 50, then the market resolves to Yes." }), "place"],
   ["the rule runs a year on", outside({ rule: "If Ann Lee leads the club before Apr 15, 2032, then the market resolves to Yes." }), "late"],
   ["the chance is for midnight, the bet for noon", fair({ chanceFor: at(10 * D + 720) }), "moment"],
   ["a chance eleven hours older than the price", fair({ chanceAt: at(-665) }), "oldChance"],
@@ -69,8 +72,8 @@ const PLANTED: Array<[string, Traced, Fault]> = [
   ["a set without its sides", outside({ kind: "lock-in", legs: ["A? (In 2031)", "A?"] }), "noSides"],
   ["a pair's gap that is not there", fair({ kind: "cross", chance: null, other: { venue: "polymarket", id: "P", side: "no", cost: 0.6 }, lead: 0.03, reason: "" }), "lead"],
 ];
-test("24 planted faults in single BUYs are found, each by its own name", () => {
-  assert.equal(PLANTED.length, 24);
+test("27 planted faults in single BUYs are found, each by its own name", () => {
+  assert.equal(PLANTED.length, 27);
   for (const [what, b, f] of PLANTED) assert.ok(buyFaults(b).includes(f), `${what}: ${buyFaults(b).join(", ") || "nothing found"}`);
 });
 
@@ -93,6 +96,7 @@ test("the name and the rule: what is the same said two ways is no fault", () => 
   assert.deepEqual(n("Before Apr 1, 2031", "If it happens by Mar 31, 2031, then the market resolves to Yes.", "Q", at(22 * D)), []);
   assert.deepEqual(n("Cincy", "If Cincy wins the game originally scheduled for Mar 12, 2031, then the market resolves to Yes.", "A vs B (A vs B (Mar 12))"), []);
   assert.deepEqual(n("50,000", "This market will resolve to \"Yes\" if the Binance 1 minute candle has a final \"Close\" price higher than the price specified in the title.", "Coin above ___ on March 20?"), []);
+  assert.deepEqual(n("7,225 or above", "If the value of the index on Mar 20, 2031 at 2:14:59 PM EST is at least 7225.00, then the market resolves to Yes.", "Index at 2:15pm ET"), []);
   assert.deepEqual(n("J.D. Vance", "If JD Vance wins it, then the market resolves to Yes."), []);
   assert.deepEqual(n("Ann", ""), [], "no rule stored: nothing is claimed about it");
   assert.equal(new Date(ruleEnds("This market will resolve to “Yes” if it is announced by December 31, 2031, 11:59 PM ET. Otherwise No.")! * 86400_000).toISOString().slice(0, 10), "2031-12-31");
@@ -102,6 +106,10 @@ test("the name and the rule: what is the same said two ways is no fault", () => 
 test("what it cannot see: a wrong chance that is wrong everywhere, and a rule that is not stored", () => {
   assert.deepEqual(buyFaults(fair({ chance: 0.6, lead: 0.6 - 0.4 - fee(0.4), reason: "fair value 60.0% for Yes" })), [], "a chance of another question, used throughout");
   assert.deepEqual(buyFaults(outside({ rule: "" })), []);
+  const on = (more: string) => fair({ rule: `${fair().rule} ${more}` });
+  assert.deepEqual(buyFaults(on("If the reading is called off, the market resolves to a 50-50 split.")), [], "a call-off our chance does not price");
+  assert.deepEqual(buyFaults(on("Overtime does not count.")), [], "overtime left out");
+  assert.deepEqual(buyFaults(fair({ event: "Lake level on Mar 20, 2031 at 5 PM?", rule: "If the lake level on Mar 20, 2031 at 5 PM PT is above 50, then the market resolves to Yes." })), [], "a time zone the name does not give");
 });
 
 test("a BUY the board itself makes passes, and the same row with its two prices crossed over does not", () => {
