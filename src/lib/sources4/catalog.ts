@@ -161,6 +161,7 @@ export const DATA_USE: readonly DataUse[] = [
   { prefix: "era5:", usedBy: [], candidateFor: T.gtemp },
   { prefix: "eia:", usedBy: [], candidateFor: T.gas },
   { prefix: "nbp:", usedBy: [], candidateFor: T.nbp },
+  { prefix: "nbs:", usedBy: [], candidateFor: T.nbp },
   { prefix: "owm:", usedBy: [], candidateFor: T.extra },
   { prefix: "vc:", usedBy: [], candidateFor: T.extra },
 ];
