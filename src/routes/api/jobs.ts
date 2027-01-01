@@ -148,6 +148,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 shown questions by name), and the switch. Asks nobody.
 //   /api/jobs?mode=price-ages                     kpm182: read-only, how old the stored Kalshi prices are by the half hour they were read in, how
 //                                                 much of it is lost half hours, and the day's refusals. Database window only.
+//   /api/jobs?mode=lost-half-hours                algo35: read-only, 14 days of half hours without Kalshi's list, the age of the stored prices and
+//                                                 the pages read to make them good. -on and -off with &what=catch-up|stand-in (both off).
+//                                                 mode=clock-stand-in: the second clock asks whether it may start a missed run.
 //   /api/jobs?mode=half-hours                     kpm174: read-only, the half hours of 14 days without a read of Kalshi's list, by cause, and
 //                                                 the switches. Database window only.
 //   /api/jobs?mode=kpm151-buys                    kpm151: read-only, what every BUY now on the two boards rests on, as counts;
@@ -1640,6 +1643,15 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, own] = await Promise.all([import("@/lib/db"), import("@/lib/kpm175/own.server")]);
             const sql = await getSql();
             return Response.json(modeArg === "own-checks" ? await own.whoAsks(sql) : await own.setOwnChecks(sql, modeArg === "own-checks-on"), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "lost-half-hours" || modeArg === "lost-half-hours-on" || modeArg === "lost-half-hours-off" || modeArg === "clock-stand-in") {
+            // algo35 (2027-01-01-algo35-lost-half-hours): counts, the two switches, and the second clock's one question. Stored rows only: nobody is asked.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, lost] = await Promise.all([import("@/lib/db"), import("@/lib/algo35/live.server")]);
+            const sql = await getSql(), noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg === "clock-stand-in") return Response.json({ ok: true, on: await lost.standbyOn(sql) }, noStore);
+            return Response.json(modeArg === "lost-half-hours" ? await lost.lostStatus(sql) : await lost.setLost(sql, params.get("what"), modeArg === "lost-half-hours-on"), noStore);
           }
           if (modeArg === "price-ages") {
             // kpm182: counts of the stored prices' ages beside the lost half hours. Stored rows only: nobody is asked.
