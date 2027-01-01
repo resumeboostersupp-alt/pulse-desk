@@ -23164,6 +23164,44 @@
       "multipleTesting": "No tested part.",
       "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-kpm189-cents-missing' (descriptive record).",
       "entered": "2027-01-01 (UTC) by the kpm189 builder, alone in its commit."
+    },
+    {
+      "id": "2027-01-01-kpm190-long-shots-why-read",
+      "registered": "2027-01-01",
+      "registeredAt": "2027-01-01T07:11Z",
+      "family": "kpm190-2027-01-01",
+      "strategyMap": "described",
+      "planItem": "Round kpm190: why our number for a temperature long shot was twice too high on past days, and what one mend fixed beforehand would change. Entered alone in its commit with its test-ledger row, before the script and before any figure of this round.",
+      "expected": "Written first. The chance itself is honest; the PICKING makes it look twice too high: we take the bets where we differ most from the price, and there we are mostly the one who is wrong (85%). Of what we say above the price, one part in four or five is real (w from 0.15 to 0.35). No single fault of reading, rounding, width, city or month explains a quarter of the gap (75%). The mend leaves about half of the bets and no gain that can be told from zero (85%). No live record follows from it (90%).",
+      "describes": "DESCRIPTIVE, no pass or fail. A search for the cause on days already used. Nothing here is evidence that a bet makes money, and nothing here may be quoted as a test.",
+      "noPastTest": "No day is unused (research/kpm/round190.md, part 0), so there is no test on past days in this round.",
+      "days": "1 January to 31 March 2025 only: card13 fitted on them and looked at their cards (2026-12-31-card13-weather-high-history, 'beside'). No row of 2023 or 2024 is read. No row after 31 March 2025 is read: card13's entry allows no second version on the days it kept aside. Of those only the sums card13 printed (research/card13/judge.json) are quoted.",
+      "data": "Files already on disk from card13: its stored left-out-month middles and widths, the contracts' words, the first trades of the evening before, how the contracts ended, and the readings. No host is asked.",
+      "seenBefore": [
+        "card13's printed sums: on the days kept aside 337 long shots said 34, cost 10, came true 16 in 100; on its fit days 233 said 38, cost 13, came 19. From these alone one part in four of what we say above the price was real.",
+        "card13's printed months for these three: January 31 cards -5.7 cents, February 40 at +3.4, March 36 at +9.6. So the two halves below are not fresh."
+      ],
+      "questions": {
+        "1 honest without picking": "Every range of these days, in tenths by our chance: said and came. Then only the sides priced 2 to 20 cents, all of them, with no picking: said, cost, came.",
+        "2 how much of our lead is real": "w = the sum of (came true less price) x (our chance less price) over the sum of (our chance less price) squared, over all sides priced 2 to 20 cents by the first buyer between 01:00 and 05:00 UTC. 1: we are right and the price is wrong. 0: the price is right. Error by night.",
+        "3 other faults, one at a time": "mean miss of the middle by city and month; the edge of a range moved by half a degree each way; our width 10 and 20 in 100 narrower; whether picks lie warmer or colder than our middle; where the reading ended (in the range, one degree off, further); picks that share a night. What each changes in what we say for the picks.",
+        "4 made-up nights": "An honest chance of ours with a mean miss of 1.6 degrees against an honest price that misses by less, same rule of the cards, no real row: what the picks say, cost and come to."
+      },
+      "mend": {
+        "freeNumbers": "One: w, fixed on the older half, 1 January to 14 February 2025.",
+        "rule": "The same picks as card13's rule. A pick stays only if w x (our chance less the price) is at least the fee plus 2 cents. If w is under 0.05, none stays. So it can only drop cards.",
+        "price": "Our chance does not change and no price enters it. As today, the rule of the cards sets the chance against the price; only the lead it asks for changes.",
+        "shownOn": "15 February to 31 March 2025, beside the older half: bets, nights with a bet, gain a share after the fee, and the mean of the nights, each night weighing the same. Both halves were looked at by card13, so this shows the size of the change and not whether it is good."
+      },
+      "power": "Nights until a true gain of 2, 3 and 4.6 cents a share is found 8 times in 10, at the cards' bar of t 2.5 and at the bar the whole register asks today. From card13's printed error for its 181 nights and from the pace of the mended rule. Dates said as they come out, also when they lie years away.",
+      "liveRecord": "A live record of the mended rule is entered by this round only if, at its own pace, it finds a true gain of 4.6 cents at least 8 times in 10 by the first day it may be read. Open tests hold the same contracts to the end of 2027, and card13's own cards are read in January 2028; a second record of nearly the same bets that cannot answer either would only raise everybody's bar. Otherwise none is entered and the date is said.",
+      "notAffected": "The site's temperature formula, both running temperature tests, card13's record, its cards, their rule and words, every BUY, every switch and every judge. Nothing on the site changes.",
+      "priceAsInput": "None to any chance of ours. w may not be used to move a chance toward a price.",
+      "requests": "None.",
+      "multipleTesting": "No tested part.",
+      "kill": "One run. The days, the halves, the form of the mend and the bar for a live record do not change after it. A coding fault found later is told with both results.",
+      "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-kpm190-long-shots-why-read' (descriptive record).",
+      "entered": "2027-01-01 (UTC) by the kpm190 builder, alone in its commit."
     }
   ]
 }
