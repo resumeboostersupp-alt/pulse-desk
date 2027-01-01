@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "Find an old bet card",
+    changes: [
+      { kind: "feature", text: "You can look up old bet cards, by kind and by day. Each opens as it was first shown, and later changes stand below it." },
+      { kind: "feature", text: "A new part says how the made-up $100 is doing. Until the day we check a kind of card, it says only how many cards there are, when we look and why we wait." },
+      { kind: "data", text: "We now keep the whole text of each bet card, each change of its price, and why it was taken back." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "We can now measure how much of our difference from the price is real",
     changes: [
       { kind: "data", text: "For every question where we have our own chance, the site can now also keep the next stored price, not only for the bets it would pick. No new requests are made." },
