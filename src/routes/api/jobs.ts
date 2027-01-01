@@ -1622,7 +1622,7 @@ export const Route = createFileRoute("/api/jobs")({
             return Response.json(modeArg === "board-asks" ? await asks.asksStatus(sql) : await asks.setAsks(sql, modeArg === "board-asks-on"), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "buys-traced") {
-            // kpm195: every BUY and every row of Best bets followed to its stored question, rule and price: counts only. Nothing is written, no exchange is asked, no result is read.
+            // kpm195: every BUY and every row of Best bets followed to its stored question, rule and price: counts only. No exchange is asked and no result is said; it writes nothing beyond the copies any view of a bet tab keeps.
             const { tickWindowOpen } = await import("@/lib/tick-window");
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { buysTraced }] = await Promise.all([import("@/lib/db"), import("@/lib/kpm195/trace.server")]);

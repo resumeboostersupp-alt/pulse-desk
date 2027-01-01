@@ -441,3 +441,13 @@ test("kpm192: a pair with a point left open is no lock-in, and every row about o
   for (const r of said.rows) assert.doesNotMatch(r.comparable?.words ?? "", /^Same bet/);
   assert.equal(two.setAside[0].reason, "Not the same bet. Kalshi pays on winning the vote, Polymarket on taking office.");
 });
+
+// kpm195: a set says what to buy on each of its bets; one kept without its sides reads as it did before.
+test("the bets of a set name their side", () => {
+  const set = (o: object) => buildBestBets(input({ locks: [{ kind: "threshold", venue: "kalshi", title: "Rate above", legs: [{ event: "Rate in June?", url: "u1" }, { event: "Rate in June?", url: "u2" }], labels: ["Above 3%", "Above 4%"], profit: 0.04, outlay: 0.96, checkedAt: iso(NOW - MIN), url: "u1", ...o }] as never }), NOW).rows.find((r) => r.setLegs.length)!.setLegs;
+  assert.deepEqual(set({ sides: ["yes", "no"] }), ["Yes on Above 3%: Rate in June?", "No on Above 4%: Rate in June?"]);
+  assert.deepEqual(set({}), ["Above 3%: Rate in June?", "Above 4%: Rate in June?"]);
+  assert.deepEqual(set({ sides: ["yes"] }), ["Above 3%: Rate in June?", "Above 4%: Rate in June?"], "sides that do not fit the legs are not used");
+  assert.deepEqual(set({ labels: ["Yes", "No"], sides: ["yes", "no"] }), ["Yes: Rate in June?", "No: Rate in June?"], "a label that already says it is not said twice");
+  assert.deepEqual(set({ kind: "cross", labels: [], sides: ["no", "yes"], check: { same: true, words: "Same bet." } }), ["No on Kalshi: Rate in June?", "Yes on Polymarket: Rate in June?"]);
+});
