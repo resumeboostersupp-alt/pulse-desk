@@ -100,11 +100,11 @@ export async function claim(sql: Sql, key: string, minutes: number): Promise<boo
  * last one stopped (`from`) and reports where it stopped in turn. Over a few
  * refreshes every market is covered; reaching the end starts again from the top.
  */
-async function kalshiBets(deadline: number, from: string, points?: number): Promise<{ bets: Bet[]; pages: number; whole: boolean; refused: boolean; next: string; failed: boolean; ended: boolean }> {
+async function kalshiBets(deadline: number, from: string, points?: number, /** algo35: at most this many pages. */ most = 120): Promise<{ bets: Bet[]; pages: number; whole: boolean; refused: boolean; next: string; failed: boolean; ended: boolean }> {
   const bets: Bet[] = [];
   let cursor = from;
   let pages = 0;
-  for (; pages < 120 && timeLeft(deadline) > 1000; pages++) {
+  for (; pages < most && timeLeft(deadline) > 1000; pages++) {
     const { status, body } = await getJson(`${KALSHI}/events?status=open&limit=200&with_nested_markets=true${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`, timeLeft(deadline), "lists");
     const step = kalshiStep(status, body);
     // Told to slow down or go away: stop, and keep what was read and the place. Never retry around a refusal.
@@ -304,6 +304,39 @@ export async function readSeriesFees(sql: Sql, deadline: number, docs?: Readonly
   }
 }
 
+/** Writes the rows of one read over the stored ones (refreshBets and algo35's catch-up). */
+async function storeRows(sql: Sql, all: readonly Bet[]): Promise<void> {
+  // One statement per two thousand rows: the rows travel as a single piece of JSON.
+  for (let i = 0; i < all.length; i += 2000) {
+    // bid_size, ask_size, fee_rate and settles feed the strategy view's market-quality columns (bets-strategy.ts, migration 0022);
+    // listed_at, change_hour and open_interest feed the tabs' market board (bets-board.ts, migration 0027).
+    const chunk = all.slice(i, i + 2000).map((b) => ({ venue: b.venue, id: b.id, event_id: b.eventId, event: b.event, outcome: b.outcome, category: b.category, price: b.price, bid: b.bid, ask: b.ask, volume_day: b.volumeDay, volume: b.volume, closes_at: b.closesAt, url: b.url, exclusive: b.exclusive, other: b.other, match_key: b.matchKey, change_day: b.changeDay, bid_size: b.bidSize ?? null, ask_size: b.askSize ?? null, fee_rate: b.feeRate ?? null, settles: b.settles ?? "", listed_at: b.listedAt ?? null, change_hour: b.changeHour ?? null, open_interest: b.openInterest ?? null }));
+    await sql.query(
+      `insert into bets (venue, id, event_id, event, outcome, category, price, bid, ask, volume_day, volume, closes_at, url, exclusive, other, match_key, change_day, bid_size, ask_size, fee_rate, settles, listed_at, change_hour, open_interest, seen_at)
+       select venue, id, event_id, event, outcome, category, price, bid, ask, volume_day, volume, closes_at, url, coalesce(exclusive, false), coalesce(other, ''), coalesce(match_key, ''), change_day, bid_size, ask_size, fee_rate, coalesce(settles, ''), listed_at, change_hour, open_interest, now()
+       from jsonb_to_recordset($1::jsonb) as x(venue text, id text, event_id text, event text, outcome text, category text, price float8, bid float8, ask float8, volume_day float8, volume float8, closes_at timestamptz, url text, exclusive boolean, other text, match_key text, change_day float8, bid_size float8, ask_size float8, fee_rate float8, settles text, listed_at timestamptz, change_hour float8, open_interest float8)
+       on conflict (venue, id) do update set exclusive = excluded.exclusive, other = excluded.other, match_key = excluded.match_key, change_day = excluded.change_day, event = excluded.event, outcome = excluded.outcome, category = excluded.category, price = excluded.price, bid = excluded.bid, ask = excluded.ask, volume_day = excluded.volume_day, volume = excluded.volume, closes_at = excluded.closes_at, url = excluded.url, bid_size = excluded.bid_size, ask_size = excluded.ask_size, fee_rate = excluded.fee_rate, settles = excluded.settles, listed_at = coalesce(excluded.listed_at, bets.listed_at), change_hour = excluded.change_hour, open_interest = excluded.open_interest, seen_at = excluded.seen_at`,
+      [JSON.stringify(chunk)],
+    );
+  }
+}
+
+/** A whole pass of Kalshi's list has reached its end: what it did not see is taken off, by mayPrunePass's rules. Returns how many. */
+async function prunePass(sql: Sql, log: LeaveLog): Promise<number> {
+  let closed = 0;
+  const [pass] = await sql<{ value: unknown }>`select value from kv where key = 'bets-pass'`;
+  const passStart = typeof pass?.value === "string" && pass.value.replace(/^"|"$/g, "") ? pass.value.replace(/^"|"$/g, "") : null;
+  if (passStart) {
+    const [n] = (await sql.query(`select count(*) filter (where seen_at >= $1::timestamptz)::int as seen, count(*) filter (where seen_at < $1::timestamptz)::int as old from bets where venue = 'kalshi'`, [passStart])) as unknown as Array<{ seen: number; old: number }>;
+    if (mayPrunePass({ whole: true, refused: false, seenInPass: Number(n?.seen ?? 0), notSeen: Number(n?.old ?? 0) })) {
+      const gone = (await sql.query(`delete from bets where venue = 'kalshi' and seen_at < $1::timestamptz returning ${log.cols}`, [passStart])) as unknown[];
+      closed += gone.length;
+      await log.note("end of a pass", gone);
+    }
+  }
+  return closed;
+}
+
 /** Refreshes the stored bets when the last refresh is old enough. Returns a line for the collector's log. */
 export async function refreshBets(sql: Sql, force = false, deadline = Date.now() + BUDGET_MS + 10000): Promise<string> {
   if (!force) {
@@ -353,19 +386,7 @@ export async function refreshBets(sql: Sql, force = false, deadline = Date.now()
     await saveCursor();
     return `bets: nothing read${kalshi.refused || poly.refused ? " (an exchange refused the request)" : kalshi.failed ? " (Kalshi did not answer)" : ""}; the stored list is kept`;
   }
-  // One statement per two thousand rows: the rows travel as a single piece of JSON.
-  for (let i = 0; i < all.length; i += 2000) {
-    // bid_size, ask_size, fee_rate and settles feed the strategy view's market-quality columns (bets-strategy.ts, migration 0022);
-    // listed_at, change_hour and open_interest feed the tabs' market board (bets-board.ts, migration 0027).
-    const chunk = all.slice(i, i + 2000).map((b) => ({ venue: b.venue, id: b.id, event_id: b.eventId, event: b.event, outcome: b.outcome, category: b.category, price: b.price, bid: b.bid, ask: b.ask, volume_day: b.volumeDay, volume: b.volume, closes_at: b.closesAt, url: b.url, exclusive: b.exclusive, other: b.other, match_key: b.matchKey, change_day: b.changeDay, bid_size: b.bidSize ?? null, ask_size: b.askSize ?? null, fee_rate: b.feeRate ?? null, settles: b.settles ?? "", listed_at: b.listedAt ?? null, change_hour: b.changeHour ?? null, open_interest: b.openInterest ?? null }));
-    await sql.query(
-      `insert into bets (venue, id, event_id, event, outcome, category, price, bid, ask, volume_day, volume, closes_at, url, exclusive, other, match_key, change_day, bid_size, ask_size, fee_rate, settles, listed_at, change_hour, open_interest, seen_at)
-       select venue, id, event_id, event, outcome, category, price, bid, ask, volume_day, volume, closes_at, url, coalesce(exclusive, false), coalesce(other, ''), coalesce(match_key, ''), change_day, bid_size, ask_size, fee_rate, coalesce(settles, ''), listed_at, change_hour, open_interest, now()
-       from jsonb_to_recordset($1::jsonb) as x(venue text, id text, event_id text, event text, outcome text, category text, price float8, bid float8, ask float8, volume_day float8, volume float8, closes_at timestamptz, url text, exclusive boolean, other text, match_key text, change_day float8, bid_size float8, ask_size float8, fee_rate float8, settles text, listed_at timestamptz, change_hour float8, open_interest float8)
-       on conflict (venue, id) do update set exclusive = excluded.exclusive, other = excluded.other, match_key = excluded.match_key, change_day = excluded.change_day, event = excluded.event, outcome = excluded.outcome, category = excluded.category, price = excluded.price, bid = excluded.bid, ask = excluded.ask, volume_day = excluded.volume_day, volume = excluded.volume, closes_at = excluded.closes_at, url = excluded.url, bid_size = excluded.bid_size, ask_size = excluded.ask_size, fee_rate = excluded.fee_rate, settles = excluded.settles, listed_at = coalesce(excluded.listed_at, bets.listed_at), change_hour = excluded.change_hour, open_interest = excluded.open_interest, seen_at = excluded.seen_at`,
-      [JSON.stringify(chunk)],
-    );
-  }
+  await storeRows(sql, all);
   // The rule text of bets listed on both exchanges (bestbets 2026-12-12): the page that sets two listings side by side
   // shows each one's own rule, from the answer already read. Never fails the refresh (the table arrives by migration).
   await writeBetRules(sql, all).catch(() => 0);
@@ -385,18 +406,7 @@ export async function refreshBets(sql: Sql, force = false, deadline = Date.now()
   }
   // A whole pass of Kalshi's list has reached its end: an event it did not see has closed (Kalshi lists open events only).
   const endOfPass = kalshi.ended;
-  if (endOfPass) {
-    const [pass] = await sql<{ value: unknown }>`select value from kv where key = 'bets-pass'`;
-    const passStart = typeof pass?.value === "string" && pass.value.replace(/^"|"$/g, "") ? pass.value.replace(/^"|"$/g, "") : null;
-    if (passStart) {
-      const [n] = (await sql.query(`select count(*) filter (where seen_at >= $1::timestamptz)::int as seen, count(*) filter (where seen_at < $1::timestamptz)::int as old from bets where venue = 'kalshi'`, [passStart])) as unknown as Array<{ seen: number; old: number }>;
-      if (mayPrunePass({ whole: true, refused: false, seenInPass: Number(n?.seen ?? 0), notSeen: Number(n?.old ?? 0) })) {
-        const gone = (await sql.query(`delete from bets where venue = 'kalshi' and seen_at < $1::timestamptz returning ${log.cols}`, [passStart])) as unknown[];
-        closed += gone.length;
-        await log.note("end of a pass", gone);
-      }
-    }
-  }
+  if (endOfPass) closed += await prunePass(sql, log);
   // What this refresh covered, so the page can say whether the list is whole.
   const cover = { kalshiWhole: kalshi.whole || endOfPass, kalshiPages: kalshi.pages, polymarketEvents: poly.pages * 50, refused: kalshi.refused || poly.refused };
   await sql`insert into kv (key, value, at) values ('bets-cover', ${JSON.stringify(cover)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
@@ -419,6 +429,32 @@ export async function refreshBets(sql: Sql, force = false, deadline = Date.now()
   const fees = await readSeriesFees(sql, deadline, seriesDocs);
   const note = `${kalshi.bets.length} Kalshi (${kalshi.pages} pages${kalshi.whole ? ", all" : ", partial"}) and ${poly.bets.length} Polymarket (${poly.pages * 50} most traded events)`;
   return `bets stored ${note}${kalshi.refused || poly.refused ? "; an exchange refused a request" : ""}${closed ? `; ${closed} closed bets taken off` : ""}${series ? `; ${series} Kalshi series sources read` : ""}${fees ? `; ${fees} Kalshi series fees read` : ""} in ${Math.round((Date.now() - started) / 1000)}s; ${marked}`;
+}
+
+/**
+ * algo35 (register 2027-01-01-algo35-lost-half-hours): reads up to `most` more pages of Kalshi's list from the place the last read stopped,
+ * for a half hour that passed without one, and stores them as refreshBets does. Kalshi alone, through the same line and pace; a refusal
+ * stops it, and what was read before is kept. It does not begin again at the top once it reaches the end: the next run does.
+ */
+export async function readMoreKalshi(sql: Sql, most: number, deadline: number): Promise<{ pages: number; prices: number; refused: boolean }> {
+  await loadRefusals(sql);
+  const started = Date.now(), [since] = await sql<{ at: string }>`select now()::text as at`, [place] = await sql<{ value: unknown }>`select value from kv where key = 'bets-cursor'`;
+  const from = typeof place?.value === "string" ? place.value.replace(/^"|"$/g, "") : "";
+  if (!from) await sql`insert into kv (key, value, at) values ('bets-pass', ${JSON.stringify(since?.at ?? "")}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  const points = (await import("@/lib/kpm177/whole.server").then((m) => m.wholeOn(sql)).catch(() => false)) ? started : undefined;
+  const kalshi = await kalshiBets(deadline, from, points, most), all = cleanBets(kalshi.bets);
+  await saveRefusals(sql);
+  if (all.length) {
+    applySeriesFees(all, await storedSeriesFees(sql), (await import("@/lib/best-bets")).seriesOf);
+    await storeRows(sql, all);
+    await writeBetRules(sql, all).catch(() => 0);
+  }
+  await sql`insert into kv (key, value, at) values ('bets-cursor', ${JSON.stringify(kalshi.next)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  const log = await (await import("@/lib/kpm171/gone.server")).leaveLog(sql), ids = eventsRead(all).kalshi;
+  if (ids.length) await log.note("event read again", (await sql.query(`delete from bets where venue = 'kalshi' and event_id = any($1::text[]) and seen_at < $2::timestamptz returning ${log.cols}`, [ids, since?.at])) as unknown[]);
+  if (kalshi.ended) await prunePass(sql, log);
+  await log.done();
+  return { pages: kalshi.pages, prices: all.length, refused: kalshi.refused };
 }
 
 export type BetRow = { venue: string; id: string; event: string; outcome: string; category: string; price: number | null; bid: number | null; ask: number | null; volumeDay: number; volume: number; closesAt: string | null; url: string };

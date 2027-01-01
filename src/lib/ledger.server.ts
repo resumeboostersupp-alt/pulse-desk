@@ -1393,6 +1393,8 @@ export async function runBets(force = false, deadline = Date.now() + BETS_RUN_MS
     const watched = await part(trail, "gap check", () => bets.watchGaps(sql, share(LIMITS.BETS_SHARES.gaps)).catch(failed("gap check")));
     // kpm174: what the list and the check read, kept now: the note below is lost when the lane leaves this run at its deadline.
     await import("./kpm174/late.server.ts").then((m) => m.keepListNote(sql, refreshed, watched)).catch(() => undefined);
+    // algo35: one reading of the stored prices' age; nothing waits for it until the end, so no part below begins later.
+    const aged = import("./algo35/live.server.ts").then((m) => m.keepAge(sql, refreshed)).catch(() => undefined);
     // The forward record of outside sources: as many questions as its share of the run allows, each once a day.
     // audit20: within its own share (function-limits.ts BETS_SHARES.outside), not the run's whole end.
     const outside = await part(trail, "outside marks", () => import("@/lib/outside-ledger.server").then((m) => m.markOutside(sql, share(LIMITS.BETS_SHARES.outside))).catch(failed("outside marks")));
@@ -1409,7 +1411,10 @@ export async function runBets(force = false, deadline = Date.now() + BETS_RUN_MS
     // The strategy view's forward tests (registered 2026-12-06): quotes and trade tapes, at most every ten minutes. Runs
     // last, with what time is left, so it never squeezes the list refresh, grading or the outside marks.
     const strategy = left() < 10_000 ? "strategy skipped: out of time" : await part(trail, "strategy", () => import("@/lib/bets-strategy.server").then((m) => m.collectStrategy(sql, share(25_000))).catch(failed("strategy")));
-    const note = `${refreshed} · ${fieldsKept} · ${listKept} · ${valueKept} · ${graded} · ${watched} · ${outside} · ${models} · ${picks} · ${media} · ${strategy}`;
+    await aged;
+    // algo35 (register 2027-01-01-algo35-lost-half-hours): last of all, the pages a lost half hour left unread. Off until switched on: nothing is asked.
+    const caught = await part(trail, "catch-up", () => import("./algo35/live.server.ts").then((m) => m.catchUp(sql, refreshed, left())).catch(failed("catch-up")));
+    const note = `${refreshed} · ${fieldsKept} · ${listKept} · ${valueKept} · ${graded} · ${watched} · ${outside} · ${models} · ${picks} · ${media} · ${strategy}${caught ? ` · ${caught}` : ""}`;
     // The last five notes are kept so the health picture can show what the bets step last said, and when.
     try {
       const [kept] = await sql<{ value: unknown }>`select value from kv where key = 'bets-notes'`;
