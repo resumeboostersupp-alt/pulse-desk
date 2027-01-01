@@ -9,11 +9,8 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
-    title: "How a bet ends, in plain words",
+    title: "A called-off game is told once",
     changes: [
-      { kind: "feature", text: "A practice card whose time is up now says what happened to the made-up money, or both sums if the result may not be told yet, and what is left to do. (Only once the switch is on.)" },
-      { kind: "feature", text: "An open card now says what happens next, and what a tie or a game called off would pay where the exchange's rule says so. (Only once the switch is on.)" },
-      { kind: "feature", text: "The list of today's bets now says \"Leave this one\" beside PASS, and \"The most a share may cost\" in place of \"Pay up to\". (Only once the switch is on.)" },
       { kind: "fix", text: "A rule about a game called off for good is no longer shown a second time as a rule about a moved game." },
     ],
   },
