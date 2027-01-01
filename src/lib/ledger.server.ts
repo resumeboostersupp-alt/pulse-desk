@@ -1454,7 +1454,8 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     btc: () => collectBtc(sql),
     nfl: () => collectNfl(sql),
     entries: () => collectEntries(sql, options.forceEntries === true),
-    crowd: () => collectCrowd(sql),
+    // kpm194: the time its fewer requests save is handed back inside the step (nothing while that switch is off).
+    crowd: async () => (await import("./kpm194/asks.server.ts")).inStep(() => collectCrowd(sql)),
     "grade crowd": (until) => gradeCrowd(sql, until),
     "grade exams": async () => (await import("@/lib/exam-ledger.server")).settleExams(Date.now()),
     "settle weather forward": () => import("@/lib/weather-forward.server").then((m) => m.settleWeatherForward()),
