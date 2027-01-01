@@ -1,12 +1,12 @@
 {
- "upTo": "2027-01-01-proof1-what-happened-to-our-picks",
- "entries": 877,
+ "upTo": "2027-01-01-cause10-sales-pace-in-points",
+ "entries": 878,
  "strategies": 392,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 19,
-  "described": 133,
+  "described": 134,
   "rule": 224
  },
  "counts": {

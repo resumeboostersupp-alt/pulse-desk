@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "Why stocks jump, counted again by a second program",
+    changes: [
+      { kind: "fix", text: "On stock pages, \"sales growth 5 points faster\" now means points. Our count had used another scale for 1 results day in 25. 53 more big days now show it, and 3 no longer do." },
+      { kind: "feature", text: "Where a stock page says lively stocks make more big moves when results come out, it now also shows stocks that swing as much anyway, so you can see that about a quarter of the gap is just that." },
+      { kind: "data", text: "We worked out the main figures on what makes stocks jump a second time with a separate program. They hold: what results say explains many big moves, and nothing was left at the next open." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "What counts as a stock that exploded",
     changes: [
       { kind: "data", text: "We found that the daily Undervalued lists and the order of Best buys since 28 December were not being kept. Those days cannot be brought back." },
