@@ -123,7 +123,7 @@ const STEPS: ReadonlyArray<readonly [string, RegExp]> = [
   ["being confirmed", /\b(?:confirmed (?:by|as)|senate[- ]confirmed|confirms?|confirmation)\b/i],
   ["taking office", /\b(?:sworn in|takes? office|took office|taken office|taking office|assum(?:es?|ed|ing) (?:the )?(?:office|position|role)|inaugurat\w+|oath|begun the term|starts? (?:a|the|their) term|(?:hold|holds|holding) the (?:office|position|post)|officially holds?|taken up the (?:position|post|role))\b/i],
 ];
-const VOTE = STEPS.findIndex(([n]) => n === "winning the vote"), NAMED = VOTE + 1;
+const ALONE: ReadonlySet<number> = new Set(STEPS.flatMap(([n], i) => (/^(?:announcing|being confirmed|taking)/.test(n) ? [i] : [])));
 const ASIDE = /\b(?:not (?:enough|required|necessary|needed|relevant|sufficient|count)|does not|do not|don't|doesn't|will not|won't|isn't|insufficient|nothing|nor|regardless|without|no need|even if|whether or not|scheduled|is expected|if no|if nobody|if none|has not|have not|already|uncontested|re-election|reelection|source)\b/i;
 function stepOf(list: readonly string[]): { step: number; at: string } | null {
   let best: { step: number; at: string } | null = null;
@@ -139,6 +139,7 @@ function stepOf(list: readonly string[]): { step: number; at: string } | null {
 
 const MON = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec";
 const DAY = /* @__PURE__ */ new RegExp(`\\b(before |by |until |past |after |of |than )?(?:(?:the )?end of )?(${MON})[a-z]*\\.? (?:(\\d{1,2})(?:st|nd|rd|th)?,? )?(20\\d\\d)\\b`, "i");
+const MONTHS = /\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/gi;
 const dayIn = (s: string): number | null => {
   const m = DAY.exec(s);
   if (!m) {
@@ -221,8 +222,9 @@ export function pairPoints(k: PointSide, p: PointSide): PointDiff[] {
   if (kind === "post") {
     const [kd, pd] = [stepOf(kl), stepOf(pl)];
     both(kd, pd);
-    // A parliament's vote can be told as an election or as an appointment: those two alone are left open.
-    const near = kd && pd && kd.step !== pd.step && [kd.step, pd.step].every((n) => n === VOTE || n === NAMED);
+    // Nominated, put on the ballot, voted in and appointed can be one event told in four ways (a primary, a parliament's vote), so a
+    // difference among those is left open. Only announcing a run, being confirmed and taking office are always a step of their own.
+    const near = kd && pd && kd.step !== pd.step && [kd.step, pd.step].every((n) => !ALONE.has(n));
     if (near) out.push({ kind: "open", point: "office", words: `Kalshi pays on ${STEPS[kd.step][0]}, Polymarket on ${STEPS[pd.step][0]}: we cannot tell whether that is one and the same step.` });
     else if (kd && pd && kd.step !== pd.step) out.push({ kind: "pays", point: "office", words: `Kalshi pays on ${STEPS[kd.step][0]}, Polymarket on ${STEPS[pd.step][0]}.` });
     else silent("office", kd, pd, true, kd ? `Kalshi pays on ${STEPS[kd.step][0]}.` : pd ? `Polymarket pays on ${STEPS[pd.step][0]}.` : "");
@@ -244,9 +246,16 @@ export function pairPoints(k: PointSide, p: PointSide): PointDiff[] {
     const open = ko?.says === "open", other = (open ? pl2 : kl2)!;
     out.push({ kind: "pays", point: "calledoff", words: `If the event is put off, the bet stays open on ${open ? "Kalshi" : "Polymarket"}, while with nothing known by ${dayText(other.day)} ${SAYS[other.says]} on ${open ? "Polymarket" : "Kalshi"}.` });
   } else silent("calledoff", ko, po, kind === "game");
-  // A yes-or-no question turns on its day: both rules must name one.
-  const dated = (list: readonly string[]) => (list.some((s) => dayIn(s) != null || /\b20\d\d\b/.test(s)) ? true : null);
-  if (kind === "event" && !kl2 && !pl2) silent("lastday", dated(kl), dated(pl), true);
+  // A yes-or-no question or a figure turns on its day: both must name a year, and the same one; two titles that name a month name the same.
+  const years = (x: PointSide) => new Set(`${x.event ?? ""} ${x.outcome ?? ""} ${x.text}`.match(/\b20\d\d\b/g) ?? []), [ky, py] = [years(k), years(p)];
+  const months = (x: PointSide) => new Set((`${x.event ?? ""} ${x.outcome ?? ""}`.match(MONTHS) ?? []).map((m) => m.slice(0, 3).toLowerCase())), [km, pm] = [months(k), months(p)];
+  const meet = (a: ReadonlySet<string>, b: ReadonlySet<string>) => [...a].some((v) => b.has(v));
+  if (ky.size && py.size && !meet(ky, py) || km.size && pm.size && !meet(km, pm)) out.push({ kind: "open", point: "lastday", words: "The two name different months or years." });
+  else if (kind === "event" && !kl2 && !pl2) {
+    const dayFor = (x: PointSide, list: readonly string[]) => [list[0], x.outcome ?? "", x.event ?? ""].map(dayIn).find((d) => d != null) ?? null, [kd, pd] = [dayFor(k, kl), dayFor(p, pl)];
+    if (kd != null && pd != null && Math.abs(kd - pd) > 1) out.push({ kind: "open", point: "lastday", words: `The day that counts reads as ${dayText(kd)} on Kalshi and ${dayText(pd)} on Polymarket.` });
+    else silent("lastday", ky.size || null, py.size || null, true);
+  }
   else if (!(kl2 && pl2)) silent("lastday", kl2, pl2, kind !== "game" && kind !== "event");
 
   // A day ends three hours later in Los Angeles: a clock only one of them names, other than New York's, moves the last day.
