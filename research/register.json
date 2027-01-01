@@ -23446,6 +23446,40 @@
       "judge": "src/lib/kpm193/judge.server.ts, called by /api/jobs?mode=looks",
       "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-kpm193-own-chance-share-real'.",
       "entered": "2027-01-01 (UTC) by the kpm193 builder, alone in its commit."
+    },
+    {
+      "id": "2027-01-01-sent8-one-reading-a-market",
+      "registered": "2027-01-01",
+      "registeredAt": "2027-01-01T10:38Z",
+      "family": "sent-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "sent8 (round 18 of the sentiment program; owner: 'You need to make it very easy to understand as well'). Entered alone in its commit with its test-ledger row, before the code.",
+      "claim": "A way of showing, with no pass or fail. It fixes how the readings the site already shows about one market are put into one short text: what is unusual and who feels it, whether the groups agree, how old it is, and how the price moved before. It is no forecast: no score, no buy, no sell, no lean, and no weight on any group.",
+      "seenBefore": "Honestly: the 23 lines on fear and positions, the 8 on central banks and the 2 on managers as they stood on 2027-01-01 at 10:34Z, read from the dry routes for the map, before this entry was written. So 8 of 15 markets having something unusual that day is known, not expected. The marks for 'unusual' and the longest ages are not chosen here: they are those of sent4, sent5 and sent7, unchanged. No price after any reading was read.",
+      "expected": "Written first. (1) The closed text holds under a quarter of the words the same readings take today. (2) Two groups on opposite sides are rare: only US stocks and Bitcoin have two groups that can take a side at all, so the sentence 'disagree' stands on fewer than 1 day in 20 for either. (3) Most markets have one group only, so for 11 of 15 the text says that nobody else is measured. (4) At least one fresh reader stumbles on the first wording of bonds, where big funds' holdings say little about what they expect.",
+      "markets": "US stocks; 10-year US government bonds; the US dollar; euro; Japanese yen; British pound; gold; silver; copper; US crude oil; natural gas; corn; wheat; soybeans; Bitcoin; Ether. The Swiss franc, the Canadian and the Australian dollar are named as having no reading: only titles of speeches are held. Grains stay three markets, because each has its own readings and page.",
+      "groups": {
+        "oneVoice": "One voice for each kind of source, however many readings it gives. Traders: the VIX for US stocks; for a coin what they pay to bet on a rise and how big a move its options point to. Big funds: the weekly futures report. Buyers of bitcoin funds: the money in and out. Households: the New York Fed's survey. Managers: the European Commission's survey of factories and services, for the euro.",
+        "side": "Which way a voice leans, for comparing only. Up: calmer, more hopeful, paying more to bet on a rise, more money in than usual. Down: the opposite. No side: the options gauge (how far, not which way); big funds in S&P 500, bond and coin futures (often half of another trade); managers (they speak of their business, not of the euro).",
+        "leftOut": "Central banks: their tone failed its test (sent7), so what they said stays under 'Show me more'. Headlines and posts: the word readers that tell which way they lean have not passed (sent1, sent3), so they are not in the text and the page says so."
+      },
+      "rule": {
+        "unusual": "A reading at or above nine in ten, or at or below one in ten, of its own earlier ones, as registered for it before. Nothing between is called anything but usual.",
+        "longestAge": "Each reading's own limit, as registered before: VIX and fund money 6 days, a coin's payments and options gauge 3, big funds 14, surveys 75 days from the first day of their month. An older one is not in the text; if a whole group is missing, the text names it.",
+        "order": "Unusual voices only, the newest reading first; with the same day, in the order of the groups above. All of them, none dropped.",
+        "agree": "Only among voices that are unusual and have a side. Two on opposite sides: the groups disagree. Two or more on one side and none on the other: they lean the same way. Otherwise nothing is claimed: the text says how many other groups are as usual, or that nobody else is measured, or that one of them does not show which way it leans. A usual voice never counts as agreeing or disagreeing.",
+        "age": "The day of the newest unusual reading, and the age of the oldest reading the text rests on, the usual ones included.",
+        "moveBefore": "The change in price over the four weeks that end on the day of the newest unusual reading, as registered before. Never anything after it. No price: the text says so.",
+        "nothingUnusual": "A full answer in one line, with the age of the oldest part. On the Sentiment tab these markets share one line.",
+        "noWeights": "No number is made out of the voices, no voice counts more, no market is ranked by how unusual it is. Markets stand in a fixed order, those of the tab one is on first."
+      },
+      "where": "The Sentiment tab, above its table, and the page of the market itself (a currency pair: both sides). Not on the page of a stock. Everything shown before stays behind 'Show me more', with its sources and credits.",
+      "readers": "Two fresh AI readers, who see the closed text of ten markets and nothing else, say for each who it is about, what they feel or do, from when it is, and whether it says what the price will do (right answer: no). 10 of 10 from both, or the words change and two other fresh readers start again. The made-up cases cover disagreement, agreement, a missing group and nothing unusual.",
+      "unchanged": "Every running entry, record, judge, bar and day; every BUY, lean and score; each reading's own mark, past and age limit; what is read and kept.",
+      "multipleTesting": "No test, no cell, no price after a reading.",
+      "kill": "If a fresh reader takes the text for a call to buy or sell, or for a forecast, after the words were changed once, it stays off.",
+      "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-sent8-one-reading-a-market'.",
+      "entered": "2027-01-01 by the sent8 builder, alone in its commit."
     }
   ]
 }
