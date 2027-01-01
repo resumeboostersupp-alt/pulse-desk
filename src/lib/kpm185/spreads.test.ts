@@ -8,7 +8,7 @@ import { LIVE } from "../card7/ids.ts";
 import { givenByFirst } from "../kpm184/read-b.ts";
 import { betKey, DIFFER, nameAll, namedEvent, OTHER_ROWS, questionOf, spreadLeague, spreadsAGame, type League, type Listed } from "./spreads.ts";
 
-const rule = (team: string, by: number) => ({ rule: `This market will resolve to "${team}" if ${team} wins the game by ${by} or more goals.` });
+const rule = (team: string, by: number): { rule: string | null } => ({ rule: `This market will resolve to "${team}" if ${team} wins the game by ${by} or more goals.` });
 const bet = (o: Partial<Listed> = {}): Listed => ({ venue: "polymarket", id: "p1", url: "https://polymarket.com/event/nhl-bos-fla-2027-01-09", event: "Boston Bruins vs. Florida Panthers: Spread -1.5", outcome: "Boston Bruins", other: "Florida Panthers", ...o });
 const ALL = new Set<League>(["NBA", "NHL", "NFL"]);
 
