@@ -13,6 +13,7 @@ import { cardRow } from "../kpm157/shown.ts";
 import { cardSwitch, differs, endings, kv, PICTURE_OLD_MIN, put, shownBefore, soFar, writeShown } from "../kpm157/store.server.ts";
 import { closedCard, type SoFar } from "../kpm157/words.ts";
 import { nbaIn, nbaMaker } from "./cards.ts";
+import { keepNames, withGameAnswers, withGamePrices } from "../kpm186/places.server.ts";
 import { eventsOf, markBuys } from "../card11/look.ts";
 import { LIVE, NBA_CARDS_ID, NBA_JUDGE } from "./ids.ts";
 import { recordSwitch, type Now } from "./live.server.ts";
@@ -42,10 +43,11 @@ async function boardBuys(sql: Sql, now: number): Promise<Set<string> | null> {
 export async function makeNbaCards(sql: Sql, r: Now, opts: { dry?: boolean } = {}): Promise<{ ok: boolean; on: boolean; counts?: NbaCounts; note?: string }> {
   const now = r.at, [cards, own, rec, table] = await Promise.all([cardSwitch(sql), nbaCardSwitch(sql), recordSwitch(sql), hasColumn(sql, "bet_shown", "got_at")]), on = cards.on && own.on && rec.on;
   if (!opts.dry && (!on || !table)) return { ok: true, on, note: on ? "migration 0399 has not run" : "off: no card is written or shown" };
-  const all = r.lines.flatMap((l) => nbaIn(l, now) ?? []), buys = all.length ? await boardBuys(sql, now) : new Set<string>(), list = buys ? all : [], make = nbaMaker(buys ?? new Set());
+  const all = await withGameAnswers(sql, r.lines.flatMap((l) => nbaIn(l, now) ?? []), now), buys = all.length ? await boardBuys(sql, now) : new Set<string>(), list = buys ? all : [], make = nbaMaker(buys ?? new Set());
   const had = table ? await shownBefore(sql, now, "nba") : [], { cards: made, none } = chooseCards(list, had, now, make);
   const counts: NbaCounts = { at: iso(now), games: r.ahead.length, gamesWithChance: r.ahead.filter((x) => !x.why).length, checked: list.length, cards: made.length, none, boardBuys: buys ? all.filter((x) => buys.has(`${x.venue}|${x.id}`)).length : 0, written: 0, notWritten: 0, programsDiffer: differs(made), note: buys ? r.note : "the BUYs on the boards could not be read, so no card is made" };
   if (opts.dry) return { ok: true, on, counts };
+  await keepNames(sql, "basketball", list, make, now);
   const w = await writeShown(sql, made.map((x) => cardRow(x, closedCard(x))), now, LIVE.cardRowsPerDay, "nba");
   counts.written = w.added.get("card") ?? 0;
   counts.notWritten = w.left;
@@ -77,7 +79,7 @@ export async function nbaView(sql: Sql, now: number): Promise<{ cards: Card[]; p
   const [own, rec] = await Promise.all([nbaCardSwitch(sql), recordSwitch(sql)]);
   if (!own.on || !rec.on) return null;
   const pic = await kv<NbaPicture>(sql, PICTURE_KEY), p = pic?.v === 1 ? pic : null, old = !p || now - Date.parse(p.at) > PICTURE_OLD_MIN * MIN, held = p?.cards ?? [];
-  const newest = held.length ? await import("@/lib/bets-board.server").then((m) => m.newestAll(sql)).catch(() => new Map<string, HotQuote>()) : new Map<string, HotQuote>();
+  const newest = held.length ? await import("@/lib/bets-board.server").then((m) => m.newestAll(sql)).then((m) => withGamePrices(sql, m)).catch(() => new Map<string, HotQuote>()) : new Map<string, HotQuote>();
   const all = held.map((c): Card => {
     const later = laterState(c, now, null, NBA_JUDGE.on, false, null);
     if (later.state === "DONE" || later.state === "PASS") return later;

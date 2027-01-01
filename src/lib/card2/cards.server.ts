@@ -12,10 +12,13 @@ import { LINE_KIND } from "../kpm157/kinds.ts";
 import { cardRow } from "../kpm157/shown.ts";
 import { cardSwitch, differs, endings, kv, PICTURE_KEY, PICTURE_OLD_MIN, put, shownBefore, soFar, writeShown } from "../kpm157/store.server.ts";
 import { closedCard, type SoFar } from "../kpm157/words.ts";
+import { keepNames, withGameAnswers, withGamePrices } from "../kpm186/places.server.ts";
+import { dayOf } from "./plan.ts";
 import { gameOfCard, gapsOf, lineIn, lineMaker, type Gaps } from "./cards.ts";
 import { besideLines, listedStart } from "./games.ts";
 import { eventsOf, markBuys } from "../card11/look.ts";
-import { LINE, LINE_CARDS_ID, LINE_JUDGE } from "./ids.ts";
+import { LINE, LINE_CARDS_ID, LINE_JUDGE, READ } from "./ids.ts";
+import type { Name } from "../kpm186/places.ts";
 import { freshLines, openOf, openWinners, readStatus, readSwitchOn } from "./read.server.ts";
 import { easternDay } from "../sports-slate.ts";
 
@@ -61,7 +64,7 @@ export async function makeLineCards(sql: Sql, now = Date.now(), opts: { dry?: bo
   const [cards, own, reads, table] = await Promise.all([cardSwitch(sql), lineSwitchOn(sql), readSwitchOn(sql), hasColumn(sql, "bet_shown", "got_at")]), on = cards.on && own.on && reads.on;
   if (!opts.dry && (!on || !table)) return { ok: true, on, note: on ? "migration 0399 has not run" : "off: nothing is written or shown" };
   const hour = await freshLines(sql, now, 60), lines = hour.filter((l) => now - Date.parse(l.said) <= LINE.freshMin * MIN), { open } = openOf(await openWinners(sql, now)), today = easternDay(now);
-  const { found, unsure } = besideLines(open, lines), all = open.flatMap((b) => { const f = found.get(b.key), x = f && lineIn(b, f); return x ? [x] : []; });
+  const { found, unsure } = besideLines(open, lines), all = await withGameAnswers(sql, open.flatMap((b) => { const f = found.get(b.key), x = f && lineIn(b, f); return x ? [x] : []; }), now);
   const buys = all.length ? await boardBuys(sql, now) : new Set<string>(), list = buys ? all : [], make = lineMaker(buys ?? new Set(), await olderGames(sql, now)), had = table ? await shownBefore(sql, now, "lines") : [];
   const { cards: made, none } = chooseCards(list, had, now, make), why = none[LINE_KIND.kind] ?? {};
   const counts: LineCounts = {
@@ -70,6 +73,9 @@ export async function makeLineCards(sql: Sql, now = Date.now(), opts: { dry?: bo
     note: !buys ? "the BUYs on the boards could not be read, so no card is made" : lines.length ? "" : "no line read in the last 15 minutes: lists are read at most three times a day, shortly before the games",
   };
   if (opts.dry) return { ok: true, on, counts };
+  // kpm186: today's games of the leagues whose odds may be read; their chance is not known before that read.
+  const near = new Set(dayOf(open, now).slice(0, READ.perDay).map((x) => x.league));
+  await keepNames(sql, "odds", open.flatMap((b): Name[] => ((b.q.venue === "kalshi" || b.q.venue === "polymarket") && near.has(b.league) && b.start != null && b.start > now && easternDay(b.start) === today ? [[b.q.venue, b.q.id, b.start, 0, null]] : [])), null, now);
   const w = await writeShown(sql, made.map((x) => cardRow(x, closedCard(x))), now, LINE.rowsPerDay, "lines");
   counts.written = w.added.get("card") ?? 0;
   counts.notWritten = w.left;
@@ -103,7 +109,7 @@ export async function lineView(sql: Sql, now: number, older: readonly Card[]): P
   const [own, reads] = await Promise.all([lineSwitchOn(sql), readSwitchOn(sql)]);
   if (!own.on || !reads.on) return null;
   const pic = await kv<LinePicture>(sql, LINE_PICTURE), p = pic?.v === 1 ? pic : null, held = p?.cards ?? [], first = gamesWithACard(older, now);
-  const newest = held.length ? await import("@/lib/bets-board.server").then((m) => m.newestAll(sql)).catch(() => new Map<string, HotQuote>()) : new Map<string, HotQuote>();
+  const newest = held.length ? await import("@/lib/bets-board.server").then((m) => m.newestAll(sql)).then((m) => withGamePrices(sql, m)).catch(() => new Map<string, HotQuote>()) : new Map<string, HotQuote>();
   const all = held.map((c): Card => {
     const later = laterState(c, now, null, LINE_JUDGE.on, false, null);
     if (!isLive(later)) return later;

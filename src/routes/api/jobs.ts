@@ -125,6 +125,10 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 the switch, and what the stored rules of the open cards say. Database window only.
 //   /api/jobs?mode=card-look[-on|-off]            card29: today's bets in one list in the order they end, with what ends within three hours marked:
 //                                                 the switch, and the list as it would read now. Database window only.
+//   /api/jobs?mode=card-funnel                   kpm186: how many open bets there are by exchange and kind, and at which step on the way to a card the others
+//                                                 fall out; the hockey chances of the days kept too. Counts only, no switch. Database window only.
+//   /api/jobs?mode=game-places[-on|-off]          kpm186: the empty places of the regular gap check read bets on coming games that could have a card: the
+//                                                 switch, and the last run as counts. No request is added. Database window only.
 //   /api/jobs?mode=card-twins                    card12: how many open game bets are one bet on both exchanges, and how many cards had such a twin. Counts only, no switch.
 //   /api/jobs?mode=poly-spreads                  kpm184: how Polymarket writes its open game bets, whose point spread each is by its own rule, and how
 //                                                 many would have a chance of ours or a card. Counts only, no switch, used by nothing. Database window only.
@@ -1547,6 +1551,16 @@ export const Route = createFileRoute("/api/jobs")({
             const sql = await getSql();
             if (modeArg !== "card-look") await look.setLook(sql, modeArg === "card-look-on");
             return Response.json(await look.lookStatus(sql), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "card-funnel" || modeArg === "game-places" || modeArg === "game-places-on" || modeArg === "game-places-off") {
+            // kpm186: where open bets stop on their way to a card, as counts; and the switch for reading bets on coming games in the empty
+            // places of the gap check's own requests. Stored rows only: no exchange is asked here, no ending of a bet is read.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db"), sql = await getSql(), noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg === "card-funnel") return Response.json(await (await import("@/lib/kpm186/funnel.server")).cardFunnel(sql), noStore);
+            const places = await import("@/lib/kpm186/places.server");
+            return Response.json(modeArg === "game-places" ? await places.gamePlacesStatus(sql) : await places.setGamePlaces(sql, modeArg === "game-places-on"), noStore);
           }
           if (modeArg === "card-twins") {
             // card12: counts of stored rows, and the sentences that decide them. Nothing is written, no exchange is asked, no result is read.
