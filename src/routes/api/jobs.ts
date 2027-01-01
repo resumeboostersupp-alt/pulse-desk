@@ -1488,6 +1488,17 @@ export const Route = createFileRoute("/api/jobs")({
             if (modeArg.endsWith("-on") || modeArg.endsWith("-off")) return Response.json({ ok: true, ...(await reading.setSwitch(sql, key, modeArg.endsWith("-on"))) }, noStore);
             return Response.json(key === CHANCE_SWITCH_KEY ? { ok: true, ...(await reading.readSwitch(sql, key)) } : await view2.view2Status(sql), noStore);
           }
+          if (modeArg && ["", "-make", "-on", "-off"].some((x) => modeArg === `outside-view-3${x}`)) {
+            // kpm196: version 3 of the outside view: its switch and counts, and -make, the half-hourly step of bets-grade.yml, which
+            // does nothing while the switch is off (dry=1 works the list out and keeps nothing). Stored rows only: no exchange is
+            // asked, and no ending of a bet is read before its judge's day.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, reading, view3] = await Promise.all([import("@/lib/db"), import("@/lib/kpm156/reading.server"), import("@/lib/kpm196/view3.server")]);
+            const sql = await getSql();
+            const got = modeArg === "outside-view-3-make" ? await view3.makeView3(sql, Date.now(), { dry: params.get("dry") === "1" }) : modeArg === "outside-view-3" ? await view3.view3Status(sql) : { ok: true, ...(await reading.setSwitch(sql, view3.VIEW3_SWITCH_KEY, modeArg.endsWith("-on"))) };
+            return Response.json(got, { headers: { "cache-control": "no-store" } });
+          }
           if (modeArg === "best-one" || modeArg === "best-one-on" || modeArg === "best-one-off") {
             // kpm164: Best bets with one row a bet: its switch, and the list before and after in counts (read only, and
             // worked out whether the switch is on or not). Stored rows only: no exchange is asked, no ending of a bet is read.

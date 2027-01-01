@@ -40,8 +40,8 @@ async function listings(sql: Sql, want: ReadonlyArray<{ venue: string; id: strin
 
 /** Best bets as the page shows it: the same steps as top-picks.functions.ts, without the page. */
 async function bestShown(sql: Sql, now: number): Promise<BestBetsPart | null> {
-  const [{ shownView2 }, { addedOn, oneShown }, { readShut }, { heldSets }, { shownBest }] = await Promise.all([import("../kpm156/view2.server.ts"), import("../kpm164/one.server.ts"), import("../shut-markets.server.ts"), import("../best-bets.ts"), import("../best-bets-shown.ts")]);
-  const [two, added, shut, kept] = await Promise.all([shownView2(sql, now), addedOn(sql).catch(() => null), readShut(sql), sql.query(`select value->'best' as best from kv where key = 'top-picks-view'`) as Promise<Array<{ best: unknown }>>]);
+  const [{ shownView }, { oneShown }, { readShut }, { heldSets }, { shownBest }] = await Promise.all([import("../kpm196/view3.server.ts"), import("../kpm164/one.server.ts"), import("../shut-markets.server.ts"), import("../best-bets.ts"), import("../best-bets-shown.ts")]);
+  const [{ two, added }, shut, kept] = await Promise.all([shownView(sql, now), readShut(sql), sql.query(`select value->'best' as best from kv where key = 'top-picks-view'`) as Promise<Array<{ best: unknown }>>]);
   const one = kept[0]?.best, part = two ?? ((typeof one === "string" ? JSON.parse(one) : one) as BestBetsPart | null | undefined) ?? null;
   if (!part) return null;
   const held = heldSets(part, now);

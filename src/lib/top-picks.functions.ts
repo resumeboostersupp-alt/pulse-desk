@@ -32,9 +32,9 @@ export const loadTopPicks = createServerFn({ method: "GET" }).handler(async (): 
     // record written from it, stay version 1's.
     // kpm164: these are read at once, and one row a bet at the newest prices held is made from version 2's list, only while
     // that switch is on too. The stored list stays as it is: the record of the leans shown (kpm157) reads that one.
-    const [two, added, shut, easy] = await Promise.all([
-      import("@/lib/kpm156/view2.server").then((m) => m.shownView2(sql)).catch(() => null),
-      import("@/lib/kpm164/one.server").then((m) => m.addedOn(sql)).catch(() => null),
+    // kpm196: version 3 in version 2's place, from its start day and only while its switch is on.
+    const [{ two, added }, shut, easy] = await Promise.all([
+      import("@/lib/kpm196/view3.server").then((m) => m.shownView(sql)).catch(() => ({ two: null, added: null })),
       readShut(sql),
       // card20: the easier words, only while their switch is on. No row, price or place changes with it.
       import("@/lib/card20/easy.server").then((m) => m.easyOn(sql)).catch(() => false),

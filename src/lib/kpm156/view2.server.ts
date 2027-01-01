@@ -136,7 +136,7 @@ function howOf(fields: PredictItFields, r: OutsideRow, id: string): "mid" | "las
   return (f?.choices.length === 1 ? f.choices[0] : f?.choices.find((c) => c.name === theirs))?.how ?? "unknown";
 }
 /** A stored row as the second program takes it. */
-function sourceB(r: OutsideRow, f: { venue: string; id: string }, other: { price: number | null; at: string | null } | null, n: Newest, now: number): SourceB[] {
+export function sourceB(r: OutsideRow, f: { venue: string; id: string }, other: { price: number | null; at: string | null } | null, n: Newest, now: number): SourceB[] {
   const pair = r.pairs.find((p) => p.outcomeId === f.id)!;
   if (r.kind === "exchange") return [{ is: "exchange", name: r.source, p: other?.price ?? pair.chance, at: other?.price != null ? other.at : r.asOf }];
   if (r.kind === "reference") {
