@@ -22,7 +22,7 @@ const timesOf = (p: number, of: number) => Math.min(of - 1, Math.max(1, Math.rou
 const say = (n: number) => `${n} ${n === 1 ? "time" : "times"}`;
 /** A chance and the one it is set against, in the smallest of 10, 20 and 100 that tells them apart; the second is rounded up, so the gap is never made to look bigger by more than the first's rounding. */
 export function inTen(p: number, other: number): { a: number; b: number; of: number } {
-  for (const base of [10, 20, 100]) { const a = timesOf(p, base), b = Math.min(base - 1, Math.max(1, Math.ceil(other * base - 1e-9))); if (a !== b && Math.abs(a / base - p) <= 0.05 + 1e-9 && Math.abs(b / base - other) <= 0.05 + 1e-9) return { a, b, of: base }; }
+  for (const base of [10, 20, 100]) { const a = timesOf(p, base), b = Math.min(base - 1, Math.max(1, Math.ceil(other * base - 1e-9))); if (a !== b && a / base < 0.5 === p < 0.5 && Math.abs(a / base - p) <= 0.05 + 1e-9 && Math.abs(b / base - other) <= 0.05 + 1e-9) return { a, b, of: base }; }
   return { a: timesOf(p, 100), b: timesOf(other, 100), of: 100 };
 }
 

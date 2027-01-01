@@ -26,12 +26,12 @@ import { FOLD_FROM } from "@/lib/card29/owner";
 import { doneNote, LEAVE_IT, payEasy, withEnd } from "@/lib/card33/ends";
 import { betName, changeWords, FIRST, FIRST_KEY, FIRST_TITLE, firstOpen, lessSaid } from "@/lib/card34/first";
 import { WhenKnow } from "@/components/when-know";
+import { CANNOT_READ, dollars, lossLimit } from "@/lib/card47/money";
 import { closedCard, FOOT, HELP, moreOf, NOTHING, TITLE, usd } from "@/lib/kpm157/words";
 
 const TONE: Record<State, PillTone> = { BET: "up", "PRACTICE ONLY": "accent", PASS: "warn", DONE: "muted" };
 const MINE_KEY = "pd-bet-cards-mine", SEEN_KEY = "pd-bet-cards-on";
 type Mine = { budget: string; loss: string };
-const amount = (x: string): number | null => { const n = Number(x.replace(/[$,\s]/g, "")); return x.trim() === "" || !Number.isFinite(n) || n < 0 ? null : n; };
 
 function Line({ label, children }: { label: string; children: string }) {
   return (
@@ -251,7 +251,7 @@ export function BetCardsPart({ view, venue, now, foldFrom = FOLD_FROM }: { view:
   // card29: with the one list on, a card that has run out since the page was read ends here too, and the list follows the end of each bet.
   const look = view.look, asNow = look ? view.cards.map((c) => asOf(c, now)) : view.cards, stand = look ? asNow.filter(isOpen) : asNow;
   const here = stand.filter((c) => !venue || c.venue === venue), elsewhere = stand.length - here.length, open = look ? openByEnd(here) : soonestFirst(here), list = big ? bigPayouts(here) : open;
-  const past = (look ? [...asNow.filter((c) => !isOpen(c)), ...view.past] : view.past).filter((c) => !venue || c.venue === venue), budget = amount(settled.budget), loss = amount(settled.loss), bets = view.cards.some((c) => c.state === "BET");
+  const past = (look ? [...asNow.filter((c) => !isOpen(c)), ...view.past] : view.past).filter((c) => !venue || c.venue === venue), budget = dollars(settled.budget) ?? null, loss = lossLimit(settled.loss), bets = view.cards.some((c) => c.state === "BET");
   // Worked out over every card, so that the limits for one game and one day hold across both exchanges. card20: and together with what
   // this device was shown before today, so that a card that is over still counts. The book stays on the device.
   const cards = view.cards, held = useRef<DayBook>({}), [given, setGiven] = useState<{ amounts: Map<string, Practice>; today: number } | null>(null);
@@ -335,7 +335,8 @@ export function BetCardsPart({ view, venue, now, foldFrom = FOLD_FROM }: { view:
               {([["budget", "Budget in dollars"], ["loss", "Most you can lose in a day"]] as const).map(([k, name]) => (
                 <label key={k} className="flex min-w-0 max-w-full flex-col gap-1">
                   <span>{name}</span>
-                  <input inputMode="decimal" autoComplete="off" value={mine[k]} onChange={(e) => keep({ ...mine, [k]: e.target.value })} onBlur={() => setSettled(mine)} className={`min-h-11 w-44 max-w-full rounded-lg border bg-bg px-3 ${view.first ? "border-muted" : "border-border"}`} />
+                  <input inputMode="decimal" autoComplete="off" value={mine[k]} onChange={(e) => keep({ ...mine, [k]: e.target.value })} aria-invalid={dollars(mine[k]) === undefined || undefined} onBlur={() => setSettled(mine)} className={`min-h-11 w-44 max-w-full rounded-lg border bg-bg px-3 ${view.first ? "border-muted" : "border-border"}`} />
+                  {dollars(mine[k]) === undefined && <span className="max-w-44 text-warn">{CANNOT_READ}</span>}
                 </label>
               ))}
             </div>
@@ -364,7 +365,7 @@ export function BetCards({ venue }: { venue?: "kalshi" | "polymarket" }) {
       gap.current = view?.look ? clockGap(view.look.now, Date.now()) : 0;
       setState({ view, now: Date.now() + gap.current, loading: false });
       try { if (view) window.localStorage.setItem(SEEN_KEY, "1"); else window.localStorage.removeItem(SEEN_KEY); } catch { /* none kept */ }
-    }).catch(() => live && setState((s) => ({ ...s, view: null, loading: false })));
+    }).catch(() => live && setState((s) => ({ ...s, view: s.view?.look ? s.view : null, loading: false }))); // card47: with a clock of its own the last picture ends its cards by itself, so one failed read does not empty the page
     void get();
     // A card goes stale within minutes: the picture is read again while the page is in front.
     const t = window.setInterval(() => { if (document.visibilityState === "visible") void get(); }, 3 * 60_000);

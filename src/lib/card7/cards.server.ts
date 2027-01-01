@@ -7,7 +7,7 @@
 import type { HotQuote } from "../bets-board.ts";
 import type { Sql } from "../db.ts";
 import { hasColumn } from "../game-start.server.ts";
-import { chooseCards, laterState, putAside, stillTold, WHY, type Card, type Why } from "../kpm157/card.ts";
+import { atQuote, chooseCards, laterState, putAside, stillTold, WHY, type Card, type Why } from "../kpm157/card.ts";
 import { NBA_KINDS, RULE } from "../kpm157/kinds.ts";
 import { cardRow } from "../kpm157/shown.ts";
 import { cardSwitch, differs, endings, kv, PICTURE_OLD_MIN, put, shownBefore, soFar, writeShown } from "../kpm157/store.server.ts";
@@ -60,7 +60,7 @@ export async function makeNbaCards(sql: Sql, r: Now, opts: { dry?: boolean } = {
   const old = await kv<NbaPicture>(sql, PICTURE_KEY), keys = new Set(shown.map((x) => x.key)), fresh = new Map(list.map((x) => [`${x.venue}|${x.id}`, x]));
   const before = [...(old?.cards ?? []), ...(old?.past ?? [])].filter((x, i, a) => !keys.has(x.key) && stillTold(x, now) && a.findIndex((y) => y.key === x.key) === i);
   const ends = await endings(sql, before, now, { on: NBA_JUDGE.on, id: NBA_CARDS_ID, parts: 4 });
-  const past = before.map((x) => laterState({ ...x, state: "PRACTICE ONLY", stateWhy: null }, now, fresh.get(`${x.venue}|${x.id}`) ?? null, NBA_JUDGE.on, ends.free, ends.won.get(x.key) ?? null, make)).map((x) => putAside(x, fresh.has(`${x.venue}|${x.id}`))).slice(0, 10);
+  const past = before.map((x) => laterState({ ...x, state: "PRACTICE ONLY", stateWhy: null }, now, fresh.get(`${x.venue}|${x.id}`) ?? null, NBA_JUDGE.on, ends.free, ends.won.get(x.key) ?? null, make)).map((x) => putAside(x, fresh.has(`${x.venue}|${x.id}`))).slice(0, 40);
   await put(sql, PICTURE_KEY, { v: 1, at: iso(now), cards: shown, past, counts, soFar: await soFar(sql, now, "nba") } satisfies NbaPicture);
   return { ok: true, on, counts };
 }
@@ -87,8 +87,7 @@ export async function nbaView(sql: Sql, now: number): Promise<{ cards: Card[]; p
     const later = laterState(c, now, null, NBA_JUDGE.on, false, null);
     if (later.state === "DONE" || later.state === "PASS") return later;
     if (old) return { ...c, state: "PASS", stateWhy: "The price we hold is too old." };
-    const q = newest.get(`${c.venue}|${c.id}`), price = q && Date.parse(q.at) > Date.parse(c.priceAt) ? (c.side === "yes" ? q.ask : q.bid == null ? null : 1 - q.bid) : null;
-    return price != null && price > c.limit + 1e-9 ? { ...c, state: "PASS", stateWhy: "The price is now too high." } : c;
+    return atQuote(c, newest.get(`${c.venue}|${c.id}`));
   });
   const live = (c: Card) => c.state === "BET" || c.state === "PRACTICE ONLY";
   const past = (p?.past ?? []).map((c): Card => { const x = laterState({ ...c, stateWhy: null }, now, null, NBA_JUDGE.on, false, null); return x.state === "DONE" ? (c.state === "DONE" ? c : x) : c; });

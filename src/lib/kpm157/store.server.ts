@@ -8,7 +8,7 @@ import { lookedWords, nextLook } from "../card3/empty.ts";
 import type { Sql } from "../db.ts";
 import { hasColumn } from "../game-start.server.ts";
 import type { HotQuote } from "../bets-board.ts";
-import { cardOf, chooseCards, laterState, putAside, stillTold, WHY, type Card, type CardIn, type Shown, type Why } from "./card.ts";
+import { atQuote, cardOf, chooseCards, laterState, putAside, stillTold, WHY, type Card, type CardIn, type Shown, type Why } from "./card.ts";
 import { amountB, limitB } from "./card-b.ts";
 import { CARD_RULE_ID, CARDS_ID, CLOSED, BUYS_ID, COIN_KIND, JUDGE, LINE_KIND, MLB_KINDS, NBA_KINDS, NFL_KINDS, OPEN, RULE, WX_KIND } from "./kinds.ts";
 import { gamesWithBuy, nextGame, questionsOf } from "./questions.ts";
@@ -188,8 +188,8 @@ async function readView(sql: Sql, now: number): Promise<CardsView | null> {
   const newest = stored?.cards.length ? await import("@/lib/bets-board.server").then((m) => m.newestAll(sql)).then((m) => withGamePrices(sql, m)).catch(() => new Map<string, HotQuote>()) : new Map<string, HotQuote>();
   const old = stored != null && now - Date.parse(stored.at) > PICTURE_OLD_MIN * 60_000;
   const all = (stored?.cards ?? []).map((c): Card => {
-    const q = newest.get(`${c.venue}|${c.id}`), price = q && Date.parse(q.at) > Date.parse(c.priceAt) ? (c.side === "yes" ? q.ask : q.bid == null ? null : 1 - q.bid) : null;
-    if (price != null && price > c.limit + 1e-9 && !(c.endsAt && now >= Date.parse(c.endsAt))) return { ...c, state: "PASS", stateWhy: "The price is now too high." };
+    const q = atQuote(c, newest.get(`${c.venue}|${c.id}`));
+    if (q.state === "PASS" && !(c.endsAt && now >= Date.parse(c.endsAt))) return q;
     return laterState(c, now, null, JUDGE.on, false, null);
   });
   const cards = old ? [] : all.filter((c) => c.state === "BET" || c.state === "PRACTICE ONLY"), gone = all.filter((c) => c.state === "PASS" || c.state === "DONE");

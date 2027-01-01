@@ -11,7 +11,7 @@ import { NEED, pastOf, type Past } from "../kpm158/chance.ts";
 import { isRead, readCoin } from "../kpm158/question.ts";
 import type { KeptCoins } from "../kpm158/show.ts";
 import { partShut } from "../shut-markets.ts";
-import { chooseCards, laterState, putAside, stillTold, WHY, type Card, type Why } from "../kpm157/card.ts";
+import { atQuote, chooseCards, laterState, putAside, stillTold, WHY, type Card, type Why } from "../kpm157/card.ts";
 import { amountB, limitB } from "../kpm157/card-b.ts";
 import { COIN_KIND, RULE } from "../kpm157/kinds.ts";
 import { cardRow } from "../kpm157/shown.ts";
@@ -101,7 +101,7 @@ export async function makeCoinCards(sql: Sql, now = Date.now(), opts: { dry?: bo
   const old = await kv<CoinPicture>(sql, COIN_PICTURE_KEY), keys = new Set(shown.map((x) => x.key)), fresh = new Map(list.map((x) => [`${x.venue}|${x.id}`, x]));
   const before = [...(old?.cards ?? []), ...(old?.past ?? [])].filter((x, i, all) => !keys.has(x.key) && stillTold(x, now) && all.findIndex((y) => y.key === x.key) === i);
   const ends = await endings(sql, before, now, { on: COIN_JUDGE.on, id: COIN_CARDS_ID, parts: 2 });
-  const past = before.map((x) => laterState({ ...x, state: "PRACTICE ONLY", stateWhy: null }, now, fresh.get(`${x.venue}|${x.id}`) ?? null, COIN_JUDGE.on, ends.free, ends.won.get(x.key) ?? null, make)).map((x) => putAside(x, fresh.has(`${x.venue}|${x.id}`))).slice(0, 10);
+  const past = before.map((x) => laterState({ ...x, state: "PRACTICE ONLY", stateWhy: null }, now, fresh.get(`${x.venue}|${x.id}`) ?? null, COIN_JUDGE.on, ends.free, ends.won.get(x.key) ?? null, make)).map((x) => putAside(x, fresh.has(`${x.venue}|${x.id}`))).slice(0, 40);
   await put(sql, COIN_PICTURE_KEY, { v: 1, at: iso(now), cards: shown, past, counts, soFar: await soFar(sql, now, "coins") } satisfies CoinPicture);
   return { ok: true, on, counts };
 }
@@ -125,8 +125,8 @@ export async function coinView(sql: Sql, now: number): Promise<{ cards: Card[]; 
   const all = held.map((c): Card => {
     const later = laterState(c, now, null, COIN_JUDGE.on, false, null);
     if (later.state === "DONE" || later.state === "PASS") return later;
-    const q = newest.get(`${c.venue}|${c.id}`), price = q && Date.parse(q.at) > Date.parse(c.priceAt) ? (c.side === "yes" ? q.ask : q.bid == null ? null : 1 - q.bid) : null;
-    if (price != null && price > c.limit + 1e-9) return { ...c, state: "PASS", stateWhy: "The price is now too high." };
+    const q = atQuote(c, newest.get(`${c.venue}|${c.id}`));
+    if (q.state === "PASS") return q;
     const coin = coins.find((x) => x.symbol === `${c.coin!.coin}-USD`);
     if (coin && new Date(coin.at).getTime() > Date.parse(c.coin!.at) && pastLine(c.coin!, Number(coin.price))) return { ...c, state: "PASS", stateWhy: PAST_LINE(c.coin!.name) };
     return c;
