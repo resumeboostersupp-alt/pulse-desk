@@ -10,6 +10,7 @@ import type { Counts } from "../algo7/looks.server.ts";
 import { onceCell, type DayValue, type OnceCell } from "../algo11/cells.ts";
 import type { OnceEntry } from "../algo11/once.server.ts";
 import { hasColumn } from "../game-start.server.ts";
+import { questionOf } from "../kpm185/spreads.ts";
 import { BEFORE_FORWARD, FORWARD } from "./ids.ts";
 import { cameTrue, clip, logLoss, type Kind, type League } from "./score-chance.ts";
 
@@ -60,6 +61,20 @@ export function accuracyCell(rows: readonly ChanceRow[], games: number): OnceCel
 export const beforeCell = (rows: readonly ChanceRow[], games: number): OnceCell => said(onceCell(plainGains(rows), { rows: games, days: games, t: 2 }));
 export const buyCell = (rows: readonly ChanceRow[]): OnceCell => said(onceCell(buyResults(rows), { rows: 100, days: 20, t: 2.5 }));
 
+// kpm185 (register 2026-12-31-kpm185-polymarket-spreads-counted): figures printed beside the verdict, with none of their own.
+export const withoutPolySpreads = <R extends Pick<ChanceRow, "venue" | "kind">>(rows: readonly R[]): R[] => rows.filter((r) => !(r.venue === "polymarket" && r.kind === "spread"));
+/** Of BUYs on the same question, whatever exchange or side it is asked from, only the first one written. */
+export function eachQuestionOnce(rows: readonly ChanceRow[]): ChanceRow[] {
+  const seen = new Set<string>();
+  return [...rows].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).filter((r) => {
+    if (!r.buy_side) return false;
+    const q = questionOf(r), key = `${r.game}|${q.key}|${(r.buy_side === "yes") === q.same}`;
+    return !seen.has(key) && !!seen.add(key);
+  });
+}
+/** A reading's figures alone. */
+export const figures = ({ rows, dueDays, meanD, t, halves }: OnceCell) => ({ rows, days: dueDays, mean: meanD, t, halves });
+
 /** Calibration in tenths, printed beside the accuracy part; no bar. */
 export function tenths(rows: readonly ChanceRow[]) {
   const t = Array.from({ length: 10 }, () => [0, 0, 0]);
@@ -86,8 +101,8 @@ export function scoreJudges(sql: Sql, _now: number): OnceEntry[] {
       return { units: Number(c.units), graded: Number(c.graded), dueDays: Number(c.days), note: buys ? "units are BUYs" : "units are games" };
     };
     return [
-      { id, part: "accuracy", date: f.judgeOn, bar: "own", counts: counts(false), cell: async () => (phase === "during" ? accuracyCell : beforeCell)(await rows(), f.games), also: async () => ({ tenths: tenths(phase === "during" ? await rows() : lastRows(await rows())) }) },
-      { id, part: "buys", date: f.judgeOn, bar: "own", counts: counts(true), cell: async () => buyCell(await rows()) },
+      { id, part: "accuracy", date: f.judgeOn, bar: "own", counts: counts(false), cell: async () => (phase === "during" ? accuracyCell : beforeCell)(await rows(), f.games), also: async () => ({ tenths: tenths(phase === "during" ? await rows() : lastRows(await rows())), withoutPolymarketSpreads: figures((phase === "during" ? accuracyCell : beforeCell)(withoutPolySpreads(await rows()), f.games)) }) },
+      { id, part: "buys", date: f.judgeOn, bar: "own", counts: counts(true), cell: async () => buyCell(await rows()), also: async () => ({ withoutPolymarketSpreads: figures(buyCell(withoutPolySpreads(await rows()))), eachQuestionOnce: figures(buyCell(eachQuestionOnce(await rows()))) }) },
     ];
   }));
 }

@@ -15,6 +15,7 @@ import { gamesWithBuy, nextGame, questionsOf } from "./questions.ts";
 import { buyRows, cardRow, leanRows, type ShownRow } from "./shown.ts";
 import { closedCard, type SoFar } from "./words.ts";
 import { keepNames, withGameAnswers, withGamePrices } from "../kpm186/places.server.ts";
+import { eventsOrNone, takesOrNot } from "../kpm185/spreads.server.ts";
 
 export const SWITCH_KEY = "kpm157-switch", PICTURE_KEY = "kpm157-cards";
 /** Places kept free for cards in the day's 200 rows. */
@@ -97,13 +98,15 @@ export async function soFar(sql: Sql, now: number, group: Group = "main"): Promi
 
 type Read = { list: CardIn[]; closed: Record<string, number>; next: string | null; buys: ShownRow[]; /** card11: hockey games that carry a BUY on the boards */ buyGames: Set<string>; leans: ShownRow[]; newest: ReadonlyMap<string, HotQuote>; note: string };
 /** Everything the step reads: the visitor's boards, our kept chances, the shown Best bets list. */
-async function readNow(sql: Sql, now: number): Promise<Read> {
+async function readNow(sql: Sql, now: number, write: boolean): Promise<Read> {
   const [{ visitorBoard, boardVerdicts, newestAll }, { verdictContext }, { shownLines }, { shownView2 }, { newestLines }, { rowStart }] = await Promise.all([
     import("@/lib/bets-board.server"), import("@/lib/bet-verdict.server"), import("@/lib/algo29/live.server"), import("@/lib/kpm156/view2.server"), import("@/lib/game-start.server"), import("@/lib/game-start")]);
   const [s, ctx, kept, newest, two, one, lines] = await Promise.all([visitorBoard(sql, now), verdictContext(sql, now).catch(() => null), shownLines(sql, now), newestAll(sql), shownView2(sql, now), kv<{ best?: { rows: import("../best-bets.ts").BestBet[] } }>(sql, "top-picks-view"), newestLines(sql).catch(() => new Map<string, string>())]);
   const START = { ahead: "over an hour before", inside: "within the hour before", started: "after the start", unknown: "start not known" } as const;
   const start = (venue: string, id: string) => { const x = rowStart([{ venue, id }], now, lines); return x ? START[x] : null; };
-  const q = questionsOf(s.rows, kept), best = two ?? one?.best ?? null, buys = buyRows(s.rows, boardVerdicts(s, ctx, now), ctx?.refs ?? new Map(), s.matched, start);
+  // kpm185: hockey's Polymarket point spreads, read by their own rule, only if this record had no card before the first run that could take one.
+  const spreads = (await takesOrNot(sql, "nhlCards", now, write)) ? await eventsOrNone(sql, s.rows.map((b) => ({ venue: b.venue, id: b.id, url: b.url, event: b.event, outcome: b.outcome, other: b.otherName ?? null })), new Set(["NHL"] as const)) : null;
+  const q = questionsOf(s.rows, kept, spreads?.events), best = two ?? one?.best ?? null, buys = buyRows(s.rows, boardVerdicts(s, ctx, now), ctx?.refs ?? new Map(), s.matched, start);
   const buyGames = gamesWithBuy(s.rows, new Set(buys.map((b) => `${b.venue}|${b.id}`)), kept);
   // kpm186: the answers of the gap check's own requests beside these questions, while its switch is on.
   return { list: await withGameAnswers(sql, q.list, now), closed: q.closed as Record<string, number>, next: nextGame(kept, now), buys, buyGames, leans: leanRows(best?.rows ?? [], start, BUYS_ID), newest, note: kept ? "" : "no fresh chance of ours: algo29's step or its show switch is off, or its last run is over an hour old" };
@@ -120,7 +123,7 @@ export const differs = (cards: readonly Card[]) => cards.filter((c) => {
 export async function makeCards(sql: Sql, now = Date.now(), opts: { dry?: boolean } = {}): Promise<{ ok: boolean; on: boolean; counts?: Counts; note?: string }> {
   const { on } = await cardSwitch(sql), table = await hasColumn(sql, "bet_shown", "got_at");
   if (!opts.dry && (!on || !table)) return { ok: true, on, note: on ? "migration 0399 has not run" : "off: nothing is written or shown" };
-  const r = await readNow(sql, now), had = table ? await shownBefore(sql, now) : [], { cards, none } = chooseCards(r.list, had, now);
+  const r = await readNow(sql, now, !opts.dry), had = table ? await shownBefore(sql, now) : [], { cards, none } = chooseCards(r.list, had, now);
   const counts: Counts = { at: new Date(now).toISOString(), checked: count(r.list, (x) => x.kind), cards: count(cards, (c) => c.kind), none, closed: r.closed, buys: count(r.buys, (b) => b.kind), leans: r.leans.length, written: {}, notWritten: 0, programsDiffer: differs(cards), note: r.note };
   if (opts.dry) return { ok: true, on, counts };
   await keepNames(sql, "hockey", r.list, cardOf, now);

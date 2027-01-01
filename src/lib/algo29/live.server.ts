@@ -15,6 +15,7 @@ import { politeFetch, REFUSAL_STATUSES } from "../polite-fetch.ts";
 import { parseNhlWeek, type NhlWeekGame } from "../sports-slate.ts";
 import { look, take, expected, teamKey, type Played, type Walk } from "./before.ts";
 import { buyOf } from "./buy.ts";
+import { eventsOrNone, keepLast, readKept, spreadsNote, takesOrNot } from "../kpm185/spreads.server.ts";
 import { FITS, START } from "./fit.ts";
 import { BUY_RULE, FIRST_DAY, FORWARD, LAST_MIN } from "./ids.ts";
 import type { KeptGame, KeptLines } from "./show.ts";
@@ -142,7 +143,12 @@ export async function runScoreStep(sql: Sql, board: readonly BoardBet[], now: nu
     ...core.week.filter((g) => g.kickoff != null).map((g): Known => ({ league: "NFL", day: g.day, home: g.home, away: g.away, startsAt: new Date(g.kickoff!).toISOString(), key: gameKey("NFL", g.day, g.away, g.home), start: g.kickoff!, id: g.id, final: g.hs != null && g.as != null ? { home: g.hs, away: g.as } : null, names: { home: g.home, away: g.away }, margin: g.margin })),
   ];
   const on = known.filter((g) => !g.final && g.start <= now && now - g.start < RUNNING_H[g.league] * H), ahead = known.filter((g) => !g.final && g.start > now), byKey = new Map([...on, ...ahead].map((g) => [g.key, g]));
-  const all = byKey.size === 0 ? [] : board.flatMap((b) => { const a = askOf({ venue: b.venue, id: b.id, eventId: b.eventId, event: b.event, outcome: b.outcome, other: b.otherName, url: b.url }, [...on, ...ahead]); return a ? [{ b, q: a.ask, g: byKey.get(gameKey(a.g.league, a.g.day, a.g.away, a.g.home))! }] : []; });
+  // kpm185: a Polymarket point spread names no team in its listing; where its own rule does, it is read under that text. Every other bet as it stands.
+  const takes = new Set<League>();
+  for (const [league, name] of [["NHL", "nhl"], ["NFL", "nfl"]] as const) if (await takesOrNot(sql, name, now, true)) takes.add(league);
+  const spreads = await eventsOrNone(sql, byKey.size === 0 ? [] : board.map((b) => ({ venue: b.venue, id: b.id, url: b.url, event: b.event, outcome: b.outcome, other: b.otherName ?? null })), takes);
+  if (byKey.size) await keepLast(sql, "lastGames", spreads.tally, now);
+  const all = byKey.size === 0 ? [] : board.flatMap((b) => { const a = askOf({ venue: b.venue, id: b.id, eventId: b.eventId, event: spreads.events.get(`${b.venue}|${b.id}`) ?? b.event, outcome: b.outcome, other: b.otherName, url: b.url }, [...on, ...ahead]); return a ? [{ b, q: a.ask, g: byKey.get(gameKey(a.g.league, a.g.day, a.g.away, a.g.home))! }] : []; });
 
   const bets = all.filter((x) => x.g.start <= now);
 
@@ -252,7 +258,7 @@ export async function runScoreStep(sql: Sql, board: readonly BoardBet[], now: nu
   for (const f of Object.entries(FORWARD)) if (now > Date.parse(f[1].judgeOn) + 60 * DAY) await sql.query(`delete from score_chances where league = $1 and starts_at < $2::timestamptz + interval '1 day'`, [f[0], f[1].through]);
   await put(sql, LINES, toShow);
   if (keep) await put(sql, FINALS, kept);
-  return say(`${run.games} games on with ${bets.length} bets, ${run.ahead} to come; ${run.written} chances written, ${run.buys} of them BUYs, ${run.unknown} bets without a known score; ${run.finals} rows given a final score; ${run.requests} requests${paused ? "; the NHL's answers are paused after a refusal" : ""}${kept.next ? `; earlier NHL results read up to ${kept.next}` : ""}`);
+  return say(`${run.games} games on with ${bets.length} bets, ${run.ahead} to come; ${run.written} chances written, ${run.buys} of them BUYs, ${run.unknown} bets without a known score; ${run.finals} rows given a final score; ${run.requests} requests${spreadsNote(spreads.tally)}${paused ? "; the NHL's answers are paused after a refusal" : ""}${kept.next ? `; earlier NHL results read up to ${kept.next}` : ""}`);
 }
 
 /** The lines the pages show on a bet's row while the switch is on; null when off or older than an hour. */
@@ -266,11 +272,13 @@ export async function shownLines(sql: Sql, now: number): Promise<KeptLines | nul
 export async function scoreStatus(sql: Sql) {
   const on = await scoreSwitch(sql);
   if (!(await hasColumn(sql, "score_chances", "p_pace"))) return { ok: true, switch: on, note: "migration 0393 has not run" };
-  const [rows, states, says, kept] = [
+  const spreads = await readKept(sql);
+  const [rows, states, says, kept, poly] = [
     await sql`select league, phase, early, count(*)::int as rows, count(distinct game)::int as games, count(buy_side)::int as buys, count(distinct game) filter (where final_home is not null)::int as finished, max(at) as last, round(avg(extract(epoch from at - score_at) / 60)::numeric, 1)::float8 as score_age_min, round(avg(extract(epoch from at - price_at) / 60)::numeric, 1)::float8 as price_age_min from score_chances group by 1, 2, 3 order by 1, 2, 3`,
     await sql`select source, count(*)::int as rows, count(distinct game)::int as games, max(read_at) as last from game_states group by 1 order by 1`,
     await sql`select said from game_states where source = 'poly' and said->>'league' = 'NFL' order by read_at desc limit 3`,
     await kv<Finals>(sql, FINALS),
+    await sql`select league, phase, early, count(*)::int as rows, count(distinct id)::int as bets, count(distinct game)::int as games, count(buy_side)::int as buys from score_chances where venue = 'polymarket' and kind = 'spread' group by 1, 2, 3 order by 1, 2, 3`,
   ];
-  return { ok: true, switch: on, rows, states, polymarketSays: says.map((r) => json((r as { said: unknown }).said)), nhlResults: { games: kept?.games.length ?? 0, next: kept == null ? SEASON_FROM : kept.next, pausedAt: kept?.pausedAt ?? null }, note: "Counts only. How the chances and BUYs came out is read once, on the registered day." };
+  return { ok: true, switch: on, rows, states, /** kpm185 */ polymarketSpreads: { from: { nhl: spreads.nhl ?? null, nfl: spreads.nfl ?? null, nhlCards: spreads.nhlCards ?? null }, lastRun: spreads.lastGames ?? null, rows: poly }, polymarketSays: says.map((r) => json((r as { said: unknown }).said)), nhlResults: { games: kept?.games.length ?? 0, next: kept == null ? SEASON_FROM : kept.next, pausedAt: kept?.pausedAt ?? null }, note: "Counts only. How the chances and BUYs came out is read once, on the registered day." };
 }

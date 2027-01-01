@@ -17,6 +17,7 @@ import { keepNames, withGameAnswers, withGamePrices } from "../kpm186/places.ser
 import { eventsOf, markBuys } from "../card11/look.ts";
 import { LIVE, NBA_CARDS_ID, NBA_JUDGE } from "./ids.ts";
 import { recordSwitch, type Now } from "./live.server.ts";
+import { takesOrNot } from "../kpm185/spreads.server.ts";
 
 export const CARDS_SWITCH = "card7-nba-cards-switch", PICTURE_KEY = "card7-nba-cards";
 const MIN = 60_000, HOUR = 60 * MIN, KEEP_DAYS_AFTER_JUDGE = 90, PAST_H = 36, KINDS_SQL = NBA_KINDS.map((k) => `'${k.kind}'`).join(", ");
@@ -43,7 +44,9 @@ async function boardBuys(sql: Sql, now: number): Promise<Set<string> | null> {
 export async function makeNbaCards(sql: Sql, r: Now, opts: { dry?: boolean } = {}): Promise<{ ok: boolean; on: boolean; counts?: NbaCounts; note?: string }> {
   const now = r.at, [cards, own, rec, table] = await Promise.all([cardSwitch(sql), nbaCardSwitch(sql), recordSwitch(sql), hasColumn(sql, "bet_shown", "got_at")]), on = cards.on && own.on && rec.on;
   if (!opts.dry && (!on || !table)) return { ok: true, on, note: on ? "migration 0399 has not run" : "off: no card is written or shown" };
-  const all = await withGameAnswers(sql, r.lines.flatMap((l) => nbaIn(l, now) ?? []), now), buys = all.length ? await boardBuys(sql, now) : new Set<string>(), list = buys ? all : [], make = nbaMaker(buys ?? new Set());
+  // kpm185: a Polymarket point spread read by its own rule, only if this record had no card before the first run that could take one.
+  const byRule = await takesOrNot(sql, "nbaCards", now, !opts.dry);
+  const all = await withGameAnswers(sql, r.lines.filter((l) => !l.byRule || byRule).flatMap((l) => nbaIn(l, now) ?? []), now), buys = all.length ? await boardBuys(sql, now) : new Set<string>(), list = buys ? all : [], make = nbaMaker(buys ?? new Set());
   const had = table ? await shownBefore(sql, now, "nba") : [], { cards: made, none } = chooseCards(list, had, now, make);
   const counts: NbaCounts = { at: iso(now), games: r.ahead.length, gamesWithChance: r.ahead.filter((x) => !x.why).length, checked: list.length, cards: made.length, none, boardBuys: buys ? all.filter((x) => buys.has(`${x.venue}|${x.id}`)).length : 0, written: 0, notWritten: 0, programsDiffer: differs(made), note: buys ? r.note : "the BUYs on the boards could not be read, so no card is made" };
   if (opts.dry) return { ok: true, on, counts };

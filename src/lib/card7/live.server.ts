@@ -15,6 +15,8 @@ import { easternDay } from "../sports-slate.ts";
 import { askNba, gameName, nbaTeam, type Game } from "./bets.ts";
 import { FITTED, HALF, START } from "./fit.ts";
 import { LIVE, RECORD_ID, RECORD_JUDGE } from "./ids.ts";
+import { spreadsAGame, type Tally } from "../kpm185/spreads.ts";
+import { eventsOrNone, keepLast, readKept, takesOrNot } from "../kpm185/spreads.server.ts";
 import { chance, copyWalk, look, plainShare, RULE, seasonOf, takeDay, VERSION, type Ask, type Kind, type Played, type Seen, type Walk } from "./nba.ts";
 
 export const RECORD_SWITCH = "card7-nba-record-switch", GAMES_KEY = "card7-nba-games", RESULTS_KEY = "card7-nba-results";
@@ -156,8 +158,8 @@ export function viewOf(w: Walk, g: Game, games: readonly Game[]): Seen {
 }
 
 export type Quoted = { venue: string; id: string; bid: number | null; ask: number | null; bidSize: number | null; askSize: number | null; feeRate: number | null; seenAt: string | null; event: string; outcome: string; other: string | null; url: string };
-export type Line = { bet: Quoted; g: Game; ask: Ask; seen: Seen; p: number; share: number };
-export type Now = { at: number; games: KeptGames; results: KeptResults; /** games of the next 48 hours */ ahead: Array<{ g: Game; seen: Seen; /** why it has no chance */ why: string | null }>; lines: Line[]; requests: number; note: string };
+export type Line = { bet: Quoted; g: Game; ask: Ask; seen: Seen; p: number; share: number; /** kpm185: a Polymarket point spread, read by its own rule; only for the records that take them */ byRule?: true };
+export type Now = { at: number; games: KeptGames; results: KeptResults; /** games of the next 48 hours */ ahead: Array<{ g: Game; seen: Seen; /** why it has no chance */ why: string | null }>; lines: Line[]; /** kpm185: of the stored Polymarket spreads, how many could be read */ spreads?: Tally; /** kpm185: whether the record takes them */ takesSpreads?: boolean; requests: number; note: string };
 export const TOO_FEW = `a team has fewer than ${RULE.games} results read`, STALE = "the finished scores are over four days old", OLD_LIST = "the list of games is over 12 hours old";
 
 /** The open winner, spread and total bets stored for a league in the last 12 hours, with the newest price held of each. */
@@ -189,12 +191,15 @@ export async function readNow(sql: Sql, now: number, get: Get | null): Promise<N
   const good = new Map(out.ahead.filter((x) => !x.why).map((x) => [x.g.id, x]));
   if (!good.size) return out;
   const list = [...good.values()].map((x) => x.g), shares = new Map<string, number>();
-  for (const bet of await storedBets(sql, now)) {
-    const a = askNba(bet, list);
+  // kpm185: a Polymarket point spread is read under the text its own rule gives; every other bet as it stands.
+  const bets = await storedBets(sql, now), spreads = await eventsOrNone(sql, bets, new Set(["NBA"] as const));
+  out.spreads = spreads.tally;
+  for (const bet of bets) {
+    const byRule = spreads.events.get(`${bet.venue}|${bet.id}`), a = askNba(byRule ? { ...bet, event: byRule } : bet, list);
     if (!a || HALF[a.ask.kind] == null) continue;
     const seen = good.get(a.g.id)!.seen, key = `${a.ask.kind}${a.ask.side}${a.ask.line}`;
     if (!shares.has(key)) shares.set(key, plainShare(w, a.ask));
-    out.lines.push({ bet, g: a.g, ask: a.ask, seen, p: chance(seen, a.ask), share: shares.get(key)! });
+    out.lines.push({ bet, g: a.g, ask: a.ask, seen, p: chance(seen, a.ask), share: shares.get(key)!, ...(byRule ? { byRule: true as const } : {}) });
   }
   return out;
 }
@@ -204,13 +209,13 @@ export async function readNow(sql: Sql, now: number, get: Get | null): Promise<N
 const middle = (b: Quoted) => (b.bid != null && b.ask != null ? (b.bid + b.ask) / 2 : null);
 export const freshAt = (b: Quoted, now: number) => middle(b) != null && b.seenAt != null && now - Date.parse(b.seenAt) <= LIVE.freshMin * MIN;
 /** The bets to write down now: every winner bet, and of a game's spreads and totals on an exchange the three priced nearest 50 cents, once each. */
-export function toWrite<L extends Pick<Line, "bet" | "g" | "ask">>(lines: readonly L[], had: ReadonlyMap<string, { game: string; venue: string; kind: Kind }>, now: number, nameOf: (g: Game) => string = gameName): L[] {
+export function toWrite<L extends Pick<Line, "bet" | "g" | "ask">>(lines: readonly L[], had: ReadonlyMap<string, { game: string; venue: string; kind: Kind }>, now: number, nameOf: (g: Game) => string = gameName, perKind: (l: L) => number = () => LIVE.perKind): L[] {
   const groups = new Map<string, L[]>(), out: L[] = [];
   for (const l of lines) if (l.g.start - now <= LIVE.writeFromH * HOUR && l.g.start > now) { const k = `${nameOf(l.g)}|${l.bet.venue}|${l.ask.kind}`; groups.set(k, [...(groups.get(k) ?? []), l]); }
   for (const [k, list] of groups) {
     const l0 = list[0], written = [...had.values()].filter((h) => `${h.game}|${h.venue}|${h.kind}` === k).length, off = (l: L) => { const m = middle(l.bet); return m == null ? 1 : Math.abs(m - 0.5); };
     const open = list.filter((l) => !had.has(`${l.bet.venue}|${l.bet.id}`)).sort((a, b) => off(a) - off(b) || (a.bet.id < b.bet.id ? -1 : 1));
-    const take = l0.ask.kind === "winner" ? open : open.slice(0, Math.max(0, LIVE.perKind - written));
+    const take = l0.ask.kind === "winner" ? open : open.slice(0, Math.max(0, perKind(l0) - written));
     out.push(...take.filter((l) => freshAt(l.bet, now) || l.g.start - now <= LIVE.lastMin * MIN));
   }
   return out;
@@ -228,10 +233,12 @@ export async function insertRows(sql: Sql, rows: readonly ChanceRowIn[], day: st
 export type RecordRun = { written: number; notWritten: number; finals: number };
 /** Writes the rows of this moment, puts final scores onto older ones and drops what is past keeping. */
 export async function writeRecord(sql: Sql, r: Now): Promise<RecordRun> {
-  const now = r.at, day = easternDay(now), near = r.lines.filter((l) => l.g.start - now <= LIVE.writeFromH * HOUR), run: RecordRun = { written: 0, notWritten: 0, finals: 0 };
+  const now = r.at, day = easternDay(now), near = r.lines.filter((l) => l.g.start - now <= LIVE.writeFromH * HOUR && (!l.byRule || r.takesSpreads === true)), run: RecordRun = { written: 0, notWritten: 0, finals: 0 };
   if (near.length) {
     const had = new Map(((await sql.query("select venue, id, game, kind from own_game_chances where version = $1 and game = any($2::text[])", [VERSION, [...new Set(near.map((l) => gameName(l.g)))]])) as Array<{ venue: string; id: string; game: string; kind: Kind }>).map((x) => [`${x.venue}|${x.id}`, x]));
-    const rows = toWrite(near, had, now).map((l) => { const fresh = freshAt(l.bet, now); return { version: VERSION, venue: l.bet.venue, id: l.bet.id, at: iso(now), day, league: "NBA", game: gameName(l.g), game_day: l.g.day, starts_at: iso(l.g.start), kind: l.ask.kind, side: l.ask.side, line: l.ask.line, p: l.p, p_plain: l.share, bid: fresh ? l.bet.bid : null, ask: fresh ? l.bet.ask : null, price_at: fresh ? l.bet.seenAt : null }; });
+    // kpm185: on a day with so many games that the day's ceiling is near, fewer of these spreads a game, so that none takes another row's place.
+    const a = spreadsAGame(r.games.games.filter((g) => g.day === day).length, LIVE.rowsPerDay, LIVE.perKind);
+    const rows = toWrite(near, had, now, gameName, (l) => (l.byRule ? a : LIVE.perKind)).map((l) => { const fresh = freshAt(l.bet, now); return { version: VERSION, venue: l.bet.venue, id: l.bet.id, at: iso(now), day, league: "NBA", game: gameName(l.g), game_day: l.g.day, starts_at: iso(l.g.start), kind: l.ask.kind, side: l.ask.side, line: l.ask.line, p: l.p, p_plain: l.share, bid: fresh ? l.bet.bid : null, ask: fresh ? l.bet.ask : null, price_at: fresh ? l.bet.seenAt : null }; });
     if (rows.length) {
       run.written = await insertRows(sql, rows, day, VERSION, LIVE);
       run.notWritten = rows.length - run.written;
@@ -251,7 +258,10 @@ export type MakeAnswer = { ok: boolean; on: boolean; note: string; requests?: nu
 export async function makeNba(sql: Sql, now = Date.now(), opts: { dry?: boolean; get?: Get } = {}): Promise<MakeAnswer> {
   const { on } = await recordSwitch(sql), table = await hasColumn(sql, "own_game_chances", "p_plain");
   if (!opts.dry && (!on || !table)) return { ok: true, on, note: on ? "migration 0402 has not run" : "off: nothing is asked, written or shown" };
-  const r = await readNow(sql, now, opts.dry ? null : (opts.get ?? (politeFetch as unknown as Get))), record = opts.dry ? undefined : await writeRecord(sql, r);
+  const r = await readNow(sql, now, opts.dry ? null : (opts.get ?? (politeFetch as unknown as Get)));
+  r.takesSpreads = await takesOrNot(sql, "nba", now, !opts.dry);
+  if (!opts.dry && r.spreads) await keepLast(sql, "lastNba", r.spreads, now);
+  const record = opts.dry ? undefined : await writeRecord(sql, r);
   // The record is written by now; cards that cannot be made are said, and the answer is then not ok.
   const cards = await import("./cards.server.ts").then((m) => m.makeNbaCards(sql, r, { dry: opts.dry })).catch((e: unknown) => ({ ok: false, note: e instanceof Error ? e.message.slice(0, 160) : "not made" }));
   return { ok: cards.ok, on, note: r.note, requests: r.requests, games: r.ahead.length, withChance: r.ahead.filter((x) => !x.why).length, bets: r.lines.length, ...(record ? { record } : {}), cards };
@@ -267,7 +277,7 @@ export async function nbaCheck(sql: Sql, now = Date.now()): Promise<{ id: string
 
 /** Counts only: never how anything came out. */
 export async function nbaStatus(sql: Sql, now = Date.now()) {
-  const [on, table, r, cards] = await Promise.all([recordSwitch(sql), hasColumn(sql, "own_game_chances", "p_plain"), readNow(sql, now, null), import("./cards.server.ts").then((m) => m.nbaCardStatus(sql, now))]);
+  const [on, table, r, cards, spreads] = await Promise.all([recordSwitch(sql), hasColumn(sql, "own_game_chances", "p_plain"), readNow(sql, now, null), import("./cards.server.ts").then((m) => m.nbaCardStatus(sql, now)), readKept(sql)]);
   const rows = table ? await sql.query("select kind, venue, count(*)::int as rows, count(distinct game)::int as games, count(price_at)::int as with_price, count(distinct game) filter (where final_home is not null)::int as finished, count(*) filter (where day = $1::date)::int as today, max(at) as last from own_game_chances where version = $2 group by 1, 2 order by 1, 2", [easternDay(now), VERSION]) : "migration 0402 has not run";
   const teams = new Map<string, number>(), why: Record<string, number> = {}, missed: Record<string, number> = {};
   for (const g of r.results.games) for (const t of [g[3], g[4]]) teams.set(t, (teams.get(t) ?? 0) + 1);
@@ -275,6 +285,7 @@ export async function nbaStatus(sql: Sql, now = Date.now()) {
   for (const w of Object.values(r.results.missed)) missed[w] = (missed[w] ?? 0) + 1;
   return {
     ok: true, register: RECORD_ID, record: on, judgedOn: RECORD_JUDGE.on, rows, cards,
+    polymarketSpreads: { from: { nba: spreads.nba ?? null, nbaCards: spreads.nbaCards ?? null }, lastRun: spreads.lastNba ?? null },
     source: { listReadAt: r.games.at, pausedAt: r.games.pausedAt == null ? null : iso(r.games.pausedAt), namesNotKnown: r.games.unknown ?? [], scoresReadAt: r.results.at, results: r.results.games.length, spellsWithMissingGames: r.results.holes, creditsThisMonth: r.results.credits, teamsWithTen: [...teams.values()].filter((n) => n >= RULE.games).length },
     next48h: { games: r.ahead.length, withChance: r.ahead.filter((x) => !x.why).length, whyNot: why, bets: r.lines.length }, gamesWithoutAChance: missed, note: "Counts only. How the chances came out is read once, on the registered day.",
   };

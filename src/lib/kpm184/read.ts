@@ -1,7 +1,8 @@
 // kpm184: whose point spread a stored Polymarket bet is. The listing says "Rockets vs. Warriors: Spread -7.5" and names no team; its
 // rule does: 'resolve to "Rockets" if the Rockets win the game by 8 or more points'. Only that sentence decides. Neither the order of
 // the two sides nor a price is ever used, and where the sentence is missing, or anything in it does not fit the listing, the bet is
-// left out with the reason. The readers of the running tests (card7, algo29, card10) are not changed and do not use this file. Pure.
+// left out with the reason. The readers of the running tests (card7, algo29, card10) are not changed; since kpm185 hockey, football and
+// basketball hand them such a bet through asNamed() (kpm185/spreads.ts). Pure.
 //
 // IMPORTS: none, so the node test runs this file.
 export type PolyListing = { event: string; outcome: string; other: string | null };

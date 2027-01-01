@@ -1570,7 +1570,7 @@ export const Route = createFileRoute("/api/jobs")({
             return Response.json(await twinsStatus(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "poly-spreads") {
-            // kpm184: counts of stored rows. Nothing is written, no exchange is asked, no result is read; no running test uses the new reader.
+            // kpm184: counts of stored rows. Nothing is written, no exchange is asked, no result is read; since kpm185 the running hockey, football and basketball records use the new reader.
             const { tickWindowOpen } = await import("@/lib/tick-window");
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { polySpreads }] = await Promise.all([import("@/lib/db"), import("@/lib/kpm184/count.server")]);

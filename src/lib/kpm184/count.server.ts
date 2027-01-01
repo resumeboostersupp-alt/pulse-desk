@@ -1,7 +1,7 @@
 // kpm184: GET /api/jobs?mode=poly-spreads. How Polymarket writes its open game bets, by league and form; how many of each the readers of
 // the running tests take; how many point spreads the new reader (read.ts) can name a team for, and why not the rest; and, were those
 // spreads used, how many would have a chance of ours and pass the card's rules. Counts only, from stored rows, on request only: nobody
-// is asked, nothing is written, no result is read, and no running test, card or BUY uses the new reader.
+// is asked, nothing is written and no result is read. Since kpm185 the running hockey, football and basketball records use the new reader.
 //
 // IMPORTS: relative ".ts" paths and "@/" for what is loaded late, as the other steps.
 import { beforeChances } from "../algo29/score-chance.ts";
@@ -140,6 +140,6 @@ export async function polySpreads(sql: Sql, now = Date.now()) {
   }));
   return {
     ok: true, at: iso(now), rowsLookedAt: rows.length, cutShort: cut, written, spreadsWithoutATeam: read, leagues,
-    note: "Counts of stored rows only; no result is read, nobody is asked, nothing is written. Prices are a check and decide nothing. No running test, card or BUY uses the new reader. cardsIfSizesWereKnown: the same rules as if enough shares were for sale; Polymarket's list gives no sizes, and the cards' rule turns such a bet away (thin).",
+    note: "Counts of stored rows only; no result is read, nobody is asked, nothing is written. Prices are a check and decide nothing. Since kpm185 the running hockey, football and basketball records use the new reader; no BUY on the boards does. cardsIfSizesWereKnown: the same rules as if enough shares were for sale; Polymarket's list gives no sizes, and the cards' rule turns such a bet away (thin).",
   };
 }
