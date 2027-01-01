@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "Four hockey teams our tests had missed",
+    changes: [
+      { kind: "fix", text: "Our hockey tests now also read Kalshi's bets on Los Angeles, New Jersey, San Jose and Tampa Bay. Kalshi shortens these clubs differently, so we had missed them. If the letters and the names in a bet do not agree, we leave it out." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "Why some half hours had no new Kalshi prices",
     changes: [
       { kind: "fix", text: "When a half hour passes without new Kalshi prices, the next run can now read the pages that were missed. Prices should be about 20 minutes fresher on such days. This is off until we switch it on." },

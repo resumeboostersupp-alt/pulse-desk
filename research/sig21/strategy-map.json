@@ -1,13 +1,13 @@
 {
- "upTo": "2027-01-01-algo35-lost-half-hours",
- "entries": 863,
+ "upTo": "2026-12-31-kpm187-four-hockey-clubs-read",
+ "entries": 864,
  "strategies": 391,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 19,
   "described": 128,
-  "rule": 216
+  "rule": 217
  },
  "counts": {
   "passed": 23,
