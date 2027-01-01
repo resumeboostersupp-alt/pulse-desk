@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "One short reading for each market",
+    changes: [
+      { kind: "feature", text: "The Sentiment tab can now tell each market in a few plain sentences: what is unusual, who feels it, whether the groups agree, how old it is and how the price moved before. It takes about a third of the words, and everything else is one tap away." },
+      { kind: "feature", text: "The pages of currencies, commodities and coins, and of the S&P 500 and 10-year bond futures, can show the same short text, so you no longer have to look for that market on the Sentiment tab." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "Bet cards are kept word for word",
     changes: [
       { kind: "data", text: "We now keep the whole text of each bet card, each change of its price, and why it was taken back." },
