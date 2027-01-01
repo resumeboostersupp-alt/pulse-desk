@@ -1,11 +1,14 @@
 // kpm195: /api/jobs?mode=buys-traced, reads only. Every BUY the boards show now and every row of Best bets as a visitor sees it,
 // followed by the second program (trace.ts) to its stored question, rule and price. The answer is counts by kind, exchange
-// and fault: no bet is named, no ending of any bet is read, nothing is written and no exchange is asked.
+// and fault: no bet is named, no ending
+// is counted or said, and no exchange is asked. It writes nothing of its own; the boards' own reader (verdictContext) may renew the
+// three copies it keeps (KEPT_BY_BOARDS), as it does on any view of a bet tab.
 import type { BestBetsPart } from "../best-bets.ts";
 import type { Sql } from "../db.ts";
 import { fromBest, fromBoard, type Listing } from "./from.ts";
 import { BEST_KINDS, BOARD_KINDS, FAULTS, traceAll, type Fault, type TraceCount, type Traced } from "./trace.ts";
 
+export const KEPT_BY_BOARDS = ["bet-base-rates:v1", "bet-value-record", "bet-value-record:run"] as const;
 /** What no reading of stored rows can show, said with every answer. */
 export const CANNOT = [
   "whether the outside source's own small print matches the exchange's: only its question is stored",

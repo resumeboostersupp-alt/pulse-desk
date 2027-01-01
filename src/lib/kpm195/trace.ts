@@ -142,7 +142,7 @@ export function nameFaults(b: Pick<Traced, "event" | "outcome" | "rule" | "close
   if (asked.length && ruled.length && !rule.endsWith("…") && !asked.some((a) => ruled.some((r) => near(a, r, 1)))) out.push("day");
   const who = /^(?:If|Will) /.test(b.rule) && /^[A-Z][\p{L}.'’-]+(?: [\p{L}.'’-]+){0,3}$/u.test(b.outcome.trim()) && !/^(?:Yes|No|Tie|Draw|Over|Under|Before|Above|Below|Other|None|Democratic|Republican)\b/i.test(b.outcome) ? b.outcome.trim() : null;
   const flat = (s: string) => s.normalize("NFD").replace(/\p{M}|[^\p{L}\p{N} ]/gu, "").toLowerCase();
-  if (who && !flat(who).split(" ").some((w) => w.length > 2 && flat(b.rule).includes(w))) out.push("who");
+  if (who && !flat(who).split(" ").some((w) => w.length > 2 && ` ${flat(b.rule)} `.includes(` ${w} `))) out.push("who");
   const ends = ruleEnds(b.rule);
   if (ends != null && close != null && ends * DAY - close > 2 * DAY) out.push("late");
   return out;
