@@ -18,6 +18,7 @@ import { cardRow } from "../kpm157/shown.ts";
 import { cardSwitch, endings, kv, PICTURE_OLD_MIN, put, shownBefore, soFar, writeShown } from "../kpm157/store.server.ts";
 import { closedCard, type SoFar } from "../kpm157/words.ts";
 import { withCoinQuotes } from "../card3/places.server.ts";
+import { coinReason, countAges } from "../kpm188/places.server.ts";
 import { lookedWords } from "../card3/empty.ts";
 import { eventsOf, markBuys } from "../card11/look.ts";
 import { COIN, COIN_FULL, coinIn, coinMaker, forDay, PAST_LINE, pastLine, type CoinAsk } from "./coins.ts";
@@ -81,17 +82,20 @@ export async function makeCoinCards(sql: Sql, now = Date.now(), opts: { dry?: bo
   const [cards, own, table] = await Promise.all([cardSwitch(sql), coinSwitchCards(sql), hasColumn(sql, "bet_shown", "got_at")]), on = cards.on && own.on;
   if (!opts.dry && (!on || !table)) return { ok: true, on, note: on ? "migration 0399 has not run" : "off: nothing is written or shown" };
   const r = await readNow(sql, now), had = table ? await shownBefore(sql, now, "coins") : [], make = coinMaker(r.asks), list = r.asks.flatMap((q) => coinIn(q) ?? []);
+  // kpm188: a bet nobody offers on both sides is counted as that, not as an old price; the same rule while its switch is off.
+  const say = await coinReason(sql, make);
   const none: Partial<Record<Why, number>> = {}, made: Card[] = [];
   const add = (w: Why, n = 1) => { none[w] = (none[w] ?? 0) + n; };
   // The cap runs over a settling day, so each day is chosen by itself.
   for (const day of [...new Set(list.map((x) => x.eventDay))].sort()) {
-    const c = chooseCards(list.filter((x) => x.eventDay === day), forDay(had, day), now, make, COIN_FULL);
+    const c = chooseCards(list.filter((x) => x.eventDay === day), forDay(had, day), now, say, COIN_FULL);
     made.push(...c.cards);
     for (const o of Object.values(c.none)) for (const [w, n] of Object.entries(o) as Array<[Why, number]>) add(w, n);
   }
   const age = (p: Past | null) => (p ? Math.round((now - p.at) / MIN) : null);
   const counts: CoinCounts = { at: iso(now), listed: r.listed, checked: list.length, cards: made.length, none, coinPriceMinutes: { BTC: age(r.past.BTC), ETH: age(r.past.ETH) }, written: 0, notWritten: 0, programsDiffer: coinsDiffer(made), note: r.note };
   if (opts.dry) return { ok: true, on, counts };
+  await countAges(sql, list, now);
   const w = await writeShown(sql, made.map((x) => cardRow(x, closedCard(x))), now, COIN.rowsPerDay, "coins");
   counts.written = w.added.get("card") ?? 0;
   counts.notWritten = w.left;

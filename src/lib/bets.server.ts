@@ -7,6 +7,7 @@ import { keepCoinQuotes, openCoinPlaces } from "@/lib/card3/places.server";
 import { behindCoins, type BestPlaces } from "@/lib/kpm173/places";
 import { behind } from "@/lib/kpm186/places";
 import { keepAnswers, openGamePlaces } from "@/lib/kpm186/places.server";
+import { listenCoins, openGradingPlaces } from "@/lib/kpm188/places.server";
 import type { Terms } from "@/lib/bet-terms";
 import { polyRaw, type PolyRaw } from "@/lib/algo29/state";
 import { shutCounts, whyShut, type ShutWhy } from "@/lib/shut-markets";
@@ -759,6 +760,9 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
   const extra: Record<"kalshi" | "polymarket", Stored[]> = { kalshi: await recheckPicks(sql, "kalshi", spare.kalshi), polymarket: await recheckPicks(sql, "polymarket", spare.polymarket) };
   const lastBatch = { kalshi: -1, polymarket: -1 };
   batches.forEach((b, n) => (lastBatch[b.venue] = n));
+  // kpm188 (register 2027-01-01-kpm188-grading-places): what is still empty behind both in the last Kalshi request asks for the price
+  // of bets on coming games; null while its switch is off. Only the cards on games read the answers; how a bet ended is not read.
+  const gamePlaces = kalshi.length ? await openGradingPlaces(sql) : null;
   const recheckRead = emptyRead();
   const extraAnswered = { kalshi: false, polymarket: false };
   const crossed: Record<"kalshi" | "polymarket", Array<Record<string, unknown>>> = { kalshi: [], polymarket: [] };
@@ -770,7 +774,8 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
       continue;
     }
     if (venue === "kalshi") {
-      const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${[...batch, ...more].map(encodeURIComponent).join(",")}`, timeLeft(deadline), "grading");
+      const games = n === lastBatch.kalshi ? (gamePlaces?.fill([...batch, ...more]) ?? []) : [];
+      const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${[...batch, ...more, ...games].map(encodeURIComponent).join(",")}`, timeLeft(deadline), "grading");
       if (isRefusal(status)) {
         refused.kalshi = true;
         continue;
@@ -789,6 +794,7 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
         readKalshiMarkets(more, markets, recheckRead);
         extraAnswered.kalshi = true;
       }
+      if (games.length) await gamePlaces?.heard(markets);
     } else {
       // Asked with closed=any (polymarketGradeUrl): Gamma's /markets leaves closed markets out unless asked, so the
       // old request (no closed parameter) only ever answered about markets still trading and graded none (0 a day).
@@ -1814,10 +1820,13 @@ export async function watchGaps(sql: Sql, deadline = Date.now() + 40000): Promis
   // kpm173 (register 2026-12-31-kpm173-old-prices-and-unused-chances): what is still empty after them; null while its switch is off.
   const own = await import("@/lib/kpm173/places.server"), best = await own.openPlaces(sql);
   // kpm186 (register 2027-01-01-kpm186-game-bet-places): and behind both, bets on coming games; null while its switch is off.
-  const before = best ? behindCoins(coins, best) : coins, games = await openGamePlaces(sql);
+  // kpm188: listens to the coin places' answers for bets nobody offers on both sides; null while its switch is off.
+  const heard = await listenCoins(sql, coins), first = heard?.places ?? coins;
+  const before = best ? behindCoins(first, best) : first, games = await openGamePlaces(sql);
   const gaps = await betGaps(sql, deadline, games ? behind(before, games) : before, best);
   await keepValue(sql, "bet-gaps-last", gaps);
   if (coins) await keepCoinQuotes(sql, coins);
+  if (heard) await heard.keep();
   if (best) await own.keepPlaces(sql, best);
   if (games) await keepAnswers(sql, games);
   // audit21: the note says how many of Kalshi's books the check read, so a short read shows in the run's note (in words

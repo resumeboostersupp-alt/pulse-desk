@@ -5,8 +5,10 @@
 // IMPORTS: relative ".ts" paths and "@/" for what is loaded late, as the other steps.
 import type { Sql } from "../db.ts";
 import { laterReads, type HotQuote } from "../bets-board.ts";
-import { coinPlaces, type CoinPlaces } from "../card3/places.ts";
+import { coinPlaces, type CoinPlaces, type Venue } from "../card3/places.ts";
 import type { CardIn, Maker } from "../kpm157/card.ts";
+import { emptied, laterAnswers } from "../kpm188/places.ts";
+import { gradingAnswers } from "../kpm188/places.server.ts";
 import { GAME, gameWants, namesOf, withAnswer, type Group, type Name } from "./places.ts";
 
 export const PLACES_ID = "2027-01-01-kpm186-game-bet-places";
@@ -35,16 +37,23 @@ export async function keepNames(sql: Sql, group: Group, list: readonly CardIn[] 
   } catch { /* the cards do not wait for this */ }
 }
 
+/** The names kept by the card steps of `of`, as this moment would ask for them; null while the switch is off. */
+async function wantsNow(sql: Sql, of: readonly Group[], now: number): Promise<Record<Venue, string[]> | null> {
+  const got = await read(sql, [GAME_SWITCH, ...of.map((g) => NAMES[g])]), groups: Partial<Record<Group, Name[]>> = {};
+  if (!isOn(got.get(GAME_SWITCH))) return null;
+  for (const g of of) {
+    const k = got.get(NAMES[g]) as KeptNames | null | undefined;
+    if (k?.v === 1 && Array.isArray(k.names) && now - Date.parse(k.at) <= GAME.namesMin * 60_000) groups[g] = k.names;
+  }
+  return gameWants(groups, await (await import("@/lib/shut-markets.server")).readShut(sql), now);
+}
+/** kpm188: the hockey and basketball names on Kalshi alone, in the same order; none while this switch is off. */
+export const kalshiNames = async (sql: Sql, now: number): Promise<string[]> => (await wantsNow(sql, ["hockey", "basketball"], now))?.kalshi ?? [];
 /** What this gap check may add; null while the switch is off, with no name to ask for, or when a stored read fails. Never throws. */
 export async function openGamePlaces(sql: Sql, now = Date.now()): Promise<CoinPlaces | null> {
   try {
-    const got = await read(sql, [GAME_SWITCH, ...Object.values(NAMES)]), groups: Partial<Record<Group, Name[]>> = {};
-    if (!isOn(got.get(GAME_SWITCH))) return null;
-    for (const [g, key] of Object.entries(NAMES) as Array<[Group, string]>) {
-      const k = got.get(key) as KeptNames | null | undefined;
-      if (k?.v === 1 && Array.isArray(k.names) && now - Date.parse(k.at) <= GAME.namesMin * 60_000) groups[g] = k.names;
-    }
-    const wants = gameWants(groups, await (await import("@/lib/shut-markets.server")).readShut(sql), now);
+    const wants = await wantsNow(sql, Object.keys(NAMES) as Group[], now);
+    if (!wants) return null;
     return wants.kalshi.length + wants.polymarket.length ? coinPlaces(wants) : null;
   } catch {
     return null;
@@ -59,7 +68,9 @@ export async function keepAnswers(sql: Sql, p: CoinPlaces, now = Date.now()): Pr
 async function answers(sql: Sql): Promise<Record<string, HotQuote>> {
   try {
     const got = await read(sql, [GAME_SWITCH, ANSWERS_KEY]), a = got.get(ANSWERS_KEY) as Answers | null | undefined;
-    return isOn(got.get(GAME_SWITCH)) && a?.v === 1 && a.quotes != null && typeof a.quotes === "object" ? a.quotes : {};
+    if (!isOn(got.get(GAME_SWITCH))) return {};
+    // kpm188: and those of the grading job's last request, the later of the two for each bet; none while its switch is off.
+    return laterAnswers(a?.v === 1 && a.quotes != null && typeof a.quotes === "object" ? a.quotes : {}, await gradingAnswers(sql));
   } catch {
     return {};
   }
@@ -68,7 +79,12 @@ async function answers(sql: Sql): Promise<Record<string, HotQuote>> {
 export async function withGameAnswers<T extends CardIn>(sql: Sql, list: T[], now: number): Promise<T[]> {
   const q = list.length ? await answers(sql) : {};
   if (!Object.keys(q).length) return list;
-  return list.map((x) => { const y = withAnswer({ bid: x.bid, ask: x.ask, bidSize: x.bidSize, askSize: x.askSize, at: x.priceAt }, q[`${x.venue}|${x.id}`], now); return { ...x, bid: y.bid, ask: y.ask, bidSize: y.bidSize, askSize: y.askSize, priceAt: y.at }; });
+  return list.map((x) => {
+    const q1 = q[`${x.venue}|${x.id}`];
+    if (emptied(q1, x.priceAt, now)) return { ...x, bid: q1.bid, ask: q1.ask, bidSize: q1.bidSize ?? null, askSize: q1.askSize ?? null, priceAt: q1.at };
+    const y = withAnswer({ bid: x.bid, ask: x.ask, bidSize: x.bidSize, askSize: x.askSize, at: x.priceAt }, q1, now);
+    return { ...x, bid: y.bid, ask: y.ask, bidSize: y.bidSize, askSize: y.askSize, priceAt: y.at };
+  });
 }
 /** For a card that is shown: the newest price held, ours among them. It can only turn the card to PASS. */
 export async function withGamePrices(sql: Sql, newest: ReadonlyMap<string, HotQuote>): Promise<ReadonlyMap<string, HotQuote>> {
