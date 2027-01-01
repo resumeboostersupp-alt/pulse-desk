@@ -24,7 +24,7 @@ import { CHECKLIST_ID, ENGINES, ENSEMBLE_FORWARD_ID, ENSEMBLE_ID, FAMILIES2, FAM
 import { JUDGE_SESSIONS, regimeWords, type Cand2, type Tally2 } from "@/lib/swing2-live";
 import { armLine, badgeOf, engineChips, horizonNote, realizedFor, verdictWords, type ArmSummary } from "@/lib/swing2-words";
 import { atrWords, linesOf, narrowNote, narrowSummary, rewardToRiskWords } from "@/lib/swing2-lines";
-import { ENSEMBLE_FORWARD_V2_ID, v2Line } from "@/lib/swing2-v2";
+import { COMPANION_ID, companionLine, ENSEMBLE_FORWARD_V2_ID, v2Line } from "@/lib/swing2-v2";
 import { KnownWeaknesses } from "@/components/model-audit-fold";
 import { asTable } from "@/lib/chance-record";
 import { historyLine, tableMap, type TableRow } from "@/lib/chance-table";
@@ -576,6 +576,7 @@ export function Swing2Track() {
         </p>
       )}
       <p className="px-4 pt-2 text-sm text-muted">{v2Line(value?.tallyV2)} <TestLink id={ENSEMBLE_FORWARD_V2_ID}>{ENSEMBLE_FORWARD_V2_ID}</TestLink></p>
+      {companionLine(value?.tallyV2, value?.companion) && <p className="px-4 pt-2 text-sm text-muted">{companionLine(value?.tallyV2, value?.companion)} <TestLink id={COMPANION_ID}>{COMPANION_ID}</TestLink></p>}
       <div className="overflow-auto" style={{ maxHeight: "50vh" }}>
         <table className="dt">
           <caption className="sr-only">Every written pick of the ranking and how it ended</caption>

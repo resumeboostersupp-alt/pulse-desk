@@ -20,7 +20,8 @@ import { keepReport, loadUnion } from "./closes-daily.server.ts";
 import { barsFromChart } from "./swing.ts";
 import { GIVE_UP_DAYS, judgeRow, ungradedNote, type Ungraded } from "./swing-grade.ts";
 import { splitFactsFor } from "./swing-grade.server.ts";
-import { ENSEMBLE_FORWARD_V2_ID, tally2v2 } from "./swing2-v2.ts";
+import { algo11Params } from "./algo11/params.ts";
+import { COMPANION_ID, ENSEMBLE_FORWARD_V2_ID, tally2v2 } from "./swing2-v2.ts";
 import {
   CONTEXT_SYMBOLS,
   FIRST_RECORD_DAY2,
@@ -389,11 +390,12 @@ export async function refreshTally2(sql: Sql, now: Date): Promise<Tally2> {
 
 /** One written pick and, once graded, how it ended. */
 export type Track2Row = { day: string; s: string; p: number; close: number; status: "open" | "graded" | "no close"; exitDay?: string; how?: "T" | "S" | "W"; net?: number; spy?: number; /** Why a row of a closed session has no grade (records closed from 2026-12-09). */ why?: string };
-export type Swing2Load = { view: View2 | null; tally: Tally2 | null; track: Track2Row[]; trackDays: number; /** The second record's tally; absent until the grader has run once after it shipped. */ tallyV2?: Tally2 | null };
+export type Swing2Load = { view: View2 | null; tally: Tally2 | null; track: Track2Row[]; trackDays: number; /** The second record's tally; absent until the grader has run once after it shipped. */ tallyV2?: Tally2 | null; /** audit38: the kept verdict of the same-swing-size check beside it. */ companion?: string | null };
 
+const COMPANION_KEY = `${algo11Params.keyPrefix}${COMPANION_ID}:0`;
 /** The tab's read: the list, the tally and the last 40 written sessions' top 20. */
 export async function readSwing2(sql: Sql): Promise<Swing2Load> {
-  const kv = await sql<{ key: string; value: unknown }>`select key, value from kv where key in (${VIEW2_KEY}, ${TALLY2_KEY}, ${TALLY2_V2_KEY})`;
+  const kv = await sql<{ key: string; value: unknown }>`select key, value from kv where key in (${VIEW2_KEY}, ${TALLY2_KEY}, ${TALLY2_V2_KEY}, ${COMPANION_KEY})`;
   const by = new Map(kv.map((r) => [r.key, r.value]));
   const recs = await sql<{ detail: unknown; outcome: unknown }>`select detail, outcome from estimates where kind = ${DAY2_KIND} order by slot desc limit 40`;
   const track: Track2Row[] = [];
@@ -408,5 +410,5 @@ export async function readSwing2(sql: Sql): Promise<Swing2Load> {
       track.push(t ? { day: rec.day, s: row[0], p: row[2], close: row[3], status: "graded", exitDay: t[3], how: t[4], net: t[5], spy: t[6] } : out ? { day: rec.day, s: row[0], p: row[2], close: row[3], status: "no close", why: why.get(row[0]) } : { day: rec.day, s: row[0], p: row[2], close: row[3], status: "open" });
     }
   }
-  return { view: by.has(VIEW2_KEY) ? asJson<View2>(by.get(VIEW2_KEY)) : null, tally: by.has(TALLY2_KEY) ? asJson<Tally2>(by.get(TALLY2_KEY)) : null, track, trackDays: recs.length, tallyV2: by.has(TALLY2_V2_KEY) ? asJson<Tally2>(by.get(TALLY2_V2_KEY)) : null };
+  return { view: by.has(VIEW2_KEY) ? asJson<View2>(by.get(VIEW2_KEY)) : null, tally: by.has(TALLY2_KEY) ? asJson<Tally2>(by.get(TALLY2_KEY)) : null, track, trackDays: recs.length, tallyV2: by.has(TALLY2_V2_KEY) ? asJson<Tally2>(by.get(TALLY2_V2_KEY)) : null, companion: by.has(COMPANION_KEY) ? (asJson<{ cell?: { own?: { verdict?: string } } }>(by.get(COMPANION_KEY)).cell?.own?.verdict ?? null) : null };
 }

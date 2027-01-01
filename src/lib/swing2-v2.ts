@@ -58,3 +58,12 @@ export function v2Line(t: Tally2 | null | undefined): string {
   const verdict = t.verdict === "passed" ? "Passed its forward test." : t.verdict === "no edge" ? "No edge: did not pass." : t.verdict === "too few to tell" ? "Too few sessions to tell." : "Running; judged at 60 graded sessions.";
   return `${what}: ${t.sessions} session${t.sessions === 1 ? "" : "s"} since ${t.firstDay}, ${t.gradedSessions} graded${graded}. ${verdict}`;
 }
+
+/** audit38: the line under a second record that passed: whether the list also beat stocks of its own swing size (register 2026-12-14-m9-sw2-ensemble-vol-companion). Nothing to say before. */
+export const COMPANION_ID = "2026-12-14-m9-sw2-ensemble-vol-companion";
+export function companionLine(t: Tally2 | null | undefined, verdict: string | null | undefined): string | null {
+  if (t?.verdict !== "passed") return null;
+  if (verdict === "passes") return "The list also beat other stocks with the same swing size (ATR as a share of the price).";
+  if (verdict === "does not pass") return "The list beat SPY and the other stocks, but not stocks of the same swing size: mostly a bigger-swings result.";
+  return "Whether the list also beat stocks of the same swing size is still to be read.";
+}
