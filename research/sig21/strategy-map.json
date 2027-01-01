@@ -1,12 +1,12 @@
 {
- "upTo": "2026-12-31-kpm185-real-sessions-around-a-closed-day",
- "entries": 862,
+ "upTo": "2027-01-01-algo35-lost-half-hours",
+ "entries": 863,
  "strategies": 391,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 19,
-  "described": 127,
+  "described": 128,
   "rule": 216
  },
  "counts": {

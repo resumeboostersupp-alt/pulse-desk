@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-01",
+    title: "Why some half hours had no new Kalshi prices",
+    changes: [
+      { kind: "fix", text: "When a half hour passes without new Kalshi prices, the next run can now read the pages that were missed. Prices should be about 20 minutes fresher on such days. This is off until we switch it on." },
+      { kind: "fix", text: "If the machine that starts our price runs fails, a second one can now start them. This is off until we switch it on." },
+      { kind: "data", text: "We now keep a count, every half hour, of how old the stored Kalshi prices are." },
+    ],
+  },
+  {
+    date: "2027-01-01",
     title: "Polymarket's point spreads now count in our sports tests",
     changes: [
       { kind: "data", text: "Our hockey, football and basketball tests now count Polymarket's point spreads too. The bet's own rule tells us which team it is about. If that is not clear, we leave the bet out." },
