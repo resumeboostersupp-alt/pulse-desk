@@ -23033,6 +23033,35 @@
       "storage": "None.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-kpm185-real-sessions-around-a-closed-day'.",
       "entered": "2026-12-31 (New York) by the kpm185 builder, alone in its commit."
+    },
+    {
+      "id": "2026-12-31-tests3f-catalyst-study-on-traded-prices",
+      "registered": "2026-12-31",
+      "registeredAt": "2027-01-01T04:11Z",
+      "family": "tests3f-2026-12-31",
+      "strategyMap": "described",
+      "planItem": "tests3-f, first study: how far earnings reports move stocks, and whether they keep going, both of which stood on prices later splits had moved. Entered alone in its commit with its test-ledger row, before any figure of it was worked out.",
+      "corrects": [
+        "2026-12-13-catalysts4-event-study",
+        "2026-12-13-catalysts4-after-the-news"
+      ],
+      "claim": "A correction, with no pass or fail of its own: what the older entries' own rules give with every price level read on prices as they traded on the day.",
+      "defect": "The older run read three price levels on closes changed by every later split: the $1 floor, the two groups by share price (under $10, $10 or more) and the cost of a trade (2% under $10, 0.5% above). A stock that fell to $2 and later merged its shares 1 for 20 stands in the file at $40, so its reports were counted among the $10 stocks; one that rose and was split stands too low. The groups by dollars traded a day do not mind: saved price and saved volume move opposite ways.",
+      "rule": "Traded close = the saved close times every split factor dated after that day, up to the last saved day. The factors are those of our price store; for days before the store's first day of a stock, the splits listed in the kept chart itself, and if it lists none, those on the kept split pages. That second source is new in this round and is needed here because the charts go back to 2010. A stock with none of these keeps its saved price. The traded close replaces the saved one in the $1 floor (the close before the report), the price group (the same close) and the cost (the entry close), and nowhere else. Every other rule, date, bar and count is the older entries'.",
+      "runs": "The older script (1) as published, which must give back the published figures to the last digit on the kept files, or the difference is reported, and (2) with the rule above.",
+      "reads": "All 18 groups: reports, the share that moved 25% or more, the ordinary share, the verdict. Ordinary windows per group. The four parts after the news: events, quarters, mean after costs, t, both halves, verdict; the same for stocks under and over $10 as they traded.",
+      "secondProgram": "Written apart in another language from the entries' words, reading the charts, the earnings dates, the surprises and the splits itself. It works out everything above but the moves 5 and 20 sessions later, the run-up and the volume ratio, which carry no bar.",
+      "agree": "The two agree when: the reports that leave, and those that change price group, compared name by name, share at least 95 in 100 of all the names on either list; reports in each group within 1 in 200; each share of 25% moves within 0.0005 and each ordinary share within 0.0001; each z within 0.1; each mean after costs within 0.0005 and t within 0.1; and every verdict reads the same. If not, the difference is reported and neither is picked.",
+      "planted": "Three mistakes are put into the second program, one at a time, and each must break at least one limit above: the factors turned over, the move counted from a session too late, and the $10 line left on the saved price while the $1 floor is mended. One that no limit catches is reported as a fault of this entry.",
+      "alreadyRead": "All these dates were judged by the older entries, so this is no fresh evidence. A bar cleared now that was not cleared before is not a new pass. A bar no longer cleared is said plainly wherever the pass is quoted, and to the integrator first.",
+      "expected": "Written first. Under 3% of reports leave and under 0.5% join: 80%. Between 3% and 12% of reports change price group: 70%. All reports, 25% or more: 3.0% to 3.15% (was 3.15%): 80%. Stocks under $10: the share rises from 6.6% to between 6.6% and 8%: 70%. Stocks at $10 or more: it falls from 2.3% to between 1.7% and 2.2%: 75%. The ordinary share rises under $10 and falls above it: 75%. All ten groups that passed still pass: 90%; the two that did not still do not: 90%. No part after the news passes: 95%. Buying after a jump of 10% or more loses a little more than the 1.03% published, because more trades pay the higher cost: 75%.",
+      "mustAlsoReport": "Reports that leave, join and change group; every figure whichever way it comes out.",
+      "unchanged": "The older entries, their verdicts, bars, dates and stored files. The forward test that uses these shares as its base rate (2026-12-13-catalysts4-explode-next-forward) keeps the figures it was registered with. No outcome of an open test is read.",
+      "limits": "Today's listings only: failed companies are missing. A split none of the three sources lists stays wrong. Beats and misses are about one year deep.",
+      "display": "Where a page gives one of these past figures by share price, the older one and this one stand together.",
+      "multipleTesting": "No new cell: dates already judged, the same rules.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-31-tests3f-catalyst-study-on-traded-prices'.",
+      "entered": "2026-12-31 (New York) by the tests3-f builder, alone in its commit."
     }
   ]
 }
