@@ -55,14 +55,14 @@ function partOf(l: Line): Part | null {
   return { group: GROUP_OF[l.kind], step: l.step, side: half || l.kind === "swing" ? 0 : l.kind === "fear" ? (-lean as -1 | 0 | 1) : lean, said, date: l.date, moved: l.moved, monthly: l.kind === "survey", counted: l.kind === "positions" };
 }
 function managersPart(m: ManagersLine): Part | null {
-  return m.step && m.date ? { group: "managers", step: m.step, side: 0, said: m.step === "usual" ? "" : m.said, date: m.date, moved: m.moved, monthly: true, counted: false } : null;
+  return m.step && m.date ? { group: "managers", step: m.step, side: 0, said: m.step === "usual" ? "" : `${m.said.slice(0, -1)} about their business.`, date: m.date, moved: m.moved, monthly: true, counted: false } : null;
 }
 
 const MONTH = new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" });
 const days = (n: number): string => (n === 1 ? "1 day" : `${n} days`);
 function whenSaid(p: Part, now: number): string {
   const n = daysOld(p.date, now), ago = n < 1 ? "today" : `${days(n)} ago`;
-  return p.monthly ? `Asked in ${MONTH.format(new Date(`${p.date}T00:00:00Z`))}${n < 1 ? "" : `, which ended ${ago}`}.` : `${p.counted ? "Counted on" : "From"} ${daySaid(p.date)}, ${ago}.`;
+  return p.monthly ? `${p.group === "managers" ? "The managers" : "US households"} were asked in ${MONTH.format(new Date(`${p.date}T00:00:00Z`))}${n < 1 ? "" : `, which ended ${ago}`}.` : `${p.counted ? "This was counted on" : "This is from"} ${daySaid(p.date)}, ${ago}.`;
 }
 
 export type OneLine = {
@@ -73,15 +73,15 @@ export type OneLine = {
   /** Age in days of the oldest reading it rests on. */ oldest: number | null;
   /** Groups that usually speak here and have no fresh reading now. */ missing: string;
 };
-export const oldestSaid = (n: number): string => (n < 1 ? "All of it is from today." : `The oldest part is ${days(n)} old.`);
+export const oldestSaid = (n: number): string => (n < 1 ? "Every reading behind this is from today." : `The oldest reading behind this is ${days(n)} old.`);
 
 /** The entry's rule on agreement: only voices that are unusual and have a side are compared. */
 function agreeSaid(unusual: readonly Group[], sides: ReadonlyMap<Group, number>, usual: readonly Group[], measured: number): string {
-  const sided = unusual.map((g) => sides.get(g) ?? 0).filter((s) => s !== 0), others = usual.length ? ` ${up(list(usual.map((g) => GROUP_SAID[g])))} are as usual.` : "";
+  const sided = unusual.map((g) => sides.get(g) ?? 0).filter((s) => s !== 0), others = usual.length ? ` Nothing unusual from ${list(usual.map((g) => GROUP_SAID[g]))}.` : "";
   if (sided.includes(1) && sided.includes(-1)) return `These groups disagree.${others}`;
   if (sided.length >= 2) return `${sided.length === 2 && unusual.length === 2 ? "Both groups" : `${sided.length} of these groups`} lean the same way.${others}`;
-  if (unusual.length >= 2) return `We cannot say if these groups agree.${others}`;
-  return measured === 1 ? `We measure no other group here.` : others.trim();
+  if (unusual.length >= 2) return `We cannot say if these ${unusual.length === 2 ? "two" : "three"} groups agree.${others}`;
+  return measured === 1 ? `We measure only ${GROUP_SAID[unusual[0]!]} for this market.` : others.trim();
 }
 
 export function oneLine(m: OneMarket, lines: readonly Line[], managers: readonly ManagersLine[], now: number): OneLine {
@@ -94,7 +94,7 @@ export function oneLine(m: OneMarket, lines: readonly Line[], managers: readonly
   const oldest = Math.max(...parts.map((p) => daysOld(p.date, now)));
   // Newest first; the same day in the order of the groups, and within a group as the lines stand.
   const odd = parts.filter((p) => p.step !== "usual").sort((a, b) => b.date.localeCompare(a.date) || GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group)), lead = odd[0];
-  if (!lead) return { ...base, state: "usual", said: `Nothing unusual about ${m.name}.`, agree: "", age: oldestSaid(oldest), before: "", oldest, missing };
+  if (!lead) return { ...base, state: "usual", said: `No group we measure shows anything unusual about ${m.name}.`, agree: "", age: oldestSaid(oldest), before: "", oldest, missing };
   const unusual = [...new Set(odd.map((p) => p.group))], sides = new Map<Group, number>();
   // A group's side is that of its reading that has one; the others of the group only add what they say.
   for (const p of odd) if (p.side !== 0 && !sides.has(p.group)) sides.set(p.group, p.side);
@@ -102,7 +102,7 @@ export function oneLine(m: OneMarket, lines: readonly Line[], managers: readonly
   return {
     ...base, state: "unusual", said: odd.map((p) => p.said).join(" "),
     agree: agreeSaid(unusual, sides, GROUPS.filter((g) => has.has(g) && !unusual.includes(g)), groups.size),
-    age: `${whenSaid(lead, now)}${oldest > lag ? ` ${oldestSaid(oldest)}` : ""}`, before: lead.moved, oldest, missing,
+    age: `${whenSaid(lead, now)}${oldest > lag ? ` ${oldestSaid(oldest)}` : ""}`, before: lead.moved.replace("the four weeks before.", lead.moved.startsWith("We have no price") ? "the four weeks before." : `the four weeks to ${daySaid(lead.date)}.`), oldest, missing,
   };
 }
 export const oneLines = (lines: readonly Line[], managers: readonly ManagersLine[], now: number): OneLine[] => ONE_MARKETS.map((m) => oneLine(m, lines, managers, now));
@@ -123,7 +123,7 @@ export function usualSaid(lines: readonly OneLine[]): string {
   const xs = lines.filter((l) => l.state === "usual");
   if (!xs.length) return "";
   const gaps = xs.filter((l) => l.missing).map((l) => `${up(l.name)}: ${low(l.missing)}`);
-  return [`Nothing unusual: ${list(xs.map((l) => l.name))}.`, oldestSaid(Math.max(...xs.map((l) => l.oldest ?? 0))), ...gaps].join(" ");
+  return [`Nothing unusual from any group we measure: ${list(xs.map((l) => l.name))}.`, oldestSaid(Math.max(...xs.map((l) => l.oldest ?? 0))), ...gaps].join(" ");
 }
 export const noneSaid = (lines: readonly OneLine[]): string => `No reading: ${list([...lines.filter((l) => l.state === "none").map((l) => l.name), ...NO_READING])}.`;
 /** A market's own page: both sides of a currency pair, or the market's own symbol. */
