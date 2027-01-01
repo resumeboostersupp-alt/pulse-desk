@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """cause10: the main figures of the cause rounds, worked out again from the kept raw files by a program written from the
-register's entries alone. It was finished before the code of rounds 3, 5, 6 and 9 was opened. It scores nothing: it checks
-sums. Prices are read one stock at a time. Only counts and averages leave it.
-  python3 -I scripts/cause10-again.py days <list dir> <events.json> <extras.json> <filings dir> <work dir>
-  python3 -I scripts/cause10-again.py tell <work dir> <round5.json> <out.json>
+register's entries alone. It was finished, and its first answers kept in git, before the code of rounds 3, 5, 6 and 9 was
+opened. It scores nothing: it checks sums. Prices are read one stock at a time. Only counts and averages leave it.
+WAY says how the entries' open points are read: "own" as first written here; "first" as the first programs read them (then
+every count must be theirs, which shows that nothing else differs); "points" as "first", but with the sales growth of the
+entry in points of growth, where the first program had taken logs.
+  python3 -I scripts/cause10-again.py days <list dir> <events.json> <extras.json> <filings dir> <work dir> <own|first|points>
+  python3 -I scripts/cause10-again.py tell <work dir> <round5.json> <out.json> <own|first|points>
 """
 import gzip, json, math, os, pickle, sys
 from array import array
@@ -44,20 +47,26 @@ def readings(c, p, d, a):
     return None if not sd > 0 else (math.log(sd), math.log(c[a] / c[a - 21]), math.log(c[a] / c[a - 63]), math.log(p[a]), math.log(d[a]))
 
 
-def results_days(b, ev, s, c, p, d, drop):
+def results_days(b, ev, s, c, p, d, drop, way):
     """cause9's results days of one stock."""
     e = ev["events"].get(s, {}); cal = e.get("results-calendar", []); out, last = [], -10 ** 9
-    for t in sorted(set(e.get("results", []))):
-        if t < 64 or b.days[t] < "2019-01-01" or closed(b.days[t]) or closed(b.days[t - 63]): continue
+    papers = sorted(set(e.get("results", [])))
+    if way != "own":  # a second paper within 20 sessions, the twentieth too, is left out before anything else is asked
+        kept = []
+        for t in papers:
+            if not kept or t - kept[-1] > 20: kept.append(t)
+        papers = kept
+    for t in papers:
+        if t < 64 or b.days[t] < "2019-01-01" or closed(b.days[t]) or closed(b.days[t - 63 - (way != "own")]): continue  # 63 back from the close before
         if not (p[t - 1] >= 5 and d[t - 1] >= 1e6): drop["price or dollars"] += 1; continue
         if any(2 <= t - x <= 10 for x in cal) and not any(abs(t - x) <= 1 for x in cal): drop["after the news"] += 1; continue
         if not (c[t] > 0 and c[t - 1] > 0 and b.spy[t] > 0 and b.spy[t - 1] > 0): drop["no price"] += 1; continue
         x = readings(c, p, d, t - 1)
         if x is None: drop["no base"] += 1; continue
-        if t - last < 20: drop["again within 20"] += 1; continue
+        if way == "own" and t - last < 20: drop["again within 20"] += 1; continue
         last = t
         move = (c[t] / c[t - 1]) / (b.spy[t] / b.spy[t - 1]) - 1
-        doubt = any(b.days[t - 63] < z <= b.days[t] for z in b.doubts.get(s, []))
+        doubt = any(b.days[t - 63] < z <= b.days[t] for z in b.doubts.get(s, [])) if way == "own" else any(b.days[t - 66] <= z <= b.days[min(t + 1, b.T - 1)] for z in b.doubts.get(s, []))
         if doubt: drop["doubt"] += 1; drop["doubt and big"] += abs(move) >= .15; continue
         if b.days[t] > LAST: drop["past the last day"] += 1; continue
         out.append({"s": s, "t": t, "day": b.days[t], "m": move, "x": x})
@@ -75,10 +84,10 @@ def filings(where):
                 at = datetime.fromisoformat(r["accepted_at"].replace("Z", "+00:00")).astimezone(NY)
                 v = r["f"]
                 if r["kind"] == "pr": pr[r["symbol"]].append((at, v.get("guidance"), v.get("pr_net_tone")))
-                else: per[r["symbol"]].append((at, r["form"], r["cik"], v.get("sue_xbrl"), v.get("accruals"), v.get("debt_assets"), v.get("shares_out")))
+                else: per[r["symbol"]].append((at, r["form"], r["cik"], v.get("sue_xbrl"), v.get("accruals"), v.get("debt_assets"), v.get("shares_out"), r["filed"], v.get("shares_at"), v.get("xbrl_end") or ""))
         elif f.startswith("fh-0"):
             for l in gzip.open(f"{where}/{f}", "rt"):
-                r = json.loads(l); hist[r["symbol"]] = [(x[0], x[1], x[3]) for x in r["rows"]]
+                r = json.loads(l); hist[r["symbol"]] = [(x[0], x[1], [*x[3], x[4] if len(x) > 4 else {}]) for x in r["rows"]]
         elif f.startswith("rg-0"):
             for _, cik, _, rows in json.loads(gzip.open(f"{where}/{f}").read()):
                 for r in rows:
@@ -93,7 +102,7 @@ num = lambda x: x is not None and isinstance(x, (int, float)) and math.isfinite(
 side = lambda good, bad: 1 if good else -1 if bad else 0
 
 
-def features(r, b, F, splits):
+def features(r, b, F, splits, way):
     """What the results said: 1 the better side, -1 the worse, 0 between; a name that is missing was not known."""
     per, pr, hist, sales = F; s, t, out = r["s"], r["t"], {}
     before, day = date(b.days[t - 1]), date(b.days[t])
@@ -107,13 +116,14 @@ def features(r, b, F, splits):
         if num(x[2]) and old and num(old[-1][2]): out["tone"] = side(x[2] - old[-1][2] >= .15, x[2] - old[-1][2] <= -.15)
     rep = [x for x in per.get(s, []) if eve < x[0] < morning and x[1] in ("10-Q", "10-K")]
     if not rep: return out
-    at, _, cik, sue, accr, debt, shares = rep[-1]
+    at, _, cik, sue, accr, debt, shares, filed, on, end = rep[-1]
     if num(sue): out["profit"] = side(sue > 0, sue < 0)
     row = [x for x in sales.get(cik, []) if abs((x[0] - at).total_seconds()) < 120]
     if row and row[-1][1] not in ("tiny-base", "no-revenue", "jump", "lumpy", "too-few"):
         _, _, g0, g1, grow = row[-1]
         if num(grow): out["sales"] = side(grow >= .2, grow < 0)
-        if num(g0) and num(g1): z = math.exp(g0) - math.exp(g1); out["pace"] = side(z >= .05, z <= -.05)
+        older = [x for x in sales[cik] if 60 * 86400 <= (day.replace(hour=9, minute=30) - x[0]).total_seconds() <= 200 * 86400 and not closed(str(x[0])[:10])]
+        if num(g0) and num(g1) and (way == "own" or older and g0 != g1): z = g0 - g1 if way == "first" else math.exp(g0) - math.exp(g1); out["pace"] = side(z >= .05, z <= -.05)
     prev = [x for x in per[s] if x[1] in ("10-Q", "10-K") and 60 <= (at - x[0]).days <= 200 and not closed(str(x[0])[:10])]
     if prev:
         q = prev[-1]
@@ -122,11 +132,13 @@ def features(r, b, F, splits):
         if num(shares) and num(q[6]) and q[6] > 0 and shares > 0:
             k = 1
             for w, f in splits.get(s, []):
-                if str(q[0])[:10] < w <= str(at)[:10]: k *= f
+                if (str(q[0])[:10] < w <= str(at)[:10]) if way == "own" else (q[8] and on and q[8] < w <= on and abs(f - 1) >= .04): k *= f
             z = shares / (q[6] * k) - 1
-            if 1 / 3 < z + 1 < 3: out["shares"] = side(z <= -.01, z >= .02)
-        h = {x[0]: x[2] for x in hist.get(s, [])}; now, was = h.get(str(at)[:10]), h.get(str(q[0])[:10])
-        if now and was and all(num(v[k]) for v in (now, was) for k in (9, 11)) and now[11] > 0 and was[11] > 0:
+            if 1 / 3 < z + 1 < 3 if way == "own" else (on and q[8] and end > q[9]): out["shares"] = side(z <= -.01, z >= .02)
+        h = {x[0]: x[2] for x in hist.get(s, [])}; now, was = (h.get(str(at)[:10]), h.get(str(q[0])[:10])) if way == "own" else (h.get(filed), h.get(q[7]))
+        # the whole of a company's sales can stand under another heading than the one kept first
+        if way != "own": now, was = ([*v[:11], max([x for x in (v[11], *v[13].values()) if x is not None], default=0)] if v else None for v in (now, was))
+        if now and was and all(num(v[k]) for v in (now, was) for k in (9, 11)) and all(v[11] > 0 and (way == "own" or v[11] >= max(v[9], v[10] or 0)) for v in (now, was)):
             z = now[9] / now[11] - was[9] / was[11]; out["margin"] = side(z >= .01, z <= -.01)
     return out
 
@@ -134,13 +146,13 @@ def features(r, b, F, splits):
 date = lambda d: datetime(int(d[:4]), int(d[5:7]), int(d[8:10]), tzinfo=NY)
 
 
-def days(listdir, events, extras, filingsdir, work):
+def days(listdir, events, extras, filingsdir, work, way):
     b = Board(listdir); ev = json.load(open(events)); ex = json.load(open(extras)); drop = Counter(); out = []
     F = filings(filingsdir); print("filings read", flush=True)
     for i, s in enumerate(b.syms):
         if "results" not in ev["events"].get(s, {}): continue
         c, p, d, o = b.closes(i), b.then(i), b.dollars(i), b.opens(i)
-        mine = results_days(b, ev, s, c, p, d, drop)
+        mine = results_days(b, ev, s, c, p, d, drop, way)
         # a step between the price as it traded and today's basis is a split: the day it took effect and its size
         splits = [(b.days[t], (p[t - 1] / c[t - 1]) / (p[t] / c[t])) for t in range(1, b.T) if c[t] > 0 and c[t - 1] > 0 and p[t] > 0 and p[t - 1] > 0 and abs((p[t - 1] / c[t - 1]) / (p[t] / c[t]) - 1) > .02]
         sess = sorted(set(ev["events"][s]["results"])); divs = set(ex["dividends"].get(s, []))
@@ -150,11 +162,11 @@ def days(listdir, events, extras, filingsdir, work):
             past = []
             for u in reversed([u for u in sess if u < t and t - u <= 260]):
                 if closed(b.days[u]) or (r["day"] >= "2025" and b.days[u] < "2025"): break
-                if past and past[-1][0] - u < 20: continue
+                if way == "own" and past and past[-1][0] - u < 20: continue
                 if c[u] > 0 and c[u - 1] > 0: past.append((u, (c[u] / c[u - 1]) / (b.spy[u] / b.spy[u - 1]) - 1))
                 if len(past) == 4: break
             r["jumpy"] = None if len(past) < 2 else sum(abs(x[1]) for x in past) / len(past)
-            r["lastly"] = past[0][1] if past else None
+            r["lastly"] = past[0][1] if past and (way == "own" or t - past[0][0] <= 130) else None
             n = [x for x in ex["shares"].get(s, []) if x[0] <= t - 1 and t - 1 - x[0] <= 130]
             if n:
                 k = n[-1]; u = min(max(k[1], 0), b.T - 1)
@@ -167,9 +179,9 @@ def days(listdir, events, extras, filingsdir, work):
                 e, x = t + 1, t + h
                 ok = x < b.T and b.days[x] <= LAST and not any(closed(b.days[k]) for k in (e, x)) and o[e] > 0 and c[x] > 0 and b.spyo[e] > 0 and not any(b.days[t] < z <= b.days[x] for z in b.doubts.get(s, []))
                 r[f"g{h}"] = (c[x] / o[e]) / (b.spy[x] / b.spyo[e]) - 1 if ok else None
-            r["f"] = features(r, b, F, {s: splits}); r["sector"] = b.sector[i]
+            r["f"] = features(r, b, F, {s: splits}, way); r["sector"] = b.sector[i]
         out += mine
-    pickle.dump({"rows": out, "drop": drop, "days": b.days}, open(f"{work}/days.pkl", "wb"))
+    pickle.dump({"rows": out, "drop": drop, "days": b.days}, open(f"{work}/days-{way}.pkl", "wb"))
     print(len(out), dict(drop))
 
 
@@ -274,8 +286,8 @@ def mean(v):
 PAIRS = ("sales+profit", "profit+pace", "profit+raised", "pace+cash", "profit+last")
 
 
-def tell(work, published, outfile):
-    d = pickle.load(open(f"{work}/days.pkl", "rb")); rows = d["rows"]; J = json.load(open(published)); out = {"what": "the main figures worked out again by a second program from the entries alone; a check of sums, not a test", "dropped": dict(d["drop"])}
+def tell(work, published, outfile, way):
+    d = pickle.load(open(f"{work}/days-{way}.pkl", "rb")); rows = d["rows"]; J = json.load(open(published)); out = {"what": "the main figures worked out again by a second program from the entries alone; a check of sums, not a test", "dropped": dict(d["drop"])}
     out["all"] = count(rows); out["years"] = {y: count([r for r in rows if r["day"][:4] == y]) for y in ("2019", "2020", "2021", "2022", "2025", "2026")}
     base(rows); tenths(rows, "pu"); tenths(rows, "pd")
     for r in rows:
@@ -294,7 +306,7 @@ def tell(work, published, outfile):
     out["there at the open"] = {n: round(100 * sum(math.log1p(r["open"]) for r in v) / sum(math.log1p(r["m"]) for r in v), 1) for n, v in (("rises", [r for r in big if r["m"] > 0]), ("falls", [r for r in big if r["m"] < 0]))}
     out["next open over SPY, all"] = {h: mean([r[f"g{h}"] for r in rows]) for h in (1, 5, 21)}
     R = J["rule"]; out["rule"] = rule(rows, R)
-    json.dump(out, open(outfile, "w"), indent=1); pickle.dump(rows, open(f"{work}/told.pkl", "wb"))
+    json.dump(out, open(outfile, "w"), indent=1); pickle.dump(rows, open(f"{work}/told-{way}.pkl", "wb"))
 
 
 def rule(rows, R):
@@ -307,6 +319,70 @@ def rule(rows, R):
             "said a rise, rose": round(100 * sum(r["said"] and r["m"] > 0 for r in tried) / max(1, sum(r["said"] for r in tried)), 1), "said a fall, rose": round(100 * sum((not r["said"]) and r["m"] > 0 for r in tried) / max(1, sum(not r["said"] for r in tried)), 1)}
 
 
+def moves(listdir, events, extras, drugs, outfile):
+    """The list of big one-day moves, what stood beside them (rounds 3 and rise7), the FDA's decisions (round 6), and the days
+    with results due (rise9) over every open day instead of one in five."""
+    b = Board(listdir); ev = json.load(open(events)); div = json.load(open(extras))["dividends"]; E = ev["events"]; start = bisect_left(b.days, "2019-01-01")
+    band = lambda p: 0 if p < 10 else 1 if p < 20 else 2 if p < 50 else 3
+    day = [[] for _ in b.days]; due, usual = [0, 0, 0], [0, 0, 0]; basis = Counter(); drug = json.load(open(drugs))["events"]; by = defaultdict(list); told = defaultdict(lambda: [0, 0, 0, 0])
+    for x in drug: by[x["s"]].append(x)
+    for i, s in enumerate(b.syms):
+        c, p, d = b.closes(i), b.then(i), b.dollars(i); doubt = b.doubts.get(s, [])
+        for t in range(start, b.T):
+            if closed(b.days[t]) or closed(b.days[t - 1]) or not (c[t] > 0 and c[t - 1] > 0 and p[t - 1] >= 5 and d[t - 1] >= 1e6 and b.spy[t] > 0 and b.spy[t - 1] > 0): continue
+            day[t].append((c[t] / c[t - 1], band(p[t - 1]), d[t - 1], i))
+        # the $5 line on today's share basis against the price as it traded
+        for t in E.get(s, {}).get("results", []):
+            if t > start and not closed(b.days[t]) and d[t - 1] >= 1e6 and c[t] > 0 and c[t - 1] > 0 and b.days[t] <= LAST:
+                then, now = p[t - 1] >= 5, c[t - 1] >= 5; m = c[t] / c[t - 1] / (b.spy[t] / b.spy[t - 1]) - 1
+                basis["results papers, $5 then"] += then; basis["of them under $5 on today's shares"] += then and not now; basis["under $5 then, $5 on today's shares"] += now and not then
+                if then: basis["rises"] += m >= BIG; basis["falls"] += m <= -BIG
+                if now: basis["rises by today's shares"] += m >= BIG; basis["falls by today's shares"] += m <= -BIG; basis["days by today's shares"] += 1
+                if then and abs(m) >= BIG: basis["big on the first day without a dividend"] += t in set(div.get(s, []))
+        # rise9: results due, 58 to 62 sessions after the last; a first close 15% away within five
+        res = sorted(E.get(s, {}).get("results", [])); since = ev["filings"].get(s, 10 ** 9); dn = {bisect_left(b.days, z) for z in doubt}
+        for t in range(bisect_left(b.days, "2020-01-02"), bisect_right(b.days, "2026-09-01")):
+            if not (p[t] >= 5 and d[t] >= 1e6 and c[t] > 0) or since > t - 63 or closed(b.days[t]) or closed(b.days[t - 63]) or closed(b.days[t + 63]) or readings(c, p, d, t) is None: continue
+            if any(t - 63 <= z <= t + 63 for z in dn): continue
+            k = bisect_right(res, t) - 1; v = [c[j] / c[t] for j in range(t + 1, t + 6) if c[j] > 0]
+            if not v: continue
+            for q in ([usual] if not (k >= 0 and 58 <= t - res[k] <= 62) else [usual, due]): q[0] += 1; q[1] += max(v) >= 1.15; q[2] += min(v) <= .85
+        for x in by.get(s, []):
+            a, t = x["d"] - 1, x["t"]
+            if c[a] > 0 and c[t] > 0 and not closed(b.days[t]) and b.days[t] <= LAST:
+                m = c[t] / c[a] / (b.spy[t] / b.spy[a]) - 1; q = told[x["kind"]]; q[0] += 1; q[1] += m >= BIG; q[2] += m <= -BIG; q[3] += abs(m) < .05
+    out = {"jumps": {}, "falls": {}}; seen = {1: [], -1: []}; over = defaultdict(int); last = {}
+    for t, v in enumerate(day):
+        if not v: continue
+        sp = b.spy[t] / b.spy[t - 1]; w = sorted(x[2] for x in v); lo, hi = w[len(w) // 3], w[2 * len(w) // 3]; third = lambda x: 0 if x < lo else 1 if x < hi else 2
+        cell, wide = defaultdict(list), defaultdict(list)
+        for x in v: cell[(x[1], third(x[2]))].append(x[0]); wide[third(x[2])].append(x[0])
+        over[t] = sum(x[0] / sp - 1 >= BIG for x in v)
+        for g, k, dol, i in v:
+            if abs(g / sp - 1) < BIG: continue
+            z = sorted(cell[(k, third(dol))])
+            if len(z) < 21: z = sorted(wide[third(dol)])
+            mid = z[len(z) // 2]; way = 1 if g > sp else -1
+            if (g / mid - 1) * way < BIG: continue
+            seen[way].append((t, i, g))
+    news = {"agreement", "agreement-ended", "deal-closed", "other-news"}; named = news | {"results", "results-calendar", "bankruptcy", "listing-notice", "chiefs", "activist", "insider-buy", "small-deal", "financing"}
+    papers8 = news | {"results", "chiefs", "listing-notice", "bankruptcy", "share-sale", "charter"}
+    for way, name in ((1, "jumps"), (-1, "falls")):
+        n = Counter()
+        for t, i, g in seen[way]:
+            s = b.syms[i]; n["all over SPY and like-traded stocks"] += 1
+            if any(z in b.days[max(0, t - 2):t + 3] for z in b.doubts.get(s, [])): n["price in doubt, left out"] += 1; continue
+            if ev["filings"].get(s, 10 ** 9) > t - 1: n["filing list not held"] += 1; continue
+            k = {x for x, v in E.get(s, {}).items() if t in v or t - 1 in v}; n["looked at"] += 1; n["a news paper"] += bool(k & news); n["a news paper, no results"] += bool(k & news) and "results" not in k; n["results"] += "results" in k; n["two kinds of paper or more"] += len(k & papers8) > 1
+            n["no 8-K we sort"] += not k & papers8; n["company news by rise7's kinds"] += bool(k & named); n["on the first day without a dividend"] += t in div.get(s, [])
+            if way > 0 and not k & named: n["no news, SPY up 2%"] += b.spy[t] / b.spy[t - 1] >= 1.02; n["no news, 20 others jumped"] += over[t] - 1 >= 20
+        out[name] = dict(n); out[name]["stocks"] = len({i for _, i, _ in seen[way]}); days_ = Counter(t for t, _, _ in seen[way]); out[name]["days"] = len(days_); out[name]["on the ten busiest days"] = sum(x for _, x in days_.most_common(10))
+    f = lambda q: {"days": q[0], "rises": per1000(q[0], q[1]), "falls": per1000(q[0], q[2])}
+    out["results due"] = f(due); out["all days of rise9's kind"] = f(usual); out["basis"] = dict(basis); out["drugs"] = {k: dict(zip(("events", "jumped", "fell", "hardly"), v)) for k, v in told.items()}
+    json.dump(out, open(outfile, "w"), indent=1); print(json.dumps(out, indent=1))
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "days": days(*sys.argv[2:7])
-    if sys.argv[1] == "tell": tell(*sys.argv[2:5])
+    if sys.argv[1] == "days": days(*sys.argv[2:8])
+    if sys.argv[1] == "tell": tell(*sys.argv[2:6])
+    if sys.argv[1] == "moves": moves(*sys.argv[2:7])
