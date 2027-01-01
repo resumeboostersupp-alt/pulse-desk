@@ -48,6 +48,7 @@ Letters first: they must stand for one pair of clubs. Then the names in the bet'
 | planted: a wrong club in the letters, the text, the ending, or our own table | left out each time |
 | home and away against the league's stored schedule (12 to 19 December) | 10 of 10 games the same |
 | of those, games of the four clubs | 3: Tampa Bay at St. Louis, Vancouver at San Jose, New Jersey at Boston |
+| Kalshi's names for the clubs against the names in the league's stored list | all 32 find the right club |
 
 `research/kpm187/replay.mjs` makes these. Los Angeles has no game in that stored week that is also in the copies; its home side rests on the letters, the names and the live schedule.
 
@@ -89,7 +90,7 @@ The maps in `research/sig21` and `research/strat1` carry counts of entries. They
 
 ## 7. Not verified
 
-- Anything on the live database. How the names stand in the live list of games was seen in one stored week only.
+- Anything on the live database. The league's names for the clubs were seen in one stored week only.
 - Baseball's letters.
 - The storage estimate, and the bets a week, which rest on one evening's copies.
 - The full suite with the clock moved ahead: the branch run skips it. The tests of the files touched here were run that way and passed.
