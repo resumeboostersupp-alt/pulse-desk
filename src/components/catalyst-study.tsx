@@ -7,6 +7,7 @@ import { loadFilingHistoryCounts } from "@/lib/catalyst-id.functions";
 import { SUBTYPE_WORD, TYPE_WORD, type CatalystType } from "@/lib/catalyst-id/types";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { AFTER_HEADLINE, AFTER_ID, NO_HISTORY, STUDY_ID, STUDY_NOTES, studyRows, type StudyRow } from "@/lib/catalyst-study";
+import { AFTER_TRADED, CATALYST_TRADED } from "@/lib/tests3/round3f";
 
 const pc = (x: number | null, d = 1) => (x == null ? "–" : `${(x * 100).toFixed(d)}%`);
 type SortKey = "share25" | "median" | "ratio" | "n" | "held20" | "runup";
@@ -107,7 +108,8 @@ export function WhatMovesStocks() {
       <div className="space-y-1 border-t border-border px-4 py-3 text-xs text-muted sm:px-5">
         <p><span className="font-medium text-fg">Not measured yet (no dated history stored):</span> {NO_HISTORY.join(", ")}. These are identified on screen as they happen; their record starts once their history is filled.</p>
         <FillingLine />
-        <p><span className="font-medium text-fg">After the news:</span> {AFTER_HEADLINE} ({AFTER_ID})</p>
+        <p><span className="font-medium text-fg">After the news:</span> {AFTER_HEADLINE} ({AFTER_ID}) {AFTER_TRADED}</p>
+        <p><span className="font-medium text-fg">The share-price rows:</span> {CATALYST_TRADED}</p>
         {STUDY_NOTES.map((n) => <p key={n}>{n}</p>)}
       </div>
     </Panel>

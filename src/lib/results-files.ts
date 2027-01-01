@@ -9,6 +9,7 @@ export const RESULTS_FILES: Record<string, () => Promise<Record<string, unknown>
   "src/lib/tests3/round3c-results.ts": () => import("./tests3/round3c-results.ts"),
   "src/lib/tests3/round3d-results.ts": () => import("./tests3/round3d-results.ts"),
   "src/lib/tests3/round3e-results.ts": () => import("./tests3/round3e-results.ts"),
+  "src/lib/tests3/round3f-results.ts": () => import("./tests3/round3f-results.ts"),
   "src/lib/tests3/traded-results.ts": () => import("./tests3/traded-results.ts"),
   "src/lib/weak2/stance-variants-results.ts": () => import("./weak2/stance-variants-results.ts"),
   "src/lib/sent7/judged-results.ts": () => import("./sent7/judged-results.ts"),

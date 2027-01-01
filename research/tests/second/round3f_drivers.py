@@ -5,13 +5,14 @@ usage: round3f_drivers.py rows  <plain|traded> [moved|late|peek|calendar]    eve
        round3f_drivers.py judge <plain|traded> [moved|late|peek|calendar]    the fits and the figures
  moved: the split factors turned over; late: outcomes counted from a session too late; peek: the month being predicted let
  into its own fit; calendar: not a mistake but a look at a cause, with 9 January 2025 (the market was closed) taken for a session
-SIG24_CACHE, SIG24_SCRATCH (the kept charts), TESTS3C_KEPT, TESTS3_PARTS, TESTS3F_SECOND (scratch), TESTS3F_FIT"""
+SIG24_CACHE, SIG24_SCRATCH (the kept charts), TESTS3C_KEPT, TESTS3_PARTS, TESTS3F_SECOND (scratch), TESTS3F_FIT
+TESTS3F_ONLY=readings: the card's readings alone, without the model; TESTS3F_EVERY=10: every tenth stock, to measure the memory"""
 import array, bisect, datetime, glob, gzip, json, math, os, subprocess, sys
 from collections import defaultdict
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, "../../sig24/second")]
 import bars
 from round3f_common import KEPT, MINE, factors, key, splits
-NAN = float("nan"); HS = (1, 5, 10, 30); K = 21; WIDE = K + 1 + 2 * len(HS)
+ONLY = os.environ.get("TESTS3F_ONLY") == "readings"; EVERY = int(os.environ.get("TESTS3F_EVERY", 1)); NAN = float("nan"); HS = (1, 5, 10, 30); K = 21; WIDE = K + 1 + 2 * len(HS)
 FUND = {"Technology": "XLK", "Consumer Discretionary": "XLY", "Industrials": "XLI", "Health Care": "XLV", "Finance": "XLF", "Energy": "XLE", "Consumer Staples": "XLP", "Telecommunications": "XLC", "Basic Materials": "XLB", "Utilities": "XLU", "Real Estate": "XLRE"}
 RULES = (("nearHigh", 1), ("farFromHigh", -1), ("up5", 1), ("illiquid", -1), ("sectorLead", 1), ("sectorLag", -1), ("reverseSplit", -1))
 mean = lambda a: sum(a) / len(a); iso = lambda n: str(datetime.date(1970, 1, 1) + datetime.timedelta(days=n)); day = lambda d: datetime.date.fromisoformat(d).toordinal()
@@ -31,16 +32,16 @@ def rows(mode, bad):
     days = [d for d in ses if d >= "2022-03-01"][::5]; tag = mode + bad; cut = splits() if mode == "traded" else {}; sec = sectors()
     names = {key(os.path.basename(f)[19:-5]) for f in glob.glob(KEPT + "cheap-stocks-yahoo-*.json")}
     due = []      # (day it may be used: the 8th session after its date, its rows)
-    for f in sorted(glob.glob(KEPT + "explosive/finra/????-??-??.json")):
+    for f in [] if ONLY else sorted(glob.glob(KEPT + "explosive/finra/????-??-??.json")):
         i = bisect.bisect_right(cal, os.path.basename(f)[:-5]) + 7
         if i < len(cal): due.append((cal[i], {key(k): (v[0], v[1], v[3]) for k, v in json.load(open(f))["rows"].items() if key(k) in names}))
     report = {d: next((r for u, r in reversed(due) if u <= d), {}) for d in days}
     option = {}
     for d in days:
         f = f"{KEPT}occ-lean/{d}.json.gz"
-        if os.path.exists(f): option[d] = {key(k): v[0] / (v[0] + v[1]) for k, v in json.load(gzip.open(f))["rows"].items() if key(k) in names and (v[0] or 0) + (v[1] or 0) >= 100}
+        if not ONLY and os.path.exists(f): option[d] = {key(k): v[0] / (v[0] + v[1]) for k, v in json.load(gzip.open(f))["rows"].items() if key(k) in names and (v[0] or 0) + (v[1] or 0) >= 100}
     told = defaultdict(set)      # stock -> days on the earnings calendar
-    for f in glob.glob(KEPT + "earnings-swing-nasdaq/????-??-??.json"):
+    for f in [] if ONLY else glob.glob(KEPT + "earnings-swing-nasdaq/????-??-??.json"):
         q = os.path.basename(f)[:-5]
         if q >= "2022-01-01":
             for r in json.load(open(f)).get("rows") or []:
@@ -57,7 +58,8 @@ def rows(mode, bad):
         except Exception: continue
         merged[key(os.path.basename(f)[6:-5])] = [day(iso(v["date"] // 86400)) for v in ev.values() if v["numerator"] < v["denominator"]]
     D, who, short, calls, seen = array.array("d"), [], defaultdict(list), defaultdict(list), array.array("d"); seenN = []
-    for s, b in bars.stocks():
+    for z, (s, b) in enumerate(bars.stocks()):
+        if z % EVERY: continue
         s = key(s); d, h, c, v = b["d"], b["h"], b["c"], b["v"]; n = len(c)
         if n < 80: continue
         f = factors(d, cut.get(s, []), bad == "moved"); at = {q: i for i, q in enumerate(d)}; money = [0.0]; shares = [0.0]; fd = FUND.get(sec.get(s))
@@ -72,7 +74,7 @@ def rows(mode, bad):
             rel = lead[fd, q, 5] - own[q, 5] if fd else NAN; m = merged.get(s); now = day(q)
             flag = (high >= -0.05) + 2 * (high <= -0.5) + 4 * up5 + 8 * (dv < 1e6) + 16 * (rel >= 0.01) + 32 * (rel <= -0.01) + 64 * (m is not None and any(0 <= now - x <= 365 for x in m)) + 128 * (m is not None)
             seen.extend((g, flag, ret(5), ret(20))); seenN.append((s, g))
-            if dv < 1e6 or i + 30 >= n: continue
+            if ONLY or dv < 1e6 or i + 30 >= n: continue
             lr = [c[k] / c[k - 1] - 1 for k in range(i - 19, i + 1)]; a = mean(lr); r20 = change(c, i, 20); usual = lambda k: (shares[k] - shares[k - 50]) / 50
             row = len(who); who.append((s, g)); r = report[q].get(s); dtc = r[2] if r else None
             if dtc is not None and 0 <= dtc < 999.99: short[g].append((row, dtc)); si3 = [0.5, float(r[1] is not None and r[0] > r[1]), 0.0]
@@ -86,8 +88,8 @@ def rows(mode, bad):
     for a, col in ((short, 12), (calls, 15)):
         for g in a.values():
             for i, p in places(g).items(): D[i * WIDE + col] = p
-    save = lambda nm, a: open(f"{MINE}{nm}-{tag}.bin", "wb").write(a.tobytes()); save("drivers", D); save("readings", seen)
-    for nm, a in (("drivers", who), ("readings", seenN)): open(f"{MINE}{nm}-{tag}.txt", "w").write("\n".join(sorted(f"{s}|{days[g]}" for s, g in a)))
+    save = lambda nm, a: open(f"{MINE}{nm}-{tag}.bin", "wb").write(a.tobytes()); ONLY or save("drivers", D); save("readings", seen)
+    for nm, a in (("readings", seenN),) if ONLY else (("drivers", who), ("readings", seenN)): open(f"{MINE}{nm}-{tag}.txt", "w").write("\n".join(sorted(f"{s}|{days[g]}" for s, g in a)))
     json.dump(days, open(f"{MINE}days-{tag}.json", "w")); print(tag, len(who), len(seenN), len(days))
 
 def t_of(a): m = mean(a); s = (sum((x - m) ** 2 for x in a) / (len(a) - 1)) ** 0.5; return m, m / (s / len(a) ** 0.5)
@@ -104,7 +106,7 @@ def slope(p, y):
         if abs(s * da) + abs(s * db) < 1e-9: break
     return b
 
-def judge(mode, bad):
+def model(mode, bad):
     tag = mode + bad; days = json.load(open(f"{MINE}days-{tag if bad != 'peek' else mode}.json")); src = f"{MINE}drivers-{tag if bad != 'peek' else mode}.bin"; f = f"{MINE}fit-{tag}.bin"
     if subprocess.run([os.environ["TESTS3F_FIT"], src, f] + (["peek"] if bad == "peek" else [])).returncode: sys.exit(3)
     o = array.array("f"); o.frombytes(open(f, "rb").read()); os.remove(f); N = len(o) // 24; M, ret = array.array("h"), [array.array("d") for _ in HS]
@@ -127,6 +129,10 @@ def judge(mode, bad):
         z["calibrated"] = all(0.76 <= r[0] <= 0.84 and 0.07 <= r[1] <= 0.13 and 0.07 <= r[2] <= 0.13 and 0.45 <= r[3] <= 0.55 for r in z["range"].values()); z["sharper"] = loss[0] < min(loss[1:]); out["horizons"][H] = z
     zs = list(out["horizons"].values()); order = sorted(range(4), key=lambda i: -max(zs[i]["base"]["p"], zs[i]["mom"]["p"])); low = 1.0
     for r, i in enumerate(order): z = zs[i]; low = min(low, max(z["base"]["p"], z["mom"]["p"]) * 4 / (4 - r)); z["passed"] = z["sharper"] and low < 0.05 and 0.8 <= z["slope"] <= 1.25 and all(x > 0 for k in ("base", "mom") for x in [z[k]["mean"], *z[k]["halves"]])
+    return out
+
+def judge(mode, bad):
+    tag = mode + bad; out = {"readings": {}} if ONLY else model(mode, bad)
     if bad != "peek":
         a = array.array("d"); a.frombytes(open(f"{MINE}readings-{tag}.bin", "rb").read()); by = defaultdict(list)
         for i in range(0, len(a), 4): by[int(a[i])].append((int(a[i + 1]), a[i + 2], a[i + 3]))
