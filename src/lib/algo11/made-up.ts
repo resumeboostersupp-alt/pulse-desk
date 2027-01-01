@@ -65,6 +65,8 @@ export const withoutCounts = (q: string) => q
   .replace(/\(\w\.outcome->'top'->>'n'\)::int/g, "")
   // audit36: how many calls a session has with a result, never which way one went.
   .replace(/jsonb_array_length\(outcome->'calls'\)|jsonb_exists\(outcome, 'calls'\)/g, "")
+  // audit37: whether an explosive-move firing has a result yet, never which.
+  .replace(/jsonb_typeof\(x->'hit'\) = 'boolean'/g, "")
   // wx2: whether the weather log's day holds the exchange's settlement, never which range it was.
   .replace(/\b\w\.outcome->>'exchange' is not null/g, "")
   .replace("(select jsonb_agg(jsonb_build_object('h', x->'h', 'flagged', x->'flagged')) from jsonb_array_elements(k.value) x)) from jsonb_each(e.outcome->'keys') k", "");
