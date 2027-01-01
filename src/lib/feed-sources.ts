@@ -110,6 +110,7 @@ export const FEED_SOURCES: Readonly<Record<string, string>> = {
  "sentiment-vix": "Yahoo Finance (Cboe indexes)",
  "src22-cftc-history": "US Commodity Futures Trading Commission",
  "src22-dwd-stations": "Deutscher Wetterdienst (MOSMIX station forecasts)",
+ "managers-ec": "European Commission business surveys (Eurostat)",
  "voices-lemmy": "Lemmy (lemmy.world communities)",
  "voices-mastodon": "Mastodon (public posts under fixed tags)",
  "voices-speeches": "Central bank speeches (BIS and Federal Reserve)",

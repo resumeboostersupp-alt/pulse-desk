@@ -341,6 +341,7 @@ const OwnAccountsTable = lazy(() => import("@/components/own-accounts").then((m)
 const BesideRisesTable = lazy(() => import("@/components/beside-rises").then((m) => ({ default: m.BesideRisesTable })));
 const RiskStripFor = lazy(() => import("@/components/risk-strip").then((m) => ({ default: m.RiskStripFor })));
 const EvidenceBlock = lazy(() => import("@/components/evidence-block").then((m) => ({ default: m.EvidenceBlock })));
+const SaidHere = lazy(() => import("@/components/said-lines").then((m) => ({ default: m.SaidHere })));
 const SayingBlock = lazy(() => import("@/components/saying-block").then((m) => ({ default: m.SayingBlock })));
 const BetMoodBoard = lazy(() => import("@/components/bet-mood-board").then((m) => ({ default: m.BetMoodBoard })));
 const NewsSignals = lazy(() => import("@/components/news-signals").then((m) => ({ default: m.NewsSignals })));
@@ -2771,6 +2772,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
                           {/* tabs38: on a phone "What people are saying" (two untested scores and their stories) starts closed as one
                               line: it was 2,688 px of markets:stock's 16,447 px (live check 51513720952). A computer shows it whole. */}
                           <PhoneFold holds="what people are saying (experts and media; untested)" className="mb-4"><div className="empty:hidden"><Suspense fallback={null}><SayingBlock symbol={selected.symbol} kind={selected.kind} name={selected.name} /></Suspense></div></PhoneFold>
+                          {selected.kind !== "equity" && (<div className="mb-4 empty:hidden"><Suspense fallback={null}><SaidHere key={selected.id} id={selected.id} kind={selected.kind} /></Suspense></div>)}
                           {selected.kind !== "fx" && (<div className="mb-4"><Suspense fallback={null}><BreakoutChecklist id={selected.id} kind={selected.kind} name={selected.name} /></Suspense></div>)}
                           {status && (
                             <Fold inset summary="Where it stands against its trend line (a description, not a tested rule)" className="mt-4">
