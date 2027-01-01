@@ -16,6 +16,7 @@ export const RESULTS_FILES: Record<string, () => Promise<Record<string, unknown>
   "src/lib/sent4/count-results.ts": () => import("./sent4/count-results.ts"),
   "src/lib/views/reader-results.ts": () => import("./views/reader-results.ts"),
   "src/lib/trends/turns-pay-results.ts": () => import("./trends/turns-pay-results.ts"),
+  "src/lib/trends/name-results.ts": () => import("./trends/name-results.ts"),
   "src/lib/trends/said-results.ts": () => import("./trends/said-results.ts"),
   "src/lib/trends/sign-results.ts": () => import("./trends/sign-results.ts"),
   "src/lib/trends/waves-results.ts": () => import("./trends/waves-results.ts"),
