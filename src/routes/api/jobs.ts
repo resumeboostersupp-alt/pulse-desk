@@ -125,6 +125,7 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 the switch, and what the stored rules of the open cards say. Database window only.
 //   /api/jobs?mode=card-look[-on|-off]            card29: today's bets in one list in the order they end, with what ends within three hours marked:
 //                                                 the switch, and the list as it would read now. Database window only.
+//   /api/jobs?mode=card-twins                    card12: how many open game bets are one bet on both exchanges, and how many cards had such a twin. Counts only, no switch.
 //   /api/jobs?mode=card-ends[-on|-off]            card33: how a bet ends in plain words on its card: the switch, and what the cards of now would say.
 //                                                 Database window only.
 //   /api/jobs?mode=card-when[-on|-off]            card42: per kind of bet card the day it is judged, rows so far and needed, the pace, and what each
@@ -1525,6 +1526,13 @@ export const Route = createFileRoute("/api/jobs")({
             const sql = await getSql();
             if (modeArg !== "card-look") await look.setLook(sql, modeArg === "card-look-on");
             return Response.json(await look.lookStatus(sql), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "card-twins") {
+            // card12: counts of stored rows, and the sentences that decide them. Nothing is written, no exchange is asked, no result is read.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { twinsStatus }] = await Promise.all([import("@/lib/db"), import("@/lib/card12/twins.server")]);
+            return Response.json(await twinsStatus(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "card-ends" || modeArg === "card-ends-on" || modeArg === "card-ends-off") {
             // card33: the switch for how a bet ends in plain words, and what the cards of now would say. No row, price or amount is changed; no result is read here.
