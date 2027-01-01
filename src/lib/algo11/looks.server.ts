@@ -27,6 +27,7 @@ import { nflJudge } from "../card8/judge.server.ts";
 import { mlbJudge } from "../card10/judge.server.ts";
 import { cardJudges } from "../kpm157/judge.server.ts";
 import { lineJudge } from "../kpm166/judge.server.ts";
+import { explosiveJudges } from "../audit37/explosive-judge.server.ts";
 import { filingsForwardJudges } from "../filings/forward-judge.server.ts";
 import { newsJudges } from "../audit34/news-judge.server.ts";
 import { mediaJudges } from "../audit35/media-judge.server.ts";
@@ -45,7 +46,7 @@ export type AnyLook = { registerId: string; part?: string; counts: Counts; gate:
 export async function algo11Looks(sql: Sql, now: number = Date.now(), opts: LookOpts & OlderDeps & { withinDays?: number } = {}) {
   const eight = eightJudges(sql, now), until = opts.withinDays == null ? "9" : new Date(now + opts.withinDays * 86_400_000).toISOString().slice(0, 10);
   const { today, entries } = await readLooks(sql, [...eight.looks, coinJudge(sql), lineJudge(sql)].filter((l) => designOf(l.entry).checkpoints[0].date <= until), now, opts);
-  const judged = await readOnce(sql, [...eight.once, ...olderJudges(sql, now, opts), ...algo12Judges(sql, now), ...uncalledJudges(sql, now), quoteJudge(sql, now), buysJudge(sql, now), ...algo22Judges(sql, now), ...algo22More(sql, now), ...algo23Judges(sql, now), ...filingsForwardJudges(sql, now), ...newsJudges(sql), ...mediaJudges(sql), ...stockJudges(sql, now), ...crowdJudges(sql), ...recordJudges(sql), ...scoreJudges(sql, now), ...nbaJudge(sql, now), ...nflJudge(sql, now), ...mlbJudge(sql, now), ...weatherJudge(sql, now), ...dayOfJudges(sql), ...marksCount(sql, now, opts.dry === true), ...cardJudges(sql, now)].filter((e) => e.date <= until || e.early), now, opts);
+  const judged = await readOnce(sql, [...eight.once, ...olderJudges(sql, now, opts), ...algo12Judges(sql, now), ...uncalledJudges(sql, now), quoteJudge(sql, now), buysJudge(sql, now), ...algo22Judges(sql, now), ...algo22More(sql, now), ...algo23Judges(sql, now), ...filingsForwardJudges(sql, now), ...newsJudges(sql), ...mediaJudges(sql), ...stockJudges(sql, now), ...crowdJudges(sql), ...recordJudges(sql), ...explosiveJudges(sql, now), ...scoreJudges(sql, now), ...nbaJudge(sql, now), ...nflJudge(sql, now), ...mlbJudge(sql, now), ...weatherJudge(sql, now), ...dayOfJudges(sql), ...marksCount(sql, now, opts.dry === true), ...cardJudges(sql, now)].filter((e) => e.date <= until || e.early), now, opts);
   return { ok: true, dry: opts.dry === true, today, entries: [...entries, ...judged] as Array<(typeof entries)[number] | (typeof judged)[number]>, note: NOTE };
 }
 

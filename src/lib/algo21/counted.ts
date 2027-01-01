@@ -68,6 +68,9 @@ export const COUNTED_LOOKS: readonly Counted[] = [
   own("2026-12-07-news-press-events-forward", 100, "rows a kind", "news-pipeline.server.ts"), own("2026-12-07-congress-trades-forward", 300, "graded events", "congress-trades.server.ts", 24),
   own("2026-12-07-commodity-shock-headlines-forward", 100, "surge rows", "supply-shock.server.ts"), own("2026-12-12-shortage-tightness-forward", 250, "market-days over 40 weeks", "shortages.server.ts"),
   own("2026-12-12-shortage-producers-forward", 30, "events", "commodity-companies.server.ts"), own("2026-12-07-crypto-dev-forward", 26, "signal weeks", "crypto-dev.server.ts"),
+  // audit37: the five explosive-move tests, each read at its count or on its last day.
+  own("2026-12-06-explosive-h2-dtc-catalyst-rvol-forward", 100, "firings with an outcome", "audit37/explosive-judge.server.ts, mode=looks"), own("2026-12-06-explosive-h3-otm-calls-forward", 60, "firings with an outcome", "audit37/explosive-judge.server.ts, mode=looks"),
+  own("2026-12-06-explosive-h5-gap-rvol-5min-forward", 60, "gap-ups in each group", "audit37/explosive-judge.server.ts, mode=looks"), own("2026-12-06-explosive-h8-crypto-flush-forward", 30, "onsets with an outcome", "audit37/explosive-judge.server.ts, mode=looks"),
   own("2026-12-05-breakout-rules-forward", 200, "flagged rows a rule over 6 months", "breakout-forward.server.ts"),
   own("2026-12-14-m7-cheap-arms-survivor-free", 1200, "names in the research store, 150 of them delisted", "tiingo-research.server.ts", 23),
   own("2026-12-07-catalyst-window-forward", 300, "rows inside a window", "catalyst-window.server.ts"), own("2026-12-07-catalyst-size-forward", 1500, "graded rows", "catalyst-size.server.ts"),
