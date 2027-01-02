@@ -8,6 +8,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2027-01-02",
+    title: "Two places where we read figures wrong are mended",
+    changes: [
+      { kind: "fix", text: "Currency prices we keep by the day are now dated by London's day, so they will not slip a day when the clocks change in March." },
+      { kind: "fix", text: "The price record of US funds now says plainly that payouts are not taken out of its daily prices." },
+      { kind: "data", text: "We listed every outside source the site reads, 490 addresses, and began checking each one with a second, separate reader. Six are checked so far." },
+      { kind: "data", text: "The site keeps one raw answer of eight betting sources, so that we can check we read them right." },
+    ],
+  },
+  {
     date: "2027-01-01",
     title: "More of what outside sites say is kept",
     changes: [
