@@ -17,6 +17,7 @@ export type List = {
   from: { kind: string; each: "list" | "stock"; subject?: string } | { copy: true };
   /** The names in one stored row's text. `subject`: the row's own subject, for a list stored a stock a row. */
   names: (detail: Detail, subject: string, quoted: number | null) => Named[];
+  /** A stored row under the same name that is not this list's (an earlier version's): it is no written list. */ notThis?: (detail: Detail) => boolean;
   /** Open tests that hold the list. */ tests: readonly string[];
   /** What is gone for good, in plain words; "" when nothing is. */ lost: string;
 };
@@ -51,7 +52,7 @@ export const LISTS: readonly List[] = [
   { id: "model", name: "Model rating, leans up", words: "Leans up", seen: "shown", every: "session", from: { kind: "learn1-wl-day", each: "list" }, names: from("rows", 4, (r) => Number(r[3]) > 0), tests: ["2026-12-14-learn1-wl-model-forward"], lost: "" },
   { id: "formula", name: "Best buys, the formula's ten", words: "the formula's top ten", seen: "shown", every: "session", from: { kind: "learn5-formula-day", each: "list" }, names: from("top", 4), tests: ["2026-12-21-signals1-best-buys-formula-challenger"], lost: "" },
   // ---- big movers
-  { id: "board", name: "Explosive board, all three parts lined up", words: "fuel, spark and confirmation", seen: "shown", every: "session", from: { kind: "explosive-board-day", each: "list" }, names: from("arm", 2), tests: ["2026-12-08-explosive-board-forward-v2"], lost: "Which parts a row had was not kept. The first version's one session (7 December) is not part of this list." },
+  { id: "board", name: "Explosive board, all three parts lined up", words: "fuel, spark and confirmation", seen: "shown", every: "session", from: { kind: "explosive-board-day", each: "list" }, names: from("arm", 2), notThis: (d) => d.version === "board-v1", tests: ["2026-12-08-explosive-board-forward-v2"], lost: "Which parts a row had was not kept. The first version's one session (7 December) is not part of this list." },
   { id: "explosive-ten", name: "Explosive, Today's 10", words: "Most likely to move big, either way", seen: "shown", every: "session", from: { kind: "explosive-top-day", each: "list" }, names: symbols("model10"), tests: ["2026-12-12-explosive-top10-forward", "2026-12-08-explosive4-forward", "2026-12-08-picks-movers-forward"], lost: `The price shown was not kept with the list. ${REASONS}` },
   { id: "explosive-rest", name: "The other scored names of the same model", words: "a chance of a big move, either way", seen: "background", every: "session", from: { kind: "explosive4-day", each: "list", subject: "stocks" },
     names: (d) => rows(d, "rows").sort((a, b) => Number(b[2]) - Number(a[2]) || (String(a[0]) < String(b[0]) ? -1 : 1)).slice(10).map((r) => [page(String(r[0])), null] as const), tests: ["2026-12-08-explosive4-forward", "2026-12-08-explosive4-implied-forward", "2026-12-14-explosive-closes-only"], lost: "No price kept with the list." },
