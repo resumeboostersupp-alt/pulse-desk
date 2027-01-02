@@ -138,6 +138,7 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=grading-places[-on|-off]       kpm188: the empty places of the grading job's last Kalshi request read the same bets two to three
 //                                                 minutes before the cards (game-places must be on too); coin-reason-on|-off: a coin bet nobody offers on
 //                                                 both sides is counted as that. The switches, the last run and the age of prices as counts. Database window only.
+//                                                 kpm197: grading-room-on|-off: with a full queue up to 30 bets Kalshi has not settled wait one call for them.
 //   /api/jobs?mode=cents-missing                 kpm189: how many cents the bets with a chance of ours lack for a card, split into the gap between the
 //                                                 prices, the fee, the rule's room, our range and our lead over the price. Means and counts, no switch. Database window only.
 //   /api/jobs?mode=board-asks[-on|-off]           kpm194: the half-hourly run keeps the soonest question's name of seven Kalshi series and asks for their
@@ -1623,12 +1624,12 @@ export const Route = createFileRoute("/api/jobs")({
             const places = await import("@/lib/kpm186/places.server");
             return Response.json(modeArg === "game-places" ? await places.gamePlacesStatus(sql) : await places.setGamePlaces(sql, modeArg === "game-places-on"), noStore);
           }
-          if (modeArg === "grading-places" || modeArg === "grading-places-on" || modeArg === "grading-places-off" || modeArg === "coin-reason-on" || modeArg === "coin-reason-off") {
+          if (modeArg === "grading-places" || modeArg === "grading-places-on" || modeArg === "grading-places-off" || modeArg === "coin-reason-on" || modeArg === "coin-reason-off" || modeArg === "grading-room-on" || modeArg === "grading-room-off") {
             // kpm188: the two switches and their counts. Stored rows only: no exchange is asked here, no ending of a bet is read.
             const { tickWindowOpen } = await import("@/lib/tick-window");
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, places] = await Promise.all([import("@/lib/db"), import("@/lib/kpm188/places.server")]), sql = await getSql();
-            return Response.json(modeArg === "grading-places" ? await places.gradingPlacesStatus(sql) : modeArg.startsWith("coin-reason") ? await places.setCoinReason(sql, modeArg.endsWith("-on")) : await places.setGradingPlaces(sql, modeArg.endsWith("-on")), { headers: { "cache-control": "no-store" } });
+            return Response.json(modeArg === "grading-places" ? await places.gradingPlacesStatus(sql) : modeArg.startsWith("grading-room") ? await places.setGradingRoom(sql, modeArg.endsWith("-on")) : modeArg.startsWith("coin-reason") ? await places.setCoinReason(sql, modeArg.endsWith("-on")) : await places.setGradingPlaces(sql, modeArg.endsWith("-on")), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "cents-missing") {
             // kpm189: means and counts of stored rows. Nothing is written, no exchange is asked, no result is read.

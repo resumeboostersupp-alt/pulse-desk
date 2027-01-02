@@ -8,6 +8,7 @@ import { behindCoins, type BestPlaces } from "@/lib/kpm173/places";
 import { behind } from "@/lib/kpm186/places";
 import { keepAnswers, openGamePlaces } from "@/lib/kpm186/places.server";
 import { listenCoins, openGradingPlaces } from "@/lib/kpm188/places.server";
+import { ROOM } from "@/lib/kpm197/room";
 import type { Terms } from "@/lib/bet-terms";
 import { polyRaw, type PolyRaw } from "@/lib/algo29/state";
 import { shutCounts, whyShut, type ShutWhy } from "@/lib/shut-markets";
@@ -666,7 +667,7 @@ export const LATE_FIRST_PER_VENUE = 100;
 /** kpm3-a: closed Kalshi markets asked in one request (it was 60): the hundred every other batch read of the site asks. */
 export const KALSHI_GRADE_BATCH = 100;
 
-export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: { perVenue?: number } = {}): Promise<string> {
+export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: { perVenue?: number; /** kpm197: a call minutes before the cards are made, which may leave room for the prices of coming games. */ beforeCards?: boolean } = {}): Promise<string> {
   const perVenue = Math.max(1, Math.min(300, Math.round(opts.perVenue ?? 300)));
   // Each exchange gets its own share of the queue, so bets one exchange will not answer about cannot fill it.
   // betsnext 2026-12-14: the queue remembers what it asked (bet_grade_checks, migration 0109). Never-asked bets go
@@ -686,10 +687,10 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
   const cards = (await import("./kpm158/table.server.ts").then((m) => m.cardTable(sql)).catch(() => false)) ? "union all select venue, id, closes_at from bet_shown where what = 'card' and closes_at > now() - interval '200 days'" : "";
   // kpm166: and every question a bookmakers' line was written beside (game_line_marks, migration 0400). Same queue, places and pace.
   const gameLines = (await import("./kpm166/table.server.ts").then((m) => m.lineTables(sql)).catch(() => false)) ? "union all select venue, id, closes_at from game_line_marks where closes_at > now() - interval '200 days'" : "";
-  const due = (await sql.query(`
-    select venue, id, closes < now() - interval '14 days' as old, to_char(closes at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as closes_at from (
+  const queue = (await sql.query(`
+    select venue, id, closes < now() - interval '14 days' as old, to_char(closes at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as closes_at, n as place, late, said from (
      select u.*, row_number() over (partition by u.venue order by (u.late and u.nl <= $2) desc, case when u.late and u.nl <= $2 then u.nl end asc, u.asked_at asc nulls first, u.closes desc) as n from (
-      select g.venue, g.id, coalesce(b.closes_at, g.marked) as closes, c.asked_at, ${lateSql} as late,
+      select g.venue, g.id, coalesce(b.closes_at, g.marked) as closes, c.asked_at, c.verdict as said, ${lateSql} as late,
         row_number() over (partition by g.venue, ${lateSql} order by coalesce(b.closes_at, g.marked) asc) as nl
       from (
         select m.venue, m.id, max(m.closes_at) as marked
@@ -728,8 +729,8 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
       where coalesce(b.closes_at, g.marked) < now() - interval '2 hours'
         and coalesce(b.closes_at, g.marked) > now() - interval '200 days'
         and (c.asked_at is null or c.asked_at <= now() - (${recheckSql("c.verdict", "c.closes_at")}))) u) t
-    where n <= $1`, [perVenue, LATE_FIRST_PER_VENUE])) as Array<{ venue: string; id: string; old: boolean; closes_at: string | null }>;
-  if (!due.length) return "no closed bets to grade";
+    where n <= $1`, [perVenue, LATE_FIRST_PER_VENUE])) as Array<{ venue: string; id: string; old: boolean; closes_at: string | null; place: unknown; late: boolean | null; said: string | null }>;
+  if (!queue.length) return "no closed bets to grade";
   await loadRefusals(sql);
   const read = emptyRead();
   // Ids in a batch the exchange answered. Only these can be voided at the ceiling: a bet never asked about this run
@@ -739,6 +740,23 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
   let failed = 0;
   // The two exchanges are asked in turn, a batch each (bug sweep 2026-12-07): Kalshi used to go first and its 300 closed
   // bets could spend the whole grading share, so Polymarket went unasked run after run (0 graded in a day, 3,044 waiting).
+  const sizes = { kalshi: queue.filter((d) => d.venue === "kalshi").length, polymarket: queue.filter((d) => d.venue === "polymarket").length };
+  // audit23 (register 2026-12-25-audit23-settlement-cross-check, G2): the free places of each exchange's last request
+  // carry stored results written a day earlier, asked again (never a new request; a full last request carries none).
+  // They are read into their own record, so they are never graded, queued or rewritten here: settle-check.ts compares
+  // them with what was stored, and every settled reply of the due bets on a field our verdict does not read.
+  const spare = { kalshi: spareOf(sizes.kalshi, RECHECK_PER_ASK.kalshi), polymarket: spareOf(sizes.polymarket, RECHECK_PER_ASK.polymarket) };
+  // kpm3-a: never more than the registered size of 60 left free, and only places a request of 100 really has.
+  spare.kalshi = Math.min(spare.kalshi, spareOf(sizes.kalshi, KALSHI_GRADE_BATCH));
+  const extra: Record<"kalshi" | "polymarket", Stored[]> = { kalshi: await recheckPicks(sql, "kalshi", spare.kalshi), polymarket: await recheckPicks(sql, "polymarket", spare.polymarket) };
+  // kpm188 (register 2027-01-01-kpm188-grading-places): what is still empty behind both in the last Kalshi request asks for the price
+  // of bets on coming games; null while its switch is off. Only the cards on games read the answers; how a bet ended is not read.
+  const gamePlaces = sizes.kalshi ? await openGradingPlaces(sql) : null;
+  // kpm197 (register 2027-01-02-kpm197-grading-room-for-game-bets): with a full queue no place is empty. Once a half hour, before the
+  // cards are made, a few bets Kalshi has said are not settled then wait for the next call: not asked, not written down, so first there.
+  const empty = spareOf(sizes.kalshi, KALSHI_GRADE_BATCH) - extra.kalshi.length;
+  const wait = new Set(opts.beforeCards ? (gamePlaces?.waiting(queue.filter((d) => d.venue === "kalshi").map((d) => ({ id: d.id, place: Number(d.place), late: d.late === true, said: d.said })), empty) ?? []) : []);
+  const due = wait.size ? queue.filter((d) => d.venue !== "kalshi" || !wait.has(d.id)) : queue;
   const kalshi = due.filter((d) => d.venue === "kalshi").map((d) => d.id);
   const poly = due.filter((d) => d.venue === "polymarket").map((d) => d.id);
   const batches: Array<{ venue: "kalshi" | "polymarket"; ids: string[] }> = [];
@@ -750,19 +768,8 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
   const unasked = { kalshi: 0, polymarket: 0 };
   // What became of each batch, for the queue's memory (gradeChecks): answered or failed; a batch never sent keeps nothing.
   const outcomes: Array<{ venue: string; ids: string[]; outcome: "answered" | "failed" | "unasked" }> = [];
-  // audit23 (register 2026-12-25-audit23-settlement-cross-check, G2): the free places of each exchange's last request
-  // carry stored results written a day earlier, asked again (never a new request; a full last request carries none).
-  // They are read into their own record, so they are never graded, queued or rewritten here: settle-check.ts compares
-  // them with what was stored, and every settled reply of the due bets on a field our verdict does not read.
-  const spare = { kalshi: spareOf(kalshi.length, RECHECK_PER_ASK.kalshi), polymarket: spareOf(poly.length, RECHECK_PER_ASK.polymarket) };
-  // kpm3-a: never more than the registered size of 60 left free, and only places a request of 100 really has.
-  spare.kalshi = Math.min(spare.kalshi, spareOf(kalshi.length, KALSHI_GRADE_BATCH));
-  const extra: Record<"kalshi" | "polymarket", Stored[]> = { kalshi: await recheckPicks(sql, "kalshi", spare.kalshi), polymarket: await recheckPicks(sql, "polymarket", spare.polymarket) };
   const lastBatch = { kalshi: -1, polymarket: -1 };
   batches.forEach((b, n) => (lastBatch[b.venue] = n));
-  // kpm188 (register 2027-01-01-kpm188-grading-places): what is still empty behind both in the last Kalshi request asks for the price
-  // of bets on coming games; null while its switch is off. Only the cards on games read the answers; how a bet ended is not read.
-  const gamePlaces = kalshi.length ? await openGradingPlaces(sql) : null;
   const recheckRead = emptyRead();
   const extraAnswered = { kalshi: false, polymarket: false };
   const crossed: Record<"kalshi" | "polymarket", Array<Record<string, unknown>>> = { kalshi: [], polymarket: [] };
@@ -829,6 +836,7 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
       polymarketMarkets: crossed.polymarket,
       rechecked: (["kalshi", "polymarket"] as const).flatMap((v) => (extraAnswered[v] ? extra[v].map((x) => ({ stored: x, now: recheckRead.said.get(`${v}|${x.id}`) })) : [])),
     });
+  await gamePlaces?.counted(sizes.kalshi, wait.size);
   const now = Date.now();
   const rows = gradeRows(
     // Past the ceiling only for a market the exchange actually returned (audit C1): one left out of the reply says nothing.
@@ -912,7 +920,7 @@ export async function runBetsGradeJob(sql: Sql, nowMs = Date.now()): Promise<Gra
   try {
     await sql.query(`insert into kv (key, value, at) values ('grade-run', '"job"'::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`);
     const until = Math.min(Date.now() + GRADE_JOB_MS, gradeWindowEnd(nowMs) - 10_000 + (Date.now() - nowMs));
-    const note = await gradeBets(sql, until).catch((e: unknown) => `grading failed: ${e instanceof Error ? e.message : "unknown"}`);
+    const note = await gradeBets(sql, until, { beforeCards: new Date(nowMs).getUTCMinutes() % 30 < ROOM.minute }).catch((e: unknown) => `grading failed: ${e instanceof Error ? e.message : "unknown"}`);
     await sql.query(`insert into kv (key, value, at) values ('grade-run', '"job"'::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`);
     await sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [GRADE_JOB_KEY, JSON.stringify({ note, ms: Date.now() - t0 })]);
     return done(true, note, !/failed|refused/.test(note));
