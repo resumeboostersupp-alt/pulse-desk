@@ -8,6 +8,11 @@ import { fundPage, movesOf, type Line, type Quarter } from "./moves.ts";
 import { unpackHeld, unpackHolders } from "./pack.ts";
 import { SEARCH_LEAST, type Found, type HolderRow, type Home, type ManagerRow, type ManagerView, type Position, type Row, type Stamp, type StockLineView, type StockName, type StockView } from "./view.ts";
 
+/** The lists made on 1 January 2027 had wrong rows (wrong share counts in a few reports, new stock numbers and splits taken for trades).
+ *  Nothing of them is shown until they are made by mended rules and read by eye: then `checked` becomes true here. */
+export const LISTS_SHOWN = { checked: false };
+const shownLists = async (sql: Sql): Promise<Stored | null> => (LISTS_SHOWN.checked ? readLists(sql) : null);
+
 const HOLDS = 100, MOVES_SHOWN = 40, MANAGERS = 50, FOUND = 12;
 const num = (v: number | null | undefined): number | null => (v == null ? null : Number(v));
 
@@ -22,7 +27,7 @@ async function stampOf(sql: Sql, l: Stored): Promise<Stamp> {
 }
 
 export async function loadHome(sql: Sql): Promise<Home> {
-  const l = await readLists(sql);
+  const l = await shownLists(sql);
   if (!l) return { ready: false };
   const all = (["stocks", "funds"] as Group[]).flatMap((g) => Object.values(l.lists[g]).flat()), names = await namesOf(sql, all.map((r) => r!.s)), lists: Record<Group, Partial<Record<ListName, Row[]>>> = { stocks: {}, funds: {} };
   for (const g of ["stocks", "funds"] as const) for (const [k, rows] of Object.entries(l.lists[g])) lists[g][k as ListName] = rows!.map((r) => ({ ...r, ...named(names, r.s) }));
@@ -36,7 +41,7 @@ type ReportRow = { quarter: string; role: string; filed: string; value: number |
 /** One manager: its own first reports of the newest two quarters, by the same rules as the lists. */
 export async function loadManager(sql: Sql, cik: string): Promise<ManagerView | null> {
   if (!/^\d{1,10}$/.test(cik)) return null;
-  const l = await readLists(sql);
+  const l = await shownLists(sql);
   if (!l) return null;
   const rows = await sql<ReportRow>`select quarter::text as quarter, role, filed::text as filed, value, stocks, top10, turnover, unit_why, confidential, double_of, case when role = 'first' then encode(held, 'base64') end as held from fund_reports where cik = ${cik} and quarter = any(${[l.quarter, l.before ?? l.quarter]}::date[]) order by filed, accession`;
   const now = rows.find((r) => r.quarter === l.quarter && r.role === "first"), was = l.before ? rows.find((r) => r.quarter === l.before && r.role === "first") : undefined, [who] = await sql<{ name: string; state: string }>`select name, state from fund_managers where cik = ${cik}`;
@@ -65,7 +70,7 @@ async function stockOf(sql: Sql, l: Stored, symbol: string): Promise<number | nu
 }
 /** One stock: who holds it, and who bought and sold most. `key`: the store's number, or a ticker. */
 export async function loadStock(sql: Sql, key: string): Promise<StockView | null> {
-  const l = await readLists(sql);
+  const l = await shownLists(sql);
   if (!l) return null;
   const s = /^\d{1,9}$/.test(key) ? Number(key) : await stockOf(sql, l, key.toUpperCase()), r = s == null ? undefined : await stockRow(sql, l, s);
   if (s == null || !r) return null;
@@ -76,12 +81,12 @@ export async function loadStock(sql: Sql, key: string): Promise<StockView | null
 }
 /** The one line on a stock's own page; null when nothing is read, or nothing is held under that ticker. */
 export async function loadStockLine(sql: Sql, symbol: string): Promise<StockLineView | null> {
-  const l = await readLists(sql), s = l && symbol ? await stockOf(sql, l, symbol) : null, r = l && s != null ? await stockRow(sql, l, s) : undefined;
+  const l = await shownLists(sql), s = l && symbol ? await stockOf(sql, l, symbol) : null, r = l && s != null ? await stockRow(sql, l, s) : undefined;
   return l && r ? { s: s!, holders: Number(r.holders), buyers: num(r.buyers), sellers: num(r.sellers), stamp: await stampOf(sql, l) } : null;
 }
 /** Managers with a report in the newest quarter and stocks in its lines, by name or ticker. */
 export async function search(sql: Sql, text: string): Promise<Found> {
-  const l = await readLists(sql), q = text.trim().slice(0, 60);
+  const l = await shownLists(sql), q = text.trim().slice(0, 60);
   if (!l || q.length < SEARCH_LEAST) return { managers: [], stocks: [] };
   const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`).replace(/\s+/g, "%")}%`;
   const managers = await sql<{ cik: string; name: string; state: string }>`select m.cik, m.name, m.state from fund_managers m join fund_reports r on r.cik = m.cik and r.quarter = ${l.quarter}::date and r.role = 'first' where m.name ilike ${like} order by r.value desc nulls last, m.cik limit ${FOUND}`;

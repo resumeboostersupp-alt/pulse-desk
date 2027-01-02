@@ -29,11 +29,19 @@ async function putUp(sql: Sql) {
   await C.storeChanges(sql, Q, rows); await C.storeTurned(sql, Q, c.turned); assert.equal((await C.storeLists(sql, Q, { print: d.print, rows: rows.length, blob })).ok, true);
   return { c, blob };
 }
+// the page is tested as it will stand once the lists are checked
+V.LISTS_SHOWN.checked = true;
 const home = async (sql: Sql) => { const h = await V.loadHome(sql); assert.ok(h.ready); return h; };
 const body = (h: W.Home) => draw(Page.FundsBody, { home: h, fund: "", stock: "", open, back: open });
 
+test("lists that nobody has checked are not shown, though they are stored", async () => {
+  const { sql } = await madeStore({}); await putUp(sql); V.LISTS_SHOWN.checked = false;
+  try { assert.deepEqual(await V.loadHome(sql), { ready: false }); assert.deepEqual(await V.search(sql, "made up"), { managers: [], stocks: [] }); assert.equal(await V.loadManager(sql, "1000"), null); assert.equal(await V.loadStock(sql, "1"), null); }
+  finally { V.LISTS_SHOWN.checked = true; }
+});
+
 test("nothing read yet: one honest line, nothing on a stock's page, and nothing to find", async () => {
-  const sql = await migratedDb(); assert.deepEqual(await V.loadHome(sql), { ready: false }); assert.equal(draw(Page.NothingYet), W.NOTHING_YET); assert.match(W.NOTHING_YET, /^Nothing has been read yet\./);
+  const sql = await migratedDb(); assert.deepEqual(await V.loadHome(sql), { ready: false }); assert.equal(draw(Page.NothingYet), W.NOTHING_YET); assert.match(W.NOTHING_YET, /^We took the lists on this page down/);
   assert.equal(await V.loadStockLine(sql, "AAA"), null); assert.equal(await V.loadManager(sql, "1000"), null); assert.equal(await V.loadStock(sql, "1"), null); assert.deepEqual(await V.search(sql, "made up"), { managers: [], stocks: [] });
   // stored but with no lists made: still nothing
   const { sql: half } = await madeStore({ only: 1 }); assert.deepEqual(await V.loadHome(half), { ready: false });

@@ -25,7 +25,7 @@ const endOf = (d: string): string => `the end of ${MONTH[Number(d.slice(5, 7)) -
 /** The sentences at the top of the tab, always there. */
 export const topWords = (s: Stamp): string => `What large managers of US stocks held at ${endOf(s.quarter)}, as they told the SEC up to 45 days later. No short positions, no price paid, no day of purchase. They may have sold since.`;
 export const NOBODY = "We call nobody here a hedge fund yet. Everyone who manages $100 million or more of US stocks must report, so banks, index houses and pension funds are in these lists too. Our rule for telling them apart has not been judged.";
-export const NOTHING_YET = "Nothing has been read yet. Once the first quarter of reports is in, this page shows what large managers of US stocks hold.";
+export const NOTHING_YET = "We took the lists on this page down on January 2, 2027, because some figures were wrong. They come back once we have mended and checked them.";
 export const ONE_QUARTER = "Only one quarter has been read so far. What was bought and sold shows once the quarter before it is in.";
 export const MONEY_NOTE = "Money is the change in shares at the quarter-end price, not what was paid.";
 /** Beside every figure of a list or a stock. */

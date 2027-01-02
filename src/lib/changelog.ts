@@ -11,6 +11,7 @@ export const CHANGELOG: Release[] = [
     date: "2027-01-02",
     title: "Best bets says what a bet costs now",
     changes: [
+      { kind: "fix", text: "Hedge funds and other big investors: we took its lists down. Some figures were wrong: a few managers reported wrong share counts, and some new stock numbers and splits were shown as buying or selling. They come back once mended and checked." },
       { kind: "fix", text: "Best bets: when a price was read again after the list was made, the reason now gives the cost of now first, and then the older one." },
       { kind: "fix", text: "Best bets: a row whose chance no longer beats its cost says \"No lean at this price\" and is no longer counted as a gap beyond cost. It stays in the list." },
       { kind: "feature", text: "Data status has a new line, \"Second look at every BUY\": twice an hour a second program checks that each BUY speaks of the bet, the side, the price and the cost it names." },
