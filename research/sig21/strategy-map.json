@@ -1,13 +1,13 @@
 {
- "upTo": "2027-01-01-kpm196-outside-view-v3-forward",
- "entries": 879,
+ "upTo": "2027-01-02-kpm197-grading-room-for-game-bets",
+ "entries": 880,
  "strategies": 393,
  "notStrategies": {
   "size": 98,
   "business": 11,
   "reader": 19,
   "described": 134,
-  "rule": 224
+  "rule": 225
  },
  "counts": {
   "passed": 23,

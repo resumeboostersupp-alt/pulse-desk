@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-02",
+    title: "Best bets says what a bet costs now",
+    changes: [
+      { kind: "fix", text: "Best bets: when a price was read again after the list was made, the reason now gives the cost of now first, and then the older one." },
+      { kind: "fix", text: "Best bets: a row whose chance no longer beats its cost says \"No lean at this price\" and is no longer counted as a gap beyond cost. It stays in the list." },
+      { kind: "feature", text: "Data status has a new line, \"Second look at every BUY\": twice an hour a second program checks that each BUY speaks of the bet, the side, the price and the cost it names." },
+      { kind: "data", text: "(HELD) Prices of Kalshi's hockey bets are read again minutes before the cards are made, also when many finished bets wait. No more requests than before." },
+    ],
+  },
+  {
+    date: "2027-01-02",
     title: "Counting what happened to past stock picks",
     changes: [
       { kind: "fix", text: "Our count of past Explosive board picks no longer includes 65 names from an older version of that list." },
