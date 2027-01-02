@@ -3,7 +3,7 @@
 // the day's move the first price already held. No size, time, cost or exit is added. Reads files outside the repository only.
 //   node --max-old-space-size=1500 --experimental-strip-types scripts/cause11-kinds.mjs <parts dir> <rows.jsonl> <out.json>
 import { writeFileSync } from "node:fs";
-import { bySession, casesOf, cellsOf, load, val } from "./cause2-study.mjs";
+import { bySession, casesOf, cellsOf, describe, load, val } from "./cause2-study.mjs";
 
 const AT = { open: (r) => val(r, "openX"), "+5": () => 575, "+15": () => 585, "+60": () => 630 }, LEAST = 30;
 /** The company's paper the SEC had taken in before that minute, results first. */
@@ -24,7 +24,12 @@ export function gapOf(rows) {
   const up = rows.filter((q) => q.lot === "open" && q.what === "up" && q.r && val(q.r, "status") === 0 && Math.exp(val(q.r, "g@open") / 1e4) - 1 >= 0.05 - 1e-12), part = (v) => ({ stockDays: v.length, firstPrice: four(mean(v.map((q) => val(q.r, "g@open") / 1e4))), wholeDay: four(mean(v.map((q) => val(q.r, "g") / 1e4))) });
   return { all: part(up), endedUp15: part(up.filter((q) => Math.exp(val(q.r, "g") / 1e4) - 1 >= 0.15)) };
 }
+/** Looking back, as the entry asks: of days known to have ended as jumps or falls of 15%, the share of the move still to come at each time. */
+export function lookingBack(rows) {
+  const g = describe(rows).groups, left = (x) => ({ stockDays: x.stockDays, stillToCome: Object.fromEntries(Object.entries(x.shares).map(([k, v]) => [k, four(1 - v.share)])) });
+  return Object.fromEntries(["jump", "fall"].map((k) => [k, { all: left(g[k].all), results: left(g[k].byKind.results), "other news paper": left(g[k].byKind.news), "no paper": left(g[k].byKind.none), minutesAfterThePaper: Object.fromEntries(Object.entries(g[k].stillToComeAfterThePaper).map(([p, v]) => [p, Object.fromEntries(Object.entries(v).map(([n, x]) => [n, four(x)]))])) }]));
+}
 if (process.argv[1]?.endsWith("cause11-kinds.mjs")) {
   const [dir, rowsFile, out] = process.argv.slice(2), { rows } = load(dir, rowsFile);
-  writeFileSync(out, `${JSON.stringify({ registerId: "2026-12-30-cause2-what-was-left", note: "Description, made after the scoring. Judged by nothing.", kinds: kindsOf(rows), gap: gapOf(rows) }, null, 1)}\n`);
+  writeFileSync(out, `${JSON.stringify({ registerId: "2026-12-30-cause2-what-was-left", note: "Description, made after the scoring. Judged by nothing.", kinds: kindsOf(rows), gap: gapOf(rows), lookingBack: lookingBack(rows) }, null, 1)}\n`);
 }

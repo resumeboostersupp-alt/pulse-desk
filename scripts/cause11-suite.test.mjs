@@ -40,3 +40,9 @@ test("the description beside it: two programs give the same on a made-up store, 
   const run = (v) => { writeFileSync(`${dir}/k.json`, JSON.stringify(v)); return spawnSync("python3", ["-I", "scripts/cause11-kinds-second.py", `${dir}/parts`, `${dir}/rows.jsonl`, `${dir}/k.json`], { cwd: root, encoding: "utf8" }); }, good = run(made); assert.equal(good.status, 0, `${good.stdout}${good.stderr}`);
   made.gap.all.wholeDay += 0.001; assert.equal(run(made).status, 1);
 });
+
+test("the stored description is of this entry, splits the same cells and adds up to them", () => {
+  const d = read("research/cause/round11-described.json"), r = read("research/cause/round11.json"), by = new Map(r.cells.map((x) => [x.cell, x])); assert.equal(d.registerId, ID); assert.equal(d.kinds.length, 12);
+  for (const k of d.kinds) assert.equal(Object.values(k.by).reduce((n, x) => n + x.stockDays, 0), by.get(k.cell).stockDays, k.cell);
+  for (const g of ["jump", "fall"]) { const x = d.lookingBack[g]; assert.equal(x.all.stockDays, x.results.stockDays + x["other news paper"].stockDays + x["no paper"].stockDays); }
+});
