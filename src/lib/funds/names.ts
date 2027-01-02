@@ -20,11 +20,17 @@ export function plainName(raw: string): string {
 /** The class letter a name or a class says, "" when it says none. */
 export const classLetter = (s: string): string => /\b(?:CLASS|CL|SER|SERIES)\s+([A-Z])\b/.exec(s.toUpperCase())?.[1] ?? "";
 export type PaperKind = "stock" | "adr" | "fund" | "other";
+/** Never the share itself: notes, warrants, rights, and a unit with a day on it or of a company made to buy another. */
+const DEBT = /%|\b(NOTES?|DEBT|WTS?|WARRANTS?|RIGHTS?|RTS?|DBCV)\b/, DATED = /\d{1,2}\/\d{1,2}\/\d{2,4}/, SHELL = /\b(ACQUISITIONS?|ACQ|ACQUISITI|ACQUI)\b/, PREFERRED = /\b(BOND|PFD|PREFERRED|CONV|PRF)\b/, RECEIPT = /\b(ADR|ADS|DEPOSITARY(?! UNIT)|SPON\w*)\b/;
+/** Funds by a word, by the name of a family that lists only funds, or by a trust of series. */
+const FUNDS = /\b(ETFS?|ETNS?|INDEX|ISHARES|SPDR|PROSHARES|VANGUARD|FUNDS?|FDS?|EXCH(ANGE|NG)?[- ]TRADED|QQQ|GLOBAL X|FLEXSHARES|KRANESHARES|GRANITESHARES|ADVISORSHARES|SSGA|WISDOMTREE TR|SCHWAB STRATEGIC|JANUS DETROIT|DFA INVT|FIDELITY (COVINGTON|MERRIMACK|COMWLTH|WISE)|GRAYSCALE \w+ .*(TR|TRUST|STAKING)|INVESCO (DB|ACTIVELY)|PHYSICAL (GOLD|SILVER|PLATINUM|PALLADIUM)|TIDAL TR(UST)?|TRUST FOR PROFESSIONAL|(ABSOLUTE|STRATEGY) SHS|SER(IES)? (TR|TRU|TRUS|TRUST|PORTFOLIOS)|SERIES PORTFOLIOS)\b|^(CAPITAL (GROUP|GRP)|DIMENSIONAL|ETFIS) /;
+/** What sort of paper a line is, from the name and the class as filed. A partnership's unit and a fund's unit are its share; a fund of bonds or preferred shares is a fund. */
 export function paperKind(name: string, cls: string): PaperKind {
-  const t = `${name} ${cls}`.toUpperCase();
-  if (/\b(NOTE|BOND|DEBT|WTS?|WARRANTS?|RIGHTS?|RTS?|UNITS?|PFD|PREFERRED|CONV|DBCV|PRF)\b/.test(cls.toUpperCase())) return "other";
-  if (/\b(ETF|ETN|INDEX|ISHARES|SPDR|PROSHARES|VANGUARD|FUND|FD|FDS)\b/.test(t)) return "fund";
-  return /\b(ADR|ADS|DEPOSITARY|SPON\w*)\b/.test(cls.toUpperCase()) ? "adr" : "stock";
+  const c = cls.toUpperCase(), t = `${name} ${cls}`.toUpperCase();
+  if (DEBT.test(c) || (/\bUNITS?\b/.test(c) && (DATED.test(c) || SHELL.test(name.toUpperCase())))) return "other";
+  if (FUNDS.test(t)) return "fund";
+  if (RECEIPT.test(c)) return "adr";
+  return PREFERRED.test(c) ? "other" : "stock";
 }
 export type Holding = { s: number; name: string; cls: string; figi: string | null; ref: number | null };
 /** kind: the listing master's code (s stock, a ADR, f fund, ...). close: a stored close of that quarter end, when there is one. */

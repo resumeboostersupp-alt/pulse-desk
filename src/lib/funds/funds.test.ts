@@ -152,6 +152,14 @@ test("tickers: the open identifier, then name and class, a price that must agree
   const lot = nameLot(Array.from({ length: 500 }, (_, s) => ({ s, id: "x", symbol: "x", how: "name" as const }))); assert.equal(lot.length, 200); assert.equal(new Set(lot.map((m) => m.s)).size, 200);
 });
 
+test("what sort of paper a line is: a unit may be a fund's or a partnership's share; notes, warrants, dated units and preferred shares are not the stock", () => {
+  const is = { fund: [["STATE STR SPDR S&P 500 ETF T", "TR UNIT"], ["INVESCO QQQ TR", "UNIT SER 1"], ["CAPITAL GROUP GROWTH ETF", "SHS CREATION UNI"], ["CAPITAL GROUP DIVIDEND VALUE", "SHS CREATION UNI"], ["VANGUARD BD INDEX FDS", "INTERMED TERM BOND"], ["ISHARES TR", "PFD AND INCM SEC"], ["SPDR SERIES TRUST", "BBG CONV SEC ETF"], ["SCHWAB STRATEGIC TR", "US DIVIDEND EQ"], ["J P MORGAN EXCHANGE TRADED F", "EQUITY PREMIUM"], ["T ROWE PRICE EXCHANGE-TRADED", "CAP APPRECIATION"], ["WISDOMTREE TR", "FLOATNG RAT TREA"], ["INNOVATOR ETFS TRUST", "US EQTY BUFR"], ["DFA INVT DIMENSIONS GROUP IN", "US CORE EQT 2"], ["UNITED STS OIL FD LP", "UNITS"], ["EA SERIES TRUST", "MADE UP"], ["GRAYSCALE BITCOIN MINI TR ET", "SHS NEW"]],
+    stock: [["MPLX LP", "COM UNIT REP LTD"], ["BROOKFIELD INFRASTRUCTURE PA", "LP INT UNIT"], ["ICAHN ENTERPRISES LP", "DEPOSITARY UNIT"], ["WISDOMTREE INC", "COM"], ["NORTHERN TR CORP", "COM"], ["VORNADO RLTY TR", "SH BEN INT"], ["INTERCONTINENTAL EXCHANGE IN", "COM"], ["MADE UP CAPITAL GROUP INC", "COM CL A"], ["BED BATH & BEYOND INC", "COM"]],
+    adr: [["ITAU UNIBANCO HLDG S A", "SPON ADR REP PFD"], ["BANCO SANTANDER BRASIL S A", "ADS REP 1 UNIT"], ["FOMENTO ECONOMICO MEXICANO S", "SPON ADR UNITS"]],
+    other: [["BOEING CO", "DEP CONV PFD A"], ["NEXTERA ENERGY INC", "UNIT 11/01/2029"], ["MADE UP ACQUISITION CORP", "UNIT"], ["X", "NOTE 1.5%"], ["X", "*W EXP 01/01/2030 WTS"], ["X", "RIGHT 06/01/2027 RTS"], ["ISHARES TR", "NOTE 2.000% 1/1"]] } as const;
+  for (const [kind, l] of Object.entries(is)) for (const [name, cls] of l) assert.equal(paperKind(name, cls), kind, `${name} ${cls}`);
+});
+
 test("kinds: the rule is a draft that nobody is shown; the bars are the entry's", () => {
   assert.equal(KIND_VERSION, 0); assert.deepEqual(PASSED.kinds, []);
   const f: Features = { name: "MADE UP CAPITAL", stocks: 30, top10: 0.7, options: 0.2, funds: 0, turnover: 0.5, money: 1e9, others: 0 }; assert.equal(kindOf(f), "hedge-fund-like"); assert.equal(shownKind(f), "unclear", "a rule that has not passed names nobody"); assert.equal(kindOf({ ...f, name: "MADE UP TEACHERS RETIREMENT" }), "pension or endowment"); assert.equal(kindOf({ ...f, options: null, turnover: null }), "unclear", "what is not known makes nobody a hedge fund");
