@@ -1,0 +1,2150 @@
+{
+"about": "proof41: counts and days of the open tests on 2 January 2027, from read-only routes of the site. No result of any test was read. ready: answers that are in, never which.",
+"today": "2027-01-02",
+"entries": [
+{
+"id": "2026-12-27-bp9-props-late-news-worth-forward",
+"units": 151,
+"ready": 114,
+"days": 3,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-27-bp8-props-role-questionable-forward",
+"units": 32,
+"ready": 17,
+"days": 3,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-27-src7-weather-more-stations-nbm-forward",
+"units": 231,
+"ready": 198,
+"days": 4,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-27-algo3-clv-leads-weather-forward",
+"units": 7,
+"ready": 7,
+"days": 1,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-27-algo3-clv-leads-props-forward",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-27-algo4-clv-v2-props-last-price-forward",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-23-models8-challengers-forward",
+"part": "pooled",
+"units": 2014,
+"ready": 920,
+"days": 9,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-23-models8-challengers-forward",
+"part": "recalibrated",
+"units": 2014,
+"ready": 920,
+"days": 9,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-23-models8-challengers-forward",
+"part": "btc15",
+"units": 504,
+"ready": 503,
+"days": 11,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-24-weak3-weather-sharpened-forward",
+"units": 329,
+"ready": 329,
+"days": 8,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-24-weak3-props-stat-recalibrated-forward",
+"units": 1409,
+"ready": 365,
+"days": 5,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-24-weak4-weather-observed-today-forward",
+"units": 294,
+"ready": 282,
+"days": 8,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-24-weak4-props-injury-news-forward",
+"units": 12,
+"ready": 11,
+"days": 1,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-24-models1-weather-nws-blend-forward",
+"units": 314,
+"ready": 270,
+"days": 7,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-25-models3-props-injury-late-forward",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-25-models5-props-injury-team-week-forward",
+"units": 101,
+"ready": 100,
+"days": 3,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-26-bp2-props-role-forward",
+"units": 1436,
+"ready": 394,
+"days": 4,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-26-bp3-props-book-forward",
+"units": 186,
+"ready": 127,
+"days": 4,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-26-bp3-props-count-forward",
+"units": 376,
+"ready": 153,
+"days": 4,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-26-bp3-props-book-v2-forward",
+"units": 186,
+"ready": 127,
+"days": 4,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-08-nfl-injury-benefit-forward",
+"units": 166,
+"ready": 1,
+"days": 1,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-25-models2-injury-report-pre-kickoff-read",
+"units": 37,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-28-algo6-props-shape-forward",
+"units": 1059,
+"ready": 16,
+"days": 1,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-28-bp13-props-after-fees-forward",
+"units": 339,
+"ready": 15,
+"days": 1,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-25-src4-sleeper-props-pre-kickoff-forward",
+"units": 31,
+"ready": 31,
+"days": 3,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-27-algo2-learning-rule-forward",
+"part": "Props",
+"units": 1043,
+"ready": 17,
+"days": 1,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-27-algo2-learning-rule-forward",
+"part": "Weather",
+"units": 206,
+"ready": 162,
+"days": 4,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-25-models3-weather-voices-ensemble-forward",
+"units": 210,
+"ready": 204,
+"days": 5,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-26-bp4-weather-settlement-day-forward",
+"units": 26,
+"ready": 26,
+"days": 6,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-27-algo4-conformal-weather-coverage-forward",
+"units": 27,
+"ready": 27,
+"days": 4,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-06-h10-gap-sightings",
+"units": 5350,
+"ready": 5350,
+"days": 29,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-26-bp5-weather-nbm-centre-forward",
+"units": 206,
+"ready": 162,
+"days": 4,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-28-algo6-weather-joint-forward",
+"units": 206,
+"ready": 162,
+"days": 4,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-28-algo5-weather-width-forward",
+"units": 206,
+"ready": 162,
+"days": 4,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-28-algo5-weather-which-model-forward",
+"units": 206,
+"ready": 162,
+"days": 4,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-28-algo9-weather-morning-forward",
+"units": 138,
+"ready": 138,
+"days": 4,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-28-algo9-weather-morning-after-fees-forward",
+"units": 44,
+"ready": 44,
+"days": 4,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-28-bp13-weather-after-fees-forward",
+"units": 191,
+"ready": 151,
+"days": 4,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-24-models2-weather-voices-station-shift-forward",
+"part": "nbm",
+"units": 42,
+"ready": 35,
+"days": 5,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-24-models2-weather-voices-station-shift-forward",
+"part": "hrrr",
+"units": 42,
+"ready": 35,
+"days": 5,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-14-media5-lean-next-move",
+"units": 30,
+"ready": 30,
+"days": 12,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-08-s4-extra-forecasts",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-09-unlock-tomorrow-forecast",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-wx2-weather-marks-source-count",
+"part": "first test",
+"units": 217,
+"ready": 203,
+"days": 29,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-wx2-weather-marks-source-count",
+"part": "second test",
+"units": 42,
+"ready": 35,
+"days": 5,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-14-weather-correction-cli-forward",
+"units": 131,
+"ready": 123,
+"days": 18,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-30-kpm158-coins-own-chance-forward",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-30-algo29-score-buys-nhl-forward",
+"part": "accuracy",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-30-algo29-score-buys-nhl-forward",
+"part": "buys",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-30-algo29-before-start-nhl-forward",
+"part": "accuracy",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-30-algo29-before-start-nhl-forward",
+"part": "buys",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-kpm166-game-lines-forward",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-13-sentiment3-priced-in-forward",
+"units": 13,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-02-live-scorecard-tier-test",
+"units": 48971,
+"ready": 41808,
+"days": 31,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-14-sentiment4-asset-ic",
+"units": 13,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-14-sentiment4-event-study",
+"units": 12,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-08-bet-media-forward",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-09-bet-media-forward-v2",
+"units": 3165,
+"ready": 12,
+"days": 5,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-13-bet-media-forward-v3",
+"units": 102,
+"ready": 2,
+"days": 1,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-14-bet-media-forward-v4",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-14-bet-media-forward-v5",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-14-bet-media-forward-v6",
+"units": 6990,
+"ready": 262,
+"days": 20,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-14-sentiment4-bet-leadlag",
+"units": 40783,
+"ready": 5080,
+"days": 20,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-14-sentiment4-bet-gap",
+"units": 40783,
+"ready": 5080,
+"days": 20,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-14-sentiment4-mood-calibration",
+"units": 40783,
+"ready": 871,
+"days": 20,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-14-media6-entity-features-forward",
+"units": 12491,
+"ready": 4,
+"days": 4,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-21-signals1-indicator-forward",
+"units": 17177,
+"ready": 2,
+"days": 2,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-23-models8-wl-chance-shrunk-forward",
+"units": 9,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-24-weak4-gas-rbob-forward",
+"units": 7,
+"ready": 3,
+"days": 1,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-24-weak4-rain-month-forward",
+"units": 13,
+"ready": 13,
+"days": 1,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-24-weak7-rain-month-normals-forward",
+"units": 12,
+"ready": 5,
+"days": 1,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-crypto-drivers-forward",
+"units": 1597,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-08-s4-nbm-percentiles",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-wx2-weather-afternoon-price-forward",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-wx2-weather-observed-own-forward",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-26-bp4-btc15-exchange-quote-forward",
+"units": 314,
+"ready": 313,
+"days": 8,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-card7-nba-before-start-forward",
+"part": "winner",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-card7-nba-before-start-forward",
+"part": "spread",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-card7-nba-before-start-forward",
+"part": "total",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-kpm159-practice-cards-forward",
+"part": "spread-before",
+"units": 2,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-kpm159-practice-cards-forward",
+"part": "winner-live",
+"units": 1,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-kpm159-practice-cards-forward",
+"part": "total-live",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-kpm159-practice-cards-forward",
+"part": "long-shot",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-kpm157-shown-buys-forward",
+"part": "fair",
+"units": 6,
+"ready": 2,
+"days": 2,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-kpm157-shown-buys-forward",
+"part": "cross",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-kpm157-shown-buys-forward",
+"part": "ladder",
+"units": 9,
+"ready": 2,
+"days": 2,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-kpm157-shown-buys-forward",
+"part": "leans",
+"units": 109,
+"ready": 19,
+"days": 3,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-card5-btc15-after-fees-forward",
+"units": 36,
+"ready": 35,
+"days": 2,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-13-catalysts4-explode-next-forward",
+"units": 27,
+"ready": 26,
+"days": 5,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-21-signals1-best-buys-formula-challenger",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-props-usage-matchup-forward",
+"units": 152,
+"ready": 146,
+"days": 14,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-nfl-role-news-forward",
+"units": 6,
+"ready": 6,
+"days": 2,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-20-media7-pdufa-runup-forward",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-14-m6-commodity-direction-roll-clean-forward",
+"units": 12,
+"ready": 0,
+"days": 2,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-14-catalysts5-calendar-forward",
+"units": 187,
+"ready": 184,
+"days": 16,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-08-explosive4-implied-forward",
+"units": 16,
+"ready": 4,
+"days": 5,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-08-explosive4-forward",
+"part": "stocks",
+"units": 16,
+"ready": 470,
+"days": 5,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-08-explosive4-forward",
+"part": "coins",
+"units": 16,
+"ready": 162,
+"days": 6,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-08-explosive4-forward",
+"part": "futures",
+"units": 16,
+"ready": 131,
+"days": 3,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-drivers-ensemble-forward",
+"units": 17,
+"ready": 1,
+"days": 11,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-drivers-readings-forward",
+"part": "above20",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-drivers-readings-forward",
+"part": "burn",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-drivers-readings-forward",
+"part": "callShare",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-drivers-readings-forward",
+"part": "concern",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-drivers-readings-forward",
+"part": "dilution",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-drivers-readings-forward",
+"part": "dollarVol",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-drivers-readings-forward",
+"part": "estimates",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-drivers-readings-forward",
+"part": "fromHigh",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-drivers-readings-forward",
+"part": "gap",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-drivers-readings-forward",
+"part": "htf",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-drivers-readings-forward",
+"part": "insider",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-drivers-readings-forward",
+"part": "media",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-drivers-readings-forward",
+"part": "notice",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-drivers-readings-forward",
+"part": "offerings",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-drivers-readings-forward",
+"part": "ret20",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-drivers-readings-forward",
+"part": "rsplit",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-drivers-readings-forward",
+"part": "runway",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-drivers-readings-forward",
+"part": "rvol",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-drivers-readings-forward",
+"part": "sectorRel",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-drivers-readings-forward",
+"part": "shares",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-drivers-readings-forward",
+"part": "up5",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-drivers-readings-forward",
+"part": "yoy",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-13-under10-setup-forward",
+"part": "a20",
+"units": 13,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-13-under10-setup-forward",
+"part": "a60",
+"units": 13,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-13-under10-setup-forward",
+"part": "b20",
+"units": 13,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-12-explosive-top10-forward",
+"units": 13,
+"ready": 2,
+"days": 2,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-13-explosive-fuel-spark-forward",
+"units": 8,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-14-filings-d1-forward",
+"part": "similarity",
+"units": 2822,
+"ready": 0,
+"days": 1,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-14-filings-d1-forward",
+"part": "flags",
+"units": 3,
+"ready": 0,
+"days": 2,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-14-filings-d1-forward",
+"part": "guidance",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-14-filings-d1-forward",
+"part": "figures",
+"units": 4093,
+"ready": 0,
+"days": 1,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-news-press-events-forward",
+"part": "contract",
+"units": 13,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-news-press-events-forward",
+"part": "fda",
+"units": 6,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-news-press-events-forward",
+"part": "offering",
+"units": 27,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-07-explosive-direction-commodity-forward",
+"units": 17,
+"ready": 28,
+"days": 7,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-06-explosive-h2-dtc-catalyst-rvol-forward",
+"units": 1800,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-06-explosive-h3-otm-calls-forward",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-06-explosive-h4-dealer-delta-forward",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-06-explosive-h5-gap-rvol-5min-forward",
+"units": 10,
+"ready": 2,
+"days": 5,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-14-m9-sw2-ensemble-vol-companion",
+"units": 10,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-25-src2-cflmi-unemployment-chance-forward",
+"units": 24,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-card13-weather-high-forward",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-wx1-weather-high-source-forward",
+"units": 14,
+"ready": 3,
+"days": 1,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-card1-coin-cards-forward",
+"part": "coin-day",
+"units": 4,
+"ready": 2,
+"days": 1,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-card1-coin-cards-forward",
+"part": "coin-long-shot",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-card13-weather-cards-forward",
+"part": "wx-long-shot",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2027-01-01-kpm193-own-chance-share-real",
+"part": "weather-board",
+"units": 7,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2027-01-01-kpm193-own-chance-share-real",
+"part": "weather-morning",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2027-01-01-kpm193-own-chance-share-real",
+"part": "weather-evening",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2027-01-01-kpm193-own-chance-share-real",
+"part": "weather-evening-twc",
+"units": 7,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2027-01-01-kpm193-own-chance-share-real",
+"part": "coins",
+"units": 3,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2027-01-01-kpm193-own-chance-share-real",
+"part": "props",
+"units": 15,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2027-01-01-kpm193-own-chance-share-real",
+"part": "hockey",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2027-01-01-kpm193-own-chance-share-real",
+"part": "nba",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-30-earn-filings-readings-forward-right-clock",
+"part": "similarity",
+"units": 2822,
+"ready": 0,
+"days": 1,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-30-earn-filings-readings-forward-right-clock",
+"part": "flags",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-30-earn-filings-readings-forward-right-clock",
+"part": "guidance",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-30-earn-filings-readings-forward-right-clock",
+"part": "figures",
+"units": 4093,
+"ready": 0,
+"days": 1,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-30-algo29-score-buys-nfl-forward",
+"part": "accuracy",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-30-algo29-score-buys-nfl-forward",
+"part": "buys",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-30-algo29-before-start-nfl-forward",
+"part": "accuracy",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-30-algo29-before-start-nfl-forward",
+"part": "buys",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-06-explosive-h8-crypto-flush-forward",
+"units": 52,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-card7-nba-cards-forward",
+"part": "nba-winner",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-card7-nba-cards-forward",
+"part": "nba-spread",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-card7-nba-cards-forward",
+"part": "nba-total",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-card7-nba-cards-forward",
+"part": "nba-long-shot",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-card2-line-cards-forward",
+"part": "line-winner",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-card2-line-cards-forward",
+"part": "line-long-shot",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-card10-mlb-before-start-forward",
+"part": "winner",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-card10-mlb-before-start-forward",
+"part": "spread",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-card10-mlb-before-start-forward",
+"part": "total",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-card8-nfl-before-start-forward",
+"part": "winner",
+"units": 1,
+"ready": 1,
+"days": 1,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-card8-nfl-before-start-forward",
+"part": "spread",
+"units": 1,
+"ready": 1,
+"days": 1,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-31-card8-nfl-before-start-forward",
+"part": "total",
+"units": 1,
+"ready": 1,
+"days": 1,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-26-models9-gtemp-ytd-forward",
+"units": 1,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-27-models10-gtemp-rule-line-forward",
+"units": 1,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-01-cheap-yes-forward",
+"part": "kalshi",
+"units": 45044,
+"ready": 39033,
+"days": 31,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-01-cheap-yes-forward",
+"part": "polymarket",
+"units": 8308,
+"ready": 6754,
+"days": 31,
+"first": null,
+"last": null,
+"from": "mode=looks&dry=1, 13:36 UTC"
+},
+{
+"id": "2026-12-12-m5-btc15-forward",
+"units": 1037,
+"ready": 1036,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-13-m5-conformal-assets-forward",
+"units": 424,
+"ready": 142,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-07-after-hours-forward",
+"units": 92,
+"ready": 87,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-07-buying-windows-forward",
+"units": 383,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-07-buying-windows-tiers-forward",
+"units": 383,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-12-m5-chance-table-forward",
+"units": 11,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-12-m5-conformal-stocks-forward",
+"units": 4,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-06-explosive-board-forward",
+"units": 18,
+"ready": 11,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-08-explosive-board-forward-v2",
+"units": 17,
+"ready": 11,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-08-squeeze-v3-forward",
+"units": 17,
+"ready": 5,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-13-m5-vol-forward-pages",
+"units": 80,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-12-confluence-forward",
+"units": 14,
+"ready": 3,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-14-explosive-closes-only",
+"units": 13,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-07-squeeze-watch-forward",
+"units": 18,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-07-squeeze-v2-forward",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-14-signals1-indicator-rule-forward",
+"units": 13,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-20-screener2-wide-indicator-forward",
+"units": 9,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-20-screener3-opportunities-forward",
+"units": 9,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-14-learn1-wl-model-forward",
+"units": 13,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-13-m5-drawer-horizons-forward",
+"units": 4,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-07-explosive-v2-forward",
+"units": 5,
+"ready": 4,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-08-sw2-ensemble-forward",
+"units": 14,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-22-ratings4-buy-challengers-forward",
+"units": 7,
+"ready": 7,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-08-coverage-spike-forward",
+"units": 23,
+"ready": 13,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-12-sw2-ensemble-forward-v2",
+"units": 11,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-02-exploder-score-forward",
+"units": 6,
+"ready": 1,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-06-sentiment-agreement-forward",
+"units": 19,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-21-screener4-best-buys-forward",
+"units": 9,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-12-m5-shown-ranges-forward",
+"units": 79,
+"ready": 21,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-07-headline-tone-v2-forward",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-07-attention-accel-forward",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-08-revgrowth-forward",
+"units": 480,
+"ready": 25,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-22-ratings5-insider-cluster-forward",
+"units": 11,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-07-unusual-clusters-forward",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-07-options-ivrank-forward",
+"units": 1,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": "2026-12-08",
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-07-options-skew-forward",
+"units": 1,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": "2026-12-08",
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-07-big-calls-forward",
+"units": 17,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": "2026-12-08",
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-08-swing-setups-forward",
+"units": 18,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-12-congress-lean-forward",
+"units": 3,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-20-learn2-laggard-forward",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-13-m5-stage-b-forward",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo10-calendar, 13:36 UTC; units from its pace a day"
+},
+{
+"id": "2026-12-27-buys1-strict-buy-forward",
+"units": 0,
+"ready": null,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=pick-counts, 13:38 UTC: the strict record itself"
+},
+{
+"id": "2026-12-14-value1-value-score-forward",
+"units": 1,
+"ready": null,
+"days": 1,
+"first": "2026-12-14",
+"last": "2026-12-31",
+"from": "mode=pick-counts, 13:38 UTC: lists"
+},
+{
+"id": "2026-12-08-picks-movers-forward",
+"units": 13,
+"ready": null,
+"days": 13,
+"first": "2026-12-14",
+"last": "2026-12-31",
+"from": "mode=pick-counts, 13:38 UTC: lists"
+},
+{
+"id": "2026-12-02-cheap-growth-forward",
+"units": 187,
+"ready": null,
+"days": 21,
+"first": "2026-12-02",
+"last": "2026-12-31",
+"from": "mode=pick-counts, 13:38 UTC: different stocks named, all sessions"
+},
+{
+"id": "2026-12-08-picks-stocks-monthly-forward",
+"units": 1,
+"ready": null,
+"days": 1,
+"first": "2026-12-08",
+"last": "2026-12-31",
+"from": "mode=pick-counts, 13:38 UTC: lists"
+},
+{
+"id": "2026-12-28-buys7-ten-fastest-forward-60",
+"units": 1,
+"ready": null,
+"days": 1,
+"first": "2026-12-28",
+"last": "2026-12-28",
+"from": "mode=pick-counts, 13:38 UTC: lists"
+},
+{
+"id": "2026-12-28-buys7-ten-fastest-forward-120",
+"units": 1,
+"ready": null,
+"days": 1,
+"first": "2026-12-28",
+"last": "2026-12-28",
+"from": "mode=pick-counts, 13:38 UTC: lists"
+},
+{
+"id": "2026-12-28-buys13-steady-buy-forward",
+"units": 0,
+"ready": null,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=pick-counts, 13:38 UTC: lists"
+}
+]
+}
