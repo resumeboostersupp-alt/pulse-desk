@@ -9,7 +9,8 @@
 "days": 3,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-27-bp8-props-role-questionable-forward",
@@ -18,7 +19,8 @@
 "days": 3,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-27-src7-weather-more-stations-nbm-forward",
@@ -27,7 +29,8 @@
 "days": 4,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-27-algo3-clv-leads-weather-forward",
@@ -36,7 +39,8 @@
 "days": 1,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-27-algo3-clv-leads-props-forward",
@@ -45,7 +49,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-27-algo4-clv-v2-props-last-price-forward",
@@ -54,7 +59,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-23-models8-challengers-forward",
@@ -64,7 +70,8 @@
 "days": 9,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-23-models8-challengers-forward",
@@ -74,7 +81,8 @@
 "days": 9,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-23-models8-challengers-forward",
@@ -84,7 +92,8 @@
 "days": 11,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-24-weak3-weather-sharpened-forward",
@@ -93,7 +102,8 @@
 "days": 8,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-24-weak3-props-stat-recalibrated-forward",
@@ -102,7 +112,8 @@
 "days": 5,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-24-weak4-weather-observed-today-forward",
@@ -111,7 +122,8 @@
 "days": 8,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-24-weak4-props-injury-news-forward",
@@ -120,7 +132,8 @@
 "days": 1,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-24-models1-weather-nws-blend-forward",
@@ -129,7 +142,8 @@
 "days": 7,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-25-models3-props-injury-late-forward",
@@ -138,7 +152,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-25-models5-props-injury-team-week-forward",
@@ -147,7 +162,8 @@
 "days": 3,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-26-bp2-props-role-forward",
@@ -156,7 +172,8 @@
 "days": 4,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-26-bp3-props-book-forward",
@@ -165,7 +182,8 @@
 "days": 4,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-26-bp3-props-count-forward",
@@ -174,7 +192,8 @@
 "days": 4,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-26-bp3-props-book-v2-forward",
@@ -183,7 +202,8 @@
 "days": 4,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-08-nfl-injury-benefit-forward",
@@ -192,7 +212,8 @@
 "days": 1,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-25-models2-injury-report-pre-kickoff-read",
@@ -201,7 +222,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-28-algo6-props-shape-forward",
@@ -210,7 +232,8 @@
 "days": 1,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-28-bp13-props-after-fees-forward",
@@ -219,7 +242,8 @@
 "days": 1,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-25-src4-sleeper-props-pre-kickoff-forward",
@@ -228,7 +252,8 @@
 "days": 3,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-27-algo2-learning-rule-forward",
@@ -238,7 +263,8 @@
 "days": 1,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-27-algo2-learning-rule-forward",
@@ -248,7 +274,8 @@
 "days": 4,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-25-models3-weather-voices-ensemble-forward",
@@ -257,7 +284,8 @@
 "days": 5,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-26-bp4-weather-settlement-day-forward",
@@ -266,7 +294,8 @@
 "days": 6,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-27-algo4-conformal-weather-coverage-forward",
@@ -275,7 +304,8 @@
 "days": 4,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-06-h10-gap-sightings",
@@ -284,7 +314,8 @@
 "days": 29,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-26-bp5-weather-nbm-centre-forward",
@@ -293,7 +324,8 @@
 "days": 4,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-28-algo6-weather-joint-forward",
@@ -302,7 +334,8 @@
 "days": 4,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-28-algo5-weather-width-forward",
@@ -311,7 +344,8 @@
 "days": 4,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-28-algo5-weather-which-model-forward",
@@ -320,7 +354,8 @@
 "days": 4,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-28-algo9-weather-morning-forward",
@@ -329,7 +364,8 @@
 "days": 4,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-28-algo9-weather-morning-after-fees-forward",
@@ -338,7 +374,8 @@
 "days": 4,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-28-bp13-weather-after-fees-forward",
@@ -347,7 +384,8 @@
 "days": 4,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-24-models2-weather-voices-station-shift-forward",
@@ -357,7 +395,8 @@
 "days": 5,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-24-models2-weather-voices-station-shift-forward",
@@ -367,7 +406,8 @@
 "days": 5,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-14-media5-lean-next-move",
@@ -376,7 +416,8 @@
 "days": 12,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-08-s4-extra-forecasts",
@@ -385,7 +426,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-09-unlock-tomorrow-forecast",
@@ -394,7 +436,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-wx2-weather-marks-source-count",
@@ -404,7 +447,8 @@
 "days": 29,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-wx2-weather-marks-source-count",
@@ -414,7 +458,8 @@
 "days": 5,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-14-weather-correction-cli-forward",
@@ -423,65 +468,8 @@
 "days": 18,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
-},
-{
-"id": "2026-12-30-kpm158-coins-own-chance-forward",
-"units": 0,
-"ready": 0,
-"days": 0,
-"first": null,
-"last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
-},
-{
-"id": "2026-12-30-algo29-score-buys-nhl-forward",
-"part": "accuracy",
-"units": 0,
-"ready": 0,
-"days": 0,
-"first": null,
-"last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
-},
-{
-"id": "2026-12-30-algo29-score-buys-nhl-forward",
-"part": "buys",
-"units": 0,
-"ready": 0,
-"days": 0,
-"first": null,
-"last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
-},
-{
-"id": "2026-12-30-algo29-before-start-nhl-forward",
-"part": "accuracy",
-"units": 0,
-"ready": 0,
-"days": 0,
-"first": null,
-"last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
-},
-{
-"id": "2026-12-30-algo29-before-start-nhl-forward",
-"part": "buys",
-"units": 0,
-"ready": 0,
-"days": 0,
-"first": null,
-"last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
-},
-{
-"id": "2026-12-31-kpm166-game-lines-forward",
-"units": 0,
-"ready": 0,
-"days": 0,
-"first": null,
-"last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-13-sentiment3-priced-in-forward",
@@ -490,7 +478,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-02-live-scorecard-tier-test",
@@ -499,7 +488,8 @@
 "days": 31,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-14-sentiment4-asset-ic",
@@ -508,7 +498,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-14-sentiment4-event-study",
@@ -517,7 +508,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-08-bet-media-forward",
@@ -526,7 +518,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-09-bet-media-forward-v2",
@@ -535,7 +528,8 @@
 "days": 5,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-13-bet-media-forward-v3",
@@ -544,7 +538,8 @@
 "days": 1,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-14-bet-media-forward-v4",
@@ -553,7 +548,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-14-bet-media-forward-v5",
@@ -562,7 +558,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-14-bet-media-forward-v6",
@@ -571,7 +568,8 @@
 "days": 20,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-14-sentiment4-bet-leadlag",
@@ -580,7 +578,8 @@
 "days": 20,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-14-sentiment4-bet-gap",
@@ -589,7 +588,8 @@
 "days": 20,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-14-sentiment4-mood-calibration",
@@ -598,7 +598,8 @@
 "days": 20,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-14-media6-entity-features-forward",
@@ -607,7 +608,8 @@
 "days": 4,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-21-signals1-indicator-forward",
@@ -616,7 +618,8 @@
 "days": 2,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-23-models8-wl-chance-shrunk-forward",
@@ -625,7 +628,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-24-weak4-gas-rbob-forward",
@@ -634,7 +638,8 @@
 "days": 1,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-24-weak4-rain-month-forward",
@@ -643,7 +648,8 @@
 "days": 1,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-24-weak7-rain-month-normals-forward",
@@ -652,7 +658,8 @@
 "days": 1,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-crypto-drivers-forward",
@@ -661,7 +668,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-08-s4-nbm-percentiles",
@@ -670,7 +678,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-wx2-weather-afternoon-price-forward",
@@ -679,7 +688,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-wx2-weather-observed-own-forward",
@@ -688,7 +698,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-26-bp4-btc15-exchange-quote-forward",
@@ -697,7 +708,8 @@
 "days": 8,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-card7-nba-before-start-forward",
@@ -707,7 +719,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-card7-nba-before-start-forward",
@@ -717,7 +730,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-card7-nba-before-start-forward",
@@ -727,7 +741,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-kpm159-practice-cards-forward",
@@ -737,7 +752,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-kpm159-practice-cards-forward",
@@ -747,7 +763,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-kpm159-practice-cards-forward",
@@ -757,7 +774,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-kpm159-practice-cards-forward",
@@ -767,7 +785,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-kpm157-shown-buys-forward",
@@ -777,7 +796,8 @@
 "days": 2,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-kpm157-shown-buys-forward",
@@ -787,7 +807,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-kpm157-shown-buys-forward",
@@ -797,7 +818,8 @@
 "days": 2,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-kpm157-shown-buys-forward",
@@ -807,7 +829,8 @@
 "days": 3,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-card5-btc15-after-fees-forward",
@@ -816,7 +839,8 @@
 "days": 2,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-13-catalysts4-explode-next-forward",
@@ -825,7 +849,8 @@
 "days": 5,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-21-signals1-best-buys-formula-challenger",
@@ -834,7 +859,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-props-usage-matchup-forward",
@@ -843,7 +869,8 @@
 "days": 14,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-nfl-role-news-forward",
@@ -852,7 +879,8 @@
 "days": 2,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-20-media7-pdufa-runup-forward",
@@ -861,7 +889,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-14-m6-commodity-direction-roll-clean-forward",
@@ -870,7 +899,8 @@
 "days": 2,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-14-catalysts5-calendar-forward",
@@ -879,7 +909,8 @@
 "days": 16,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-08-explosive4-implied-forward",
@@ -888,7 +919,8 @@
 "days": 5,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-08-explosive4-forward",
@@ -898,7 +930,8 @@
 "days": 5,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-08-explosive4-forward",
@@ -908,7 +941,8 @@
 "days": 6,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-08-explosive4-forward",
@@ -918,7 +952,8 @@
 "days": 3,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-drivers-ensemble-forward",
@@ -927,7 +962,8 @@
 "days": 11,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-drivers-readings-forward",
@@ -937,7 +973,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-drivers-readings-forward",
@@ -947,7 +984,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-drivers-readings-forward",
@@ -957,7 +995,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-drivers-readings-forward",
@@ -967,7 +1006,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-drivers-readings-forward",
@@ -977,7 +1017,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-drivers-readings-forward",
@@ -987,7 +1028,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-drivers-readings-forward",
@@ -997,7 +1039,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-drivers-readings-forward",
@@ -1007,7 +1050,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-drivers-readings-forward",
@@ -1017,7 +1061,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-drivers-readings-forward",
@@ -1027,7 +1072,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-drivers-readings-forward",
@@ -1037,7 +1083,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-drivers-readings-forward",
@@ -1047,7 +1094,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-drivers-readings-forward",
@@ -1057,7 +1105,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-drivers-readings-forward",
@@ -1067,7 +1116,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-drivers-readings-forward",
@@ -1077,7 +1127,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-drivers-readings-forward",
@@ -1087,7 +1138,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-drivers-readings-forward",
@@ -1097,7 +1149,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-drivers-readings-forward",
@@ -1107,7 +1160,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-drivers-readings-forward",
@@ -1117,7 +1171,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-drivers-readings-forward",
@@ -1127,7 +1182,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-drivers-readings-forward",
@@ -1137,7 +1193,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-drivers-readings-forward",
@@ -1147,7 +1204,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-13-under10-setup-forward",
@@ -1157,7 +1215,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-13-under10-setup-forward",
@@ -1167,7 +1226,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-13-under10-setup-forward",
@@ -1177,7 +1237,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-12-explosive-top10-forward",
@@ -1186,7 +1247,8 @@
 "days": 2,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-13-explosive-fuel-spark-forward",
@@ -1195,7 +1257,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-14-filings-d1-forward",
@@ -1205,7 +1268,8 @@
 "days": 1,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-14-filings-d1-forward",
@@ -1215,7 +1279,8 @@
 "days": 2,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-14-filings-d1-forward",
@@ -1225,7 +1290,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-14-filings-d1-forward",
@@ -1235,7 +1301,8 @@
 "days": 1,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-news-press-events-forward",
@@ -1245,7 +1312,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-news-press-events-forward",
@@ -1255,7 +1323,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-news-press-events-forward",
@@ -1265,7 +1334,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-07-explosive-direction-commodity-forward",
@@ -1274,7 +1344,8 @@
 "days": 7,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-06-explosive-h2-dtc-catalyst-rvol-forward",
@@ -1283,7 +1354,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-06-explosive-h3-otm-calls-forward",
@@ -1292,7 +1364,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-06-explosive-h4-dealer-delta-forward",
@@ -1301,7 +1374,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-06-explosive-h5-gap-rvol-5min-forward",
@@ -1310,7 +1384,8 @@
 "days": 5,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-14-m9-sw2-ensemble-vol-companion",
@@ -1319,7 +1394,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-25-src2-cflmi-unemployment-chance-forward",
@@ -1328,7 +1404,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-card13-weather-high-forward",
@@ -1337,7 +1414,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-wx1-weather-high-source-forward",
@@ -1346,7 +1424,8 @@
 "days": 1,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-card1-coin-cards-forward",
@@ -1356,7 +1435,8 @@
 "days": 1,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-card1-coin-cards-forward",
@@ -1366,7 +1446,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-card13-weather-cards-forward",
@@ -1376,7 +1457,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2027-01-01-kpm193-own-chance-share-real",
@@ -1386,7 +1468,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2027-01-01-kpm193-own-chance-share-real",
@@ -1396,7 +1479,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2027-01-01-kpm193-own-chance-share-real",
@@ -1406,7 +1490,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2027-01-01-kpm193-own-chance-share-real",
@@ -1416,7 +1501,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2027-01-01-kpm193-own-chance-share-real",
@@ -1426,7 +1512,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2027-01-01-kpm193-own-chance-share-real",
@@ -1436,7 +1523,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2027-01-01-kpm193-own-chance-share-real",
@@ -1446,7 +1534,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2027-01-01-kpm193-own-chance-share-real",
@@ -1456,7 +1545,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-30-earn-filings-readings-forward-right-clock",
@@ -1466,7 +1556,8 @@
 "days": 1,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-30-earn-filings-readings-forward-right-clock",
@@ -1476,7 +1567,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-30-earn-filings-readings-forward-right-clock",
@@ -1486,7 +1578,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-30-earn-filings-readings-forward-right-clock",
@@ -1496,47 +1589,8 @@
 "days": 1,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
-},
-{
-"id": "2026-12-30-algo29-score-buys-nfl-forward",
-"part": "accuracy",
-"units": 0,
-"ready": 0,
-"days": 0,
-"first": null,
-"last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
-},
-{
-"id": "2026-12-30-algo29-score-buys-nfl-forward",
-"part": "buys",
-"units": 0,
-"ready": 0,
-"days": 0,
-"first": null,
-"last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
-},
-{
-"id": "2026-12-30-algo29-before-start-nfl-forward",
-"part": "accuracy",
-"units": 0,
-"ready": 0,
-"days": 0,
-"first": null,
-"last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
-},
-{
-"id": "2026-12-30-algo29-before-start-nfl-forward",
-"part": "buys",
-"units": 0,
-"ready": 0,
-"days": 0,
-"first": null,
-"last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-06-explosive-h8-crypto-flush-forward",
@@ -1545,7 +1599,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-card7-nba-cards-forward",
@@ -1555,7 +1610,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-card7-nba-cards-forward",
@@ -1565,7 +1621,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-card7-nba-cards-forward",
@@ -1575,7 +1632,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-card7-nba-cards-forward",
@@ -1585,7 +1643,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-card2-line-cards-forward",
@@ -1595,7 +1654,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-card2-line-cards-forward",
@@ -1605,7 +1665,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-card10-mlb-before-start-forward",
@@ -1615,7 +1676,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-card10-mlb-before-start-forward",
@@ -1625,7 +1687,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-card10-mlb-before-start-forward",
@@ -1635,7 +1698,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-card8-nfl-before-start-forward",
@@ -1645,7 +1709,8 @@
 "days": 1,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-card8-nfl-before-start-forward",
@@ -1655,7 +1720,8 @@
 "days": 1,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-31-card8-nfl-before-start-forward",
@@ -1665,7 +1731,8 @@
 "days": 1,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-26-models9-gtemp-ytd-forward",
@@ -1674,7 +1741,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-27-models10-gtemp-rule-line-forward",
@@ -1683,7 +1751,8 @@
 "days": 0,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-01-cheap-yes-forward",
@@ -1693,7 +1762,8 @@
 "days": 31,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-01-cheap-yes-forward",
@@ -1703,7 +1773,8 @@
 "days": 31,
 "first": null,
 "last": null,
-"from": "mode=looks&dry=1, 13:36 UTC"
+"from": "mode=looks&dry=1, 13:36 UTC",
+"inLooks": true
 },
 {
 "id": "2026-12-12-m5-btc15-forward",
@@ -2145,6 +2216,75 @@
 "first": null,
 "last": null,
 "from": "mode=pick-counts, 13:38 UTC: lists"
+},
+{
+"id": "2026-12-30-kpm158-coins-own-chance-forward",
+"units": 16,
+"ready": null,
+"days": 2,
+"first": "2026-12-31",
+"last": "2027-01-02",
+"from": "mode=kpm158-status, 14:00 UTC: flags",
+"inLooks": true
+},
+{
+"id": "2026-12-31-kpm166-game-lines-forward",
+"units": 89,
+"ready": 0,
+"days": 3,
+"first": "2026-12-31",
+"last": "2027-01-02",
+"from": "mode=kpm166-status, 14:00 UTC: questions; ready: flags",
+"inLooks": true
+},
+{
+"id": "2026-12-30-algo29-score-buys-nhl-forward",
+"units": 13,
+"ready": null,
+"days": 2,
+"first": "2026-12-31",
+"last": "2027-01-02",
+"from": "mode=algo29-status, 14:00 UTC: BUY rows",
+"inLooks": true
+},
+{
+"id": "2026-12-30-algo29-before-start-nhl-forward",
+"units": 4,
+"ready": null,
+"days": 2,
+"first": "2026-12-31",
+"last": "2027-01-02",
+"from": "mode=algo29-status, 14:00 UTC: BUY rows",
+"inLooks": true
+},
+{
+"id": "2026-12-30-algo29-score-buys-nfl-forward",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo29-status, 14:00 UTC: one game so far, no row during it",
+"inLooks": true
+},
+{
+"id": "2026-12-30-algo29-before-start-nfl-forward",
+"units": 0,
+"ready": 0,
+"days": 0,
+"first": null,
+"last": null,
+"from": "mode=algo29-status, 14:00 UTC: one game so far, no BUY",
+"inLooks": true
+},
+{
+"id": "2026-12-08-late-favourite-drift-forward",
+"units": 1032,
+"ready": null,
+"days": 0,
+"first": "2026-12-08",
+"last": "2027-01-02",
+"from": "mode=algo26-starts, 14:02 UTC: rows"
 }
 ]
 }

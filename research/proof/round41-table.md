@@ -6,15 +6,15 @@ Made by `scripts/proof41-table.mjs` from the register, the code and counts only.
 
 | Kind | will answer | only a large effect | cannot answer by its day | does not collect | double of another | no judge | not counted | All |
 |---|---|---|---|---|---|---|---|---|
-| bet | 7 | 1 | 0 | 3 | 2 | 2 | 29 | 44 |
-| coin | 0 | 7 | 1 | 0 | 0 | 2 | 3 | 13 |
+| bet | 7 | 2 | 0 | 3 | 2 | 2 | 28 | 44 |
+| coin | 0 | 8 | 1 | 0 | 0 | 2 | 2 | 13 |
 | commodity | 0 | 3 | 0 | 0 | 0 | 1 | 4 | 8 |
 | fund or currency | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 | options | 0 | 1 | 0 | 6 | 0 | 5 | 3 | 15 |
-| sports | 1 | 16 | 3 | 0 | 4 | 6 | 10 | 40 |
+| sports | 1 | 18 | 4 | 0 | 4 | 6 | 7 | 40 |
 | stock | 9 | 45 | 5 | 2 | 2 | 14 | 10 | 87 |
 | weather | 3 | 22 | 2 | 2 | 1 | 1 | 3 | 34 |
-| all | 20 | 96 | 11 | 13 | 9 | 31 | 62 | 242 |
+| all | 20 | 100 | 12 | 13 | 9 | 31 | 57 | 242 |
 
 ## The 242 questions, by look day
 
@@ -65,10 +65,10 @@ Made by `scripts/proof41-table.mjs` from the register, the code and counts only.
 | 2026-12-28-algo9-weather-morning-forward | Is our morning Weather chance better than our day-before one? | weather | 2027-03-31, 2027-06-30 | 138 | 1500 on 45 days | 5078 | 0.33 of a day's scatter | yes |  | only a large effect (young) |
 | 2026-12-28-bp13-weather-after-fees-forward | Does acting on our Weather chance make money after fees? | weather | 2027-03-31, 2027-12-31 | 191 (151 ready) | 300 | 14058 | 3.9 cents a $1 share | yes |  | will answer (young) |
 | 2026-12-14-weather-correction-cli-forward | Is the corrected weather chance better live than the uncorrected one? | weather | 2027-04-07 | 131 (123 ready) | 300 on 45 days | 786 | 0.27 of a day's scatter | yes |  | only a large effect |
-| 2026-12-30-kpm158-coins-own-chance-forward | Does our own chance on coin bets pay? | coin | 2027-04-20, 2027-12-31 | 0 | 200 on 60 days | ? |  | yes |  | not counted |
-| 2026-12-30-algo29-before-start-nhl-forward | Does our own chance before an NHL game pay? | sports | 2027-05-01 | 0 | 200 on 20 days | ? |  | yes |  | not counted |
-| 2026-12-30-algo29-score-buys-nhl-forward | Does our own chance during an NHL game pay? | sports | 2027-05-01 | 0 | 200 on 20 days | ? |  | yes |  | not counted |
-| 2026-12-31-kpm166-game-lines-forward | Does following fresh bookmakers' odds pay after the fee? | sports | 2027-05-15, 2027-12-31 | 0 | 150 on 60 days | ? |  | yes |  | not counted |
+| 2026-12-30-kpm158-coins-own-chance-forward | Does our own chance on coin bets pay? | coin | 2027-04-20, 2027-12-31 | 16 | 200 on 60 days | 2920 | 11.1 cents a $1 share | yes |  | only a large effect (young) |
+| 2026-12-30-algo29-before-start-nhl-forward | Does our own chance before an NHL game pay? | sports | 2027-05-01 | 4 | 100 on 20 days | 242 | 10.6 cents a $1 share | yes |  | only a large effect (young) |
+| 2026-12-30-algo29-score-buys-nhl-forward | Does our own chance during an NHL game pay? | sports | 2027-05-01 | 13 | 100 on 20 days | 787 | 7.0 cents a $1 share | yes |  | only a large effect (young) |
+| 2026-12-31-kpm166-game-lines-forward | Does following fresh bookmakers' odds pay after the fee? | sports | 2027-05-15, 2027-12-31 | 0 | 150 on 60 days | 0 (calendar) |  | yes |  | cannot answer by its day |
 | 2026-12-06-cross-venue-lead-lag | Does one exchange's price move before the other's? | bet | 2027-06-30 | not counted | 2000 | ? |  | yes |  | not counted |
 | 2026-12-06-large-trade-imbalance | Does following a rush of large trades pay after the spread and fees? | bet | 2027-06-30 | not counted | 200 | ? |  | yes |  | not counted |
 | 2026-12-06-paper-market-making | Would a small resting order at the best price earn money after fees? | bet | 2027-06-30 | not counted | 300 | ? |  | yes |  | not counted |
@@ -80,7 +80,7 @@ Made by `scripts/proof41-table.mjs` from the register, the code and counts only.
 | 2026-12-08-bm-flags-sports-forward | Do bets where bookmakers disagree with the price pay after fees? | sports | 2027-06-30 | not counted | 300 on 120 days | ? |  | yes |  | not counted |
 | 2026-12-08-bm-flags-weather-forward | Do weather bets our reference favours pay after fees? | weather | 2027-06-30 | not counted | 300 on 120 days | ? |  | yes |  | not counted |
 | 2026-12-08-favourite-longshot-bands-forward | In any price band and topic, does buying at the asking price pay after fees? | bet | 2027-06-30 | not counted | 120 | ? |  | yes |  | not counted |
-| 2026-12-08-late-favourite-drift-forward | Does the favourite's price drift up in the last day by more than the cost? | bet | 2027-06-30 | not counted | 600 | ? |  | yes |  | not counted |
+| 2026-12-08-late-favourite-drift-forward | Does the favourite's price drift up in the last day by more than the cost? | bet | 2027-06-30 | 1032 | 600 | 8421 | 5.2 cents a $1 share | yes |  | only a large effect |
 | 2026-12-08-picks-bets-forward | Do each day's top bets on the page make money after fees? | bet | 2027-06-30 | not counted | 200 on 80 days | ? |  | yes |  | not counted |
 | 2026-12-08-s4-nbm-percentiles | Does the Weather Service blend's own range beat a plain curve? | weather | 2027-06-30 | 0 | 600 | 0 (calendar) |  | yes |  | cannot answer by its day |
 | 2026-12-09-bet-media-forward-v2 | Do headlines about a bet say something its price does not (second version)? | bet | 2027-06-30 | 12 | 200 | 102 | 14.1 cents a $1 share | yes | 12-14-bet-media-forward-v6 | double of another |

@@ -4,7 +4,7 @@
 // Writes research/proof/round41-table.json and research/proof/round41-table.md.
 import fs from "node:fs";
 import { LINES, RECORDS, isStudy } from "../src/lib/proof41/asks.ts";
-import { SORTS, ASIDE, UNKNOWN, sortOf } from "../src/lib/proof41/rule.ts";
+import { SORTS, ASIDE, UNKNOWN, smallest, sortOf } from "../src/lib/proof41/rule.ts";
 import { seasonDays } from "../src/lib/proof41/season.ts";
 const { verdictFor, verdictState } = await import("../src/lib/test-ledger.ts");
 const { looksOf } = await import("../src/lib/algo10/calendar.ts");
@@ -19,7 +19,7 @@ const more = process.argv[2] ? JSON.parse(fs.readFileSync(process.argv[2], "utf8
 const had = new Set(saved.entries.map((e) => e.id));
 const counts = [...saved.entries, ...more.filter((e) => !had.has(e.id)).map((e) => ({ ...e, from: "mode=open-tests-counts" }))];
 const DAY = 86_400_000, gap = (a, b) => (Date.parse(b) - Date.parse(a)) / DAY, plus = (d, n) => new Date(Date.parse(d) + n * DAY).toISOString().slice(0, 10);
-const lookRoute = new Set(saved.entries.filter((e) => e.from.startsWith("mode=looks")).map((e) => e.id));
+const lookRoute = new Set(saved.entries.filter((e) => e.inLooks).map((e) => e.id));
 const shown = new Set(read("../research/tests/shown-claims.json").claims.flatMap((c) => c.entries));
 // A supplier's name in an id is left out; the rest of the id finds the entry.
 const nameOf = (id) => id.replace(/^(2026-12-09)-.*?-(explosive4-bars-survivor-audit|rule-sweep-sample)$/, "$1-...-$2");
@@ -64,10 +64,14 @@ for (const e of register) {
   const why = notJudged.find(([, ids]) => ids.includes(e.id))?.[0] ?? null;
   const silent = count?.units && count.last && gap(count.last, today) > (line.quiet ?? 10);
   const r = sortOf({ double: line.double, judge, since, by: end, needs: line.needs, needsDays: line.needsDays, quiet: line.quiet, notYet: line.notYet ?? (none ? "rows, no case yet" : undefined), ask: { measure: line.m, hold: line.hold, bar: line.bar, hangs: line.day ? "day" : "apart", spread: line.spread }, count: silent ? count : pace, planned }, today);
+  // How many times as many cases and days it would take to see an effect an honest person could hope for.
+  const ask = { measure: line.m, hold: line.hold, bar: line.bar, hangs: line.day ? "day" : "apart", spread: line.spread };
+  let times = null;
+  if (r.sort === SORTS[1] && r.believable) for (times = 1; times < 1000 && !(smallest(r.expected * times, r.expectedDays * times, ask) <= r.believable); times = Math.round(times * 1.02 * 100) / 100 + 0.01);
   out.push({
     id: e.id, question: plain.get(e.id) ?? line.q ?? null, kind: line.kind, measures: line.m, lookDay: next, lastDay: by, looks: looks.length, needs: line.needs, needsDays: line.needsDays,
     have: count ? { units: count.units, ready: c.ready, ofDays: c.days || null, part: c.part ?? null, parts: parts.length, from: c.from } : null, aWeek: count?.perWeek ? Math.round(count.perWeek * 10) / 10 : null,
-    expected: r.expected, expectedDays: r.expectedDays, smallest: r.smallest == null ? null : Math.round(r.smallest * 1000) / 1000, believable: r.believable, basis: r.basis, tight: r.tight, young: count != null && gap(since, today) < 14, judge, noJudgeWhy: judge ? null : why, sameAs: line.double ?? null, behindAPage: shown.has(e.id), waits: line.notYet ?? null, note: line.note ?? null, sort: r.sort,
+    expected: r.expected, expectedDays: r.expectedDays, smallest: r.smallest == null ? null : Math.round(r.smallest * 1000) / 1000, believable: r.believable, timesMore: times == null ? null : Math.round(times * 10) / 10, basis: r.basis, tight: r.tight, young: count != null && gap(since, today) < 14, judge, noJudgeWhy: judge ? null : why, sameAs: line.double ?? null, behindAPage: shown.has(e.id), waits: line.notYet ?? null, note: line.note ?? null, sort: r.sort,
   });
 }
 const tally = (rows, f) => rows.reduce((t, r) => ((t[f(r)] = (t[f(r)] ?? 0) + 1), t), {});

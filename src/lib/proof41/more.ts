@@ -32,6 +32,7 @@ export const MORE_KEPT: readonly Kept[] = [
   ...["crypto", "econ", "fed", "sports", "weather"].map((f): Kept => ({ id: `2026-12-08-bm-flags-${f}-forward`, unit: "flags", table: "bet_ref_flags", one: "t.venue || '|' || t.id", at: "t.at", where: `t.test_id = '2026-12-08-bm-flags-${f}-forward'`, done: ANSWER("t", "id") })),
   { id: "2026-12-08-late-favourite-drift-forward", unit: "bets with an early and a late price", table: "bet_late", one: "t.venue || '|' || t.id", at: "t.entry_at", done: "t.exit_at is not null" },
   ...["history", "cross", "fair"].map((k) => verdicts("2026-12-14-bets5-verdict-forward", k)), verdicts("2026-12-19-bets6-ladder-forward", "ladder"), verdicts("2026-12-20-bets8-history-v2-forward", "history-v2"), verdicts("2026-12-20-bets8-time-decay-forward", "decay"),
+  { id: "2026-12-02-outside-forward", unit: "questions", table: "outside_marks", one: "t.venue || '|' || t.event_id", at: "t.at", done: ANSWER("t", "id") },
   { id: "2026-12-12-bet-outside-view-forward", unit: "questions", table: "bet_view_marks", one: "t.venue || '|' || t.event_id", at: "t.at", done: ANSWER("t", "outcome_id") },
   ...["2026-12-22-outside1-ladder-forward", "2026-12-22-outside3-disagreement"].map((id): Kept => ({ id, unit: "questions", table: "bet_ladder_marks", one: "t.venue || '|' || t.event_id", at: "t.at", done: ANSWER("t", "outcome_id") })),
   { id: "2026-12-30-kpm156-outside-view-v2-forward", unit: "questions", table: "outside_view2_marks", one: "t.venue || '|' || t.event_id", at: "t.at", done: ANSWER("t", "outcome_id") },
