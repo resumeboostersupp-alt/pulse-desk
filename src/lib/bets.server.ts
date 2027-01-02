@@ -9,6 +9,8 @@ import { behind } from "@/lib/kpm186/places";
 import { keepAnswers, openGamePlaces } from "@/lib/kpm186/places.server";
 import { listenCoins, openGradingPlaces } from "@/lib/kpm188/places.server";
 import { ROOM } from "@/lib/kpm197/room";
+import { openWaits } from "@/lib/kpm198/queue.server";
+import { dueSql, WAITS } from "@/lib/kpm198/waits";
 import type { Terms } from "@/lib/bet-terms";
 import { polyRaw, type PolyRaw } from "@/lib/algo29/state";
 import { shutCounts, whyShut, type ShutWhy } from "@/lib/shut-markets";
@@ -679,6 +681,8 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
   // keep the order above. With never-asked bets taken newest close first, a never-asked bet that closed days ago
   // waited behind every newer one on every run the queue was full (76 on Kalshi, the oldest closed 20 days ago, while
   // 10,513 were graded in a day). Same 300 a run, same batches and pace.
+  // kpm198 (register 2027-01-02-kpm198-ask-old-bets-less-often): with its switch on the waits grow with a bet's age (kpm198/waits.ts).
+  const waits = await openWaits(sql);
   const lateSql = overdueSql("c", "coalesce(b.closes_at, g.marked)");
   // kpm158: every question our own coin chance was written beside is owed a result too (coin_chances, migration 0397). Same
   // queue, places and pace; left out until the table is there.
@@ -693,7 +697,7 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
       select g.venue, g.id, coalesce(b.closes_at, g.marked) as closes, c.asked_at, c.verdict as said, ${lateSql} as late,
         row_number() over (partition by g.venue, ${lateSql} order by coalesce(b.closes_at, g.marked) asc) as nl
       from (
-        select m.venue, m.id, max(m.closes_at) as marked
+        select m.venue, m.id, max(m.closes_at) as marked, bool_or(m.closes_at between now() - interval '${WAITS.monthTo} hours' and now() - interval '${WAITS.monthFrom} hours') as month
         from (select venue, id, closes_at from bet_marks where closes_at > now() - interval '200 days'
               union all select venue, id, closes_at from outside_marks where closes_at > now() - interval '200 days'
               -- graderfix 2026-12-09: a bet with a written reference or flag is owed a result too. Coin ladder levels
@@ -728,7 +732,7 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
       left join bet_grade_checks c on c.venue = g.venue and c.id = g.id
       where coalesce(b.closes_at, g.marked) < now() - interval '2 hours'
         and coalesce(b.closes_at, g.marked) > now() - interval '200 days'
-        and (c.asked_at is null or c.asked_at <= now() - (${recheckSql("c.verdict", "c.closes_at")}))) u) t
+        and ${dueSql("c", "coalesce(b.closes_at, g.marked)", recheckSql("c.verdict", "c.closes_at"), "g.month")}) u) t
     where n <= $1`, [perVenue, LATE_FIRST_PER_VENUE])) as Array<{ venue: string; id: string; old: boolean; closes_at: string | null; place: unknown; late: boolean | null; said: string | null }>;
   if (!queue.length) return "no closed bets to grade";
   await loadRefusals(sql);
@@ -837,6 +841,7 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
       rechecked: (["kalshi", "polymarket"] as const).flatMap((v) => (extraAnswered[v] ? extra[v].map((x) => ({ stored: x, now: recheckRead.said.get(`${v}|${x.id}`) })) : [])),
     });
   await gamePlaces?.counted(sizes.kalshi, wait.size);
+  await waits.counted(outcomes, new Set(queue.flatMap((d) => (d.said == null ? [] : [`${d.venue}|${d.id}`]))), { kalshi: empty, polymarket: spareOf(sizes.polymarket, RECHECK_PER_ASK.polymarket) - extra.polymarket.length }, crossed.kalshi.filter((m) => read.said.get(`kalshi|${String(m.ticker)}`) === "pending"));
   const now = Date.now();
   const rows = gradeRows(
     // Past the ceiling only for a market the exchange actually returned (audit C1): one left out of the reply says nothing.
@@ -853,7 +858,7 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
       [JSON.stringify(rows.map((r) => ({ venue: r.venue, id: r.id, yes: r.yes, reason: r.yes == null ? (r.reason ?? null) : null })))],
     );
   }
-  const checks = gradeChecks(outcomes, read);
+  const checks = gradeChecks(outcomes, read, waits.part(crossed.kalshi));
   if (checks.length) {
     await sql.query(
       `insert into bet_grade_checks (venue, id, asked_at, verdict, closes_at, asks)

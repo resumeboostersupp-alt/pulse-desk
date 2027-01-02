@@ -18,6 +18,7 @@ import type { Sql } from "../db.ts";
 import { BEST_BET_LEGS_SQL, overdueSql, recheckSql } from "../bets-guard.ts";
 import { cardTable, coinTable } from "../kpm158/table.server.ts";
 import { lineTables } from "../kpm166/table.server.ts";
+import { waitSql } from "../kpm198/waits.ts";
 
 /** The same window /api/health counts in (bets-health.server.ts WAIT_WINDOW_DAYS). */
 export const BACKLOG_WINDOW_DAYS = 45;
@@ -68,14 +69,11 @@ export function withHealth(b: Backlog, health: ReadonlyArray<{ venue: string; on
 
 const iso = (col: string) => `to_char(${col} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`;
 
-/** The SQL (one parameter: the venue filter $1, '' for both). Pure. */
-export function backlogSql(/** kpm158: as waitingSql */ coins = true, cards = true, gameLines = true): string {
-  const w = BACKLOG_WINDOW_DAYS;
+/** Every bet a record waits for, one row a record, as gradeBets takes them (closes within `w` days). Pure. */
+export function recordsSql(w: number, coins = true, cards = true, gameLines = true): string {
   const src = (table: string, venue: string, id: string, closes: string, extra = "") =>
     `select ${venue} as venue, ${id} as id, ${closes} as closes_at, '${table}' as rec from ${table} where ${closes} > now() - interval '${w} days'${extra}`;
-  return `
-    with m as (
-      ${src("bet_marks", "venue", "id", "closes_at")}
+  return `      ${src("bet_marks", "venue", "id", "closes_at")}
       union all ${src("outside_marks", "venue", "id", "closes_at")}
       union all ${src("bet_refs", "venue", "id", "closes_at")}
       union all ${src("bet_ref_flags", "venue", "id", "closes_at")}
@@ -87,7 +85,15 @@ export function backlogSql(/** kpm158: as waitingSql */ coins = true, cards = tr
       ${gameLines ? `union all ${src("game_line_marks", "venue", "id", "closes_at")}` : ""}
       union all select venue, id, closes_at, 'tracked_bets' from tracked_bets where closes_at > now() - interval '${w} days'
       -- audit16: health now counts these two as gradeBets takes them (bets-health.server.ts waitingSql).
-      union all select b.venue, b.id, b.due_at, 'best-bet' from (${BEST_BET_LEGS_SQL(w)}) b
+      union all select b.venue, b.id, b.due_at, 'best-bet' from (${BEST_BET_LEGS_SQL(w)}) b`;
+}
+
+/** The SQL (one parameter: the venue filter $1, '' for both). Pure. */
+export function backlogSql(/** kpm158: as waitingSql */ coins = true, cards = true, gameLines = true): string {
+  const w = BACKLOG_WINDOW_DAYS;
+  return `
+    with m as (
+${recordsSql(w, coins, cards, gameLines)}
     ),
     g as (
       select m.venue, m.id,
@@ -110,7 +116,7 @@ export function backlogSql(/** kpm158: as waitingSql */ coins = true, cards = tr
     late as (
       select t.*,
         case when t.queue_close >= now() - interval '2 hours' then 'latest close ahead'
-             when t.asked_at is not null and t.asked_at > now() - (${recheckSql("t.verdict", "t.closes_at")}) then 'waits its recheck'
+             when t.asked_at is not null and t.asked_at > now() - ${waitSql("t", "t.closed", recheckSql("t.verdict", "t.closes_at"))} then 'waits its recheck'
              else 'in the queue' end as queue
       from t
       where t.closed < now() - interval '2 hours' and ${overdueSql("t", "t.closed")}

@@ -53,6 +53,8 @@ export type VenuePicture = {
   waitingOnUs?: number;
   /** Of `waiting`, the bets asked in time that the exchange has not settled yet (in review, disputed, still trading). */
   waitingOnExchange?: number;
+  /** kpm198: of `waiting`, the bets Kalshi settled at a part of a dollar: final, neither yes nor no, asked about once a week. */
+  paidInPart?: number;
   /** How long ago the oldest bet waiting on us closed, in hours. */
   oldestOnUsHours?: number | null;
   /** The daily record of prices (bet_marks): rows written today, and the last day anything was written. */
@@ -228,9 +230,10 @@ export function venueFindings(p: BetsPicture, venue: Venue, clock: (iso: string)
     // audit21: the third part of the waiting count, so the three add up to it: bets closed within the first-ask window
     // (bets-guard overdueSql: 2 + GRADE_ALERT_HOURS hours) and not asked yet. At 19:30Z on 2026-12-24 Kalshi's waiting
     // count was 1,313 with 0 on this site and 1,291 on Kalshi: 22 were said nowhere.
-    const notYet = v.waitingOnExchange != null ? Math.max(0, v.waiting - onUs - onThem) : 0;
+    const inPart = v.paidInPart ?? 0;
+    const notYet = v.waitingOnExchange != null ? Math.max(0, v.waiting - onUs - onThem - inPart) : 0;
     const fresh = notYet ? `${plural(notYet, "bet")} closed in the last ${2 + GRADE_ALERT_HOURS} hours ${verb(notYet, "is", "are")} not yet due to be asked` : "";
-    const them = [onThem ? `${plural(onThem, "closed bet")} ${verb(onThem, "waits", "wait")} on ${name} to settle (in review, disputed or still trading past ${onThem === 1 ? "its" : "their"} date)` : "", fresh].filter(Boolean).join("; ");
+    const them = [onThem ? `${plural(onThem, "closed bet")} ${verb(onThem, "waits", "wait")} on ${name} to settle (in review, disputed or still trading past ${onThem === 1 ? "its" : "their"} date)` : "", inPart ? `${plural(inPart, "closed bet")} ${verb(inPart, "was", "were")} paid out in part by ${name}, neither yes nor no` : "", fresh].filter(Boolean).join("; ");
     const graded = v.gradedDay ? `${plural(v.gradedDay, "bet")} graded in the last day` : "none graded in the last day";
     if (v.oldestOnUsHours != null && v.oldestOnUsHours > GRADE_WAIT_BROKEN_HOURS) {
       add("grading", "broken", `${plural(onUs, "closed bet")} on ${name} ${verb(onUs, "waits", "wait")} on this site's grading, the oldest closed ${sinceWords(v.oldestOnUsHours * 60)} ago${them ? `; ${them}` : ""}.`, onUs);

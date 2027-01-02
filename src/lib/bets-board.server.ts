@@ -1234,7 +1234,7 @@ export const RESOLVED_SQL = `select r.id, r.yes, r.checked_at, m.price, m.closes
  */
 export const SETTLE_WAITING_SQL = `select count(*)::int as waiting, min(c.closes_at) as oldest
   from bet_grade_checks c
-  where c.venue = $1 and c.verdict not in ('yes', 'no', 'void') and c.closes_at < now() - interval '2 hours' and c.closes_at > now() - interval '200 days'
+  where c.venue = $1 and c.verdict not in ('yes', 'no', 'void', 'part') and c.closes_at < now() - interval '2 hours' and c.closes_at > now() - interval '200 days'
     and not exists (select 1 from bet_results r where r.venue = c.venue and r.id = c.id)`;
 export const SETTLE_FOUND_SQL = `select extract(epoch from (r.checked_at - c.closes_at)) / 3600 as lag, r.yes is null as voided
   from bet_results r join bet_grade_checks c on c.venue = r.venue and c.id = r.id

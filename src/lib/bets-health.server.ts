@@ -189,7 +189,8 @@ async function listRows(sql: Sql, nowMs: number, failed: string[]): Promise<{ ro
 export function waitingSql(/** kpm158: the table of our own coin chances is there (migration 0397) */ coins = true, /** card1: the table of the cards shown is there (0399) */ cards = true, /** kpm166: the bookmakers' lines written beside a price (migration 0400) */ gameLines = true): string {
   return `select t.venue, count(*)::int as n, count(*) filter (where t.closed < now() - interval '1 day')::int as over_day, extract(epoch from (now() - min(t.closed))) / 3600 as oldest_hours,
            count(*) filter (where ${overdueSql("c", "t.closed")})::int as on_us,
-           count(*) filter (where c.asked_at is not null and not ${overdueSql("c", "t.closed")})::int as on_exchange,
+           count(*) filter (where c.asked_at is not null and c.verdict <> 'part' and not ${overdueSql("c", "t.closed")})::int as on_exchange,
+           count(*) filter (where c.verdict = 'part' and not ${overdueSql("c", "t.closed")})::int as in_part,
            extract(epoch from (now() - min(t.closed) filter (where ${overdueSql("c", "t.closed")}))) / 3600 as oldest_on_us_hours
          from (
            select g.venue, g.id, coalesce(b.closes_at, g.closed) as closed
@@ -333,6 +334,7 @@ export async function betsPicture(sql: Sql): Promise<BetsPicture> {
       v.oldestWaitHours = numOrNull(W.get(venue)?.oldest_hours);
       v.waitingOnUs = num(W.get(venue)?.on_us);
       v.waitingOnExchange = num(W.get(venue)?.on_exchange);
+      v.paidInPart = num(W.get(venue)?.in_part);
       v.oldestOnUsHours = numOrNull(W.get(venue)?.oldest_on_us_hours);
       v.marksToday = num(M.get(venue)?.today);
       v.lastMarkDay = strOrNull(M.get(venue)?.last);

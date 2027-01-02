@@ -20,6 +20,7 @@ import { hasRawSql, rawMomentSql } from "../filings/clock.ts";
 import { CLOCK_ALARM_SQL } from "../audit32/price-clock.ts";
 import { DAYS_ALARM_SQL } from "../audit33/dated.ts";
 import { BUY_TRACES } from "../kpm197/alarm.ts";
+import { GRADE_CHECKS } from "../kpm198/dataset.ts";
 import { EOD_ALARM_SQL, GAP_ALARM_SQL, MIXED_ALARM_SQL, WRONG_ALARM_SQL } from "../sig24/gap-alarms.ts";
 
 /** How old a dataset may get. `sessions`: market sessions behind the last closed one; `hours`: plain hours. */
@@ -789,6 +790,7 @@ export const DATASETS: readonly Dataset[] = [
     usedBy: "the coin pages", source: "Coinbase, CoinGecko and others",
   },
   BUY_TRACES,
+  GRADE_CHECKS,
 ];
 
 /** Tables that are not datasets: the site's own bookkeeping. Each says why it is not watched as data. */
@@ -849,7 +851,6 @@ export const OPS_TABLES: Readonly<Record<string, string>> = {
   game_line_marks: "a forward record (2026-12-31-kpm166-game-lines-forward): once a question, in the 24 hours before the game, the bookmakers' chance beside the exchange's bid and ask read within an hour of it; off until switched on; looks on 2027-05-15, 2027-09-15 and 2027-12-31; counts in /api/jobs?mode=kpm166-status",
   game_start_facts: "every start of a game the site has been told (algo27), kept hourly by the bets run from its own stores: says whether a stored daily price was taken before or after the start; decides no test",
   game_time_says: "the other times an exchange gives for a game (algo28): when Kalshi expects the result, its occurrence time, Polymarket's game start time. Kept hourly by the bets run from the listings already read, to be measured beside known starts; none of them is taken for a start",
-  bet_grade_checks: "when the grading job last asked each closed bet's exchange and what it answered (bookkeeping): judged by /api/health's bets grading finding",
   catalyst_filings: "the catalyst identifier's filing history; its filings step is off by default: judged by that step's collector note",
   // bets13 (2026-12-22): the Kalshi 91-99c maker test's own paper record (register 2026-12-08-kalshi-dear-maker-tapes-forward).
   maker_orders: "a forward record (2026-12-08-kalshi-dear-maker-tapes-forward): one paper order a row, a stored row only, never sent; judged by kv bets13-maker-status",

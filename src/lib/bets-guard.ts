@@ -4,6 +4,7 @@
 import type { Bet } from "./bets.ts";
 import { count, countRefusal, forgetPacer, pathShape, pauseKey, planOf, PLANS, retryAfterSec, takeTurn, whenPaused, type Caller, type Share } from "./exchange-pacer.ts";
 import { LINE_HOSTS, sharePause } from "./exchange-queue.ts";
+import { waitSql } from "./kpm198/waits.ts";
 
 // ------------------------------------------------------------------ requests
 
@@ -569,24 +570,25 @@ export const recheckSql = (col: string, closesCol?: string): string =>
  * SQL: true when a closed, ungraded market with check alias `c` (left joined, may be null) and close expression
  * `closes` is waiting on US: never asked though it has been due (2 hours after its close) for over GRADE_ALERT_HOURS, or
  * asked once and not asked again within GRADE_ALERT_HOURS of its recheck time. False means it was asked in time and the
- * exchange has not settled it yet.
+ * exchange has not settled it yet. kpm198: the recheck time is that of its entry while its switch is on (kpm198/waits.ts).
  */
 export const overdueSql = (c: string, closes: string): string =>
   `(case when ${c}.asked_at is null then ${closes} < now() - interval '${2 + GRADE_ALERT_HOURS} hours'
-     else ${c}.asked_at < now() - (${recheckSql(`${c}.verdict`, `${c}.closes_at`)}) - interval '${GRADE_ALERT_HOURS} hours' end)`;
+     else ${c}.asked_at < now() - ${waitSql(c, closes, recheckSql(`${c}.verdict`, `${c}.closes_at`))} - interval '${GRADE_ALERT_HOURS} hours' end)`;
 
 /**
  * The rows to keep in bet_grade_checks after one grading pass: every market in a batch that was answered gets what the
  * exchange said of it (or "missing"), every market in a batch whose request failed gets "failed". Markets never asked
- * (a refusal, out of time) get nothing, so they keep their place at the head of the queue. Pure.
+ * (a refusal, out of time) get nothing, so they keep their place at the head of the queue. `part` (kpm198): the bets Kalshi
+ * settled at a part of a dollar, kept under that word instead of "pending"; none while its switch is off. Pure.
  */
-export function gradeChecks(batches: Array<{ venue: string; ids: string[]; outcome: "answered" | "failed" | "unasked" }>, read: MarketsRead): Array<{ venue: string; id: string; verdict: GradeCheck; closes: string | null }> {
-  const out: Array<{ venue: string; id: string; verdict: GradeCheck; closes: string | null }> = [];
+export function gradeChecks(batches: Array<{ venue: string; ids: string[]; outcome: "answered" | "failed" | "unasked" }>, read: MarketsRead, part: ReadonlySet<string> = new Set()): Array<{ venue: string; id: string; verdict: GradeCheck | "part"; closes: string | null }> {
+  const out: Array<{ venue: string; id: string; verdict: GradeCheck | "part"; closes: string | null }> = [];
   for (const b of batches) {
     if (b.outcome === "unasked") continue;
     for (const id of b.ids) {
       const key = `${b.venue}|${id}`;
-      const verdict: GradeCheck = b.outcome === "failed" ? "failed" : (read.said.get(key) ?? "missing");
+      const said: GradeCheck = b.outcome === "failed" ? "failed" : (read.said.get(key) ?? "missing"), verdict = said === "pending" && part.has(key) ? "part" : said;
       out.push({ venue: b.venue, id, verdict, closes: read.closes.get(key) ?? null });
     }
   }
