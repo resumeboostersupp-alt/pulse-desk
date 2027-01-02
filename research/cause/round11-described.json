@@ -1,0 +1,432 @@
+{
+ "registerId": "2026-12-30-cause2-what-was-left",
+ "note": "Description, made after the scoring. Judged by nothing.",
+ "kinds": [
+  {
+   "cell": "at the open, up 5 to 10%",
+   "by": {
+    "results": {
+     "stockDays": 2357,
+     "sessions": 819,
+     "before": 0.00299,
+     "after": -0.00712
+    },
+    "other news paper": {
+     "stockDays": 460,
+     "sessions": 387,
+     "before": 0.00204,
+     "after": -0.00779
+    },
+    "no paper": {
+     "stockDays": 6699,
+     "sessions": 1399,
+     "before": -0.00193,
+     "after": -0.01083
+    }
+   }
+  },
+  {
+   "cell": "at the open, up 10 to 20%",
+   "by": {
+    "results": {
+     "stockDays": 1030,
+     "sessions": 565,
+     "before": -0.00094,
+     "after": -0.01473
+    },
+    "other news paper": {
+     "stockDays": 205,
+     "sessions": 189,
+     "before": 0.00517,
+     "after": -0.01028
+    },
+    "no paper": {
+     "stockDays": 1179,
+     "sessions": 760,
+     "before": -0.00596,
+     "after": -0.01923
+    }
+   }
+  },
+  {
+   "cell": "at the open, up 20% or more",
+   "by": {
+    "results": {
+     "stockDays": 252,
+     "sessions": 214,
+     "before": -0.00834,
+     "after": -0.0276
+    },
+    "other news paper": {
+     "stockDays": 119,
+     "sessions": 113,
+     "before": 0.00966,
+     "after": -0.01024
+    },
+    "no paper": {
+     "stockDays": 242,
+     "sessions": 210,
+     "before": -0.02469,
+     "after": -0.04755
+    }
+   }
+  },
+  {
+   "cell": "5 minutes after it, up 5 to 10%",
+   "by": {
+    "results": {
+     "stockDays": 215,
+     "sessions": 176,
+     "before": -0.00335,
+     "after": -0.01042
+    },
+    "other news paper": {
+     "stockDays": 42,
+     "sessions": 42,
+     "before": 0.00639,
+     "after": 0.00023
+    },
+    "no paper": {
+     "stockDays": 740,
+     "sessions": 532,
+     "before": -0.00534,
+     "after": -0.01177
+    }
+   }
+  },
+  {
+   "cell": "5 minutes after it, up 10 to 20%",
+   "by": {
+    "results": {
+     "stockDays": 92,
+     "sessions": 85,
+     "before": 0.00587,
+     "after": -0.00473
+    },
+    "other news paper": {
+     "stockDays": 11
+    },
+    "no paper": {
+     "stockDays": 129,
+     "sessions": 120,
+     "before": -0.01514,
+     "after": -0.025
+    }
+   }
+  },
+  {
+   "cell": "5 minutes after it, up 20% or more",
+   "by": {
+    "results": {
+     "stockDays": 33,
+     "sessions": 33,
+     "before": 0.00105,
+     "after": -0.01127
+    },
+    "other news paper": {
+     "stockDays": 13
+    },
+    "no paper": {
+     "stockDays": 17
+    }
+   }
+  },
+  {
+   "cell": "15 minutes after it, up 5 to 10%",
+   "by": {
+    "results": {
+     "stockDays": 218,
+     "sessions": 187,
+     "before": -0.00096,
+     "after": -0.00588
+    },
+    "other news paper": {
+     "stockDays": 55,
+     "sessions": 55,
+     "before": 0.00976,
+     "after": 0.00429
+    },
+    "no paper": {
+     "stockDays": 961,
+     "sessions": 660,
+     "before": -0.00212,
+     "after": -0.00719
+    }
+   }
+  },
+  {
+   "cell": "15 minutes after it, up 10 to 20%",
+   "by": {
+    "results": {
+     "stockDays": 113,
+     "sessions": 98,
+     "before": -0.00253,
+     "after": -0.00948
+    },
+    "other news paper": {
+     "stockDays": 15
+    },
+    "no paper": {
+     "stockDays": 145,
+     "sessions": 133,
+     "before": -0.007,
+     "after": -0.01429
+    }
+   }
+  },
+  {
+   "cell": "15 minutes after it, up 20% or more",
+   "by": {
+    "results": {
+     "stockDays": 34,
+     "sessions": 33,
+     "before": 0.00382,
+     "after": -0.00487
+    },
+    "other news paper": {
+     "stockDays": 11
+    },
+    "no paper": {
+     "stockDays": 18
+    }
+   }
+  },
+  {
+   "cell": "60 minutes after it, up 5 to 10%",
+   "by": {
+    "results": {
+     "stockDays": 221,
+     "sessions": 185,
+     "before": -0.00361,
+     "after": -0.00702
+    },
+    "other news paper": {
+     "stockDays": 67,
+     "sessions": 63,
+     "before": 0.01209,
+     "after": 0.00833
+    },
+    "no paper": {
+     "stockDays": 1626,
+     "sessions": 963,
+     "before": -0.0002,
+     "after": -0.00367
+    }
+   }
+  },
+  {
+   "cell": "60 minutes after it, up 10 to 20%",
+   "by": {
+    "results": {
+     "stockDays": 131,
+     "sessions": 116,
+     "before": -0.00148,
+     "after": -0.0058
+    },
+    "other news paper": {
+     "stockDays": 16
+    },
+    "no paper": {
+     "stockDays": 222,
+     "sessions": 202,
+     "before": -0.00356,
+     "after": -0.00933
+    }
+   }
+  },
+  {
+   "cell": "60 minutes after it, up 20% or more",
+   "by": {
+    "results": {
+     "stockDays": 42,
+     "sessions": 40,
+     "before": -0.00208,
+     "after": -0.00799
+    },
+    "other news paper": {
+     "stockDays": 14
+    },
+    "no paper": {
+     "stockDays": 30,
+     "sessions": 28,
+     "before": -0.00072,
+     "after": -0.00913
+    }
+   }
+  }
+ ],
+ "gap": {
+  "all": {
+   "stockDays": 12564,
+   "firstPrice": 0.08613,
+   "wholeDay": 0.08008
+  },
+  "endedUp15": {
+   "stockDays": 2172,
+   "firstPrice": 0.14261,
+   "wholeDay": 0.21788
+  }
+ },
+ "lookingBack": {
+  "jump": {
+   "all": {
+    "stockDays": 5983,
+    "stillToCome": {
+     "20:00": 0.84541,
+     "7:00": 0.75124,
+     "8:00": 0.68113,
+     "9:30": 0.58956,
+     "open": 0.57916,
+     "+1": 0.55731,
+     "+5": 0.48961,
+     "+15": 0.42492,
+     "+30": 0.36267,
+     "+60": 0.28486,
+     "12:00": 0.17384
+    }
+   },
+   "results": {
+    "stockDays": 1790,
+    "stillToCome": {
+     "20:00": 0.68655,
+     "7:00": 0.63941,
+     "8:00": 0.56449,
+     "9:30": 0.43688,
+     "open": 0.40972,
+     "+1": 0.38898,
+     "+5": 0.30441,
+     "+15": 0.2332,
+     "+30": 0.19107,
+     "+60": 0.14599,
+     "12:00": 0.09157
+    }
+   },
+   "other news paper": {
+    "stockDays": 462,
+    "stillToCome": {
+     "20:00": 0.83718,
+     "7:00": 0.69993,
+     "8:00": 0.5237,
+     "9:30": 0.38101,
+     "open": 0.37642,
+     "+1": 0.3731,
+     "+5": 0.32247,
+     "+15": 0.27539,
+     "+30": 0.23274,
+     "+60": 0.19563,
+     "12:00": 0.11221
+    }
+   },
+   "no paper": {
+    "stockDays": 3731,
+    "stillToCome": {
+     "20:00": 0.9251,
+     "7:00": 0.81472,
+     "8:00": 0.7642,
+     "9:30": 0.6987,
+     "open": 0.69563,
+     "+1": 0.67022,
+     "+5": 0.60808,
+     "+15": 0.54375,
+     "+30": 0.46839,
+     "+60": 0.36784,
+     "12:00": 0.22443
+    }
+   },
+   "minutesAfterThePaper": {
+    "results": {
+     "1": 0.75368,
+     "5": 0.70911,
+     "15": 0.66203,
+     "60": 0.58652
+    },
+    "news": {
+     "1": 0.62345,
+     "5": 0.58283,
+     "15": 0.5354,
+     "60": 0.41528
+    }
+   }
+  },
+  "fall": {
+   "all": {
+    "stockDays": 4617,
+    "stillToCome": {
+     "20:00": 0.84152,
+     "7:00": 0.75359,
+     "8:00": 0.65887,
+     "9:30": 0.53211,
+     "open": 0.50813,
+     "+1": 0.48746,
+     "+5": 0.43085,
+     "+15": 0.36362,
+     "+30": 0.30684,
+     "+60": 0.2456,
+     "12:00": 0.15376
+    }
+   },
+   "results": {
+    "stockDays": 1788,
+    "stillToCome": {
+     "20:00": 0.69723,
+     "7:00": 0.63829,
+     "8:00": 0.55436,
+     "9:30": 0.3922,
+     "open": 0.36726,
+     "+1": 0.34596,
+     "+5": 0.27964,
+     "+15": 0.21542,
+     "+30": 0.17111,
+     "+60": 0.12458,
+     "12:00": 0.06951
+    }
+   },
+   "other news paper": {
+    "stockDays": 344,
+    "stillToCome": {
+     "20:00": 0.84841,
+     "7:00": 0.7797,
+     "8:00": 0.54207,
+     "9:30": 0.39148,
+     "open": 0.37641,
+     "+1": 0.36294,
+     "+5": 0.31076,
+     "+15": 0.26035,
+     "+30": 0.20735,
+     "+60": 0.16386,
+     "12:00": 0.09547
+    }
+   },
+   "no paper": {
+    "stockDays": 2485,
+    "stillToCome": {
+     "20:00": 0.94276,
+     "7:00": 0.83082,
+     "8:00": 0.75388,
+     "9:30": 0.65651,
+     "open": 0.63163,
+     "+1": 0.61012,
+     "+5": 0.55962,
+     "+15": 0.48726,
+     "+30": 0.42093,
+     "+60": 0.3461,
+     "12:00": 0.22397
+    }
+   },
+   "minutesAfterThePaper": {
+    "results": {
+     "1": 0.76361,
+     "5": 0.71645,
+     "15": 0.66324,
+     "60": 0.57359
+    },
+    "news": {
+     "1": 0.69933,
+     "5": 0.65656,
+     "15": 0.61556,
+     "60": 0.46378
+    }
+   }
+  }
+ }
+}
