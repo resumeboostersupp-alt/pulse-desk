@@ -11,6 +11,10 @@ export const CHANGELOG: Release[] = [
     date: "2027-01-02",
     title: "Two places where we read figures wrong are mended",
     changes: [
+      { kind: "fix", text: "A set of bets on one site now says what all the rules we hold say about a called-off event, on Polymarket too." },
+      { kind: "fix", text: "An opened event whose BUY is two bets now says what the rules hold if the event is called off." },
+      { kind: "feature", text: "Before we make hockey bet cards, we can now look up prices that are only a few minutes old. Cards stay practice only, and real money stays at $0." },
+      { kind: "fix", text: "When nobody offers a price on both sides of a Bitcoin or Ether bet, we now say that. Before, we said our price was too old." },
       { kind: "fix", text: "Currency prices we keep by the day are now dated by London's day, so they will not slip a day when the clocks change in March." },
       { kind: "fix", text: "The price record of US funds now says plainly that payouts are not taken out of its daily prices." },
       { kind: "data", text: "We listed every outside source the site reads, 490 addresses, and began checking each one with a second, separate reader. Six are checked so far." },
@@ -347,8 +351,8 @@ export const CHANGELOG: Release[] = [
     date: "2026-12-31",
     title: "When will we know if a kind of card can be trusted",
     changes: [
-      { kind: "feature", text: "Under the bet cards you can now see on which day we check each kind of card, how many bets we have counted, and how many we need. It does not say if the bets win or lose. (Only once the switch is on.)" },
-      { kind: "feature", text: "You can read what happens on that day. A pass changes no card by itself, and real money stays at $0 until the owner allows it. (Only once the switch is on.)" },
+      { kind: "feature", text: "Under the bet cards you can now see on which day we check each kind of card, how many bets we have counted, and how many we need. It does not say if the bets win or lose." },
+      { kind: "feature", text: "You can read what happens on that day. A pass changes no card by itself, and real money stays at $0 until the owner allows it." },
       { kind: "data", text: "We worked out which kinds of card may have too few bets on their day. Hockey is one: its first check, on July 1, 2027, will most likely be too early." },
     ],
   },
@@ -395,8 +399,8 @@ export const CHANGELOG: Release[] = [
     title: "Bets: what the exchange's rule says, or that we hold only its start",
     changes: [
       { kind: "feature", text: "A bet card now tells you if the exchange's rule is silent on overtime, a tie, a move or a call-off, or if we have only the start of that rule. (Only once kpm177's and card20's switches are on.)" },
-      { kind: "feature", text: "An opened bet now shows more of the exchange's own words on overtime, games called off and players who do not play, and names what is not said. (Only once the switch is on.)" },
-      { kind: "feature", text: "On Best bets, a row of two bets on two sites now says what each site's rule holds if the event is called off. (Only once the switch is on.)" },
+      { kind: "feature", text: "An opened bet now shows more of the exchange's own words on overtime, games called off and players who do not play, and names what is not said." },
+      { kind: "feature", text: "On Best bets, a row of two bets on two sites now says what each site's rule holds if the event is called off." },
     ],
   },
   {
@@ -441,8 +445,8 @@ export const CHANGELOG: Release[] = [
     title: "Bets easier to read, and the day limit holds",
     changes: [
       { kind: "fix", text: "Your own limit for a day now holds for the whole day. Before, it counted only the cards open at that moment, so a card that was over made room for more. No card says BET yet, so nobody was shown too much." },
-      { kind: "feature", text: "Best bets now says first if a price is low enough or too much, which way the price or the news moved, and when the bet ends in New York time. (Only once the switch is on.)" },
-      { kind: "feature", text: "\"Show me more\" on a practice card is now in five parts, and says what the exchange's rule holds on overtime, ties and games called off. (Only once the switch is on.)" },
+      { kind: "feature", text: "Best bets now says first if a price is low enough or too much, which way the price or the news moved, and when the bet ends in New York time." },
+      { kind: "feature", text: "\"Show me more\" on a practice card is now in five parts, and says what the exchange's rule holds on overtime, ties and games called off." },
     ],
   },
   {
@@ -468,7 +472,6 @@ export const CHANGELOG: Release[] = [
     title: "How much: what a winter of practice bets could do",
     changes: [
       { kind: "data", text: "We tested our practice amounts on thousands of made-up winters. If our numbers are right, a made-up $100 almost never fell by half. If they are no better than the price, it often did, so these amounts are for practice only." },
-      { kind: "feature", text: "\"Show me more\" on a practice card can now show what a whole winter of such bets could do, and a small picture of a normal losing run. (Only once the switch is on.)" },
     ],
   },
   {
@@ -551,7 +554,7 @@ export const CHANGELOG: Release[] = [
     date: "2026-12-31",
     title: "When each kind of bet card can be proven",
     changes: [
-      { kind: "feature", text: "Each practice card can now say on which day we check its results, and how likely that check is to spot a small gain. For most kinds the first check may be too early to tell. (Only once the switch is on.)" },
+      { kind: "feature", text: "Each practice card can now say on which day we check its results, and how likely that check is to spot a small gain. For most kinds the first check may be too early to tell." },
       { kind: "data", text: "We worked out how long proof takes for each kind of practice card. Weather long shots come first, in 2028. Most other kinds need years." },
     ],
   },
