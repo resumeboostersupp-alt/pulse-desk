@@ -398,7 +398,7 @@ export const CHANGELOG: Release[] = [
     date: "2026-12-31",
     title: "Bets: what the exchange's rule says, or that we hold only its start",
     changes: [
-      { kind: "feature", text: "A bet card now tells you if the exchange's rule is silent on overtime, a tie, a move or a call-off, or if we have only the start of that rule. (Only once kpm177's and card20's switches are on.)" },
+      { kind: "feature", text: "A bet card now tells you if the exchange's rule is silent on overtime, a tie, a move or a call-off, or if we have only the start of that rule." },
       { kind: "feature", text: "An opened bet now shows more of the exchange's own words on overtime, games called off and players who do not play, and names what is not said." },
       { kind: "feature", text: "On Best bets, a row of two bets on two sites now says what each site's rule holds if the event is called off." },
     ],
@@ -574,8 +574,7 @@ export const CHANGELOG: Release[] = [
     title: "Our own weather chance for cards, off",
     changes: [
       { kind: "model", text: "We tried a new weather forecast of our own on 238 past days in seven cities. Picks above 20 cents made nothing. Cheap picks made a little, but it may have been luck. We will know more on January 8, 2028." },
-      { kind: "feature", text: "Weather can now have practice cards, for the evening before only. Real money stays at $0. (Only once the cards are on.)" },
-      { kind: "data", text: "Our new weather chance is written down each evening for up to seven cities, before the day. (Only once the record is on.)" },
+      { kind: "data", text: "Our new weather chance is written down each evening for up to seven cities, before the day." },
     ],
   },
   {
