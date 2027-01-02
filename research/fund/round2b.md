@@ -92,7 +92,7 @@ Run with the job's own code on a copy of the stored reports; nothing was sent to
 
 ## 6. The 200 names
 
-Read one by one, filed name and class beside ours: **200 right, 0 wrong**. With none wrong in 200 the true error is most likely under 2 in 100 (95% range 0 to 1.9). 102 of them also agreed with a stored close on the day; the other 98 rest on name and class alone, and no outside list was asked. The lot was drawn by the matcher before the change to the sorts of paper. That change can bring new matches, so the lot must be fetched again and the names that were not in this one read before anything is kept.
+Read one by one, filed name and class beside ours: **200 right, 0 wrong**. With none wrong in 200 the true error is most likely under 2 in 100 (95% range 0 to 1.9). 96 of them also agreed with a stored close on the day; the other 104 rest on name and class alone, and no outside list was asked. The lot was drawn by the matcher before the change to the sorts of paper. That change can bring new matches, so the lot must be fetched again and the names that were not in this one read before anything is kept.
 
 ## 7. The 20 reports
 
