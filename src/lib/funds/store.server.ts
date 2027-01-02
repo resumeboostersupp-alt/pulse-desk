@@ -81,7 +81,7 @@ export async function turn(sql: Sql, now: number, s: State): Promise<string | nu
 type Ask = (url: string, range: string | undefined, most: number) => Promise<Got>;
 class Enough extends Error {}
 /** Runs `work` in this reader's turn. Each request is counted before it leaves, paced, and never made past the window's end. */
-async function inTurn<T>(sql: Sql, deps: Deps, work: (ask: Ask, s: State) => Promise<T>): Promise<{ why: string; refused: boolean } | { got: T }> {
+export async function inTurn<T>(sql: Sql, deps: Deps, work: (ask: Ask, s: State) => Promise<T>): Promise<{ why: string; refused: boolean } | { got: T }> {
   const clock = deps.now ?? Date.now, wait = deps.wait ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms))), now = clock();
   let s = await readState(sql);
   const why = await turn(sql, now, s);

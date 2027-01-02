@@ -608,6 +608,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?fund=part|managers&quarter=DAY[&after=X]  positions, or managers for the sheet to be labelled, gzipped, for our
 //                                                  own study only: never into the repository, a log or an artifact.
 //   /api/jobs?fund=names&quarter=DAY[&lot=1][&go=1]  tickers for a quarter's stocks: counts, the 200 to read, kept with go=1.
+//   /api/jobs?fund=compare&quarter=DAY[&report=NUMBER][&go=1]  fund2b: 20 reports by lot beside the SEC's own pages; with
+//                                                  go=1 it asks (one page a report, 12 a half hour, from minute 8).
 //   /api/jobs?fund=changes|refs|splits            fund2: whether the lists between the two newest quarters are due, and what the
 //                                                  job beside the packs needs for them (scripts/fund-changes.mjs). Reads only.
 //   POST /api/jobs?fund=changes|turned|lists&quarter=DAY  fund2: what that job made, once its two programs agree.
@@ -3103,8 +3105,9 @@ export const Route = createFileRoute("/api/jobs")({
             if (fund === "part") return packed(await f.part(sql, quarter, after), "application/gzip");
             if (fund === "managers") return packed(await f.managersPart(sql, quarter, after), "application/gzip");
             if (fund === "names") return Response.json(await f.names(sql, quarter, { go, lot: params.get("lot") === "1" }), noStore);
+            if (fund === "compare") return Response.json(await (await import("@/lib/funds/compare.server")).compareReports(sql, quarter, { go, report: (params.get("report") ?? "").slice(0, 25) || undefined }), noStore);
             if (fund === "trim") return Response.json(await f.trim(sql, go), noStore);
-            return Response.json({ ok: false, error: "fund is one of status, probe, next, piece, part, managers, names, trim, changes, refs, splits" }, { status: 400 });
+            return Response.json({ ok: false, error: "fund is one of status, probe, next, piece, part, managers, names, compare, trim, changes, refs, splits" }, { status: 400 });
           }
           const c5 = params.get("catalysts5");
           if (c5) {
