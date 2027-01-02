@@ -55,12 +55,12 @@ export const toTell = (cards: readonly LineCard[], k: Kept, now: number, standin
 export const BADGE = "PRACTICE ONLY", SEE = "Go to the card", CLOSE = "Hide until a new card", TURN_OFF = "Stop all these notes", LINE_LABEL = "A practice bet card is open";
 export const SETTING = "Show a short note at the top of our other pages when a practice bet card is open";
 export const SETTING_NOTE = `The button "${TURN_OFF}" takes this tick away. Tick it again to get the notes back. Your choice is kept on this device only. We send no mail and no phone messages.`;
-/** "A practice bet card is open, with made-up money: Will the Bears beat the Foxes? The card is up to date until 9:49 p.m. New York time. No real money is used ($0)." */
+/** "A practice bet card is open: Will the Bears beat the Foxes? The card is up to date until 9:49 p.m. New York time. No real money is used ($0)." */
 export function lineWords(cards: readonly LineCard[]): string {
   const [c, ...more] = cards;
   if (!c) return "";
   const ends = /[.?!]$/.test(c.what) ? c.what : `${c.what}.`;
-  return `A practice bet card is open, with made-up money: ${ends} The card is up to date until ${clockWords(Math.floor(Date.parse(c.until) / MIN) * MIN)} New York time. No real money is used ($0).${more.length ? ` ${more.length} more ${more.length === 1 ? "card is" : "cards are"} open.` : ""}`;
+  return `A practice bet card is open: ${ends} The card is up to date until ${clockWords(Math.floor(Date.parse(c.until) / MIN) * MIN)} New York time. No real money is used ($0).${more.length ? ` ${more.length} more ${more.length === 1 ? "card is" : "cards are"} open.` : ""}`;
 }
 export const saidWords = (cards: readonly LineCard[]): string => (cards.length ? `Practice only. ${lineWords(cards)}` : "");
 /** Where a card stands on a page that shows the cards. */

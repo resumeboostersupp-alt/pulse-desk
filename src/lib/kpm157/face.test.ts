@@ -38,7 +38,12 @@ test("one exchange's page shows its own cards and says where the others are; an 
 test("before it is known whether the switch is on nothing is drawn, and what a visitor types goes into no request", () => {
   assert.equal(renderToStaticMarkup(h(BetCards)), "");
   const src = readFileSync(new URL("../../components/bet-cards.tsx", import.meta.url), "utf8");
-  assert.match(src, /const get = \(\) => read\(\)\.then/);
+  // card46: the read goes through the page's own store, which calls it with nothing and keeps the answer in memory only.
+  const held = readFileSync(new URL("../card45/held.ts", import.meta.url), "utf8");
+  assert.match(src, /const get = \(fresh = false\) => readCards\(read, Date\.now\(\), fresh\)\.then/);
+  assert.equal(src.match(/readCards\(/g)?.length, 1);
+  assert.deepEqual(held.match(/\bread\([^)]*\)/g), ["read()"]);
+  assert.doesNotMatch(held, /fetch\(|sendBeacon|XMLHttpRequest|localStorage|sessionStorage/);
   assert.equal(src.match(/useServerFn\(/g)?.length, 1);
   assert.doesNotMatch(src, /fetch\(|sendBeacon|XMLHttpRequest/);
 });

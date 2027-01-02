@@ -360,9 +360,13 @@ function useTopPicks(): { load: TopPicksLoad | null; retry: () => void } {
 
 export function TopPicksTab() {
   const { load, retry } = useTopPicks();
-  // card46: the bet cards do not wait for the ranked lists.
-  if (!load) return <div className="space-y-4"><View k="bets"><BetCards early /></View><Status kind="loading">Reading the ranked bets, the best prices and the lists…</Status></div>;
-  if (!load.view) return <Status kind="error" onRetry={retry}>{load.unavailable ?? "The picks could not be read just now."}</Status>;
+  // card46: the bet cards do not wait for the ranked lists, and stay when those cannot be read.
+  if (!load?.view) return (
+    <div className="space-y-4">
+      <View k="bets"><BetCards early /></View>
+      {load ? <Status kind="error" onRetry={retry}>{load.unavailable ?? "The picks could not be read just now."}</Status> : <Status kind="loading">Reading the ranked bets, the best prices and the lists…</Status>}
+    </div>
+  );
   return <TopPicksPage view={load.view} />;
 }
 
