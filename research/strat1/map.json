@@ -20,11 +20,11 @@
    "next": "Only a list of stocks as they stood on each past day would open a new test. Until then the live records are the way on.",
    "count": {
     "size": 0,
-    "fair": 29,
+    "fair": 30,
     "fragile": 5,
     "unfair": 21,
     "live": 25,
-    "notrun": 6
+    "notrun": 5
    },
    "strategies": [
     {
@@ -451,7 +451,7 @@
     ],
     [
      "2026-12-30-cause2-what-was-left",
-     "notrun",
+     "fair",
      "After an extreme move, a gap or an after-hours move"
     ],
     [
@@ -693,11 +693,11 @@
    "next": "Live records only, until a list of companies as they stood is stored.",
    "count": {
     "size": 0,
-    "fair": 24,
+    "fair": 25,
     "fragile": 5,
     "unfair": 19,
     "live": 18,
-    "notrun": 5
+    "notrun": 4
    },
    "strategies": [
     {
@@ -914,7 +914,7 @@
     ],
     [
      "2026-12-30-cause2-what-was-left",
-     "notrun",
+     "fair",
      "After an extreme move, a gap or an after-hours move"
     ],
     [
@@ -1168,11 +1168,11 @@
    "next": "After the filing clock is mended. The live lists already run.",
    "count": {
     "size": 0,
-    "fair": 8,
+    "fair": 9,
     "fragile": 0,
     "unfair": 5,
     "live": 10,
-    "notrun": 8
+    "notrun": 7
    },
    "strategies": [
     {
@@ -1429,7 +1429,7 @@
     ],
     [
      "2026-12-30-cause2-what-was-left",
-     "notrun",
+     "fair",
      "Earnings, sales growth and report dates"
     ],
     [
@@ -1463,11 +1463,11 @@
    "next": "Live records for insiders and Congress. The rest waits for the filing clock.",
    "count": {
     "size": 0,
-    "fair": 12,
+    "fair": 13,
     "fragile": 0,
     "unfair": 5,
     "live": 21,
-    "notrun": 5
+    "notrun": 4
    },
    "strategies": [
     {
@@ -1721,7 +1721,7 @@
     ],
     [
      "2026-12-30-cause2-what-was-left",
-     "notrun",
+     "fair",
      "Splits, share sales, spin-offs, dividends and deals"
     ],
     [

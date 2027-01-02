@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-02",
+    title: "When a stock has already jumped, little is left",
+    changes: [
+      { kind: "model", text: "We tested whether a stock already up 5% or more still had a gain left that day. It did not: bought a minute after the open and sold at the close, such stocks lost about 1% on average after costs. Nothing was added to BUYs." },
+      { kind: "feature", text: "Under a stock's big one-day rises, its page now says whether anything was usually left to catch after the open." },
+    ],
+  },
+  {
+    date: "2027-01-02",
     title: "Two places where we read figures wrong are mended",
     changes: [
       { kind: "fix", text: "A set of bets on one site now says what all the rules we hold say about a called-off event, on Polymarket too." },
