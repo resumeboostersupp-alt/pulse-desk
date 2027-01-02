@@ -23723,6 +23723,43 @@
       "multipleTesting": "No tested part.",
       "testLedger": "src/lib/test-ledger.ts entry '2027-01-02-kpm197-grading-room-for-game-bets' (descriptive record).",
       "entered": "2027-01-02 (UTC) by the kpm197 builder, alone in its commit."
+    },
+    {
+      "id": "2027-01-02-fund2b-changes-read-right",
+      "registered": "2027-01-02",
+      "registeredAt": "2027-01-02T13:38Z",
+      "family": "fund-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "fund2b (what funds bought and sold), rules mended after the first real lists were wrong. Entered alone in its commit with its test-ledger row, before its code.",
+      "amends": "2026-12-30-fund1-what-funds-hold: 'units' (what an unclear report counts for), 'position.splits', 'position.newNumber' and 'lists.together'. Every other rule of it stands, and so does every bar for names and kinds.",
+      "claim": "Descriptive only, with no pass or fail for any stock. It fixes which reports are fit to tell a change, how a split and a stock's new number are seen in the reports, what is done where two programs see different things, and when no list may be shown. No price after a filing is read and nothing here feeds a buy or a sell.",
+      "expected": "Written first. (1) Fewer than 1 in 100 first reports are left out as not fit. (2) Between June and September 2026 about 20 splits and 50 to 90 new numbers or share-for-share takeovers are settled. (3) Stocks left unclear hold under 1 in 100 of the value. (4) Exxon, ONEOK, Teva and the Dimensional funds stand in neither the new nor the closed list, CrowdStrike, Amphenol and Monster not among the most bought for their splits, and no row of the money lists rests on one manager. (5) On the next quarter, read with these numbers unchanged, at least 95 in 100 of the splits found agree with the site's own stored splits where both exist.",
+      "seenBefore": "Much, and it is said so that nobody takes this for a fresh test. The lists made on 2027-01-01 from the quarters 2026-06-30 and 2026-09-30 were read: most of the ten rows of most bought and most sold were false. Causes seen: reports whose share counts are wrong (one of them alone made a sale of 2,400 billion dollars); real splits where only 11 to 13 in 100 holders show the exact ratio, against the 30 asked for; real new numbers where 13 to 19 in 100 hold the same shares, against 30. Then, on the same two quarters, both ways below were tried and their lists of splits and new numbers read by eye (19 splits the first way; 83 stocks that went, 49 told alike by both ways before the second way's bar was eased from half to a third). The numbers below were chosen with that seen. So these two quarters cannot judge the rules; the next one can. No other quarter was read, and no price after a filing.",
+      "fitReports": {
+        "rule": "A first report is not fit when its unit is not clear, or when more than 10 in 100 of its stocks are far off the reference price ('odd' in the earlier entry). It counts in no holder count, no sum of shares or money, no list and no change, at either end. Its manager's own page may show what was filed, with the words that we do not trust its figures, and tells no change.",
+        "instead": "Before, the shares of such a report counted and only its money did not.",
+        "corrections": "A correction filed later does not take its place: the first report counts or none does."
+      },
+      "splits": {
+        "one": "Over managers with a fit report at both ends and the stock in both, at least 10: the commonest ratio of shares now to shares before, counted in a window of a fifth of one percent. It is a split when it is more than half a percent away from 1, at least 5 managers and 5 in 100 show it, more managers show it than show unchanged shares, and the middle ratio lies within 10 in 100 of it. Any ratio may be found, a stock dividend too.",
+        "two": "Written apart and without looking for an exact ratio: fewer than 5 in 100 managers report unchanged shares, the middle ratio is at least 1.2 or at most 1/1.2, the reference price moved the other way by at least as much, and price times ratio lies between 1/2 and 2.",
+        "settled": "Ratios under 1.2 and over 1/1.2 are the first program's alone. Any larger one must be seen by both within 10 in 100 of each other, and its price times ratio must lie between 1/2 and 2. The site's own stored splits are laid beside: one that differs from a ratio seen by the reports by more than 10 in 100 makes the stock unclear; where neither program sees one, a stored split is used if fewer than 10 managers hold the stock at both ends, and else the stock is unclear. The ratio used is the first program's."
+      },
+      "newNumber": {
+        "gone": "A stock number that at least 10 managers with fit reports at both ends held and at most a tenth of them still hold.",
+        "one": "For each other number those managers hold now and did not hold before, by at least 5 of them and a quarter of those who did not hold it before: the commonest ratio of its shares now to the gone one's before, in the same window. It follows the gone one when at least 5 managers and 5 in 100 show that ratio and the middle ratio lies within 10 in 100 of it; the one with the most such managers is taken.",
+        "two": "Written apart: at least 10 such managers and a quarter as above, and at least a third of the ratios within 10 in 100 of their middle; the one with the most ratios so near is taken. Under 10 managers it says nothing, and then the first program's answer is not used.",
+        "settled": "Both name the same number with ratios within 10 in 100 of each other. Then the gone stock's shares, at both ends, count as the following one's times the ratio: nothing was closed and nothing is new. A stock taken over for shares is told the same way. Changes of up to a fifth of one percent are 'the same' there, because fractions are paid out.",
+        "chain": "The following number may itself carry the same ratio as a split for the few who used it early; then that ratio is used for them."
+      },
+      "unclear": "Where the two programs do not settle it, no change is told of the stocks concerned, neither the gone one nor the one named as following; they are counted, and stand in no list of changes.",
+      "oneManager": "A stock where a single manager's change is at least half of the net money of the row, in the same direction, stands in neither of the two money lists. How many were left out is told.",
+      "refuse": "No list is stored when one of these holds, looked at after the lists are made: the two programs, given the settled splits and numbers, differ in any count, sum or list; a row of a money list rests on one manager as above; a stock in any list of changes has a middle ratio and a price that moved against each other by 1.2 or more with under 5 in 100 unchanged and no split used; of the managers who opened a stock in the list of new positions at least half closed one and the same other stock, at least half of those who closed that one opened this one, and price times middle ratio lies between 1/1.5 and 1.5; stocks left unclear hold more than 1 in 100 of the value; or more than 2 in 100 first reports of a quarter are not fit. The lists that stand stay as they are, and the job fails aloud.",
+      "shown": "Lists are shown only after a person has read the ten most bought and ten most sold by eye and turned the page on in code.",
+      "kill": "If on the next quarter expected answer (5) is wrong with at least 20 splits to compare, the two lists of money, the new and the closed positions are not shown until the rules are mended under another entry.",
+      "multipleTesting": "No tested part and no strategy.",
+      "testLedger": "src/lib/test-ledger.ts entry '2027-01-02-fund2b-changes-read-right' (descriptive record).",
+      "entered": "2027-01-02 by the fund2b builder, alone in its commit."
     }
   ]
 }
