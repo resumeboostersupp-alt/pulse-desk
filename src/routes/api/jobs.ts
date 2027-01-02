@@ -368,6 +368,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=algo5-check                   read only, counts only: nights carrying the algo5 block, the stock records.
 //   /api/jobs?mode=test-days                      audit33: read only: the readings nothing starts by itself with their day and call, and the
 //                                                 tests whose day passed with no answer written down. No answer is read.
+//   /api/jobs?mode=open-tests-counts              proof41: read only: for every open test with rows in the store, how many rows, how many with
+//                                                 their answer in, days, first and last day, rows a week. Counts only: no answer is read.
 //   /api/jobs?mode=props-gate-decide[&go=1]       audit33: decides the props gate once, from 2027-02-16 10:00 UTC (audit33/gate-decision.server.ts);
 //                                                 without go=1 only counts. Refuses before that day without reading anything.
 //   /api/jobs?mode=outside-history-rest[&go=1]    audit34: scores the two readings kept beside the outside view's history, once
@@ -2556,6 +2558,13 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/algo11/looks.server")]);
             return Response.json(await m.answerLooks(await getSql(), modeArg, Date.now(), { dry: params.get("dry") === "1", only: params.get("id") ?? undefined }), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "open-tests-counts") {
+            // proof41: do the open tests collect? Counts and days only, inside the database window (proof41/more.server.ts).
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const out = await (await import("@/lib/proof41/more.server")).openTestsCounts(await (await import("@/lib/db")).getSql());
+            return Response.json(out, { status: out.ok ? 200 : 503, headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "algo26-starts") {
             // algo26: where the rows of each forward record on games stood against the start. Times and ids only (algo26/starts.server.ts).

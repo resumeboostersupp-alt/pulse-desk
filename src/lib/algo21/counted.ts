@@ -23,7 +23,9 @@ export const COUNTED_LOOKS: readonly Counted[] = [
   day("2026-12-12-m5-chance-table-forward", "swing2-top20-day", 20, "sessions (300 rows)"),
   day("2026-12-13-m5-drawer-horizons-forward", "m5-stock-ranges-day", 20, "sessions (300 rows)"),
   { id: "2026-12-13-m5-conformal-assets-forward", needs: 120, unit: "graded ranges a horizon, over 12 weeks", rows: { kinds: ["m5-range"], per: "row", slots: 12, where: "detail->>'model' like 'conformal-asset%'" } },
-  day("2026-12-13-m5-stage-b-forward", "m5-vol-day", 20, "origin weeks"),
+  // proof41: its weekly swing rows were never written (the store keeps closes only; 2026-12-13-m5-vol-forward-pages says so and
+  // holds that half), and this counted them, so it could only say 0. What is written each week is the market's state.
+  day("2026-12-13-m5-stage-b-forward", "m5-regime-day", 20, "weeks with a market state, 20 in each state"),
   row("2026-12-13-m5-vol-forward-pages", "m5-vol", 300, "graded rows a horizon", 20),
   // Player props and football.
   { id: "2026-12-07-props-usage-matchup-forward", needs: 400, unit: "graded agreeing units", rows: { kinds: ["props-agree"], per: "row", where: "detail->>'side' is not null", answered: true } },
