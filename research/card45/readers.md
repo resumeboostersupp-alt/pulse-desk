@@ -18,7 +18,7 @@ Passed: both readers right on all nine. A miss is put down with what was changed
 
 ---
 
-At the top of a page:
+The first wording (later ones are in `research/card/round45.md`). At the top of a page:
 
 > **PRACTICE ONLY** A practice card is open: Will the Bears beat the Foxes by 2 goals or more? Good until 9:49 p.m. New York time. Real money: $0. 1 more is open.
 >
