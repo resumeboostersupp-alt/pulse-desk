@@ -18,7 +18,7 @@ async function filled() {
   await est("buying-window", "UPUP", `${D[0]}|dip`, `${D[0]}T23:00:00Z`, {}, 5);
   for (const [i, d] of D.entries()) {
     await sql.query(`insert into marketstack_eod (symbol, day, open, high, low, close) values ('BRK.B', $1::date, 20, 21, 19, 20), ('UPUP', $1::date, $2, 99, 1, $2)`, [d, 5 + 2 * i]);
-    await sql.query(`insert into closes_daily (symbol, day, close, read_at) values ('BRK-B', $1::date, 20, $1::date + interval '23 hours')`, [d]);
+    await sql.query(`insert into closes_daily (symbol, day, close, read_at) values ('BRK-B', $1::date, 20, $2::timestamptz)`, [d, `${new Date(Date.parse(d) + 86_400_000).toISOString().slice(0, 10)}T01:00:00Z`]);
   }
   await sql.query(`insert into price_adjustments (symbol, effective, factor) values ('BRK-B', '2026-12-10', 0.25)`);
   await sql.query(`insert into listing_events (day, symbol, event, detail) values ('2026-12-11', 'AAA', 'ticker-change', '{"to":"BBB"}'), ('2026-12-11', 'CCC', 'renamed', '{}')`);

@@ -29,13 +29,14 @@ async function readListings(sql: Sql): Promise<{ events: ListingEvent[]; left: L
     left: gone.map((g) => ({ symbol: String(g.symbol), leftOn: day10(g.left_on), lastDay: dayOr(g.last_day), stoppedOn: dayOr(g.stopped_on), why: g.ending && g.ending !== "none" ? String(g.ending) : null })),
   };
 }
-/** The stored rows of these tickers, each store asked under every spelling it may use. */
+/** The stored rows of these tickers, each store asked under every spelling it may use. The day a close was read is New York's: a read late in
+ * the evening comes before the next morning's split. */
 export async function readStocks(sql: Sql, tickers: readonly string[]): Promise<Stock[]> {
   const by = new Map(tickers.map((s): [string, Stock] => [s, { s, eod: [], daily: [], splits: [], payouts: [], found: [] }]));
   const spelled = [...new Set(tickers.flatMap((s) => [s, s.replace(/-/g, "."), s.replace(/-/g, "/")]))], ask = [spelled, FROM];
   const [eod, daily, splits, payouts, found] = (await Promise.all([
     sql.query(`select symbol, day::text as day, open, high, low, close, split_factor as sf, dividend as dv from marketstack_eod where symbol = any($1::text[]) and day >= $2::date order by symbol, day`, ask),
-    sql.query(`select symbol, day::text as day, close, to_char(read_at at time zone 'UTC', 'YYYY-MM-DD') as read_on from closes_daily where symbol = any($1::text[]) and day >= $2::date order by symbol, day`, ask),
+    sql.query(`select symbol, day::text as day, close, to_char(read_at at time zone 'America/New_York', 'YYYY-MM-DD') as read_on from closes_daily where symbol = any($1::text[]) and day >= $2::date order by symbol, day`, ask),
     sql.query(`select symbol, day::text as day, factor from marketstack_splits where symbol = any($1::text[]) and day >= $2::date order by symbol, day`, ask),
     sql.query(`select symbol, ex_day::text as day, amount from marketstack_dividends where symbol = any($1::text[]) and ex_day >= $2::date order by symbol, ex_day`, ask),
     sql.query(`select symbol, effective::text as day, factor from price_adjustments where symbol = any($1::text[]) and effective >= $2::date and kind = 'split' order by symbol, effective`, ask),
