@@ -23692,6 +23692,37 @@
       "display": "No stake, order or advice.",
       "testLedger": "src/lib/test-ledger.ts entry '2027-01-01-kpm196-outside-view-v3-forward': running.",
       "entered": "2027-01-01 (UTC) by the kpm196 builder, alone in its commit."
+    },
+    {
+      "id": "2027-01-02-kpm197-grading-room-for-game-bets",
+      "registered": "2027-01-02",
+      "registeredAt": "2027-01-02T12:48Z",
+      "family": "kpm197-2027-01-02",
+      "strategyMap": "rule",
+      "planItem": "Round kpm197, item 0: on 2 January at 12:06 UTC, 33 of 38 hockey bets had a price too old for a card, and no fresh price had been asked for since 11:03. Entered alone in its commit with its test-ledger row, before the code and before its switch is on.",
+      "describes": "DESCRIPTIVE, no pass or fail: up to 30 closed bets that Kalshi has already said are not settled wait for the next grading call, so that the last Kalshi request of one grading call each half hour has room for the prices 2027-01-01-kpm188-grading-places asks for. No rule for a card, no limit, range, age, least size, cap, bar or judge date changes, and no kind of bet is opened.",
+      "why": "2027-01-01-kpm188-grading-places uses only places left empty and expected at least 20 in about three of four half hours. It took Polymarket's share of the grading queue to be the full one. It is Kalshi's: about 2,350 closed Kalshi bets wait to be settled, a grading call asks about 300 of them, and 300 fill three requests to the last place. The code does what that entry says; the entry's assumption was wrong.",
+      "expected": "Written first. (1) While the switch is on and a hockey game starts within 24 hours, its Kalshi prices are asked for in nearly every half hour in which Kalshi answers the grading job, and are 2 to 6 minutes old when the cards are made. (2) 'The price we hold is too old' nearly disappears for hockey on Kalshi and stays for Polymarket, whose bets this cannot ask for. (3) Most of these bets then end as 'too dear'. Cards: 0 to 1 more a week, 0 on most days; a fresher price may also take a card away. (4) Grading: at most 30 of about 900 places a half hour, so a closed bet that Kalshi has not settled is asked about roughly 2 minutes later on average, 30 at the most. Not one request more.",
+      "seenBefore": "Counts only. Public logs of 2 January: the three grading calls of 11:33 asked about 600, 405 and 321 closed bets of both exchanges, those of 12:03 about 322, 321 and 321, which is 300 on Kalshi each time; the last call of 11:03 had 288 and room for 33. The health page: 2,346 closed bets wait on Kalshi. The card step at 12:06: 38 hockey bets, 33 old prices, 3 too dear, 2 with too few shares. No result and no later price of a card or BUY was read.",
+      "amends": "2027-01-01-kpm188-grading-places, which keeps its names, order, use and limits word for word: only how many places are empty changes. 2026-12-25-audit23-settlement-cross-check keeps the places it would have had.",
+      "rule": {
+        "when": "Only in the grading job's own calls in minutes 0 to 5 of a half hour, while this switch and those of kpm188 and kpm186 are on, and only when that entry has names it has not asked for in the last 20 minutes. So once a half hour.",
+        "howMany": "As many as those names lack, at most 30.",
+        "whichWait": "From the end of the call's own list: bets Kalshi has been asked about before and had not settled. Never one that was never asked about, never one the site is late with. Fewer than needed: fewer wait.",
+        "theirTurn": "They are not written down as asked, so they stand in front in the next call, seconds later. What is left over at the end of the half hour comes first in the next.",
+        "requests": "The same number of requests in the same order, at most 100 names in each. A call with fewer than 101 Kalshi bets, whose one request the waiting could empty, holds nothing back."
+      },
+      "priceAsInput": "A price decides nothing here.",
+      "requests": "None added to any exchange.",
+      "notAffected": "What counts as a result and how it is read; the second look at stored results; the boards, BUYs, leans, stored lists, price history, every chance, every judge and its day. Every record graded from stored results goes on reading them as before; a result may be stored up to 30 minutes later than without this. Other records joined the same queue in the same way, each with more bets than this holds back.",
+      "counted": "For the last grading call and for eight days: Kalshi bets due, places empty, names asked for, bets held back. Counts only.",
+      "storage": "One stored value under 5 kB, replaced at each call.",
+      "effective": "While its switch is on. Off when the code is deployed.",
+      "lookahead": "None: each price carries the moment it was read.",
+      "kill": "More bets held back, bets during a game, or another use of these prices need an entry of their own. Switched off if the health page says that bets wait on this site's grading because of it.",
+      "multipleTesting": "No tested part.",
+      "testLedger": "src/lib/test-ledger.ts entry '2027-01-02-kpm197-grading-room-for-game-bets' (descriptive record).",
+      "entered": "2027-01-02 (UTC) by the kpm197 builder, alone in its commit."
     }
   ]
 }
