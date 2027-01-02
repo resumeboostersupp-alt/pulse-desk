@@ -19,10 +19,11 @@ export type Answered = { v: 1; at: string; asked: Record<string, number>; quotes
 export function gradingFill(wants: readonly string[], own: readonly string[], had: Answered | null, now: number): string[] {
   const have = new Set(own), free = own.length ? GRADING.perRequest - have.size : 0;
   if (free <= 0) return [];
-  const lately = (id: string) => now - (had?.asked[`kalshi|${id}`] ?? -Infinity) < GRADING.againMin * MIN;
   const open = [...new Set(wants)].filter((id) => !have.has(id));
-  return [...open.filter((id) => !lately(id)), ...open.filter(lately)].slice(0, free);
+  return [...open.filter((id) => !askedLately(had, id, now)), ...open.filter((id) => askedLately(had, id, now))].slice(0, free);
 }
+/** Whether a name was asked for here in the last `againMin` minutes. */
+export const askedLately = (had: Answered | null, id: string, now: number): boolean => now - (had?.asked[`kalshi|${id}`] ?? -Infinity) < GRADING.againMin * MIN;
 
 const unit = (x: unknown): number | null => { const v = x == null || x === "" ? NaN : Number(x); return v > 0 && v < 1 ? v : null; };
 const size = (x: unknown): number | null => { const v = x == null || x === "" ? NaN : Number(x); return v > 0 && Number.isFinite(v) ? v : null; };
