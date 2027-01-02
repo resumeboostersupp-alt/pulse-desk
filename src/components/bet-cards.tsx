@@ -25,6 +25,9 @@ import { asOf, clockGap, elsewhereWords, firstWords, isOpen, noneWords, oneWords
 import { FOLD_FROM } from "@/lib/card29/owner";
 import { doneNote, LEAVE_IT, payEasy, withEnd } from "@/lib/card33/ends";
 import { betName, changeWords, FIRST, FIRST_KEY, FIRST_TITLE, firstOpen, lessSaid } from "@/lib/card34/first";
+import { heldCards, readCards } from "@/lib/card45/held";
+import { keep as keepLine, keptNow, onKept } from "@/lib/card45/kept";
+import { anchorOf, mark, nextAsk, SETTING, SETTING_NOTE } from "@/lib/card45/line";
 import { PastCards } from "@/components/past-cards";
 import { WhenKnow } from "@/components/when-know";
 import { CANNOT_READ, dollars, lossLimit } from "@/lib/card47/money";
@@ -44,7 +47,6 @@ function Line({ label, children }: { label: string; children: string }) {
   );
 }
 
-const anchorOf = (c: Card) => `bet-card-${c.key.replace(/[^\w-]+/g, "-")}`;
 /** card11: the open cards in one look; a tap goes to the card. The address bar stays as it is, since the page reads its own links from there. */
 function OneLook({ cards, now, easy, told }: { /** card35: the three sentences stand open above */ told: boolean; cards: readonly Card[]; now: number; easy?: boolean }) {
   const buy = buyWords(cards);
@@ -230,6 +232,32 @@ function useSaid(open: readonly Card[]) {
   return { said, setSaid };
 }
 
+/** card45: the line on the other pages can be turned off and on again here. */
+function LineSetting() {
+  const [on, setOn] = useState(true);
+  useEffect(() => { const read = () => setOn(!keptNow().off); read(); return onKept(read); }, []);
+  return (
+    <div className="text-sm" data-line-setting="">
+      <label className="flex min-h-11 items-center gap-3">
+        <input type="checkbox" className="size-5 shrink-0" checked={on} onChange={(e) => { const off = !e.target.checked; keepLine((k) => ({ ...k, off })); }} />
+        <span>{SETTING}</span>
+      </label>
+      <p className="text-muted">{SETTING_NOTE}</p>
+    </div>
+  );
+}
+/** card45: cards that were on the screen here need no line on another page. */
+function useSeen(on: boolean, open: readonly Card[], box: { current: HTMLElement | null }) {
+  const keys = open.map((c) => c.key).join(" ");
+  useEffect(() => {
+    const el = box.current;
+    if (!on || !keys || !el || typeof IntersectionObserver === "undefined") return;
+    const see = new IntersectionObserver((xs) => { if (xs.some((x) => x.isIntersecting)) { see.disconnect(); keepLine((k) => mark(k, "over", keys.split(" "), Date.now())); } }, { rootMargin: "-25% 0px -25% 0px" });
+    see.observe(el);
+    return () => see.disconnect();
+  }, [on, keys, box]);
+}
+
 /** The whole part from one picture; it reads nothing itself. */
 export function BetCardsPart({ view, venue, now, foldFrom = FOLD_FROM }: { view: CardsView; venue?: "kalshi" | "polymarket"; now: number; /** card29: from how many open cards on they stand folded */ foldFrom?: number }) {
   const [big, setBig] = useState(false), [mine, setMine] = useState<Mine>({ budget: "", loss: "" }), [settled, setSettled] = useState<Mine>({ budget: "", loss: "" });
@@ -287,6 +315,7 @@ export function BetCardsPart({ view, venue, now, foldFrom = FOLD_FROM }: { view:
     </ul>
   );
   const keep34 = useKeptFocus(), { said, setSaid } = useSaid(here);
+  useSeen(view.line === true, here, keep34.ref);
   // card35: the three sentences stand open until closed on this device. The part is drawn only after the cards were read, so the store can be asked at once.
   const [intro, setIntro] = useState(() => { try { return typeof window === "undefined" || firstOpen(window.localStorage.getItem(FIRST_KEY)); } catch { return true; } }), told = view.first === true && intro;
   const showIntro = (v: boolean) => {
@@ -330,6 +359,7 @@ export function BetCardsPart({ view, venue, now, foldFrom = FOLD_FROM }: { view:
         )}
         {view.find && <PastCards />}
         {view.whenKnow && <WhenKnow view={view.whenKnow} />}
+        {view.line && <LineSetting />}
         <Fold summary="Your budget and loss limit">
           <div className="space-y-2 pt-1 text-sm">
             <p className="text-muted">Used only for cards that say BET. {bets ? "" : "There are none today. "}What you type stays on this device. We never see it.</p>
@@ -354,15 +384,16 @@ export function BetCardsPart({ view, venue, now, foldFrom = FOLD_FROM }: { view:
   );
 }
 
-export function BetCards({ venue }: { venue?: "kalshi" | "polymarket" }) {
+/** `early`: drawn above a page that is still loading, and only while the line's switch is on; the page draws it again in its place, from the same read. */
+export function BetCards({ venue, early }: { venue?: "kalshi" | "polymarket"; early?: boolean }) {
   const read = useServerFn(loadBetCards);
   // The room is kept while loading only where this device saw the part last time, so a page without it never jumps.
-  const [state, setState] = useState<{ view: CardsView | null; now: number; loading: boolean }>({ view: null, now: 0, loading: false });
-  const gap = useRef(0), ticks = state.view?.look != null;
+  const [state, setState] = useState<{ view: CardsView | null; now: number; loading: boolean }>(() => { const now = typeof window === "undefined" ? 0 : Date.now(), view = now ? heldCards(now) : null; return { view, now: view?.look ? now + clockGap(view.look.now, now) : now, loading: false }; });
+  const gap = useRef(0), ticks = state.view?.look != null, lined = state.view?.line === true;
   useEffect(() => {
     let live = true;
     try { if (window.localStorage.getItem(SEEN_KEY) === "1") setState((s) => ({ ...s, loading: true })); } catch { /* none kept */ }
-    const get = () => read().then((view) => {
+    const get = (fresh = false) => readCards(read, Date.now(), fresh).then((view) => {
       if (!live) return;
       gap.current = view?.look ? clockGap(view.look.now, Date.now()) : 0;
       setState({ view, now: Date.now() + gap.current, loading: false });
@@ -370,9 +401,13 @@ export function BetCards({ venue }: { venue?: "kalshi" | "polymarket" }) {
     }).catch(() => live && setState((s) => ({ ...s, view: s.view?.look ? s.view : null, loading: false }))); // card47: with a clock of its own the last picture ends its cards by itself, so one failed read does not empty the page
     void get();
     // A card goes stale within minutes: the picture is read again while the page is in front.
-    const t = window.setInterval(() => { if (document.visibilityState === "visible") void get(); }, 3 * 60_000);
-    return () => { live = false; window.clearInterval(t); };
-  }, [read]);
+    const t = window.setInterval(() => { if (document.visibilityState === "visible") void get(true); }, 3 * 60_000);
+    // card46: and just after each time the site has made its cards, while the database is awake for that.
+    let next = 0;
+    const spread = Math.random(), plan = () => { const at = Date.now() + gap.current; next = window.setTimeout(() => { if (document.visibilityState === "visible") void get(true); plan(); }, nextAsk(at, spread) - at); };
+    if (lined) plan();
+    return () => { live = false; window.clearInterval(t); window.clearTimeout(next); };
+  }, [read, lined]);
   // card29: "ends in 2 hours" and "too old" go on by themselves, and at once when a page left open comes to the front.
   useEffect(() => {
     if (!ticks) return;
@@ -381,6 +416,7 @@ export function BetCards({ venue }: { venue?: "kalshi" | "polymarket" }) {
     document.addEventListener("visibilitychange", tick);
     return () => { window.clearInterval(t); document.removeEventListener("visibilitychange", tick); };
   }, [ticks]);
+  if (early && !lined) return null;
   if (state.view) return <BetCardsPart view={state.view} venue={venue} now={state.now} />;
   return state.loading ? <div className="min-h-64 rounded-xl border border-border bg-surface" role="status" aria-label="Reading the cards" /> : null;
 }

@@ -63,3 +63,5 @@ export function lineWords(cards: readonly LineCard[]): string {
   return `A practice card is open: ${ends} Good until ${clockWords(Math.floor(Date.parse(c.until) / MIN) * MIN)} New York time. Real money: $0.${more.length ? ` ${more.length} more ${more.length === 1 ? "is" : "are"} open.` : ""}`;
 }
 export const saidWords = (cards: readonly LineCard[]): string => (cards.length ? `Practice only. ${lineWords(cards)}` : "");
+/** Where a card stands on a page that shows the cards. */
+export const anchorOf = (c: { key: string }): string => `bet-card-${c.key.replace(/[^\w-]+/g, "-")}`;

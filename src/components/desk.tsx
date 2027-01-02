@@ -331,6 +331,8 @@ const FundsTab = lazy(() => import("@/components/funds-tab").then((m) => ({ defa
 const FundLine = lazy(() => import("@/components/funds-tab").then((m) => ({ default: m.FundLine })));
 const ValueBlock = lazy(() => import("@/components/undervalued-tab").then((m) => ({ default: m.ValueBlock })));
 // "What to buy and bet on" (picks round, 2026-12-08): the page, its Today card and the market page's risk strip.
+// card45: one line on every page while a practice card is open; nothing while its switch is off.
+const CardLine = lazy(() => import("@/components/card-line").then((m) => ({ default: m.CardLine })).catch(() => ({ default: () => null })));
 const TopPicksTab = lazy(() => import("@/components/top-picks").then((m) => ({ default: m.TopPicksTab })));
 const TopPicksToday = lazy(() => import("@/components/top-picks").then((m) => ({ default: m.TopPicksToday })));
 // rise5: what the stock did in each past market fall, read only when opened.
@@ -2083,6 +2085,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
               ))}
             </nav>
           )}
+          {painted && <Suspense fallback={null}><CardLine /></Suspense>}
         </header>
         <main ref={mainRef} id="main" data-tab={tab} tabIndex={-1} className="mx-auto min-h-[100dvh] w-full max-w-[var(--page-max)] flex-1 px-4 py-6 outline-none lg:px-8">
         <AlertsPoller />
