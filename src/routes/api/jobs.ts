@@ -98,6 +98,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 kind, and the switch of its record. No exchange is asked, no result read.
 //   /api/jobs?mode=pick-counts                    proof1: read-only, how many stocks each list suggested, by day; counts only, no price
 //                                                 after a pick and no result. Database window only.
+//   /api/jobs?mode=pick-input&what=coverage|picks[&after=N]|prices&symbols=A,B  proof2: read-only, what the count of what happened to our
+//                                                 picks is made from, a page at a time; coverage is counts alone. Database window only.
 //   /api/jobs?mode=pick-keep-make[&dry=1]|-on|-off  proof1: keeps each list as shown, once a session (the Screener's lap does it by
 //                                                 itself while the switch is on); dry=1 writes nothing. Database window only.
 //   /api/jobs?mode=price-after-buy-counts         algo34: read-only, how many new BUYs a day, stored later prices and fit controls by kind;
@@ -1735,6 +1737,14 @@ export const Route = createFileRoute("/api/jobs")({
             if (modeArg === "pick-counts") return Response.json(await pickCounts(sql), noStore);
             if (modeArg === "pick-keep-make") return Response.json(await keep.keepPicks(sql, Date.now(), { dry: params.get("dry") === "1" }), noStore);
             return Response.json(await keep.setKeep(sql, modeArg === "pick-keep-on"), noStore);
+          }
+          if (modeArg === "pick-input") {
+            // proof2 (2027-01-01-proof1-what-happened-to-our-picks): stored picks and prices for the project's own count. Reads only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { pickInput }] = await Promise.all([import("@/lib/db"), import("@/lib/proof2/input.server")]);
+            const r = await pickInput(await getSql(), { what: params.get("what"), after: params.get("after"), symbols: params.get("symbols") });
+            return Response.json(r, { status: r.ok ? 200 : 400, headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "price-after-buy-counts") {
             // algo34 (2026-12-31-algo34-price-after-buy-counts): whether a test of prices after our BUYs could be judged. Reads only.

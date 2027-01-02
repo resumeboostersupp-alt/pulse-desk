@@ -23,9 +23,11 @@ async function writtenOf(sql: Sql, l: List, copies: ReadonlyMap<string, Written[
   const got = (await sql.query(ROWS_SQL, [l.from.kind, l.from.subject ?? null])) as Array<{ subject: string; slot: string; made_at: unknown; quoted: unknown; detail: unknown }>;
   const by = new Map<string, { at: string; names: Array<readonly [string, number | null]> }>();
   for (const r of got) {
+    const detail = json<Detail>(r.detail);
+    if (l.notThis?.(detail)) continue;
     const day = l.every === "month" ? String(r.slot).slice(0, 7) : day10(r.slot), at = iso(r.made_at), w = by.get(day) ?? { at, names: [] };
     if (at > w.at) w.at = at;
-    w.names.push(...l.names(json<Detail>(r.detail), String(r.subject), r.quoted == null ? null : Number(r.quoted)));
+    w.names.push(...l.names(detail, String(r.subject), r.quoted == null ? null : Number(r.quoted)));
     by.set(day, w);
   }
   return [...by].map(([day, w]) => ({ day, ...w }));
@@ -51,7 +53,9 @@ export function countOf(l: List, written: readonly Written[], gone: ReadonlyMap<
   };
 }
 
-export async function pickCounts(sql: Sql) {
+export type Read = { has: boolean; copies: number; late: string[]; read: Array<[List, Written[]]>; failed: string[] };
+/** Every list as it was written, and the copies. Names, prices on the page and times of writing: nothing later. */
+export async function readLists(sql: Sql): Promise<Read> {
   const has = await hasColumn(sql, "pick_days", "late").catch(() => false), copies = new Map<string, Written[]>(), late: string[] = [];
   if (has) for (const r of (await sql.query(COPIES_SQL)) as Array<{ list: string; day: string; seen_at: unknown; late: boolean; names: unknown }>) {
     copies.set(r.list, [...(copies.get(r.list) ?? []), { day: day10(r.day), at: iso(r.seen_at), names: json<Array<[string, number | null, string]>>(r.names).map(([s, p]) => [s, p] as const) }]);
@@ -61,13 +65,18 @@ export async function pickCounts(sql: Sql) {
   for (const l of LISTS) {
     try { read.push([l, await writtenOf(sql, l, copies)]); } catch (e) { failed.push(`${l.id}: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"}`); }
   }
+  return { has, copies: [...copies.values()].reduce((s, x) => s + x.length, 0), late, read, failed };
+}
+
+export async function pickCounts(sql: Sql) {
+  const { has, copies, late, read, failed } = await readLists(sql);
   const every = new Set<string>(), shown = new Set<string>();
   for (const [l, w] of read) for (const x of w) for (const [s] of x.names) { every.add(s); if (wasShown(l, x.day)) shown.add(s); }
   const gone = new Map(((await sql.query(GONE_SQL, [[...every]]).catch(() => { failed.push("who left the exchanges"); return []; })) as Array<{ page: string; left_on: string }>).map((r) => [page(r.page), day10(r.left_on)]));
   const windows = (await sql.query(WINDOWS_SQL, [WINDOWS.kind])) as Array<{ subject: string; day: string; n: number }>;
   return {
     ok: true as const, register: PROOF_ID, note: "Counts of picks only. No price after a pick and no result of any is read, here or in what this calls.",
-    keeping: (await readKeep(sql)).on, copies: { table: has, rows: [...copies.values()].reduce((s, x) => s + x.length, 0), late },
+    keeping: (await readKeep(sql)).on, copies: { table: has, rows: copies, late },
     stocks: { onAnyList: every.size, onAShownList: shown.size, leftTheExchanges: gone.size },
     windows: { openings: windows.reduce((s, r) => s + Number(r.n), 0), names: new Set(windows.map((r) => r.subject)).size, first: windows[0]?.day ?? null, newest: windows[windows.length - 1]?.day ?? null, tests: WINDOWS.tests },
     lists: read.map(([l, w]) => countOf(l, w, gone)), failed,

@@ -6,6 +6,7 @@
  * every file the ledger names is here.
  */
 export const RESULTS_FILES: Record<string, () => Promise<Record<string, unknown>>> = {
+  "src/lib/proof2/results.ts": () => import("./proof2/results.ts"),
   "src/lib/tests3/round3c-results.ts": () => import("./tests3/round3c-results.ts"),
   "src/lib/tests3/round3d-results.ts": () => import("./tests3/round3d-results.ts"),
   "src/lib/tests3/round3e-results.ts": () => import("./tests3/round3e-results.ts"),
