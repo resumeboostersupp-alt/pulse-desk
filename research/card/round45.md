@@ -78,6 +78,8 @@ So the mark set beforehand, both right on all nine without doubt, was **not** fu
 
 Checked on made-up cards: 320, 390 and 1280 pixels, dark, and letters at 200%: nothing is cut off and the page does not scroll sideways. On a 390-pixel phone the line is 141 pixels high, at 320 it is 204. With letters at 200% it fills at most 40% of the screen and scrolls inside. Every button is at least 44 pixels high.
 
+The first run of the full checks failed on one type in `desk.tsx` (the empty stand-in when the line's code cannot be loaded). All its tests passed. Corrected.
+
 Not checked: the live site, a real phone, a real screen reader, and how many people would use the line. Since cards are rare, most days it will not show.
 
 ## For the owner
