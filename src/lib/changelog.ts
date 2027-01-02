@@ -380,8 +380,8 @@ export const CHANGELOG: Release[] = [
     date: "2026-12-31",
     title: "Kalshi politics prices by name, and a called-off bet in a pair",
     changes: [
-      { kind: "fix", text: "The Politics page now asks Kalshi for less, and its prices are as fresh as before. (Only once kpm178's switch is on.)" },
-      { kind: "fix", text: "When Polymarket does not answer, the Politics page keeps the Kalshi prices it just read for a few minutes. (Only once kpm178's switch is on.)" },
+      { kind: "fix", text: "The Politics page now asks Kalshi for less, and its prices are as fresh as before." },
+      { kind: "fix", text: "When Polymarket does not answer, the Politics page keeps the Kalshi prices it just read for a few minutes." },
       { kind: "fix", text: "\"Rules as listed\" now tells you when the text shown is cut short." },
     ],
   },
