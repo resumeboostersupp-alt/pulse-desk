@@ -10,7 +10,7 @@ import { useShowFirst } from "@/components/ui/show-first";
 import { useUrlState, useUrlText } from "@/components/ui/use-url-state";
 import type { Group, ListName } from "@/lib/funds/changes";
 import { loadFundLine, loadFundManager, loadFundStock, loadFunds, searchFunds, type FundsHome } from "@/lib/funds/funds.functions";
-import { LISTS, MONEY_NOTE, NOBODY, NOTHING_YET, ONE_QUARTER, SEARCH_LEAST, asOf, asOfOne, count, dayWords, didWords, dollars, leftOut, listsFor, rowWords, share, since, stockLineWords, toldWords, topWords, type Found, type HolderRow, type Home, type ManagerRow, type ManagerView, type Position, type StockLineView, type StockName, type StockView } from "@/lib/funds/view";
+import { LISTS, MONEY_NOTE, NOBODY, NOTHING_YET, ONE_QUARTER, SEARCH_LEAST, asOf, asOfOne, count, dayWords, didWords, dollars, leftOut, listsFor, rowWords, share, since, stockLineWords, toldWords, topWords, unfitWords, type Found, type HolderRow, type Home, type ManagerRow, type ManagerView, type Position, type StockLineView, type StockName, type StockView } from "@/lib/funds/view";
 import { marketHref } from "@/lib/market-address";
 
 type Open = (what: "fund" | "stock", key: string) => void;
@@ -115,12 +115,13 @@ export function ManagerPage({ v, open }: { v: ManagerView; open: Open }) {
       <h2 className="break-words text-lg font-semibold">{v.name}{v.state && <span className="ml-2 text-sm font-normal text-muted">{v.state}</span>}</h2>
       <Stamp>{asOfOne(v.stamp.quarter, v.filed)}</Stamp>
       <dl className="mt-2">
-        <Fact name="Worth of the positions">{v.unitNotClear ? "not clear in the report" : dollars(v.value)}</Fact>
+        <Fact name="Worth of the positions">{v.unfit === "now" ? "not to be trusted" : dollars(v.value)}</Fact>
         <Fact name="Positions">{v.stocks.toLocaleString("en-US")}</Fact>
         <Fact name="In its ten largest">{share(v.top10)}</Fact>
         {v.turnover != null && <Fact name="Of its list swapped in the quarter">{share(v.turnover)}</Fact>}
       </dl>
       {v.doubleOf && <p className="mt-2 text-sm text-muted">The same shares are also reported by {v.doubleOf}, so this report is left out of the lists and its changes are not told.</p>}
+      {v.unfit && <p className="mt-2 text-sm text-muted">{unfitWords(v.unfit, v.stamp)}</p>}
       {pair && !v.filedBefore && <p className="mt-2 text-sm text-muted">It filed no report for {dayWords(v.stamp.before!)}, so nothing can be called bought or new.</p>}
       {v.moves && <SegmentedControl<Part> className="mt-3" label="Which positions" value={part} onChange={setPart} options={PARTS.map((k) => ({ value: k, label: k === "holds" ? PART_WORDS[k] : `${PART_WORDS[k]} (${v.moves![k].n.toLocaleString("en-US")})` }))} />}
       <h3 className="mt-3 text-sm font-semibold">{part === "holds" ? "What it held, largest first" : `${PART_WORDS[part]} since ${dayWords(v.stamp.before!)}, filed ${dayWords(v.filed)}`}</h3>

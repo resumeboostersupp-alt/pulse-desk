@@ -1,9 +1,11 @@
 # fund1: the second program. It reads the same made-up tables as the first (src/lib/funds/), straight from the register entry
 # 2026-12-30-fund1-what-funds-hold and without looking at the first one's code: which report counts, the units, the shares told
 # twice, splits, new numbers, changes between two quarter ends, the lists. scripts/fund1-suite.test.mjs lays the two side by side.
-#   python3 scripts/fund1-second.py <folder of the earlier quarter> <folder of the later> <store numbers.json> <quarter a> <quarter b>
+#   python3 scripts/fund1-second.py <folder of the earlier quarter> <folder of the later> <store numbers.json> <quarter a> <quarter b> [basis.json]
 # fund2: the same comparison on the stored packs, with a reader of its own (the raw tables are not kept):
-#   python3 scripts/fund1-second.py packs <folder with a-*.json, b-*.json, refs-a.json, refs-b.json, splits.json>
+#   python3 scripts/fund1-second.py see|packs <folder with a-*.json, b-*.json, refs-a.json, refs-b.json; for packs basis.json>
+# fund2b (2027-01-02-fund2b-changes-read-right): it first says, by a rule of its own, which splits and new numbers it sees
+# ("see", or no basis.json); the job settles that against the first program's; then it works out the changes on what is settled.
 import base64
 import collections
 import glob
@@ -12,7 +14,6 @@ import os
 import statistics
 import sys
 import zlib
-from fractions import Fraction
 
 MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split()
 
@@ -127,67 +128,79 @@ def quarter(folder, q, no):
     return out, {no[k]: p for k, p in ref.items()}, twice, factor
 
 
-USUAL = [Fraction(n) for n in (2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30, 40, 50, 100)] + [Fraction(3, 2), Fraction(4, 3), Fraction(5, 4)]
-USUAL += [1 / u for u in USUAL]
+def fit(book, clear):
+    """A report whose unit is clear and of whose stocks at most a tenth are far off."""
+    return clear and 10 * sum(1 for x in book.values() if x[2]) <= len(book)
 
 
-FLOATS = [(u, float(u)) for u in USUAL]
+def near(x, y):
+    return 0.9 * y <= x <= 1.1 * y
 
 
-def common(ratios, one):
-    n = collections.Counter()
-    for r in ratios:
-        if one and abs(r - 1) <= 1e-9:
-            n[Fraction(1)] += 1
-            continue
-        for u, x in FLOATS:
-            if abs(r / x - 1) <= 0.005:
-                n[u] += 1
-                break
-    return min(n.items(), key=lambda x: (-x[1], x[0])) if n else None
-
-
-def compare(a, pa, b, pb, stored):
+def seen(a, pa, b, pb):
+    """Splits from the middle ratio and the price, new numbers from ratios that lie close together. No exact ratio is looked for."""
     both = [c for c in a if c in b]
-
-    def held(q):
-        by = collections.defaultdict(list)
-        for c in both:
-            for s in q[c]:
-                by[s].append(c)
-        return by
-
-    ha, hb = held(a), held(b)
+    ratios, who, kept = collections.defaultdict(list), collections.defaultdict(list), collections.Counter()
+    for c in both:
+        for s, x in a[c].items():
+            who[s].append(c)
+            y = b[c].get(s)
+            if y:
+                kept[s] += 1
+                if not x[2] and not y[2]:
+                    ratios[s].append(y[0] / x[0])
     split = {}
-    for s, l in ha.items():
-        r = [b[c][s][0] / a[c][s][0] for c in l if s in b[c]]
-        if len(r) < 10 or s not in pa or s not in pb:
+    for s, r in ratios.items():
+        if len(r) < 10 or s not in pa or s not in pb or sum(1 for x in r if abs(x - 1) <= 0.001) >= 0.05 * len(r):
             continue
-        c = common(r, False)
-        if c and c[1] >= 0.3 * len(r) and 1 / 1.5 <= pb[s] / pa[s] * float(c[0]) <= 1.5:
-            split[s] = float(c[0])
-    # the site's own splits go first; one that the reports contradict takes the stock out of the pair
-    unclear = {s for s, f in stored.items() if f != 1 and s in split and abs(split[s] / f - 1) > 0.005}
-    split.update({s: f for s, f in stored.items() if f != 1})
-    for s in unclear:
-        del split[s]
-    renamed = {}
-    for s in sorted(ha):
-        l = ha[s]
-        if len(l) < 10 or sum(1 for c in l if s in b[c]) > 0.1 * len(l):
+        m, price = statistics.median(r), pb[s] / pa[s]
+        if ((m >= 1.2 and price <= 1 / 1.2) or (m <= 1 / 1.2 and price >= 1.2)) and 0.5 <= price * m <= 2:
+            split[s] = m
+    link = {}
+    for s, l in who.items():
+        if len(l) < 10 or 10 * kept[s] > len(l):
             continue
-        best = None
-        for t in sorted(hb):
-            got = [c for c in l if t in b[c] and t not in a[c]]
-            if len(got) < 0.6 * len(l) or sum(1 for c in hb[t] if t in a[c]) > 0.1 * len(hb[t]):
+        then, had = collections.defaultdict(list), collections.Counter()
+        for c in l:
+            had.update(a[c].keys())
+            if not a[c][s][2]:
+                for t, y in b[c].items():
+                    if t not in a[c] and not y[2]:
+                        then[t].append(y[0] / a[c][s][0])
+        best = (0, 0, 0)
+        for t, r in then.items():
+            if len(r) < 10 or 4 * len(r) < len(l) - had[t]:
                 continue
-            if best is None or len(got) > len(best[1]):
-                best = (t, got)
-        if best:
-            c = common([b[x][best[0]][0] / a[x][s][0] for x in best[1]], True)
-            if c and c[1] >= 0.3 * len(best[1]):
-                renamed[s] = (best[0], float(c[0]))
+            m = statistics.median(r)
+            n = sum(1 for x in r if near(x, m))
+            if 3 * n >= len(r) and (n, -t) > best[:2]:
+                best = (n, -t, m)
+        if best[0]:
+            link[s] = (-best[1], best[2])
+    return dict(split=split, link=link)
+
+
+def compare(a, pa, b, pb, basis):
+    split, renamed, unclear = {int(s): f for s, f in basis["factor"]}, {s: (t, f) for s, t, f in basis["renamed"]}, set(basis["unclear"])
+    followers = {t for t, _ in renamed.values()}
+
+    def turn(books, earlier):
+        out = {}
+        for c, book in books.items():
+            new = {}
+            for s, (sh, v, far) in book.items():
+                t, f = renamed[s] if s in renamed else (s, split.get(s, 1) if earlier else 1)
+                if t in new:
+                    o = new[t]
+                    new[t] = (o[0] + sh * f, None if v is None or o[1] is None else v + o[1], far or o[2])
+                else:
+                    new[t] = (sh * f, v, far)
+            out[c] = new
+        return out
+
+    a, b = turn(a, True), turn(b, False)
     stock = collections.defaultdict(lambda: dict(holders=0, shares=0, buyers=0, sellers=0, opened=0, closed=0, bought=0.0, sold=0.0, noMoney=0, bets=0))
+    largest = collections.defaultdict(lambda: [0.0, 0.0])
     for book in b.values():
         good = {s: x for s, x in book.items() if not x[2]}
         for s, x in good.items():
@@ -199,31 +212,39 @@ def compare(a, pa, b, pb, stored):
             if worth and good[s][1] >= 0.1 * worth:
                 stock[s]["bets"] += 1
     changes = {}
-    for c in both:
-        old = {}
-        for s, x in a[c].items():
-            t, f = renamed.get(s, (s, split.get(s, 1.0)))
-            had = old.get(t, (0, False))
-            old[t] = (had[0] + x[0] * f, had[1] or x[2])
-        for s in (set(old) | set(b[c])) - unclear:
-            was, is_, far = old.get(s, (0, False))[0], b[c].get(s, (0, 0, False))[0], old.get(s, (0, False))[1] or (s in b[c] and b[c][s][2])
-            p = pb.get(s, pa[s] / split.get(s, 1.0) if s in pa else None)
+    for c in a:
+        if c not in b:
+            continue
+        old, new = a[c], b[c]
+        for s in (set(old) | set(new)) - unclear:
+            was, is_, far = old[s][0] if s in old else 0, new[s][0] if s in new else 0, (s in old and old[s][2]) or (s in new and new[s][2])
+            p = pb.get(s, pa[s] / split.get(s, 1) if s in pa else None)
             tiny = lambda n: n < 10000 and p is not None and n * p < 200000
-            if far or (s not in old and tiny(is_)) or (s not in b[c] and tiny(was)) or abs(is_ - was) <= 1e-6 * max(is_, was):
+            if far or (s not in old and tiny(is_)) or (s not in new and tiny(was)):
+                continue
+            if s in old and s in new and (abs(is_ - was) < 0.999999 or abs(is_ - was) <= (0.002 if s in followers else 1e-6) * max(is_, was)):
                 continue
             up, l = is_ > was, stock[s]
             l["buyers" if up else "sellers"] += 1
             if s not in old:
                 l["opened"] += 1
-            if s not in b[c]:
+            if s not in new:
                 l["closed"] += 1
             if p is None:
                 l["noMoney"] += 1
             else:
-                l["bought" if up else "sold"] += abs(is_ - was) * p
-            changes["%s|%d" % (c, s)] = "new" if s not in old else "closed" if s not in b[c] else "bought" if up else "sold"
+                money = abs(is_ - was) * p
+                l["bought" if up else "sold"] += money
+                largest[s][0 if up else 1] = max(largest[s][0 if up else 1], money)
+            changes["%s|%d" % (c, s)] = "new" if s not in old else "closed" if s not in new else "bought" if up else "sold"
     net = {s: round(l["bought"] * 100) - round(l["sold"] * 100) for s, l in stock.items()}
-    money = [s for s, l in stock.items() if not l["noMoney"]]
+
+    def many(s):
+        """No single manager makes half of what the row comes to."""
+        d = stock[s]["bought"] - stock[s]["sold"]
+        return 2 * largest[s][0 if d > 0 else 1] < abs(d)
+
+    money = [s for s, l in stock.items() if not l["noMoney"] and many(s)]
     rank = lambda who, score, many: sorted([s for s in who if score(s) > 0], key=lambda s: (-score(s), -many(s), s))[:100]
     lists = dict(
         mostBought=rank(money, lambda s: net[s], lambda s: stock[s]["buyers"]),
@@ -233,13 +254,17 @@ def compare(a, pa, b, pb, stored):
         widelyHeld=rank(stock, lambda s: stock[s]["holders"], lambda s: stock[s]["holders"]),
         biggestBets=rank(stock, lambda s: stock[s]["bets"], lambda s: stock[s]["holders"]),
     )
-    return dict(lists=lists, stocks=stock, changes=changes, split=split, renamed=renamed, unclear=sorted(unclear))
+    return dict(lists=lists, stocks=stock, changes=changes)
 
 
-def main(folder_a, folder_b, numbers, qa, qb):
+def main(folder_a, folder_b, numbers, qa, qb, basis=None):
     no = json.load(open(numbers))
     (a, pa, twice_a, fa), (b, pb, twice_b, fb) = quarter(folder_a, qa, no), quarter(folder_b, qb, no)
-    print(json.dumps(dict(compare(a, pa, b, pb, {}), twice=[twice_a, twice_b], units=[fa, fb])))
+    a, b = ({c: m for c, m in q.items() if fit(m, f[c])} for q, f in ((a, fa), (b, fb)))
+    if basis is None:
+        print(json.dumps(seen(a, pa, b, pb)))
+    else:
+        print(json.dumps(dict(compare(a, pa, b, pb, json.load(open(basis))), twice=[twice_a, twice_b], units=[fa, fb])))
 
 
 def unpack(text):
@@ -273,31 +298,38 @@ def unpack(text):
     return {s: (sh, (m - 1) * 1000 if m else None, bool(f & 32)) for s, f, sh, m in zip(stocks, flags, shares, money) if f & 3 == 0}
 
 
-def packs(folder):
+def packs(folder, see):
     def books(which):
-        out = {}
+        out, unfit = {}, []
         for path in sorted(glob.glob(os.path.join(folder, which + "-*.json"))):
             with open(path, encoding="utf-8") as f:
                 for r in json.load(f)["reports"]:
                     if r["role"] == "first" and r["double_of"] is None:
-                        out[r["cik"]] = unpack(r["held"])
-        return out
+                        book = unpack(r["held"])
+                        if fit(book, r["unit"] != 0):
+                            out[r["cik"]] = book
+                        else:
+                            unfit.append(r["cik"])
+        return out, sorted(unfit)
 
     def prices_of(which):
         with open(os.path.join(folder, "refs-" + which + ".json"), encoding="utf-8") as f:
             return {r["s"]: r["ref"] for r in json.load(f) if r["ref"] is not None}
 
-    with open(os.path.join(folder, "splits.json"), encoding="utf-8") as f:
-        stored = {int(s): f_ for s, f_ in json.load(f)}
-    out = compare(books("a"), prices_of("a"), books("b"), prices_of("b"), stored)
+    (a, unfit_a), (b, unfit_b), pa, pb = books("a"), books("b"), prices_of("a"), prices_of("b")
+    if see:
+        print(json.dumps(seen(a, pa, b, pb)))
+        return
+    with open(os.path.join(folder, "basis.json"), encoding="utf-8") as f:
+        out = compare(a, pa, b, pb, json.load(f))
     # counts a manager instead of every change: there are millions
     funds, at = collections.defaultdict(lambda: [0, 0, 0, 0]), ["bought", "sold", "new", "closed"]
     for key, told in out.pop("changes").items():
         funds[key.split("|")[0]][at.index(told)] += 1
-    print(json.dumps(dict(out, funds=funds)))
+    print(json.dumps(dict(out, funds=funds, unfit=dict(now=unfit_b, before=unfit_a))))
 
 
-if sys.argv[1] == "packs":
-    packs(sys.argv[2])
+if sys.argv[1] in ("see", "packs"):
+    packs(sys.argv[2], sys.argv[1] == "see")
 else:
     main(*sys.argv[1:])

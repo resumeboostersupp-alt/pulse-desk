@@ -56,7 +56,7 @@ export function madeWorld({ seed = 1, managers = 120, stocks = 160, quarters = [
     const cik = String(1000 + m), n = 8 + pick(m % 10 === 0 ? stocks - 10 : 40), book = new Map();
     while (book.size < n) { const i = d() < 0.5 ? pick(20) : pick(stocks); book.set(i, Math.max(1, Math.round((d() < 0.12 ? 500 : 3e5) * d() ** 2 / 10) * 10)); }
     const next = new Map();
-    for (const [i, sh] of book) { const f = i === 3 ? 4 : i === 5 ? 0.1 : 1, r = d(); if (r < 0.12) continue; next.set(i, Math.max(1, Math.round(sh * f * (r < 0.6 ? 1 : 0.4 + 1.3 * d())))); }
+    for (const [i, sh] of book) { const f = i === 3 ? 4 : i === 5 ? 0.1 : 1, r = d(); if (r < 0.12) continue; const now = Math.round(sh * f * (r < 0.6 ? 1 : 0.4 + 1.3 * d())); if (now || f === 1) next.set(i, Math.max(1, now)); } // what a reverse split leaves under one share is paid out
     for (let j = 0; j < 4; j++) { const i = pick(stocks); if (!book.has(i)) next.set(i, 1 + pick(60_000)); }
     for (const [k, b] of [[0, book], [1, next]]) {
       if ((cik === truth.noEarlier && k === 0) || (cik === truth.noLater && k === 1)) continue;

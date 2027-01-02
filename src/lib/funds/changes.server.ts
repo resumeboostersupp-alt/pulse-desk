@@ -8,12 +8,12 @@ import { paperKind } from "./names.ts";
 import { addQuarters, isOpen } from "./quarters.ts";
 import { ROOM_BYTES, ownBytes, readState } from "./store.server.ts";
 
-/** The lists and what they rest on: one row, replaced whole. The tab reads this and nothing before it is there. */
+/** The lists and what they rest on: one row, replaced whole; one made by older rules is as good as none. The tab reads this and nothing before it is there. */
 export const LISTS_KEY = "fund-lists";
 export type Stored = Blob & { at: string; print: string };
 export async function readLists(sql: Sql): Promise<Stored | null> {
   const [r] = await sql<{ value: unknown }>`select value from kv where key = ${LISTS_KEY}`, v = typeof r?.value === "string" ? JSON.parse(r.value) : r?.value;
-  return v && typeof v === "object" && isOpen((v as Stored).quarter) ? (v as Stored) : null;
+  return v && typeof v === "object" && (v as Stored).v === CHANGES_VERSION && isOpen((v as Stored).quarter) ? (v as Stored) : null;
 }
 
 /** The site's own splits between two quarter ends for stocks that have a ticker: [stock, new shares for one old]. */
@@ -46,12 +46,12 @@ async function may(sql: Sql, quarter: string): Promise<Extract<Due, { go: true }
   if (!d.go || d.quarter !== quarter) throw new Error("not the quarter whose changes are due");
   return d;
 }
-/** One line a stock. A stock too few hold now but several sold gets a line of its own, marked by an empty `bets`. */
+/** One line a stock. What the reader counted (holders, shares) stays; what the lists count stands beside it. A stock too few hold now but several sold gets a line of its own, marked by an empty `bets`. */
 export async function storeChanges(sql: Sql, quarter: string, rows: readonly ChangeRow[]): Promise<number> {
   await may(sql, quarter);
-  const got = await sql.query<{ s: number }>(`insert into fund_stock_quarters as t (quarter, s, holders, shares, buyers, sellers, opened, closed, bought, sold, top)
-    select $2::date, x.s, x.holders, x.shares, x.buyers, x.sellers, x.opened, x.closed, x.bought, x.sold, decode(x.top, 'base64') from jsonb_to_recordset($1::jsonb) as x(s int, holders int, shares float8, buyers int, sellers int, opened int, closed int, bought float8, sold float8, top text) join fund_stocks f on f.s = x.s
-    on conflict (quarter, s) do update set buyers = excluded.buyers, sellers = excluded.sellers, opened = excluded.opened, closed = excluded.closed, bought = excluded.bought, sold = excluded.sold, top = excluded.top returning t.s`, [JSON.stringify(rows), quarter]);
+  const got = await sql.query<{ s: number }>(`insert into fund_stock_quarters as t (quarter, s, holders, shares, counted_holders, counted_shares, counted_before, buyers, sellers, opened, closed, bought, sold, top)
+    select $2::date, x.s, x.holders, x.shares, x.holders, x.shares, x.was, x.buyers, x.sellers, x.opened, x.closed, x.bought, x.sold, decode(x.top, 'base64') from jsonb_to_recordset($1::jsonb) as x(s int, holders int, shares float8, was int, buyers int, sellers int, opened int, closed int, bought float8, sold float8, top text) join fund_stocks f on f.s = x.s
+    on conflict (quarter, s) do update set counted_holders = excluded.counted_holders, counted_shares = excluded.counted_shares, counted_before = excluded.counted_before, buyers = excluded.buyers, sellers = excluded.sellers, opened = excluded.opened, closed = excluded.closed, bought = excluded.bought, sold = excluded.sold, top = excluded.top returning t.s`, [JSON.stringify(rows), quarter]);
   return got.length;
 }
 /** How much of a manager's list turned over, on its first report of the quarter. */
@@ -72,5 +72,5 @@ export async function storeLists(sql: Sql, quarter: string, sent: { print: strin
 /** Counts only, for fund=status. */
 export async function changesStatus(sql: Sql) {
   const l = await readLists(sql), d = await due(sql), [t] = await sql<{ b: number }>`select coalesce(sum(octet_length(top)), 0)::float8 as b from fund_stock_quarters`;
-  return { due: d.go ? `${d.quarter}${d.before ? ` against ${d.before}` : ", on its own"}` : d.why, made: l ? { at: l.at, quarter: l.quarter, before: l.before, managers: l.managers, both: l.both, changes: l.changes, splits: l.splits, splitsStored: l.splitsStored, renamed: l.renamed, unclear: l.unclear } : null, topBytes: Number(t.b) };
+  return { due: d.go ? `${d.quarter}${d.before ? ` against ${d.before}` : ", on its own"}` : d.why, made: l ? { at: l.at, quarter: l.quarter, before: l.before, managers: l.managers, both: l.both, changes: l.changes, splits: l.splits, splitsStored: l.splitsStored, renamed: l.renamed, unclear: l.unclear, oneManager: l.oneManager, unfit: l.unfit.now.length, unfitBefore: l.unfit.before.length } : null, topBytes: Number(t.b) };
 }

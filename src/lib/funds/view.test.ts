@@ -9,7 +9,8 @@ import type { Sql } from "../db.ts";
 import { migratedDb } from "../test-pglite.ts";
 import { tsxImports, wordsOf } from "../test-tsx.ts";
 import * as C from "./changes.server.ts";
-import { changesOf, quarterFromPacks, shapeChanges, type PackedReport } from "./changes.ts";
+import { see } from "./basis.ts";
+import { basisBetween, changesOf, noBasis, quarterFromPacks, shapeChanges, type PackedReport } from "./changes.ts";
 import { madeStore } from "./made-store.ts";
 import type { Move } from "./moves.ts";
 import * as V from "./view.server.ts";
@@ -25,7 +26,7 @@ const DATES = /[Aa]s of 30 Sep 2026, filed \d{1,2} (Oct|Nov) 2026/;
 /** The lists put up without the job: the same steps, in one go. */
 async function putUp(sql: Sql) {
   const d = await C.due(sql); assert.ok(d.go);
-  const packs = (q: string) => sql<PackedReport>`select accession, cik, role, double_of, encode(held, 'base64') as held from fund_reports where quarter = ${q}::date and held is not null order by accession`, refs = await C.refs(sql, Q), before = d.before ? await C.refs(sql, B) : [], b = quarterFromPacks(await packs(Q), refs), a = d.before ? quarterFromPacks(await packs(B), before) : null, c = changesOf(a, b, new Map(), refs), { rows, blob } = shapeChanges(Q, d.before, a, b, c, refs, before, 0);
+  const packs = (q: string) => sql<PackedReport>`select accession, cik, role, double_of, unit, encode(held, 'base64') as held from fund_reports where quarter = ${q}::date and held is not null order by accession`, refs = await C.refs(sql, Q), before = d.before ? await C.refs(sql, B) : [], b = quarterFromPacks(await packs(Q), refs), a = d.before ? quarterFromPacks(await packs(B), before) : null, seen = a && see(a, b), c = changesOf(a, b, a ? basisBetween(a, b, { split: Object.fromEntries(seen!.split), link: Object.fromEntries([...seen!.link].map(([s, l]) => [s, [l.to, l.f]])) }, new Map()) : noBasis()), { rows, blob } = shapeChanges(Q, d.before, c, refs, before, 0, { now: b.unfit, before: a?.unfit ?? [] });
   await C.storeChanges(sql, Q, rows); await C.storeTurned(sql, Q, c.turned); assert.equal((await C.storeLists(sql, Q, { print: d.print, rows: rows.length, blob })).ok, true);
   return { c, blob };
 }
@@ -88,5 +89,5 @@ test("the words: dates, money, missing figures never a zero, one and many", () =
   assert.equal(W.dayWords("2026-09-05"), "5 Sep 2026"); assert.equal(W.dollars(2_140_000_000), "$2.1 billion"); assert.equal(W.dollars(-3_000_000), "$3.0 million"); assert.equal(W.dollars(250_000_000_000), "$250 billion"); assert.equal(W.dollars(999_960_000), "$1.0 billion"); assert.equal(W.dollars(950_000), "$950,000"); assert.equal(W.dollars(null), "not known"); assert.equal(W.share(null), "not known"); assert.equal(W.share(0.0004), "under 0.1%");
   const r = { s: 1, holders: 1, was: null, value: null, buyers: null, sellers: null, opened: null, closed: null, net: null, bets: 0 }; assert.deepEqual(W.rowWords("widelyHeld", r), { figure: "held by 1", under: "" }); assert.equal(W.rowWords("mostSold", { ...r, net: -2e9, buyers: 3, sellers: 1200 }).figure, "$2.0 billion less"); assert.equal(W.rowWords("mostSold", { ...r, net: -2e9, buyers: 3, sellers: 1200 }).under, "3 bought, 1,200 sold");
   assert.equal(W.toldWords(null, true), "first report"); assert.equal(W.toldWords("not told", true), "too small to tell"); assert.equal(W.didWords("not told", 5, true), "too small to tell"); assert.equal(W.didWords("bought", 1200, true), "bought 1,200 more"); assert.equal(W.didWords("sold", -300, true), "sold 300"); assert.equal(W.didWords("closed", -5000, true), "closed, had 5,000"); assert.equal(W.didWords(null, 7, true), "first report");
-  const all = [W.NOBODY, W.NOTHING_YET, W.ONE_QUARTER, W.MONEY_NOTE, ...W.LISTS.flatMap((l) => [l.label, l.what]), ...W.leftOut({ managers: 1, both: 1, doubles: 1, unitNotClear: 1, noTicker: 0.1, unclear: 1 })]; for (const x of all) assert.doesNotMatch(x, NEVER, x); assert.match(W.NOBODY, /has not been judged/);
+  const all = [W.NOBODY, W.NOTHING_YET, W.ONE_QUARTER, W.MONEY_NOTE, ...W.LISTS.flatMap((l) => [l.label, l.what]), ...W.leftOut({ managers: 1, both: 1, doubles: 1, unfit: 1, oneManager: 1, noTicker: 0.1, unclear: 1 })]; for (const x of all) assert.doesNotMatch(x, NEVER, x); assert.match(W.NOBODY, /has not been judged/);
 });

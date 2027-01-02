@@ -8,10 +8,10 @@ export type Stamp = { quarter: string; before: string | null; filedFrom: string;
 export type StockName = { s: number; name: string; cls: string; ticker: string | null };
 export type Row = ListRow & StockName;
 export type ManagerRow = { cik: string; name: string; state: string; filed: string; value: number | null; stocks: number; top10: number | null };
-export type Counts = { managers: number; both: number | null; doubles: number; unitNotClear: number; noTicker: number | null; unclear: number };
+export type Counts = { managers: number; both: number | null; doubles: number; unfit: number; oneManager: number | null; noTicker: number | null; unclear: number };
 export type Home = { ready: false } | { ready: true; stamp: Stamp; lists: Record<Group, Partial<Record<ListName, Row[]>>>; managers: ManagerRow[]; counts: Counts };
 export type Position = StockName & { shares: number; value: number | null; part: number | null; told: Code | null; change: number | null; money: number | null };
-export type ManagerView = { cik: string; name: string; state: string; stamp: Stamp; filed: string; filedBefore: string | null; value: number | null; stocks: number; top10: number | null; turnover: number | null; options: number; unitNotClear: boolean; secret: boolean; doubleOf: string | null; corrections: Array<{ filed: string; added: boolean }>; holds: Position[]; moves: Record<"bought" | "sold" | "new" | "closed", { n: number; rows: Position[] }> | null };
+export type ManagerView = { cik: string; name: string; state: string; stamp: Stamp; filed: string; filedBefore: string | null; value: number | null; stocks: number; top10: number | null; turnover: number | null; options: number; unfit: "now" | "before" | null; secret: boolean; doubleOf: string | null; corrections: Array<{ filed: string; added: boolean }>; holds: Position[]; moves: Record<"bought" | "sold" | "new" | "closed", { n: number; rows: Position[] }> | null };
 export type HolderRow = { cik: string; name: string; now: number; before: number; told: Code | null };
 export type StockView = StockName & { stamp: Stamp; holders: number; was: number | null; shares: number; value: number | null; buyers: number | null; sellers: number | null; opened: number | null; closed: number | null; holds: HolderRow[]; bought: HolderRow[]; sold: HolderRow[] };
 export type StockLineView = { s: number; holders: number; buyers: number | null; sellers: number | null; stamp: Stamp };
@@ -87,11 +87,14 @@ export function leftOut(c: Counts): string[] {
   return [
     `${count(c.managers, "manager is", "managers are")} counted${c.both == null ? "" : `; ${n0(c.both)} of them reported in both quarters, and only those can be said to have bought or sold`}.`,
     ...(c.doubles ? [`${count(c.doubles, "report repeats", "reports repeat")} shares another manager already reports, so ${c.doubles === 1 ? "it is" : "they are"} left out of the lists.`] : []),
-    ...(c.unitNotClear ? [`In ${count(c.unitNotClear, "report", "reports")} we could not tell dollars from thousands of dollars; their shares count, their money does not.`] : []),
-    ...(c.unclear ? [`${count(c.unclear, "stock", "stocks")} with a split we could not settle ${c.unclear === 1 ? "has" : "have"} no change told.`] : []),
+    ...(c.unfit ? [`${count(c.unfit, "report has", "reports have")} share counts or amounts that cannot be right, so ${c.unfit === 1 ? "it is" : "they are"} left out of every figure here.`] : []),
+    ...(c.unclear ? [`For ${count(c.unclear, "stock", "stocks")} we could not settle a split or a new stock number, so no change is told.`] : []),
+    ...(c.oneManager ? [`${count(c.oneManager, "stock is", "stocks are")} left out of most bought and most sold because one manager made at least half of the change.`] : []),
     ...(c.noTicker == null ? [] : [`${share(c.noTicker)} of the money is in names we have not matched to a ticker; they show under the name in the report.`]),
     "Only the first report of a quarter counts. Managers with less than $100 million, positions kept secret for a time, short positions and bonds are missing.",
   ];
 }
+/** On a manager's page when its figures are not fit to tell a change. */
+export const unfitWords = (which: "now" | "before", s: Stamp): string => which === "now" ? "We do not trust the figures in this report: share counts or amounts in it cannot be right. They are shown as filed, count in no list, and no change is told." : `We do not trust the figures in its report for ${dayWords(s.before!)}, so no change since then is told.`;
 /** Shortest text the search answers. */
 export const SEARCH_LEAST = 2;

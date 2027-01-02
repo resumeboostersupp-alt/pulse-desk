@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { clean, findTwice, giveRoles, isOdd, references, unitFrom } from "./clean.ts";
 import { BARS, KINDS, KIND_VERSION, PASSED, judgeKinds, kindOf, sameTwice, shownKind, type Features, type Kind, type Label } from "./kinds.ts";
-import { basisOf, fundPage, listsOf, movesOf, stockLines, stockPage, turnover, type Line, type Quarter } from "./moves.ts";
+import { commonest, isFit, onBasis, see, settle, tidy, type Basis, type SeenTwo } from "./basis.ts";
+import { fundPage, listsOf, movesOf as movesOn, restsOnOne, stockLines, stockPage, turnover, type Line, type Quarter } from "./moves.ts";
 import { classLetter, matchAll, nameLot, paperKind, plainName, type Listed } from "./names.ts";
 import { packHeld, unpackHeld, type Held } from "./pack.ts";
 import { FIRST_QUARTER, addQuarters, isOpen, lastFilingDay, openQuarters, setOf, setUrl } from "./quarters.ts";
@@ -86,6 +87,10 @@ test("shares told twice: a named child, a line of a parent, a list nobody names;
 });
 
 const q = (funds: Record<string, Record<number, number | Line>>, ref: Record<number, number>): Quarter => ({ funds: new Map(Object.entries(funds).map(([f, l]) => [f, new Map(Object.entries(l).map(([s, v]) => [Number(s), typeof v === "number" ? { sh: v, val: v * (ref[Number(s)] ?? 1) } : v]))])), ref: new Map(Object.entries(ref).map(([s, p]) => [Number(s), p])) });
+/** The second program seeing what the first sees, unless said otherwise. */
+const alike = (a: Quarter, b: Quarter): SeenTwo => { const x = see(a, b); return { split: Object.fromEntries(x.split), link: Object.fromEntries([...x.link].map(([s, l]) => [s, [l.to, l.f]])) }; };
+const basisOf = (a: Quarter, b: Quarter, stored: Map<number, number> = new Map(), two: SeenTwo = alike(a, b)): Basis => settle(see(a, b), two, stored, a, b);
+const movesOf = (a: Quarter, b: Quarter, x: Basis) => movesOn(onBasis(a, x, "before"), onBasis(b, x, "now"), x);
 const said = (a: Quarter, b: Quarter, stored?: Map<number, number>) => Object.fromEntries(movesOf(a, b, basisOf(a, b, stored)).map((m) => [`${m.fund}:${m.s}`, m.told]));
 
 test("bought, sold, new, closed; the reporting line; no report at one end; a far-off line", () => {
@@ -100,16 +105,33 @@ test("splits: from the store, from the filings, both, and against each other; a 
   const f = (s: number, sh: (i: number) => number) => Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`f${i}`, { [s]: sh(i), 99: 100 }])), base = (i: number) => 20_000 + 100 * i;
   const a = q(f(1, base), { 1: 100, 99: 1 }), b = q(f(1, (i) => (i < 5 ? 4 * base(i) : 4 * base(i) + 1000 * i)), { 1: 26, 99: 1 }), t = said(a, b);
   assert.equal(basisOf(a, b).factor.get(1), 4); assert.equal(t["f0:1"], "same"); assert.equal(t["f7:1"], "bought");
-  assert.equal(basisOf(a, q(f(1, (i) => 4 * base(i)), { 1: 100, 99: 1 })).factor.size, 0, "everybody bought four times as much and the price stood: no split"); assert.equal(basisOf(a, b, new Map([[1, 4]])).factor.get(1), 4);
+  const stood = basisOf(a, q(f(1, (i) => 4 * base(i)), { 1: 100, 99: 1 })); assert.deepEqual([stood.factor.size, [...stood.unclear]], [0, [1]], "four times the shares and the price stood: not settled, nothing told"); assert.equal(basisOf(a, b, new Map([[1, 4]])).factor.get(1), 4);
   const c = basisOf(a, b, new Map([[1, 2]])); assert.ok(c.unclear.has(1)); assert.ok(!Object.keys(said(a, b, new Map([[1, 2]]))).some((k) => k.endsWith(":1")), "left out when the two do not agree");
   const few = q({ f: { 1: 20_000 } }, { 1: 100 }), fb = q({ f: { 1: 40_000 } }, { 1: 50 }); assert.equal(said(few, fb)["f:1"], "bought", "one holder is no split"); assert.equal(said(few, fb, new Map([[1, 2]]))["f:1"], "same");
   const r = q(f(2, base), { 2: 100, 99: 1 }), rt = said(a, r); assert.deepEqual(basisOf(a, r).renamed.get(1), { to: 2, f: 1 }); assert.equal(rt["f3:2"], "same"); assert.ok(!Object.values(rt).includes("closed")); assert.ok(!Object.values(rt).includes("new"));
   assert.equal(basisOf(a, q(f(2, (i) => base(i) * (1.37 + i / 7)), { 2: 100, 99: 1 })).renamed.size, 0, "another stock bought with the money is not the same stock");
 });
 
+test("what the lists of 1 January 2027 got wrong: a split and a new number that few hold unchanged, wrong share counts, one seller", () => {
+  // 100 managers, 12 of them unchanged, the others trading around the split; the price fell to a quarter
+  const crowd = (s: number, sh: (i: number) => number, more: Record<number, number> = {}) => Object.fromEntries(Array.from({ length: 100 }, (_, i) => [`f${i}`, { [s]: sh(i), 99: 100, ...more }])), base = (i: number) => 20_000 + 137 * i, trade = (i: number) => (i < 12 ? 1 : 0.8 + 0.4 * ((i * 37) % 100) / 100);
+  const a = q(crowd(1, base), { 1: 400, 99: 1 }), b = q(crowd(1, (i) => Math.round(4 * base(i) * trade(i))), { 1: 103, 99: 1 }); assert.equal(basisOf(a, b).factor.get(1), 4); assert.equal(said(a, b)["f3:1"], "same");
+  const l = stockLines(b, movesOf(a, b, basisOf(a, b))).get(1)!; assert.ok(Math.abs(l.bought - l.sold) < 0.05 * 103 * l.shares, "four times the shares is no purchase");
+  const alone = basisOf(a, b, new Map(), { split: {}, link: {} }); assert.equal(alone.factor.size, 0); assert.ok(alone.unclear.has(1), "one program alone settles nothing"); assert.ok(basisOf(a, b, new Map(), { split: { 1: 2 }, link: {} }).unclear.has(1));
+  // the same stock under a new number, nearly everybody trading a little
+  const to = q(crowd(2, (i) => Math.round(base(i) * trade(i))), { 2: 110, 99: 1 }), from = q(crowd(1, base), { 1: 100, 99: 1 }); assert.deepEqual(basisOf(from, to).renamed.get(1), { to: 2, f: 1 }); assert.equal(said(from, to)["f3:2"], "same"); assert.ok(!/new|closed/.test(Object.values(said(from, to)).join()));
+  const apart = basisOf(from, to, new Map(), { split: {}, link: { 1: [3, 1] } }); assert.deepEqual([...apart.unclear].sort(), [1, 2, 3]); assert.equal(apart.renamed.size, 0);
+  // taken over for shares by a stock many already held: what they had and what they got are added up
+  const own = (i: number) => (i % 2 ? 5_000 : 0), x = { funds: new Map([...from.funds].map(([k, m], i) => [k, own(i) ? new Map([...m, [2, { sh: own(i), val: own(i) * 40 }]]) : m])), ref: new Map([...from.ref, [2, 40]]) }, y = q(crowd(2, (i) => Math.floor(base(i) * 2.5) + own(i)), { 2: 41, 99: 1 }), got = basisOf(x, y); assert.deepEqual(got.renamed.get(1), { to: 2, f: 2.5 }); assert.deepEqual([...new Set(movesOf(x, y, got).filter((m) => m.s === 2).map((m) => m.told))], ["same"]);
+  // reports that cannot be right, and a row that one manager makes
+  assert.equal(isFit(false, [{}]), false); assert.equal(isFit(true, Array.from({ length: 20 }, (_, i) => ({ odd: i < 2 }))), true); assert.equal(isFit(true, Array.from({ length: 20 }, (_, i) => ({ odd: i < 3 }))), false);
+  const line = { bought: 100, sold: 900, mostBought: 90, mostSold: 399 } as never as Parameters<typeof restsOnOne>[0]; assert.equal(restsOnOne(line), false); assert.equal(restsOnOne({ ...line, mostSold: 400 }), true); assert.equal(restsOnOne({ ...line, bought: 900 }), false, "nothing net is in no money list");
+  assert.deepEqual(commonest([1, 2, 2.001, 2.002, 5]), { f: 2.001, n: 3, middle: 2.001 }); assert.equal(tidy(1.4998), 1.5); assert.equal(tidy(1 / 30.001), 1 / 30); assert.equal(tidy(2.0547), 2.0547);
+});
+
 test("lists, a manager's page, a stock's page, turnover", () => {
   const ref = { 1: 10, 2: 10, 3: 10 }, a = q({ f: { 1: 50_000, 2: 50_000 }, g: { 1: 50_000, 3: 50_000 } }, ref), b = q({ f: { 1: 90_000, 3: 30_000 }, g: { 1: 50_000, 3: 10_000 } }, ref), m = movesOf(a, b, basisOf(a, b)), lines = stockLines(b, m), l = listsOf(lines);
-  assert.deepEqual(l, { mostBought: [1], mostSold: [2, 3], newPositions: [3], closedPositions: [2], widelyHeld: [1, 3], biggestBets: [1, 3] });
+  assert.deepEqual(l, { mostBought: [], mostSold: [], newPositions: [3], closedPositions: [2], widelyHeld: [1, 3], biggestBets: [1, 3] });
   const p = fundPage("f", b, m); assert.deepEqual(p.rows.map((r) => [r.s, r.told, r.part]), [[1, "bought", 0.75], [3, "new", 0.25]]); assert.deepEqual(p.closed, [{ s: 2, before: 50_000, money: -500_000 }]); assert.equal(fundPage("f", b, null).rows[0].told, null, "without an earlier quarter nothing is said of a change");
   assert.deepEqual(stockPage(3, b, m).holders.map((h) => [h.fund, h.told]), [["f", "new"], ["g", "sold"]]); assert.deepEqual(stockPage(2, b, m), { holders: [], closed: ["f"] });
   assert.ok(Math.abs(turnover("f", a, b, m)! - 500_000 / 1_100_000) < 1e-12); assert.equal(turnover("nobody", a, b, m), null);

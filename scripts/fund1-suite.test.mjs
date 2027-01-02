@@ -36,17 +36,18 @@ test("the made-up market: two programs written apart give the same changes and t
       mkdirSync(join(dir, String(k))); for (const [n, t] of Object.entries(files)) writeFileSync(join(dir, String(k), n), t);
     }
     const all = [...new Set(read.flatMap((s) => [...s.stocks.keys()]))].sort(), no = Object.fromEntries(all.map((k, i) => [k, i + 1])), cs = read.map((s) => clean(s.reports)), [a, b] = read.map((s, i) => M.quarterOf(s.reports.values(), cs[i], (k) => no[k]));
-    const basis = M.basisOf(a, b), moves = M.movesOf(a, b, basis), lines = M.stockLines(b, moves), lists = M.listsOf(lines);
     writeFileSync(join(dir, "no.json"), JSON.stringify(no));
-    const two = JSON.parse(execFileSync("python3", [join(root, "scripts/fund1-second.py"), join(dir, "0"), join(dir, "1"), join(dir, "no.json"), ...w.quarters], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }));
+    const B = await import("../src/lib/funds/basis.ts"), { packBasis } = await import("../src/lib/funds/changes.ts"), python = (...more) => JSON.parse(execFileSync("python3", [join(root, "scripts/fund1-second.py"), join(dir, "0"), join(dir, "1"), join(dir, "no.json"), ...w.quarters, ...more], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }));
+    const sees = python(), basis = B.settle(B.see(a, b), sees, new Map(), a, b), now = B.onBasis(b, basis, "now"), moves = M.movesOf(B.onBasis(a, basis, "before"), now, basis), lines = M.stockLines(now, moves), lists = M.listsOf(lines);
+    writeFileSync(join(dir, "basis.json"), JSON.stringify(packBasis(basis))); const two = python(join(dir, "basis.json"));
     assert.deepEqual(lists, two.lists); for (const l of Object.values(lists)) assert.ok(l.length > 5);
     assert.deepEqual(Object.fromEntries(moves.filter((m) => m.told !== "same" && m.told !== "not told").map((m) => [`${m.fund}|${m.s}`, m.told]).sort()), Object.fromEntries(Object.entries(two.changes).sort()));
     assert.equal(lines.size, Object.keys(two.stocks).length);
     for (const l of lines.values()) { const o = two.stocks[l.s]; for (const f of ["holders", "shares", "buyers", "sellers", "opened", "closed", "noMoney", "bets"]) assert.equal(l[f], o[f], `${f} of ${l.s}`); for (const f of ["bought", "sold"]) assert.ok(Math.abs(l[f] - o[f]) <= 1e-9 * Math.max(1, o[f])); }
     // what was put in is found
     const n = (i) => no[numberOf(i)], t = w.truth, acc = (k, cik) => [...read[k].reports.values()].find((r) => r.cik === cik && r.role === "first")?.acc;
-    assert.equal(basis.factor.get(n(t.split.i)), t.split.f); assert.ok(Math.abs(basis.factor.get(n(t.reverse.i)) - t.reverse.f) < 1e-12); assert.deepEqual(basis.renamed.get(n(t.renamed.from)), { to: n(t.renamed.to), f: 1 }); assert.equal(basis.factor.size, 2, "no split where none was"); assert.equal(basis.renamed.size, 1);
-    assert.deepEqual([...basis.factor].map(([s, f]) => [s, f]).sort(), Object.entries(two.split).map(([s, f]) => [Number(s), f]).sort());
+    assert.equal(basis.factor.get(n(t.split.i)), t.split.f); assert.ok(Math.abs(basis.factor.get(n(t.reverse.i)) - t.reverse.f) < 1e-12, `seed ${seed}: ${basis.factor.get(n(t.reverse.i))}`); assert.deepEqual(basis.renamed.get(n(t.renamed.from)), { to: n(t.renamed.to), f: 1 }); assert.equal(basis.factor.size, 2, "no split where none was"); assert.equal(basis.renamed.size, 1);
+    assert.equal(basis.unclear.size, 0); assert.deepEqual(Object.keys(sees.split).map(Number).sort(), [...basis.factor.keys()].sort()); assert.deepEqual(Object.entries(sees.link).map(([s, [to]]) => [Number(s), to]), [[n(t.renamed.from), n(t.renamed.to)]]);
     for (const k of [0, 1]) { assert.equal(cs[k].twice.size, 2); assert.deepEqual(cs[k].twice.get(acc(k, t.child)), { of: acc(k, t.parent), how: "named" }); assert.deepEqual(cs[k].twice.get(acc(k, t.twin)), { of: acc(k, t.parent), how: "same list" }); }
     assert.equal(cs[1].units.get(acc(1, t.wrongUnit)).factor, 1000); assert.equal(two.units[1][t.wrongUnit], 1000);
     assert.equal(b.funds.has(t.noFirst), false, "a correction alone is no first report"); assert.equal(cs[1].onlyCorrected, 1);

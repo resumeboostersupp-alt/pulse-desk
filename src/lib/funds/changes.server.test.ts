@@ -56,7 +56,7 @@ test("two quarters: both programs agree on the packs, and the store says what th
   const [t] = await sql<{ n: number; bad: number }>`select count(turnover)::int as n, count(*) filter (where turnover < 0 or turnover > 1.01)::int as bad from fund_reports where quarter = ${Q}::date`; assert.ok(Number(t.n) > 40); assert.equal(Number(t.bad), 0);
   for (const x of [...r.said, ...r.bodies, JSON.stringify(l), JSON.stringify(await C.changesStatus(sql))]) assert.doesNotMatch(x, NUMBER);
   // done is done; a split the site learns of later makes it due again
-  assert.equal((await C.due(sql)).go, false); const s = no.get([...no.keys()].sort()[9])!;
+  assert.equal((await C.due(sql)).go, false); const [{ s }] = await sql<{ s: number }>`select s from fund_stock_quarters where quarter = ${Q}::date and holders between 3 and 8 and bets is not null order by s limit 1`;
   await sql`insert into securities (security_id, kind, name, first_seen, last_seen) values ('US-A', 's', 'A', '2026-01-01', '2027-01-01')`; await sql`insert into security_ids (security_id, scheme, value, valid_from) values ('US-A', 'yahoo', 'AA-B', '2026-01-01')`; await sql`update fund_stocks set security_id = 'US-A' where s = ${s}`;
   await sql`insert into marketstack_splits (symbol, day, factor) values ('AA.B', '2026-06-30', 7), ('AA.B', '2026-08-03', 2), ('AA.B', '2026-09-30', 1.5), ('AA.B', '2026-10-01', 9)`; assert.deepEqual(await C.splitsBetween(sql, B, Q), [[s, 3]], "after the first quarter's end, up to and with the second's");
   assert.equal((await C.due(sql)).go, true); assert.equal(JSON.parse((await job(sql)).said.at(-1)!).splitsStored, 1); assert.deepEqual((await C.readLists(sql))!.basis.factor.find(([x]) => x === s), [s, 3]);
@@ -64,9 +64,11 @@ test("two quarters: both programs agree on the packs, and the store says what th
 
 test("the two programs differ, or the packs do not give back the stored holders: nothing is posted", async () => {
   const { sql } = await madeStore({});
-  for (const spoil of [(x: { stocks: Record<string, { buyers: number }> }) => { Object.values(x.stocks)[3].buyers++; }, (x: { lists: { mostSold: number[] } }) => { x.lists.mostSold.reverse(); }, (x: { split: Record<string, number> }) => { x.split = {}; }, (x: { funds: Record<string, number[]> }) => { Object.values(x.funds)[0][0]++; }]) {
-    await assert.rejects(job(sql, async (dir: string) => { const x = await second(dir); spoil(x); return x; }), /the two programs do not agree/); assert.equal(await C.readLists(sql), null);
+  for (const spoil of [(x: { stocks: Record<string, { buyers: number }> }) => { Object.values(x.stocks)[3].buyers++; }, (x: { lists: { mostSold: number[] } }) => { x.lists.mostSold.reverse(); }, (x: { unfit: { now: string[] } }) => { x.unfit.now.push("1"); }, (x: { funds: Record<string, number[]> }) => { Object.values(x.funds)[0][0]++; }]) {
+    await assert.rejects(job(sql, async (dir: string, what: string) => { const x = await second(dir, what); if (what === "packs") spoil(x); return x; }), /the two programs do not agree/); assert.equal(await C.readLists(sql), null);
   }
+  // a second program that sees no split: those stocks are unclear, and in this small store they are too much of the value
+  await assert.rejects(job(sql, async (dir: string, what: string) => { const x = await second(dir, what); if (what === "see") x.split = {}; return x; }), /do not pass the last look: .*stocks left unclear hold/);
   await sql`update fund_stock_quarters set holders = holders + 1 where quarter = ${Q}::date and s = (select min(s) from fund_stock_quarters where quarter = ${Q}::date)`; await assert.rejects(job(sql), /1 stocks have other holders/);
   const [n] = await sql<{ n: number }>`select count(top)::int as n from fund_stock_quarters`; assert.equal(Number(n.n), 0);
 });

@@ -2,26 +2,32 @@
 // out of the stored packs instead of the SEC's raw tables. Run by scripts/fund-changes.mjs on the GitHub Actions runner; the
 // second program (scripts/fund1-second.py packs) reads the same packs with its own reader and must agree before anything is
 // posted. Works with one quarter as well: then there are holders and biggest bets, and no change is told. Pure.
-import { basisOf, listsOf, movesOf, stockLines, turnover, type Basis, type Line, type Lists, type Move, type Quarter, type StockLine } from "./moves.ts";
+import { isFit, onBasis, see, settle, type Basis, type Seen, type SeenTwo } from "./basis.ts";
+import { listsOf, movesOf, restsOnOne, stockLines, turnover, type Line, type Lists, type Move, type Quarter, type StockLine } from "./moves.ts";
 import type { PaperKind } from "./names.ts";
 import { packHolders, unpackHeld, type Holder } from "./pack.ts";
 
-export const CHANGES_VERSION = 1;
+/** 2: the rules of 2027-01-02-fund2b-changes-read-right. Lists of another version are not read. */
+export const CHANGES_VERSION = 2;
 /** A list on the page is at most this long; a stock's line names this many holders, buyers and sellers. */
 export const KEEP = { list: 40, holders: 25, movers: 10, leastChanged: 3 } as const;
-export type PackedReport = { accession: string; cik: string; role: string; double_of: string | null; held: string };
+export type PackedReport = { accession: string; cik: string; role: string; double_of: string | null; unit: number; held: string };
 /** A stock's stored line. bets: counted by the reader from the full values; the packs hold thousands only. */
 export type StockRef = { s: number; ref: number | null; holders: number; shares: number; bets: number; kind: PaperKind };
 
-/** A quarter out of its packs: first reports, no doubles, shares only. Money is unknown where the report's unit is not clear. */
-export function quarterFromPacks(reports: Iterable<PackedReport>, refs: readonly StockRef[]): Quarter {
-  const funds: Quarter["funds"] = new Map();
+/** A quarter out of its packs: first reports that are fit, no doubles, shares only. Who was left out as not fit stands beside it, and what all of them hold, to be laid beside the store's own count. */
+export type FromPacks = Quarter & { unfit: string[]; all: Map<number, { holders: number; shares: number }> };
+export function quarterFromPacks(reports: Iterable<PackedReport>, refs: readonly StockRef[]): FromPacks {
+  const funds: Quarter["funds"] = new Map(), unfit: string[] = [], all: FromPacks["all"] = new Map();
   for (const r of reports) if (r.role === "first" && !r.double_of) {
     const m = new Map<number, Line>();
-    for (const h of unpackHeld(Buffer.from(r.held, "base64"))) if (h.pc === 0) m.set(h.s, { sh: h.sh, val: h.val, odd: h.odd });
-    funds.set(r.cik, m);
+    for (const h of unpackHeld(Buffer.from(r.held, "base64"))) if (h.pc === 0) {
+      m.set(h.s, { sh: h.sh, val: h.val, odd: h.odd });
+      if (!h.odd) { const x = all.get(h.s); if (x) { x.holders++; x.shares += h.sh; } else all.set(h.s, { holders: 1, shares: h.sh }); }
+    }
+    if (isFit(Number(r.unit) !== 0, [...m.values()])) funds.set(r.cik, m); else unfit.push(r.cik);
   }
-  return { funds, ref: new Map(refs.flatMap((r) => (r.ref == null ? [] : [[r.s, r.ref] as [number, number]]))) };
+  return { funds, ref: new Map(refs.flatMap((r) => (r.ref == null ? [] : [[r.s, r.ref] as [number, number]]))), unfit, all };
 }
 
 /** For each stock: its largest holders, and who bought and who sold most, by shares; largest holding first. */
@@ -43,47 +49,55 @@ export function holdersOf(b: Quarter, moves: readonly Move[]): Map<number, Holde
   return out;
 }
 
-/** What is posted for one stock. Without an earlier quarter every change is null: not known, never zero. bought and sold are null too when the money of any change is not known. */
-export type ChangeRow = { s: number; holders: number; shares: number; buyers: number | null; sellers: number | null; opened: number | null; closed: number | null; bought: number | null; sold: number | null; top: string };
+/** What is posted for one stock. holders, shares: of fit reports, a stock's followers counted in; was: holders a quarter earlier, counted the same way. Without an earlier quarter, or where the stock is not settled, every change is null: not known, never zero. bought and sold are null too when the money of any change is not known. */
+export type ChangeRow = { s: number; holders: number; shares: number; was: number | null; buyers: number | null; sellers: number | null; opened: number | null; closed: number | null; bought: number | null; sold: number | null; top: string };
 /** A row of a list on the page. was: holders a quarter earlier. */
 export type ListRow = { s: number; holders: number; was: number | null; value: number | null; buyers: number | null; sellers: number | null; opened: number | null; closed: number | null; net: number | null; bets: number };
 export type ListName = keyof Lists;
 export type Group = "stocks" | "funds";
-export type Told = { v: number; quarter: string; before: string | null; managers: number; both: number | null; splits: number; splitsStored: number; renamed: number; unclear: number; changes: number | null };
-export type Blob = Told & { lists: Record<Group, Partial<Record<ListName, ListRow[]>>>; basis: { factor: Array<[number, number]>; unclear: number[]; renamed: Array<[number, number, number]> } };
+export type Told = { v: number; quarter: string; before: string | null; managers: number; both: number | null; splits: number; splitsStored: number; renamed: number; unclear: number; /** money rows that rest on one manager, left out */ oneManager: number | null; changes: number | null };
+export type Blob = Told & { lists: Record<Group, Partial<Record<ListName, ListRow[]>>>; basis: { factor: Array<[number, number]>; unclear: number[]; renamed: Array<[number, number, number]> }; /** managers whose first report is not fit to tell a change, by end */ unfit: { now: string[]; before: string[] } };
 export const groupOf = (k: PaperKind | undefined): Group | null => (k === "fund" ? "funds" : k === "other" ? null : "stocks");
 
-export type Changes = { basis: Basis; moves: Move[]; lines: Map<number, StockLine>; turned: Array<{ c: string; t: number }> };
-export function changesOf(a: Quarter | null, b: Quarter, stored: ReadonlyMap<number, number>, refs: readonly StockRef[]): Changes {
-  const basis: Basis = a ? basisOf(a, b, stored) : { factor: new Map(), unclear: new Set(), renamed: new Map() }, moves = a ? movesOf(a, b, basis) : [], lines = stockLines(b, moves), bets = new Map(refs.map((r) => [r.s, r.bets])), turned: Changes["turned"] = [];
-  for (const l of lines.values()) l.bets = bets.get(l.s) ?? 0;
+/** a, b: both quarters on one basis. */
+export type Changes = { basis: Basis; a: Quarter | null; b: Quarter; moves: Move[]; lines: Map<number, StockLine>; turned: Array<{ c: string; t: number }> };
+/** The changes on a settled basis (basisBetween); without an earlier quarter there are none. */
+export function changesOf(a: Quarter | null, b: Quarter, basis: Basis): Changes {
+  const a1 = a && onBasis(a, basis, "before"), b1 = onBasis(b, basis, "now"), moves = a1 ? movesOf(a1, b1, basis) : [], lines = stockLines(b1, moves), turned: Changes["turned"] = [];
   // movesOf tells one manager after the other, so each one's changes stand together
   if (a) for (let i = 0; i < moves.length;) { let n = i; while (n < moves.length && moves[n].fund === moves[i].fund) n++; const t = turnover(moves[i].fund, a, b, moves.slice(i, n)); if (t != null) turned.push({ c: moves[i].fund, t }); i = n; }
-  return { basis, moves, lines, turned };
+  return { basis, a: a1, b: b1, moves, lines, turned };
 }
+export const noBasis = (): Basis => ({ factor: new Map(), unclear: new Set(), renamed: new Map() });
+/** What both programs see between two quarters, settled. */
+export const basisBetween = (a: Quarter, b: Quarter, two: SeenTwo, stored: ReadonlyMap<number, number>, one: Seen = see(a, b)): Basis => settle(one, two, stored, a, b);
 /** The packs must give back the holders the reader counted when it stored the quarter. */
-export const apartFrom = (lines: ReadonlyMap<number, StockLine>, refs: readonly StockRef[]): number => refs.filter((r) => { const l = lines.get(r.s); return !l || l.holders !== r.holders || Math.abs(l.shares - r.shares) > 1e-6 * Math.max(1, r.shares); }).length;
+export const apartFrom = (q: FromPacks, refs: readonly StockRef[]): number => refs.filter((r) => { const l = q.all.get(r.s); return !l || l.holders !== r.holders || Math.abs(l.shares - r.shares) > 1e-6 * Math.max(1, r.shares); }).length;
 
-export function shapeChanges(quarter: string, before: string | null, a: Quarter | null, b: Quarter, c: Changes, refs: readonly StockRef[], refsBefore: readonly StockRef[], splitsStored: number): { rows: ChangeRow[]; blob: Blob } {
-  const known = new Set(refs.map((r) => r.s)), kind = new Map([...refsBefore, ...refs].map((r) => [r.s, r.kind])), was = new Map(refsBefore.map((r) => [r.s, r.holders])), who = holdersOf(b, c.moves), pair = a != null;
-  for (const [from, r] of c.basis.renamed) { if (!kind.has(r.to) && kind.has(from)) kind.set(r.to, kind.get(from)!); was.set(r.to, was.get(from) ?? 0); }
-  const n = (x: number) => (pair ? x : null);
-  const rows = [...c.lines.values()].filter((l) => known.has(l.s) || l.buyers + l.sellers >= KEEP.leastChanged).sort((x, y) => x.s - y.s).map((l): ChangeRow => ({ s: l.s, holders: l.holders, shares: l.shares, buyers: n(l.buyers), sellers: n(l.sellers), opened: n(l.opened), closed: n(l.closed), bought: pair && !l.noMoney ? l.bought : null, sold: pair && !l.noMoney ? l.sold : null, top: packHolders(who.get(l.s) ?? []).toString("base64") }));
+export function shapeChanges(quarter: string, before: string | null, c: Changes, refs: readonly StockRef[], refsBefore: readonly StockRef[], splitsStored: number, unfit: Blob["unfit"]): { rows: ChangeRow[]; blob: Blob } {
+  const known = new Set(refs.map((r) => r.s)), kind = new Map([...refsBefore, ...refs].map((r) => [r.s, r.kind])), was = new Map<number, number>(), who = holdersOf(c.b, c.moves), pair = c.a != null;
+  for (const book of c.a?.funds.values() ?? []) for (const [s, p] of book) if (!p.odd) was.set(s, (was.get(s) ?? 0) + 1);
+  for (const [from, r] of c.basis.renamed) if (!kind.has(r.to) && kind.has(from)) kind.set(r.to, kind.get(from)!);
+  const told = (s: number) => pair && !c.basis.unclear.has(s) && !c.basis.renamed.has(s), n = (s: number, x: number) => (told(s) ? x : null), none = { holders: 0, shares: 0, buyers: 0, sellers: 0, opened: 0, closed: 0, bought: 0, sold: 0, noMoney: 0 };
+  // every stock the reader knows gets its line anew, also one nobody counted holds or that now counts as another
+  const mine = new Set([...known, ...[...c.lines.values()].filter((l) => l.buyers + l.sellers >= KEEP.leastChanged).map((l) => l.s)]);
+  const rows = [...mine].sort((x, y) => x - y).map((s): ChangeRow => { const l = c.lines.get(s) ?? none, money = told(s) && !l.noMoney; return { s, holders: l.holders, shares: l.shares, was: n(s, was.get(s) ?? 0), buyers: n(s, l.buyers), sellers: n(s, l.sellers), opened: n(s, l.opened), closed: n(s, l.closed), bought: money ? l.bought : null, sold: money ? l.sold : null, top: packHolders(who.get(s) ?? []).toString("base64") }; });
   const lists: Blob["lists"] = { stocks: {}, funds: {} };
   for (const g of ["stocks", "funds"] as const) {
     const l = listsOf(new Map([...c.lines].filter(([s]) => groupOf(kind.get(s)) === g)), KEEP.list);
-    for (const k of Object.keys(l) as ListName[]) if (pair || k === "widelyHeld" || k === "biggestBets") lists[g][k] = l[k].map((s) => { const x = c.lines.get(s)!; return { s, holders: x.holders, was: pair ? was.get(s) ?? null : null, value: x.value, buyers: n(x.buyers), sellers: n(x.sellers), opened: n(x.opened), closed: n(x.closed), net: pair && !x.noMoney ? x.bought - x.sold : null, bets: x.bets }; });
+    for (const k of Object.keys(l) as ListName[]) if (pair || k === "widelyHeld" || k === "biggestBets") lists[g][k] = l[k].map((s) => { const x = c.lines.get(s)!; return { s, holders: x.holders, was: n(s, was.get(s) ?? 0), value: x.value, buyers: n(s, x.buyers), sellers: n(s, x.sellers), opened: n(s, x.opened), closed: n(s, x.closed), net: told(s) && !x.noMoney ? x.bought - x.sold : null, bets: x.bets }; });
   }
-  const both = a ? [...a.funds.keys()].filter((f) => b.funds.has(f)).length : null;
-  return { rows, blob: { v: CHANGES_VERSION, quarter, before, managers: b.funds.size, both, splits: c.basis.factor.size, splitsStored, renamed: c.basis.renamed.size, unclear: c.basis.unclear.size, changes: a ? c.moves.filter((m) => m.told !== "same" && m.told !== "not told").length : null, lists, basis: { factor: [...c.basis.factor], unclear: [...c.basis.unclear], renamed: [...c.basis.renamed].map(([s, r]) => [s, r.to, r.f]) } } };
+  const both = c.a ? [...c.a.funds.keys()].filter((f) => c.b.funds.has(f)).length : null;
+  return { rows, blob: { v: CHANGES_VERSION, quarter, before, managers: c.b.funds.size, both, splits: c.basis.factor.size, splitsStored, renamed: c.basis.renamed.size, unclear: c.basis.unclear.size, oneManager: pair ? [...c.lines.values()].filter((l) => !l.noMoney && restsOnOne(l)).length : null, changes: pair ? c.moves.filter((m) => m.told !== "same" && m.told !== "not told").length : null, lists, basis: packBasis(c.basis), unfit } };
 }
+export const packBasis = (b: Basis): Blob["basis"] => ({ factor: [...b.factor], unclear: [...b.unclear], renamed: [...b.renamed].map(([s, r]) => [s, r.to, r.f]) });
 export const basisFrom = (b: Blob["basis"]): Basis => ({ factor: new Map(b.factor), unclear: new Set(b.unclear), renamed: new Map(b.renamed.map(([s, to, f]) => [s, { to, f }])) });
 
 /** What the second program says of the same packs. bets there come from rounded money, so a few may differ. */
-export type Second = { stocks: Record<string, { holders: number; shares: number; buyers: number; sellers: number; opened: number; closed: number; bought: number; sold: number; noMoney: number; bets: number }>; lists: Lists; funds: Record<string, [number, number, number, number]>; split: Record<string, number>; renamed: Record<string, [number, number]>; unclear: number[] };
+export type Second = { stocks: Record<string, { holders: number; shares: number; buyers: number; sellers: number; opened: number; closed: number; bought: number; sold: number; noMoney: number; bets: number }>; lists: Lists; funds: Record<string, [number, number, number, number]>; unfit: Blob["unfit"] };
 export const BETS_APART = 0.05;
 /** Where the two programs differ, in words without a stock's name; empty when they agree. */
-export function differences(c: Changes, two: Second): string[] {
+export function differences(c: Changes, two: Second, unfit: Blob["unfit"]): string[] {
   const out: string[] = [], near = (x: number, y: number) => Math.abs(x - y) <= 1e-6 * Math.max(1, Math.abs(x), Math.abs(y));
   if (c.lines.size !== Object.keys(two.stocks).length) out.push(`${c.lines.size} stocks against ${Object.keys(two.stocks).length}`);
   const bad = new Map<string, number>(), note = (f: string) => bad.set(f, (bad.get(f) ?? 0) + 1);
@@ -105,9 +119,6 @@ export function differences(c: Changes, two: Second): string[] {
   if (who) out.push(`changes of ${who} managers`);
   const lists = listsOf(c.lines);
   for (const k of Object.keys(lists) as ListName[]) if (k !== "biggestBets" && String(lists[k]) !== String(two.lists[k])) out.push(`the list ${k}`);
-  const sorted = (l: Array<Array<number>>) => JSON.stringify(l.map((x) => x.map((v) => Math.round(v * 1e6) / 1e6)).sort((x, y) => x[0] - y[0]));
-  if (sorted([...c.basis.factor]) !== sorted(Object.entries(two.split).map(([s, f]) => [Number(s), f]))) out.push("splits");
-  if (sorted([...c.basis.renamed].map(([s, r]) => [s, r.to, r.f])) !== sorted(Object.entries(two.renamed).map(([s, r]) => [Number(s), ...r]))) out.push("new numbers");
-  if (sorted([...c.basis.unclear].map((s) => [s])) !== sorted(two.unclear.map((s) => [s]))) out.push("unclear splits");
+  for (const k of ["now", "before"] as const) if (String([...unfit[k]].sort()) !== String([...two.unfit[k]].sort())) out.push(`which reports are fit (${k})`);
   return out;
 }
