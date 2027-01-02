@@ -32,7 +32,7 @@ test("off: no line, and the page's picture has no mark; on: the open cards; no r
   const { spy, asked } = spied(fresh(sql)), a = await lineAnswer(async () => spy, T0, true), s = await lineStatus(spy, T0);
   assert.ok(a.on && a.cards!.length === 2);
   assert.deepEqual([s.on, s.open], [true, 2]);
-  assert.match(s.says!, /^A practice card is open: .* 1 more is open\.$/);
+  assert.match(s.says!, /^A practice bet card is open, .* 1 more card is open\.$/);
   assert.ok(asked.length > 5);
   for (const q of asked) assert.doesNotMatch(String(q), /bet_results|\binsert\b|\bupdate\b|\bdelete\b/i);
 });
