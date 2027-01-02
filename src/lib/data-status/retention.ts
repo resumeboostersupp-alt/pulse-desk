@@ -16,6 +16,7 @@ export const KEEP_RULES: Record<string, KeepRule> = {
   "pit-store": { now: "kept for good", proposed: "keep: point-in-time history cannot be read again" },
   "voices": { now: "words 72 hours, the writer's hash 48 hours, the row 8 days (at most 40,000 rows); hourly sums kept for good, at most 400,000 rows", proposed: "keep" },
   "bank-speeches": { now: "kept for good, at most 20,000 titles", proposed: "keep" },
+  "buy-traces": { now: "30 days", proposed: "keep" },
   "news": { now: "per the news store's own trim", proposed: "unchanged" },
   "forward-ledger": { now: "kept for good", proposed: "keep: every badge is graded from it" },
   "halts-history": { now: "kept for good (the estimates rows it copies are deleted after 60 days)", proposed: "keep" },

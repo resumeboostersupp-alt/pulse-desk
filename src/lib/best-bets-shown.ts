@@ -8,6 +8,7 @@ import { MAX_COMPARE_AGE_MIN, notCompared, quoteMinutes, tooOldToCompare, type Q
 import { agoWords, payoff, staleLine, type BestBet, type BestBetsPart, type Leg } from "./best-bets.ts";
 import { isLong, longLast, waitWords, waitWordsEasy, type Wait } from "./card3/wait.ts";
 import { rightWords } from "./kpm195/words.ts";
+import { atNow, beaten } from "./kpm197/now.ts";
 import { ORDER_SHARES, realCost, realCostWords } from "./real-cost.ts";
 
 export type AgedRow = { key: string; name: string; label: string; why: string; /** Its exchange said a leg is not trading. */ closed?: boolean };
@@ -80,6 +81,7 @@ export function shownBest(part: BestBetsPart, now: number): ShownBest {
     gone[k] = (gone[k] ?? 0) + 1;
   };
   const rows: BestBet[] = [];
+  let notNow = 0;
   for (const kept of part.rows) {
     // kpm164: a pair joined with the kept set of the same two bets: when a price is too old to compare, the set's own row stands in its place.
     const legsOf = comparedLegs(kept), set = kept.one?.sets?.[0];
@@ -101,7 +103,9 @@ export function shownBest(part: BestBetsPart, now: number): ShownBest {
     // A kept set's sentence says when its check ran, in the words of the moment the list was built.
     const was = agoWords(r.leg.ageMin);
     const sentence = r.setLegs.length ? r.reason.sentence.replace(`the regular check read ${was}`, `the regular check read ${agoWords(at.leg.ageMin)}`) : r.reason.sentence;
-    rows.push(rightWords({ ...at, rank: rows.length + 1, stale: age == null || age > MAX_COMPARE_AGE_MIN, staleLine: staleLine(age, MAX_COMPARE_AGE_MIN), reason: { ...r.reason, sentence } }, now));
+    // kpm197: a row whose chance does not beat its cost now stays in the list, says so, and is not counted as a gap beyond cost.
+    if (beaten(r)) { notNow++; drop(r); }
+    rows.push(atNow(rightWords({ ...at, rank: rows.length + 1, stale: age == null || age > MAX_COMPARE_AGE_MIN, staleLine: staleLine(age, MAX_COMPARE_AGE_MIN), reason: { ...r.reason, sentence } }, now)));
   }
   // A set-aside question's ages were taken when the list was built: the time since then is added.
   const since = Math.max(0, quoteMinutes(part.at, now) ?? 0);
@@ -115,6 +119,7 @@ export function shownBest(part: BestBetsPart, now: number): ShownBest {
     said[1] = said[1].replace(/^\d+ outside-view gaps?/, some(outsideGaps, "outside-view gap", "outside-view gaps"));
     said[2] = `${some(modelFlags, "model flag", "model flags")}${modelLeans ? ` and ${some(modelLeans, "weaker model lean", "weaker model leans")}` : ""}`;
     said[3] = some(savings, "price saving", "price savings");
+    if (notNow) said.push(`${some(notNow, "row", "rows")} below with a chance that does not beat the cost now`);
   }
   return {
     part: {
