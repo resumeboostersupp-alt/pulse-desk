@@ -23760,6 +23760,28 @@
       "multipleTesting": "No tested part and no strategy.",
       "testLedger": "src/lib/test-ledger.ts entry '2027-01-02-fund2b-changes-read-right' (descriptive record).",
       "entered": "2027-01-02 by the fund2b builder, alone in its commit."
+    },
+    {
+      "id": "2027-01-02-fund2b-number-changing-over",
+      "registered": "2027-01-02",
+      "registeredAt": "2027-01-02T13:59Z",
+      "family": "fund-2026-12-30",
+      "strategyMap": "rule",
+      "planItem": "fund2b: one rule added to 2027-01-02-fund2b-changes-read-right, for a new stock number that only some managers use yet. Entered alone in its commit with its test-ledger row, before its code.",
+      "amends": "2027-01-02-fund2b-changes-read-right, 'newNumber': it looked only at numbers that nearly everybody had left. Nothing else of it changes.",
+      "claim": "Descriptive only, with no pass or fail for any stock. No price after a filing is read and nothing here feeds a buy or a sell.",
+      "expected": "Written first. Between June and September 2026 it settles the three Dimensional funds and the Ethereum trust named below and 20 to 40 shares of companies made to buy another, which came out of their units; no ordinary company's share is among them. Closed positions in the largest of those funds fall by about 50.",
+      "seenBefore": "The two quarters 2026-06-30 and 2026-09-30, after the rules of the entry above were run on them. Its expected answer (4) was partly wrong: three Dimensional funds stood high among the closed positions, because about 50 of 120 to 175 managers who left them reported the same fund under a new number while the others still used the old one. A search over the 330 numbers that 10 or more managers opened and few held before gave 70 pairs; where price and ratio fitted, every pair with a name on both sides was the same paper or a unit and its share. The bars below were chosen with that seen, so these two quarters cannot judge them.",
+      "rule": {
+        "which": "A number t that at least 10 managers with fit reports at both ends hold now and did not before, with at most a tenth as many who held it before; and a number s, not itself gone, that at least half of those managers, and at least 10, held before and no longer hold. t is not already the follower of a number that is gone.",
+        "one": "The commonest ratio of t's shares now to s's before, in a window of a fifth of one percent, is shown by at least 5 and at least a quarter of them, and the middle ratio lies within 10 in 100 of it. The price of t now times that ratio lies within 5 in 100 of the price of s now.",
+        "two": "Written apart: at least half of the ratios lie within 10 in 100 of their middle, and the price of t now times the middle ratio lies within 10 in 100 of the price of s now.",
+        "settled": "Both must name the same pair with ratios within 10 in 100 of each other; t's shares then count as s's, divided by the ratio, at both ends. Else both are unclear and no change is told of them. If several s fit one t, the one with the most such managers is taken."
+      },
+      "kill": "As in the entry above.",
+      "multipleTesting": "No tested part and no strategy.",
+      "testLedger": "src/lib/test-ledger.ts entry '2027-01-02-fund2b-number-changing-over' (descriptive record).",
+      "entered": "2027-01-02 by the fund2b builder, alone in its commit."
     }
   ]
 }
