@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2027-01-02",
+    title: "Bet cards open faster",
+    changes: [
+      { kind: "fix", text: "Bet cards now load at the same time as the ranked lists. Before, they waited until the lists were done." },
+      { kind: "feature", text: "A short note at the top of every page says when a practice bet card is open, what it is about and until when. You can hide it or stop all such notes. We send no messages. (Only once the switch is on.)" },
+      { kind: "feature", text: "Bet cards appear on their page before the ranked lists do, and stay if the lists cannot be read. (Only once the switch is on.)" },
+    ],
+  },
+  {
+    date: "2027-01-02",
     title: "Best bets says what a bet costs now",
     changes: [
       { kind: "fix", text: "Hedge funds and other big investors: we took its lists down. Some figures were wrong: a few managers reported wrong share counts, and some new stock numbers and splits were shown as buying or selling. They come back once mended and checked." },
