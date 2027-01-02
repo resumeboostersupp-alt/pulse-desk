@@ -22,7 +22,7 @@ test("only open practice cards, the first to run out first; never a PASS, a DONE
 
 test("the words: what, practice only, until when, $0; no push, no count of missed cards, no hard word", () => {
   const one = L.lineWords([card("a", 30)]), two = L.lineWords([card("a", 30), card("b", 40), card("c", 50)]);
-  assert.match(one, /^A practice bet card is open, with made-up money: Will the Bears beat the Foxes\? The card is up to date until \d+(:\d\d)? [ap]\.m\. New York time\. No real money is used \(\$0\)\.$/);
+  assert.match(one, /^A practice bet card is open: Will the Bears beat the Foxes\? The card is up to date until \d+(:\d\d)? [ap]\.m\. New York time\. No real money is used \(\$0\)\.$/);
   assert.ok(two.startsWith(one) && two.endsWith(" 2 more cards are open."));
   assert.match(L.saidWords([card("a", 30)]), /^Practice only\. /);
   assert.deepEqual([L.lineWords([]), L.saidWords([])], ["", ""]);

@@ -21,7 +21,10 @@ const say = (view: CardsView | null, now: number): LineAnswer => ({ on: view?.li
 /** `opening`: the page has just been opened, and its own reads have the database awake. */
 export async function lineAnswer(sqlOf: () => Promise<Sql>, now: number, opening: boolean): Promise<LineAnswer> {
   if (opening || awake(now)) {
-    const view = await (await import("../kpm157/store.server.ts")).cardsView(await sqlOf(), now);
+    const sql = await sqlOf();
+    // Off costs one small read, not the cards'.
+    if (!(await readSwitch(sql, LINE_SWITCH_KEY)).on) { held = { at: now, view: null }; return say(null, now); }
+    const view = await (await import("../kpm157/store.server.ts")).cardsView(sql, now);
     held = { at: now, view };
     return say(view, now);
   }

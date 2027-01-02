@@ -3,7 +3,6 @@
 // good. Drawn in the browser only; what it may say and when stands in src/lib/card45/line.ts. Nothing is sent to anybody.
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { X } from "lucide-react";
 import { Pill } from "@/components/ui/pill";
 import { clockGap } from "@/lib/card29/list";
 import { readCards } from "@/lib/card45/held";
@@ -16,19 +15,19 @@ import { isQuietView } from "@/lib/quiet-view";
 
 /** The line from what it is given; it asks for nothing. */
 export function CardLineRow({ cards, onSee, onClose, onOff }: { cards: readonly LineCard[]; onSee: () => void; onClose: () => void; onOff: () => void }) {
-  const to = { tab: "buy" as const, view: "bets", anchor: anchorOf(cards[0]) }, button = "inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-muted hover:text-fg";
+  const to = { tab: "buy" as const, view: "bets", anchor: anchorOf(cards[0]) }, button = "inline-flex min-h-11 items-center rounded-md px-1 text-xs text-muted sm:px-2 sm:text-sm hover:text-fg";
   return (
     <section aria-label={LINE_LABEL} data-card-line="" className="max-h-[40dvh] overflow-y-auto border-t border-border bg-surface text-sm">
       <div className="mx-auto flex max-w-[var(--page-max)] flex-wrap items-center gap-x-3 px-3 py-1 [overflow-wrap:anywhere] sm:px-4 lg:px-8">
-        <p className="min-w-0 flex-[1_1_16rem] py-1"><Pill tone="accent" dot>{BADGE}</Pill> {lineWords(cards)}</p>
-        <div className="-mx-2 flex flex-wrap items-center">
+        <p className="min-w-0 flex-[1_1_16rem] pt-1 leading-snug sm:pb-1"><Pill tone="accent" dot>{BADGE}</Pill> {lineWords(cards)}</p>
+        <div className="-mx-1 flex flex-wrap items-center gap-x-1 sm:-mx-2">
           <a href={hrefOf(to)} className={`${button} text-fg underline`} onClick={(e) => {
             if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
             e.preventDefault();
             goTo(to);
             onSee();
           }}>{SEE}</a>
-          <button type="button" className={button} onClick={onClose}><X size={14} aria-hidden="true" />{CLOSE}</button>
+          <button type="button" className={button} onClick={onClose}>{CLOSE}</button>
           <button type="button" className={button} onClick={onOff}>{TURN_OFF}</button>
         </div>
       </div>
@@ -36,13 +35,13 @@ export function CardLineRow({ cards, onSee, onClose, onOff }: { cards: readonly 
   );
 }
 
-/** After a tap the keyboard stands on the card, once it is drawn. */
+/** After a tap the keyboard stands on the card: once it is drawn, and again if the whole page draws it anew in the first 12 seconds. */
 function focusCard(id: string) {
-  let n = 0;
+  let n = 0, was = false;
   const t = window.setInterval(() => {
-    const el = document.getElementById(id);
-    if (el || ++n > 60) window.clearInterval(t);
-    el?.focus({ preventScroll: true });
+    const el = document.getElementById(id), at = document.activeElement, free = !at || at === document.body;
+    if (++n > 60 || (was && !free && at !== el)) { window.clearInterval(t); return; }
+    if (el && at !== el && (!was || free)) { el.focus({ preventScroll: true }); was = true; }
   }, 200);
 }
 const TOUCHES = ["pointerdown", "keydown", "wheel", "touchmove"] as const;
