@@ -178,3 +178,19 @@ test("coins: a day is written once after 00:30 UTC; a refusal pauses both hosts"
   assert.match(n2, /coins stopped/);
   assert.equal((await sql2`select 1 from kv where key = ${CRYPTO_REFUSAL_KEY}`).length, 1);
 });
+
+test("the option chains are read before the prices, whose window is longer", async () => {
+  const sql = await memoryDb();
+  await seedShortInterest(sql);
+  const { fetch, urls } = fakeHosts();
+  const chain = async (s: string) => {
+    urls.push(`chain ${s}`);
+    return { spot: 100, contracts: [{ expiry: "2026-12-18", type: "C" as const, strike: 115, volume: 700, openInterest: null, iv: 0.5 }] };
+  };
+  await collectExplosiveForward(sql, { now: new Date(`${D}T22:00:00Z`), budgetMs: 20_000, deps: { fetch, pauseMs: 0, keep: new Set(["AAA", "BBB", "CCC", "DDD"]), chain } });
+  const chains = urls.filter((u) => u.startsWith("chain "));
+  assert.deepEqual([...chains].sort(), ["chain AAA", "chain BBB"]);
+  assert.ok(urls.findIndex((u) => u.includes("/AAA?")) > urls.lastIndexOf(chains[1]));
+  const rec = (await sql<{ value: DayRecord }>`select value from kv where key = ${DAY_PREFIX + D}`)[0].value;
+  assert.equal(rec.chains.AAA?.otm, 700);
+});

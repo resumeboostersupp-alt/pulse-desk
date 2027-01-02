@@ -11,10 +11,10 @@ Made by `scripts/proof41-table.mjs` from the register, the code and counts only.
 | commodity | 0 | 3 | 0 | 0 | 0 | 1 | 4 | 8 |
 | fund or currency | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 | options | 0 | 1 | 0 | 6 | 0 | 5 | 3 | 15 |
-| sports | 2 | 16 | 2 | 0 | 4 | 6 | 10 | 40 |
-| stock | 10 | 45 | 4 | 2 | 2 | 14 | 10 | 87 |
+| sports | 1 | 16 | 3 | 0 | 4 | 6 | 10 | 40 |
+| stock | 9 | 45 | 5 | 2 | 2 | 14 | 10 | 87 |
 | weather | 3 | 22 | 2 | 2 | 1 | 1 | 3 | 34 |
-| all | 22 | 96 | 9 | 13 | 9 | 31 | 62 | 242 |
+| all | 20 | 96 | 11 | 13 | 9 | 31 | 62 | 242 |
 
 ## The 242 questions, by look day
 
@@ -33,7 +33,7 @@ Made by `scripts/proof41-table.mjs` from the register, the code and counts only.
 | 2026-12-24-weak3-weather-sharpened-forward | Is our Weather chance better when sharpened? | weather | 2027-02-15 | 329 | 300 on 10 days | 1937 | 0.62 of a day's scatter | yes |  | only a large effect (young) |
 | 2026-12-24-weak4-props-injury-news-forward | Is our Props chance better with injury news? | sports | 2027-02-15 | 12 (11 ready) | 150 on 6 days | 69 | 1.84 of a day's scatter | yes | 12-25-models5-props-injury-team-week-forward | double of another (young) |
 | 2026-12-24-weak4-weather-observed-today-forward | Is tomorrow's Weather chance better using today's miss? | weather | 2027-02-15 | 294 (282 ready) | 300 on 10 days | 1731 | 0.62 of a day's scatter | yes |  | only a large effect (young) |
-| 2026-12-25-models2-injury-report-pre-kickoff-read | Does reading the injury report again before kickoff help? | sports | 2027-02-15 | 37 (0 ready) | 20 | 236 | 0.4 points a hold | yes |  | will answer (young) |
+| 2026-12-25-models2-injury-report-pre-kickoff-read | Does reading the injury report again before kickoff help? | sports | 2027-02-15 | 0 | 20 | 0 (calendar) |  | yes |  | cannot answer by its day |
 | 2026-12-25-models3-props-injury-late-forward | Is our Props chance better with injuries read on game day? | sports | 2027-02-15 | 0 | 150 on 6 days | 0 (calendar) |  | yes | 12-25-models5-props-injury-team-week-forward | double of another |
 | 2026-12-25-models5-props-injury-team-week-forward | Is our Props chance better when injuries are read by each team's week? | sports | 2027-02-15 | 101 (100 ready) | 150 on 6 days | 644 | 1.03 of a day's scatter | yes |  | only a large effect (young) |
 | 2026-12-02-props-model-gate | Does the price nudged toward our props model beat the price? | sports | 2027-02-16 | not counted | 2850 | 2850 (calendar) | 0.52 of a day's scatter | yes |  | only a large effect (tight) |
@@ -147,7 +147,7 @@ Made by `scripts/proof41-table.mjs` from the register, the code and counts only.
 | 2026-12-06-explosive-h2-dtc-catalyst-rvol-forward | Does a shorted stock with news and a heavy first five minutes jump that day more than others watched? | stock | 2027-12-31 | 0 | 30 | 0 (calendar) |  | yes |  | cannot answer by its day |
 | 2026-12-06-explosive-h3-otm-calls-forward | After heavy far-out call buying, does a sharp day follow within a month more often? | options | 2027-12-31 | 0 | 30 | ? |  | yes |  | does not collect |
 | 2026-12-06-explosive-h4-dealer-delta-forward | When dealers are short many calls, does a stock beat the other watched stocks? | options | 2027-12-31 | 0 | 30 | ? |  | yes |  | does not collect |
-| 2026-12-06-explosive-h5-gap-rvol-5min-forward | Do gap-ups with a heavy first five minutes rise into the close? | stock | 2027-12-31 | 10 (2 ready) | 60 | 144 | 0.4 points a hold | yes |  | will answer |
+| 2026-12-06-explosive-h5-gap-rvol-5min-forward | Do gap-ups with a heavy first five minutes rise into the close? | stock | 2027-12-31 | 2 | 30 | 29 | 0.9 points a hold | yes |  | cannot answer by its day (tight) |
 | 2026-12-06-sentiment-agreement-forward | Among heavily call-traded stocks, do those with good headlines do better? | stock | 2027-12-31 | 19 (0 ready) | 120 on 120 days | 274 | 0.1 points a hold | yes |  | will answer |
 | 2026-12-07-after-hours-forward | Does a big evening move carry on, judged on readings written before the open? | stock | 2027-12-31 | 87 | 120 | 1257 | 5 in 100 | yes |  | will answer |
 | 2026-12-07-attention-accel-forward | Do stocks with fast-rising attention move more, either way? | stock | 2027-12-31 | 17 (0 ready) | 120 on 120 days | 254 | 5 in 100 | yes |  | will answer |

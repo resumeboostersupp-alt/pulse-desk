@@ -248,8 +248,8 @@ async function collectStocks(sql: Sql, nowMs: number, until: number, deps: Explo
   if (days.includes(win.day)) return `stocks: ${win.day} already written`;
   const refusal = await refusedNow(sql, REFUSAL_KEY, nowMs);
   if (refusal) return `stocks paused for a day: ${refusal.host} refused (${refusal.status}) at ${refusal.at}`;
+  // Another reader of the prices' host holds up the prices only: the chains come from another one.
   const other = await otherYahooReader(sql, nowMs);
-  if (other) return `stocks wait: ${other} is reading the same host`;
 
   let stage = await kvGet<Stage>(sql, STAGE_KEY);
   if (!stage || stage.day !== win.day) {
@@ -269,6 +269,35 @@ async function collectStocks(sql: Sql, nowMs: number, until: number, deps: Explo
       await kvDel(sql, STAGE_KEY);
       return `stocks: ${win.day} skipped (no watch list)`;
     }
+  }
+
+  // Chains (H3, H4) for the 40 highest, on D's evening only, and BEFORE the price reads (proof41). They came after them until
+  // 2027-01-02, and no stored session has a chain. The chains' window shuts at 23:59 UTC; the prices have until 13:00 UTC of the
+  // next session, so the reads with the short window go first. Whether the order was the only cause shows in this step's note.
+  let chainNote = "";
+  const chainShuts = Date.parse(`${stage.day}T00:00:00Z`) + CHAIN_SHUTS_UTC_MINUTE * 60_000;
+  const chainFn = deps.chain === undefined ? await alpacaChain(sql, nowMs) : deps.chain;
+  const chainList = stage.list.slice(0, WATCH.chainSize).map((x) => x.symbol);
+  if (chainFn && nowMs < chainShuts) {
+    while (stage.chainCursor < chainList.length && Date.now() < until) {
+      const s = chainList[stage.chainCursor];
+      try {
+        const chain = await chainFn(s, stage.day);
+        if (chain) {
+          stage.chains[s] = { otm: otmCallVolume(chain, stage.day), dealer: dealerCallShare(chain, null, stage.day), hasOi: chain.contracts.some((c) => c.type === "C" && c.openInterest != null) };
+        }
+      } catch (e) {
+        chainNote = `; chains stopped: ${e instanceof Error ? e.message : "failed"}`;
+        stage.chainCursor = chainList.length;
+        break;
+      }
+      stage.chainCursor++;
+    }
+  } else chainNote = chainFn ? "; chains: past their window" : "; chains: Alpaca not connected (H3 and H4 not collecting)";
+
+  if (other) {
+    await kvSet(sql, STAGE_KEY, stage);
+    return `stocks wait: ${other} is reading the same host; chains ${stage.chainCursor} of ${chainList.length}${chainNote}`;
   }
 
   const h3 = (await kvGet<H3Store>(sql, H3_KEY)) ?? { values: {}, rows: [] };
@@ -309,28 +338,6 @@ async function collectStocks(sql: Sql, nowMs: number, until: number, deps: Explo
     await kvSet(sql, STAGE_KEY, stage);
     return `stocks stopped: ${refusedBy.message}; no reads of ${refusedBy.host} for a day`;
   }
-
-  // Chains (H3, H4) for the 40 highest, after the price reads, on D's evening only.
-  let chainNote = "";
-  const chainShuts = Date.parse(`${stage.day}T00:00:00Z`) + CHAIN_SHUTS_UTC_MINUTE * 60_000;
-  const chainFn = deps.chain === undefined ? await alpacaChain(sql, nowMs) : deps.chain;
-  const chainList = stage.list.slice(0, WATCH.chainSize).map((x) => x.symbol);
-  if (chainFn && nowMs < chainShuts) {
-    while (stage.chainCursor < chainList.length && Date.now() < until) {
-      const s = chainList[stage.chainCursor];
-      try {
-        const chain = await chainFn(s, stage.day);
-        if (chain) {
-          stage.chains[s] = { otm: otmCallVolume(chain, stage.day), dealer: dealerCallShare(chain, null, stage.day), hasOi: chain.contracts.some((c) => c.type === "C" && c.openInterest != null) };
-        }
-      } catch (e) {
-        chainNote = `; chains stopped: ${e instanceof Error ? e.message : "failed"}`;
-        stage.chainCursor = chainList.length;
-        break;
-      }
-      stage.chainCursor++;
-    }
-  } else chainNote = chainFn ? "; chains: past their window" : "; chains: Alpaca not connected (H3 and H4 not collecting)";
 
   const pricesDone = stage.cursor >= order.length;
   const chainsDone = !chainFn || nowMs >= chainShuts || stage.chainCursor >= chainList.length;
