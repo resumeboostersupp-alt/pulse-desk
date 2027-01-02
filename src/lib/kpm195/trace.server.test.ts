@@ -34,7 +34,8 @@ async function seeded(): Promise<Sql> {
 
 test("every BUY and row is followed; a planted wrong rule is counted under its own name; nothing is written or named", async () => {
   const sql = await seeded();
-  const sizes = async () => JSON.stringify(await sql.query(`select (select string_agg(key, ',' order by key) from kv where key <> all($1)) as kv, (select count(*) from bets)::int as bets, (select count(*) from estimates)::int as est, (select count(*) from bet_rules)::int as rules`, [KEPT_BY_BOARDS]));
+  // on and after a test's look day the board step itself keeps that test's verdict; the trace writes nothing
+  const sizes = async () => JSON.stringify(await sql.query(`select (select string_agg(key, ',' order by key) from kv where key <> all($1) and key not like 'verdict-kept:%') as kv, (select count(*) from bets)::int as bets, (select count(*) from estimates)::int as est, (select count(*) from bet_rules)::int as rules`, [KEPT_BY_BOARDS]));
   const before = await sizes(), r = await buysTraced(sql, NOW);
   assert.equal(await sizes(), before);
   assert.deepEqual(r.read, { boards: true, best: true, rules: true });
