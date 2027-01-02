@@ -163,7 +163,7 @@ export async function endings(sql: Sql, cards: readonly Card[], now: number, of:
   return { free: true, won: new Map(cards.flatMap((c) => { const y = yes.get(`${c.venue}|${c.id}`); return y == null ? [] : [[c.key, (c.side === "yes") === y] as [string, boolean]]; })) };
 }
 
-export type CardsView = { /** card44: old cards can be looked for, and the record of the made-up $100; only while its switch is on */ find?: boolean; /** card34: the three sentences for a first visit, and the looks that go with them; only while its switch is on */ first?: boolean; /** card33: how a bet ends, in plain words; only while its switch is on */ ends?: boolean; /** card29: the site's clock and the next look, for the one list; only while its switch is on */ look?: import("../card29/list.ts").Look; /** card42: when each kind is judged and how far its count is; only while its switch is on */ whenKnow?: import("../card42/words.ts").WhenView; /** card20: easier words and their order; only while its switch is on */ easy?: boolean; /** card20: what each card's own rule says, by "venue|id"; absent when it could not be read */ rules?: Record<string, string>; /** card15: say what the day of each count can tell; only while its switch is on */ know?: boolean; /** card18: say what made-up winters did to a made-up $100; only while its switch is on */ winter?: boolean; at: string; cards: Card[]; past: Card[]; why: string; when: string; soFar: SoFar; /** card1: the count of coin cards, while they are on */ coinsSoFar?: SoFar | null; /** card7: the count of NBA cards, while they are on */ nbaSoFar?: SoFar | null; /** card2: the count of cards from the bookmakers' odds, while they are on */ linesSoFar?: SoFar | null; /** card13: the count of weather cards, while they are on */ wxSoFar?: SoFar | null };
+export type CardsView = { /** card45: one line on the other pages while a practice card is open; only while its switch is on */ line?: boolean; /** card44: old cards can be looked for, and the record of the made-up $100; only while its switch is on */ find?: boolean; /** card34: the three sentences for a first visit, and the looks that go with them; only while its switch is on */ first?: boolean; /** card33: how a bet ends, in plain words; only while its switch is on */ ends?: boolean; /** card29: the site's clock and the next look, for the one list; only while its switch is on */ look?: import("../card29/list.ts").Look; /** card42: when each kind is judged and how far its count is; only while its switch is on */ whenKnow?: import("../card42/words.ts").WhenView; /** card20: easier words and their order; only while its switch is on */ easy?: boolean; /** card20: what each card's own rule says, by "venue|id"; absent when it could not be read */ rules?: Record<string, string>; /** card15: say what the day of each count can tell; only while its switch is on */ know?: boolean; /** card18: say what made-up winters did to a made-up $100; only while its switch is on */ winter?: boolean; at: string; cards: Card[]; past: Card[]; why: string; when: string; soFar: SoFar; /** card1: the count of coin cards, while they are on */ coinsSoFar?: SoFar | null; /** card7: the count of NBA cards, while they are on */ nbaSoFar?: SoFar | null; /** card2: the count of cards from the bookmakers' odds, while they are on */ linesSoFar?: SoFar | null; /** card13: the count of weather cards, while they are on */ wxSoFar?: SoFar | null };
 const whenWords = (ats: ReadonlyArray<string | null | undefined>, now: number, next: string | null) => `${nextLook(ats, now)}${next ? ` The next hockey game starts ${new Date(next).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}, New York time.` : ""}`;
 /** Why there is no hockey card: the last run's own counts, with its age (card3/empty.ts). */
 export function whyNone(p: Picture | null, now: number): string {
@@ -189,10 +189,15 @@ export async function cardsView(sql: Sql, now = Date.now()): Promise<CardsView |
 /** The same, not kept: card44 puts down what stands here. */
 export async function readView(sql: Sql, now: number): Promise<CardsView | null> {
   if (!(await cardSwitch(sql)).on) return null;
-  const coins = await import("../card1/coins.server.ts").then((m) => m.coinView(sql, now)).catch(() => null);
-  const nba = await import("../card7/cards.server.ts").then((m) => m.nbaView(sql, now)).catch(() => null);
-  const wx = await import("../card13/cards.server.ts").then((m) => m.wxView(sql, now)).catch(() => null);
-  const pic = await kv<Picture>(sql, PICTURE_KEY), stored = pic?.v === 1 ? pic : null;
+  // card46: these wait for nothing of each other, so they are asked together; each fails by itself, as before.
+  const [coins, nba, wx, pic, know, winter, whenKnow] = await Promise.all([
+    import("../card1/coins.server.ts").then((m) => m.coinView(sql, now)).catch(() => null),
+    import("../card7/cards.server.ts").then((m) => m.nbaView(sql, now)).catch(() => null),
+    import("../card13/cards.server.ts").then((m) => m.wxView(sql, now)).catch(() => null),
+    kv<Picture>(sql, PICTURE_KEY),
+    import("../card15/know.server.ts").then((m) => m.knowOn(sql)).catch(() => false),
+    import("../card18/winter.server.ts").then((m) => m.winterOn(sql)).catch(() => false),
+    import("../card42/count.server.ts").then((m) => m.whenForPage(sql, now)).catch(() => null)]), stored = pic?.v === 1 ? pic : null;
   const newest = stored?.cards.length ? await import("@/lib/bets-board.server").then((m) => m.newestAll(sql)).then((m) => withGamePrices(sql, m)).catch(() => new Map<string, HotQuote>()) : new Map<string, HotQuote>();
   const old = stored != null && now - Date.parse(stored.at) > PICTURE_OLD_MIN * 60_000;
   const all = (stored?.cards ?? []).map((c): Card => {
@@ -203,16 +208,17 @@ export async function readView(sql: Sql, now: number): Promise<CardsView | null>
   const cards = old ? [] : all.filter((c) => c.state === "BET" || c.state === "PRACTICE ONLY"), gone = all.filter((c) => c.state === "PASS" || c.state === "DONE");
   // card2, last in the list: the bookmakers' odds, and never on a game that has a card above.
   const lines = await import("../card2/cards.server.ts").then((m) => m.lineView(sql, now, [...cards, ...(nba?.cards ?? [])])).catch(() => null);
-  const know = await import("../card15/know.server.ts").then((m) => m.knowOn(sql)).catch(() => false);
-  const winter = await import("../card18/winter.server.ts").then((m) => m.winterOn(sql)).catch(() => false);
-  const whenKnow = await import("../card42/count.server.ts").then((m) => m.whenForPage(sql, now)).catch(() => null);
   const view: CardsView = { ...(whenKnow ? { whenKnow } : {}), ...(know ? { know } : {}), ...(winter ? { winter } : {}), at: stored?.at ?? new Date(now).toISOString(), cards: [...cards, ...(nba?.cards ?? []), ...(coins?.cards ?? []), ...(wx?.cards ?? []), ...(lines?.cards ?? [])], past: [...(lines?.past ?? []), ...(nba?.past ?? []), ...(coins?.past ?? []), ...(wx?.past ?? []), ...gone, ...(stored?.past ?? []).map((c) => (c.state === "PASS" ? { ...laterState({ ...c, stateWhy: null }, now, null, JUDGE.on, false, null), ...(c.endsAt && now >= Date.parse(c.endsAt) ? {} : { state: "PASS" as const, stateWhy: c.stateWhy }) } : c))], why: [whyNone(stored, now), nba?.why, coins?.why, wx?.why, lines?.why].filter(Boolean).join(" "), when: whenWords([stored?.at, coins?.at], now, stored?.next && Date.parse(stored.next) > now ? stored.next : null), soFar: stored?.soFar ?? { cards: 0, games: 0, over: 0 }, ...(coins ? { coinsSoFar: coins.soFar } : {}), ...(nba ? { nbaSoFar: nba.soFar } : {}), ...(lines ? { linesSoFar: lines.soFar } : {}), ...(wx ? { wxSoFar: wx.soFar } : {}) };
   // card20: last, and only while its switch is on: one read of the stored rules of the cards shown. A failure leaves the cards as they are.
   const said = await import("../card20/easy.server.ts").then((m) => m.withEasy(sql, view)).catch(() => view);
-  const looked = await import("../card29/look.server.ts").then((m) => m.withLook(sql, said, [stored?.at, coins?.at], now)).catch(() => said);
-  const ended = await import("../card33/ends.server.ts").then((m) => m.withEnds(sql, looked)).catch(() => looked);
-  const firsts = await import("../card34/first.server.ts").then((m) => m.withFirst(sql, ended)).catch(() => ended);
-  return import("../card44/keep.server.ts").then((m) => m.withFind(sql, firsts)).catch(() => firsts);
+  // card46: each of these only adds its own mark to the picture, so they are asked together.
+  const marks = await Promise.all([
+    import("../card29/look.server.ts").then((m) => m.withLook(sql, said, [stored?.at, coins?.at], now)).catch(() => said),
+    import("../card33/ends.server.ts").then((m) => m.withEnds(sql, said)).catch(() => said),
+    import("../card34/first.server.ts").then((m) => m.withFirst(sql, said)).catch(() => said),
+    import("../card44/keep.server.ts").then((m) => m.withFind(sql, said)).catch(() => said),
+    import("../card45/line.server.ts").then((m) => m.withLine(sql, said)).catch(() => said)]);
+  return Object.assign({}, ...marks) as CardsView;
 }
 
 /** Counts only: the switch, what the last run made and why the rest has none, and the rows written. No result is read. */

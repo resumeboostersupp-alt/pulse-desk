@@ -158,6 +158,7 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 Database window only.
 //   /api/jobs?mode=card-first[-on|-off]           card34: three sentences for a first visit above the bet cards, and the looks that go with them: the switch
 //                                                 and the words. Database window only.
+//   /api/jobs?mode=card-line[-on|-off]            card45: one line on the site's pages while a practice card is open: the switch and its words. Database window only.
 //   /api/jobs?mode=card-when[-on|-off]            card42: per kind of bet card the day it is judged, rows so far and needed, the pace, and what each
 //                                                 answer changes: read-only counts of rows, and the switch. No result is read. Database window only.
 //   /api/jobs?mode=card-find[-on|-off]            card44: every bet card kept as it was first shown, the list of old cards and the record of the
@@ -1701,6 +1702,15 @@ export const Route = createFileRoute("/api/jobs")({
             const sql = await getSql();
             if (modeArg !== "card-first") await first.setFirst(sql, modeArg === "card-first-on");
             return Response.json(await first.firstStatus(sql), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "card-line" || modeArg === "card-line-on" || modeArg === "card-line-off") {
+            // card45: the switch for the one line on the site's pages while a practice card is open, and what it would say. Nothing is sent to anybody. No row, price or amount is changed; no result is read here.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, line] = await Promise.all([import("@/lib/db"), import("@/lib/card45/line.server")]);
+            const sql = await getSql();
+            if (modeArg !== "card-line") await line.setLine(sql, modeArg === "card-line-on");
+            return Response.json(await line.lineStatus(sql), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "card-easy" || modeArg === "card-easy-on" || modeArg === "card-easy-off") {
             // card20: the switch for the easier words on the bet cards and Best bets, and what the stored rules of the open cards say. No row, price or amount is changed.
