@@ -80,9 +80,33 @@ Read from the live site in its allowed minutes on 1 January, names only:
 | Under $10, the setup's top fifth | 31 Dec | 219 |
 | Monthly Picks | December | 20 |
 
-**Not counted yet:** picks by list for every past day, different stocks, first sessions, and how many have left the exchanges. No route on
-the live site gave them without also reading results, so a new one was built for it: `/api/jobs?mode=pick-counts`. It answers after this
-round is live. Its figures belong in this section.
+**Counted on 2 January** with `mode=pick-counts` (counts only; no price after a pick was read). In all 2,668 different stocks were on some list, 2,400 of them on a list visitors could see. 5 have left the exchanges since. Buying windows: 383 openings of 281 names, 4 to 31 December.
+
+| List | Seen | First and newest | Lists | Picks | Stocks | With a price | Left the exchanges |
+|---|---|---|---|---|---|---|---|
+| Stock BUY | shown | 2026-12-28 to 2026-12-31 | 4 | 47 | 47 | 47 | 0 |
+| Stock BUY by the older rule, companies of $1 billion or more | shown to 2026-12-24, background since | 2026-12-15 to 2026-12-31 | 12 | 438 | 436 | 438 | 0 |
+| Stock BUY by the older rule, every other listing | shown to 2026-12-24, background since | 2026-12-21 to 2026-12-31 | 8 | 407 | 407 | 407 | 0 |
+| The stricter BUY's own record | background | none | 0 | 0 | 0 | 0 | 0 |
+| Best buys, first ten | shown | 2026-12-31 to 2026-12-31 | 1 | 0 | 0 | 0 | 0 |
+| Best buys by the older rule, first ten | shown to 2026-12-24, background since | 2026-12-22 to 2026-12-31 | 7 | 31 | 31 | 31 | 0 |
+| Opportunities, two or more readings agree | shown | 2026-12-31 to 2026-12-31 | 1 | 0 | 0 | 0 | 0 |
+| Opportunities by the older rule | shown to 2026-12-24, background since | 2026-12-21 to 2026-12-31 | 8 | 107 | 107 | 107 | 0 |
+| Undervalued, passes the value check | shown | 2026-12-31 to 2026-12-31 | 1 | 400 | 400 | 400 | 0 |
+| Undervalued, the month's record (top fifth) | shown | 2026-12 to 2026-12 | 1 | 470 | 470 | 470 | 0 |
+| Model rating, leans up | shown | 2026-12-18 to 2026-12-31 | 9 | 0 | 0 | 0 | 0 |
+| Best buys, the formula's ten | shown | none | 0 | 0 | 0 | 0 | 0 |
+| Explosive board, all three parts lined up | shown | 2026-12-07 to 2026-12-31 | 17 | 432 | 391 | 432 | 0 |
+| Explosive, Today's 10 | shown | 2026-12-14 to 2026-12-31 | 13 | 84 | 81 | 0 | 0 |
+| The other scored names of the same model | background | 2026-12-09 to 2026-12-31 | 16 | 887 | 762 | 0 | 0 |
+| Swing, the top 20 | shown | 2026-12-09 to 2026-12-31 | 13 | 73 | 70 | 73 | 1 |
+| Swing setups, five families | shown | 2026-12-09 to 2026-12-31 | 16 | 1598 | 979 | 1598 | 3 |
+| Under $10, Today's 10 | shown | 2026-12-02 to 2026-12-31 | 21 | 187 | 187 | 187 | 1 |
+| Under $10, the setup's top fifth | shown | 2026-12-14 to 2026-12-31 | 13 | 500 | 441 | 500 | 1 |
+| Model picks score, the month's BUY list | shown | 2026-12 to 2026-12 | 1 | 20 | 20 | 20 | 0 |
+| Top-ranked stocks, monthly | shown | 2026-11 to 2026-12 | 2 | 21 | 21 | 0 | 1 |
+| The ten fastest growers | background | 2026-12-28 to 2026-12-28 | 1 | 10 | 10 | 10 | 0 |
+| The steadier list | background | none | 0 | 0 | 0 | 0 | 0 |
 
 Most picks will be too early to judge: the oldest record is from early December, so no list has 21 sessions behind it for more than its
 first days, and none has 63.
