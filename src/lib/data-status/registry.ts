@@ -19,6 +19,7 @@ import { lastClosedSession, newYorkNow, nextSession, sessionCloseMs, sessionsBet
 import { hasRawSql, rawMomentSql } from "../filings/clock.ts";
 import { CLOCK_ALARM_SQL } from "../audit32/price-clock.ts";
 import { DAYS_ALARM_SQL } from "../audit33/dated.ts";
+import { BUY_TRACES } from "../kpm197/alarm.ts";
 import { EOD_ALARM_SQL, GAP_ALARM_SQL, MIXED_ALARM_SQL, WRONG_ALARM_SQL } from "../sig24/gap-alarms.ts";
 
 /** How old a dataset may get. `sessions`: market sessions behind the last closed one; `hours`: plain hours. */
@@ -787,6 +788,7 @@ export const DATASETS: readonly Dataset[] = [
     tables: [], kv: ["feed:coin-tape:", "coin-history:", "coin-daily:", "coin-network:"], newest: "select max(at) as newest from kv where key like 'feed:coin-tape:%' or key like 'coin-history:%' or key like 'coin-daily:%' or key like 'coin-network:%'", rule: { kind: "hours", hours: 48 },
     usedBy: "the coin pages", source: "Coinbase, CoinGecko and others",
   },
+  BUY_TRACES,
 ];
 
 /** Tables that are not datasets: the site's own bookkeeping. Each says why it is not watched as data. */

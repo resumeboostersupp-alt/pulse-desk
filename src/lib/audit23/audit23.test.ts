@@ -209,7 +209,7 @@ test("the route grades every graded BUY verdict again from today's results and n
 
 test("the grader's hook: one pick call a venue on the free places, the cross-read on the same replies, one kv write a run", () => {
   const src = read("src/lib/bets.server.ts");
-  assert.match(src, /const spare = \{ kalshi: spareOf\(kalshi\.length, RECHECK_PER_ASK\.kalshi\), polymarket: spareOf\(poly\.length, RECHECK_PER_ASK\.polymarket\) \}/);
+  assert.match(src, /const spare = \{ kalshi: spareOf\(sizes\.kalshi, RECHECK_PER_ASK\.kalshi\), polymarket: spareOf\(sizes\.polymarket, RECHECK_PER_ASK\.polymarket\) \}/);
   assert.match(src, /recheckPicks\(sql, "kalshi", spare\.kalshi\)/);
   assert.match(src, /recheckPicks\(sql, "polymarket", spare\.polymarket\)/);
   // Only the last request of each exchange carries them.

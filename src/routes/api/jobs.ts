@@ -146,7 +146,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=board-asks[-on|-off]           kpm194: the half-hourly run keeps the soonest question's name of seven Kalshi series and asks for their
 //                                                 prices in one request: the switch, the saving by day, and the run's requests by step. Database window only.
 //   /api/jobs?mode=buys-traced                   kpm195: every BUY on the boards and every row of Best bets followed to its stored question, rule and price:
-//                                                 counts by kind, exchange and fault; no bet is named, no switch. Database window only.
+//                                                 counts by kind, exchange and fault, and (kpm197) each BUY with a fault by name, with the figure and the two
+//                                                 values that differ; no result of a bet. Never call it from a job with a public log. Database window only.
+//   /api/jobs?mode=buys-traced-keep              kpm197: the same look each half hour, counts only, kept 30 days (buy_traces) for Data status.
 //   /api/jobs?mode=pairs-funnel                  kpm191: pairs of bets on two exchanges, step by step to "under $1 after both fees and for sale", and what
 //                                                 they would leave. Counts and sums of stored rows, no switch, used by nothing. Database window only.
 //   /api/jobs?mode=card-twins                    card12: how many open game bets are one bet on both exchanges, and how many cards had such a twin. Counts only, no switch.
@@ -1648,11 +1650,18 @@ export const Route = createFileRoute("/api/jobs")({
             return Response.json(modeArg === "board-asks" ? await asks.asksStatus(sql) : await asks.setAsks(sql, modeArg === "board-asks-on"), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "buys-traced") {
-            // kpm195: every BUY and every row of Best bets followed to its stored question, rule and price: counts only. No exchange is asked and no result is said; it writes nothing beyond the copies any view of a bet tab keeps.
+            // kpm195: every BUY and every row of Best bets followed to its stored question, rule and price: counts, and each row with a fault by name (kpm197). No exchange is asked and no result is said; it writes nothing beyond the copies any view of a bet tab keeps.
             const { tickWindowOpen } = await import("@/lib/tick-window");
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { buysTraced }] = await Promise.all([import("@/lib/db"), import("@/lib/kpm195/trace.server")]);
             return Response.json(await buysTraced(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "buys-traced-keep") {
+            // kpm197: the same look each half hour, its counts kept for 30 days and read by Data status. Counts only in the answer: a public log shows it.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { keepTrace }] = await Promise.all([import("@/lib/db"), import("@/lib/kpm197/keep.server")]);
+            return Response.json(await keepTrace(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "pairs-funnel") {
             // kpm191: counts of stored pairs, step by step. Nothing is written, no exchange is asked, no result is read.

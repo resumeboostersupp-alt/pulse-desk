@@ -4,6 +4,7 @@ import type { BestBet } from "../best-bets.ts";
 import type { BoardBet } from "../bets-board.ts";
 import type { FairRef } from "../bet-verdict.ts";
 import type { ShownVerdict } from "../bets6.ts";
+import { chanceNow, NO_LEAN } from "../kpm197/now.ts";
 import type { Traced } from "./trace.ts";
 
 /** PredictIt trades in whole cents: no price there is under 1 cent. */
@@ -31,7 +32,7 @@ export function fromBest(r: BestBet, x: Listing | null, mate: string | null = nu
   return {
     where: "best", kind: r.reason.type, venue: l.venue, id: l.id, eventId: x?.eventId, side: l.side, event: x?.event ?? r.eventTitle, outcome: x?.outcome ?? r.outcome, rule: x?.rule ?? "", closesAt: x?.closesAt ?? r.closesAt,
     exclusive: x?.exclusive, quote: null, feeRate: l.feeRate, price: l.price, fee: l.fee, cost: l.cost, order: l.real?.shares ?? 100, priceAt: l.quoteAt,
-    chance: r.implied ?? null, floor: one ? LOWEST[one] ?? null : null, most: limit?.is === "upTo" ? limit.most : null, saidSize: l.size, lead: r.second ? 1 - r.cost : null,
+    chance: chanceNow(r) ?? r.implied ?? null, saidChance: r.implied ?? null, notNow: r.lead === NO_LEAN, floor: one ? LOWEST[one] ?? null : null, most: limit?.is === "upTo" ? limit.most : null, saidSize: l.size, lead: r.second ? 1 - r.cost : null,
     reason: r.reason.sentence, other: r.second ? { venue: r.second.venue, id: r.second.id, side: r.second.side, cost: r.second.cost } : null, legs: set ? r.setLegs : null, sameBet: mate,
   };
 }

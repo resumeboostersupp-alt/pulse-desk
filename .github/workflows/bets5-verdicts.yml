@@ -109,3 +109,16 @@ jobs:
           if [ "$code" = "200" ] && [ "$(jq -r '.ok' nba.json 2>/dev/null)" != "true" ]; then
             echo "::warning::nba-chance-make did not finish: $(jq -r '.cards.note // .note // "no reason given"' nba.json 2>/dev/null)"
           fi
+      # kpm197 (2027-01-02): a second program follows every BUY of the boards and of Best bets to its stored question, rule and price, and
+      # keeps counts for 30 days; Data status reads them. Stored rows only, counts only in this log. Last, so that it takes no time from
+      # the records above, and run whether they failed or not. A failure is a warning: Data status says when the last look is too old.
+      - name: Check every BUY against its own bet
+        if: always()
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          code=$(curl -sS -o traced.json -w "%{http_code}" --max-time 45 -A "github-actions-bets5-verdicts" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=buys-traced-keep" || echo 000)
+          echo "HTTP $code"; head -c 1000 traced.json 2>/dev/null; echo
+          case "$code" in 200|409) ;; *) echo "::warning::buys-traced-keep answered HTTP $code" ;; esac

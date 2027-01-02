@@ -1,12 +1,13 @@
 // kpm195: /api/jobs?mode=buys-traced, reads only. Every BUY the boards show now and every row of Best bets as a visitor sees it,
 // followed by the second program (trace.ts) to its stored question, rule and price. The answer is counts by kind, exchange
-// and fault: no bet is named, no ending
+// and fault, and (kpm197, in `rows` alone) each BUY with a fault: its name, the figure and the two values that differ. It is read with
+// the cron secret, and no public log calls it: the half-hourly run keeps counts only (kpm197/keep.server.ts). No ending
 // is counted or said, and no exchange is asked. It writes nothing of its own; the boards' own reader (verdictContext) may renew the
 // three copies it keeps (KEPT_BY_BOARDS), as it does on any view of a bet tab.
 import type { BestBetsPart } from "../best-bets.ts";
 import type { Sql } from "../db.ts";
 import { fromBest, fromBoard, type Listing } from "./from.ts";
-import { BEST_KINDS, BOARD_KINDS, FAULTS, traceAll, type Fault, type TraceCount, type Traced } from "./trace.ts";
+import { BEST_KINDS, BOARD_KINDS, FAULTS, foundIn, traceAll, type Fault, type Found, type TraceCount, type Traced } from "./trace.ts";
 
 export const KEPT_BY_BOARDS = ["bet-base-rates:v1", "bet-value-record", "bet-value-record:run"] as const;
 /** What no reading of stored rows can show, said with every answer. */
@@ -25,9 +26,15 @@ export type BuysTraced = {
   looked: number; clean: number; ruleHeld: number;
   byKind: Record<string, TraceCount>;
   faults: Partial<Record<Fault, { buys: number; means: string }>>;
+  /** kpm197: rows of Best bets that say themselves that they have no lean at this price. They are no BUY; they are followed all the same. */
+  noLean: number;
+  /** kpm197: each BUY with a fault: which row, which figure, what it says and what is held. */
+  rows: TracedRow[];
   kinds: { board: string[]; best: string[] };
   cannot: readonly string[];
 };
+
+export type TracedRow = { where: Traced["where"]; kind: string; venue: string; id: string; side: "yes" | "no"; name: string; priceAt: string | null; faults: Found[] };
 
 type RuleRow = { venue: string; id: string; rule: string | null; event: string | null; outcome: string | null; event_id: string | null; exclusive: boolean | null; closes_at: string | Date | null };
 /** The stored question and rule of each listing named. */
@@ -61,5 +68,7 @@ export async function buysTraced(sql: Sql, now: number = Date.now()): Promise<Bu
   ];
   const { byKind, faults } = traceAll(all), found: BuysTraced["faults"] = {};
   for (const list of faults) for (const f of list) found[f] = { buys: (found[f]?.buys ?? 0) + 1, means: FAULTS[f] };
-  return { ok: true, at: new Date(now).toISOString(), read: { boards: board != null, best: best != null, rules: held != null }, looked: all.length, clean: faults.filter((f) => !f.length).length, ruleHeld: all.filter((b) => b.rule).length, byKind, faults: found, kinds: { board: Object.keys(BOARD_KINDS), best: Object.keys(BEST_KINDS) }, cannot: CANNOT };
+  return { ok: true, at: new Date(now).toISOString(), read: { boards: board != null, best: best != null, rules: held != null }, looked: all.length, clean: faults.filter((f) => !f.length).length, ruleHeld: all.filter((b) => b.rule).length, byKind, faults: found,
+    noLean: all.filter((b) => b.notNow).length, rows: all.flatMap((b, i) => (faults[i].length ? [{ where: b.where, kind: b.kind, venue: b.venue, id: b.id, side: b.side, name: [b.event, b.outcome].filter(Boolean).join(": "), priceAt: b.priceAt, faults: foundIn(all, i, faults[i]) }] : [])),
+    kinds: { board: Object.keys(BOARD_KINDS), best: Object.keys(BEST_KINDS) }, cannot: CANNOT };
 }

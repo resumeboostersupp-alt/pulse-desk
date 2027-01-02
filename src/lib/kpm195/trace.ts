@@ -25,7 +25,7 @@ export const FAULTS = {
   floor: "the source cannot show a lower figure, so its lowest may be too high",
   side: "the words name the other side",
   swapped: "the price is the other side's",
-  noLead: "the chance for the named side does not beat the cost",
+  noLead: "the chance for the named side does not beat the cost, or it does and the row says it does not",
   price: "the price is not the one on offer",
   fee: "price and fee do not add to the cost, or the fee is not the exchange's",
   old: "the price is older than the board allows",
@@ -61,6 +61,10 @@ export type Traced = {
   madeAt?: string | null;
   /** The chance of the NAMED SIDE, when it was read, and the moment it is for. */
   chance?: number | null; chanceAt?: string | null; chanceFor?: string | null;
+  /** The chance the words speak of, where a newer one of ours took its place beside the price (kpm197). */
+  saidChance?: number | null;
+  /** The row itself says that it has no lean at this price: no BUY, so a chance under the cost is no fault on it. */
+  notNow?: boolean;
   /** The lowest chance the one source behind it can show (PredictIt: 1 cent). */
   floor?: number | null;
   /** When the game starts, where known. */
@@ -161,11 +165,11 @@ export function nameFaults(b: Pick<Traced, "event" | "outcome" | "rule" | "close
 }
 
 // ---------------------------------------------------------------- one BUY's own figures
-/** The exchange's fee a share: its rate times p(1 - p); Kalshi rounds an order up to the cent. */
+/** The exchange's fee a share: its rate times p(1 - p); Kalshi rounds an order up to the cent, which on a part of one share (0.05 on offer) is much of its price (kpm197). */
 function feeOk(b: Traced): boolean {
   if (b.feeRate === undefined) return true;
   const rate = b.feeRate ?? (b.venue === "kalshi" ? 0.07 : 0.05), raw = rate * b.price * (1 - b.price);
-  return b.fee >= raw - 0.00011 && b.fee <= raw + (b.venue === "kalshi" ? 0.01 / Math.max(1, Math.min(b.order, 100)) : 0) + 0.00011;
+  return b.fee >= raw - 0.00011 && b.fee <= raw + (b.venue === "kalshi" ? 0.01 / Math.min(b.order > 0 ? b.order : 100, 100) : 0) + 0.00011;
 }
 const pctIn = (s: string): number | null => (s === "under 1%" ? 0.0025 : s === "over 99%" ? 0.9975 : Number(s.replace("%", "")) / 100);
 const PCT = "(under 1%|over 99%|\\d+(?:\\.\\d+)?%)";
@@ -184,7 +188,7 @@ export function buyFaults(b: Traced): Fault[] {
   add("old", b.where === "board" && b.madeAt != null && !((time(b.madeAt) ?? NaN) - (time(b.priceAt) ?? NaN) <= 45 * MIN));
   const at = time(b.priceAt), chanceAt = time(b.chanceAt), close = time(b.closesAt), start = time(b.startsAt);
   if (held === "chance") {
-    add("noLead", b.chance == null || !(b.chance > b.cost));
+    add("noLead", b.chance == null || (b.notNow ? b.chance > b.cost + 1e-9 : !(b.chance > b.cost)));
     add("floor", b.floor != null && b.chance != null && b.side === "yes" && b.chance <= b.floor + 1e-9);
     add("oldChance", at != null && chanceAt != null && at - chanceAt >= HOUR);
     add("moment", b.chanceFor != null && close != null && !near(time(b.chanceFor) ?? -1, close, 30 * MIN));
@@ -198,28 +202,36 @@ export function buyFaults(b: Traced): Fault[] {
 }
 
 /** What the reason says, against the figures: the side, the cost, the chance, and the market's own figure. */
-export function wordFaults(b: Traced): Fault[] {
-  const out: Fault[] = [], t = b.reason, Side = b.side === "yes" ? "Yes" : "No", Else = b.side === "yes" ? "No" : "Yes";
-  const puts = new RegExp(`\\bputs? (Yes|No) at ${PCT}`).exec(t) ?? (/fair value|our own chance/.test(t) ? new RegExp(`(?:fair value|our own chance) ${PCT} for (Yes|No)`).exec(t) : null);
+export const wordFaults = (b: Traced): Fault[] => [...new Set(wordsFound(b).map((x) => x.fault))];
+/** One fault with the figure it is about: what the reason says and what the BUY holds (kpm197). */
+export type Found = { fault: Fault; figure: string; said: string; held: string };
+const c1 = (x: number) => `${(x * 100).toFixed(1)}¢`, p1 = (x: number) => `${(x * 100).toFixed(1)}%`;
+export function wordsFound(b: Traced): Found[] {
+  const out: Found[] = [], add = (fault: Fault, figure: string, said: string, held: string) => out.push({ fault, figure, said, held }), t = b.reason, Side = b.side === "yes" ? "Yes" : "No", Else = b.side === "yes" ? "No" : "Yes";
+  const chance = b.saidChance ?? b.chance;
+  const puts = new RegExp(`\\bputs? (Yes|No) at (?:no less than )?${PCT}`).exec(t) ?? (/fair value|our own chance/.test(t) ? new RegExp(`(?:fair value|our own chance) ${PCT} for (Yes|No)`).exec(t) : null);
   if (puts) {
     const [side, pct] = /^(Yes|No)$/.test(puts[1]) ? [puts[1], puts[2]] : [puts[2], puts[1]];
-    if (side === Else) out.push("side");
-    else if (b.chance != null && !near(pctIn(pct)!, b.chance, 0.0056)) out.push("words");
+    if (side === Else) add("side", "the side the chance is for", side, Side);
+    else if (chance != null && !near(pctIn(pct)!, chance, 0.0056)) add("words", "the chance", pct, p1(chance));
     const one = new RegExp(`^One outside source puts (?:Yes|No) at ${PCT} \\([^()]*? ${PCT}\\)`).exec(t);
-    if (one && one[1] !== one[2]) out.push("words");
+    if (one && one[1] !== one[2]) add("words", "the one source's chance", one[1], one[2]);
   }
   const leg = /: (Yes|No) here at /.exec(t) ?? /\b(Yes|No) costs \d/.exec(t);
-  if (leg && leg[1] !== Side) out.push("side");
-  const cost = /(?:against|vs|costs|against a cost of) (\d+(?:\.\d+)?)¢ (?:here )?with the fee/.exec(t);
-  if (cost && !near(Number(cost[1]) / 100, b.cost, 0.0011)) out.push("words");
+  if (leg && leg[1] !== Side) add("side", "the side that has the cost", leg[1], Side);
+  const cost = /(?:against|vs|costs|against a cost of) (\d+(?:\.\d+)?)¢ (?:here |now )?with the fee/.exec(t);
+  if (cost && !near(Number(cost[1]) / 100, b.cost, 0.0011)) add("words", "the cost with the fee", `${cost[1]}¢`, c1(b.cost));
+  // A later figure in the same reason is a figure of the BUY too ("for what is on offer it costs 47.8¢").
+  const later = /for what is on offer it costs (\d+(?:\.\d+)?)¢/.exec(t);
+  if (later && !near(Number(later[1]) / 100, b.cost, 0.0011)) add("words", "the cost for what is on offer", `${later[1]}¢`, c1(b.cost));
   const market = new RegExp(`(\\d+(?:\\.\\d+)?)¢ from the market's ${PCT}( for No)?`).exec(t);
-  if (market && b.chance != null) {
+  if (market && chance != null) {
     // The gap, the chance and the market's figure must be of one side: chance - gap = market.
-    const m = pctIn(market[2])!, want = b.chance - Number(market[1]) / 100;
-    if (!near(m, want, 0.011)) out.push(near(1 - m, want, 0.011) ? "otherSide" : "words");
-    else if (b.side === "no" && !market[3] && !near(m, 0.5, 0.02)) out.push("otherSide");
+    const m = pctIn(market[2])!, want = chance - Number(market[1]) / 100;
+    if (!near(m, want, 0.011)) add(near(1 - m, want, 0.011) ? "otherSide" : "words", "the market's figure", market[2], p1(want));
+    else if (b.side === "no" && !market[3] && !near(m, 0.5, 0.02)) add("otherSide", "the market's figure, whose side is not said", market[2], p1(want));
   }
-  return [...new Set(out)];
+  return out;
 }
 
 // ---------------------------------------------------------------- several BUYs at once
@@ -259,4 +271,23 @@ export function traceAll(all: readonly Traced[]): { byKind: Record<string, Trace
     for (const f of faults[i]) c.faults[f] = (c.faults[f] ?? 0) + 1;
   });
   return { byKind, faults };
+}
+
+const say = (x: number | null | undefined) => (x == null ? "none" : c1(x)), when = (x: string | null | undefined) => x ?? "not kept";
+/** kpm197: every fault of BUY `i` with its figure and the two values that differ. A new fault without a line here does not compile. */
+export function foundIn(all: readonly Traced[], i: number, faults: readonly Fault[]): Found[] {
+  const b = all[i], q = b.quote, words = wordsFound(b), rule = main(b.rule).slice(0, 300), name = [b.event, b.outcome].filter(Boolean).join(": ");
+  const ask = q ? (b.side === "yes" ? q.ask : q.bid == null ? null : 1 - q.bid) : null, size = q ? (b.side === "yes" ? q.askSize : q.bidSize) : null;
+  const rate = b.feeRate ?? (b.venue === "kalshi" ? 0.07 : 0.05), named = (figure: string): [string, string, string] => [figure, name, rule];
+  const others = (ok: (x: Traced) => boolean) => all.filter((x, j) => j !== i && x.where === b.where && ok(x)).map((x) => `${x.side} at ${say(x.chance)} on ${x.venue} ${x.id}`).slice(0, 5).join("; ") || "none found again";
+  const one = (x: Traced) => listing(x) === listing(b) || (x.sameBet != null && x.sameBet === b.sameBet), sister = (x: Traced) => x.venue === b.venue && x.eventId != null && x.eventId === b.eventId;
+  const of: Record<Exclude<Fault, "side" | "words" | "otherSide">, [string, string, string]> = {
+    unchecked: ["the kind", b.kind, "a kind in the list"], number: named("the number"), direction: named("above or below"), equal: named("whether the number itself counts"), day: named("the day"), hour: named("the hour"), place: named("the place"), who: named("who it is about"),
+    late: ["the last day", `listed end ${when(b.closesAt)}`, rule], moment: ["the moment", `chance for ${when(b.chanceFor)}`, `settles ${when(b.closesAt)}`], oldChance: ["when it was read", `chance ${when(b.chanceAt)}`, `price ${when(b.priceAt)}`], started: ["before or after the start", `chance ${when(b.chanceAt)}, price ${when(b.priceAt)}`, `start ${when(b.startsAt)}`],
+    floor: ["the source's lowest figure", say(b.chance), say(b.floor)], swapped: ["the price", say(b.price), say(ask)], noLead: ["the chance and the cost with the fee", say(b.chance), say(b.cost)], price: ["the price", say(b.price), say(ask)],
+    fee: ["the fee a share and the cost", `fee ${say(b.fee)}, cost ${say(b.cost)}, price ${say(b.price)}`, `${say(rate * b.price * (1 - b.price))} before rounding, worked out for ${b.order} shares`], old: ["when the price was read", when(b.priceAt), `made ${when(b.madeAt)}`], size: ["shares on offer", String(b.saidSize), String(size)],
+    lead: ["the lead", say(b.lead), say(b.other ? 1 - b.cost - b.other.cost : b.chance == null ? null : b.chance - b.cost)], limit: ["the most to pay", say(b.most), `chance ${say(b.chance)}`],
+    opposite: ["the other side of the bet", `${b.side}`, others(one)], twice: ["the same bet again", `${b.side}`, others(one)], twoWinners: ["the other outcomes", `${b.side} at ${say(b.chance)}`, others((x) => sister(x) && x.side === "yes")], ladder: ["the other steps", `${b.side} at ${say(b.chance)}`, others(sister)], noSides: ["the set's bets", (b.legs ?? []).join("; ").slice(0, 300), "Yes or No on each"],
+  };
+  return faults.flatMap((f): Found[] => { if (f === "side" || f === "words" || f === "otherSide") return words.filter((w) => w.fault === f); const [figure, said, held] = of[f]; return [{ fault: f, figure, said, held }]; });
 }

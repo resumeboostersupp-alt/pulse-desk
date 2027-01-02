@@ -45,11 +45,18 @@ test("every BUY and row is followed; a planted wrong rule is counted under its o
   assert.equal(r.clean, r.looked);
   assert.equal(r.cannot, CANNOT);
   for (const name of ["Ann Lee", "made-up race", "WIN-K", "RATE-K"]) assert.ok(!JSON.stringify(r).includes(name), name);
+  assert.deepEqual([r.rows, r.noLean], [[], 0]);
   // The same rows with the rule of one bet swapped for another person's.
   await rule(sql, "kalshi", "WIN-K", "If Bob Ray wins in 2027, then the market resolves to Yes. If several names share the win, each of them resolves to Yes. If no winner is announced by December 31, 2027, the market resolves to No.");
   const bad = await buysTraced(sql, NOW);
   assert.ok((bad.faults.who?.buys ?? 0) >= 1, JSON.stringify(bad));
   assert.ok(bad.clean < bad.looked);
+  // kpm197: which row, which figure, and the two values; the counts beside them still name nothing.
+  const row = bad.rows.find((x) => x.id === "WIN-K")!, { rows, ...counts } = bad;
+  assert.deepEqual([row.name, row.faults[0].fault, row.faults[0].figure, row.faults[0].said], ["Who wins the made-up race?: Ann Lee", "who", "who it is about", "Who wins the made-up race?: Ann Lee"]);
+  assert.match(row.faults[0].held, /^If Bob Ray wins in 2027/);
+  assert.equal(rows.length, bad.looked - bad.clean);
+  assert.ok(!JSON.stringify(counts).includes("Ann Lee"));
 });
 
 test("an empty database reads as nothing to follow, not as a fault", async () => {
