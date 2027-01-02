@@ -12,8 +12,6 @@ export const CHANGELOG: Release[] = [
     title: "Bet cards open faster",
     changes: [
       { kind: "fix", text: "Bet cards now load at the same time as the ranked lists. Before, they waited until the lists were done." },
-      { kind: "feature", text: "A short note at the top of every page says when a practice bet card is open, what it is about and until when. You can hide it or stop all such notes. We send no messages. (Only once the switch is on.)" },
-      { kind: "feature", text: "Bet cards appear on their page before the ranked lists do, and stay if the lists cannot be read. (Only once the switch is on.)" },
     ],
   },
   {
