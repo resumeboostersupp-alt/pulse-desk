@@ -77,6 +77,20 @@ test("two quarters: every figure on the page is the store's, with both dates bes
   assert.doesNotMatch(page, NEVER); for (const x of [JSON.stringify(h), page, JSON.stringify(moved)]) assert.doesNotMatch(x, NUMBER);
 });
 
+test("a report whose figures cannot be right counts nowhere, and its manager's page says so and tells no change", async () => {
+  const { sql } = await madeStore({}), with_ = await putUp(sql), all = (await home(sql)).counts; assert.equal(all.unfit, 0);
+  const s = [...with_.c.b.funds.get("1003")!.keys()].find((x) => with_.c.lines.get(x)!.holders > 5)!, was = with_.c.lines.get(s)!.holders;
+  await sql`update fund_reports set unit = 0 where cik = '1003' and quarter = ${Q}::date`; await sql`delete from kv where key = ${C.LISTS_KEY}`; await putUp(sql);
+  const h = await home(sql), m = (await V.loadManager(sql, "1003"))!, page = draw(Page.ManagerPage, { v: m, open }); assert.equal(h.counts.managers, all.managers - 1); assert.equal(h.counts.unfit, 1); assert.ok(!h.managers.some((x) => x.cik === "1003")); assert.match(body(h), /1 report has share counts or amounts that cannot be right, so it is left out of every figure here/);
+  assert.equal(m.moves, null); assert.equal(m.unfit, "now"); assert.match(page, /We do not trust the figures in this report/); assert.match(page, /not to be trusted/); assert.ok(m.holds.length > 0); assert.equal((await V.loadStock(sql, String(s)))!.holders, was - 1);
+  await sql`update fund_reports set unit = 1 where cik = '1003' and quarter = ${Q}::date`; await sql`update fund_reports set unit = 0 where cik = '1003' and quarter = ${B}::date`; await sql`delete from kv where key = ${C.LISTS_KEY}`; await putUp(sql);
+  const then = (await V.loadManager(sql, "1003"))!; assert.equal(then.unfit, "before"); assert.equal(then.moves, null); assert.match(draw(Page.ManagerPage, { v: then, open }), /We do not trust the figures in its report for 30 Jun 2026, so no change since then is told/);
+});
+
+test("lists made by older rules are as good as none", async () => {
+  const { sql } = await madeStore({}); await putUp(sql); await home(sql); await sql`update kv set value = jsonb_set(value, '{v}', '1') where key = ${C.LISTS_KEY}`; assert.deepEqual(await V.loadHome(sql), { ready: false }); assert.equal((await C.due(sql)).go, true);
+});
+
 test("search by name and ticker, and the line on a stock's page", async () => {
   const { sql } = await madeStore({}); await putUp(sql); const h = await home(sql), top = h.lists.stocks.widelyHeld![0];
   await sql`insert into securities (security_id, kind, name, first_seen, last_seen) values ('US-A', 's', 'A', '2026-01-01', '2027-01-01')`; await sql`insert into security_ids (security_id, scheme, value, valid_from) values ('US-A', 'yahoo', 'AAA', '2026-01-01')`; await sql`update fund_stocks set security_id = 'US-A' where s = ${top.s}`;

@@ -612,6 +612,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  go=1 it asks (one page a report, 12 a half hour, from minute 8).
 //   /api/jobs?fund=changes|refs|splits            fund2: whether the lists between the two newest quarters are due, and what the
 //                                                  job beside the packs needs for them (scripts/fund-changes.mjs). Reads only.
+//   /api/jobs?fund=lists                          fund2b: the stored lists with names, every split and new number used, to be read
+//                                                  by eye before the page shows them. Reads only.
 //   POST /api/jobs?fund=changes|turned|lists&quarter=DAY  fund2: what that job made, once its two programs agree.
 //   /api/jobs?fund=trim[&go=1]                    empties the positions of quarters older than the newest two; sums stay.
 //   /api/jobs?rise=status                         rise1: what the 15-year price history holds, by first year and last month, the
@@ -3091,6 +3093,7 @@ export const Route = createFileRoute("/api/jobs")({
             if (fund === "status") return Response.json({ ok: true, ...(await f.fundStatus(sql)), changes: await (await import("@/lib/funds/changes.server")).changesStatus(sql) }, noStore);
             if (fund === "changes") return Response.json(await (await import("@/lib/funds/changes.server")).due(sql), noStore);
             if (fund === "refs") return Response.json({ ok: true, rows: await (await import("@/lib/funds/changes.server")).refs(sql, quarter) }, noStore);
+            if (fund === "lists") return Response.json(await (await import("@/lib/funds/changes.server")).listsByEye(sql), noStore);
             if (fund === "splits") {
               // the pair whose changes are due, never dates of the caller's
               const c = await import("@/lib/funds/changes.server"), d = await c.due(sql);
@@ -3107,7 +3110,7 @@ export const Route = createFileRoute("/api/jobs")({
             if (fund === "names") return Response.json(await f.names(sql, quarter, { go, lot: params.get("lot") === "1" }), noStore);
             if (fund === "compare") return Response.json(await (await import("@/lib/funds/compare.server")).compareReports(sql, quarter, { go, report: (params.get("report") ?? "").slice(0, 25) || undefined }), noStore);
             if (fund === "trim") return Response.json(await f.trim(sql, go), noStore);
-            return Response.json({ ok: false, error: "fund is one of status, probe, next, piece, part, managers, names, compare, trim, changes, refs, splits" }, { status: 400 });
+            return Response.json({ ok: false, error: "fund is one of status, probe, next, piece, part, managers, names, compare, trim, changes, refs, splits, lists" }, { status: 400 });
           }
           const c5 = params.get("catalysts5");
           if (c5) {

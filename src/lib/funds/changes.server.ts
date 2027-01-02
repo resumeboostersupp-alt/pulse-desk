@@ -69,6 +69,14 @@ export async function storeLists(sql: Sql, quarter: string, sent: { print: strin
   await sql`update fund_stock_quarters set top = null where quarter < ${quarter}::date and top is not null`;
   return { ok: true, quarter, before: blob.before };
 }
+/** The stored lists with names beside them, for the eye that must read them before the page shows them (fund=lists); also every split and new number used. Changes nothing. */
+export async function listsByEye(sql: Sql, rows = 25) {
+  const l = await readLists(sql);
+  if (!l) return { ok: false, why: "no lists made by the rules in use" };
+  const cut = (["stocks", "funds"] as const).flatMap((g) => Object.entries(l.lists[g]).map(([k, x]) => ({ list: `${g} ${k}`, rows: x!.slice(0, rows) }))), ids = [...new Set([...cut.flatMap((c) => c.rows.map((r) => r.s)), ...l.basis.factor.map(([s]) => s), ...l.basis.renamed.flatMap(([s, to]) => [s, to])])];
+  const names = new Map((await sql.query<{ s: number; name: string; class: string }>(`select s, name, class from fund_stocks where s = any($1::int[])`, [ids])).map((r) => [Number(r.s), `${r.name} / ${r.class}`])), name = (s: number) => names.get(s) ?? "name not known", price = new Map((await sql.query<{ q: string; s: number; ref: number }>(`select quarter::text as q, s, ref from fund_stock_quarters where quarter = any($1::date[]) and s = any($2::int[]) and ref is not null`, [[l.quarter, l.before ?? l.quarter], ids])).map((r) => [`${r.q}|${r.s}`, Number(r.ref)]));
+  return { ok: true, quarter: l.quarter, before: l.before, at: l.at, lists: cut.map((c) => ({ list: c.list, rows: c.rows.map((r) => ({ ...r, name: name(r.s), price: price.get(`${l.quarter}|${r.s}`) ?? null, priceBefore: price.get(`${l.before}|${r.s}`) ?? null })) })), splits: l.basis.factor.map(([s, f]) => ({ name: name(s), f })), numbers: l.basis.renamed.map(([s, to, f]) => ({ from: name(s), to: name(to), f })), unclear: l.basis.unclear.length, unfit: l.unfit };
+}
 /** Counts only, for fund=status. */
 export async function changesStatus(sql: Sql) {
   const l = await readLists(sql), d = await due(sql), [t] = await sql<{ b: number }>`select coalesce(sum(octet_length(top)), 0)::float8 as b from fund_stock_quarters`;

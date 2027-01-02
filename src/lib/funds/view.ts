@@ -37,7 +37,7 @@ export const since = (s: Stamp): string => (s.before ? `Changes since ${dayWords
 export const LISTS: ReadonlyArray<{ k: ListName; label: string; what: string; pair: boolean }> = [
   { k: "mostBought", label: "Most bought", what: "Where all managers together added the most.", pair: true },
   { k: "mostSold", label: "Most sold", what: "Where all managers together cut the most.", pair: true },
-  { k: "newPositions", label: "New positions", what: "Held now by managers who held none a quarter earlier.", pair: true },
+  { k: "newPositions", label: "New positions", what: "Held now by managers who held none a quarter earlier. Shares handed out when a company was split off count too.", pair: true },
   { k: "closedPositions", label: "Closed positions", what: "Held a quarter earlier by managers who hold none now.", pair: true },
   { k: "widelyHeld", label: "Most widely held", what: "Held by the most managers.", pair: false },
   { k: "biggestBets", label: "Biggest bets", what: "One of a manager's three largest positions, and at least a tenth of its list.", pair: false },

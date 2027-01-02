@@ -177,7 +177,33 @@ def seen(a, pa, b, pb):
                 best = (n, -t, m)
         if best[0]:
             link[s] = (-best[1], best[2])
+    link.update(changing_over(a, b, pb, both, who, link))
     return dict(split=split, link=link)
+
+
+def changing_over(a, b, pb, both, who, gone):
+    """2027-01-02-fund2b-number-changing-over: a number some managers use already for what the others still hold under another."""
+    came, out, followers = collections.defaultdict(list), {}, {t for t, _ in gone.values()}
+    for c in both:
+        for t in b[c].keys() - a[c].keys():
+            if not b[c][t][2]:
+                came[t].append(c)
+    for t, l in came.items():
+        if len(l) < 10 or 10 * len(who.get(t, ())) > len(l) or t in followers or t not in pb:
+            continue
+        left = collections.Counter(s for c in l for s in a[c].keys() - b[c].keys() if not a[c][s][2] and s not in gone)
+        best = (0, 0, 0)
+        for s, n in left.items():
+            if n < 10 or 2 * n < len(l) or s not in pb:
+                continue
+            r = [b[c][t][0] / a[c][s][0] for c in l if s in a[c] and s not in b[c] and not a[c][s][2]]
+            m = statistics.median(r)
+            close = sum(1 for x in r if near(x, m))
+            if 2 * close >= len(r) and near(pb[t] * m, pb[s]) and (close, -s) > best[:2]:
+                best = (close, -s, 1 / m)
+        if best[0]:
+            out[t] = (-best[1], best[2])
+    return out
 
 
 def compare(a, pa, b, pb, basis):

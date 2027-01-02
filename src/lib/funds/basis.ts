@@ -6,7 +6,7 @@
 import type { Line, Quarter } from "./moves.ts";
 
 export const FIT = { odd: 0.1 } as const;
-export const SEEN = { holders: 10, window: 0.002, off: 0.005, least: 5, share: 0.05, middle: 0.1, small: 1.2, price: 2, gone: 0.1, free: 0.25, rest: 0.002 } as const;
+export const SEEN = { holders: 10, window: 0.002, off: 0.005, least: 5, share: 0.05, middle: 0.1, small: 1.2, price: 2, gone: 0.1, free: 0.25, rest: 0.002, had: 0.1, left: 0.5, sure: 0.25, priceNow: 0.05 } as const;
 /** A first report is fit when its unit is clear and at most 10 in 100 of its stocks are far off the reference price. */
 export const isFit = (unitClear: boolean, stocks: readonly { odd?: boolean }[]): boolean => unitClear && stocks.filter((p) => p.odd).length <= FIT.odd * stocks.length;
 
@@ -62,7 +62,26 @@ export function see(a: Quarter, b: Quarter): Seen {
     }
     if (best) out.link.set(s, { to: best.to, f: best.f });
   }
+  changingOver(a, b, had, out);
   return out;
+}
+/** A new number that only some use yet (2027-01-02-fund2b-number-changing-over): counted as the old one, which most still use. */
+function changingOver(a: Quarter, b: Quarter, had: ReadonlyMap<number, string[]>, out: Seen): void {
+  const opened = new Map<number, string[]>(), taken = new Set([...out.link.values()].map((l) => l.to));
+  for (const [f, x] of a.funds) for (const [t, q] of b.funds.get(f) ?? []) if (!q.odd && !x.has(t)) push(opened, t, f);
+  for (const [t, who] of opened) {
+    if (who.length < SEEN.holders || (had.get(t)?.length ?? 0) > SEEN.had * who.length || taken.has(t)) continue;
+    const left = new Map<number, number[]>();
+    for (const f of who) { const y = b.funds.get(f)!; for (const [s, p] of a.funds.get(f)!) if (!p.odd && !y.has(s) && !out.link.has(s)) push(left, s, y.get(t)!.sh / p.sh); }
+    let best: (Link & { n: number }) | null = null;
+    for (const [s, l] of left) {
+      if (l.length < SEEN.holders || l.length < SEEN.left * who.length) continue;
+      const c = commonest(l), p = b.ref.get(s), q = b.ref.get(t);
+      if (c.n < SEEN.least || c.n < SEEN.sure * l.length || !nearTo(c.middle, c.f, SEEN.middle) || p == null || q == null || !nearTo(q * c.f, p, SEEN.priceNow)) continue;
+      if (!best || c.n > best.n || (c.n === best.n && s < best.to)) best = { to: s, f: 1 / tidy(c.f), n: c.n };
+    }
+    if (best) out.link.set(t, { to: best.to, f: best.f });
+  }
 }
 
 /** What the second program says, as it comes out of its JSON. */
