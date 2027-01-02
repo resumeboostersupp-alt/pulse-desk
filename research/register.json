@@ -23723,6 +23723,41 @@
       "multipleTesting": "No tested part.",
       "testLedger": "src/lib/test-ledger.ts entry '2027-01-02-kpm197-grading-room-for-game-bets' (descriptive record).",
       "entered": "2027-01-02 (UTC) by the kpm197 builder, alone in its commit."
+    },
+    {
+      "id": "2027-01-02-kpm198-ask-old-bets-less-often",
+      "registered": "2027-01-02",
+      "registeredAt": "2027-01-02T14:09Z",
+      "family": "kpm198-2027-01-02",
+      "strategyMap": "rule",
+      "planItem": "Round kpm198, items 1 to 3: thousands of closed Kalshi bets wait for an ending and take every place in our grading requests. Entered alone in its commit with its test-ledger row, before the code and before its switch is on.",
+      "describes": "DESCRIPTIVE, no pass or fail: how often our grading job asks an exchange again about a closed bet it has not settled. What counts as an ending, how it is read and what is written do not change. No rule for a card or BUY, no bar and no judge's day changes.",
+      "why": "The queue asks a closed bet that is not settled again after an hour, however old the bet is. Two groups never get a yes or a no: bets Kalshi has settled at a part of a dollar (a player who did not play, a game called off), and names the exchange no longer returns. They are asked about until 120 days after their close, or for 200.",
+      "expected": "Written first. (1) The queue on Kalshi grows by about 90 bets a day and has not shrunk in any week; Polymarket's does not grow. (2) More than half of the Kalshi bets that wait were paid out in part, and fewer than 100 are names no longer returned. (3) With the switch on, questions to both exchanges about closed bets fall by at least half over a day, requests to them never rise, and in most half hours outside the last three hours of the UTC day the last grading request has at least 20 empty places. (4) An ending given in a bet's first three days is stored as soon as today; a name once not returned, at most an hour later. After that the latest is about six hours later. (5) The places kpm197 makes by letting bets wait are then rarely needed.",
+      "seenBefore": "Counts only. The health page's count of closed bets that wait on each exchange, from 14 December to 2 January (Kalshi 526 to 2,266, Polymarket 246 to 1,463 and now 723), and the number of bets asked about in public logs of the grading job. Why the Kalshi bets wait is inferred and not seen: rounds sig12 and algo2 found 36 and 166 rows settled in part in other records. No ending of a bet, no win, loss or sum was read.",
+      "amends": "The waits of the grading queue set on 2026-12-14 (an hour when closed and not settled, six when still trading, two within a day of the close). 2027-01-02-kpm197-grading-room-for-game-bets, 2027-01-01-kpm188-grading-places and 2026-12-25-audit23-settlement-cross-check keep their rules; they may find more empty places.",
+      "rule": {
+        "age": "Hours since the close the exchange gave when last asked; without one, since the latest close our records hold.",
+        "closedNotSettled": "Asked again after 1 hour until the bet is 3 days old, after 3 hours until it is 7 days old, after 6 hours from then on. Six hours is the longest wait the queue already has.",
+        "notReturned": "The same waits, where today there is none. Named on our list once it was asked about 10 times or more and is over 7 days old, and still asked.",
+        "paidInPart": "Kalshi's result word is 'scalar': final, neither yes nor no. Set aside by name and asked about once every 7 days. Nothing is written as its ending, as today. It is asked at once when it passes 120 days, when today's rule writes it as void.",
+        "stillTrading": "No change.",
+        "lastHoursOfTheDay": "From 21:00 to 24:00 UTC the 1 hour of today holds for every bet not paid in part, whatever its age. Every registered last day for an ending ends at midnight UTC.",
+        "thirtyDays": "The same while any record's close of the bet lies 29 to 31 days back: two records write a row off when no ending is stored 30 days after the close.",
+        "order": "No change: those we are late with first, then those never asked, then the longest ago. A bet counts as late one hour after its own new wait.",
+        "requests": "Never more in a call, never more calls. Places left empty go to what the older entries put there."
+      },
+      "priceAsInput": "None.",
+      "requests": "Fewer to Kalshi and Polymarket, none added to anyone.",
+      "notAffected": "Which bets are asked about, the 300 an exchange in a call, the pace, pauses after a refusal, the daily archive check (it asks about names missed at least twice and asked in the last 3 days: both stay true), every table a record writes.",
+      "counted": "By exchange: bets that wait, by what was last said, days since the close, times asked and kind; names set aside; questions, requests and empty places a day for 14 days; the exchange's own word for the state of a bet not settled. Never which way a bet ended.",
+      "storage": "One stored value under 10 kB, replaced at each call. No new table.",
+      "effective": "While its switch is on. Off when the code is deployed.",
+      "lookahead": "None.",
+      "kill": "Switched off if the health page says that bets wait on this site's grading because of it, or if requests rise.",
+      "multipleTesting": "No tested part.",
+      "testLedger": "src/lib/test-ledger.ts entry '2027-01-02-kpm198-ask-old-bets-less-often' (descriptive record).",
+      "entered": "2027-01-02 (UTC) by the kpm198 builder, alone in its commit."
     }
   ]
 }
