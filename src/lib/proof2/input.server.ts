@@ -54,7 +54,7 @@ export async function readStocks(sql: Sql, tickers: readonly string[]): Promise<
 async function coverage(sql: Sql, now: number) {
   const { rows, failed } = await readPicks(sql), { events, left } = await readListings(sql), tickers = tickersOf(rows, events), stocks: Stock[] = [];
   for (let i = 0; i < tickers.length; i += 500) stocks.push(...(await readStocks(sql, tickers.slice(i, i + 500))));
-  const { input, apart, none } = buildInput({ picks: rows, stocks, events, left, lastClosed: lastClosedSession(now) }), { picks, table } = after(input);
+  const { input, apart, none } = buildInput({ picks: rows, stocks, events, left, lastClosed: lastClosedSession(now) }), { picks, table } = after({ ...input, payouts: [] }); // how old a pick is does not hang on payouts
   return {
     through: input.through, openChecked: input.openChecked, tickers: tickers.length, noPriceAtAll: none.length, closesApart: apart.length, splits: input.splits.length, payouts: input.payouts.length,
     renames: input.renames.length, taken: input.taken.length, ends: input.ends.length, failed,

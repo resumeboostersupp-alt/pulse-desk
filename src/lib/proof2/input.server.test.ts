@@ -8,7 +8,7 @@ import { aliasImports, migratedDb } from "../test-pglite.ts";
 aliasImports();
 const { pickInput } = await import("./input.server.ts"), { pickCounts } = await import("../proof1/counts.server.ts");
 const NOW = Date.parse("2026-12-17T03:00:00Z"), D = ["2026-12-09", "2026-12-10", "2026-12-11", "2026-12-14", "2026-12-15", "2026-12-16"];
-type Any = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Any = Record<string, any>;
 const ask = async (sql: Sql, what: string, o: object = {}) => (await pickInput(sql, { what, after: null, symbols: null, ...o }, NOW)) as Any;
 async function filled() {
   const sql = await migratedDb();
